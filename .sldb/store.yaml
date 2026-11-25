@@ -235,7 +235,6 @@ include:
   paths:
   - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
   - desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
-  - desk/tasks/task-previsualizar-recetas-de-kimun.md
   - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
   - desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
 - model: TaskDecisionDoc

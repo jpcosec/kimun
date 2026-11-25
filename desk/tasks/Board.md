@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T06:16:08Z'
+  at: '2026-11-25T06:16:12Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-open-owner-decisions-that-hold-work.md
 - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
 - desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
-- desk/tasks/task-previsualizar-recetas-de-kimun.md
 - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
 - desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
 # List of pill-xxx paths
@@ -53,6 +52,5 @@ _Generated from the task references above._
 - Open owner decisions that hold work [draft] - Each of the four rows of docs/v2/drafts/preguntas-abiertas.md carries the owner's answer, verbatim and dated, at the start of its second cell, prefixed by **Respondida (dueño, YYYY-MM-DD):** as the answered rows of that table already do; a question he declines is prefixed by **Sin decidir (dueño, YYYY-MM-DD):**.
 - Resolver anclajes estructurales de Clojure [draft] - Resolver anclajes estructurales de Clojure
 - Conectar Documento y Anchorings a Kimun [draft] - Conectar Documento y Anchorings a Kimun
-- Previsualizar recetas de Kimun [draft] - Previsualizar recetas de Kimun
 - Conectar Composiciones con procedencia por bloque [draft] - Conectar Composiciones con procedencia por bloque
 - Agregar Code Mode de solo lectura por MCP [draft] - Agregar Code Mode de solo lectura por MCP
