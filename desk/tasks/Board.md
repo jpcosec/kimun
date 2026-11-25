@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T06:12:27Z'
+  at: '2026-11-25T06:16:08Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -16,7 +16,6 @@ tasks:
 - desk/tasks/task-previsualizar-recetas-de-kimun.md
 - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
 - desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
-- desk/tasks/task-comparar-taskdoc-con-sldb.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -57,4 +56,3 @@ _Generated from the task references above._
 - Previsualizar recetas de Kimun [draft] - Previsualizar recetas de Kimun
 - Conectar Composiciones con procedencia por bloque [draft] - Conectar Composiciones con procedencia por bloque
 - Agregar Code Mode de solo lectura por MCP [draft] - Agregar Code Mode de solo lectura por MCP
-- Comparar TaskDoc con SLDB [draft] - Comparar TaskDoc con SLDB

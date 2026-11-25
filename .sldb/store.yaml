@@ -238,7 +238,6 @@ include:
   - desk/tasks/task-previsualizar-recetas-de-kimun.md
   - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
   - desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
-  - desk/tasks/task-comparar-taskdoc-con-sldb.md
 - model: TaskDecisionDoc
   paths:
   - desk/tasks/task-open-owner-decisions-that-hold-work.md
