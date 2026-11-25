@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T06:16:12Z'
+  at: '2026-11-25T06:16:16Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -14,7 +14,6 @@ tasks:
 - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
 - desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
 - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
-- desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -53,4 +52,3 @@ _Generated from the task references above._
 - Resolver anclajes estructurales de Clojure [draft] - Resolver anclajes estructurales de Clojure
 - Conectar Documento y Anchorings a Kimun [draft] - Conectar Documento y Anchorings a Kimun
 - Conectar Composiciones con procedencia por bloque [draft] - Conectar Composiciones con procedencia por bloque
-- Agregar Code Mode de solo lectura por MCP [draft] - Agregar Code Mode de solo lectura por MCP
