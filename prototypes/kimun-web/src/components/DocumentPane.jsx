@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { DOMSerializer } from 'prosemirror-model'
+import { schema } from 'prosemirror-markdown'
 import { types } from '../demo.js'
 import { readMarkdown } from '../model.js'
 import { DOCUMENT_TABS } from '../state/navigationMachine.js'
@@ -196,6 +198,30 @@ export function DocumentPane({
             : (wordCount === 1 ? 'palabra' : 'palabras')}
         </span>
       </footer>
+    </section>
+  )
+}
+
+const markdownSerializer = DOMSerializer.fromSchema(schema)
+
+function MarkdownDocument({ source }) {
+  const container = useRef(null)
+  useEffect(() => {
+    const parsed = readMarkdown(source)
+    container.current.replaceChildren(markdownSerializer.serializeFragment(parsed.content))
+  }, [source])
+  return <article ref={container} className="ProseMirror" />
+}
+
+export function BridgeDocumentPane({ file }) {
+  return (
+    <section className="workbench" aria-label="Documento de solo lectura">
+      <header className="workbench-header"><h1 id="document-path">{file.path}</h1></header>
+      <div className="document-content">
+        {file.kind === 'clojure' ? <CodeViewer source={file.content} path={file.path} />
+          : file.kind === 'markdown' ? <MarkdownDocument source={file.content} />
+          : <pre className="workbench-code">{file.content}</pre>}
+      </div>
     </section>
   )
 }

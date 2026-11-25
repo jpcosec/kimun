@@ -55,7 +55,23 @@
         (is (= {:file "d.clj" :line 3} (:declared-at x)))
         (is (= {:term "x0"} (:other x)))
         (is (= :b (:role (first (states ["(at \"n.md\")"] (m t0) nil nil)))))
-        (is (= :section (:kind x)))))))
+        (is (= :section (:kind x)))))
+    (testing "resolved markdown anchors carry exact [start end] :lines; whole-file anchors do not"
+      (let [rd (fn [p] (case p
+                         "n.md" t0
+                         "code.clj" "(ns sample)\n(def x 1)\n"
+                         nil))
+            row #(one % rd nil nil)]
+        (is (= [6 9] (:lines (row sec))))
+        (is (= [10 13] (:lines (row "(at \"n.md\" [\"Note\" [\"Sub\" 2]])"))))
+        (is (= [2 3] (:lines (row (para 1)))))
+        (is (= [4 5] (:lines (row (para 2)))))
+        (is (= [2 3] (:lines (row "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])"))))
+        (is (nil? (:lines (row "(at \"n.md\")"))))
+        (let [clj (row "(at \"code.clj\")")]
+          (is (= :resolved (:status clj)))
+          (is (= :file (:kind clj)))
+          (is (nil? (:lines clj))))))))
 
 (deftest whole-file-of-any-type-and-inner-locators-on-code
   (let [txt "plain text\n"
@@ -70,29 +86,60 @@
       (is (= :unsupported (:status (one "(at \"a.txt\" [\"T\"])" rd rd #{})))))
     (testing "a file anchored whole mutates with any byte of it"
       (is (= :mutated (:status (one "(at \"a.txt\")" rd (constantly "other\n") #{"a.txt"}))))
-      (is (= :anchored (:status (one "(at \"a.txt\")" rd (constantly txt) #{"a.txt"})))))))
+      (is (= :anchored (:status (one "(at \"a.txt\")" rd (constantly txt) #{"a.txt"})))))
+    (testing "whole-file .clj anchor carries :kind :file without :lines"
+      (let [clj-then "(ns a)\n(def x 1)\n"
+            clj-now "(ns a)\n(def x 2)\n"
+            rd-clj (fn [p] (when (= p "a.clj") clj-now))
+            res (one "(at \"a.clj\")" rd-clj nil nil)
+            anc (one "(at \"a.clj\")" rd-clj (constantly clj-now) #{"a.clj"})
+            mut (one "(at \"a.clj\")" rd-clj (constantly clj-then) #{"a.clj"})]
+        (is (= [:file :resolved nil] [(:kind res) (:status res) (:lines res)]))
+        (is (= [:file :anchored nil] [(:kind anc) (:status anc) (:lines anc)]))
+        (is (= [:file :mutated nil] [(:kind mut) (:status mut) (:lines mut)]))))))
 
 (deftest states-with-a-commit
   (let [then (m t0)
-        cmp (fn [at now-text] (one at (m now-text) then #{"n.md"}))
-        st #(:status (cmp %1 %2))]
+        cmp (fn [at now-text] (one at (m now-text) then #{"n.md"}))]
     (testing "editing the anchored paragraph mutates it; editing another leaves it anchored"
-      (is (= :mutated (st (para 2) (.replace t0 "Dos." "Dos, editado."))))
-      (is (= :anchored (st (para 1) (.replace t0 "Dos." "Dos, editado."))))
-      (is (= :anchored (st sec (.replace t0 "Dos." "Dos, editado.")))
-          "the section Note/Sub does not hold that paragraph"))
+      (let [edited (.replace t0 "Dos." "Dos, editado.")
+            r-p2 (cmp (para 2) edited)
+            r-p1 (cmp (para 1) edited)
+            r-sec (cmp sec edited)
+            r-span (cmp "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" edited)]
+        (is (= :mutated (:status r-p2)))
+        (is (= [4 5] (:lines r-p2)))
+        (is (= :anchored (:status r-p1)))
+        (is (= [2 3] (:lines r-p1)))
+        (is (= :anchored (:status r-sec))
+            "the section Note/Sub does not hold that paragraph")
+        (is (= [6 9] (:lines r-sec)))
+        (is (= :anchored (:status r-span)))
+        (is (= [2 3] (:lines r-span)))))
     (testing "a section moved to elsewhere in the title path is missing"
       (is (= :missing (:status (cmp sec "# Note\n\nUno.\n\nDos.\n")))))
     (testing "a range edited"
-      (is (= :mutated (st "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" (.replace t0 "Uno." "Xno."))))
-      (is (= :anchored (st "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" (.replace t0 "Uno." "Unx.")))))
+      (let [r-mut (cmp "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" (.replace t0 "Uno." "Xno."))
+            r-anc (cmp "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" (.replace t0 "Uno." "Unx."))]
+        (is (= :mutated (:status r-mut)))
+        (is (= [2 3] (:lines r-mut)))
+        (is (= :anchored (:status r-anc)))
+        (is (= [2 3] (:lines r-anc)))))
     (testing "an inserted paragraph shifts the ordinal: ambiguous, with candidates and none chosen"
-      (let [x (cmp (para 1) "# Note\n\nCero.\n\nUno.\n\nDos.\n\n## Sub\n\nTres.\n\n## Sub\n\nCuatro.\n")]
+      (let [shifted "# Note\n\nCero.\n\nUno.\n\nDos.\n\n## Sub\n\nTres.\n\n## Sub\n\nCuatro.\n"
+            x (cmp (para 1) shifted)
+            sp (cmp "(at \"n.md\" [\"Note\"] {:type :paragraph :n 1} [0 2])" shifted)]
         (is (= :ambiguous (:status x)))
-        (is (= #{[{:section [{:title "Note" :n 0}] :type :paragraph :n 0} :locator]
-                 [{:section [{:title "Note" :n 0}] :type :paragraph :n 1} :hash]}
-               (set (map (juxt :locator :reason) (:candidates x)))))
-        (is (not= (:before x) (:hash x)))))
+        (is (= [2 3] (:lines x)))
+        (is (= #{[{:section [{:title "Note" :n 0}] :type :paragraph :n 0} :locator [2 3]]
+                 [{:section [{:title "Note" :n 0}] :type :paragraph :n 1} :hash [4 5]]}
+               (set (map (juxt :locator :reason :lines) (:candidates x)))))
+        (is (not= (:before x) (:hash x)))
+        (is (= :ambiguous (:status sp)))
+        (is (= [2 3] (:lines sp)))
+        (is (= #{[{:block {:section [{:title "Note" :n 0}] :type :paragraph :n 0} :range [0 2]} :locator [2 3]]
+                 [{:block {:section [{:title "Note" :n 0}] :type :paragraph :n 1} :range [0 2]} :hash [4 5]]}
+               (set (map (juxt :locator :reason :lines) (:candidates sp)))))))
     (testing "the whole file deleted: missing"
       (is (= :missing (:status (one sec (constantly nil) then #{"n.md"})))))))
 

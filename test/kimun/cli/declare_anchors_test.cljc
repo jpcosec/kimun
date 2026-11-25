@@ -177,3 +177,48 @@
       (is (seq (:status g0)) "there were uncommitted changes to disturb")
       (is (= t0 (tree-digest *p*)))
       (is (= g0 (git-state))))))
+
+(deftest lines-are-reported-for-section-block-span-and-file-anchors
+  (fs/create-dirs (file "src"))
+  (spit (file "src" "app.clj") "(ns app)\n(def x 1)\n")
+  (spit (file "lines.clj")
+        (str "(ns p.lines)\n"
+             "(relation anchors \"A is in B.\")\n"
+             "(anchors sec (at \"docs/spec.md\" [\"Spec\" \"B\"]))\n"
+             "(anchors blk (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1}))\n"
+             "(anchors blk2 (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 2}))\n"
+             "(anchors sp (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1} [0 2]))\n"
+             "(anchors code (at \"src/app.clj\"))\n"))
+  (let [base (commit! "lines-base")
+        resolved (by-name (run "declare" "anchors" "lines.clj"))]
+    (testing "without --since: resolved anchors carry exact :lines; whole-file .clj is :kind :file without :lines"
+      (is (= [:section :resolved [6 9]] ((juxt :kind :status :lines) (get resolved "sec"))))
+      (is (= [:block :resolved [2 3]] ((juxt :kind :status :lines) (get resolved "blk"))))
+      (is (= [:block :resolved [4 5]] ((juxt :kind :status :lines) (get resolved "blk2"))))
+      (is (= [:span :resolved [2 3]] ((juxt :kind :status :lines) (get resolved "sp"))))
+      (is (= [:file :resolved nil] ((juxt :kind :status :lines) (get resolved "code")))))
+    (testing "with --since: anchored and mutated carry exact :lines when opened, and whole-file .clj mutates"
+      (spit (file "docs" "spec.md") (str/replace spec0 "Dos." "Dos, editado."))
+      (spit (file "src" "app.clj") "(ns app)\n(def x 2)\n")
+      (let [cmp (by-name (run "declare" "anchors" "lines.clj" "--since" base))]
+        (is (= [:anchored true [6 9]] ((juxt :status :opened :lines) (get cmp "sec"))))
+        (is (= [:anchored true [2 3]] ((juxt :status :opened :lines) (get cmp "blk"))))
+        (is (= [:mutated true [4 5]] ((juxt :status :opened :lines) (get cmp "blk2"))))
+        (is (= [:anchored true [2 3]] ((juxt :status :opened :lines) (get cmp "sp"))))
+        (is (= [:file :mutated true nil] ((juxt :kind :status :opened :lines) (get cmp "code"))))))
+    (testing "with --since: mutated span carries :lines and shifted paragraph/span candidates carry exact :lines"
+      (spit (file "docs" "spec.md") (str/replace spec0 "Uno." "Xno."))
+      (let [mut-sp (get (by-name (run "declare" "anchors" "lines.clj" "--since" base)) "sp")]
+        (is (= [:mutated [2 3]] ((juxt :status :lines) mut-sp))))
+      (spit (file "docs" "spec.md") "# Spec\n\nCero.\n\nUno.\n\nDos.\n\n## B\n\nTres.\n\n## C\n\nCuatro.\n")
+      (let [shifted (by-name (run "declare" "anchors" "lines.clj" "--since" base))
+            blk (get shifted "blk")
+            sp (get shifted "sp")
+            sec (get shifted "sec")]
+        (is (= [:anchored [8 11]] ((juxt :status :lines) sec)))
+        (is (= [:ambiguous [2 3]] ((juxt :status :lines) blk)))
+        (is (= #{[:locator [2 3]] [:hash [4 5]]}
+               (set (map (juxt :reason :lines) (:candidates blk)))))
+        (is (= [:ambiguous [2 3]] ((juxt :status :lines) sp)))
+        (is (= #{[:locator [2 3]] [:hash [4 5]]}
+               (set (map (juxt :reason :lines) (:candidates sp)))))))))

@@ -26,7 +26,8 @@
   (:require [clojure.string :as str]
             [kimun.kernel.canon :as canon]
             [kimun.kernel.err :as err]
-            [kimun.surface.markdown.anchors :as anchors]))
+            [kimun.surface.markdown.anchors :as anchors]
+            [kimun.surface.models.capture :as capture]))
 
 (def ^:private block-types #{:heading :paragraph :list :code :quote :opaque})
 
@@ -104,14 +105,28 @@
   [t] (when (and (not= :file (:kind t)) (not (:markdown? t)))
         "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")"))
 
-(defn- candidate-view [c] (select-keys c [:locator :reason :lines]))
+(defn- candidate-view
+  "Projects a mark candidate `c` to `{:locator :reason}` plus `:lines` when
+   present (looking up the enclosing block's `:lines` in `an` for `:span` candidates)."
+  [an c]
+  (let [loc (:locator c)
+        lines (or (:lines c)
+                  (when (anchors/span-locator? loc)
+                    (:lines (anchors/resolve-anchor an (:block loc)))))]
+    (cond-> (select-keys c [:locator :reason])
+      lines (assoc :lines lines))))
 
 (defn- resolve-in
-  "The anchor of `t` in `an` (the anchors of a text): `{:hash h}`, or `{:why s}` when nothing resolves."
+  "The anchor of `t` in `an` (the anchors of a text): `{:hash h :lines [start end]}`,
+   or `{:why s}` when nothing resolves. For `:span`, `:lines` is that of its
+   enclosing block when aligned."
   [an t]
   (let [r (anchors/resolve-anchor an (:locator t))]
     (if r
-      {:hash (:hash r) :lines (:lines r)}
+      {:hash (:hash r)
+       :lines (or (:lines r)
+                  (when (= :span (:kind t))
+                    (:lines (anchors/resolve-anchor an (:block (:locator t))))))}
       {:why (when (= :span (:kind t))
               (:why (anchors/span-anchor an (:locator t))))})))
 
@@ -154,11 +169,13 @@
           (let [h (canon/digest host now-text)]
             {:status (if (= h (:hash before)) :anchored :mutated) :hash h :before (:hash before) :candidates [] :opened true})
           :else
-          (let [s (first (anchors/mark-states (now-anchors path) {0 {:kind (:kind t) :locator (:locator t) :hash (:hash before)}}))
-                now-a (resolve-in (now-anchors path) t)]
+          (let [now-an (now-anchors path)
+                s (first (anchors/mark-states now-an {0 {:kind (:kind t) :locator (:locator t) :hash (:hash before)}}))
+                now-a (resolve-in now-an t)]
             (cond-> {:status (:status s) :before (:hash before)
-                     :candidates (mapv candidate-view (:candidates s)) :opened true}
-              (:hash now-a) (assoc :hash (:hash now-a)))))))))
+                     :candidates (mapv #(candidate-view now-an %) (:candidates s)) :opened true}
+              (:hash now-a) (assoc :hash (:hash now-a))
+              (:lines now-a) (assoc :lines (:lines now-a)))))))))
 
 (defn- nodes-of
   "`[[role node other-node] …]` for the `{:anchor …}` arguments of proposition `p`."
@@ -191,7 +208,10 @@
                        (fn [k] (if (contains? @m k) (get @m k) (let [v (f k)] (swap! m assoc k v) v)))))
         now (memo read-now)
         then (memo (or read-then (constantly nil)))
-        an-of (fn [read] (memo (fn [path] (anchors/anchors host (read path) {:leaves true}))))
+        an-of (fn [read]
+                (memo (fn [path]
+                        (when-let [t (read path)]
+                          (anchors/anchors host t {:spans (capture/aligned-spans t) :leaves true})))))
         ctx {:compare? (some? changed) :changed (set changed) :now now :then then
              :now-anchors (an-of now) :then-anchors (an-of then)}]
     (mapv (fn [{:keys [p role other t anchor]}]

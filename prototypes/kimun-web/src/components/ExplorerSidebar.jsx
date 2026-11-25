@@ -6,25 +6,29 @@ function fold(text) {
   return text.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu, '')
 }
 
-export function ExplorerSidebar({ descriptions, selectedNodeId, onSelectNode, inputRef }) {
+export function ExplorerSidebar({ descriptions, selectedNodeId, onSelectNode, inputRef, files }) {
   const [query, setQuery] = useState('')
   const term = fold(query.trim())
+  const nodes = useMemo(() => files
+    ? files.map(file => ({ id: file.path, title: file.path, path: file.path, group: 'project' }))
+    : demoNodes, [files])
+  const sections = files ? [{ id: 'project', label: 'Archivos' }] : groups
 
   const rows = useMemo(() => {
-    const titles = new Map(demoNodes.map(node => [
+    const titles = new Map(nodes.map(node => [
       node.id,
       descriptions.get(node.id)?.title || node.title,
     ]))
     const visible = new Set()
     let count = 0
-    for (const node of demoNodes) {
+    for (const node of nodes) {
       const title = titles.get(node.id)
       if (term && !fold(title + ' ' + node.path).includes(term)) continue
       visible.add(node.id)
       count++
     }
     return { titles, visible, count }
-  }, [descriptions, term])
+  }, [descriptions, nodes, term])
 
   return (
     <aside className="sidebar" aria-label="Explorador de documentos">
@@ -35,7 +39,7 @@ export function ExplorerSidebar({ descriptions, selectedNodeId, onSelectNode, in
       <div className="sidebar-body">
         <div className="workspace">
           <span className="workspace-symbol"><Icon name="box" /></span>
-          <div><strong>Espacio de demo</strong><small>Grafo de conocimiento</small></div>
+          <div><strong>{files ? "Proyecto Kimun" : "Espacio de demo"}</strong><small>{files ? "Solo lectura" : "Grafo de conocimiento"}</small></div>
         </div>
         <label className="search">
           <Icon name="search" />
@@ -52,9 +56,9 @@ export function ExplorerSidebar({ descriptions, selectedNodeId, onSelectNode, in
           <kbd>Ctrl K</kbd>
         </label>
         <div className="explorer-title">Explorador <span id="explorer-count">{rows.count}</span></div>
-        <nav id="document-list" aria-label="Documentos de demo">
-          {groups.map(group => {
-            const groupNodes = demoNodes.filter(node => node.group === group.id && rows.visible.has(node.id))
+        <nav id="document-list" aria-label={files ? "Archivos del proyecto" : "Documentos de demo"}>
+          {sections.map(group => {
+            const groupNodes = nodes.filter(node => node.group === group.id && rows.visible.has(node.id))
             return (
               <div key={group.id} className="nav-group" hidden={groupNodes.length === 0}>
                 <h2><Icon name="folder-open" />{group.label}</h2>

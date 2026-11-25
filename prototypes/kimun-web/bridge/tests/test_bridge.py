@@ -1,0 +1,420 @@
+"""Tests for path confinement, persistent MCP client, and HTTP bridge endpoints."""
+
+from __future__ import annotations
+
+import concurrent.futures
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+try:
+    from bridge.mcp_client import KimunMcpClient, McpClientError
+    from bridge.path_guard import (
+        PathConfinementError,
+        classify_file_kind,
+        resolve_safe_path,
+    )
+    from bridge.server import create_server
+except ImportError:  # pragma: no cover
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from bridge.mcp_client import KimunMcpClient, McpClientError
+    from bridge.path_guard import (
+        PathConfinementError,
+        classify_file_kind,
+        resolve_safe_path,
+    )
+    from bridge.server import create_server
+
+
+def _git(cwd: Path, *args: str) -> str:
+    res = subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {res.stderr}")
+    return res.stdout.strip()
+
+
+class TestPathGuard(unittest.TestCase):
+    def setUp(self) -> None:
+        self.parent = Path(tempfile.mkdtemp(prefix="kimun-guard-"))
+        self.root = self.parent / "repo"
+        self.outside = self.parent / "outside"
+        self.root.mkdir()
+        self.outside.mkdir()
+
+        (self.root / "docs").mkdir()
+        (self.root / "kimun").mkdir()
+        (self.root / ".git").mkdir()
+        (self.root / ".kimun").mkdir()
+
+        (self.root / "docs" / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        (self.root / "kimun" / "a.clj").write_text("(ns a)\n", encoding="utf-8")
+        (self.root / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (self.root / ".kimun" / "store.edn").write_text("{}\n", encoding="utf-8")
+        (self.outside / "secret.txt").write_text("top secret\n", encoding="utf-8")
+
+        os.symlink(self.outside / "secret.txt", self.root / "escape.txt")
+        os.symlink(self.outside / "missing.txt", self.root / "dangling_escape.txt")
+        os.symlink(self.root / ".git", self.root / "git_shortcut")
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.parent, ignore_errors=True)
+
+    def test_valid_markdown_and_clojure_paths(self) -> None:
+        md = resolve_safe_path(self.root, "docs/spec.md", must_be_file=True)
+        clj = resolve_safe_path(self.root, "kimun/a.clj", must_be_file=True)
+        dot_md = resolve_safe_path(self.root, "./docs/spec.md", must_be_file=True)
+        future = resolve_safe_path(self.root, "docs/future.md", must_be_file=False)
+
+        self.assertEqual(md, Path(os.path.realpath(self.root / "docs" / "spec.md")))
+        self.assertEqual(clj, Path(os.path.realpath(self.root / "kimun" / "a.clj")))
+        self.assertEqual(dot_md, md)
+        self.assertEqual(future, Path(os.path.realpath(self.root / "docs" / "future.md")))
+
+    def test_rejects_traversal_absolute_internal_and_symlink_escapes(self) -> None:
+        forbidden = [
+            "",
+            "   ",
+            ".",
+            "./",
+            "../outside/secret.txt",
+            "docs/../../outside/secret.txt",
+            "/etc/passwd",
+            "\\etc\\passwd",
+            "docs\\spec.md",
+            "C:\\Windows\\win.ini",
+            ".git",
+            ".git/HEAD",
+            "sub/.git/config",
+            ".kimun",
+            ".kimun/store.edn",
+            "escape.txt",
+            "dangling_escape.txt",
+            "git_shortcut/HEAD",
+            "docs\x00.md",
+        ]
+        for bad in forbidden:
+            with self.subTest(bad=bad):
+                with self.assertRaises(PathConfinementError):
+                    resolve_safe_path(self.root, bad)
+
+    def test_rejects_directories_and_missing_when_must_be_file(self) -> None:
+        with self.assertRaises(PathConfinementError):
+            resolve_safe_path(self.root, "docs", must_be_file=True)
+        with self.assertRaises(FileNotFoundError):
+            resolve_safe_path(self.root, "docs/nope.md", must_be_file=True)
+
+    def test_classify_file_kind(self) -> None:
+        self.assertEqual(classify_file_kind("docs/spec.md"), "markdown")
+        self.assertEqual(classify_file_kind("docs/note.MARKDOWN"), "markdown")
+        self.assertEqual(classify_file_kind("kimun/a.clj"), "clojure")
+        self.assertEqual(classify_file_kind("src/x.cljc"), "clojure")
+        self.assertEqual(classify_file_kind("notes.txt"), "text")
+
+
+class TestBridgeIntegration(unittest.TestCase):
+    def setUp(self) -> None:
+        self.parent = Path(tempfile.mkdtemp(prefix="kimun-bridge-test-"))
+        self.repo = self.parent / "project"
+        self.repo.mkdir()
+        (self.repo / "docs").mkdir()
+        (self.repo / "kimun").mkdir()
+        (self.parent / "secret.txt").write_text("outside secret\n", encoding="utf-8")
+
+        self.spec_v1 = (
+            "# Spec\n"
+            "\n"
+            "First paragraph.\n"
+            "\n"
+            "Second paragraph.\n"
+            "\n"
+            "## Details\n"
+            "\n"
+            "Third paragraph.\n"
+            "\n"
+            "## Ephemeral\n"
+            "\n"
+            "Will disappear.\n"
+        )
+        self.a_clj = (
+            "(ns proy.a)\n"
+            "(relation anchors \"A is anchored in B.\")\n"
+            "(relation isa \"A is a B.\")\n"
+            "(anchors p1 (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1}))\n"
+            "(anchors sec (at \"docs/spec.md\" [\"Spec\" \"Details\"]))\n"
+            "(anchors sp (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1} [0 5]))\n"
+            "(anchors eph (at \"docs/spec.md\" [\"Spec\" \"Ephemeral\"]))\n"
+            "(anchors nope (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 9}))\n"
+            "(anchors self_code (at \"kimun/a.clj\"))\n"
+            "(isa self_code SourceFile)\n"
+            "(generated \"out/summary.md\"\n"
+            "  (fn [ask]\n"
+            "    (str \"# Summary\\n\\nTerms: \" (count ((:terms ask))) \"\\n\")))\n"
+        )
+
+        (self.repo / "docs" / "spec.md").write_text(self.spec_v1, encoding="utf-8")
+        (self.repo / "kimun" / "a.clj").write_text(self.a_clj, encoding="utf-8")
+        (self.repo / "notes.txt").write_text("plain text\n", encoding="utf-8")
+        os.symlink(self.parent / "secret.txt", self.repo / "secret_link.txt")
+
+        _git(self.repo, "init", "-q")
+        _git(self.repo, "config", "user.email", "test@example.com")
+        _git(self.repo, "config", "user.name", "Test")
+        _git(self.repo, "add", "docs/spec.md", "kimun/a.clj", "notes.txt")
+        _git(self.repo, "commit", "-qm", "base")
+        self.base_sha = _git(self.repo, "rev-parse", "HEAD")
+
+        self.server = create_server(self.repo, host="127.0.0.1", port=0, quiet=True)
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=3.0)
+        shutil.rmtree(self.parent, ignore_errors=True)
+
+    def _get(self, path: str, method: str = "GET") -> tuple[int, dict]:
+        url = f"http://127.0.0.1:{self.port}{path}"
+        req = Request(url, method=method)
+        try:
+            with urlopen(req, timeout=15.0) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except HTTPError as err:
+            body = err.read().decode("utf-8")
+            err.close()
+            return err.code, json.loads(body)
+
+    def test_persistent_mcp_and_read_only_endpoints(self) -> None:
+        status_h1, health1 = self._get("/api/health")
+        self.assertEqual(status_h1, 200)
+        self.assertTrue(health1["ok"])
+        self.assertEqual(health1["root"], os.path.realpath(self.repo))
+        mcp_pid = health1["mcp_pid"]
+        self.assertIsInstance(mcp_pid, int)
+        self.assertGreater(mcp_pid, 0)
+
+        # /api/files lists safe files with kinds and excludes symlink escape & .git
+        status_files, files_payload = self._get("/api/files")
+        self.assertEqual(status_files, 200)
+        self.assertTrue(files_payload["ok"])
+        by_path = {entry["path"]: entry["kind"] for entry in files_payload["files"]}
+        self.assertEqual(
+            by_path,
+            {
+                "docs/spec.md": "markdown",
+                "kimun/a.clj": "clojure",
+                "notes.txt": "text",
+            },
+        )
+        self.assertNotIn("secret_link.txt", by_path)
+
+        # /api/file reads .md and .clj cleanly with exact line count
+        status_md, md_file = self._get(f"/api/file?path={quote('docs/spec.md')}")
+        self.assertEqual(status_md, 200)
+        self.assertEqual(md_file["kind"], "markdown")
+        self.assertEqual(md_file["content"], self.spec_v1)
+        self.assertEqual(md_file["line_count"], len(self.spec_v1.splitlines()))
+
+        status_clj, clj_file = self._get(f"/api/file?path={quote('kimun/a.clj')}")
+        self.assertEqual(status_clj, 200)
+        self.assertEqual(clj_file["kind"], "clojure")
+        self.assertEqual(clj_file["content"], self.a_clj)
+        self.assertEqual(clj_file["line_count"], len(self.a_clj.splitlines()))
+
+        # /api/anchors returns exact :lines matching lines of docs/spec.md, unresolved, and whole .clj
+        status_anc, anc_payload = self._get("/api/anchors")
+        self.assertEqual(status_anc, 200)
+        self.assertTrue(anc_payload["ok"])
+        anchors_by_term = {
+            row["other"]["term"]: row
+            for row in anc_payload["data"]["anchors"]
+            if isinstance(row.get("other"), dict) and "term" in row["other"]
+        }
+        spec_lines = md_file["content"].splitlines()
+
+        p1 = anchors_by_term["p1"]
+        self.assertEqual(p1["kind"], "block")
+        self.assertEqual(p1["status"], "resolved")
+        self.assertEqual(p1["lines"], [2, 3])
+        self.assertEqual(spec_lines[p1["lines"][0] : p1["lines"][1]], ["First paragraph."])
+
+        sec = anchors_by_term["sec"]
+        self.assertEqual(sec["kind"], "section")
+        self.assertEqual(sec["status"], "resolved")
+        self.assertEqual(sec["lines"], [6, 9])
+        self.assertEqual(
+            spec_lines[sec["lines"][0] : sec["lines"][1]],
+            ["## Details", "", "Third paragraph."],
+        )
+
+        sp = anchors_by_term["sp"]
+        self.assertEqual(sp["kind"], "span")
+        self.assertEqual(sp["status"], "resolved")
+        self.assertEqual(sp["lines"], [2, 3])
+
+        nope = anchors_by_term["nope"]
+        self.assertEqual(nope["status"], "unresolved")
+
+        self_code = anchors_by_term["self_code"]
+        self.assertEqual(self_code["kind"], "file")
+        self.assertEqual(self_code["status"], "resolved")
+        self.assertEqual(self_code["anchor"]["path"], "kimun/a.clj")
+
+        # Filter /api/anchors by path=kimun/a.clj
+        status_f, filtered = self._get(f"/api/anchors?path={quote('kimun/a.clj')}")
+        self.assertEqual(status_f, 200)
+        self.assertEqual(len(filtered["data"]["anchors"]), 1)
+        self.assertEqual(filtered["data"]["anchors"][0]["anchor"]["path"], "kimun/a.clj")
+        self.assertEqual(filtered["data"]["anchors"][0]["kind"], "file")
+        self.assertEqual(filtered["data"]["anchors"][0]["status"], "resolved")
+
+        # Mutate working tree and test /api/anchors?since=...
+        edited_spec = (
+            "# Spec\n"
+            "\n"
+            "First paragraph.\n"
+            "\n"
+            "Second paragraph.\n"
+            "\n"
+            "## Details\n"
+            "\n"
+            "Third paragraph edited.\n"
+        )
+        (self.repo / "docs" / "spec.md").write_text(edited_spec, encoding="utf-8")
+        status_cmp, cmp_payload = self._get(f"/api/anchors?since={quote(self.base_sha)}")
+        self.assertEqual(status_cmp, 200)
+        cmp_by_term = {
+            row["other"]["term"]: row
+            for row in cmp_payload["data"]["anchors"]
+        }
+        self.assertEqual(cmp_by_term["p1"]["status"], "anchored")
+        self.assertEqual(cmp_by_term["p1"]["lines"], [2, 3])
+        self.assertEqual(cmp_by_term["sec"]["status"], "mutated")
+        self.assertEqual(cmp_by_term["sec"]["lines"], [6, 9])
+        self.assertEqual(cmp_by_term["eph"]["status"], "missing")
+        self.assertEqual(cmp_by_term["nope"]["status"], "unknown")
+
+        # /api/preview runs in-memory without writing out/summary.md
+        status_prev, prev_payload = self._get(f"/api/preview?path={quote('out/summary.md')}")
+        self.assertEqual(status_prev, 200)
+        self.assertTrue(prev_payload["ok"])
+        self.assertEqual(len(prev_payload["data"]["files"]), 1)
+        self.assertEqual(prev_payload["data"]["files"][0]["path"], "out/summary.md")
+        self.assertTrue(prev_payload["data"]["files"][0]["text"].startswith("# Summary\n"))
+        self.assertFalse((self.repo / "out" / "summary.md").exists())
+
+        # Concurrent requests share the same locked MCP client cleanly
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [
+                pool.submit(self._get, "/api/files"),
+                pool.submit(self._get, "/api/anchors"),
+                pool.submit(self._get, f"/api/anchors?path={quote('docs/spec.md')}"),
+                pool.submit(self._get, "/api/preview"),
+            ]
+            for fut in futs:
+                st, body = fut.result(timeout=20.0)
+                self.assertEqual(st, 200)
+                self.assertTrue(body["ok"])
+
+        # MCP subprocess stayed the exact same persistent process across all calls
+        status_h2, health2 = self._get("/api/health")
+        self.assertEqual(status_h2, 200)
+        self.assertEqual(health2["mcp_pid"], mcp_pid)
+
+    def test_error_status_mapping_and_security(self) -> None:
+        # 403 on path traversal, .git, .kimun, symlink escape, and directory
+        for bad_path in ("../secret.txt", ".git/HEAD", ".kimun/seen.edn", "secret_link.txt", "docs"):
+            with self.subTest(bad_path=bad_path):
+                code, payload = self._get(f"/api/file?path={quote(bad_path)}")
+                self.assertEqual(code, 403)
+                self.assertFalse(payload["ok"])
+                self.assertEqual(payload["error"]["type"], "path/forbidden")
+
+        for endpoint in ("/api/anchors?path=../secret.txt", "/api/preview?path=.git/HEAD"):
+            code, payload = self._get(endpoint)
+            self.assertEqual(code, 403)
+            self.assertFalse(payload["ok"])
+
+        # 404 on missing file and unknown route
+        code_404, p_404 = self._get(f"/api/file?path={quote('docs/missing.md')}")
+        self.assertEqual(code_404, 404)
+        self.assertFalse(p_404["ok"])
+
+        code_route, _ = self._get("/api/does-not-exist")
+        self.assertEqual(code_route, 404)
+
+        # 400 on missing/empty required query param
+        code_400, p_400 = self._get("/api/file")
+        self.assertEqual(code_400, 400)
+        self.assertFalse(p_400["ok"])
+
+        # 405 on write HTTP methods
+        code_405, p_405 = self._get("/api/file?path=notes.txt", method="POST")
+        self.assertEqual(code_405, 405)
+        self.assertFalse(p_405["ok"])
+
+        # 502 on MCP/CLI failure
+        code_502_since, p_502_since = self._get("/api/anchors?since=nonexistent_sha")
+        self.assertEqual(code_502_since, 502)
+        self.assertFalse(p_502_since["ok"])
+        self.assertEqual(p_502_since["error"]["type"], "git/unknown-commit")
+
+        code_502_prev, p_502_prev = self._get("/api/preview?path=docs/undeclared.md")
+        self.assertEqual(code_502_prev, 502)
+        self.assertFalse(p_502_prev["ok"])
+        self.assertEqual(p_502_prev["error"]["type"], "declare/unknown-generated")
+
+    def test_loopback_cors_policy(self) -> None:
+        url_health = f"http://127.0.0.1:{self.port}/api/health"
+        req_ok = Request(url_health, method="GET", headers={"Origin": "http://127.0.0.1:5173"})
+        with urlopen(req_ok, timeout=10.0) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "http://127.0.0.1:5173")
+            self.assertEqual(resp.headers.get("Vary"), "Origin")
+
+        url_files = f"http://127.0.0.1:{self.port}/api/files"
+        req_opt_ok = Request(url_files, method="OPTIONS", headers={"Origin": "http://127.0.0.1:5173"})
+        with urlopen(req_opt_ok, timeout=10.0) as resp:
+            self.assertEqual(resp.status, 204)
+            self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "http://127.0.0.1:5173")
+            self.assertEqual(resp.headers.get("Access-Control-Allow-Methods"), "GET, OPTIONS")
+
+        req_evil_get = Request(url_health, method="GET", headers={"Origin": "https://evil.example"})
+        with urlopen(req_evil_get, timeout=10.0) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIsNone(resp.headers.get("Access-Control-Allow-Origin"))
+
+        req_evil_opt = Request(url_files, method="OPTIONS", headers={"Origin": "https://evil.example"})
+        with self.assertRaises(HTTPError) as ctx:
+            urlopen(req_evil_opt, timeout=10.0)
+        self.assertEqual(ctx.exception.code, 403)
+        ctx.exception.close()
+
+    def test_mcp_client_protocol_error_and_context_manager(self) -> None:
+        with KimunMcpClient(self.repo) as client:
+            self.assertIsNotNone(client.pid)
+            with self.assertRaises(McpClientError) as ctx:
+                client.call_tool("kimun_unknown_tool", {})
+            self.assertEqual(ctx.exception.code, -32602)
+        self.assertIsNone(client.pid)
+
+
+if __name__ == "__main__":
+    unittest.main()

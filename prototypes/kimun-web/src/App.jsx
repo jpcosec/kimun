@@ -8,7 +8,9 @@ import {
   relativeLink,
   resolveLink,
 } from './model.js'
-import { createWorkspaceStore } from './storage/workspaceStore.js'
+import { createDemoDataSource } from './adapters/demoDataSource.js'
+import { bridgeUrlFromSearch, createKimunBridgeDataSource } from './adapters/kimunBridgeDataSource.js'
+import { BridgeWorkspace } from './components/BridgeWorkspace.jsx'
 import {
   navigationMachine,
   nodeIdFromHash,
@@ -23,6 +25,19 @@ import { GraphPane } from './components/GraphPane.jsx'
 import { LinkDialog } from './components/LinkDialog.jsx'
 
 export function App() {
+  const config = useMemo(() => {
+    try {
+      const url = bridgeUrlFromSearch(window.location.search)
+      return url === null ? {} : { source: createKimunBridgeDataSource(url) }
+    } catch {
+      return { error: 'URL del bridge inválida' }
+    }
+  }, [])
+  if (config.error) return <p role="alert">{config.error}</p>
+  return config.source ? <BridgeWorkspace source={config.source} /> : <DemoWorkspace />
+}
+
+function DemoWorkspace() {
   const [initialNodeId] = useState(() => nodeIdFromHash(window.location.hash) || 'mapa')
   const [snapshot, send] = useActor(navigationMachine, { input: { selectedNodeId: initialNodeId } })
   const {
@@ -35,9 +50,8 @@ export function App() {
     mobileView,
   } = snapshot.context
 
-  const store = useMemo(() => createWorkspaceStore({
+  const store = useMemo(() => createDemoDataSource({
     storage: globalThis.localStorage,
-    nodes: demoNodes,
     locks: globalThis.navigator?.locks,
     cryptoApi: globalThis.crypto,
   }), [])
