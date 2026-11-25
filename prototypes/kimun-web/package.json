@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@xstate/react": "^6.1.0",
     "lucide": "npm:lucide-static@^0.468.0",
     "prosemirror-commands": "^1.7.1",
     "prosemirror-history": "^1.4.1",
@@ -16,9 +20,16 @@
     "prosemirror-model": "^1.25.4",
     "prosemirror-schema-list": "^1.5.1",
     "prosemirror-state": "^1.4.3",
-    "prosemirror-view": "^1.41.0"
+    "prosemirror-view": "^1.41.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "xstate": "^5.33.4"
   },
   "devDependencies": {
-    "vite": "^7.2.2"
+    "@playwright/test": "^1.65.1",
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.0.1",
+    "vite": "^7.2.2",
+    "vitest": "^5.1.1"
   }
 }

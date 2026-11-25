@@ -56,7 +56,8 @@ function projectLinks(node, source) {
   return node.type.create(node.attrs, children, marks)
 }
 
-export function mountWorkbenches({ documents, editSource, viewSource, viewComposition }) {
+export function mountWorkbenches({ documents, getDocuments, editSource, viewSource, viewComposition, onAnchorSelect, onRecipeSelect }) {
+  const currentDocuments = () => getDocuments ? getDocuments() : documents
   const anchor = document.querySelector('#anchor-workbench')
   const composition = document.querySelector('#composition-workbench')
   let sourceId
@@ -71,7 +72,7 @@ export function mountWorkbenches({ documents, editSource, viewSource, viewCompos
     if (nodeId !== sourceId) activeAnchor = undefined
     sourceId = nodeId
     const source = byId.get(nodeId)
-    const structure = sourceStructure(documents.get(nodeId).markdown)
+    const structure = sourceStructure(currentDocuments().get(nodeId).markdown)
     const resolved = anchoringRules.filter(rule => rule.node === nodeId).map(rule => resolveAnchor(structure, rule))
     const initial = resolved.find(item => item.rule.id === (anchorId || activeAnchor)) || resolved[0]
     anchor.innerHTML = `
@@ -102,7 +103,9 @@ export function mountWorkbenches({ documents, editSource, viewSource, viewCompos
     const rows = new Map()
 
     function select(item, scroll) {
+      const previousAnchor = activeAnchor
       activeAnchor = item?.rule.id
+      if (activeAnchor !== previousAnchor) onAnchorSelect?.(activeAnchor)
       for (const [id, button] of rows) button.setAttribute('aria-pressed', String(id === activeAnchor))
       const firstByLine = new Map()
       for (const other of resolved) {
@@ -197,10 +200,12 @@ export function mountWorkbenches({ documents, editSource, viewSource, viewCompos
     const recipe = available.find(item => item.id === requestedRecipe) ||
       (recipeSource === nodeId ? current || relevant : relevant || current) || available[0]
     recipeSource = nodeId
+    const previousRecipe = activeRecipe
     activeBlock = anchorId || (activeRecipe === recipe.id && activeBlock) || recipe.blocks[0].anchor
     activeRecipe = recipe.id
+    if (activeRecipe !== previousRecipe) onRecipeSelect?.(activeRecipe)
 
-    const sections = resolveComposition(recipe, documents).map(section => {
+    const sections = resolveComposition(recipe, currentDocuments()).map(section => {
       const content = section.candidates.length === 1
         ? projectLinks(readMarkdown(section.candidates[0].markdown), byId.get(section.rule.node))
         : null
@@ -305,7 +310,9 @@ export function mountWorkbenches({ documents, editSource, viewSource, viewCompos
     }
 
     function selectBlock(id, scroll = false) {
+      const previousBlock = activeBlock
       activeBlock = id
+      if (activeBlock !== previousBlock) onAnchorSelect?.(activeBlock)
       for (const [key, view] of views) {
         view.button.setAttribute('aria-pressed', String(key === id))
         view.frame.classList.toggle('is-selected', key === id)

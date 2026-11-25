@@ -1,0 +1,11 @@
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/navigation.spec.js:3:1 › opens a document, follows a link, opens a composition and returns to the source anchor (913ms)
+  ✓  2 [chromium] › e2e/navigation.spec.js:35:1 › keeps drafts and versions under the legacy kimun:demo:2 keys across a reload (1.2s)
+
+  2 passed (3.1s)

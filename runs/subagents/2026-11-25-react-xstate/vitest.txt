@@ -1,0 +1,14 @@
+node v22.23.4 · npm 10.9.9
+
+> kimun-grafo@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.1 /tmp/kimun-react-xstate-wt/prototypes/kimun-web
+
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  02:58:07
+   Duration  696ms (environment 92%, import 3%, tests 3%, transform 2%, worker 1%)
+

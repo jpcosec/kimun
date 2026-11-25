@@ -17,6 +17,18 @@ npm run dev
 Vite muestra la dirección local. Para generar el sitio estático, ejecuta `npm run build` desde
 esta carpeta. La salida queda en `dist/`.
 
+## Pruebas
+
+```sh
+npm test          # Vitest: navigationMachine y workspaceStore
+npm run test:e2e  # Playwright: recorrido de navegación y persistencia
+```
+
+La navegación vive en `src/state/navigationMachine.js` (XState v5, sin DOM) y el shell React en
+`src/components/`. `src/storage/workspaceStore.js` conserva las claves `kimun:demo:2:<id>:draft`
+y `kimun:demo:2:<id>:versions` que usaba el prototipo anterior. `src/components/ProseMirrorHost.jsx`
+es el único punto que monta el editor de `src/editor.js`.
+
 ## Recorrido
 
 1. Abre **Versiones** desde el grafo y edita el párrafo de **Restauración**.

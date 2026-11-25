@@ -2,7 +2,11 @@ const icons = import.meta.glob('/node_modules/lucide/icons/{anchor,arrow-down-le
   eager: true, query: '?raw', import: 'default',
 })
 
+export function iconSvg(name) {
+  return icons['/node_modules/lucide/icons/' + name + '.svg'] ?? ''
+}
+
 export function icon(name) {
-  const svg = icons['/node_modules/lucide/icons/' + name + '.svg']
+  const svg = iconSvg(name)
   return svg ? '<span class="icon" aria-hidden="true">' + svg + '</span>' : ''
 }
