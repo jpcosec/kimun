@@ -1,0 +1,40 @@
+{
+  "total_union": 52,
+  "kimun_total": 52,
+  "sldb_total": 52,
+  "blank_frontmatter_total": 0,
+  "exact_matches": 52,
+  "missing_in_kimun": 0,
+  "missing_in_kimun_blank_frontmatter": 0,
+  "missing_in_kimun_other": 0,
+  "missing_in_sldb": 0,
+  "missing_in_sldb_blank_frontmatter": 0,
+  "missing_in_sldb_other": 0,
+  "field_mismatches": 0,
+  "field_mismatches_blank_frontmatter": 0,
+  "field_mismatches_other": 0,
+  "field_mismatch_by_field": {
+    "id": 0,
+    "depends_on": 0,
+    "current_node": 0
+  },
+  "total_discrepancies": 0,
+  "total_discrepancies_blank_frontmatter": 0,
+  "total_discrepancies_other": 0,
+  "kimun_reading_errors": 0,
+  "sldb_by_model": {
+    "TaskCodeDoc": 38,
+    "TaskDebugDoc": 2,
+    "TaskDecisionDoc": 8,
+    "TaskDocsDoc": 3,
+    "TaskExternalDoc": 1
+  },
+  "kimun_declare_read_summary": {
+    "files": 14,
+    "relations": 58,
+    "propositions": 0,
+    "readings": 13,
+    "read-propositions": 12720,
+    "reading-errors": 0
+  }
+}
