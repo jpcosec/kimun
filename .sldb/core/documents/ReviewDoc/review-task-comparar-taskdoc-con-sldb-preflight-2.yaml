@@ -1,0 +1,36 @@
+name: review-task-comparar-taskdoc-con-sldb-preflight-2
+path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-2.md
+source_hash: d7627f614df6d7f786febff07bef4d1c0180ca1536d31ab4e19c32bf08fabda8
+content_hash: 52cc356bd56d0807f8d13da890b7ba18d2504277b050bd13803eb428c66fcea7
+field_hashes:
+  id: 1a315376fde15716d63ceb08854686b18cfce8608a3ec0d1e527c65704999a03
+  title: 778b2edf905601425e3b5b2f3e4df7703459765db05ca8794fc097d38af9a3f5
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 93f233c72fbe0f5d19bd9c377d8edc0cabb079a26fcdd8d3532805b10ead2f60
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: d5511bc4df35f45d1d7bcecefd1b55ef2ea5fe46b357a8ad142bb9df6bcf9acf
+  input_sha256: 0e78e0cae17dc3e3ed1de3c83b37b34a348d207bcf14486f1975fa5fd9bc1ece
+  contract_sha256: f39aad9c2f8316d5895fa702a9ef1d0f87b57c322a2a19de131adc8358e42b69
+  output_sha256: 67dd4885ae2be9469518b88c7e2a3958af9ed0cc847bd85006b9c602e31db7fb
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2cd1262e8896261c7693ad9f3c24fe122c2de5ae71d12490ee9ae7877cee67ac
+  created_at: 1b056f25c3f3b8f9727917690faae1392e5da4256b322e9b70dc17f9b45b2649
+  disposed_at: b515243b88044c489706ec4fb2cb2878bab1fa0e6bfbc4e06b1180be72a58c77
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: e29f915287f246838ac171d9a025c2d3f990aba3e0ebebde7ad2aa216c8625ad
+  disposition: 660bb97ec3ec56749788478feefe89b6152cb389d8772959c84f6835f72c50e5
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-25T05:42:32Z'
+  authority: generated
+  via: save_document_payload

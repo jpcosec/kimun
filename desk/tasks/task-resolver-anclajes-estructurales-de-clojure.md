@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T05:26:29Z'
+  at: '2026-11-25T05:38:46Z'
   authority: generated
   via: save_document_payload
 id: task-resolver-anclajes-estructurales-de-clojure
@@ -11,9 +11,13 @@ tags: []
 current_node: ritual-execution
 history: []
 references: []
-depends_on: []
+depends_on:
+- task-open-owner-decisions-that-hold-work
 pills: []
-files: []
+files:
+- src/kimun/surface/clojure_anchors.cljc
+- src/kimun/surface/declared_anchors.cljc
+- test/kimun/surface/clojure_anchors_test.cljc
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
@@ -38,7 +42,7 @@ Resolver anclajes estructurales de Clojure
 
 _State what is in scope and what is out of scope._
 
-Incorporar al pod Tree-sitter la gramática sogaiu fijada en Cargo.lock. Resolver defn de nivel superior por nombre en ruta .clj explícita con el contrato de rango existente.
+BLOQUEADA por decision abierta GRAMATICA-CLJ en docs/v2/drafts/preguntas-abiertas.md (no implementar hasta respuesta del dueno). Una vez decidida (crate tree-sitter-clojure en pods/treesitter vs lector de Babashka), crear modulo puro `src/kimun/surface/clojure_anchors.cljc` e integrarlo en `declared_anchors.cljc` para resolver `defn`/`defn-`/`defmacro` de nivel superior por nombre en archivos `.clj`/`.cljc` con `:lines`, `:hash` y estados `:anchored|:mutated|:ambiguous|:missing`.
 
 ## Implementation Path
 

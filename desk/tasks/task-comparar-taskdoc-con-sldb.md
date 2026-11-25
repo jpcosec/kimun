@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T05:26:31Z'
+  at: '2026-11-25T05:38:39Z'
   authority: generated
   via: save_document_payload
 id: task-comparar-taskdoc-con-sldb
@@ -11,10 +11,11 @@ tags: []
 current_node: ritual-execution
 history: []
 references: []
-depends_on:
-- task-finish-wip-leer-readers-by-class
+depends_on: []
 pills: []
-files: []
+files:
+- scripts/deskops_compare.py
+- tests/test_deskops_compare.py
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
@@ -40,22 +41,24 @@ Comparar TaskDoc con SLDB
 
 _State what is in scope and what is out of scope._
 
-Usar una copia fija del desk real y comparar ID, depends_on y current_node entre el lector Clojure y SLDB.
+Construir una herramienta modular en Python (`scripts/deskops_compare.py`, sin acoplar nada de deskops dentro de `src/kimun/`) con pruebas unitarias en `tests/test_deskops_compare.py` que compare, sobre una copia temporal en solo lectura de `/mnt/ssd/proyectos/SLDB_1/deskops/desk` usando los 13 lectores de `runs/subagents/2026-11-16-lectores-desk/readers/`, los documentos de la familia `TaskDoc` (`desk/tasks/**/task-*.md`): `id`, `depends_on` (conjunto normalizado con `ref_id`) y `current_node` (normalizado con `ref_id`) entre `bin/kimun declare read --format json` y la extraccion/store de SLDB, clasificando por separado cualquier archivo cuyo frontmatter contenga lineas en blanco.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-Partir de los 13 lectores y la copia documentados en runs/subagents/2026-11-16-lectores-desk/REPORT.md (f57d67e9). Comparar ID, depends_on y current_node entre declare read y la proyección TaskDoc de SLDB. Normalizar las referencias con ref-id. Registrar por separado cualquier lectura afectada por líneas en blanco en frontmatter. Guardar conteos y diff por archivo en runs/subagents/.
+1. Crear `scripts/deskops_compare.py` separando funciones puras (`normalize_ref`, `has_blank_line_in_frontmatter`, `extract_kimun_tasks`, `extract_sldb_tasks`, `compare_task_maps`) del CLI de ejecucion sobre una copia `mktemp -d`. 2. Crear `tests/test_deskops_compare.py` probando normalizacion (`RitualDoc:x`, `doc:TaskCodeDoc:y@sha256:...`), diffs de `depends_on`/`current_node`, tareas faltantes y deteccion de lineas en blanco en frontmatter. 3. Ejecutar contra una copia `mktemp -d` de `/mnt/ssd/proyectos/SLDB_1/deskops/desk` (sin escribir jamas en `SLDB_1`, usando `flock /tmp/kimun-bb.lock` + `memcap 3` al invocar `bin/kimun`), guardar `counts.json`, `diff.json` y `REPORT.md` en `runs/subagents/2026-11-25-comparar-taskdoc/` y borrar el directorio temporal exacto creado.
 
 ## Validation
 
 _List the checks required before this task can close._
 
-- Guardar conteos y diff por archivo con campos ausentes, diferencias y errores de lectura.
+- python3 -m unittest discover -s tests -p 'test_*.py' (0 fallos)
+- Ejecucion en copia temporal de /mnt/ssd/proyectos/SLDB_1/deskops/desk generando runs/subagents/2026-11-25-comparar-taskdoc/{REPORT.md,counts.json,diff.json} y verificando git -C /mnt/ssd/proyectos/SLDB_1/deskops status intacto
+- bb lint, bb oracle y bin/kimun include check limpios
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-Se conserva evidencia de esta prueba: Guardar conteos y diff por archivo con campos ausentes, diferencias y errores de lectura.
+scripts/deskops_compare.py y tests/test_deskops_compare.py pasan unittest, y runs/subagents/2026-11-25-comparar-taskdoc/ contiene el conteo y diff por archivo explicando cada discrepancia.

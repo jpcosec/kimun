@@ -1,7 +1,7 @@
 name: task-resolver-anclajes-estructurales-de-clojure
 path: desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
-source_hash: 31bebb051b067ef2e28049a14579ba1b643d20356cb8843ad13778920edf0d56
-content_hash: ee87bf05cd56c691dd7883e3fcaba66b5ff6e0157d4eac046df6ae1d8446847a
+source_hash: e0f6b4b29e76c1cbe5dac8baa1fe6c540a058f1a3b97cffbc39ed67011a86b53
+content_hash: ac3d918ef7a97133c965a6074f39fd105731b7f80f7cf4df61897074517d6d39
 field_hashes:
   title: f41789883ba02348f38b26694eb2a9615e193be06784f66a67d0b2ab194311a4
   id: 0b66178ffac0aa2565556a1e30b4ca00cea2fc8d0ec4c39ba15665d0ffaf7f21
@@ -12,11 +12,11 @@ field_hashes:
   history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
   goal: f41789883ba02348f38b26694eb2a9615e193be06784f66a67d0b2ab194311a4
-  scope: f068941334229eddd1ded622e07535ec5f7f403cde09ba8b44d724dbe25dca8e
+  scope: 6b1cbaeae9b0bffa708244a48ac85382193bbc3e558f536066945dee859f03a8
   references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 8e6f9c8614d0cda2291458ecee81e9e8dfd981ca57b864efb3e445124c201e4e
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: f8bc26f7b8e3e33c1806a3975f3c9597bc587b87384973158a21484561453ba6
   implementation_path: 1140d212a1a5927b9f7f9f303e1ac8be30ee7809e3af861f0990722cdd1dbd58
   validation: 307a28714beae055270f04f9652f8da5fea756ed16123c0b039f2565fe28cadd
   done_when: 25f1aa68f6100918a2dabbda321420001bea1f4f0bd33813e225ff9d175e021b
@@ -32,6 +32,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-25T05:26:29Z'
+  at: '2026-11-25T05:38:46Z'
   authority: generated
   via: save_document_payload

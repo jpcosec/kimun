@@ -1,0 +1,36 @@
+name: review-task-previsualizar-recetas-de-kimun-preflight-2
+path: desk/reviews/task-previsualizar-recetas-de-kimun/preflight-2.md
+source_hash: fa9e9eb11ac222b2ba98aae657a5513d2aa68c921a390ff7ddee771c96035fb8
+content_hash: f4a00686cdc52d63915f1d3ebefc0f81629bbc9099c6d200b548d90098cfc15a
+field_hashes:
+  id: 3ff7403160bcce62a2bf88798778e6ffebf0461b4d5058218c222b496b160bb2
+  title: 88ca4098bc9c6d237dc6f21f023b8264c83b60a852d0626abd84f7b656f5be22
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 8375b03740195402c77106ff43131bb120d9dfc8c0a8df16655608f00e9e8618
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 684b47d9f59c8ef6331ae2c5bed5b3297d05bef15cfef61c885b5cb2f90fbdd8
+  input_sha256: 58e13e735bae083969dc3079a99637d7b67ddbd148bb1c09d32f114a47bd3ef6
+  contract_sha256: 116772a813c399478b4cf8a237243923d7971d3fa723e9d482bb07b9ad326245
+  output_sha256: ba472d9cba083461960d3dbca3de2c60396dedb01c6e9940fd0440179b4c4060
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2cd1262e8896261c7693ad9f3c24fe122c2de5ae71d12490ee9ae7877cee67ac
+  created_at: 385186934200f24c78ea12d182b32d527abd83bd7ac14e4f877bf26df2238b55
+  disposed_at: e172cbaff25cfa791a2286a8d4ddee0fe3da701bf62537681a65425d1549cce0
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 39c607797435fc421a2040769757535b14cc022d7d4358a76fe853e9c2faf052
+  disposition: 660bb97ec3ec56749788478feefe89b6152cb389d8772959c84f6835f72c50e5
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-25T05:42:26Z'
+  authority: generated
+  via: save_document_payload

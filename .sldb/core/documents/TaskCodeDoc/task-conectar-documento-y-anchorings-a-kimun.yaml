@@ -1,7 +1,7 @@
 name: task-conectar-documento-y-anchorings-a-kimun
 path: desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
-source_hash: 803fdedbfe9ab2b8d63054d39b98bc91c48616a5fe50ec0970b5690a94ae5b8a
-content_hash: fba59971fd277d3c3f05f12b36f15747d17b0061f76efd9dad9cb909801907fd
+source_hash: d3e8410f0bc9a9b560ad8a013d303b00ae10147d649b706c75745d7898e4e342
+content_hash: 8699011fb8dbfeebbd72f77b1d6975b7383f3bdc85deee3a4695d2c13f7e93f1
 field_hashes:
   title: 19ed4938adf708bb0b2adabed0d506ad6903d1a34ef6e519b804aee2ee1a5bb1
   id: b4255f5f6feb222fe554518010b034b82727157c5f14cfab5b8ce77cd1628c35
@@ -12,14 +12,14 @@ field_hashes:
   history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
   goal: 19ed4938adf708bb0b2adabed0d506ad6903d1a34ef6e519b804aee2ee1a5bb1
-  scope: 47f8c548b6c0d7faec96eb459a676eb0d03bf783a6786e3fa77fdbbad9234cd0
+  scope: 6fb20e31208c4cd9268c718513b06dcb147542c69f46c49b336d3128b8be0fee
   references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  depends_on: b24cd1ba3ae218fd216f9e2784db12c3b45e1323c03a0d3f8d748b79bef5c39a
+  depends_on: 4f44a9ba7bb30986ceb94efedd835a637c4b825081377938c5c346e934d88bd4
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  implementation_path: 47f8c548b6c0d7faec96eb459a676eb0d03bf783a6786e3fa77fdbbad9234cd0
-  validation: 874d6e7694ca119b63079d7226cf2e05a8b9bc2a4cdb84636f4d968f3c5bd03b
-  done_when: 57067b1b60ee6d7700ef9b6880bdf1a39abd2c3d8f43598171a5af6bd9fcc328
+  files: 5bc8fbbeec0a6b3ae07c358de25ff3f3d116b75d23135d97307c11f9da40fd5b
+  implementation_path: 440c0eeae8898e233c885cdd5af73184a085608f019e1b02760c060c12778eae
+  validation: f3a4b27e8a378690be07988d8915d8ca0ecf619105c128ef7c7f757f49598579
+  done_when: 435053396fa047300de00cdea1cfcce84298ec68a34773eff62d4c23f89383bb
   task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
   inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
@@ -32,6 +32,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-25T05:20:06Z'
+  at: '2026-11-25T05:37:40Z'
   authority: generated
-  via: create_document
+  via: save_document_payload

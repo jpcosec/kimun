@@ -321,6 +321,22 @@ include:
     name: review-task-previsualizar-recetas-de-kimun-preflight-1
   - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-1.md
     name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-1
+  - path: desk/reviews/task-migrar-navegacion-web-a-react-y-xstate/preflight-2.md
+    name: review-task-migrar-navegacion-web-a-react-y-xstate-preflight-2
+  - path: desk/reviews/task-integrar-react-flow-en-el-grafo/preflight-2.md
+    name: review-task-integrar-react-flow-en-el-grafo-preflight-2
+  - path: desk/reviews/task-aplicar-astryx-y-mostrar-codigo/preflight-2.md
+    name: review-task-aplicar-astryx-y-mostrar-codigo-preflight-2
+  - path: desk/reviews/task-conectar-documento-y-anchorings-a-kimun/preflight-2.md
+    name: review-task-conectar-documento-y-anchorings-a-kimun-preflight-2
+  - path: desk/reviews/task-previsualizar-recetas-de-kimun/preflight-2.md
+    name: review-task-previsualizar-recetas-de-kimun-preflight-2
+  - path: desk/reviews/task-conectar-composiciones-con-procedencia-por-bloque/preflight-2.md
+    name: review-task-conectar-composiciones-con-procedencia-por-bloque-preflight-2
+  - path: desk/reviews/task-agregar-code-mode-de-solo-lectura-por-mcp/preflight-2.md
+    name: review-task-agregar-code-mode-de-solo-lectura-por-mcp-preflight-2
+  - path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-2.md
+    name: review-task-comparar-taskdoc-con-sldb-preflight-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

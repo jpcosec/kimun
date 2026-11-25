@@ -1,0 +1,36 @@
+name: review-task-conectar-composiciones-con-procedencia-por-bloque-preflight-2
+path: desk/reviews/task-conectar-composiciones-con-procedencia-por-bloque/preflight-2.md
+source_hash: 8669b5a9f69bbd80269b9a0f5e4815c86df18e117805b7690c929a5d9d57ff7e
+content_hash: ea582f7878cf07bf745bd970811a128dcf203e49ca63f42d0c2fd9eb04b18dd0
+field_hashes:
+  id: ab4e7caf5947c97f4e017b304933f6c594570375064855fb3a0a5eeb3713ad68
+  title: 086759bba9c8eb2025694a33e6288a368c83eb8f7ca929ee635a00aadc20674b
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 1cdf402165bb75356459bf2d53f3f7743139440e481563c685950af91cabab00
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 064583c5bbd04194e1e248511a12cb734a791d0c92e4f7a3c1411962fc14c8a8
+  input_sha256: e8b55b2d7cbe0278a9888a0317ff9ba7ba648d9cb23d2cbde650ea8500f99f4f
+  contract_sha256: 44f334935f2b411c2344eaf1766bdb61be0c01d85f99bbf3cb1b1eaff8aa3d94
+  output_sha256: e36990562c299cd3bb3b8e6549e44e36d82c10fdae92464379fb0cd0107324e8
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2cd1262e8896261c7693ad9f3c24fe122c2de5ae71d12490ee9ae7877cee67ac
+  created_at: 4f296485b86f4f359df46c5669de6d69770a643e04e952d089fdbf97100b670f
+  disposed_at: 15bd18a1ec1600b8579cdb35206a4a48486ffbc29c189f2b1faadd645a6ea0c7
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 3964d4884f06dc048d2abbdbd601cb435e87f07d00eaf0c9dc123390beadb946
+  disposition: 660bb97ec3ec56749788478feefe89b6152cb389d8772959c84f6835f72c50e5
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-25T05:42:28Z'
+  authority: generated
+  via: save_document_payload

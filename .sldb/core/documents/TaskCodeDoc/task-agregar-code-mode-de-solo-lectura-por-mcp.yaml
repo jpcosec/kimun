@@ -1,7 +1,7 @@
 name: task-agregar-code-mode-de-solo-lectura-por-mcp
 path: desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
-source_hash: 5bad02a6e3d35f74010075c3b834d22ad1be61511ad509814d8b15fafd1b137b
-content_hash: 95205b8d2841b7e920b96bac90bee0bf321810acb90f74dc8a9b3e8c1632fc81
+source_hash: 185641e4298e5751350b2f4ec3d7ecb7cf20fd5f23f00468ace259ff4250bc42
+content_hash: 4754f488cdb5c515158f36635446067c119daa3c6dfa8ac66728019c96f6eec4
 field_hashes:
   title: 0e44f8546eed0bd97a403787f40abeb2414b3af2dbf4b4de273cb521d6ac52ff
   id: 3e7e847004cce4d9cfce8856db2c86c96b056a25eeab0ad1ddca2eae15246f44
@@ -12,14 +12,14 @@ field_hashes:
   history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
   goal: 0e44f8546eed0bd97a403787f40abeb2414b3af2dbf4b4de273cb521d6ac52ff
-  scope: 071c5d9fff440ddf0448c692522d0c2e47c36ac1a90fcf98495aea3990146529
+  scope: e959a71422369a47476febd4cc04ed741839899cca040bd15cc585a3f2a1ab03
   references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  implementation_path: 071c5d9fff440ddf0448c692522d0c2e47c36ac1a90fcf98495aea3990146529
-  validation: 4e5329df0324c9ccbd980d8ab8aa929a0d8a205b9d0cec3185a304e9587ab46c
-  done_when: 23c625549c13a8ef857d601265592b7872639e278da74625f16e032074efed7a
+  files: a6c346f61e0a21110a42368f0e650f6ab52340f49c6a3781fb86d129723f37ec
+  implementation_path: a1423a19ac9a39e9a65cd526a668c140cfa31768a57669289283351b08329a7a
+  validation: e479112ffbae293c00d4c52db1d3518c90854c67164b42c51fd3f91ee88b2f37
+  done_when: e386aecda442ceddc222a09c0db2094b6f1d4d0ea99d941da89744cbb98f0d1b
   task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
   inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
@@ -32,6 +32,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-25T05:20:13Z'
+  at: '2026-11-25T05:38:25Z'
   authority: generated
-  via: create_document
+  via: save_document_payload

@@ -1,0 +1,9 @@
+{
+  "key": "task-previsualizar-recetas-de-kimun/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "38d24c214c4bee637a1a945c191234bf7494467b6b7e795a50123f04b053b77b",
+  "output_sha256": "c8f07099c8ede53873f89d58d01dd8b93992862b4cb9c0df7c78ccaf8175b1da",
+  "start": "2026-11-25T05:40:16.937264+00:00",
+  "end": "2026-11-25T05:40:39.320209+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "key": "task-agregar-code-mode-de-solo-lectura-por-mcp/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "461a991e73d46dfb71533831e3712bdf66f514f03150b191844347c7b500fb62",
+  "output_sha256": "7addf27d99d30539ba3db47cc6fdfcb5818d69e9fdf342811e818033b5039144",
+  "start": "2026-11-25T05:41:02.531030+00:00",
+  "end": "2026-11-25T05:41:14.511331+00:00"
+}
