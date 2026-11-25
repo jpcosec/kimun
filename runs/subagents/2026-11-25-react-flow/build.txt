@@ -1,0 +1,19 @@
+
+> kimun-grafo@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/@xyflow/react/dist/esm/index.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@xyflow/react/dist/esm/index.js" was ignored.
+✓ 151 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.62 kB │ gzip:   0.36 kB
+dist/assets/index-BtXUDC_p.css   43.14 kB │ gzip:   8.72 kB
+dist/assets/index-XzroDD4l.js   842.17 kB │ gzip: 277.94 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 8.42s

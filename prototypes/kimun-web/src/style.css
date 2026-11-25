@@ -84,21 +84,20 @@ button, input, textarea { -webkit-tap-highlight-color: transparent; }
 .neighborhood .icon svg { width: 14px; height: 14px; }
 .neighborhood:hover, .neighborhood[aria-pressed="true"] { background: var(--accent-light); border-color: #e1d6fc; color: var(--accent-strong); }
 
-.graph-canvas { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: grab; background-color: #f9f8fc; background-image: radial-gradient(#dfdaec .85px, transparent .85px); background-size: 19px 19px; background-position: center; border-top: 1px solid #efedf4; border-bottom: 1px solid #efedf4; }
-.graph-canvas.dragging { cursor: grabbing; }
-.graph-focal { position: absolute; width: 0; height: 0; left: 50%; top: 51%; }
-.graph-stage { position: relative; width: 612px; height: 501px; transform-origin: center; }
-.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.graph-edge { fill: none; stroke: #b5b6c6; stroke-width: 1.35; opacity: .82; }
-.graph-edge.active { stroke: #9477eb; stroke-width: 1.65; opacity: .95; }
+.graph-canvas { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: grab; background-color: #f9f8fc; border-top: 1px solid #efedf4; border-bottom: 1px solid #efedf4; }
+.graph-flow { position: absolute; inset: 0; }
+.graph-flow .react-flow { background: transparent; }
+.graph-flow .react-flow__pane { cursor: grab; }
+.graph-flow .react-flow__pane.dragging { cursor: grabbing; }
+.graph-flow .react-flow__viewport { transform-origin: 0 0; }
+.react-flow__edge.graph-edge .react-flow__edge-path { fill: none; stroke: #b5b6c6; stroke-width: 1.35; opacity: .82; }
+.react-flow__edge.graph-edge.active .react-flow__edge-path { stroke: #9477eb; stroke-width: 1.65; opacity: .95; }
 .graph-node {
-  position: absolute;
   width: 176px;
   min-height: 47px;
   display: flex;
   align-items: center;
   gap: 9px;
-  transform: translate(-50%, -50%);
   padding: 6px 9px;
   background: #fff;
   border: 1px solid #e2dfec;
@@ -108,6 +107,7 @@ button, input, textarea { -webkit-tap-highlight-color: transparent; }
 }
 .graph-node:hover { border-color: #a28bea; z-index: 2; }
 .graph-node[aria-current="true"] { border-color: #8a69ea; background: #f7f3ff; box-shadow: 0 0 0 3px #e8defc, 0 5px 14px #5732bd25; z-index: 2; }
+.graph-handle { width: 1px; height: 1px; min-width: 1px; min-height: 1px; opacity: 0; border: 0; background: transparent; pointer-events: none; }
 [data-type="guia"] { --type-bg: #eee7ff; --type-ink: #6540c9; --type-dot: #7951dd; }
 [data-type="concepto"] { --type-bg: #e4f4f0; --type-ink: #2c6f62; --type-dot: #458f7f; }
 [data-type="decision"] { --type-bg: #fff0e3; --type-ink: #985b30; --type-dot: #c17c4d; }

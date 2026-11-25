@@ -1,0 +1,15 @@
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+
+Running 6 tests using 2 workers
+
+  ✓  2 [chromium] › e2e/graph.spec.js:7:1 › renders every document and edge and opens a document from a graph node (3.3s)
+  ✓  1 [chromium] › e2e/navigation.spec.js:3:1 › opens a document, follows a link, opens a composition and returns to the source anchor (6.2s)
+  ✓  3 [chromium] › e2e/graph.spec.js:25:1 › zooms, pans and fits the graph with the canvas controls (3.7s)
+  ✓  5 [chromium] › e2e/graph.spec.js:47:1 › opens a related document and filters the graph to its neighborhood (4.4s)
+  ✓  4 [chromium] › e2e/navigation.spec.js:35:1 › keeps drafts and versions under the legacy kimun:demo:2 keys across a reload (6.2s)
+  ✓  6 [chromium] › e2e/graph.spec.js:66:1 › keeps the graph usable on a narrow viewport (2.0s)
+
+  6 passed (18.0s)

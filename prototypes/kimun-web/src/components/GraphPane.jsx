@@ -1,59 +1,78 @@
-import { useEffect, useRef } from 'react'
-import { types } from '../demo.js'
-import { mountGraph } from '../graph.js'
+import { useMemo, useState } from 'react'
+import { demoNodes } from '../demo.js'
+import { toFlowElements } from '../graph/toFlowElements.js'
+import { GraphCanvas } from './GraphCanvas.jsx'
 import { Icon } from './Icon.jsx'
 
-function ToolButton({ label, glyph, id }) {
+function countLabel(count, singular, plural) {
+  return count + ' ' + (count === 1 ? singular : plural)
+}
+
+function Connection({ label, id, direction, onOpenNode }) {
   return (
-    <button type="button" className="icon-button" aria-label={label} title={label} id={id}>
-      <Icon name={glyph} />
+    <button
+      type="button"
+      className="connection-chip"
+      title={(direction === 'out' ? 'Enlace saliente a ' : 'Enlace entrante desde ') + label}
+      onClick={() => onOpenNode(id)}
+    >
+      <Icon name={direction === 'out' ? 'arrow-up-right' : 'arrow-down-left'} />
+      <span>{label}</span>
     </button>
   )
 }
 
 export function GraphPane({ descriptions, selectedNodeId, onOpenNode }) {
-  const graphRef = useRef(undefined)
-  const openNodeRef = useRef(onOpenNode)
-  openNodeRef.current = onOpenNode
+  const [neighborhood, setNeighborhood] = useState(false)
 
-  useEffect(() => {
-    graphRef.current = mountGraph(nodeId => openNodeRef.current(nodeId))
-  }, [])
+  const elements = useMemo(() => toFlowElements({
+    nodes: demoNodes,
+    descriptions,
+    selectedId: selectedNodeId,
+    neighborhood,
+  }), [descriptions, selectedNodeId, neighborhood])
 
-  useEffect(() => {
-    if (descriptions && selectedNodeId) graphRef.current?.render(descriptions, selectedNodeId)
-  }, [descriptions, selectedNodeId])
+  const outgoing = descriptions?.get(selectedNodeId)?.references ?? []
+  const incoming = demoNodes
+    .filter(node => descriptions?.get(node.id)?.references.includes(selectedNodeId))
+    .map(node => node.id)
+  const connections = [
+    ...outgoing.map(id => ({ id, label: descriptions.get(id).title, direction: 'out' })),
+    ...incoming.map(id => ({ id, label: descriptions.get(id).title, direction: 'in' })),
+  ]
 
   return (
     <section className="graph-pane" aria-labelledby="graph-title">
       <div className="graph-header">
-        <div><h1 id="graph-title">Grafo del espacio</h1><p id="graph-count"></p></div>
-        <button type="button" className="neighborhood" id="neighborhood" aria-pressed="false">
+        <div>
+          <h1 id="graph-title">Grafo del espacio</h1>
+          <p id="graph-count">
+            {countLabel(elements.nodes.length, 'nodo', 'nodos')} · {countLabel(elements.edges.length, 'enlace', 'enlaces')}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="neighborhood"
+          id="neighborhood"
+          aria-pressed={neighborhood}
+          onClick={() => setNeighborhood(value => !value)}
+        >
           <Icon name="circle-dot" /> Vecindad
         </button>
       </div>
-      <div className="graph-canvas" id="graph-canvas" aria-label="Grafo interactivo de documentos">
-        <div className="canvas-legend" aria-label="Tipos de nodo">
-          {Object.entries(types).map(([type, info]) => (
-            <span key={type} className="legend-item" data-type={type}><span></span>{info.label}</span>
-          ))}
-        </div>
-        <div className="graph-focal" id="graph-focal">
-          <div className="graph-stage" id="graph-stage">
-            <svg className="edges" id="graph-edges" viewBox="0 0 612 501" aria-hidden="true"></svg>
-            <div id="graph-nodes"></div>
-          </div>
-        </div>
-        <div className="canvas-tools" aria-label="Controles del grafo">
-          <ToolButton label="Acercar grafo" glyph="plus" id="zoom-in" />
-          <ToolButton label="Alejar grafo" glyph="minus" id="zoom-out" />
-          <ToolButton label="Centrar grafo" glyph="maximize" id="fit-graph" />
-        </div>
-        <span className="canvas-tip">Arrastra para mover · Desplaza para acercar</span>
-      </div>
+      <GraphCanvas nodes={elements.nodes} edges={elements.edges} onSelectNode={onOpenNode} />
       <section className="connections" aria-labelledby="connections-title">
-        <div className="connections-heading"><h2 id="connections-title">Conexiones</h2><span id="connections-count"></span></div>
-        <div id="connections-list" className="connections-list"></div>
+        <div className="connections-heading">
+          <h2 id="connections-title">Conexiones</h2>
+          <span id="connections-count">{countLabel(connections.length, 'conexión', 'conexiones')}</span>
+        </div>
+        <div id="connections-list" className="connections-list">
+          {connections.length
+            ? connections.map(connection => (
+              <Connection key={connection.direction + ':' + connection.id} {...connection} onOpenNode={onOpenNode} />
+            ))
+            : <p>Este documento aún no tiene conexiones.</p>}
+        </div>
       </section>
     </section>
   )
