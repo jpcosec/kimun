@@ -100,6 +100,43 @@
     (mapv (fn [e] {:path (:path e) :text (run-one e ask timeout-ms) :declared-at (:at e)})
           (sort-by :path recipes))))
 
+(defn select-recipes
+  "Filters `recipes` (`declare/recipes`) by a collection or set of normalized `paths`, returning
+   matching recipes deduplicated in path order; nil or empty `paths` returns all recipes in path
+   order. Raises `:declare/unknown-generated` with `{:path p :declared […]}` if any requested
+   path has no declared recipe."
+  [recipes paths]
+  (let [ordered (vec (sort-by :path recipes))]
+    (if-not (seq paths)
+      ordered
+      (let [declared (mapv :path ordered)
+            by-path (reduce (fn [m e] (if (contains? m (:path e)) m (assoc m (:path e) e))) {} ordered)]
+        (doseq [p paths]
+          (when-not (contains? by-path p)
+            (err/raise :declare/unknown-generated
+                       (str "no generated recipe declared for `" p "`"
+                            (if (seq declared)
+                              (str "; declared: " (str/join ", " declared))
+                              " (none declared)"))
+                       {:path p :declared declared})))
+        (mapv by-path (sort (set paths)))))))
+
+(defn preview
+  "Purely previews generated documents from `recipes` (`declare/recipes`) by reusing `run` and
+   touching no disk. Optionally filters to a collection/set of requested normalized paths (either
+   via `:paths` in `opts`, a `paths` collection as 4th argument, or `[host recipes ctx paths
+   opts]`): validates every requested path is declared (`:declare/unknown-generated`),
+   deduplicates in path order, and runs only the selected recipes."
+  ([host recipes ctx] (preview host recipes ctx {}))
+  ([host recipes ctx opts-or-paths]
+   (let [opts (if (or (nil? opts-or-paths) (map? opts-or-paths))
+                (or opts-or-paths {})
+                {:paths opts-or-paths})
+         selected (select-recipes recipes (:paths opts))]
+     (run host selected ctx (dissoc opts :paths))))
+  ([host recipes ctx paths opts]
+   (preview host recipes ctx (assoc (or opts {}) :paths paths))))
+
 (defn forbidden
   "Why the generated path `p` (relative to the root, normalized) may not be written, or nil:
    under `kimun/` (the declarations are the source, a recipe may not overwrite them) or under

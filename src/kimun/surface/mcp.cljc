@@ -80,6 +80,11 @@
     :description "The verdict of the store: ok, degraded or needs-human."
     :inputSchema (obj {})
     :argv (fn [_] ["stores" "health"])}
+   {:name "kimun_declare_preview" :read-only true
+    :description "Preview the text produced by the recipes of the generated documents ((generated path recipe) in the declarations) without writing anything to disk; optional `paths` filters to specific generated paths."
+    :inputSchema (obj {:paths {:type "array" :items {:type "string"}
+                               :description "Generated file paths (relative to the working directory); none or empty: all declared recipes"}})
+    :argv (fn [a] (into ["declare" "preview"] (get a "paths")))}
    {:name "kimun_declare_generate_check" :read-only true
     :description "Run the recipes of the generated documents ((generated path recipe) in the declarations) and say which files are missing or differ from what their recipe gives today; writes nothing. Fails (exit 3) when any differs."
     :inputSchema (obj {})

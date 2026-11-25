@@ -347,11 +347,12 @@
 (defn- relative-to-root
   "`p` (relative to the working directory or absolute) as a path relative to the root; a
    path outside the root is a usage error."
-  [rt p]
-  (let [{:keys [rel inside?]} (named rt p)]
-    (when-not inside?
-      (args/usage! "declare" "about" (str "--path is outside the project root " (:root rt) ": " p) {:path p}))
-    rel))
+  ([rt p] (relative-to-root rt "about" "--path" p))
+  ([rt sub label p]
+   (let [{:keys [rel inside?]} (named rt p)]
+     (when-not inside?
+       (args/usage! "declare" sub (str label " is outside the project root " (:root rt) ": " p) {:path p}))
+     rel)))
 
 (defn about-of
   "`declare about TERM [FILE…] [--exact]` or `declare about --path PATH [FILE…]`: read-only,
@@ -426,6 +427,23 @@
 
 (defn- byte-count [text] (alength (.getBytes (str text) "UTF-8")))
 
+(defn- generation-context
+  "Gathers the project declarations, recipes, reading errors, and `ask-for` context (`{:root
+   :recipes :ask-ctx :reading-errors}`) for `generate` and `preview`, excluding declared
+   generated paths from `:ask-ctx` `:paths` so sources and generated views never mix."
+  [rt ctx]
+  (let [root (:root rt)
+        all-paths (:files (repo-files root))
+        {:keys [results propositions reading-errors]} (gather rt [] ctx {:paths all-paths})
+        rs (declare/recipes results)
+        gen-paths (into #{} (map :path) rs)]
+    {:root root
+     :recipes rs
+     :ask-ctx {:propositions propositions
+               :paths (vec (remove gen-paths all-paths))
+               :read-now (project-reader root)}
+     :reading-errors reading-errors}))
+
 (defn generate-of
   "`declare generate [--check]`: runs the recipes of every `(generated path recipe)` of the
    project's declarations (`kimun/`; no FILE) and writes each file; `--check` writes nothing.
@@ -441,17 +459,9 @@
   (when (seq argv)
     (args/usage! "declare" "generate" "`declare generate` works on the whole project and takes no FILE" {:extra (vec argv)}))
   (let [check? (boolean (:check opts))
-        rt (project-root cwd)
-        root (:root rt)
-        all-paths (:files (repo-files root))
-        {:keys [results propositions reading-errors]} (gather rt [] ctx {:paths all-paths})
-        rs (declare/recipes results)
-        gen-paths (into #{} (map :path) rs)
-        targets (into {} (map (fn [e] [(:path e) (check-target! root e)])) rs)
-        paths (vec (remove gen-paths all-paths))
-        texts (generate/run host/host rs
-                            {:propositions propositions :paths paths :read-now (project-reader root)}
-                            (timeout-opts ctx))
+        {:keys [root recipes ask-ctx reading-errors]} (generation-context (project-root cwd) ctx)
+        targets (into {} (map (fn [e] [(:path e) (check-target! root e)])) recipes)
+        texts (generate/run host/host recipes ask-ctx (timeout-opts ctx))
         rows (mapv (fn [{:keys [path text declared-at]}]
                      (let [abs (get targets path)
                            old (when (fs/regular-file? abs) (slurp (str abs)))]
@@ -478,10 +488,39 @@
                      data 3)
         (out/ok (if check? "declare generate --check" "declare generate") {:data data})))))
 
+(defn preview-of
+  "`declare preview [PATH…]`: pure, read-only preview of the generated documents whose recipes
+   are declared in the project (`kimun/`). Optional PATH arguments (relative to the working
+   directory; normalized relative to the root) filter to those declared recipes; without PATH,
+   all declared recipes are previewed. Validates all selected targets with `check-target!` and
+   writes nothing to disk. Data `{:root :files [{:path :text :bytes :declared-at}] :summary
+   {:files :bytes}}` (plus `:reading-errors` when any reader failed)."
+  [argv _opts {:keys [cwd] :as ctx}]
+  (let [rt (project-root cwd)
+        requested (when (seq argv)
+                    (mapv (fn [p]
+                            (when (str/blank? p)
+                              (args/usage! "declare" "preview" "`declare preview` PATH cannot be empty" {:path p}))
+                            (relative-to-root rt "preview" "PATH" p))
+                          argv))
+        {:keys [root recipes ask-ctx reading-errors]} (generation-context rt ctx)
+        selected (generate/select-recipes recipes requested)
+        _ (doseq [e selected] (check-target! root e))
+        texts (generate/preview host/host recipes ask-ctx (assoc (timeout-opts ctx) :paths requested))
+        files (mapv (fn [{:keys [path text declared-at]}]
+                      {:path path :text text :bytes (byte-count text) :declared-at declared-at})
+                    texts)
+        data (cond-> {:root (str root)
+                      :files files
+                      :summary {:files (count files)
+                                :bytes (transduce (map :bytes) + 0 files)}}
+               (seq reading-errors) (assoc :reading-errors reading-errors))]
+    (out/ok "declare preview" {:data data})))
+
 (def commands
   "Subcommand name → command fn `(fn [args opts ctx] envelope)`."
   {"read" read-files "anchors" anchors-of "add" add-form "terms" terms-of "about" about-of "members" members-of
-   "generate" generate-of})
+   "generate" generate-of "preview" preview-of})
 
 (defn dispatch
   "Runs subcommand `sub` of the `declare` group. `args` are the tokens after
@@ -489,4 +528,4 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, terms, about, members, generate") {})))
+    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, terms, about, members, generate, preview") {})))

@@ -193,3 +193,72 @@
 (deftest forbidden-places
   (is (every? generate/forbidden ["kimun/x.md" ".git/hooks/x" ".kimun/x" "kimun/sub/x.clj" ".git"]))
   (is (not-any? generate/forbidden ["docs/kimun/x.md" "kimunx/y" ".github/x" ".gitignore" "docs/.git/x" "docs/x.md"])))
+
+(deftest preview-runs-selected-recipes-and-validates-paths
+  (let [calls (atom [])
+        rs (project "k/a.clj"
+                    "(ns a)
+(relation isa \"d\")
+(isa uno decision)
+(isa dos decision)
+(generated \"gen/uno.md\" (fn [ask] (str \"# Uno\\n\" (count ((:about ask) 'decision)))))
+(generated \"gen/dos.md\" (fn [_] \"# Dos\\n\"))
+(generated \"gen/tres.md\" (fn [_] \"# Tres\\n\"))")
+        recipes (mapv (fn [r]
+                        (update r :fn (fn [f] (fn [ask] (swap! calls conj (:path r)) (f ask)))))
+                      (declare/recipes rs))
+        ctx {:propositions (vec (mapcat :propositions rs)) :paths [] :read-now (constantly nil)}
+        expected-all (generate/run host/host recipes ctx {})]
+    (testing "nil or empty paths previews every recipe, matching generate/run"
+      (doseq [opts [nil {} {:paths nil} {:paths []} {:paths #{}} [] #{}]]
+        (reset! calls [])
+        (is (= expected-all
+               (if (nil? opts)
+                 (generate/preview host/host recipes ctx)
+                 (generate/preview host/host recipes ctx opts))))
+        (is (= ["gen/dos.md" "gen/tres.md" "gen/uno.md"] @calls))))
+    (testing "subset filtering deduplicates, stays in path order, and only invokes selected recipes"
+      (reset! calls [])
+      (is (= [{:path "gen/dos.md" :text "# Dos\n" :declared-at {:file "k/a.clj" :line 6}}
+              {:path "gen/uno.md" :text "# Uno\n2" :declared-at {:file "k/a.clj" :line 5}}]
+             (generate/preview host/host recipes ctx {:paths ["gen/uno.md" "gen/dos.md" "gen/uno.md"]})))
+      (is (= ["gen/dos.md" "gen/uno.md"] @calls))
+      (reset! calls [])
+      (is (= ["gen/tres.md"]
+             (mapv :path (generate/preview host/host recipes ctx #{"gen/tres.md"}))))
+      (is (= ["gen/tres.md"] @calls))
+      (reset! calls [])
+      (is (= ["gen/uno.md"]
+             (mapv :path (generate/preview host/host recipes ctx ["gen/uno.md"] {:timeout-ms 5000}))))
+      (is (= ["gen/uno.md"] @calls)))
+    (testing "unselected broken recipe does not affect previewing a healthy subset"
+      (let [mixed (project "k/a.clj"
+                           "(ns a)
+(generated \"gen/ok.md\" (fn [_] \"ok\"))
+(generated \"gen/boom.md\" (fn [_] (throw (Exception. \"boom\"))))")]
+        (is (= [{:path "gen/ok.md" :text "ok" :declared-at {:file "k/a.clj" :line 2}}]
+               (generate/preview host/host (declare/recipes mixed) {:propositions [] :paths [] :read-now (constantly nil)}
+                                 {:paths ["gen/ok.md"]})))))
+    (testing "unknown requested path raises :declare/unknown-generated before running any recipe"
+      (reset! calls [])
+      (let [e (try (generate/preview host/host recipes ctx {:paths ["gen/uno.md" "gen/nope.md"]})
+                   nil
+                   (catch clojure.lang.ExceptionInfo ex (ex-data ex)))]
+        (is (= :declare/unknown-generated (:type e)))
+        (is (= "gen/nope.md" (:path e)))
+        (is (= ["gen/dos.md" "gen/tres.md" "gen/uno.md"] (:declared e)))
+        (is (empty? @calls)))
+      (let [e (try (generate/preview host/host [] ctx {:paths ["gen/missing.md"]})
+                   nil
+                   (catch clojure.lang.ExceptionInfo ex (ex-data ex)))]
+        (is (= {:type :declare/unknown-generated :path "gen/missing.md" :declared []}
+               (select-keys e [:type :path :declared])))))
+    (testing "recipe errors propagate from preview"
+      (let [bad-err (fn [body & [opts]]
+                      (let [r (declare/recipes (project "k/a.clj" (str "(ns a)\n(generated \"o.md\" (fn [ask] " body "))")))]
+                        (try (generate/preview host/host r {:propositions [] :paths [] :read-now (constantly nil)} (or opts {}))
+                             nil
+                             (catch clojure.lang.ExceptionInfo ex (ex-data ex)))))]
+        (is (= :declare/bad-recipe (:type (bad-err "42"))))
+        (is (= :declare/recipe (:type (bad-err "(throw (ex-info \"boom\" {}))"))))
+        (is (= :declare/timeout (:type (bad-err "(loop [] (recur))" {:timeout-ms 300}))))))))

@@ -50,7 +50,7 @@
         listed (get-in (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/list"}) ["result" "tools"])]
     (is (= ["kimun_declare_read" "kimun_declare_anchors" "kimun_declare_terms" "kimun_declare_about"
             "kimun_declare_members" "kimun_changed" "kimun_seen" "kimun_health"
-            "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"]
+            "kimun_declare_preview" "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
@@ -76,6 +76,9 @@
                ["kimun_changed" {} ["stores" "changed"]]
                ["kimun_seen" {} ["stores" "seen"]]
                ["kimun_health" {} ["stores" "health"]]
+               ["kimun_declare_preview" {} ["declare" "preview"]]
+               ["kimun_declare_preview" {"paths" []} ["declare" "preview"]]
+               ["kimun_declare_preview" {"paths" ["docs/a.md" "docs/b.md"]} ["declare" "preview" "docs/a.md" "docs/b.md"]]
                ["kimun_declare_generate_check" {} ["declare" "generate" "--check"]]
                ["kimun_declare_generate" {} ["declare" "generate"]]
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)"} ["declare" "add" "--to" "k/a.clj" "(isa x Y)"]]
@@ -109,6 +112,8 @@
     (is (= -32602 (code "kimun_health" {"argv" ["docs" "delete"]})) "an argument outside the schema")
     (is (= -32602 (code "kimun_declare_members" {})) "a missing required argument")
     (is (= -32602 (code "kimun_declare_read" {"files" "a.clj"})) "a wrong type")
+    (is (= -32602 (code "kimun_declare_preview" {"paths" "docs/a.md"})) "paths wrong type")
+    (is (= -32602 (code "kimun_declare_preview" {"extra" 1})) "unknown argument on preview")
     (is (= -32602 (code "kimun_declare_about" {})) "neither term nor path")
     (is (= -32602 (code "kimun_declare_about" {"term" "a" "path" "b"})) "both term and path")
     (is (= -32602 (code "kimun_declare_read" [])) "arguments not an object")
@@ -121,6 +126,7 @@
                            ["kimun_declare_terms" {"files" ["-h"]}]
                            ["kimun_declare_about" {"path" "--exact"}]
                            ["kimun_declare_members" {"pattern" "--help"}]
+                           ["kimun_declare_preview" {"paths" ["--help"]}]
                            ["kimun_changed" {"since" "-1"}]]]
         (let [r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call" "params" {"name" name "arguments" args}})]
           (is (= -32602 (get-in r ["error" "code"])) (str name args))
@@ -142,22 +148,40 @@
   (let [dir (ktu/temp-dir "kimun-mcp-")
         file (str (fs/path dir "kimun" "a.clj"))
         _ (fs/create-dirs (fs/path dir "kimun"))
-        _ (spit file "(ns p.a)\n(relation isa \"d\")\n(isa x Y)\n")
+        _ (spit file "(ns p.a)\n(relation isa \"d\")\n(isa x Y)\n(generated \"docs/out.md\" (fn [ask] (str \"# Out\\n\" (count ((:about ask) 'Y)) \"\\n\")))\n")
         call (fn [id name args] (json/generate-string {"jsonrpc" "2.0" "id" id "method" "tools/call" "params" {"name" name "arguments" args}}))
         before (slurp file)
         reads (exchange dir [(json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "initialize" "params" {"protocolVersion" "2024-11-05"}})
                              "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
                              "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}"
-                             (call 3 "kimun_declare_read" {})])
+                             (call 3 "kimun_declare_read" {})
+                             (call 4 "kimun_declare_preview" {})
+                             (call 5 "kimun_declare_preview" {"paths" ["docs/out.md"]})
+                             (call 6 "kimun_declare_preview" {"paths" ["docs/missing.md"]})])
         lines (str/split-lines (:out reads))
-        resp (mapv json/parse-string lines)]
+        resp (mapv json/parse-string lines)
+        preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
-    (is (= [1 2 3] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 11 (count (get-in resp [1 "result" "tools"]))))
+    (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
+    (is (= 12 (count (get-in resp [1 "result" "tools"]))))
+    (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))
+    (doseq [idx [3 4]]
+      (let [r (nth resp idx)
+            env (-> (get-in r ["result" "content" 0 "text"]) json/parse-string)]
+        (is (false? (get-in r ["result" "isError"])))
+        (is (= "declare preview" (get env "command")))
+        (is (= [{"path" "docs/out.md" "text" "# Out\n1\n" "bytes" 8 "declared-at" {"file" "kimun/a.clj" "line" 4}}]
+               (get-in env ["data" "files"])))
+        (is (= {"files" 1 "bytes" 8} (get-in env ["data" "summary"])))))
+    (let [missing (nth resp 5)
+          env (-> (get-in missing ["result" "content" 0 "text"]) json/parse-string)]
+      (is (true? (get-in missing ["result" "isError"])))
+      (is (= "declare/unknown-generated" (get-in env ["error" "type"]))))
+    (is (not (fs/exists? (fs/path dir "docs" "out.md"))) "preview wrote nothing to disk")
     (is (= before (slurp file)) "reading changed nothing")
-    (let [added (exchange dir [(call 4 "kimun_declare_add" {"to" "kimun/a.clj" "form" "(isa z Y)"})])
+    (let [added (exchange dir [(call 7 "kimun_declare_add" {"to" "kimun/a.clj" "form" "(isa z Y)"})])
           r (json/parse-string (first (str/split-lines (:out added))))]
       (is (= 0 (:exit added)))
       (is (= 1 (count (str/split-lines (:out added)))))
