@@ -85,6 +85,16 @@
     :inputSchema (obj {:paths {:type "array" :items {:type "string"}
                                :description "Generated file paths (relative to the working directory); none or empty: all declared recipes"}})
     :argv (fn [a] (into ["declare" "preview"] (get a "paths")))}
+   {:name "kimun_code_catalog" :read-only true
+    :description "List the read-only Clojure SDK (`sdk/*`) available to `kimun_code_eval`, with signatures, docs, limits, and examples."
+    :inputSchema (obj {})
+    :argv (fn [_] ["code" "catalog"])}
+   {:name "kimun_code_eval" :read-only true :raw true
+    :description "Read-only Code Mode: evaluate Clojure code inside an isolated SCI sandbox (`kimun.code` namespace) exposing only the 10 read-only `sdk/*` functions (`sdk/catalog`, `sdk/read`, `sdk/anchors`, `sdk/terms`, `sdk/about`, `sdk/about-path`, `sdk/members`, `sdk/changed`, `sdk/seen`, `sdk/health`). Runs in a hard-timeout subprocess (5000 ms default) with no Java interop, no disk/network/eval, and a 64 KiB JSON output cap."
+    :inputSchema (obj {:code {:type "string"
+                              :description "Clojure expression(s) to evaluate using `clojure.core` and `sdk/*`."}}
+                      ["code"])
+    :argv (fn [a] ["code" "eval" "--" (get a "code")])}
    {:name "kimun_declare_generate_check" :read-only true
     :description "Run the recipes of the generated documents ((generated path recipe) in the declarations) and say which files are missing or differ from what their recipe gives today; writes nothing. Fails (exit 3) when any differs."
     :inputSchema (obj {})
@@ -129,7 +139,7 @@
 (defn- invalid-arguments
   "A message when `arguments` do not fit the schema of `tool` (not an object, a name
    outside it, a missing required one, a wrong type, or the tool's own `:check`), else nil."
-  [{:keys [inputSchema check]} arguments]
+  [{:keys [inputSchema check raw]} arguments]
   (let [{:keys [properties required]} inputSchema
         known (set (map name (keys properties)))]
     (cond
@@ -139,8 +149,9 @@
                 (some (fn [[k v]] (when-not (type-ok? (get properties (keyword k)) v)
                                     (str "argument `" k "` has the wrong type")))
                       arguments)
-                (when-let [v (option-like arguments)]
-                  (str "value " (pr-str v) " starts with `-` and would be read as an option"))
+                (when-not raw
+                  (when-let [v (option-like arguments)]
+                    (str "value " (pr-str v) " starts with `-` and would be read as an option")))
                 (when check (check arguments))))))
 
 ;; ----------------------------------------------------------------- JSON-RPC

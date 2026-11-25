@@ -50,7 +50,8 @@
         listed (get-in (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/list"}) ["result" "tools"])]
     (is (= ["kimun_declare_read" "kimun_declare_anchors" "kimun_declare_terms" "kimun_declare_about"
             "kimun_declare_members" "kimun_changed" "kimun_seen" "kimun_health"
-            "kimun_declare_preview" "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"]
+            "kimun_declare_preview" "kimun_code_catalog" "kimun_code_eval"
+            "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
@@ -79,6 +80,8 @@
                ["kimun_declare_preview" {} ["declare" "preview"]]
                ["kimun_declare_preview" {"paths" []} ["declare" "preview"]]
                ["kimun_declare_preview" {"paths" ["docs/a.md" "docs/b.md"]} ["declare" "preview" "docs/a.md" "docs/b.md"]]
+               ["kimun_code_catalog" {} ["code" "catalog"]]
+               ["kimun_code_eval" {"code" "(->> [1 2 3] (map inc))"} ["code" "eval" "--" "(->> [1 2 3] (map inc))"]]
                ["kimun_declare_generate_check" {} ["declare" "generate" "--check"]]
                ["kimun_declare_generate" {} ["declare" "generate"]]
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)"} ["declare" "add" "--to" "k/a.clj" "(isa x Y)"]]
@@ -163,7 +166,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 12 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 14 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

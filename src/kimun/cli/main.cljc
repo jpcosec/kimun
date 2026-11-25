@@ -6,6 +6,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.cli.args :as args]
+            [kimun.cli.commands.code :as code]
             [kimun.cli.commands.direct :as direct]
             [kimun.cli.commands.corpus :as corpus]
             [kimun.cli.commands.declare :as declare]
@@ -50,6 +51,7 @@
    "sections" sections/dispatch
    "semantic" semantic/dispatch
    "serve" serve/dispatch
+   "code" code/dispatch
    ;; `run` and the version are injected: the command cannot require this namespace
    "mcp" (fn [sub args opts ctx] (mcp/dispatch run (:version (version-data)) sub args opts ctx))
    "models" models/dispatch
@@ -62,7 +64,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec docs/spec serve/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec))
+  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -131,6 +133,8 @@
              "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
              "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
              "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"
+             "  code catalog                list the read-only Clojure SDK (`sdk/*`) for Code Mode"
+             "  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)"
              "  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
              "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"
              "  mcp                         MCP server over stdio (JSON-RPC, one message per line): the declare and stores read commands as tools"
