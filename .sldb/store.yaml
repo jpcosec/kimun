@@ -234,7 +234,6 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
-  - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
 - model: TaskDecisionDoc
   paths:
   - desk/tasks/task-open-owner-decisions-that-hold-work.md

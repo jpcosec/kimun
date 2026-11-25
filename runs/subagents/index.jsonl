@@ -21,3 +21,4 @@
 {"task_id": "task-previsualizar-recetas-de-kimun", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-agregar-code-mode-de-solo-lectura-por-mcp", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-conectar-documento-y-anchorings-a-kimun", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-conectar-composiciones-con-procedencia-por-bloque", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
