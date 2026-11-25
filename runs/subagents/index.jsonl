@@ -14,3 +14,4 @@
 {"task_id": "task-owner-decides-what-new-core-of-sldb-means", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-finish-wip-leer-readers-by-class", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-integrar-demo-web-de-kimun", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-migrar-navegacion-web-a-react-y-xstate", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
