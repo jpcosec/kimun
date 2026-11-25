@@ -1,0 +1,24 @@
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:3792217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 3 workers
+
+(node:3792467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3792468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3792447) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › e2e/graph.spec.js:7:1 › renders every document and edge and opens a document from a graph node (2.3s)
+  ✓  2 [chromium] › e2e/navigation.spec.js:3:1 › opens a document, follows a link, opens a composition and returns to the source anchor (3.8s)
+  ✓  3 [chromium] › e2e/code-view.spec.js:3:1 › shows the Clojure document with syntax, highlights its anchor range and jumps back from a composition (4.5s)
+  ✓  4 [chromium] › e2e/graph.spec.js:27:1 › zooms, pans and fits the graph with the canvas controls (2.6s)
+  ✓  6 [chromium] › e2e/graph.spec.js:49:1 › opens a related document and filters the graph to its neighborhood (2.8s)
+  ✓  7 [chromium] › e2e/graph.spec.js:68:1 › keeps the graph usable on a narrow viewport (2.0s)
+  ✓  5 [chromium] › e2e/navigation.spec.js:35:1 › keeps drafts and versions under the legacy kimun:demo:2 keys across a reload (6.0s)
+
+  7 passed (13.3s)

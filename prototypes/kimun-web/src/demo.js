@@ -2,11 +2,13 @@ export const types = {
   guia: { label: 'Guía', icon: 'book-open' },
   concepto: { label: 'Concepto', icon: 'box' },
   decision: { label: 'Decisión', icon: 'git-commit-horizontal' },
+  codigo: { label: 'Código', icon: 'code' },
 }
 
 export const groups = [
   { id: 'inicio', label: 'Inicio' },
   { id: 'conceptos', label: 'Conceptos' },
+  { id: 'codigo', label: 'Código' },
   { id: 'decisiones', label: 'Decisiones' },
 ]
 
@@ -43,5 +45,9 @@ export const demoNodes = [
   {
     id: 'flujo', title: 'Flujo de trabajo', path: 'decisiones/flujo.md', group: 'decisiones', type: 'decision', x: 421, y: 431,
     initial: '# Flujo de trabajo\n\n1. Selecciona un nodo del grafo.\n2. Edita su título, su contenido o sus enlaces.\n3. Revisa el grafo y la pestaña Markdown.\n4. Guarda una versión y revísala en Historial.\n\nPuedes empezar por el [Mapa de Kimun](../mapa.md).\n',
+  },
+  {
+    id: 'codigo', title: 'Código de Kimun', path: 'src/kimun/demo.clj', group: 'codigo', type: 'codigo', x: 306, y: 162,
+    initial: '(ns kimun.demo\n  "Corte de demostración para la vista de código."\n  (:require [clojure.string :as str]))\n\n(def tipos\n  {:guia "Guía"\n   :concepto "Concepto"\n   :decision "Decisión"\n   :codigo "Código"})\n\n(defn ruta-segura?\n  "Acepta rutas relativas que no escapan del proyecto."\n  [ruta]\n  (and (string? ruta)\n       (not (str/starts-with? ruta "/"))\n       (not (str/includes? ruta ".."))))\n\n(defn describir\n  [{:keys [titulo tipo ruta]}]\n  (let [etiqueta (get tipos tipo tipo)]\n    (str titulo " · " etiqueta " · " ruta)))\n\n(comment\n  (describir {:titulo "Mapa de Kimun"\n              :tipo :guia\n              :ruta "mapa.md"}))',
   },
 ]

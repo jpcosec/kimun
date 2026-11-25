@@ -25,14 +25,14 @@ function fixtureDescriptions() {
 }
 
 describe('toFlowElements', () => {
-  it('maps all eight demo documents to deterministic React Flow nodes', () => {
+  it('maps all nine demo documents to deterministic React Flow nodes', () => {
     const { nodes } = toFlowElements({
       nodes: demoNodes,
       descriptions: demoDescriptions,
       selectedId: 'mapa',
     })
 
-    expect(nodes).toHaveLength(8)
+    expect(nodes).toHaveLength(9)
     expect(nodes.map(node => node.id)).toEqual(demoNodes.map(node => node.id))
     nodes.forEach((node, index) => {
       expect(node.type).toBe('document')

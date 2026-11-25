@@ -7,9 +7,11 @@ function viewportTransform(page) {
 test('renders every document and edge and opens a document from a graph node', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.locator('.react-flow__node')).toHaveCount(8)
+  await expect(page.locator('.react-flow__node')).toHaveCount(9)
   await expect(page.locator('.react-flow__edge')).toHaveCount(12)
-  await expect(page.locator('#graph-count')).toHaveText('8 nodos · 12 enlaces')
+  await expect(page.locator('#graph-count')).toHaveText('9 nodos · 12 enlaces')
+
+  await expect(page.locator('.react-flow__node[data-id="codigo"]')).toBeVisible()
 
   const versions = page.locator('.react-flow__node[data-id="versiones"] .graph-node')
   await expect(versions).toBeVisible()
@@ -47,7 +49,7 @@ test('zooms, pans and fits the graph with the canvas controls', async ({ page })
 test('opens a related document and filters the graph to its neighborhood', async ({ page }) => {
   await page.goto('/#mapa')
 
-  await expect(page.locator('.react-flow__node')).toHaveCount(8)
+  await expect(page.locator('.react-flow__node')).toHaveCount(9)
   const related = page.locator('#connections-list .connection-chip[title="Enlace saliente a Grafo de conocimiento"]')
   await expect(related).toBeVisible()
   await related.click()
@@ -60,7 +62,7 @@ test('opens a related document and filters the graph to its neighborhood', async
   await expect(page.locator('#graph-count')).toHaveText('3 nodos · 3 enlaces')
 
   await page.locator('#neighborhood').click()
-  await expect(page.locator('.react-flow__node')).toHaveCount(8)
+  await expect(page.locator('.react-flow__node')).toHaveCount(9)
 })
 
 test('keeps the graph usable on a narrow viewport', async ({ page }) => {
@@ -69,7 +71,7 @@ test('keeps the graph usable on a narrow viewport', async ({ page }) => {
 
   await expect(page.locator('.shell')).toHaveAttribute('data-mobile-view', 'graph')
   await expect(page.locator('.graph-pane')).toBeVisible()
-  await expect(page.locator('.react-flow__node')).toHaveCount(8)
+  await expect(page.locator('.react-flow__node')).toHaveCount(9)
   await expect(page.locator('.react-flow__edge')).toHaveCount(12)
 
   await page.locator('.react-flow__node[data-id="versiones"] .graph-node').click()

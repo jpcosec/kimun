@@ -1,5 +1,6 @@
 import { DOMSerializer } from 'prosemirror-model'
 import { defaultMarkdownSerializer, schema } from 'prosemirror-markdown'
+import { splitSourceLines, tokenizeClojure, tokenizeClojureLines } from './code/clojureHighlight.js'
 import { icon } from './icons.js'
 import { byId, readMarkdown, resolveLink } from './model.js'
 import { anchoringRules, compositions, contexts, recipesUsing, resolveAnchor, resolveComposition, rulesById, sourceStructure } from './projections.js'
@@ -10,7 +11,7 @@ const statusNames = {
   ambiguous: 'Ambiguo',
   missing: 'Sin coincidencia',
 }
-const blockNames = { paragraph: 'Párrafo', bullet_list: 'Lista', ordered_list: 'Lista numerada', code_block: 'Bloque de código' }
+const blockNames = { paragraph: 'Párrafo', bullet_list: 'Lista', ordered_list: 'Lista numerada', code_block: 'Bloque de código', code_range: 'Rango de código' }
 const outputSource = { path: 'composicion.md' }
 const serializer = DOMSerializer.fromSchema(schema)
 
@@ -19,6 +20,17 @@ function element(tag, className, content) {
   result.className = className
   if (content !== undefined) result.textContent = content
   return result
+}
+
+function appendCodeTokens(target, tokens) {
+  if (!tokens.length) {
+    target.textContent = ' '
+    return
+  }
+  for (const token of tokens) {
+    const span = element('span', 'code-token code-token--' + token.type, token.value)
+    target.append(span)
+  }
 }
 
 function statusBadge(status) {
@@ -72,7 +84,12 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
     if (nodeId !== sourceId) activeAnchor = undefined
     sourceId = nodeId
     const source = byId.get(nodeId)
-    const structure = sourceStructure(currentDocuments().get(nodeId).markdown)
+    const markdown = currentDocuments().get(nodeId).markdown
+    const isCodeSource = source.path.endsWith('.clj')
+    const structure = isCodeSource
+      ? { lines: splitSourceLines(markdown), blocks: [] }
+      : sourceStructure(markdown)
+    const codeLines = isCodeSource ? tokenizeClojureLines(markdown) : undefined
     const resolved = anchoringRules.filter(rule => rule.node === nodeId).map(rule => resolveAnchor(structure, rule))
     const initial = resolved.find(item => item.rule.id === (anchorId || activeAnchor)) || resolved[0]
     anchor.innerHTML = `
@@ -84,8 +101,8 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
       </header>
       <div class="workbench-grid anchor-grid">
         <section class="workbench-panel anchor-source" aria-labelledby="anchor-source-title">
-          <header class="workbench-panel-header"><h2 id="anchor-source-title">Fuente Markdown</h2><code data-source-path></code></header>
-          <div class="source-lines" aria-label="Markdown con anclajes resaltados" tabindex="0"></div>
+          <header class="workbench-panel-header"><h2 id="anchor-source-title">Fuente ${isCodeSource ? 'Clojure' : 'Markdown'}</h2><code data-source-path></code></header>
+          <div class="source-lines" aria-label="${isCodeSource ? 'Clojure' : 'Markdown'} con anclajes resaltados" tabindex="0"></div>
         </section>
         <section class="workbench-panel workbench-details" aria-labelledby="anchor-index-title">
           <header class="workbench-panel-header"><h2 id="anchor-index-title">Anclajes del documento</h2><span data-anchor-count></span></header>
@@ -130,7 +147,10 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
         }
         const number = element('span', 'line-number', n + 1)
         number.setAttribute('aria-hidden', 'true')
-        line.append(number, element('code', 'line-code', text || ' '))
+        const codeLine = element('code', 'line-code')
+        if (codeLines) appendCodeTokens(codeLine, codeLines[n]?.tokens ?? [])
+        else codeLine.textContent = text || ' '
+        line.append(number, codeLine)
         return line
       })
       const previousScroll = code.scrollTop
@@ -148,7 +168,9 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
       const occurrence = rule.occurrence ? ' :occurrence ' + rule.occurrence : ''
       selector.append(
         element('h3', '', 'Selector'),
-        element('pre', 'workbench-code', '{:heading-path [' + path + ']\n :block :' + rule.block + occurrence + '}'),
+        element('pre', 'workbench-code', rule.lines
+          ? '{:lines [' + rule.lines[0] + ' ' + rule.lines[1] + ']}'
+          : '{:heading-path [' + path + ']\n :block :' + rule.block + occurrence + '}'),
       )
       const capture = element('section', 'capture-card')
       const summary = element('div', 'capture-heading')
@@ -206,12 +228,13 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
     if (activeRecipe !== previousRecipe) onRecipeSelect?.(activeRecipe)
 
     const sections = resolveComposition(recipe, currentDocuments()).map(section => {
-      const content = section.candidates.length === 1
+      const isCode = Boolean(section.rule.lines)
+      const content = !isCode && section.candidates.length === 1
         ? projectLinks(readMarkdown(section.candidates[0].markdown), byId.get(section.rule.node))
         : null
-      return { ...section, content }
+      return { ...section, content, isCode, available: isCode ? section.candidates.length === 1 : Boolean(content) }
     })
-    const renderedCount = sections.filter(section => section.content).length
+    const renderedCount = sections.filter(section => section.available).length
     composition.innerHTML = `
       <header class="workbench-header">
         <div class="workbench-heading"><span class="workbench-symbol">${icon('layers')}</span>
@@ -271,8 +294,10 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
     const blockIndex = composition.querySelector('[data-block-list]')
     const blockDetail = composition.querySelector('[data-block-detail]')
     const views = new Map()
-    const output = sections.filter(section => section.content).map(section =>
-      '## ' + section.title + '\n\n' + defaultMarkdownSerializer.serialize(section.content))
+    const output = sections.filter(section => section.available).map(section =>
+      '## ' + section.title + '\n\n' + (section.isCode
+        ? '```clojure\n' + section.candidates[0].markdown + '\n```'
+        : defaultMarkdownSerializer.serialize(section.content)))
     markdown.textContent = ['# ' + recipe.title, ...output].join('\n\n')
     sheet.append(element('h2', '', recipe.title))
     for (const section of sections) {
@@ -288,7 +313,11 @@ export function mountWorkbenches({ documents, getDocuments, editSource, viewSour
       heading.append(from)
       frame.append(heading)
       const body = element('div', 'projection-content')
-      if (section.content) {
+      if (section.isCode && section.available) {
+        const preview = element('pre', 'workbench-code code-preview')
+        appendCodeTokens(preview, section.candidates[0].markdown ? tokenizeClojure(section.candidates[0].markdown) : [])
+        body.append(preview)
+      } else if (section.content) {
         body.append(serializer.serializeFragment(section.content.content))
         body.addEventListener('click', event => {
           const link = event.target.closest('a')

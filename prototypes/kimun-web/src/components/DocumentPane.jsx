@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { types } from '../demo.js'
 import { readMarkdown } from '../model.js'
 import { DOCUMENT_TABS } from '../state/navigationMachine.js'
+import { CodeViewer } from './CodeViewer.jsx'
 import { HistoryPanel } from './HistoryPanel.jsx'
 import { Icon } from './Icon.jsx'
 import { ProseMirrorHost } from './ProseMirrorHost.jsx'
@@ -33,11 +34,17 @@ export function DocumentPane({
   onRestore,
   onOpenLinkDialog,
 }) {
+  const codeDocument = node.path.endsWith('.clj')
   const dirty = documentState.markdown !== documentState.versions[0].markdown
   const wordCount = useMemo(() => {
+    if (codeDocument) {
+      return documentState.markdown
+        ? documentState.markdown.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n').length
+        : 0
+    }
     const doc = readMarkdown(documentState.markdown)
     return doc.textBetween(0, doc.content.size, ' ').trim().split(/\s+/).filter(Boolean).length
-  }, [documentState.markdown])
+  }, [documentState.markdown, codeDocument])
   const status = blocked
     ? 'El navegador no pudo guardar los cambios'
     : notice || (dirty ? 'Borrador local · Sin versionar' : 'Versión ' + documentState.versions.length + ' · Guardado local')
@@ -93,7 +100,7 @@ export function DocumentPane({
         id="editor-toolbar"
         role="group"
         aria-label="Herramientas de edición"
-        hidden={documentTab === 'history'}
+        hidden={documentTab === 'history' || codeDocument}
       >
         <div className="format-controls" id="format-controls" hidden={documentTab !== 'document'}>
           <FormatButton label="Negrita" glyph="bold" format="bold" pressed={false} />
@@ -127,13 +134,23 @@ export function DocumentPane({
           <div className="document-type" id="document-type" data-type={node.type}>
             <Icon name={types[node.type].icon} />{types[node.type].label}
           </div>
-          <ProseMirrorHost
-            ref={editorRef}
-            nodeId={node.id}
-            markdown={documentState.markdown}
-            onChange={markdown => onDraftChange(markdown)}
-            onOpenLink={onOpenLink}
-          />
+          {codeDocument && (
+            <CodeViewer
+              source={documentState.markdown}
+              path={node.path}
+              label="Fuente Clojure"
+              className="code-document"
+            />
+          )}
+          <div hidden={codeDocument}>
+            <ProseMirrorHost
+              ref={editorRef}
+              nodeId={node.id}
+              markdown={documentState.markdown}
+              onChange={markdown => onDraftChange(markdown)}
+              onOpenLink={onOpenLink}
+            />
+          </div>
         </div>
       </div>
       <div
@@ -143,7 +160,12 @@ export function DocumentPane({
         aria-labelledby="tab-markdown"
         hidden={documentTab !== 'markdown'}
       >
-        <textarea id="markdown-editor" aria-label="Fuente Markdown" spellCheck="false"></textarea>
+        <textarea
+          id="markdown-editor"
+          aria-label={codeDocument ? 'Fuente Clojure' : 'Fuente Markdown'}
+          spellCheck="false"
+          readOnly={codeDocument}
+        ></textarea>
       </div>
       <div
         className="document-content history-panel"
@@ -168,7 +190,11 @@ export function DocumentPane({
         >
           {status}
         </span>
-        <span id="word-count">{wordCount} {wordCount === 1 ? 'palabra' : 'palabras'}</span>
+        <span id="word-count">
+          {wordCount} {codeDocument
+            ? (wordCount === 1 ? 'línea' : 'líneas')
+            : (wordCount === 1 ? 'palabra' : 'palabras')}
+        </span>
       </footer>
     </section>
   )
