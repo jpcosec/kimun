@@ -233,7 +233,6 @@ include:
   - desk/lifecycle/rule-closeout-task-refactor.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-integrar-demo-web-de-kimun.md
   - desk/tasks/task-migrar-navegacion-web-a-react-y-xstate.md
   - desk/tasks/task-integrar-react-flow-en-el-grafo.md
   - desk/tasks/task-aplicar-astryx-y-mostrar-codigo.md
