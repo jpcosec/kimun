@@ -55,3 +55,16 @@ describe('Kimun bridge data source', () => {
     expect(anchorRange(anchor, { kind: 'clojure', line_count: 2 })).toBeUndefined()
   })
 })
+
+it('lists previews and forwards the optional path and cancellation', async () => {
+  const files = [{ path: 'out/guía.md', text: 'Preview' }]
+  const fetchApi = vi.fn().mockResolvedValue(response({ ok: true, data: { files } }))
+  const source = createKimunBridgeDataSource('', fetchApi)
+  const signal = new AbortController().signal
+  expect(await source.listPreviews()).toEqual(files)
+  expect(await source.listPreviews({ path: files[0].path, signal })).toEqual(files)
+  expect(fetchApi.mock.calls).toEqual([
+    ['/api/preview', { signal: undefined }],
+    ['/api/preview?path=out%2Fgu%C3%ADa.md', { signal }],
+  ])
+})

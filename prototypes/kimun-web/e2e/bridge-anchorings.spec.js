@@ -1,43 +1,13 @@
-import { execFileSync, spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
+import { startBridge, stopBridge } from './support/bridgeProcess.js'
 
-const script = fileURLToPath(new URL('../bridge/server.py', import.meta.url))
 let root
 let bridge
 let bridgeUrl
-
-async function startBridge() {
-  // Port zero lets the OS bind a free port atomically. The lock covers the
-  // lifetime of the bridge's persistent Babashka child.
-  bridge = spawn('flock', [
-    '--no-fork', '/tmp/kimun-bb.lock', join(homedir(), 'bin/memcap'), '3',
-    'python3', script, '--root', root, '--port', '0',
-  ], { stdio: ['ignore', 'pipe', 'pipe'] })
-  return new Promise((resolve, reject) => {
-    let output = ''
-    const timer = setTimeout(() => fail(new Error('Bridge did not start: ' + output)), 55_000)
-    function fail(error) {
-      clearTimeout(timer)
-      reject(error)
-    }
-    bridge.once('error', fail)
-    bridge.once('exit', code => fail(new Error('Bridge exited (' + code + '): ' + output)))
-    bridge.stderr.on('data', chunk => { output += chunk })
-    bridge.stdout.on('data', chunk => {
-      output += chunk
-      const match = output.match(/bridge listening on (http:\/\/127\.0\.0\.1:\d+)/)
-      if (match) {
-        clearTimeout(timer)
-        resolve(match[1])
-      }
-    })
-  })
-}
 
 test.beforeAll(async ({}, testInfo) => {
   testInfo.setTimeout(60_000)
@@ -60,21 +30,13 @@ test.beforeAll(async ({}, testInfo) => {
     '-c', 'user.name=Bridge fixture', '-c', 'user.email=fixture@example.test',
     'commit', '-qm', 'Bridge fixture',
   ], { cwd: root })
-  bridgeUrl = await startBridge()
+  bridge = startBridge(root)
+  bridgeUrl = await bridge.ready
 })
 
 test.afterAll(async () => {
   try {
-    if (bridge?.pid && bridge.exitCode === null && bridge.signalCode === null) {
-      const exited = once(bridge, 'exit')
-      const killTimer = setTimeout(() => bridge.kill('SIGKILL'), 5_000)
-      bridge.kill('SIGINT')
-      try {
-        await exited
-      } finally {
-        clearTimeout(killTimer)
-      }
-    }
+    await stopBridge(bridge?.process)
   } finally {
     if (root) await rm(root, { recursive: true, force: true })
   }

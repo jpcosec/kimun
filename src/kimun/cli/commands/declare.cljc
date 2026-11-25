@@ -494,7 +494,8 @@
    directory; normalized relative to the root) filter to those declared recipes; without PATH,
    all declared recipes are previewed. Validates all selected targets with `check-target!` and
    writes nothing to disk. Data `{:root :files [{:path :text :bytes :declared-at}] :summary
-   {:files :bytes}}` (plus `:reading-errors` when any reader failed)."
+   {:files :bytes}}` (each file row also carries `:blocks` when its recipe returned blocks;
+   plus `:reading-errors` when any reader failed)."
   [argv _opts {:keys [cwd] :as ctx}]
   (let [rt (project-root cwd)
         requested (when (seq argv)
@@ -507,8 +508,9 @@
         selected (generate/select-recipes recipes requested)
         _ (doseq [e selected] (check-target! root e))
         texts (generate/preview host/host recipes ask-ctx (assoc (timeout-opts ctx) :paths requested))
-        files (mapv (fn [{:keys [path text declared-at]}]
-                      {:path path :text text :bytes (byte-count text) :declared-at declared-at})
+        files (mapv (fn [{:keys [path text blocks declared-at]}]
+                      (cond-> {:path path :text text :bytes (byte-count text) :declared-at declared-at}
+                        blocks (assoc :blocks blocks)))
                     texts)
         data (cond-> {:root (str root)
                       :files files

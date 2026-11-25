@@ -28,6 +28,9 @@ export function createKimunBridgeDataSource(baseUrl, fetchApi = globalThis.fetch
     readFile(path, signal) {
       return get('file', { path }, signal)
     },
+    async listPreviews({ path, signal } = {}) {
+      return (await get('preview', { path }, signal)).data.files
+    },
     async listAnchors(path, { since, signal } = {}) {
       return (await get('anchors', { path, since }, signal)).data.anchors
     },

@@ -2,8 +2,9 @@
   "Running the recipes of generated documents (docs/v2/drafts/diseno-generar.md). A recipe is
    a function of a declaration file (`(generated path recipe)`, registered by
    `kimun.surface.declare`); here each one is called with ONE argument, `ask`, and must return
-   the text of the file. Pure: it touches no disk (the text of an anchor is read through the
-   injected `read-now`) and writes nothing; the command writes.
+   either a string or a non-empty vector of block maps `[{:id string :text string :anchor
+   optional-(at ...)-node} ...]`. Pure: it touches no disk (the text of an anchor is read
+   through the injected `read-now`) and writes nothing; the command writes.
 
    `ask` is a map of functions over the propositions of the WHOLE project, with the results
    of `kimun.surface.propositions` (plain Clojure data: `:term` is a string, `:r` a string):
@@ -18,9 +19,9 @@
 
    The recipe sees nothing else: it runs in the sci context of its file, where the vocabulary
    is the only thing beyond `clojure.core`. Errors are `kimun.kernel.err/raise` with
-   `:declare/*` types: `bad-recipe` (it returned something that is not a string), `recipe` (it
-   threw) and `timeout` (it took more than `:timeout-ms`), all with `:path`, `:file` and `:line`
-   of its declaration."
+   `:declare/*` types: `bad-recipe` (it returned something that is neither a string nor a valid
+   non-empty vector of blocks), `recipe` (it threw) and `timeout` (it took more than
+   `:timeout-ms`), all with `:path`, `:file` and `:line` of its declaration."
   (:require [clojure.string :as str]
             [kimun.kernel.err :as err]
             [kimun.surface.declare :as declare]
@@ -28,6 +29,17 @@
             [kimun.surface.markdown.anchors :as anchors]
             [kimun.surface.models.capture :as capture]
             [kimun.surface.propositions :as props]))
+
+(defn- memoize-fn
+  "Memoizes a unary function `f` in an atom, caching nil results too."
+  [f]
+  (let [cache (atom {})]
+    (fn [k]
+      (if (contains? @cache k)
+        (get @cache k)
+        (let [v (f k)]
+          (swap! cache assoc k v)
+          v)))))
 
 (defn- text-of
   "The text of the region `node` names, reading files through `read-now` and the anchors of a
@@ -53,21 +65,26 @@
 (defn ask-for
   "The `ask` map of the recipes. `propositions` are those of the whole project, `paths` the
    project files `:members` expands over, `read-now` `(fn [path] text-or-nil)`; `host` supplies
-   the hasher of the anchors."
+   the hasher of the anchors. Also carries memoized `:read-now` and `:anchors-of` in metadata
+   so `run-one` resolves block provenance without re-parsing files."
   [host {:keys [propositions paths read-now]}]
-  (let [memo (atom {})
+  (let [read-cached (memoize-fn (or read-now (constantly nil)))
+        memo (atom {})
         anchors-of (fn [path text]
                      (or (get @memo path)
                          (let [v {:an (anchors/anchors host text {:spans (capture/aligned-spans text) :leaves true})
                                   :lines (vec (str/split-lines text))}]
                            (swap! memo assoc path v)
                            v)))]
-    {:about (fn ([term] (:results (props/about propositions term)))
-              ([term opts] (:results (props/about propositions term opts))))
-     :about-path (fn [path] (:results (props/about-path propositions path)))
-     :members (fn [pattern] (props/members pattern paths))
-     :terms (fn [] (props/terms propositions))
-     :text (fn [node] (text-of read-now anchors-of node))}))
+    (with-meta
+      {:about (fn ([term] (:results (props/about propositions term)))
+                ([term opts] (:results (props/about propositions term opts))))
+       :about-path (fn [path] (:results (props/about-path propositions path)))
+       :members (fn [pattern] (props/members pattern paths))
+       :terms (fn [] (props/terms propositions))
+       :text (fn [node] (text-of read-cached anchors-of node))}
+      {::read-now read-cached
+       ::anchors-of anchors-of})))
 
 (defn- fail-recipe
   "Raises the declared error `type` for the recipe `e` (`{:path :at}`) with `msg`."
@@ -75,9 +92,103 @@
   (err/raise type (str (:file at) ":" (:line at) ": the recipe of `" path "` " msg)
              (merge {:path path :file (:file at) :line (:line at)} data)))
 
+(defn assemble-blocks
+  "Purely assembles validated `blocks` (`[{:text …} …]`) into a single document string:
+   trims trailing CR/LF from each block's `:text`, joins them with `\"\\n\\n\"`, and
+   terminates with a single `\"\\n\"`."
+  [blocks]
+  (str (str/join "\n\n" (map #(str/replace (:text %) #"[\r\n]+$" "") blocks)) "\n"))
+
+(defn- validate-anchor
+  "Validates and translates the non-nil `:anchor` node of block `idx` (`id`) for recipe `e`.
+   Returns `{:anchor {:path :locator} :translated t}` or raises `:declare/bad-recipe`."
+  [e idx id anchor-node]
+  (let [anchor (when (map? anchor-node) (:anchor anchor-node))]
+    (when-not (and (map? anchor) (string? (:path anchor)))
+      (fail-recipe :declare/bad-recipe e
+                   (str "block " idx " (" (pr-str id) ") has an invalid :anchor; expected an (at …) node {:anchor {:path … :locator …}}, got " (pr-str anchor-node))
+                   {:block-index idx :block-id id}))
+    (let [at (or (:at e) {:file (:path e) :line 0})
+          t (try (declared-anchors/translate at anchor)
+                 (catch clojure.lang.ExceptionInfo ex
+                   (fail-recipe :declare/bad-recipe e
+                                (str "block " idx " (" (pr-str id) ") has a malformed :anchor: " (ex-message ex))
+                                {:block-index idx :block-id id :cause-type (:type (ex-data ex))})))]
+      {:anchor anchor :translated t})))
+
+(defn- validate-blocks
+  "Validates that `blocks` is a non-empty vector of `{:id string :text string :anchor? …}`
+   maps with non-blank unique `:id`s and valid optional `:anchor`s. Returns validated entries
+   `[{:id :text :anchor :translated} …]` or raises `:declare/bad-recipe`."
+  [e blocks]
+  (when (empty? blocks)
+    (fail-recipe :declare/bad-recipe e "must return a string or a non-empty vector of blocks, got []" {}))
+  (loop [i 0
+         seen #{}
+         acc []]
+    (if (= i (count blocks))
+      acc
+      (let [blk (nth blocks i)]
+        (when-not (map? blk)
+          (fail-recipe :declare/bad-recipe e
+                       (str "block " i " must be a map, got " (pr-str blk))
+                       {:block-index i}))
+        (let [id (:id blk)
+              text (:text blk)
+              anchor-node (:anchor blk)]
+          (when-not (and (string? id) (not (str/blank? id)))
+            (fail-recipe :declare/bad-recipe e
+                         (str "block " i " must have a non-blank string :id, got " (pr-str id))
+                         {:block-index i}))
+          (when (contains? seen id)
+            (fail-recipe :declare/bad-recipe e
+                         (str "duplicate block :id " (pr-str id) " at block " i)
+                         {:block-index i :block-id id}))
+          (when-not (string? text)
+            (fail-recipe :declare/bad-recipe e
+                         (str "block " i " (" (pr-str id) ") must have a string :text, got " (pr-str text))
+                         {:block-index i :block-id id}))
+          (let [validated-anchor (when (some? anchor-node)
+                                   (validate-anchor e i id anchor-node))]
+            (recur (inc i)
+                   (conj seen id)
+                   (conj acc {:id id
+                              :text text
+                              :anchor (:anchor validated-anchor)
+                              :translated (:translated validated-anchor)}))))))))
+
+(defn- resolve-origin
+  "Purely resolves the provenance `:origin` for a validated block entry `{:anchor :translated}`
+   using `read-now` and `anchors-of`. Returns nil when `:anchor` is nil/absent."
+  [read-now anchors-of {:keys [anchor translated]}]
+  (when anchor
+    (let [path (:path translated)
+          locator (:locator anchor)
+          kind (:kind translated)
+          text (when read-now (read-now path))]
+      (cond
+        (nil? text)
+        {:path path :locator locator :kind kind :status :file-missing}
+
+        (= :file kind)
+        {:path path :locator locator :kind :file :status :resolved}
+
+        (not (:markdown? translated))
+        {:path path :locator locator :kind kind :status :unsupported}
+
+        :else
+        (let [{:keys [an]} (anchors-of path text)
+              r (anchors/resolve-anchor an (:locator translated))]
+          (if r
+            (cond-> {:path path :locator locator :kind kind :status :resolved}
+              (:lines r) (assoc :lines (:lines r)))
+            {:path path :locator locator :kind kind :status :unresolved}))))))
+
 (defn run-one
   "Runs the recipe `e` (`{:path :at :fn}`) with `ask` under the time limit `timeout-ms` and
-   returns its text, or a declared error (see the namespace docstring)."
+   returns `{:text s}` when it returned a string, or `{:text assembled :blocks [...]}` when
+   it returned a non-empty vector of block maps, or raises a declared error (see the
+   namespace docstring)."
   [e ask timeout-ms]
   (let [r (try (declare/run-limited (:file (:at e)) timeout-ms (fn [] ((:fn e) ask)))
                (catch clojure.lang.ExceptionInfo ex
@@ -86,18 +197,39 @@
                    (fail-recipe :declare/recipe e (str "failed: " (ex-message ex)) {})))
                (catch Throwable ex
                  (fail-recipe :declare/recipe e (str "failed: " (or (ex-message ex) (str (class ex)))) {})))]
-    (when-not (string? r)
-      (fail-recipe :declare/bad-recipe e (str "must return a string, it returned " (pr-str r)) {}))
-    r))
+    (cond
+      (string? r)
+      {:text r}
+
+      (vector? r)
+      (let [validated (validate-blocks e r)
+            read-now (::read-now (meta ask))
+            anchors-of (::anchors-of (meta ask))
+            resolved (mapv (fn [{:keys [id text] :as entry}]
+                             {:id id
+                              :text text
+                              :origin (resolve-origin read-now anchors-of entry)})
+                           validated)]
+        {:text (assemble-blocks resolved)
+         :blocks resolved})
+
+      :else
+      (fail-recipe :declare/bad-recipe e
+                   (str "must return a string or a non-empty vector of blocks, it returned " (pr-str r))
+                   {}))))
 
 (defn run
   "Runs every recipe of `recipes` (`declare/recipes`) in order of path, each under `timeout-ms`
    (default `declare/default-timeout-ms`), and returns `[{:path :text :declared-at {:file
-   :line}}]`. The first failure is raised and nothing is returned: the caller writes after all
-   have run. `ctx` is the one of `ask-for`."
+   :line}}]`, plus `:blocks` when the recipe returned a vector of blocks. The first failure is
+   raised and nothing is returned: the caller writes after all have run. `ctx` is the one of
+   `ask-for`."
   [host recipes ctx {:keys [timeout-ms] :or {timeout-ms declare/default-timeout-ms}}]
   (let [ask (ask-for host ctx)]
-    (mapv (fn [e] {:path (:path e) :text (run-one e ask timeout-ms) :declared-at (:at e)})
+    (mapv (fn [e]
+            (let [{:keys [text blocks]} (run-one e ask timeout-ms)]
+              (cond-> {:path (:path e) :text text :declared-at (:at e)}
+                blocks (assoc :blocks blocks))))
           (sort-by :path recipes))))
 
 (defn select-recipes

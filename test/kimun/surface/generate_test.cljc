@@ -262,3 +262,134 @@
         (is (= :declare/bad-recipe (:type (bad-err "42"))))
         (is (= :declare/recipe (:type (bad-err "(throw (ex-info \"boom\" {}))"))))
         (is (= :declare/timeout (:type (bad-err "(loop [] (recur))" {:timeout-ms 300}))))))))
+
+(deftest assemble-blocks-joins-with-blank-lines-and-trailing-newline
+  (is (= "uno\n" (generate/assemble-blocks [{:id "a" :text "uno"}])))
+  (is (= "uno\n" (generate/assemble-blocks [{:id "a" :text "uno\n\r\n"}])))
+  (is (= "# Title\n\nLine 1\n\nA\n\nB\n"
+         (generate/assemble-blocks [{:id "a" :text "# Title\n\n"}
+                                    {:id "b" :text "Line 1\r\n"}
+                                    {:id "c" :text "A\n\nB\r\n\r\n"}])))
+  (is (= "\n" (generate/assemble-blocks [{:id "a" :text ""}]))))
+
+(deftest block-recipes-resolve-provenance-and-omit-blocks-for-strings
+  (let [spec "# Spec\n\nPrimer parrafo.\n\n## Caché\n\nLa caché no es una fuente.\n"
+        reads (atom [])
+        read-now (fn [p]
+                   (swap! reads conj p)
+                   (get {"docs/spec.md" spec
+                         "notes.txt" "nota plana\n"} p))
+        rs (project "kimun/a.clj"
+                    "(ns a)
+(generated \"docs/plain.md\" (fn [_] \"# Plain\\n\"))
+(generated \"docs/composed.md\"
+  (fn [ask]
+    (let [a1 (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1})
+          a2 (at \"docs/spec.md\" [\"Spec\" \"Caché\"] {:type :paragraph :n 1})
+          sp (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1} [0 6])
+          missing-h (at \"docs/spec.md\" [\"NoExiste\"])]
+      [{:id \"intro\" :text ((:text ask) a1) :anchor a1}
+       {:id \"cache-1\" :text ((:text ask) a2) :anchor a2}
+       {:id \"cache-2\" :text (str \"Nota: \" ((:text ask) a2)) :anchor a2}
+       {:id \"synthetic\" :text \"## Nota\\n\\nSintética.\\n\\n\"}
+       {:id \"explicit-nil\" :text \"Sin ancla\" :anchor nil}
+       {:id \"unresolved\" :text (or ((:text ask) missing-h) \"Fallback\") :anchor missing-h}
+       {:id \"span-ok\" :text ((:text ask) sp) :anchor sp}
+       {:id \"whole-file\" :text ((:text ask) (at \"notes.txt\")) :anchor (at \"notes.txt\")}
+       {:id \"unsupported\" :text \"Texto\" :anchor (at \"notes.txt\" [\"Sec\"])}
+       {:id \"file-missing\" :text \"Ausente\" :anchor (at \"docs/gone.md\" [\"Sec\"])}])))")
+        ctx {:propositions [] :paths [] :read-now read-now}
+        recipes (declare/recipes rs)
+        run-out (generate/run host/host recipes ctx {})
+        _ (reset! reads [])
+        prev-out (generate/preview host/host recipes ctx {})
+        by-path (into {} (map (juxt :path identity)) run-out)
+        plain (get by-path "docs/plain.md")
+        composed (get by-path "docs/composed.md")
+        blocks-by-id (into {} (map (juxt :id identity)) (:blocks composed))]
+    (is (= run-out prev-out) "run and preview produce identical entries including :blocks")
+    (is (not (contains? plain :blocks)) "string recipe omits :blocks")
+    (is (= "# Plain\n" (:text plain)))
+    (is (= (generate/assemble-blocks (:blocks composed)) (:text composed)))
+    (is (= 10 (count (:blocks composed))))
+    (is (= ["intro" "cache-1" "cache-2" "synthetic" "explicit-nil"
+            "unresolved" "span-ok" "whole-file" "unsupported" "file-missing"]
+           (mapv :id (:blocks composed))))
+    (testing "two distinct anchors in the same markdown file"
+      (is (= {:path "docs/spec.md"
+              :locator [["Spec"] {:type :paragraph :n 1}]
+              :kind :block
+              :status :resolved
+              :lines [2 3]}
+             (:origin (get blocks-by-id "intro"))))
+      (is (= {:path "docs/spec.md"
+              :locator [["Spec" "Caché"] {:type :paragraph :n 1}]
+              :kind :block
+              :status :resolved
+              :lines [6 7]}
+             (:origin (get blocks-by-id "cache-1")))))
+    (testing "one anchor reused across two different blocks shares identical origin"
+      (is (= (:origin (get blocks-by-id "cache-1"))
+             (:origin (get blocks-by-id "cache-2"))))
+      (is (not= (:text (get blocks-by-id "cache-1"))
+                (:text (get blocks-by-id "cache-2")))))
+    (testing "synthetic blocks without anchor or with nil anchor have :origin nil"
+      (is (nil? (:origin (get blocks-by-id "synthetic"))))
+      (is (nil? (:origin (get blocks-by-id "explicit-nil")))))
+    (testing "unresolved heading, span without :lines, whole file, unsupported, and missing file"
+      (is (= {:path "docs/spec.md"
+              :locator [["NoExiste"]]
+              :kind :section
+              :status :unresolved}
+             (:origin (get blocks-by-id "unresolved"))))
+      (is (= {:path "docs/spec.md"
+              :locator [["Spec"] {:type :paragraph :n 1} [0 6]]
+              :kind :span
+              :status :resolved}
+             (:origin (get blocks-by-id "span-ok"))))
+      (is (not (contains? (:origin (get blocks-by-id "span-ok")) :lines)))
+      (is (= {:path "notes.txt" :locator [] :kind :file :status :resolved}
+             (:origin (get blocks-by-id "whole-file"))))
+      (is (= {:path "notes.txt" :locator [["Sec"]] :kind :section :status :unsupported}
+             (:origin (get blocks-by-id "unsupported"))))
+      (is (= {:path "docs/gone.md" :locator [["Sec"]] :kind :section :status :file-missing}
+             (:origin (get blocks-by-id "file-missing")))))
+    (testing "read-now is memoized per path across (:text ask) and provenance resolution"
+      (is (= {"docs/spec.md" 1 "notes.txt" 1 "docs/gone.md" 1} (frequencies @reads))))
+    (testing "run-one directly returns {:text s} for strings and {:text :blocks} for vectors"
+      (let [ask (generate/ask-for host/host ctx)
+            [composed-r plain-r] (sort-by :path recipes)]
+        (is (= {:text "# Plain\n"} (generate/run-one plain-r ask 5000)))
+        (let [r (generate/run-one composed-r ask 5000)]
+          (is (= (:text composed) (:text r)))
+          (is (= (:blocks composed) (:blocks r))))))))
+
+(deftest block-recipe-validation-rejects-bad-shapes
+  (let [err (fn [body]
+              (let [rs (project "k/a.clj" (str "(ns a)\n\n(generated \"o.md\" (fn [_] " body "))"))
+                    recipes (declare/recipes rs)
+                    ctx {:propositions [] :paths [] :read-now (constantly nil)}]
+                (try (generate/run host/host recipes ctx {}) nil
+                     (catch clojure.lang.ExceptionInfo e (assoc (ex-data e) :message (ex-message e))))))]
+    (doseq [[label body]
+            [["empty vector" "[]"]
+             ["list instead of vector" "'({:id \"a\" :text \"ok\"})"]
+             ["non-map element" "[\"hello\"]"]
+             ["missing :id" "[{:text \"ok\"}]"]
+             ["non-string :id" "[{:id :a :text \"ok\"}]"]
+             ["blank :id" "[{:id \"   \" :text \"ok\"}]"]
+             ["duplicate :id" "[{:id \"a\" :text \"1\"} {:id \"a\" :text \"2\"}]"]
+             ["missing :text" "[{:id \"a\"}]"]
+             ["nil :text" "[{:id \"a\" :text nil}]"]
+             ["non-string :text" "[{:id \"a\" :text 42}]"]
+             ["string :anchor" "[{:id \"a\" :text \"ok\" :anchor \"docs/spec.md\"}]"]
+             ["unwrapped :anchor map" "[{:id \"a\" :text \"ok\" :anchor {:path \"docs/spec.md\" :locator []}}]"]
+             ["non-string :anchor path" "[{:id \"a\" :text \"ok\" :anchor {:anchor {:path 123 :locator []}}}]"]
+             ["missing :locator" "[{:id \"a\" :text \"ok\" :anchor {:anchor {:path \"docs/spec.md\"}}}]"]
+             ["bad locator type" "[{:id \"a\" :text \"ok\" :anchor (at \"docs/spec.md\" [\"S\"] {:type :nope :n 1})}]"]
+             ["escaping path" "[{:id \"a\" :text \"ok\" :anchor (at \"../outside.md\")}]"]]]
+      (let [e (err body)]
+        (is (= [:declare/bad-recipe "o.md" "k/a.clj" 3]
+               ((juxt :type :path :file :line) e))
+            (str label ": " (pr-str e)))
+        (is (re-find #"^k/a\.clj:3: " (:message e)) label)))))

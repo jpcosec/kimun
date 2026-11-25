@@ -4,9 +4,11 @@
    or `.kimun/` nor outside the root; `--check` writes nothing; a failing recipe writes nothing."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
+            [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
+            [kimun.surface.mcp :as mcp]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
@@ -288,3 +290,106 @@
     (is (:ok e) (pr-str e))
     (is (= 1 (count (get-in e [:data :reading-errors]))))
     (is (= "docs/fuente.md" (get-in e [:data :reading-errors 0 :path])))))
+
+(deftest block-recipe-preview-generate-and-mcp-provenance
+  (let [fuente "# Fuente\n\nPrimer bloque.\n\n## Detalle\n\nSegundo bloque.\n"
+        recipe-clj
+        (str vistas
+             "(defn compuesto [ask]\n"
+             "  (let [a1 (at \"docs/fuente.md\" [\"Fuente\"] {:type :paragraph :n 1})\n"
+             "        a2 (at \"docs/fuente.md\" [\"Fuente\" \"Detalle\"] {:type :paragraph :n 1})\n"
+             "        missing (at \"docs/fuente.md\" [\"Inexistente\"])]\n"
+             "    [{:id \"intro\" :text ((:text ask) a1) :anchor a1}\n"
+             "     {:id \"detalle-1\" :text ((:text ask) a2) :anchor a2}\n"
+             "     {:id \"detalle-2\" :text (str \"Copia: \" ((:text ask) a2)) :anchor a2}\n"
+             "     {:id \"sintetico\" :text \"## Síntesis\\n\\nCierre.\\n\"}\n"
+             "     {:id \"faltante\" :text (or ((:text ask) missing) \"(sin sección)\") :anchor missing}]))\n"
+             "(isa (generated \"docs/compuesto.md\" compuesto) doc.compuesto)\n")
+        p (project true recipe-clj)
+        _ (put! p "docs/fuente.md" fuente)
+        _ (git! p "add" "-A")
+        _ (git! p "commit" "-qm" "fuente-y-compuesto")
+        before (listing p)
+        pv (run p "declare" "preview")
+        pv-files (files pv)
+        compuesto-pv (get pv-files "docs/compuesto.md")
+        decisiones-pv (get pv-files "docs/decisiones.md")
+        mcp-ctx {:run (fn [argv env-m cwd] (main/run argv env-m cwd)) :env env :cwd (str p) :version "dev"}
+        mcp-req (json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                                       "params" {"name" "kimun_declare_preview" "arguments" {}}})
+        mcp-resp (json/parse-string (mcp/handle-line mcp-req mcp-ctx))
+        mcp-env (json/parse-string (get-in mcp-resp ["result" "content" 0 "text"]))
+        mcp-files (into {} (map (juxt #(get % "path") identity)) (get-in mcp-env ["data" "files"]))
+        mcp-compuesto (get mcp-files "docs/compuesto.md")
+        mcp-decisiones (get mcp-files "docs/decisiones.md")]
+    (is (:ok pv) (pr-str pv))
+    (is (= before (listing p)) "preview touches no files")
+    (is (= "" (:out (process/shell {:out :string :err :string :dir (str p)} "git" "status" "--porcelain"))))
+    (testing "string recipe omits :blocks in both CLI preview and MCP preview"
+      (is (not (contains? decisiones-pv :blocks)))
+      (is (not (contains? mcp-decisiones "blocks"))))
+    (testing "block recipe exposes :blocks with exact provenance for all 5 blocks"
+      (let [expected-text (str "Primer bloque.\n\nSegundo bloque.\n\nCopia: Segundo bloque.\n\n## Síntesis\n\nCierre.\n\n(sin sección)\n")
+            expected-blocks
+            [{:id "intro" :text "Primer bloque."
+              :origin {:path "docs/fuente.md" :locator [["Fuente"] {:type :paragraph :n 1}]
+                       :kind :block :status :resolved :lines [2 3]}}
+             {:id "detalle-1" :text "Segundo bloque."
+              :origin {:path "docs/fuente.md" :locator [["Fuente" "Detalle"] {:type :paragraph :n 1}]
+                       :kind :block :status :resolved :lines [6 7]}}
+             {:id "detalle-2" :text "Copia: Segundo bloque."
+              :origin {:path "docs/fuente.md" :locator [["Fuente" "Detalle"] {:type :paragraph :n 1}]
+                       :kind :block :status :resolved :lines [6 7]}}
+             {:id "sintetico" :text "## Síntesis\n\nCierre.\n" :origin nil}
+             {:id "faltante" :text "(sin sección)"
+              :origin {:path "docs/fuente.md" :locator [["Inexistente"]]
+                       :kind :section :status :unresolved}}]]
+        (is (= expected-text (:text compuesto-pv)))
+        (is (= expected-blocks (:blocks compuesto-pv)))
+        (is (= (count (.getBytes expected-text "UTF-8")) (:bytes compuesto-pv)))
+        (testing "MCP kimun_declare_preview exposes the exact JSON provenance shape"
+          (is (false? (get-in mcp-resp ["result" "isError"])))
+          (is (= expected-text (get mcp-compuesto "text")))
+          (is (= [{"id" "intro" "text" "Primer bloque."
+                   "origin" {"path" "docs/fuente.md" "locator" [["Fuente"] {"type" "paragraph" "n" 1}]
+                             "kind" "block" "status" "resolved" "lines" [2 3]}}
+                  {"id" "detalle-1" "text" "Segundo bloque."
+                   "origin" {"path" "docs/fuente.md" "locator" [["Fuente" "Detalle"] {"type" "paragraph" "n" 1}]
+                             "kind" "block" "status" "resolved" "lines" [6 7]}}
+                  {"id" "detalle-2" "text" "Copia: Segundo bloque."
+                   "origin" {"path" "docs/fuente.md" "locator" [["Fuente" "Detalle"] {"type" "paragraph" "n" 1}]
+                             "kind" "block" "status" "resolved" "lines" [6 7]}}
+                  {"id" "sintetico" "text" "## Síntesis\n\nCierre.\n" "origin" nil}
+                  {"id" "faltante" "text" "(sin sección)"
+                   "origin" {"path" "docs/fuente.md" "locator" [["Inexistente"]]
+                             "kind" "section" "status" "unresolved"}}]
+                 (get mcp-compuesto "blocks"))))))
+    (testing "declare generate writes exact byte-for-byte text and preserves its existing :files shape"
+      (let [gen (run p "declare" "generate")
+            gen-files (files gen)
+            disk-bytes (java.nio.file.Files/readAllBytes (fs/path p "docs/compuesto.md"))
+            chk (run p "declare" "generate" "--check")]
+        (is (:ok gen) (pr-str gen))
+        (is (= #{:path :status :bytes :declared-at} (set (keys (get gen-files "docs/compuesto.md")))))
+        (is (= :created (:status (get gen-files "docs/compuesto.md"))))
+        (is (= (seq disk-bytes) (seq (.getBytes (:text compuesto-pv) "UTF-8"))))
+        (is (= (seq disk-bytes) (seq (.getBytes (get mcp-compuesto "text") "UTF-8"))))
+        (is (= (:bytes compuesto-pv) (alength disk-bytes)))
+        (is (:ok chk))
+        (is (= :same (:status (get (files chk) "docs/compuesto.md"))))))))
+
+(deftest bad-block-recipes-fail-cli-without-writing
+  (doseq [bad ["[]"
+               "[{:id \"a\" :text \"1\"} {:id \"a\" :text \"2\"}]"
+               "[{:id \"\" :text \"x\"}]"
+               "[{:id \"a\" :text 42}]"
+               "[{:id \"a\" :text \"x\" :anchor (at \"docs/fuente.md\" [\"S\"] {:type :nope :n 1})}]"]]
+    (let [p (project false (str vistas "(generated \"docs/z-bad.md\" (fn [_] " bad "))\n"))
+          before (listing p)
+          e-gen (run p "declare" "generate")
+          e-pv (run p "declare" "preview")]
+      (doseq [e [e-gen e-pv]]
+        (is (false? (:ok e)))
+        (is (= ["declare/bad-recipe" 3 "docs/z-bad.md"]
+               [(get-in e [:error :type]) (:exit e) (get-in e [:error :data :path])]) bad))
+      (is (= before (listing p)) "nothing written on bad block recipe"))))

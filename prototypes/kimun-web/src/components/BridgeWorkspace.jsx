@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { anchorRange } from '../adapters/kimunBridgeDataSource.js'
 import { BridgeAnchorsWorkbench } from './AnchorsWorkbench.jsx'
+import { findMatchingAnchorIndex, normalizePreviews } from '../projections/blockProvenance.js'
+import { BridgeCompositionsWorkbench } from './CompositionsWorkbench.jsx'
 import { BridgeDocumentPane } from './DocumentPane.jsx'
 import { ExplorerSidebar } from './ExplorerSidebar.jsx'
 import { Icon } from './Icon.jsx'
@@ -22,29 +24,48 @@ function useRequest(load, deps) {
   return result
 }
 
-function BridgeFile({ path, source, view }) {
+function BridgeFile({ path, source, view, origin }) {
   const file = useRequest(signal => source.readFile(path, signal), [source, path])
   if (file.error) return <p className="workbench" role="alert">{file.error}</p>
   if (!file.data) return <p className="workbench" role="status">Abriendo archivo…</p>
   return view === 'document'
     ? <BridgeDocumentPane file={file.data} />
-    : <BridgeAnchorView file={file.data} source={source} />
+    : <BridgeAnchorView file={file.data} source={source} origin={origin} />
 }
 
-function BridgeAnchorView({ file, source }) {
+function BridgeAnchorView({ file, source, origin }) {
   const [selected, setSelected] = useState(undefined)
   const anchors = useRequest(signal => source.listAnchors(file.path, { signal }), [source, file.path])
   if (anchors.error) return <p className="workbench" role="alert">{anchors.error}</p>
   if (!anchors.data) return <p className="workbench" role="status">Resolviendo anclajes…</p>
-  const firstResolved = anchors.data.findIndex(anchor => anchorRange(anchor, file))
+  const originIndex = findMatchingAnchorIndex(anchors.data, origin)
+  // A recipe can declare an inline anchor without using it in a proposition.
+  const rows = !origin ? anchors.data
+    : originIndex >= 0 ? anchors.data.map((anchor, index) =>
+      index === originIndex ? { ...anchor, status: origin.status, lines: origin.lines } : anchor)
+    : [...anchors.data, {
+      ...origin, anchor: origin, proposition: 'composition-origin', role: 'recipe', r: 'Origen de la composición',
+    }]
+  const firstResolved = rows.findIndex(anchor => anchorRange(anchor, file))
+  const initialIndex = origin
+    ? (originIndex >= 0 ? originIndex : rows.length - 1)
+    : Math.max(0, firstResolved)
   return (
-    <BridgeAnchorsWorkbench file={file} anchors={anchors.data}
-      activeIndex={selected ?? Math.max(0, firstResolved)} onSelectAnchor={setSelected} />
+    <BridgeAnchorsWorkbench file={file} anchors={rows}
+      activeIndex={selected ?? initialIndex} onSelectAnchor={setSelected} />
   )
+}
+
+function BridgeCompositions({ source, onOpenOrigin }) {
+  const preview = useRequest(signal => source.listPreviews({ signal }), [source])
+  if (preview.error) return <p className="workbench" role="alert">{preview.error}</p>
+  if (!preview.data) return <p className="workbench" role="status">Preparando vistas previas…</p>
+  return <BridgeCompositionsWorkbench recipes={normalizePreviews(preview.data)} onOpenOrigin={onOpenOrigin} />
 }
 
 export function BridgeWorkspace({ source }) {
   const [selected, setSelected] = useState(undefined)
+  const [origin, setOrigin] = useState(undefined)
   const [view, setView] = useState('document')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const files = useRequest(signal => source.listFiles(signal), [source])
@@ -52,6 +73,13 @@ export function BridgeWorkspace({ source }) {
   function selectFile(path) {
     setSelected(path)
     setSidebarOpen(false)
+    setOrigin(undefined)
+  }
+
+  function openOrigin(nextOrigin) {
+    selectFile(nextOrigin.path)
+    setOrigin(nextOrigin)
+    setView('anchors')
   }
 
   return (
@@ -71,12 +99,15 @@ export function BridgeWorkspace({ source }) {
             onClick={() => setView('document')}>Documento</button>
           <button type="button" aria-current={view === 'anchors' ? 'page' : undefined}
             onClick={() => setView('anchors')}>Anchorings</button>
+          <button type="button" aria-current={view === 'compositions' ? 'page' : undefined}
+            onClick={() => setView('compositions')}>Composiciones</button>
         </nav>
         <div className="topbar-right"><span className="local-label">Solo lectura</span></div>
       </header>
-      {files.error ? <p className="workbench" role="alert">{files.error}</p>
+      {view === 'compositions' ? <BridgeCompositions source={source} onOpenOrigin={openOrigin} />
+        : files.error ? <p className="workbench" role="alert">{files.error}</p>
         : !files.data ? <p className="workbench" role="status">Cargando archivos…</p>
-        : selected ? <BridgeFile key={selected} path={selected} source={source} view={view} />
+        : selected ? <BridgeFile key={selected} path={selected} source={source} view={view} origin={origin} />
         : <p className="workbench">Selecciona un archivo del explorador.</p>}
     </div>
   )
