@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T05:20:16Z'
+  at: '2026-11-25T05:35:38Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-finish-wip-leer-readers-by-class.md
 - desk/tasks/task-open-owner-decisions-that-hold-work.md
 - desk/tasks/task-integrar-demo-web-de-kimun.md
 - desk/tasks/task-migrar-navegacion-web-a-react-y-xstate.md
@@ -56,7 +55,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Finish wip-leer readers by class [ready_for_testing] - Branch wip/leer is rebased on origin/main, its tests and the whole suite pass, the readers have been run over a copy of the real deskops desk with the numbers recorded, and main is fast-forwarded to it and pushed.
 - Open owner decisions that hold work [draft] - Each of the four rows of docs/v2/drafts/preguntas-abiertas.md carries the owner's answer, verbatim and dated, at the start of its second cell, prefixed by **Respondida (dueño, YYYY-MM-DD):** as the answered rows of that table already do; a question he declines is prefixed by **Sin decidir (dueño, YYYY-MM-DD):**.
 - Integrar demo web de Kimun [draft] - Integrar fb6dff6b en main.
 - Migrar navegación web a React y XState [draft] - Migrar navegación web a React y XState
