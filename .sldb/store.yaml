@@ -233,7 +233,6 @@ include:
   - desk/lifecycle/rule-closeout-task-refactor.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-aplicar-astryx-y-mostrar-codigo.md
   - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
   - desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
   - desk/tasks/task-previsualizar-recetas-de-kimun.md
