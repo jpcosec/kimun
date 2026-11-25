@@ -30,7 +30,7 @@
   (with-server {:token token} (fn [_])
     (fn [base proj]
       (let [before (tree-listing proj)
-            r (req :post (str base "/docs/ingest") {:name "x" :markdown "# X\n"})]
+            r (req :post (str base "/docs/untrack") {:doc "doc"})]
         (is (= 401 (:status r)))
         (is (= "Bearer" (get-in r [:headers "www-authenticate"])))
         (is (not (str/includes? (:body r) token)) "the body never echoes the token")

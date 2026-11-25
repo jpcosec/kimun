@@ -89,7 +89,7 @@
       (is (outside-error? r) id)
       (is same? id)))
   (testing "names are checked on every write route, not only /save"
-    (let [{:keys [r same?]} (refused (fn [base _ _] (req :post (str base "/docs/ingest") {:name "../x" :markdown "# x\n"})))]
+    (let [{:keys [r same?]} (refused (fn [base _ _] (req :post (str base "/docs/create") (assoc (create-body "new.md") :name "../x"))))]
       (is (outside-error? r)) (is same?))))
 
 (deftest legitimate-paths-inside-the-project-still-work
@@ -183,11 +183,11 @@
   (with-server setup
     (fn [base proj]
       (let [port (port-of base)
-            ingest (fn [host] (raw port {:method "POST" :path "/docs/ingest" :body "{\"name\":\"rb\",\"markdown\":\"# x\\n\"}"
+            create (fn [host] (raw port {:method "POST" :path "/docs/create" :body "{\"model\":\"PlainBook\",\"name\":\"rb\",\"payload\":{\"title\":\"T\"}}"
                                          :headers {"Host" host "Content-Type" "application/json"}}))
             before (tree proj)]
         (doseq [host ["evil.example" (str "evil.example:" port) "localhost.evil.com" (str "127.0.0.1:" (inc port)) "127.0.0.1"]]
-          (let [r (ingest host)]
+          (let [r (create host)]
             (is (= 403 (:status r)) host)
             (is (str/includes? (:body r) "serve/host-not-allowed") host)))
         (is (= before (tree proj)) "no document written")
@@ -195,7 +195,7 @@
           (is (= 200 (:status (raw port {:path "/health" :headers {"Host" host}}))) host))))))
 
 (defn- http-post [base origin]
-  (s/req* :post (str base "/docs/ingest") {"Origin" origin} "{\"name\":\"csrf\",\"markdown\":\"# x\\n\"}"))
+  (s/req* :post (str base "/docs/create") {"Origin" origin} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}"))
 
 (deftest vector-7b-a-foreign-origin-is-refused-for-reads-and-writes
   (with-server setup
@@ -220,13 +220,13 @@
   (with-server setup
     (fn [base proj]
       (let [before (tree proj)
-            r (s/req* :post (str base "/docs/ingest") {"Content-Type" "text/plain"} "{\"name\":\"csrf\",\"markdown\":\"# x\\n\"}")]
+            r (s/req* :post (str base "/docs/create") {"Content-Type" "text/plain"} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}")]
         (is (= 415 (:status r)))
         (is (= "serve/unsupported-media-type" (get-in r [:json :error :type])))
-        (is (= 415 (:status (s/req* :post (str base "/docs/ingest") {"Content-Type" "application/x-www-form-urlencoded"} "name=a&markdown=b"))))
-        (is (= 415 (:status (s/req* :post (str base "/docs/ingest") {} "{\"name\":\"csrf\",\"markdown\":\"# x\\n\"}"))) "no content type")
+        (is (= 415 (:status (s/req* :post (str base "/docs/create") {"Content-Type" "application/x-www-form-urlencoded"} "name=a&markdown=b"))))
+        (is (= 415 (:status (s/req* :post (str base "/docs/create") {} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}"))) "no content type")
         (is (= before (tree proj)))
-        (is (= 200 (:status (s/req* :post (str base "/docs/ingest") {"Content-Type" "Application/JSON; charset=utf-8"} "{\"name\":\"ok\",\"markdown\":\"# x\\n\"}"))))))))
+        (is (= 200 (:status (s/req* :post (str base "/docs/create") {"Content-Type" "Application/JSON; charset=utf-8"} "{\"model\":\"PlainBook\",\"name\":\"ok\",\"payload\":{\"title\":\"T\"}}"))))))))
 
 (deftest with-a-token-and-cors-the-origin-rule-relaxes-only-as-cors-did
   (with-server {:token "tok" :cors? true} setup

@@ -39,15 +39,6 @@
         (out/ok "edges show" {:store (:store e) :data {:from (param request :id) :to nil :relation nil :count 0 :edges [] :authored []}})
         e))))
 
-(defn- ingest
-  "`POST /docs/ingest` `{name, markdown}`: writes the markdown to a temporary
-   file and runs `docs ingest FILE --name NAME`."
-  [request ctx]
-  (let [{:keys [name markdown]} (:json request)]
-    (if-not (and (string? name) (seq name) (string? markdown))
-      (fail :serve/bad-body "Expected {name: str, markdown: str}." {} 6)
-      (v/with-temp-file "document.md" markdown #(run-command ctx ["docs" "ingest" % "--name" name])))))
-
 (defn- create
   "`POST /docs` and `/docs/create` `{model, name, payload, path?}`: `docs
    create`. v1: missing name/model 400, unknown model 404, existing document
@@ -194,7 +185,6 @@
    ;; documents
    {:method :get :path "/docs" :handler (command-route ["docs" "list"] :query {:model "--model"})}
    {:method :get :path "/docs/render" :handler (command-route ["docs" "render"] :positional [:name] :required [:name])}
-   {:method :post :path "/docs/ingest" :write? true :handler ingest}
    {:method :post :path "/docs" :write? true :paths [:path] :handler create}
    {:method :post :path "/docs/create" :write? true :paths [:path] :handler create}
    {:method :post :path "/docs/track" :write? true :paths [:path] :handler track}

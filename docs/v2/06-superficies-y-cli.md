@@ -571,7 +571,9 @@ Tabla de rutas como datos en `src/kimun/surface/http/routes.cljc`; cada ruta del
 - `GET /health /schema /stores /stores/check /stores/links /stores/sense /stores/health /docs /document /document/ir /document/segments /ast /lint /fields /sections /find /extract /models /models/detail /render /graph /edges /edges/node /edges/nodes /corpus/rank`.
 - `/stores/sense` y `/stores/health` son lecturas puras: devuelven el envelope de `stores sense` / `stores health` sin transformarlo (no escriben en el store ni en `cache/`). `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
 - `GET /graph/{cycles,components,central,isolated,neighborhood,path}` y `GET /similar`.
-- `POST /save /docs /docs/create /docs/ingest /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
+- `POST /save /docs /docs/create /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
+
+`POST /docs/ingest` fue retirado por la decisión `SERVE-4` y devuelve 404. La CLI local conserva `docs ingest FILE`.
 
 ## 5. Mapeo sldb v1 → kimun
 

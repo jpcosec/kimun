@@ -88,18 +88,16 @@
   ;; v1: test_extract_segments_rejects_a_malformed_body_with_400 (server-level part: a non-object / invalid body)
   (with-server {} (fn [base _]
                     (doseq [b ["{not json" "[1,2]" "\"s\""]]
-                      (let [r (req :post (str base "/docs/ingest") nil b)]
+                      (let [r (req :post (str base "/docs/untrack") nil b)]
                         (is (= 400 (:status r)) b)
                         (is (= "serve/bad-json" (get-in r [:json :error :type]))))))))
 
 (deftest malformed-write-body-is-400-and-store-untouched
-  ;; v1: test_extract_segments_rejects_a_malformed_body_with_400 (every malformed payload -> 400, one message)
   (with-server {} (fn [base _]
-                    (doseq [b [{} {:name "x"} {:markdown "# T"} {:name 7 :markdown "# T"} {:name "" :markdown "# T"} {:name "x" :markdown nil}]]
-                      (let [r (req :post (str base "/docs/ingest") nil (json/generate-string b))]
-                        (is (= 400 (:status r)) (pr-str b))
-                        (is (= "Expected {name: str, markdown: str}." (get-in r [:json :error :message])))))
-                    (is (= 1 (count (get-in (req :get (str base "/docs")) [:json :data])))))))
+                    (doseq [b [{} {:doc 7} {:doc ""} {:doc nil}]]
+                      (let [r (req :post (str base "/docs/untrack") nil (json/generate-string b))]
+                        (is (= 400 (:status r)) (pr-str b))))
+                    (is (= ["doc"] (map :name (get-in (req :get (str base "/docs")) [:json :data])))))))
 
 (deftest stores-describes-the-current-store
   ;; v1: test_stores_describe_current_store
@@ -125,7 +123,7 @@
                       (is (false? (get-in r [:json :ok])))
                       (is (= 500 (:status r)))))))
 
-(deftest docs-list-render-and-ingest
+(deftest docs-list-render-and-reject-retired-ingest
   (with-server {} (fn [base _]
                     (is (= ["doc"] (map :name (get-in (req :get (str base "/docs")) [:json :data]))))
                     (let [r (req :get (str base "/docs/render?name=doc"))]
@@ -133,19 +131,28 @@
                       (is (str/includes? (str (get-in r [:json :data])) "para one")))
                     (is (= 400 (:status (req :get (str base "/docs/render")))))
                     (is (= 404 (:status (req :get (str base "/docs/render?name=nope")))))
-                    (let [w (req :post (str base "/docs/ingest") nil (json/generate-string {:name "second" :markdown "# S\n\nhello\n"}))]
-                      (is (= 200 (:status w)) (:body w))
-                      (is (= "docs ingest" (get-in w [:json :command]))))
-                    (is (= #{"doc" "second"} (set (map :name (get-in (req :get (str base "/docs")) [:json :data]))))))))
+                    (let [w (req :post (str base "/docs/ingest") nil
+                                 (json/generate-string {:name "second" :markdown "# S\n\nhello\n"}))]
+                      (is (= 404 (:status w)) (:body w))
+                      (is (= "serve/unknown-route" (get-in w [:json :error :type]))))
+                    (is (= ["doc"] (map :name (get-in (req :get (str base "/docs")) [:json :data])))))))
 
 ;; ------------------------------------------------------------------ auth
 
+(defn- create-document-body [proj]
+  (spit (str (fs/path proj "plain.edn"))
+        (pr-str {:model/name "PlainBook" :base [] :semantics []
+                 :fields [{:name "title" :type :string :required true :description "Title."}]
+                 :template "# ⸢rev•title⸥\n"}))
+  (is (:ok (run proj "models" "define" "-f" "plain.edn")))
+  (json/generate-string {:model "PlainBook" :name "second" :payload {:title "Second"}}))
+
 (deftest serve-without-token-stays-open
   ;; v1: test_serve_without_token_stays_open
-  (with-server {} (fn [base _]
+  (with-server {} (fn [base proj]
                     (is (= 200 (:status (req :get (str base "/health")))))
                     (is (= 200 (:status (req :get (str base "/stores")))))
-                    (is (= 200 (:status (req :post (str base "/docs/ingest") nil (json/generate-string {:name "o" :markdown "# O\n"}))))))))
+                    (is (= 200 (:status (req :post (str base "/docs/create") nil (create-document-body proj))))))))
 
 (deftest serve-with-token-requires-the-bearer-token
   ;; v1: test_serve_with_token_requires_the_bearer_token
@@ -160,17 +167,17 @@
 (deftest token-blocks-writes-and-leaves-the-store-untouched
   ;; v1: test_serve_token_blocks_writes_and_leaves_the_store_untouched
   (with-server {:token token}
-    (fn [base _]
-      (let [body (json/generate-string {:name "hacked" :markdown "# H\n"})]
-        (is (= 401 (:status (req :post (str base "/docs/ingest") nil body))))
+    (fn [base proj]
+      (let [body (create-document-body proj)]
+        (is (= 401 (:status (req :post (str base "/docs/create") nil body))))
         (is (= ["doc"] (map :name (get-in (req :get (str base "/docs") token nil) [:json :data]))))
-        (is (= 200 (:status (req :post (str base "/docs/ingest") token body))))))))
+        (is (= 200 (:status (req :post (str base "/docs/create") token body))))))))
 
 (deftest options-preflight-is-exempt-from-auth
   ;; v1: test_options_preflight_is_exempt_from_auth
   (with-server {:token token :cors? true}
     (fn [base _]
-      (let [r (req :options (str base "/docs/ingest"))]
+      (let [r (req :options (str base "/docs/untrack"))]
         (is (= 204 (:status r)))
         (is (= "*" (get-in r [:headers "access-control-allow-origin"])))))))
 
@@ -232,7 +239,7 @@
            (argv {:request-method :get :uri "/graph/cycles" :query-string "limit=3"})))
     (is (= ["docs" "render" "my doc" "--store" "/s" "--format" "json"]
            (argv {:request-method :get :uri "/docs/render" :query-string "name=my%20doc"})))
-    (is (= ["docs" "ingest"] (take 2 (argv {:request-method :post :uri "/docs/ingest" :headers {"content-type" "application/json"} :body "{\"name\":\"n\",\"markdown\":\"# t\"}"}))))))
+    (is (= ["docs" "create"] (take 2 (argv {:request-method :post :uri "/docs/create" :headers {"content-type" "application/json"} :body "{\"model\":\"M\",\"name\":\"n\",\"payload\":{}}"}))))))
 
 (deftest handler-auth-and-errors-without-a-socket
   (let [cfg {:run stub-run :token token}]
@@ -241,7 +248,7 @@
     (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/stores" :headers {"authorization" token}}))) "scheme required")
     (is (= 204 (:status (call h/routes (assoc cfg :cors? true) {:request-method :options :uri "/stores"}))))
     (is (= 405 (:status (call h/routes {} {:request-method :delete :uri "/stores"}))))
-    (is (= 400 (:status (call h/routes {:run stub-run} {:request-method :post :uri "/docs/ingest" :headers {"content-type" "application/json"} :body "nope"}))))))
+    (is (= 400 (:status (call h/routes {:run stub-run} {:request-method :post :uri "/docs/untrack" :headers {"content-type" "application/json"} :body "nope"}))))))
 
 ;; ------------------------------------------------------------ the serve group
 
