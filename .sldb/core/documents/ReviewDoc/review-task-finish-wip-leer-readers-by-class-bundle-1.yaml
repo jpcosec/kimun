@@ -1,7 +1,7 @@
 name: review-task-finish-wip-leer-readers-by-class-bundle-1
 path: desk/reviews/task-finish-wip-leer-readers-by-class/bundle-1.md
 source_hash: 14b5d3ade655ff037be32354d1ad7ca6b9af846c0b4cadcb1bc1b7153ac6d27d
-content_hash: 90bca889a3bc38d2863c9b7a45da7f127605f1ed68bd8cbfcf5408fe7baf9ed5
+content_hash: e8a06c410a4c8dee9e7e07d746c8bb181b05e1c5b175d5df6ce61e2e23da6b97
 field_hashes:
   id: c5e279a58b62b8c72f71aa4081b4b4cfcce08e1759d9e95a3a0074fe858e4f15
   title: abcf4b2dddb006ab854f906be1ea6657e04be1c140245641ff07b17dc8ac1034
@@ -14,6 +14,7 @@ field_hashes:
   actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   run_dir: d946f4f6b27eeaf79a8fae749a060d7ddc803b7a36653648e4746bbb2d1b767d
   input_sha256: 02772bfedacc7e0935d4173e22ebc8a3310b74ba23aca3c08eea362535de016c
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   output_sha256: 088eda75237f333c13a59f891eed256b15f529c27ffe1f77dae18a85bfc2b82e
   verdict: d5a7606c75f86f5046e5c8312a9819e4778be8ab33a7e8950d62f7ba620684fe
   reason: 85b01cd6f0b397fd935daa62195d1ce64e28241eaaf49d3dda5b75d5e81dd2ee
@@ -22,7 +23,7 @@ field_hashes:
   disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   summary: 617c8e95a9addb2f56095d6681fe529fc065127aabc1c8ab3bbc99f1108dd553
   disposition: 93bf8937f88e84f5da1649ebac27ba0522db4eb353bdaa79edc91c6c271e02fc
-  tags: 26f66ebae91f717518f0d0c6585e99f1cbd539bcb3504598ddeb732dec3a0af9
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 semantic_tags:
 - representation.markdown
 - source.document.markdown

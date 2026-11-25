@@ -164,11 +164,13 @@ include:
   - desk/lifecycle/closeout-task_completes.md
   - desk/lifecycle/execution-task_activates.md
   - desk/lifecycle/testing-task_hands_to_closeout.md
+  - desk/lifecycle/testing-task_returns_to_execution.md
 - model: RelationTypeDoc
   paths:
   - desk/lifecycle/type-task_activates.md
   - desk/lifecycle/type-task_completes.md
   - desk/lifecycle/type-task_hands_to_closeout.md
+  - desk/lifecycle/type-task_returns_to_execution.md
 - model: RelationTypeDoc
   paths:
   - path: sldb/relation_types/applies_to_source.md
@@ -232,6 +234,16 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-finish-wip-leer-readers-by-class.md
+  - desk/tasks/task-integrar-demo-web-de-kimun.md
+  - desk/tasks/task-migrar-navegacion-web-a-react-y-xstate.md
+  - desk/tasks/task-integrar-react-flow-en-el-grafo.md
+  - desk/tasks/task-aplicar-astryx-y-mostrar-codigo.md
+  - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
+  - desk/tasks/task-conectar-documento-y-anchorings-a-kimun.md
+  - desk/tasks/task-previsualizar-recetas-de-kimun.md
+  - desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
+  - desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
+  - desk/tasks/task-comparar-taskdoc-con-sldb.md
 - model: TaskDecisionDoc
   paths:
   - desk/tasks/task-open-owner-decisions-that-hold-work.md
@@ -289,6 +301,28 @@ include:
     name: review-task-owner-decides-what-new-core-of-sldb-means-evidence-document-1
   - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/owner-2.md
     name: review-task-owner-decides-what-new-core-of-sldb-means-owner-2
+  - path: desk/reviews/task-integrar-demo-web-de-kimun/preflight-1.md
+    name: review-task-integrar-demo-web-de-kimun-preflight-1
+  - path: desk/reviews/task-integrar-demo-web-de-kimun/preflight-2.md
+    name: review-task-integrar-demo-web-de-kimun-preflight-2
+  - path: desk/reviews/task-agregar-code-mode-de-solo-lectura-por-mcp/preflight-1.md
+    name: review-task-agregar-code-mode-de-solo-lectura-por-mcp-preflight-1
+  - path: desk/reviews/task-aplicar-astryx-y-mostrar-codigo/preflight-1.md
+    name: review-task-aplicar-astryx-y-mostrar-codigo-preflight-1
+  - path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-1.md
+    name: review-task-comparar-taskdoc-con-sldb-preflight-1
+  - path: desk/reviews/task-conectar-composiciones-con-procedencia-por-bloque/preflight-1.md
+    name: review-task-conectar-composiciones-con-procedencia-por-bloque-preflight-1
+  - path: desk/reviews/task-conectar-documento-y-anchorings-a-kimun/preflight-1.md
+    name: review-task-conectar-documento-y-anchorings-a-kimun-preflight-1
+  - path: desk/reviews/task-integrar-react-flow-en-el-grafo/preflight-1.md
+    name: review-task-integrar-react-flow-en-el-grafo-preflight-1
+  - path: desk/reviews/task-migrar-navegacion-web-a-react-y-xstate/preflight-1.md
+    name: review-task-migrar-navegacion-web-a-react-y-xstate-preflight-1
+  - path: desk/reviews/task-previsualizar-recetas-de-kimun/preflight-1.md
+    name: review-task-previsualizar-recetas-de-kimun-preflight-1
+  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-1.md
+    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -297,7 +331,11 @@ policy: {}
 tag_models:
 - AtomDoc
 - ProtoAtomDoc
+- TaskDoc
 tag_namespaces:
+- name: artifact
+  hierarchical: false
+  folder_axis: false
 - name: domain
   hierarchical: true
   folder_axis: false
@@ -305,12 +343,21 @@ tag_namespaces:
     model: CrossroadDoc
     field: path
     value: bare
+- name: host
+  hierarchical: false
+  folder_axis: false
 - name: layer
   hierarchical: true
+  folder_axis: false
+- name: source
+  hierarchical: false
   folder_axis: false
 - name: system
   hierarchical: true
   folder_axis: false
 - name: topic
   hierarchical: true
+  folder_axis: false
+- name: workspace
+  hierarchical: false
   folder_axis: false

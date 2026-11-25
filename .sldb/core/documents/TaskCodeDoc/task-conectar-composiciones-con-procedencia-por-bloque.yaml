@@ -1,0 +1,37 @@
+name: task-conectar-composiciones-con-procedencia-por-bloque
+path: desk/tasks/task-conectar-composiciones-con-procedencia-por-bloque.md
+source_hash: d89b0b59dd39835f619c02fb3daeba367f06c0ef3112fa7167c35fe11566f43f
+content_hash: b038e9d845775f1eda617f8e5dcd2126a7e3fcb2be339e29580cab29d047dab2
+field_hashes:
+  title: 83783cade68b824a41eb1a3f1239056ddbafb0b6783682578dbb5c2cd7b641f7
+  id: e1c3526d779243d2db26a84bbf65efac08209834e0eb09bc8667d3cf4a14c8e5
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
+  goal: 83783cade68b824a41eb1a3f1239056ddbafb0b6783682578dbb5c2cd7b641f7
+  scope: 096f9c6557a7731dedc7ee50744479de78daf85234f66bb398b0ddf9118f4c6f
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 2bcd47c1799c0f06c7302a61a1c070c4974fef863cec59f35f8971e418f9045d
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 096f9c6557a7731dedc7ee50744479de78daf85234f66bb398b0ddf9118f4c6f
+  validation: 926729a63301452b818c0e80b7f5aa95f8a75df6a07663325af01392e4622f3d
+  done_when: 2fefc6b2d0098838ede3bed02e6756353946b84d073e8d63d9d82990e4d71930
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-25T05:20:11Z'
+  authority: generated
+  via: create_document

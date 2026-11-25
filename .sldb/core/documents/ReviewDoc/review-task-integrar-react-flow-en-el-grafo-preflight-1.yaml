@@ -1,0 +1,36 @@
+name: review-task-integrar-react-flow-en-el-grafo-preflight-1
+path: desk/reviews/task-integrar-react-flow-en-el-grafo/preflight-1.md
+source_hash: b7c089496c3c82e18b9c7c7ced0b7a270451a59753c84c1a5130eac0b9e077c3
+content_hash: cecf143081a8a83208ffe5688e2fb64b73cfea542eadd134d73e8823b5b65d0e
+field_hashes:
+  id: c0bb91a01e370df1665f628798ec71d2f3a1e9a456ae9be3f9c1ff200f39c98f
+  title: e5c07887a69339253a2f983a29dded0c50b06d6f3fa4308c24fe681b520a62fb
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: bd193c9f7be9798b8d313c69743f1654e121d1298f722ffcc96dcedda691a855
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: b6716b2c4262dcf41c786e5cc08ace0177bb5a222b8bbe3406b14b47fe96567c
+  input_sha256: a86fb5c019190cec6cc537aeca7b7bc2df053e7f8bbee2d8ba55b7e5212284ec
+  contract_sha256: dae408f6000ede88a91ada06be746cc329c9cac886fe1c1574468271f5823e80
+  output_sha256: 4b69d1d371b1541df687fc6c13e38b9a8146c809f05b4a2a088edf9c4b6b9e48
+  verdict: 12adac54ac6f7140109391b670b3cbcd51f083d8f5ee62ce26857c794ed67d36
+  reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  created_at: 74c134b124ce5dbb959fe36f43905d1406871b2a33191138475eb2e5594e77f7
+  disposed_at: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  disposed_by: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  summary: d19a10bb18fbb93c7922af5ec79fccd90345746a69dbe6f7ec673a6eaba0646d
+  disposition: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-25T05:24:41Z'
+  authority: generated
+  via: create_document

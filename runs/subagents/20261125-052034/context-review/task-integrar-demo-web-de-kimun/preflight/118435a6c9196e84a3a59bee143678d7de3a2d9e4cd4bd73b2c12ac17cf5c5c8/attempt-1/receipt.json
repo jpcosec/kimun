@@ -1,0 +1,9 @@
+{
+  "key": "task-integrar-demo-web-de-kimun/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "118435a6c9196e84a3a59bee143678d7de3a2d9e4cd4bd73b2c12ac17cf5c5c8",
+  "output_sha256": "6ef3b11753d2bb364df568ed399a55210f168f93aa0d4b7ab7b7c9f63187a0a1",
+  "start": "2026-11-25T05:20:34.995024+00:00",
+  "end": "2026-11-25T05:20:51.762673+00:00"
+}

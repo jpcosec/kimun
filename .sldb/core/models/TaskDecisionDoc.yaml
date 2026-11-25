@@ -3,9 +3,9 @@ model_ref: deskops.models:TaskDecisionDoc
 path: ''
 documents_index: .sldb/core/documents/TaskDecisionDoc.yaml
 sections_index: .sldb/runtime/sections/TaskDecisionDoc.yaml
-model_hash: bc85c926af40553441b3f30028adc7978499a4658e77c718f4f4f1437c60f708
-roster_hash: 610fd59c26ef7782f6c0c73aa0cb27cbd3e4e46e3226a0fd8d4dbcd74148c961
-contract_hash: 8977e4980584dafddb756289693401a7776fe2643c18afab6bd751213fddea69
+model_hash: 270b49628502bfbbc9d240d51b43e5d43e0c63ca49f0a914d68cc674c1da18de
+roster_hash: 3ce46b7aaae46c568bc83e3b81ce2fc889597f5d862b86368ebc9c47bc624d15
+contract_hash: 41c686f918b14ba97418db6d8bc6bd542ec3920d5c16ec816094bf13c8b0eb15
 documents_count: 1
 version: 1
 canonical: false

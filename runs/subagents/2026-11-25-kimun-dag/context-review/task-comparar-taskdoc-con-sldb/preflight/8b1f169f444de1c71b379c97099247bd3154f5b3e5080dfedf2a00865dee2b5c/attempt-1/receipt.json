@@ -1,0 +1,9 @@
+{
+  "key": "task-comparar-taskdoc-con-sldb/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "8b1f169f444de1c71b379c97099247bd3154f5b3e5080dfedf2a00865dee2b5c",
+  "output_sha256": "40b0b91a0c6fb339e00d11e1331084f2acad496028689c3ac48d274d1eed875e",
+  "start": "2026-11-25T05:23:33.596723+00:00",
+  "end": "2026-11-25T05:23:42.595392+00:00"
+}

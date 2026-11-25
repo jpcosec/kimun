@@ -1,0 +1,37 @@
+name: task-integrar-demo-web-de-kimun
+path: desk/tasks/task-integrar-demo-web-de-kimun.md
+source_hash: 60e9eb5aa19b4d8c7a8e68c8a02891cc0a7920013acde408f640a0cc019111ae
+content_hash: 1422cd138700a16ae8d4b4cd6cc081aaacc7c6ff990f46bd612cf3a6061cd6e4
+field_hashes:
+  title: 455701a0b1137833b33761dbc7bcb7749f3a8ce46d263bf9216216bdea5ee02f
+  id: fdc83a973c6b5bf9bbf3385f0c54a6e5409866b45ef6f625475e4e8715881063
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: a46b462a12f0d4e50b6e49f45d388c342a28d044d4052b79fd4c8e6eff068205
+  goal: 1334384a4ae604e7c30ef97604575084858427fa567de883a035c812a009a73f
+  scope: 009a9b11d042edd266780ea0ba0a9a0c7fba80aa6c3cf6f48a9f376206f1ea1d
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: a621400c8027bd38a864eb2e1ce5cbe6bed6d7afd4f93c176764014649776aff
+  validation: 1e48519181486a4c416297d9b79076ae5fb6fc5b294cd37cb117c8b6f12d0e4f
+  done_when: d7d1669c4e7b37cceb73d00b941bdd526036c67c33a57eed1fd71cbcb11ba426
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-25T05:21:54Z'
+  authority: generated
+  via: save_document_payload

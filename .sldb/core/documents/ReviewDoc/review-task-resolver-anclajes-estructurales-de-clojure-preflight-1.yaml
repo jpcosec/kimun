@@ -1,0 +1,36 @@
+name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-1
+path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-1.md
+source_hash: 7da1fe3b1d3261a435a88dcc71307f162874211acff3dbe354e5d58de93c52ef
+content_hash: 16cb94f9796a19b25efb1eded79e517cae72b27ca1ebe25d632feaedab9e40b3
+field_hashes:
+  id: 7b3d47e1a752a316d4f776f47739d2dd2d09c08e20e7e8f41fb770600df232b5
+  title: b8d47ed2c558c6f434ca7e8ebdf341d07a76b8ee15a330a00e928ff8caae198f
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 925b178ead4e46b23958a4b9e1ae9ebe36b26d4d92df5393ccb3e08281043914
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: f0905a6a774a49e5ddc8030f819e0743a7d312bdf82c367e120c3d2cd24c0c2d
+  input_sha256: 337162f9b111626c2c89ee98227f649e903233ac974fb9897e55b3c368f67b3d
+  contract_sha256: 4c6919cc002a6242270f6ddd73c9f6d1f0d656462541e8560a5c26a13a6ed8c6
+  output_sha256: 87f968551c6bb0a078732e5356ca1bbef7cf3f0293dd0a82edcd3d7a5dd5d629
+  verdict: 12adac54ac6f7140109391b670b3cbcd51f083d8f5ee62ce26857c794ed67d36
+  reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  created_at: beb9bc5ed1fc3ed7cc0319674221b1483d0717d3c1a3321fab313ff1d6717ee7
+  disposed_at: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  disposed_by: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  summary: d0c401d948c170643acd48cfebda424558270600f415222788425e53f0048c13
+  disposition: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-25T05:25:20Z'
+  authority: generated
+  via: create_document

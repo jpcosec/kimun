@@ -1,7 +1,7 @@
 name: review-task-owner-decides-what-new-core-of-sldb-means-evidence-commit-1
 path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/evidence-commit-1.md
 source_hash: 965305038a16a7712d5c2e1e597ac347b4c4b473ab0c38bb1db5b1880f9efe7e
-content_hash: 2e86e719e780ce8a29bcbfc6ad9bb256708ce559355216c0f4986364b94acd19
+content_hash: e3707efc075641b3ba77d11e294183e8ec67db375c6f8ae67e1aa1f4054350e7
 field_hashes:
   id: 42857154f9903e6bb416e85d0f805d63e4a06dfd27f68d9bd7cb31926d5ab830
   title: c6b2b6f1a9377be79c5727a000e35ec643f0ada3705fdd35b73ea940731cd903
@@ -14,6 +14,7 @@ field_hashes:
   actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   input_sha256: 0f0aa31847684f7e541266b6388f23308f9fbb33b49ab629d22eb6f74e3ffaa3
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
   reason: e8b8511388eb6cbed02eed8abb582ca127b5cd32e1ab0ebf515b6d91da0a695d
@@ -22,13 +23,12 @@ field_hashes:
   disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   summary: 9e7f0a76e5a156876e36d5358f2562ced5be68886dbba6884f4c004bd2da271b
   disposition: eca423a2c7876ad5f5e4584099cf2ea5b7d2a699c06387f947656a72cf431fc9
-  tags: 26f66ebae91f717518f0d0c6585e99f1cbd539bcb3504598ddeb732dec3a0af9
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 semantic_tags:
 - representation.markdown
 - source.document.markdown
 - type.workflow.review
 - workspace.desk.runs
-- workspace:desk
 provenance:
   by: agent
   at: '2026-11-17T00:21:47Z'

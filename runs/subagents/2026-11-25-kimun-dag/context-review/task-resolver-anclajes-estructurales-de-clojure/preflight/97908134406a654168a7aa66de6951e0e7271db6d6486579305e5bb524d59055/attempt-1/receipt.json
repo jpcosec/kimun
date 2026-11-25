@@ -1,0 +1,9 @@
+{
+  "key": "task-resolver-anclajes-estructurales-de-clojure/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "97908134406a654168a7aa66de6951e0e7271db6d6486579305e5bb524d59055",
+  "output_sha256": "43cb42fb762047fae08f6b4ac5ec8c17431915a21b88dfd488277774ee4789d4",
+  "start": "2026-11-25T05:25:08.451757+00:00",
+  "end": "2026-11-25T05:25:20.233103+00:00"
+}

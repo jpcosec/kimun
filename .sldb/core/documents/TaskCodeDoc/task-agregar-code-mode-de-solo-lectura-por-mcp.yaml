@@ -1,0 +1,37 @@
+name: task-agregar-code-mode-de-solo-lectura-por-mcp
+path: desk/tasks/task-agregar-code-mode-de-solo-lectura-por-mcp.md
+source_hash: 5bad02a6e3d35f74010075c3b834d22ad1be61511ad509814d8b15fafd1b137b
+content_hash: 95205b8d2841b7e920b96bac90bee0bf321810acb90f74dc8a9b3e8c1632fc81
+field_hashes:
+  title: 0e44f8546eed0bd97a403787f40abeb2414b3af2dbf4b4de273cb521d6ac52ff
+  id: 3e7e847004cce4d9cfce8856db2c86c96b056a25eeab0ad1ddca2eae15246f44
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
+  goal: 0e44f8546eed0bd97a403787f40abeb2414b3af2dbf4b4de273cb521d6ac52ff
+  scope: 071c5d9fff440ddf0448c692522d0c2e47c36ac1a90fcf98495aea3990146529
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 071c5d9fff440ddf0448c692522d0c2e47c36ac1a90fcf98495aea3990146529
+  validation: 4e5329df0324c9ccbd980d8ab8aa929a0d8a205b9d0cec3185a304e9587ab46c
+  done_when: 23c625549c13a8ef857d601265592b7872639e278da74625f16e032074efed7a
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-25T05:20:13Z'
+  authority: generated
+  via: create_document

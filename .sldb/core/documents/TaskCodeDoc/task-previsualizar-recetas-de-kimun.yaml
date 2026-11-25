@@ -1,0 +1,38 @@
+name: task-previsualizar-recetas-de-kimun
+path: desk/tasks/task-previsualizar-recetas-de-kimun.md
+source_hash: baef0b510b2f88f330b830283e4c910a1a464a241982b632cae037ddcf51f0b8
+content_hash: 4fe0684c0cd77e902140c9ea663975049b8e28e05cad167aa114442f23d264b6
+field_hashes:
+  title: c5bcc27d0eb7c5eb77da0c453a17d2fa66c1874b1eb1306347f694ea675ab849
+  id: ccc0f9c065e338e1dda569843b857a0287275e002c30acd34746f5d8c5e59c37
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
+  goal: c5bcc27d0eb7c5eb77da0c453a17d2fa66c1874b1eb1306347f694ea675ab849
+  scope: c554c6ba415afe4919d7fc365309967a58b5ccf4b53ad366c29c30cde6ccfb09
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: c554c6ba415afe4919d7fc365309967a58b5ccf4b53ad366c29c30cde6ccfb09
+  validation: 492ec42434aaba215f9e6994981d3008da65d4fb5024fbea887dbe871fc6afec
+  done_when: d52cdd90f8aacabe5f1e178a095eea081e3ea79f5adb35739057cf2eb11557f5
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  from_drawer: 2b6673583ca747edbf23e3978602db612d678d7f8e8617301d9eff78300d4e6a
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-25T05:20:09Z'
+  authority: generated
+  via: create_document

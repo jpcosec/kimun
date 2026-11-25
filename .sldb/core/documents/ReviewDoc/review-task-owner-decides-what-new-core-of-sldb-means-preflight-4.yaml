@@ -1,7 +1,7 @@
 name: review-task-owner-decides-what-new-core-of-sldb-means-preflight-4
 path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/preflight-4.md
 source_hash: 75d32a7a1d34486799921d09023a45cddc1a9a07cbe70310880e0e189694bf75
-content_hash: c51ad49318e5ebb3ec76822a6dc880f2aa39de7b0f56acd251693dd315628f59
+content_hash: 8385930ec3f43dd2671ff5601e13cf2e464ae54ebd28db37645a5d83b3862440
 field_hashes:
   id: be7830217e632c8e49b42deafe4468a00878a17e32dc04f43136877327f8a931
   title: 5f7417c3401a0baae7e2399a7797bf54f046e6c359c389b92c9640ea957d1ec4
@@ -14,6 +14,7 @@ field_hashes:
   actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   run_dir: 9512b74a80bc0e5e192f1d22870fd5fcbc69068c70e574bf5947d3f38b0e4501
   input_sha256: 068f582a709b250cf90eede3cee6aef02ffaca7bf586e1f79dbd5a6ad345a171
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   output_sha256: 2d0d1b969e78d3befae6b22e25015d1da002da4f16034cfe222ac0b0b2345372
   verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
   reason: 46dda154d7f44d97ecfd8ecb74125583faa531cace961dd9a50264179909f443
@@ -22,7 +23,7 @@ field_hashes:
   disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   summary: 720611e51206551571c20f9f03b1d6d879755a9f83d2bc15fefbe22be1fbc2aa
   disposition: 15247cf169e80cb69a52ee75932bca3611cc3f5d2f0c2e757d9218df479170ab
-  tags: 26f66ebae91f717518f0d0c6585e99f1cbd539bcb3504598ddeb732dec3a0af9
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 semantic_tags:
 - representation.markdown
 - source.document.markdown

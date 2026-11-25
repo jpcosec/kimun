@@ -1,7 +1,7 @@
 name: review-task-readers-for-every-class-of-the-deskops-desk-evidence-commit-1
 path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/evidence-commit-1.md
 source_hash: b1e5d17244f59d81180faa29d46bfd6a588ddabc6861efc4263dafa1c6759bd8
-content_hash: 20714549564fa688d37335f2f8c9e6018b3c741c0f954746fe36e27d43564fdb
+content_hash: 2cc1311f4f507ba82570a1137ce4591dfad2cda0d0aaf294bee1b1e178ca1ce2
 field_hashes:
   id: 566b6c65e26007b9c73c6e4093d719ccd9df5326fd38763a34011975f8476cfc
   title: 2c87dcd03d2923cde54a28dbb6c07539a6b2fa73ed5ede2fdd3da384938b7663
@@ -14,6 +14,7 @@ field_hashes:
   actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   input_sha256: 089e4378565402b6964d441bcb58c9ceacd3e75a4d511131659149d587814be9
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
   reason: 6bd86d902b76f4666fa02a1a9138229daa2553e2054a01bc2eb6487ca8316099
@@ -22,7 +23,7 @@ field_hashes:
   disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   summary: df1a3c974c56cb303e0ed9d31a3c2318c74cac3cd2b609eeb43410e086ab235e
   disposition: 3de48295272c4c288a227dc60ea5845cdb02822fcc0141280846ab9044196255
-  tags: 26f66ebae91f717518f0d0c6585e99f1cbd539bcb3504598ddeb732dec3a0af9
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 semantic_tags:
 - representation.markdown
 - source.document.markdown

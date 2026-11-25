@@ -1,7 +1,7 @@
 name: review-task-toolchain-on-robocop2-and-suite-reproduced-evidence-external-1
 path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/evidence-external-1.md
 source_hash: c51e3fc69529571a578dcd8ae1328bee678868197adc46ca2dfd9bab785d4122
-content_hash: 718d0bbe966dbb2b13f4da00f7645d64539ebac4c47f0373a4eba5135cb5330c
+content_hash: e4a272a8e6fc1ad86c13f32c2beb441322cfb3d15d8b6d0ffefeb68c0e30126b
 field_hashes:
   id: b1d70cb52deb0cefb6f14dc7b22626edc7c56e4942476ab655d928163a5f2cd6
   title: 9055bc85163650cc6bbac96a34f9ab2972ec29d02aa4e533d11fb51993452656
@@ -14,6 +14,7 @@ field_hashes:
   actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   input_sha256: 58d89a519848f578e9e187cee629455a085d3f8b4f8e57f73914a34b014149a2
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   verdict: d5a7606c75f86f5046e5c8312a9819e4778be8ab33a7e8950d62f7ba620684fe
   reason: 2ce58fc0118dc0976af186c9b409c1a2d018aef94793e918c0c747d4ed07a4b6
@@ -22,7 +23,7 @@ field_hashes:
   disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   summary: a2aa3d4dac396152f62521ae26b10e12ce1142a6512ffb2f7f9113b67afdbfc9
   disposition: fb7cc467b5b2bd13207066ec27121ae8aaf390338793192487c98b5e9ed62a09
-  tags: 26f66ebae91f717518f0d0c6585e99f1cbd539bcb3504598ddeb732dec3a0af9
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 semantic_tags:
 - representation.markdown
 - source.document.markdown

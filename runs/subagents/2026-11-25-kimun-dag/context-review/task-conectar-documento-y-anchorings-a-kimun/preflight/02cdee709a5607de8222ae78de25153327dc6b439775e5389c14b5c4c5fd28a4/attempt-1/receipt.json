@@ -1,0 +1,9 @@
+{
+  "key": "task-conectar-documento-y-anchorings-a-kimun/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "02cdee709a5607de8222ae78de25153327dc6b439775e5389c14b5c4c5fd28a4",
+  "output_sha256": "df4632ae728bb8d3bb6a24e06c82e6b2c0ef285bf75bd8357628fd370fef970c",
+  "start": "2026-11-25T05:24:00.597747+00:00",
+  "end": "2026-11-25T05:24:17.112049+00:00"
+}
