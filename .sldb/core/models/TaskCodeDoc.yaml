@@ -3,10 +3,10 @@ model_ref: deskops.models:TaskCodeDoc
 path: ''
 documents_index: .sldb/core/documents/TaskCodeDoc.yaml
 sections_index: .sldb/runtime/sections/TaskCodeDoc.yaml
-model_hash: a0bcb5a18e8b5faad5b6a9646a6de43f1c5c1e2ec5d0c23a54cc3162a0446a88
-roster_hash: a4ff358f3156e2d5977252d4578efac2481a3d284c716efbf65abf6336a2086b
+model_hash: 25c0234ade26d6bea64d2efdbce37a9b8d3892bafcf316766f54bddf1748c944
+roster_hash: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 contract_hash: 67bc112600c8d19e0e9c813e20683798cf714c6da66933bc3a7aabbcdf3b9c3b
-documents_count: 1
+documents_count: 0
 version: 1
 canonical: false
 family: null

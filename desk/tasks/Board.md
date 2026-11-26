@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T06:57:07Z'
+  at: '2026-11-26T18:35:05Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -11,11 +11,12 @@ scope: desk
 # List of task-xxx paths
 tasks:
 - desk/tasks/task-open-owner-decisions-that-hold-work.md
-- desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
 rituals: []
+# DAG phases: id, tasks, integration
+phases: []
 # e.g., system:sldb
 tags: []
 ---
@@ -47,4 +48,3 @@ _Add short operational notes about the current routed set._
 _Generated from the task references above._
 
 - Open owner decisions that hold work [draft] - Each of the four rows of docs/v2/drafts/preguntas-abiertas.md carries the owner's answer, verbatim and dated, at the start of its second cell, prefixed by **Respondida (dueño, YYYY-MM-DD):** as the answered rows of that table already do; a question he declines is prefixed by **Sin decidir (dueño, YYYY-MM-DD):**.
-- Resolver anclajes estructurales de Clojure [draft] - Resolver anclajes estructurales de Clojure
