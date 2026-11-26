@@ -1,8 +1,8 @@
 (ns kimun.cli.reanchor-test
   "K1b: re-anchoring and closure are DECLARATIONS (docs/v2/14 §21, rules 3 and
    6). The path is the vigente reference, not the identity: a document keeps
-   its document id and tree id when it is declared anchored elsewhere, the
-   declaration says what happened (`--reason`). The sensor never decides continuity and kimun moves no file."
+   its document id and tree id when it is declared anchored elsewhere (`--reason`
+   is optional). The sensor never decides continuity and kimun moves no file."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
@@ -76,10 +76,12 @@
   (let [t0 (:tree (gdoc "plain"))]
     (fs/create-dirs (file "b"))
     (fs/move (file "notes" "plain.md") (file "b" "plain.md"))
-    (let [r (run "docs" "reanchor" "plain" "b/plain.md" "--reason" "moved")
+    (let [r (run "docs" "reanchor" "plain" "b/plain.md")
           sense (data "stores" "sense")]
       (is (true? (:ok r)) (pr-str r))
       (is (= t0 (get-in r [:data :tree])))
+      (is (= {:from "notes/plain.md" :to "b/plain.md" :previous-file "missing" :reason nil}
+             (get-in r [:data :reanchored])))
       (is (= "b/plain.md" (:path (gdoc "plain"))))
       (is (not-any? #(= "docs/file-missing" (:type %)) (:signals sense))
           "the sensor no longer reports the old anchor missing"))))
@@ -87,9 +89,6 @@
 (deftest refusals-do-not-write-a-revision
   (let [h0 (head)
         a (doc "a")]
-    (testing "no --reason"
-      (is (= ["cli/usage" 6] (let [e (run "docs" "reanchor" "a" "notes/plain.md")]
-                               [(get-in e [:error :type]) (:exit e)]))))
     (testing "a file that does not exist"
       (is (= "docs/no-file" (get-in (run "docs" "reanchor" "a" "nope.md" "--reason" "x") [:error :type]))))
     (testing "a path another document already holds"

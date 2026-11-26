@@ -93,14 +93,10 @@
           "the place now and the place with the same text: both proposed, none chosen")
       (is (true? (:ok (update!))))
       (is (= before (mark-of id)) "a normal write does not move it")
-      (testing "the actor declares the new anchor, with a reason"
-        (let [h (head)
-              no-reason (item! 2 "--unit" id)]
-          (is (= "cli/usage" (get-in no-reason [:error :type])))
-          (is (= h (head)))
-          (is (true? (:ok (item! 2 "--unit" id "--reason" "a new item went in above"))))
-          (is (= :anchored (:status (mark-of id))))
-          (is (= {:field "items" :index 2} (:locator (mark-of id))))))
+      (testing "the actor declares the new anchor (--reason is optional)"
+        (is (true? (:ok (item! 2 "--unit" id))))
+        (is (= :anchored (:status (mark-of id))))
+        (is (= {:field "items" :index 2} (:locator (mark-of id)))))
       (testing "deleting it does not end the unit"
         (write! ["uno" "nuevo"])
         (is (= :missing (:status (mark-of id))))

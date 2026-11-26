@@ -412,11 +412,11 @@
       (err/raise :docs/missing (str "no document named or identified by `" token "`") {:document token})))
 
 (defn reanchor
-  "`docs reanchor NAME FILE --reason TEXT`: DECLARES that document NAME (typed
+  "`docs reanchor NAME FILE [--reason TEXT]`: DECLARES that document NAME (typed
    or generic) is anchored at FILE from now on, keeping its document id, its
    tree id and its name (docs/v2/14 §21, rules 3 and 6). kimun neither moves
    nor deletes the file: this command only records the declaration, and the
-   sensor never decides continuity. `--reason` is required; FILE must exist
+   sensor never decides continuity. `--reason` is optional; FILE must exist
    inside the project; an already tracked path, the current path and a
    document without a file are refused. The declaration travels in the
    `:reanchored`. When the previous file is
@@ -427,9 +427,6 @@
   (let [token (cli-args/require-arg! "docs" args 0 "a document NAME" "reanchor")
         file (cli-args/require-arg! "docs" args 1 "a Markdown FILE" "reanchor")
         reason (:reason opts)
-        _ (when (or (not (string? reason)) (str/blank? (str/trim reason)))
-            (err/raise :cli/usage "`docs reanchor` needs --reason TEXT: the declaration says what happened"
-                       {:group "docs" :subcommand "reanchor"}))
         [path text] (read-file! file cwd)
         {:keys [backend descriptor store] store-path :path} (cli-store/open-for opts ctx)
         root (project-root store-path)
@@ -682,14 +679,13 @@
   (first (keep (fn [[id m]] (when (and (not= id except) (= locator (:locator m))) id)) marks)))
 
 (defn- move-unit
-  "`docs mark OTHER --unit ID --from NAME (--locator L | --field F) --reason TEXT`:
+  "`docs mark OTHER --unit ID --from NAME (--locator L | --field F) [--reason TEXT]`:
    DECLARES that unit `ID` of document NAME is now anchored in OTHER (K1f, docs/v2/14
-   §21 rule 3): the same id, one revision touching both trees. See `mark`."
+   §21 rule 3): the same id, one revision touching both trees. `--reason` is optional. See `mark`."
   [args opts {:keys [env cwd] :as ctx}]
   (let [token (cli-args/require-arg! "docs" args 0 "a document NAME" "mark")
         usage! (fn [msg] (err/raise :cli/usage msg {:group "docs" :subcommand "mark"}))
         unit (or (:unit opts) (usage! "`docs mark --from` needs --unit ID: the unit that moves"))
-        _ (when-not (string? (:reason opts)) (usage! "`docs mark --from` needs --reason TEXT: the declaration says what happened"))
         _ (when-not (= 1 (count (filter some? [(or (:locator opts) (field-locator opts))
                                                (when-not (field-locator opts) (:field opts))])))
             (usage! "`docs mark --from` needs exactly one of --locator L (a structural unit; or --field F --index N / --path a.b for an item or a nested key) or --field F (a field unit)"))
@@ -718,16 +714,16 @@
 
 (defn- mark-here
   "`docs mark NAME --locator L [--label TEXT] [--reason TEXT]`, or
-   `docs mark NAME --unit ID --locator L --reason TEXT`: DECLARES a structural
+   `docs mark NAME --unit ID --locator L [--reason TEXT]`: DECLARES a structural
    unit on a section or a block of a by-reference document (K1e, docs/v2/14
    §20–§21). Without `--unit` it mints an id; with it, the SAME unit is
-   re-anchored (the `--reason` is then required: the actor says what happened).
+   re-anchored (`--reason` is optional).
    The locator is what `docs anchors` prints (EDN or JSON). The mark records the
    locator, the current hash and an optional label in the tree descriptor
    (store, never part of the root hash). Rejections write nothing: no anchor there
    (`docs/anchor-unresolved`), the locator a mark already has (`docs/exists`),
-   an unknown unit (`docs/missing`), a document that is not by reference
-   (`docs/not-anchored`), or no `--reason` on a re-anchor (`cli/usage`).
+   an unknown unit (`docs/missing`), or a document that is not by reference
+   (`docs/not-anchored`).
    Data: the document map plus `:marked {:id :locator :kind :label}`."
   [args opts {:keys [env cwd] :as ctx}]
   (let [token (cli-args/require-arg! "docs" args 0 "a document NAME" "mark")
@@ -736,9 +732,6 @@
             (err/raise :cli/usage "`docs mark` needs --locator L (the locator `docs anchors` prints), or --field F with --index N / --path a.b (an item or a nested key)"
                        {:group "docs" :subcommand "mark"}))
         unit (:unit opts)
-        _ (when (and unit (not (string? (:reason opts))))
-            (err/raise :cli/usage "`docs mark --unit` needs --reason TEXT: the declaration says what happened"
-                       {:group "docs" :subcommand "mark"}))
         {:keys [backend descriptor store] store-path :path} (cli-store/open-for opts ctx)
         [d text] (mark-target store store-path token)
         a (resolve-locator! locator text store d)
@@ -767,12 +760,12 @@
 (defn mark
   "`docs mark`: declares a structural unit (`mark-here`) or, with `--from NAME`,
    MOVES unit `--unit ID` of NAME to this document (K1f): `docs mark OTHER --unit
-   ID --from NAME (--locator L | --field F) --reason TEXT`. The unit keeps its
+   ID --from NAME (--locator L | --field F) [--reason TEXT]`. The unit keeps its
    id, leaves NAME and is anchored in OTHER (a locator that resolves in OTHER, or
    a field of OTHER's payload without a unit), in ONE revision. A
    mark of a generic document moves too; a field unit needs two typed
    documents. kimun never moves a unit on its own. Rejections write nothing:
-   no `--reason` or neither/both of `--locator`/`--field` (`cli/usage`), a
+   neither/both of `--locator`/`--field` (`cli/usage`), a
    locator or field of OTHER that already holds a unit (`docs/exists`: units are
    not fused, close the other first), an unknown unit (`docs/missing`), a
    locator that does not resolve in OTHER (`docs/anchor-unresolved`), a field
@@ -785,7 +778,7 @@
   "`docs unmark NAME ID [--reason TEXT]`: DECLARES the closure of unit `ID` of a
    document. A structural unit (K1e): the mark leaves the tree descriptor. A FIELD
    unit of a typed document (K1f): the id leaves `:units` and is never reused;
-   `--reason` is then required, and a field still in the payload gets a NEW id on
+   `--reason` is optional, and a field still in the payload gets a NEW id on
    the next write (the replacement is declared, 14 §21 rule 5). The document itself is written as an update of the same
    text. Unknown unit: `docs/missing`. Data: the document map plus `:unmarked`."
   [args opts {:keys [env cwd] :as ctx}]
@@ -797,9 +790,6 @@
         field (when-not mark? (tdocs/unit-field d id))
         _ (when-not (or mark? field)
             (err/raise :docs/missing (str "no unit `" id "` in `" (:name d) "`") {:document (:name d) :unit id}))
-        _ (when (and field (not (string? (:reason opts))))
-            (err/raise :cli/usage "`docs unmark` of a field unit needs --reason TEXT: the declaration says what happened"
-                       {:group "docs" :subcommand "unmark"}))
         base {:id id :actor (:actor opts) :timestamp (timestamp)}
         mp (if mark?
              (tdocs/mark-plan host/host store (:tree d) text (assoc base :unmark? true))
@@ -881,7 +871,7 @@
    :force {:desc "Track a file that does not round-trip under its model (docs track)" :coerce :boolean}
    :ast {:desc "Print the document's SLDB-MD AST instead of its payload (docs show)" :coerce :boolean}
    :yes {:desc "Confirm a destructive command (docs delete)" :coerce :boolean}
-   :reason {:ref "TEXT" :desc "What happened (docs reanchor, docs untrack, docs delete)"}
+   :reason {:ref "TEXT" :desc "Optional explanation (docs reanchor, docs untrack, docs delete, docs mark, docs unmark)"}
    :sections {:desc "Only the sections of the document (docs anchors)" :coerce :boolean}
    :locator {:ref "L" :desc "Locator of a section or a block, as `docs anchors` prints it (docs mark)"}
    :unit {:ref "ID" :desc "Unit to re-anchor, move or close (docs mark, docs unmark)"}

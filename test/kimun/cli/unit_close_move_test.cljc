@@ -71,11 +71,7 @@
 (deftest closing-a-present-field-is-declared-and-its-replacement-gets-a-new-id
   (let [u0 (units "a") old (get u0 "status")]
     (is (= #{"title" "status"} (set (keys u0))))
-    (testing "a field unit is not closed without a reason"
-      (let [h (head) r (run "docs" "unmark" "a" old)]
-        (is (false? (:ok r)))
-        (is (= h (head)))))
-    (let [r (run "docs" "unmark" "a" old "--reason" "the status means something else now")]
+    (let [r (run "docs" "unmark" "a" old)]
       (is (true? (:ok r)) (pr-str r))
       (is (= #{"title"} (set (keys (units "a")))) "the closed unit left the descriptor"))
     (spit (file "docs" "a.md") "# T\n\nStatus: closed\n")
@@ -137,7 +133,7 @@
     (is (true? (:ok m)) (pr-str m))
     (is (string? id))
     (is (= 1 (count (marks "g1"))))
-    (let [r (run "docs" "mark" "g2" "--unit" id "--from" "g1" "--locator" (lstr dest) "--reason" "the paragraph moved to g2")]
+    (let [r (run "docs" "mark" "g2" "--unit" id "--from" "g1" "--locator" (lstr dest))]
       (is (true? (:ok r)) (pr-str r))
       (is (= (inc before) (revisions)) "ONE revision touches both documents")
       (is (empty? (marks "g1")) "it left the origin")
@@ -172,8 +168,7 @@
         free (paragraph-locator "g2" 1)
         ua (units "a")
         attempts
-        [["no reason" ["docs" "mark" "g2" "--unit" ma "--from" "g1" "--locator" (lstr free)] "cli/usage"]
-         ["locator already taken in the destination" ["docs" "mark" "g2" "--unit" ma "--from" "g1" "--locator" (lstr taken) "--reason" "r"] "docs/exists"]
+        [["locator already taken in the destination" ["docs" "mark" "g2" "--unit" ma "--from" "g1" "--locator" (lstr taken) "--reason" "r"] "docs/exists"]
          ["unit not in the origin" ["docs" "mark" "g2" "--unit" "01NOPE" "--from" "g1" "--locator" (lstr free) "--reason" "r"] "docs/missing"]
          ["a locator and a field" ["docs" "mark" "b" "--unit" (get ua "status") "--from" "a" "--locator" (lstr free) "--field" "status" "--reason" "r"] "cli/usage"]
          ["field not in the destination payload" ["docs" "mark" "n" "--unit" (get ua "status") "--from" "a" "--field" "nope" "--reason" "r"] "docs/not-anchored"]

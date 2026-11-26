@@ -94,8 +94,8 @@
                            [:error :type])))
             (is (= "docs/exists"
                    (get-in (run "docs" "mark" "plain" "--locator" (lstr sec)) [:error :type])))
-            (is (= "cli/usage"
-                   (get-in (run "docs" "mark" "plain" "--unit" (first ids) "--locator" (lstr p1))
+            (is (= "docs/missing"
+                   (get-in (run "docs" "mark" "plain" "--unit" "01NOPE" "--locator" (lstr p1))
                            [:error :type])))
             (is (= h (head)))))))))
 
@@ -115,8 +115,7 @@
         (is (= before (first (filter #(= id (:id %)) (marks))))))
       (testing "the actor declares the new anchor"
         (let [cand (first (filter #(= :hash (:reason %)) (:candidates before)))
-              r (run "docs" "mark" "plain" "--unit" id "--locator" (lstr (:locator cand))
-                     "--reason" "inserted a paragraph above")]
+              r (run "docs" "mark" "plain" "--unit" id "--locator" (lstr (:locator cand)))]
           (is (true? (:ok r)) (pr-str r))
           (is (= id (get-in r [:data :id])))
           (let [after (first (filter #(= id (:id %)) (marks)))]

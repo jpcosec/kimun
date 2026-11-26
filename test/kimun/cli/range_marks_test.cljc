@@ -122,15 +122,11 @@
             "the place now and the place with the same sub-text; none is chosen")
         (is (true? (:ok (update! "plain.md" "plain"))))
         (is (= s (mark-of "plain" id)) "a normal write does not move it")))
-    (testing "the actor declares the new anchor, with a reason"
-      (let [h (head)
-            bare (span! "plain" p1 "5:10" "--unit" id)]
-        (is (= "cli/usage" (get-in bare [:error :type])))
-        (is (= h (head)))
-        (is (true? (:ok (span! "plain" p1 "5:10" "--unit" id "--reason" "a paragraph went in above"))))
-        (is (= :anchored (:status (mark-of "plain" id))))
-        (is (= (loc 1) (:locator (mark-of "plain" id))))
-        (is (= [5 10] (get-in (mark-of "plain" id) [:locator :range])))))
+    (testing "the actor declares the new anchor (--reason is optional)"
+      (is (true? (:ok (span! "plain" p1 "5:10" "--unit" id))))
+      (is (= :anchored (:status (mark-of "plain" id))))
+      (is (= (loc 1) (:locator (mark-of "plain" id))))
+      (is (= [5 10] (get-in (mark-of "plain" id) [:locator :range]))))
     (testing "it moves to another document with the same id, in one declared revision"
       (let [o (blk-in "Otra")
             r (run "docs" "mark" "other" "--unit" id "--from" "plain" "--locator" o "--range" "0:4"
