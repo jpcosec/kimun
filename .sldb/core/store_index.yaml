@@ -245,6 +245,15 @@ models:
   - representation.markdown
   - source.document.markdown
   - type.rule
+- name: AtomAdrDoc
+  model_ref: deskops.models:AtomAdrDoc
+  path: ''
+  models_index: .sldb/core/models/AtomAdrDoc.yaml
+  version: 1
+  canonical: false
+  family: null
+  semantics: []
+  origin: deskops
 predicates:
 - name: is_solved_by
   axis: HOW
@@ -323,4 +332,4 @@ predicates:
   description: A composed field of the source (`__compositions__`) renders this document's
     payload into the source's text; the edge carries the composed field, the field
     holding the refs and the ref as authored.
-store_hash: e810c0a6cdc9c4e76790b64e062883f484c6d3746d6418db1d144d63a80f0ebf
+store_hash: b47fef1457969858529e69245071bbfbe6aa25b61fcc131d720a1fc22f7fdabd

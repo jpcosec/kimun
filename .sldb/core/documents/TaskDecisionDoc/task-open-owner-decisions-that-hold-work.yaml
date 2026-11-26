@@ -1,7 +1,7 @@
 name: task-open-owner-decisions-that-hold-work
 path: desk/tasks/task-open-owner-decisions-that-hold-work.md
 source_hash: c6cde4c12599d754e9313fe8f50837807061edbe6e907ad2d7bf77ea13b099f2
-content_hash: bbe63bec64335a955ed76b461b7a394b4ff362f2181d88cbd1ce4a29814ebb1b
+content_hash: 3ceeaa4d783c3e2f51d7cceb207879d96bab2ba26ab1b67ca0143e42e04bdf9d
 field_hashes:
   title: 416ba83003aa491aa571d8c8d9cd75cd05f05a2c382b259855e2b7963090d778
   id: 914d3da9eee05651d361f5450a08a0ad8718cce6886fa837ab0d928db0af8dc0
@@ -17,6 +17,7 @@ field_hashes:
   depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   implementation_path: daefa57937fd55fdae6cd5349d80692d5ed84235122c3300a1a34a4cdc88fabb
   validation: bdd4de564460ad8ef23265531748af80d38b87a6c5018f18784cd34448085d13
   done_when: 700039a953864d1e122da78cdfe4c9045734abf30955fd3c15ace50583e7d4e0

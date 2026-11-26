@@ -78,6 +78,9 @@ models:
   model_ref: sldb.models.relation_doc:RelationDoc
 - name: RuleDoc
   model_ref: sldb.models.rule_doc:RuleDoc
+- name: AtomAdrDoc
+  model_ref: deskops.models:AtomAdrDoc
+  origin: deskops
 predicates:
   applies_to_source:
     axis: WHAT
@@ -231,6 +234,8 @@ include:
   - desk/lifecycle/rule-closeout-task-docs.md
   - desk/lifecycle/rule-closeout-task-external.md
   - desk/lifecycle/rule-closeout-task-refactor.md
+  - desk/lifecycle/rule-adr-owner-receipt.md
+  - desk/lifecycle/rule-adr-supersedes.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
@@ -329,6 +334,10 @@ include:
     name: review-task-agregar-code-mode-de-solo-lectura-por-mcp-preflight-2
   - path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-2.md
     name: review-task-comparar-taskdoc-con-sldb-preflight-2
+  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-2.md
+    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-2
+  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-3.md
+    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-3
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

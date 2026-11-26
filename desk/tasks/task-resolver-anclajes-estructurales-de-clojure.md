@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-25T05:38:46Z'
+  at: '2026-11-26T18:11:28Z'
   authority: generated
   via: save_document_payload
 id: task-resolver-anclajes-estructurales-de-clojure
@@ -11,13 +11,13 @@ tags: []
 current_node: ritual-execution
 history: []
 references: []
-depends_on:
-- task-open-owner-decisions-that-hold-work
+depends_on: []
 pills: []
 files:
 - src/kimun/surface/clojure_anchors.cljc
 - src/kimun/surface/declared_anchors.cljc
 - test/kimun/surface/clojure_anchors_test.cljc
+pointers: []
 task_type: task.code
 inherits_from: []
 inherit_acceptance_context: false
@@ -30,7 +30,7 @@ atoms: []
 
 _Explain why this task exists or the business driver behind it._
 
-Entregar un corte verificable del plan de Kimun.
+Permitir que Documento y Anchorings encuentren el rango de una definición Clojure tras moverla o editarla, usando la misma infraestructura Tree-sitter que Markdown y Python.
 
 ## Goal
 
@@ -42,13 +42,13 @@ Resolver anclajes estructurales de Clojure
 
 _State what is in scope and what is out of scope._
 
-BLOQUEADA por decision abierta GRAMATICA-CLJ en docs/v2/drafts/preguntas-abiertas.md (no implementar hasta respuesta del dueno). Una vez decidida (crate tree-sitter-clojure en pods/treesitter vs lector de Babashka), crear modulo puro `src/kimun/surface/clojure_anchors.cljc` e integrarlo en `declared_anchors.cljc` para resolver `defn`/`defn-`/`defmacro` de nivel superior por nombre en archivos `.clj`/`.cljc` con `:lines`, `:hash` y estados `:anchored|:mutated|:ambiguous|:missing`.
+GRAMATICA-CLJ resuelta en 19a4e4f1. Añadir al pod la gramática Tree-sitter de Clojure fijada en Cargo.lock. Resolver defn, defn- y defmacro de nivel superior en .clj y .cljc por nombre dentro de una ruta explícita. Conservar el contrato de rangos [start,end) y huellas de declare anchors.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-Bloqueada hasta que el dueño resuelva GRAMATICA-CLJ en docs/v2/drafts/preguntas-abiertas.md y se registre su respuesta. Con el lector aprobado, resolver defn de nivel superior por nombre en un .clj explícito con el contrato de rango y huella de declared_anchors. Probar movimiento, edición del cuerpo, eliminación y duplicado.
+Agregar tree-sitter-clojure =0.1.0 en pods/treesitter/Cargo.toml y fijarlo en Cargo.lock. Reusar parse-lang y declarar el lenguaje clojure. En clojure_anchors.cljc seleccionar formas directas del árbol raíz (defn, defn-, defmacro, nombre con metadatos opcionales); excluir formas anidadas, descartadas o citadas. Integrar (at "src/foo.clj" {:defn "nombre"}), con mapa de clave única y nombre no vacío. Aceptar rutas de archivo .clj y .cljc confinadas al proyecto. Usar la comparación Git de declare anchors --since y canon/digest sobre el texto exacto de la definición. Probar movimiento, edición, borrado, duplicado y exclusiones. Compilar el pod local del worktree y pasar su ruta a KIMUN_POD bajo flock /tmp/kimun-bb.lock y memcap 3. Registrar resultados en runs/subagents/2026-11-26-clojure-anchors/REPORT.md.
 
 ## Validation
 

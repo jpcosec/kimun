@@ -1,7 +1,7 @@
 name: task-resolver-anclajes-estructurales-de-clojure
 path: desk/tasks/task-resolver-anclajes-estructurales-de-clojure.md
-source_hash: e0f6b4b29e76c1cbe5dac8baa1fe6c540a058f1a3b97cffbc39ed67011a86b53
-content_hash: ac3d918ef7a97133c965a6074f39fd105731b7f80f7cf4df61897074517d6d39
+source_hash: eac3d344f5ae1da9365406417c3eca12ff5de022c98a811dd0cc0912338195fe
+content_hash: 0c36160b8b9cd230b37381261825d125b7110d073c218d0a285d3b997a09587d
 field_hashes:
   title: f41789883ba02348f38b26694eb2a9615e193be06784f66a67d0b2ab194311a4
   id: 0b66178ffac0aa2565556a1e30b4ca00cea2fc8d0ec4c39ba15665d0ffaf7f21
@@ -10,14 +10,15 @@ field_hashes:
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
   history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  why: 03225019e0a9908d0555509a3530388dc9bf012206672a1f60bc0140d8f78d4f
+  why: e8dc2a9f7df063bf542025aa47b5f44f0d06a3eb3c1dc51b3c2829c80924d55d
   goal: f41789883ba02348f38b26694eb2a9615e193be06784f66a67d0b2ab194311a4
-  scope: 6b1cbaeae9b0bffa708244a48ac85382193bbc3e558f536066945dee859f03a8
+  scope: 5532cf0e976f1a288fa8a2a04070f17d7898e22dfa575c793c85b89b13fb0d06
   references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  depends_on: 8e6f9c8614d0cda2291458ecee81e9e8dfd981ca57b864efb3e445124c201e4e
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: f8bc26f7b8e3e33c1806a3975f3c9597bc587b87384973158a21484561453ba6
-  implementation_path: 1140d212a1a5927b9f7f9f303e1ac8be30ee7809e3af861f0990722cdd1dbd58
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 20d0aa1a62ecbd6d985e19b61231e0ca1ec8cc3c40cc46e348c385950d71ee82
   validation: 307a28714beae055270f04f9652f8da5fea756ed16123c0b039f2565fe28cadd
   done_when: 25f1aa68f6100918a2dabbda321420001bea1f4f0bd33813e225ff9d175e021b
   task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
@@ -32,6 +33,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-25T05:38:46Z'
+  at: '2026-11-26T18:11:28Z'
   authority: generated
   via: save_document_payload

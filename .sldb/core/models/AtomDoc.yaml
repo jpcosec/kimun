@@ -3,9 +3,9 @@ model_ref: deskops.models:AtomDoc
 path: ''
 documents_index: .sldb/core/documents/AtomDoc.yaml
 sections_index: ''
-model_hash: 9a5905b819fd5528eb4dbc3e4ab4344629b7d503fe61de1ce69fdb4f417f4d9e
+model_hash: 0524ccfdd9662bafcd27f54111ff8654daf3f0253ff357a8df3a3e5e02e105a9
 roster_hash: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-contract_hash: 84cf8be0e59e01c752330ada36e1174dce79206752a45c4837eb2607d88ac8d8
+contract_hash: 713a1c135ae55f60c72def1b71f5156d840ab711e7b215ddb639e108d883f3d0
 documents_count: 0
 version: 1
 canonical: false
