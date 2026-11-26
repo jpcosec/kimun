@@ -92,12 +92,13 @@ relaciones son macros de ese evaluador, para que los símbolos desnudos lleguen 
 
 ## 8. Decidido al implementar el corte 2
 
-- Formas de `(at …)`: `(at "r")` archivo entero (hash del texto, cualquier tipo), `(at "r" [camino])` sección, `(at "r" [camino] {:type T :n N})` bloque, `(at "r" [camino] {:type T :n N} [s e])` rango en graphemes. Un elemento del camino es `"Título"` o `["Título" K]`.
+- Formas de `(at …)`: `(at "r")` archivo entero (hash del texto, cualquier tipo), `(at "r" [camino])` sección, `(at "r" [camino] {:type T :n N})` bloque, `(at "r" [camino] {:type T :n N} [s e])` rango en graphemes. Un elemento del camino es `"Título"` o `["Título" K]`. En `.clj`/`.cljc`, `(at "r" {:defn "nombre"})` es una definición estructural (`:definition`): `defn`, `defn-` y `defmacro` directos del árbol raíz, por nombre, con metadatos opcionales en el nombre; se excluyen las formas descartadas, citadas, condicionales de lector y anidadas (`kimun.surface.clojure-anchors`). El selector es exactamente un mapa con la clave `:defn` y un nombre no vacío.
 - Los ordinales de la declaración son de 1 (`:n 1` es el primer párrafo, `["Sub" 2]` el segundo hermano); `anchors` numera desde 0 y la traducción resta uno. `0` es `declare/bad-locator`.
 - `(at "r" [])` solo (la sección raíz) es mal formado: `anchors` no la lista; se ancla un bloque de ella con `[] {:type … :n …}`.
 - La forma se valida al calcular los estados (`declared-anchors/states`), no al evaluar: `declare read` no la comprueba. Una ruta absoluta o con `..` también es `declare/bad-locator`.
-- Sin comparación no hay candidatos: `anchors` los propone a partir de un hash y no hay ninguno con qué comparar. Tampoco hay `:lines`: las anclas se leen sin los spans de la capa de bloques.
-- Un archivo no Markdown con localizador interno es `:unsupported` aunque git no lo reporte cambiado (es una propiedad de la declaración, no del archivo).
+- Sin comparación no hay candidatos: `anchors` los propone a partir de un hash y no hay ninguno con qué comparar. En Markdown tampoco hay `:lines`: las anclas se leen sin los spans de la capa de bloques; una definición Clojure sí trae el rango `[inicio fin)` que da su nodo.
+- Un archivo no Markdown con un localizador interno de Markdown es `:unsupported` aunque git no lo reporte cambiado (es una propiedad de la declaración, no del archivo); en `.clj`/`.cljc` solo vale el selector `{:defn "nombre"}`.
+- Una definición Clojure se compara por el texto exacto de la forma: moverla conserva la huella y da `:anchored` en su rango nuevo, cambiar el cuerpo da `:mutated`, borrarla bajo `--since` da `:missing`. Si el nombre se repite, el ancla es `:ambiguous` y los candidatos son todas las definiciones, sin elegir una.
 - Un renombrado se reporta con las dos rutas (`:path` y `:from`) como cambiadas; un ancla escrita con la ruta vieja sale `:missing`.
 - Sin `--since`, el puntero se busca solo en `<cwd>/.kimun/seen.edn` (no sube por los directorios); un puntero dañado es `git/bad-pointer`.
 

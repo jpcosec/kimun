@@ -53,7 +53,7 @@ back to the in-process parser (`kimun.surface.models.blocks` native path,
 | `parse-block` | `(parse-block text)` | block CST as `[root]` (nodes with `:type :start_byte :end_byte :start_point :end_point :named :children?`) |
 | `parse` | `(parse text)` | combined block+inline CST |
 | `parse-inline` | `(parse-inline text)` | inline CST |
-| `parse-lang` | `(parse-lang text language)` | CST with `markdown`/`markdown-inline`/`python` |
+| `parse-lang` | `(parse-lang text language)` | CST with `markdown`/`markdown-inline`/`python`/`clojure` |
 | `query` | `(query text query-string language)` | capture list |
 | `bench` | `(bench text iters)` | timings |
 
@@ -63,7 +63,18 @@ For segmentation use `blocks`, **not** `parse`: the full CST JSON is roughly
 ## Grammars
 
 `tree-sitter` 0.26, `tree-sitter-md` 0.5.3 (block + inline), `tree-sitter-python`
-0.25; versions are pinned by `Cargo.lock`.
+0.25 and `tree-sitter-clojure-orchard` 0.2.9; versions are pinned by
+`Cargo.lock`. The orchard Clojure crate uses `tree-sitter-language` 0.1 and only
+names `tree-sitter` 0.26.12 as a dev-dependency, so it shares the pod's runtime
+without the 0.25/0.26 `links = "tree-sitter"` conflict of the older
+`tree-sitter-clojure` 0.1.0 crate. Its CST node kinds are the same
+`list_lit`/`sym_lit`/`meta_lit`/`dis_expr`/`quoting_lit`/`read_cond_lit` names
+the Clojure anchor adapter selects.
+
+**Rebuild required:** a pod compiled before the Clojure grammar entered this
+manifest reports only Markdown/Python and cannot resolve `{:defn "name"}`. Build
+it with `cargo build --release --locked` (or `bb pod`) and point `KIMUN_POD` at
+that binary (or install it as the bundle's pod).
 
 Known grammar behaviour that the host normalizes (R2 §6):
 

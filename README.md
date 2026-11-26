@@ -45,8 +45,8 @@ changed|seen`, and `stores sense|health|heartbeat` open only the documents git s
 
 - Generating from the propositions: `declare generate` is being implemented
   (`docs/v2/drafts/diseno-generar.md`); it is not in `main`.
-- Reading code: there are no code nodes, and the tree-sitter pod has the Markdown and Python
-  grammars (`pods/treesitter/Cargo.toml`), not Clojure.
+- Code nodes: the tree-sitter pod now has the Clojure grammar and `declare anchors` resolves
+  `defn`/`defn-`/`defmacro` by name (`(at "src/a.clj" {:defn "name"})`).
 - Declarations do not replace the old store: the two paths live side by side.
 - The contextual `G` layer waits for owner decision `D-G`; its capabilities
   (`docs/v2/tests/wittgenstein-manifest.md`) are not yet implemented.

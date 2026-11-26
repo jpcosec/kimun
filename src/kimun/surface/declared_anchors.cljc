@@ -11,21 +11,27 @@
                                    text, any file type);
    - `[PATH]`                      a section (`:section`);
    - `[PATH {:type T :n N}]`       a block of that section (`:block`);
-   - `[PATH {:type T :n N} [S E]]` a range inside the block (`:span`).
+   - `[PATH {:type T :n N} [S E]]` a range inside the block (`:span`);
+   - `[{:defn \"name\"}]`          a top-level Clojure definition (`:definition`)
+                                   in a `.clj`/`.cljc` file, selected by name
+                                   (`kimun.surface.clojure-anchors`).
    PATH is a vector of titles, from the outermost section down; an element is
    `\"Title\"` or `[\"Title\" K]` (K = 1-based position among the sisters with the
    same title). `N` is likewise 1-based among the blocks of type `T` that are
    direct content of the section (`[]` = before the first heading); `anchors`
    numbers from 0 and the translation subtracts one. `[S E]` counts graphemes of
    the plain text of the block, end excluded, as `anchors/span-anchor` does.
-   Only Markdown files (`.md`, `.markdown`) have inner locators; anything else
-   with one is `:unsupported`.
+   Only Markdown files (`.md`, `.markdown`) have Markdown inner locators; a
+   `.clj`/`.cljc` file accepts only the single-key selector
+   `{:defn \"name\"}`. Any other inner locator is `:unsupported`.
 
    A badly formed locator, or a path that is absolute or leaves the project, is
    `:declare/bad-locator` carrying the `:file` and `:line` of the declaration."
   (:require [clojure.string :as str]
+            [kimun.host.treesitter :as ts]
             [kimun.kernel.canon :as canon]
             [kimun.kernel.err :as err]
+            [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.markdown.anchors :as anchors]
             [kimun.surface.models.capture :as capture]))
 
@@ -62,6 +68,7 @@
     r))
 
 (defn- markdown? [path] (boolean (re-find #"(?i)\.(md|markdown)$" path)))
+(defn- clojure? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" path)))
 
 (defn- clean-path
   "`path` without a leading `./`, or a bad-locator when it is blank, absolute or leaves the
@@ -74,36 +81,51 @@
 
 (defn translate
   "The anchor `{:path :locator}` of a declaration (`at` = its `{:file :line}`) as
-   `{:path p :kind k :locator l :markdown? b}`: `k` is `:file`, `:section`,
-   `:block` or `:span`, `l` the locator `kimun.surface.markdown.anchors` understands
-   (nil for `:file`). Raises `:declare/bad-locator` when the form is not one of the
-   documented ones."
+   `{:path p :kind k :locator l :markdown? b :clojure? c}`: `k` is `:file`,
+   `:section`, `:block`, `:span` or `:definition`, `l` the locator
+   `kimun.surface.markdown.anchors` or `kimun.surface.clojure-anchors`
+   understands (nil for `:file`). Raises `:declare/bad-locator` when the form is
+   not one of the documented ones."
   [at {:keys [path locator]}]
   (let [p (clean-path at path)
         md? (markdown? p)
-        base {:path p :markdown? md?}
+        clj? (clojure? p)
+        base {:path p :markdown? md? :clojure? clj?}
         form (fn [] (pr-str locator))
         malformed (fn [why] (bad at (str "malformed locator of `at` " (pr-str p) ": " why " (got " (form) ")") {:path p}))]
     (when-not (vector? locator) (malformed "the locator must be a sequence"))
     (case (count locator)
       0 (assoc base :kind :file :locator nil)
-      (let [[v blk rng & more] locator
-            steps (section-path v)]
-        (when more (malformed "at most a path, a block and a range"))
-        (when-not steps (malformed "the first element is a vector of titles, each \"T\" or [\"T\" K] with K >= 1"))
-        (if (nil? blk)
-          (do (when (empty? steps) (malformed "the root section is not an anchor; name a block of it: [] {:type … :n …}"))
-              (assoc base :kind :section :locator steps))
-          (let [[t n] (or (block-part blk) (malformed "the block is {:type T :n N}, T one of heading paragraph list code quote opaque, N >= 1"))
-                loc {:section steps :type t :n n}]
-            (if (nil? rng)
-              (assoc base :kind :block :locator loc)
-              (let [r (or (range-part rng) (malformed "the range is [start end] of whole numbers with 0 <= start < end"))]
-                (assoc base :kind :span :locator {:block loc :range r})))))))))
+      (let [[v blk rng & more] locator]
+        (cond
+          (and clj? (map? v))
+          (do (when-not (= 1 (count locator)) (malformed "a Clojure definition selector is the whole locator"))
+              (when-not (clojure-anchors/selector v)
+                (malformed "the Clojure selector is exactly {:defn \"name\"} with a non-blank name"))
+              (assoc base :kind :definition :locator v))
+
+          (and clj? (not (vector? v)))
+          (malformed "a Clojure file anchors whole or by {:defn \"name\"}")
+
+          :else
+          (let [steps (section-path v)]
+            (when more (malformed "at most a path, a block and a range"))
+            (when-not steps (malformed "the first element is a vector of titles, each \"T\" or [\"T\" K] with K >= 1"))
+            (if (nil? blk)
+              (do (when (empty? steps) (malformed "the root section is not an anchor; name a block of it: [] {:type … :n …}"))
+                  (assoc base :kind :section :locator steps))
+              (let [[t n] (or (block-part blk) (malformed "the block is {:type T :n N}, T one of heading paragraph list code quote opaque, N >= 1"))
+                    loc {:section steps :type t :n n}]
+                (if (nil? rng)
+                  (assoc base :kind :block :locator loc)
+                  (let [r (or (range-part rng) (malformed "the range is [start end] of whole numbers with 0 <= start < end"))]
+                    (assoc base :kind :span :locator {:block loc :range r})))))))))))
 
 (defn- unsupported
-  [t] (when (and (not= :file (:kind t)) (not (:markdown? t)))
-        "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")"))
+  [t] (when (and (not= :file (:kind t)) (not (:markdown? t)) (not= :definition (:kind t)))
+        (if (:clojure? t)
+          "a Clojure file anchors whole or by {:defn \"name\"}; this locator is not a structural Clojure anchor"
+          "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")")))
 
 (defn- candidate-view
   "Projects a mark candidate `c` to `{:locator :reason}` plus `:lines` when
@@ -130,11 +152,68 @@
       {:why (when (= :span (:kind t))
               (:why (anchors/span-anchor an (:locator t))))})))
 
+(defn- definitions-of
+  "The Clojure definitions of `text`, or nil when the pod cannot parse it."
+  [host text]
+  (when (ts/available?)
+    (clojure-anchors/definitions host text)))
+
+(defn- definition-candidate
+  "A definition offered as a candidate, with its range and hash so duplicates can
+   be told apart even though their selector is the same."
+  [d]
+  {:locator (:locator d) :reason :locator :lines (:lines d) :hash (:hash d)})
+
+(defn- definition-state
+  "The state of the Clojure definition selector `t` against the definitions read
+   now and, with a comparison, at `:since` (both readers are memoized per path).
+   Every definition of the name is a candidate; duplicates are always
+   `:ambiguous` and none is chosen, so an ambiguous row has no top-level
+   `:hash` or `:lines` that would highlight an arbitrary one."
+  [{:keys [compare? now then now-definitions then-definitions]} t]
+  (let [path (:path t)
+        before-text (when compare? (then path))
+        now-text (now path)
+        before (when before-text (then-definitions path))
+        now-defs (when now-text (now-definitions path))
+        found-before (when before (clojure-anchors/matching before (:locator t)))
+        found-now (when now-defs (clojure-anchors/matching now-defs (:locator t)))
+        candidates (mapv definition-candidate found-now)
+        before-hash (:hash (first found-before))]
+    (cond
+      (and compare? (nil? before-text))
+      {:status :unknown :reason :file-not-at-since :candidates [] :opened true}
+
+      (and compare? (empty? found-before))
+      {:status :unknown :reason :unresolved-at-since :candidates [] :opened true}
+
+      (and compare? (> (count found-before) 1))
+      {:status :unknown :reason :ambiguous-at-since :candidates [] :opened true}
+
+      (nil? now-text)
+      {:status (if compare? :missing :file-missing) :candidates [] :opened true}
+
+      (empty? found-now)
+      (cond-> {:status (if compare? :missing :unresolved) :candidates [] :opened true}
+        compare? (assoc :before before-hash))
+
+      (> (count found-now) 1)
+      (cond-> {:status :ambiguous :candidates candidates :opened true}
+        compare? (assoc :before before-hash))
+
+      :else
+      (let [b (first found-before)
+            n (first found-now)]
+        (if compare?
+          {:status (if (= (:hash b) (:hash n)) :anchored :mutated)
+           :hash (:hash n) :before (:hash b) :lines (:lines n) :candidates [] :opened true}
+          {:status :resolved :hash (:hash n) :lines (:lines n) :candidates [] :opened true})))))
+
 (defn- state
   "The state of the declared anchor `t`. `ctx` holds the memoized readers (`:now`/`:then`
    return the text or nil, `:now-anchors`/`:then-anchors` the anchors of a path or nil),
    `:compare?` and `:changed` (set of paths)."
-  [host {:keys [compare? changed now then now-anchors then-anchors]} t]
+  [host {:keys [compare? changed now then now-anchors then-anchors] :as ctx} t]
   (let [path (:path t)]
     (cond
       (unsupported t)
@@ -142,6 +221,9 @@
 
       (and compare? (not (contains? changed path)))
       {:status :anchored :candidates [] :opened false}
+
+      (= :definition (:kind t))
+      (definition-state ctx t)
 
       (not compare?)
       (let [text (now path)]
@@ -197,9 +279,11 @@
    `anchors` proposes candidates from a hash, and there is none to compare). With it,
    `:anchored :mutated :ambiguous :missing` (the `mark-states` table, candidates listed
    and none chosen) or `:unknown` with `:reason` `:file-not-at-since` /
-   `:unresolved-at-since`. A path git does not report as changed is not opened:
-   `:anchored`, `:opened false`. An inner locator on a non-Markdown file is
-   `:unsupported` with `:reason`."
+   `:unresolved-at-since` / `:ambiguous-at-since` (a Clojure name already had
+   more than one definition at the commit, so no single baseline is chosen). A
+   path git does not report as changed is not opened: `:anchored`, `:opened
+   false`. An inner Markdown locator on a non-Markdown file is `:unsupported`
+   with `:reason`; a Clojure file accepts only `{:defn \"name\"}`."
   [host propositions {:keys [read-now read-then changed]}]
   (let [items (vec (for [p propositions
                          [role node other] (nodes-of p)]
@@ -212,8 +296,13 @@
                 (memo (fn [path]
                         (when-let [t (read path)]
                           (anchors/anchors host t {:spans (capture/aligned-spans t) :leaves true})))))
+        defs-of (fn [read]
+                  (memo (fn [path]
+                          (when-let [t (read path)]
+                            (definitions-of host t)))))
         ctx {:compare? (some? changed) :changed (set changed) :now now :then then
-             :now-anchors (an-of now) :then-anchors (an-of then)}]
+             :now-anchors (an-of now) :then-anchors (an-of then)
+             :now-definitions (defs-of now) :then-definitions (defs-of then)}]
     (mapv (fn [{:keys [p role other t anchor]}]
             (merge {:proposition (:id p) :role role :r (:r p) :other other
                     :anchor anchor :kind (:kind t)

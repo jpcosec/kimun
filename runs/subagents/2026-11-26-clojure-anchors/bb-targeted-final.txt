@@ -1,0 +1,9 @@
+
+Testing kimun.surface.clojure-anchors-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.cli.declare-anchors-test
+
+Ran 19 tests containing 212 assertions.
+0 failures, 0 errors.

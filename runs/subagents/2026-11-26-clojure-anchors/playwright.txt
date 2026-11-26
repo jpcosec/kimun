@@ -1,0 +1,23 @@
+[WebServer] (node:3361015) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 3 workers
+
+(node:3361075) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3361076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3361082) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+  ✓  1 [chromium] › e2e/code-view.spec.js:3:1 › shows the Clojure document with syntax, highlights its anchor range and jumps back from a composition (1.5s)
+  ✓  4 [chromium] › e2e/graph.spec.js:7:1 › renders every document and edge and opens a document from a graph node (658ms)
+  ✓  5 [chromium] › e2e/graph.spec.js:27:1 › zooms, pans and fits the graph with the canvas controls (1.4s)
+  ✓  6 [chromium] › e2e/graph.spec.js:49:1 › opens a related document and filters the graph to its neighborhood (942ms)
+  ✓  3 [chromium] › e2e/bridge-anchorings.spec.js:47:1 › opens real Markdown and Clojure, resolves ranges and reports a missing anchor (1.4s)
+  ✓  2 [chromium] › e2e/bridge-compositions.spec.js:57:1 › keeps block identity and jumps to exact origins from a real preview (4.7s)
+  ✓  7 [chromium] › e2e/graph.spec.js:68:1 › keeps the graph usable on a narrow viewport (1.2s)
+  ✓  8 [chromium] › e2e/navigation.spec.js:3:1 › opens a document, follows a link, opens a composition and returns to the source anchor (1.4s)
+  ✓  9 [chromium] › e2e/navigation.spec.js:35:1 › keeps drafts and versions under the legacy kimun:demo:2 keys across a reload (1.3s)
+
+  9 passed (8.6s)

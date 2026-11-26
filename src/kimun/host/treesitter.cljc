@@ -94,6 +94,13 @@
   [text]
   (call "parse-block" text))
 
+(defn parse-lang
+  "CST of `text` as `[root]` under `language` (`\"markdown\"`,
+   `\"markdown-inline\"`, `\"python\"` or `\"clojure\"`): the pod's generic
+   `parse-lang`, the entry point of the code-anchor adapters."
+  [text language]
+  (call "parse-lang" text language))
+
 (defn with-final-newline
   "The text the pod's block grammar needs: a final newline. Without it an
    ATX-only document parses to an ERROR root (R2 §6)."

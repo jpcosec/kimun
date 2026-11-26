@@ -1,0 +1,13 @@
+
+Testing kimun.surface.clojure-anchors-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.cli.declare-anchors-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.generate-test
+
+Ran 39 tests containing 649 assertions.
+0 failures, 0 errors.

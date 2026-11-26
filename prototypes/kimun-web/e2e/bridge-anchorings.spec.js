@@ -19,9 +19,11 @@ test.beforeAll(async ({}, testInfo) => {
   await writeFile(join(root, 'kimun', 'demo.clj'), [
     '(ns bridge.demo)',
     '(relation anchors "A is in B.")',
+    '(relation definition "A names a Clojure definition.")',
     '(anchors found (at "guide.md" ["Guía real" "Captura real"]))',
     '(anchors absent (at "guide.md" ["Guía real" "Sección ausente"]))',
     '(anchors code (at "example.clj"))',
+    '(definition greet (at "example.clj" {:defn "greet"}))',
     '',
   ].join('\n'))
   execFileSync('git', ['init', '-q'], { cwd: root })
@@ -68,7 +70,13 @@ test('opens real Markdown and Clojure, resolves ranges and reports a missing anc
   await expect(code.locator('[data-line="2"] .code-line-number')).toHaveText('2')
   await expect(code.locator('.code-token--string')).toHaveText('"hola"')
   await page.getByRole('button', { name: 'Anchorings', exact: true }).click()
-  await expect(page.locator('[data-code-path="example.clj"] [data-highlighted="true"]')).toHaveCount(2)
+  const highlightedCode = page.locator('[data-code-path="example.clj"] [data-highlighted="true"]')
+  await page.getByRole('button', { name: /anchors file/ }).click()
+  await expect(highlightedCode).toHaveCount(2)
+  await page.getByRole('button', { name: /definition/ }).click()
+  await expect(highlightedCode).toHaveCount(1)
+  await expect(highlightedCode).toHaveAttribute('data-line', '2')
+  await expect(highlightedCode).toContainText('defn greet')
 
   await page.getByRole('button', { name: 'shared.cljc', exact: true }).click()
   await page.getByRole('button', { name: 'Documento', exact: true }).click()
