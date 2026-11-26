@@ -1,7 +1,6 @@
 (ns kimun.graph.store
   "Where the graph a `graph` command reads comes from, and the one shape it
-   has whatever the source (v1 `store/graph/convert.py` and the promise of
-   `tests/api/test_graph_source_parity.py`): the derived view of an opened
+   has whatever the source: the derived view of an opened
    store (`kimun.graph.edges/graph`), a node-link or native snapshot file,
    or a semantic export. Every source is brought to the *canonical* graph —
    each node `{:type :semantics :facets}`, each edge `{:from :to :type

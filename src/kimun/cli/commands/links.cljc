@@ -1,5 +1,5 @@
 (ns kimun.cli.commands.links
-  "`docs recover` and `docs compose` (parity with sldb v1 `LinkCLI`): the pure
+  "`docs recover` and `docs compose`: the pure
    links core `kimun.surface.links` run against a real store and real files.
    The root document is a tracked name or a file path; a link target resolves,
    in v1's precedence, to a tracked document name, else a file beside the

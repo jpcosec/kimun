@@ -79,7 +79,7 @@ Layout de un store formato 4 (`kimun.kernel.store`; detalle en `10`):
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
 | `stores init` | `--name NAME`, `--content by-reference\|inline` | `{:path :name :actor :capabilities}`; `--content inline` escribe `:content :inline` en `store.edn` (docs/v2/10 §10); falla `cli/store-exists` (5) si ya hay store |
-| `stores check` | — | `{:name :path :hash-alg :revisions :trees :objects :head :links}` + `:routes-root :route-count :routes-complete? :routes-missing :routes-shared :routes-outside` si hay documentos registrados con archivo (abajo, «Rutas») + `:documents` si hay findings; abre por replay; store inválido ⇒ `store/invalid` (5) |
+| `stores check` | — | `{:name :path :hash-alg :revisions :trees :objects :head :links}` + `:routes-root :route-count :routes-complete? :routes-missing :routes-outside` si hay documentos registrados con archivo (abajo, «Rutas») + `:documents` si hay findings; abre por replay; store inválido ⇒ `store/invalid` (5) |
 | `stores verify` | — | `{:checked :bad}`; verify-full (replay + hash); corrupción ⇒ `store/corrupt` (5) |
 | `stores show` | — | `{:name :path :hash-alg :links :head :capabilities}`; sin replay |
 | `stores health` | `[--full]` | `{:status :summary :findings :actions :next :scope}`; `ok \| degraded \| needs-human`. Igual que `sense`, abre solo los documentos que git reporta cambiados desde el puntero (ver `stores sense`); `--full` abre todos |
@@ -261,7 +261,7 @@ superficie `docs` la mantiene en cada escritura; la entrada es:
 ruta, y la raíz cubre solo lo escrito después. Eso **se declara, nunca se informa como completo**:
 `stores check` da `:routes-complete? false`, `:routes-missing [rutas]` y el warning `routes/partial`
 con cuántos documentos cubre la raíz; el store sigue válido. `:routes-complete?` también es false
-mientras haya documentos en `:routes-shared` o `:routes-outside`: la raíz no los cubre. Cada documento gana su ruta al
+mientras haya documentos en `:routes-outside`: la raíz no los cubre. Cada documento gana su ruta al
 volver a registrarse, aunque su archivo no haya cambiado: `docs update NAME` (tipado) o
 `docs update FILE --name NAME` (genérico). `include build --rebuild` la completa de una vez.
 

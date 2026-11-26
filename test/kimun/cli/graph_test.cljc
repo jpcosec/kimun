@@ -1,12 +1,10 @@
 (ns kimun.cli.graph-test
-  "The `graph` group over a real store: v1 `tests/api/test_api_graph.py`,
-   `tests/api/test_graph_source_parity.py`, the two CLI functions of
-   `tests/api/test_api_graph_analysis.py` and the two `similar` functions of
-   `tests/test_serve_corpus_similar.py`. The group is registered in
+  "The `graph` group over a real store: `list`, `get`, `query`, `neighborhood`,
+   `path`, `cycles`, `order`, `components`, `central`, `isolated`, `similar`,
+   `snapshot`, `export` and `ingest-sldb`. The group is registered in
    `kimun.cli.main` at merge, so it is called through its `dispatch`."
   (:require [kimun.test-util :as ktu] [babashka.fs :as fs]
             [clojure.java.io :as io]
-            [clojure.set :as set]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.docs :as cdocs]
@@ -62,32 +60,7 @@
     (apply! p edges/relate-plan {:from "Spec:s2" :to "Spec:s1" :relation "depends_on"})
     p))
 
-(defn- graph-world
-  "v1 `GraphWorld`: Table (t12, t14), Booking (b1), Move (no document), the
-   equivalence type.restaurant.table = exo.table; `relations?` adds the
-   authored vocabulary (assigned_to: b1 -> t12)."
-  [relations?]
-  (let [p (store-with [["Table" {"type" ["restaurant" "table"]}] ["Booking" {"type" ["restaurant" "booking"]}] ["Move" {"type" ["restaurant" "move"]}]]
-                      [["Table" "t12"] ["Table" "t14"] ["Booking" "b1"]])]
-    (is (true? (:ok (run p "semantic" "equivalent-add" "type.restaurant.table" "exo.table"))))
-    (when relations?
-      (apply! p edges/define-relation-type-plan {:name "assigned_to" :cardinality "many_to_one" :axis "WHERE"
-                                                 :source-types ["Booking"] :target-types ["Table"]})
-      (apply! p edges/relate-plan {:from "Booking:b1" :to "Table:t12" :relation "assigned_to"}))
-    p))
-
-(defn- old-route "The derived view (v1: composed from the edge shards)." [p]
-  (gs/from-snapshot (:data (graph p "export" [] {:no-links true}))))
-(defn- new-route "v1's source route: semantic export -> snapshot." [p]
-  (is (true? (:ok (run p "semantic" "export" "-o" "export.json"))))
-  (gs/from-snapshot (:data (graph p "ingest-sldb" ["export.json"]))))
 (defn- ids [g] (set (keys (:nodes g))))
-(defn- kind? [prefixes id] (boolean (some #(str/starts-with? id %) prefixes)))
-(defn- triples
-  ([g] (set (map (juxt :from :to :type) (:edges g))))
-  ([g rels] (set (filter (comp rels last) (triples g)))))
-(def structural-kinds ["sldb://store" "sldb://model/" "sldb://document/" "sldb://section/" "sldb://semantic_tag/"])
-(def structural-relations #{"has_model" "has_document" "has_section" "tagged_as" "semantic_parent" "semantic_equivalent"})
 
 ;; ------------------------------------------------- tests/api/test_api_graph.py
 
@@ -135,74 +108,6 @@
     (is (= "sldb_model" (get-in (graph p "get" ["sldb://model/Spec"]) [:data :type])))
     (is (true? (:ok (graph p "list" []))))
     (is (true? (:ok (graph p "neighborhood" ["sldb://model/Spec"]))))))
-
-;; ------------------------------------- tests/api/test_graph_source_parity.py
-
-(deftest source-parity-of-a-clean-world
-  (let [p (graph-world false) old (old-route p) new (new-route p)]
-    (testing "test_the_five_structural_kinds_have_the_same_node_ids"
-      (let [only-old (set/difference (ids old) (ids new))]
-        (is (seq (filter #(kind? ["sldb://field/"] %) only-old)))
-        (is (every? #(kind? ["sldb://field/" "sldb://relation_type/" "sldb://section/"] %) only-old)
-            "G1 fields, kimun's builtin relation types, and sections: kimun's semantic export lists none")
-        (is (empty? (set/difference (ids new) (ids old))))))
-    (testing "test_every_document_section_and_tag_node_is_in_both_routes"
-      (is (every? (ids new) (remove #(kind? ["sldb://section/"] %) (filter #(kind? structural-kinds %) (ids old))))
-          "sections excepted: kimun's semantic export lists none, the derived view has them")
-      (is (seq (filter #(kind? ["sldb://section/"] %) (ids old)))))
-    (testing "test_a_model_without_documents_is_present_in_both"
-      (is (contains? (ids old) "sldb://model/Move"))
-      (is (contains? (ids new) "sldb://model/Move"))
-      (is (not-any? #(= ["sldb://model/Move" "has_document"] [(:from %) (:type %)]) (:edges new))))
-    (testing "test_document_section_and_tag_semantics_are_identical"
-      (doseq [id (sort (filter #(kind? ["sldb://document/" "sldb://section/" "sldb://semantic_tag/"] %) (ids old)))
-              :let [o (get-in old [:nodes id :semantics]) n (get-in new [:nodes id :semantics])]]
-        (is (= (select-keys o (keys n)) (select-keys n (keys o))) id)))
-    (testing "test_store_and_model_nodes_carry_the_old_semantics_plus_documented_extras"
-      (doseq [id (sort (filter #(kind? ["sldb://store" "sldb://model/"] %) (ids old)))
-              :let [o (get-in old [:nodes id :semantics]) n (get-in new [:nodes id :semantics])]]
-        (is (= (select-keys o (keys n)) (select-keys n (keys o))) id)))
-    (testing "test_the_six_structural_edges_are_identical"
-      (let [o (triples old structural-relations) n (triples new structural-relations)]
-        (is (set/subset? n o))
-        (is (seq n))
-        (is (every? (fn [[from to _]] (some #(kind? ["sldb://section/"] %) [from to])) (set/difference o n))
-            "the only structural edges the export route lacks touch a section")))
-    (testing "test_structure_edge_metadata_difference_is_declared"
-      (let [meta-of (fn [g] (into {} (map (juxt (juxt :from :to :type) :metadata)) (:edges g)))
-            o (meta-of old) n (meta-of new) shared (filter n (keys o))]
-        (is (seq shared))
-        (is (every? #(contains? #{"structural" "alias"} (get-in o [% "origin"])) shared))
-        (is (every? #(= {} (n %)) shared))))
-    (testing "test_snapshot_save_generates_from_the_source_indexes (kimun saves the derived view, fields included)"
-      (graph p "snapshot" ["save" "graph.json"] {:no-links true})
-      (let [loaded (gs/from-snapshot (gio/read-json (slurp (str (fs/path p "graph.json")))))]
-        (is (= old loaded))
-        (is (some #(kind? ["sldb://field/"] %) (ids loaded)))
-        (is (set/subset? (triples new structural-relations) (triples loaded)))))
-    (testing "test_snapshot_save_keeps_the_legacy_route_for_exclude_tags_gap_G6"
-      (let [g (gs/from-snapshot (:data (graph p "export" [] {:exclude-tag ["type.restaurant.table"]})))]
-        (is (not-any? #(kind? ["sldb://document/Table:"] %) (ids g)))
-        (is (contains? (ids g) (doc "Booking:b1")))))))
-
-(deftest source-parity-declared-gaps
-  (let [p (graph-world true) old (old-route p) new (new-route p)]
-    (testing "test_gap_G1_field_nodes_and_edges_have_no_source_producer"
-      (is (seq (filter #(kind? ["sldb://field/"] %) (ids old))))
-      (is (empty? (filter #(kind? ["sldb://field/"] %) (ids new))))
-      (is (seq (triples old #{"has_field" "extends"})))
-      (is (empty? (triples new #{"has_field" "extends"}))))
-    (testing "test_gap_G2_typed_contribution_is_old_only_and_the_docs_appear_raw_in_new"
-      (is (contains? (ids old) "sldb://relation_type/assigned_to"))
-      (is (empty? (filter #(kind? ["sldb://relation_type/" "sldb://anchor/"] %) (ids new))))
-      (is (seq (triples old #{"assigned_to" "applies_to_source" "applies_to_target"})))
-      (is (empty? (triples new #{"assigned_to" "applies_to_source" "applies_to_target"})))
-      (is (set/subset? (triples new structural-relations) (triples old structural-relations))))
-    (testing "test_gap_G3_authored_edge_resolution_only_exists_in_the_old_route"
-      (let [authored (filter #(= "assigned_to" (:type %)) (:edges old))]
-        (is (= [[(doc "Booking:b1") (doc "Table:t12")]] (mapv (juxt :from :to) authored)))
-        (is (every? #(contains? #{"authored" "relation_doc"} (get-in % [:metadata "origin"])) authored))
-        (is (not-any? #(contains? #{"authored" "relation_doc"} (get-in % [:metadata "origin"])) (:edges new)))))))
 
 ;; ------------------------------------ tests/api/test_api_graph_analysis.py
 
@@ -268,6 +173,10 @@
         (is (= "abs/e.json" (get-in e [:data :path])))
         (is (fs/exists? (fs/path p "abs" "e.json")))
         (is (not (str/includes? (pr-str (:data (graph p "get" ["Spec:s1"]))) p)))))
+    (testing "exclude-tag omits documents carrying the excluded tag from export"
+      (let [g (gs/from-snapshot (:data (graph p "export" [] {:exclude-tag ["type.knowledge.note"]})))]
+        (is (not (contains? (ids g) (doc "Note:n1"))))
+        (is (contains? (ids g) s1))))
     (testing "ingest-sldb writes the node-link snapshot of a semantic export"
       (is (true? (:ok (run p "semantic" "export" "-o" "export.json"))))
       (let [e (graph p "ingest-sldb" ["export.json"] {:output "ingested.json"})]

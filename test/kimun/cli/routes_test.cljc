@@ -83,9 +83,10 @@
                 :content-hash (tdocs/projection-hash h note-text)}
                (hashed e)))
         (is (= (:tree generic) (:tree-id e)))))
-    (is (= [(root p) 2 true [] [] []]
-           ((juxt :routes-root :route-count :routes-complete? :routes-missing :routes-shared :routes-outside)
+    (is (= [(root p) 2 true [] []]
+           ((juxt :routes-root :route-count :routes-complete? :routes-missing :routes-outside)
             (:data (run p "stores" "check")))))
+    (is (not (contains? (:data (run p "stores" "check")) :routes-shared)))
     (is (true? (:ok (run p "stores" "verify"))))))
 
 (deftest the-root-is-the-same-when-the-same-files-are-registered-under-new-ulids
@@ -234,8 +235,8 @@
     (is (= ["notes/plain.md" "tickets/login.md"] (sort (keys (routes p)))) "no route for it")
     (let [c (run p "stores" "check")]
       (is (true? (:ok c)) "the store is valid")
-      (is (= [2 false [] [] [{:name "far" :qualified path}]]
-             ((juxt :route-count :routes-complete? :routes-missing :routes-shared :routes-outside) (:data c))))
+      (is (= [2 false [] [{:name "far" :qualified path}]]
+             ((juxt :route-count :routes-complete? :routes-missing :routes-outside) (:data c))))
       (is (= 1 (count (filter #(= "routes/outside-project" (:type %)) (:warnings c))))))
     (is (true? (get-in (run p "docs" "update" "far") [:data :unchanged?])) "an unchanged update writes nothing")
     (is (= "F" (get-in (run p "docs" "show" "far") [:data :payload "title"])))

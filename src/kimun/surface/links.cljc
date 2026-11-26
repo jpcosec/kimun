@@ -1,7 +1,7 @@
 (ns kimun.surface.links
   "Document links, the pure core: parse `[[links]]`, resolve them through a
    caller-supplied lookup, recover a document's links and compose its
-   transclusions (docs/v2 parity with sldb v1 `sldb.links`). The store and the
+   transclusions. The store and the
    file system stay with the caller, who passes `lookup` and `content`.
    Lookup: `(fn [{:keys [target from]}]) -> [{:path p :source :store|:path} …]`.
    Content: `(fn [path]) -> markdown text`."

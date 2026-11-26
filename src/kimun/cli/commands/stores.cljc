@@ -115,14 +115,12 @@
 (defn check
   "`stores check`: opens the store (replaying the log) and reports
    `{:name :path :hash-alg :revisions :trees :objects :head :links}` (plus
-   `:routes-root`, `:route-count`, `:routes-complete?`, `:routes-missing`,
-   `:routes-shared` and `:routes-outside` once a document with a file is
-   registered: the root of the route Merkle of K2a, the routes under it and
-   what it does not cover — documents registered before routes existed
-   (`routes/partial` warning), legacy second documents on a file another one
-   holds (`routes/shared-path`) and documents whose file is outside the
-   project (`routes/outside-project`); a root that leaves something out is
-   never reported as complete) where
+   `:routes-root`, `:route-count`, `:routes-complete?`, `:routes-missing` and
+   `:routes-outside` once a document with a file is registered: the root of the
+   route Merkle of K2a, the routes under it and what it does not cover —
+   documents registered before routes existed (`routes/partial` warning) and
+   documents whose file is outside the project (`routes/outside-project`); a
+   root that leaves something out is never reported as complete) where
    `:links` is the `kimun.cli.store/links` report; a link whose target is
    missing or not a store is a warning `{:type \"link/missing\" :message …}`
    (the command stays `:ok`). When the store tracks typed documents (or is
@@ -137,7 +135,7 @@
         link-report (cli-store/links path)
         report (diagnose opened)
         ;; what the route root does not cover; unreadable when the store is damaged (reported below)
-        coverage (err/rescue-any (fn [_] {:missing [] :shared [] :outside []}) (tdocs/route-coverage store))]
+        coverage (err/rescue-any (fn [_] {:missing [] :outside []}) (tdocs/route-coverage store))]
     (let [data (cond-> {:name (:name descriptor)
                         :path path
                         :hash-alg (:hash-alg descriptor)
@@ -148,13 +146,12 @@
                         :head (:head store)
                         :links link-report}
                  ;; the route Merkle (K2a) covers the registered files that hold a route, not everything
-                 ;; tracked: what it leaves out (unrouted, shared or outside the project) is listed with it
-                 (or (:routes-root store) (some #(seq (get coverage %)) [:missing :shared :outside]))
+                 ;; tracked: what it leaves out (unrouted or outside the project) is listed with it
+                 (or (:routes-root store) (some #(seq (get coverage %)) [:missing :outside]))
                  (assoc :routes-root (:routes-root store)
                         :route-count (err/rescue-any (fn [_] nil) (count (:routes store)))
-                        :routes-complete? (every? #(empty? (get coverage %)) [:missing :shared :outside])
+                        :routes-complete? (every? #(empty? (get coverage %)) [:missing :outside])
                         :routes-missing (mapv :qualified (:missing coverage))
-                        :routes-shared (mapv #(select-keys % [:name :qualified]) (:shared coverage))
                         :routes-outside (mapv #(select-keys % [:name :qualified]) (:outside coverage)))
                  (or (seq (:documents report)) (seq (:findings report)))
                  (assoc :documents (assoc report :tracked (count (:documents report)))))
@@ -165,13 +162,6 @@
                                     " were registered before routes existed and are not under it — `kimun docs update NAME`"
                                     " (typed) or `kimun docs update FILE --name NAME` registers each one's route")
                       :missing (mapv :qualified (:missing coverage))}])
-          shared (when (seq (:shared coverage))
-                   [{:type "routes/shared-path"
-                     :message (str (count (:shared coverage)) " document(s) track a file whose route another document holds: "
-                                   (str/join ", " (map #(str (:name %) " (" (:qualified %) ")") (:shared coverage)))
-                                   " — the route map has one entry per path, so the route root does not cover them;"
-                                   " they are still tracked and sensed")
-                     :documents (mapv #(select-keys % [:name :qualified]) (:shared coverage))}])
           outside (when (seq (:outside coverage))
                     [{:type "routes/outside-project"
                       :message (str (count (:outside coverage)) " document(s) track a file outside the project: "
@@ -181,7 +171,6 @@
                       :documents (mapv #(select-keys % [:name :qualified]) (:outside coverage))}])
           warnings (-> (mapv link-warning (remove #(= :ok (:status %)) link-report))
                        (into partial)
-                       (into shared)
                        (into outside)
                        (into (map finding-warning) (:findings report)))]
       (if (false? (:valid report))
