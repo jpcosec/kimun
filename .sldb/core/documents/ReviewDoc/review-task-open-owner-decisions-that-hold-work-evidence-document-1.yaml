@@ -1,0 +1,36 @@
+name: review-task-open-owner-decisions-that-hold-work-evidence-document-1
+path: desk/reviews/task-open-owner-decisions-that-hold-work/evidence-document-1.md
+source_hash: c1c815f6c619a235975532234cd7155c9ec9e06e324d42ecb57751dbfc3889dd
+content_hash: 71c47f8e6a57ae9c5cd7fbfddcbbae4bb18374905768114c34955179dc3a6bce
+field_hashes:
+  id: 06044d795c27406d04aef7c068fdcb0a51ce1b095b44adc92f814e6309e4ed5f
+  title: a385edb7c9c781c60ee2c4e90d0f0fbd9b020a3e0ac1b0c63eca1d57d5d4b243
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 64ac8e615520cd1ae43ab0d47cfc9e750a82d13f9c47d468dab7cd8c982b7859
+  value: d6c9e6fbb92dced91e0afd1900e802c4a292e835b4e2b983243eb3a356590e37
+  subject: d31f4aac2f9a0a9142974f03526fcc3e815f50259233ce3efb9b7d3d2f29b86c
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: dae73dbc6831a85aaf3d4c4f5bccf6f8a2d3f6a5f5ac2ef0999d2b7c643da5ed
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 72e8433d41fdd879f9f801ef8fe4f489fe173cd1845ae6bbf43edda833e4d1c3
+  created_at: 9a21813112eb5f947f54ea1019689ca06c98cf42566ec2f67c389ef563835a8a
+  disposed_at: 9a21813112eb5f947f54ea1019689ca06c98cf42566ec2f67c389ef563835a8a
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: bb4177ae803d3efceb435b0e3e20b91357a1565b235035c0a910577d4f5fcd34
+  disposition: 40ea1d25acc64eeb83a9ef61a6f5bc4a625a6e7144de6ceda08528242cc726f5
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-26T19:46:18Z'
+  authority: generated
+  via: create_document

@@ -3,10 +3,10 @@ model_ref: deskops.models:TaskDecisionDoc
 path: ''
 documents_index: .sldb/core/documents/TaskDecisionDoc.yaml
 sections_index: .sldb/runtime/sections/TaskDecisionDoc.yaml
-model_hash: bf8fd634fa674fc3dfc9af167099ce931a455c81e86cbd424602f851fb32fa3d
-roster_hash: bb07757a57a128a70db8409bd589887811fd2e725503f3f7b4a3d375f8448062
+model_hash: f037c97e94b571ca1e3eb19d2a3c286621c47499ce0129a5efe5b125e1800bc4
+roster_hash: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 contract_hash: 5008a731643fd4fd6e220d247007e501707f10724f310bbd0807d2baec553953
-documents_count: 1
+documents_count: 0
 version: 1
 canonical: false
 family: null
