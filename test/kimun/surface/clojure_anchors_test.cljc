@@ -8,7 +8,9 @@
             [kimun.kernel.canon :as canon]
             [kimun.surface.clojure-anchors :as ca]
             [kimun.surface.declare :as declare]
-            [kimun.surface.declared-anchors :as da]))
+            [kimun.surface.declared-anchors :as da]
+            [kimun.surface.generate :as generate]
+            [kimun.surface.reading :as reading]))
 
 (defmacro ^:private with-pod
   "Runs `body` only when the pod is available; otherwise says it skipped."
@@ -169,3 +171,139 @@
           (is (= [:resolved :resolved] (mapv :status rows)))
           (is (= 1 @reads) "the text is read once per path")
           (is (= 1 @parses) "the definitions are parsed once per path, not per anchor"))))))
+
+(def rich-sample
+  (str "(ns demo.core\n"
+       "  \"Namespace \\\"core\\\" docstring.\"\n"
+       "  (:require clojure.set\n"
+       "            [clojure.string :as str]\n"
+       "            (kimun.kernel canon [db :as kdb])\n"
+       "            #?(:clj [kimun.host.treesitter :as ts])))\n"
+       "(def plain-str \"just a value\")\n"
+       "(def doc-val \"Value docstring.\" 42)\n"
+       "(defonce state-v 0)\n"
+       "(defprotocol Store \"Store protocol doc.\" (fetch [this k]))\n"
+       "(defrecord Box [v])\n"
+       "(deftype Cell [v])\n"
+       "(defmulti dispatch :kind)\n"
+       "(defn ^:private helper \"Helper docstring.\" [x] (inc x))\n"
+       "(defn- secret [x] x)\n"
+       "(defmacro my-when \"Macro docstring.\" [t & body] `(when ~t ~@body))\n"))
+
+(deftest universal-elements-docstrings-and-code-outline
+  (with-pod "universal-elements-docstrings-and-code-outline"
+    (testing "element-selector accepts all 5 single-key selector kinds"
+      (doseq [[k v] [[:defn "helper"] [:def "doc-val"] [:ns "demo.core"]
+                     [:docstring "helper"] [:ns-docstring "demo.core"]]]
+        (is (= {:key k :name v} (ca/element-selector {k v}))))
+      (doseq [bad [{} {:defn ""} {:unknown "x"} {:docstring "x" :extra 1} {"ns" "x"} {:ns nil}]]
+        (is (nil? (ca/element-selector bad)) (pr-str bad))))
+
+    (let [elems (ca/elements host/host rich-sample)]
+      (testing "all top-level elements and docstrings appear in source order"
+        (is (= [{:ns "demo.core"}
+                {:ns-docstring "demo.core"}
+                {:def "plain-str"}
+                {:def "doc-val"}
+                {:docstring "doc-val"}
+                {:def "state-v"}
+                {:def "Store"}
+                {:docstring "Store"}
+                {:def "Box"}
+                {:def "Cell"}
+                {:def "dispatch"}
+                {:defn "helper"}
+                {:docstring "helper"}
+                {:defn "secret"}
+                {:defn "my-when"}
+                {:docstring "my-when"}]
+               (mapv :locator elems)))
+        (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.host.treesitter"]
+               (:requires (first elems))))
+        (is (= "Namespace \"core\" docstring."
+               (:text (first (ca/matching-elements elems {:ns-docstring "demo.core"})))))
+        (is (= "Value docstring."
+               (:text (first (ca/matching-elements elems {:docstring "doc-val"})))))
+        (is (= [] (ca/matching-elements elems {:docstring "plain-str"}))
+            "3-child (def name val) string literal is a value, not a docstring")
+        (is (= (canon/digest host/host "Helper docstring.")
+               (:hash (first (ca/matching-elements elems {:docstring "helper"}))))))
+
+      (testing "code-outline summarizes namespace, requires, and definitions"
+        (let [outline (ca/code-outline rich-sample)]
+          (is (= "demo.core" (:ns outline)))
+          (is (= "Namespace \"core\" docstring." (:ns-docstring outline)))
+          (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.host.treesitter"]
+                 (:requires outline)))
+          (is (= [["plain-str" "def" false nil]
+                  ["doc-val" "def" true [7 8]]
+                  ["state-v" "defonce" false nil]
+                  ["Store" "defprotocol" true [9 10]]
+                  ["Box" "defrecord" false nil]
+                  ["Cell" "deftype" false nil]
+                  ["dispatch" "defmulti" false nil]
+                  ["helper" "defn" true [13 14]]
+                  ["secret" "defn-" false nil]
+                  ["my-when" "defmacro" true [15 16]]]
+                 (mapv (juxt :name :form :has-docstring? :docstring-lines) (:definitions outline))))))
+
+      (testing "reading/doc-of populates :code on .clj/.cljc files"
+        (let [doc (reading/doc-of "src/demo/core.cljc" rich-sample)]
+          (is (nil? (:front doc)))
+          (is (= [] (:sections doc)))
+          (is (= rich-sample (:text doc)))
+          (is (= "demo.core" (get-in doc [:code :ns])))
+          (is (= 10 (count (get-in doc [:code :definitions])))))))))
+
+(deftest declared-anchors-and-generate-text-on-docstrings-def-and-ns
+  (with-pod "declared-anchors-and-generate-text-on-docstrings-def-and-ns"
+    (let [moved (str ";; shifted down\n\n" rich-sample)
+          edited-doc (.replace rich-sample "Helper docstring." "Updated helper docstring.")
+          deleted-doc (.replace rich-sample "\"Helper docstring.\" " "")]
+      (testing "resolution of :ns, :ns-docstring, :def, and :docstring"
+        (let [rows (da/states host/host
+                              (props "(at \"src/demo/core.cljc\" {:ns \"demo.core\"})"
+                                     "(at \"src/demo/core.cljc\" {:ns-docstring \"demo.core\"})"
+                                     "(at \"src/demo/core.cljc\" {:def \"Store\"})"
+                                     "(at \"src/demo/core.cljc\" {:docstring \"helper\"})")
+                              {:read-now (m "src/demo/core.cljc" rich-sample) :changed nil})]
+          (is (= [:ns :docstring :definition :docstring] (mapv :kind rows)))
+          (is (= [:resolved :resolved :resolved :resolved] (mapv :status rows)))
+          (is (= [[0 6] [1 2] [9 10] [13 14]] (mapv :lines rows)))))
+
+      (testing "docstring movement stays :anchored with updated lines"
+        (let [r (one "(at \"src/demo/core.cljc\" {:docstring \"helper\"})"
+                     (m "src/demo/core.cljc" moved)
+                     (m "src/demo/core.cljc" rich-sample)
+                     #{"src/demo/core.cljc"})]
+          (is (= :anchored (:status r)))
+          (is (= [15 16] (:lines r)))))
+
+      (testing "docstring edit is :mutated and removal is :missing"
+        (let [mut (one "(at \"src/demo/core.cljc\" {:docstring \"helper\"})"
+                       (m "src/demo/core.cljc" edited-doc)
+                       (m "src/demo/core.cljc" rich-sample)
+                       #{"src/demo/core.cljc"})
+              miss (one "(at \"src/demo/core.cljc\" {:docstring \"helper\"})"
+                        (m "src/demo/core.cljc" deleted-doc)
+                        (m "src/demo/core.cljc" rich-sample)
+                        #{"src/demo/core.cljc"})]
+          (is (= :mutated (:status mut)))
+          (is (= :missing (:status miss)))))
+
+      (testing "generate/ask :text resolves Clojure forms and docstrings"
+        (let [rs (declare/read-project host/host
+                                       [{:file "k/a.clj"
+                                         :text "(ns a)
+(generated \"out.edn\" (fn [ask]
+  (pr-str [((:text ask) (at \"src/demo/core.cljc\" {:ns-docstring \"demo.core\"}))
+           ((:text ask) (at \"src/demo/core.cljc\" {:docstring \"helper\"}))
+           ((:text ask) (at \"src/demo/core.cljc\" {:def \"doc-val\"}))])))"}])
+              out (read-string (:text (first (generate/run host/host (declare/recipes rs)
+                                                           {:propositions [] :paths []
+                                                            :read-now (m "src/demo/core.cljc" rich-sample)}
+                                                           {}))))]
+          (is (= ["Namespace \"core\" docstring."
+                  "Helper docstring."
+                  "(def doc-val \"Value docstring.\" 42)"]
+                 out)))))))

@@ -99,13 +99,19 @@
       (let [[v blk rng & more] locator]
         (cond
           (and clj? (map? v))
-          (do (when-not (= 1 (count locator)) (malformed "a Clojure definition selector is the whole locator"))
-              (when-not (clojure-anchors/selector v)
-                (malformed "the Clojure selector is exactly {:defn \"name\"} with a non-blank name"))
-              (assoc base :kind :definition :locator v))
+          (do (when-not (= 1 (count locator)) (malformed "a Clojure selector is the whole locator"))
+              (let [sel (clojure-anchors/element-selector v)]
+                (when-not sel
+                  (malformed "the Clojure selector must be {:defn \"name\"}, {:def \"name\"}, {:ns \"name\"}, {:docstring \"name\"}, or {:ns-docstring \"name\"} with a non-blank name"))
+                (assoc base
+                       :kind (case (:key sel)
+                               (:defn :def) :definition
+                               :ns :ns
+                               (:docstring :ns-docstring) :docstring)
+                       :locator v)))
 
           (and clj? (not (vector? v)))
-          (malformed "a Clojure file anchors whole or by {:defn \"name\"}")
+          (malformed "a Clojure file anchors whole or by {:defn \"name\"}, {:def \"name\"}, {:ns \"name\"}, {:docstring \"name\"}, or {:ns-docstring \"name\"}")
 
           :else
           (let [steps (section-path v)]
@@ -122,9 +128,11 @@
                     (assoc base :kind :span :locator {:block loc :range r})))))))))))
 
 (defn- unsupported
-  [t] (when (and (not= :file (:kind t)) (not (:markdown? t)) (not= :definition (:kind t)))
+  [t] (when (and (not= :file (:kind t))
+                 (not (:markdown? t))
+                 (not (and (:clojure? t) (contains? #{:definition :ns :docstring} (:kind t)))))
         (if (:clojure? t)
-          "a Clojure file anchors whole or by {:defn \"name\"}; this locator is not a structural Clojure anchor"
+          "a Clojure file anchors whole or by {:defn :def :ns :docstring :ns-docstring}; this locator is not a structural Clojure anchor"
           "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")")))
 
 (defn- candidate-view
@@ -152,32 +160,32 @@
       {:why (when (= :span (:kind t))
               (:why (anchors/span-anchor an (:locator t))))})))
 
-(defn- definitions-of
-  "The Clojure definitions of `text`, or nil when the pod cannot parse it."
+(defn- elements-of
+  "The Clojure elements of `text`, or nil when the pod cannot parse it."
   [host text]
   (when (ts/available?)
-    (clojure-anchors/definitions host text)))
+    (clojure-anchors/elements host text)))
 
 (defn- definition-candidate
-  "A definition offered as a candidate, with its range and hash so duplicates can
-   be told apart even though their selector is the same."
+  "A Clojure element offered as a candidate, with its range and hash so duplicates
+   can be told apart even though their selector is the same."
   [d]
   {:locator (:locator d) :reason :locator :lines (:lines d) :hash (:hash d)})
 
 (defn- definition-state
-  "The state of the Clojure definition selector `t` against the definitions read
+  "The state of the Clojure element selector `t` against the elements read
    now and, with a comparison, at `:since` (both readers are memoized per path).
-   Every definition of the name is a candidate; duplicates are always
-   `:ambiguous` and none is chosen, so an ambiguous row has no top-level
-   `:hash` or `:lines` that would highlight an arbitrary one."
+   Every matching element is a candidate; duplicates are always `:ambiguous`
+   and none is chosen, so an ambiguous row has no top-level `:hash` or
+   `:lines` that would highlight an arbitrary one."
   [{:keys [compare? now then now-definitions then-definitions]} t]
   (let [path (:path t)
         before-text (when compare? (then path))
         now-text (now path)
         before (when before-text (then-definitions path))
         now-defs (when now-text (now-definitions path))
-        found-before (when before (clojure-anchors/matching before (:locator t)))
-        found-now (when now-defs (clojure-anchors/matching now-defs (:locator t)))
+        found-before (when before (clojure-anchors/matching-elements before (:locator t)))
+        found-now (when now-defs (clojure-anchors/matching-elements now-defs (:locator t)))
         candidates (mapv definition-candidate found-now)
         before-hash (:hash (first found-before))]
     (cond
@@ -222,7 +230,7 @@
       (and compare? (not (contains? changed path)))
       {:status :anchored :candidates [] :opened false}
 
-      (= :definition (:kind t))
+      (contains? #{:definition :ns :docstring} (:kind t))
       (definition-state ctx t)
 
       (not compare?)
@@ -299,7 +307,7 @@
         defs-of (fn [read]
                   (memo (fn [path]
                           (when-let [t (read path)]
-                            (definitions-of host t)))))
+                            (elements-of host t)))))
         ctx {:compare? (some? changed) :changed (set changed) :now now :then then
              :now-anchors (an-of now) :then-anchors (an-of then)
              :now-definitions (defs-of now) :then-definitions (defs-of then)}]

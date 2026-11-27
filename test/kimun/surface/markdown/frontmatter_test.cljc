@@ -1,11 +1,13 @@
 (ns kimun.surface.markdown.frontmatter-test
   "Frontmatter as an opaque extension of the profile (docs/v2/07 §5) and pipe
    tables as opaques with exact bytes: invariants 8 and 9 hold."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
             [kimun.host.default :as host]
             [kimun.surface.markdown.ast :as ast]
             [kimun.surface.markdown.cst :as cst]
-            [kimun.surface.markdown.render :as render]))
+            [kimun.surface.markdown.render :as render]
+            [kimun.surface.reading :as reading]))
 
 (def h host/host)
 (def fm "---\nid: t1\ntags:\n- a\n- b\n---")
@@ -35,3 +37,45 @@
   (let [s (str "# T\n\n" table "\n") a (ast/parse h s)]
     (is (= {:type :opaque :format "markdown/table" :blob table} (second (:children a))))
     (is (= a (ast/parse h (render/render h a))))))
+
+(def multiline-fm
+  (str "---\n"
+       "id: task-real\n"
+       "summary: |\n"
+       "  First paragraph.\n"
+       "\n"
+       "  # Heading inside block scalar\n"
+       "\n"
+       "  Second paragraph.\n"
+       "\n"
+       "# section comment\n"
+       "status: active\n"
+       "tags:\n"
+       "- workspace:desk\n"
+       "---"))
+
+(deftest deskops-multiline-frontmatter-with-blank-lines-roundtrips-and-reads
+  (let [s (str multiline-fm "\n\n# Task\n\nBody.\n")
+        c (cst/parse-document s)
+        a (ast/parse h s)
+        doc (reading/doc-of "desk/tasks/task-real.md" s)]
+    (is (= :frontmatter (:kind (first (:blocks c)))))
+    (is (= s (cst/text c)) "invariant 8: CST round-trips byte-for-byte")
+    (is (= {:type :opaque :format "markdown/frontmatter" :blob multiline-fm}
+           (first (:children a))))
+    (is (= a (ast/parse h (render/render h a))) "invariant 9: AST round-trips")
+    (is (= s (render/render h a)))
+    (is (= "task-real" (get-in doc [:front "id"])))
+    (is (= "active" (get-in doc [:front "status"])))
+    (is (= ["workspace:desk"] (get-in doc [:front "tags"])))
+    (is (str/includes? (get-in doc [:front "summary"]) "First paragraph."))
+    (is (str/includes? (get-in doc [:front "summary"]) "Second paragraph."))
+    (is (= [{:title "Task" :level 1 :path ["Task"] :text "Body."}] (:sections doc))))
+  (testing "non-YAML content with blank lines and unindented headings is not frontmatter"
+    (doseq [non-fm ["---\n\npara\n\n---\n"
+                    "---\n# Heading\n\npara\n---\n"
+                    "---\nid: 1\n\n# Real Heading\n\npara\n---\n"
+                    "---\nid: 1\n\n## Subheading\n---\n"]]
+      (let [a (ast/parse h non-fm)]
+        (is (= :thematic-break (:type (first (:children a)))) (pr-str non-fm))
+        (is (nil? (:front (reading/doc-of "doc.md" non-fm))) (pr-str non-fm))))))

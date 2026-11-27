@@ -121,18 +121,79 @@
                 (recur (inc i) nil (conj blocks b))
                 (recur (inc i) b blocks)))))))))
 
-(defn- frontmatter-end
+(def ^:private re-yaml-start
+  #"^(?:[A-Za-z0-9_\"'][A-Za-z0-9_.\"'-]*[ \t]*:.*|#[ \t].*)")
+
+(def ^:private re-yaml-key-or-item
+  #"^(?:[A-Za-z0-9_\"'][A-Za-z0-9_.\"'-]*[ \t]*:.*|-[ \t]+.*|-$)")
+
+(def ^:private re-block-scalar-open
+  #"^( *)(?:-[ \t]+|[^:#][^:]*:[ \t]*)[|>][+-]?\d*[ \t]*(?:#.*)?$")
+
+(def ^:private re-atx-heading
+  #"^#{1,6} .+")
+
+(defn- yaml-comment-before-entry?
+  "True when `# ...` at index `idx` (below `end`) is followed by another `# `
+   comment or a YAML key/list-item line before any blank line or closing fence."
+  [lines idx end]
+  (loop [j (inc idx)]
+    (when (< j end)
+      (let [l (strip-cr (nth lines j))]
+        (cond
+          (re-matches #"^#[ \t].*" l) (recur (inc j))
+          (re-matches re-yaml-key-or-item l) true
+          :else false)))))
+
+(defn- multiline-yaml-frontmatter?
+  "True when lines `1..(dec end)` look like multiline YAML rather than Markdown
+   prose separated by thematic breaks: line 1 starts with a YAML key or `# `
+   comment, and no unindented ATX heading appears outside indented YAML block
+   scalars (`|`/`>`)."
+  [lines end]
+  (let [l1 (strip-cr (nth lines 1))]
+    (when (re-matches re-yaml-start l1)
+      (loop [i 1 scalar-indent nil]
+        (if (>= i end)
+          true
+          (let [l (strip-cr (nth lines i))
+                ws (leading-spaces l)
+                in-scalar? (and (some? scalar-indent)
+                                (or (str/blank? l) (> ws scalar-indent)))]
+            (cond
+              in-scalar?
+              (recur (inc i) scalar-indent)
+
+              (str/blank? l)
+              (recur (inc i) nil)
+
+              (re-matches re-atx-heading l)
+              (if (and (re-matches #"^# .+" l)
+                       (yaml-comment-before-entry? lines i end))
+                (recur (inc i) nil)
+                false)
+
+              :else
+              (let [next-scalar (when-let [[_ indent] (re-matches re-block-scalar-open l)]
+                                  (count indent))]
+                (recur (inc i) next-scalar)))))))))
+
+(defn frontmatter-end
   "Index of the line closing a frontmatter block that opens on line 0 of
-   `lines`, or nil: `---`, then non-blank lines, then `---`. A blank line
-   before the closing fence means line 0 was a thematic break, not frontmatter."
+   `lines`, or nil: `---`, then YAML lines (without blank lines, or multiline
+   YAML starting with a YAML key / `# comment` and containing no unindented
+   ATX headings outside indented `|`/`>` block scalars), then `---`."
   [lines]
   (when (and (>= (count lines) 3) (re-matches #"---[ \t]*" (strip-cr (first lines))))
-    (loop [i 1]
-      (when (< i (count lines))
-        (let [l (strip-cr (nth lines i))]
-          (cond (re-matches #"---[ \t]*" l) (when (> i 1) i)
-                (str/blank? l) nil
-                :else (recur (inc i))))))))
+    (when-let [end (loop [i 1]
+                     (when (< i (count lines))
+                       (if (re-matches #"---[ \t]*" (strip-cr (nth lines i)))
+                         (when (> i 1) i)
+                         (recur (inc i)))))]
+      (let [has-blank? (some #(str/blank? (strip-cr %)) (subvec (vec lines) 1 end))]
+        (when (or (not has-blank?)
+                  (multiline-yaml-frontmatter? lines end))
+          end)))))
 
 (defn parse-document
   "`parse` for a whole document (docs/v2/07 §5): a leading `---…---` block is

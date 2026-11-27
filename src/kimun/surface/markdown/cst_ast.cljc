@@ -41,20 +41,6 @@
     "pipe_table" :table
     nil))
 
-(defn- fm-end
-  "Index of the line closing a `---` frontmatter block that opens on line 0, or
-   nil: `---`, then non-blank lines, then `---`. A blank before the closing
-   fence means line 0 was a thematic break, not frontmatter (docs/v2/04, the
-   rule of `cst/frontmatter-end`)."
-  [lines]
-  (when (and (>= (count lines) 3) (re-matches #"---[ \t]*" (cst/strip-cr (first lines))))
-    (loop [i 1]
-      (when (< i (count lines))
-        (let [l (cst/strip-cr (nth lines i))]
-          (cond (re-matches #"---[ \t]*" l) (when (> i 1) i)
-                (str/blank? l) nil
-                :else (recur (inc i))))))))
-
 (defn- line-spans
   "Line spans `[start end)` of the pod nodes. `ts/block-span` is the rule of R2; it needs
    one correction: when a node ends mid-line (end column > 0) and the next node
@@ -163,7 +149,7 @@
    diverges (ordered digit-width lists `9.->10.`, lazy quotes, fences with
    backtick info strings, single-line tables, or adjacent opaque/paragraph lines)."
   [lines nodes spans]
-  (let [fm-idx (fm-end lines)
+  (let [fm-idx (cst/frontmatter-end lines)
         n-lines (count lines)
         n-nodes (count nodes)]
     (loop [cur (next-non-blank lines 0)

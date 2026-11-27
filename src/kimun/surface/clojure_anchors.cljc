@@ -22,23 +22,36 @@
 
    The selector is exactly `{:defn \"name\"}` with a non-blank string and no
    other key; `selector` returns that name or nil."
-  (:require [clojure.string :as str]
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
             [kimun.host.hash :as hash]
             [kimun.host.treesitter :as ts]
             [kimun.kernel.canon :as canon]))
 
-(def ^:private definition-forms #{"defn" "defn-" "defmacro"})
+(def ^:private defn-forms #{"defn" "defn-" "defmacro"})
+(def ^:private def-forms #{"def" "defonce" "defprotocol" "defrecord" "deftype" "defmulti"})
+(def ^:private docstring-forms #{"defn" "defn-" "defmacro" "defprotocol"})
 (def ^:private metadata-types #{"meta_lit" "old_meta_lit"})
+(def ^:private element-selector-keys #{:defn :def :ns :docstring :ns-docstring})
+
+(defn element-selector
+  "Parses a single-key Clojure element selector (`{:defn s}`, `{:def s}`,
+   `{:ns s}`, `{:docstring s}`, or `{:ns-docstring s}` with a non-blank string
+   `s`), returning `{:key k :name s}` or nil."
+  [locator]
+  (when (and (map? locator) (= 1 (count locator)))
+    (let [[k v] (first locator)]
+      (when (and (contains? element-selector-keys k)
+                 (string? v)
+                 (not (str/blank? v)))
+        {:key k :name v}))))
 
 (defn selector
   "The definition name of `locator` when it is exactly `{:defn \"name\"}` with
    a non-blank string, else nil."
   [locator]
-  (when (and (map? locator)
-             (= #{:defn} (set (keys locator)))
-             (string? (:defn locator))
-             (not (str/blank? (:defn locator))))
-    (:defn locator)))
+  (when-let [{:keys [key name]} (element-selector locator)]
+    (when (= :defn key) name)))
 
 (defn- value-child
   "The child in field `value`, or nil."
@@ -98,31 +111,190 @@
                (.decode (js/TextDecoder. "utf-8") view)
                (.toString view "utf8")))))
 
-(defn- definition-of
-  "The definition a direct CST node holds, or nil when it is not a top-level
-   `defn`, `defn-` or `defmacro`."
-  [outer]
+(defn- kwd-name
+  "Keyword name string (without leading `:`) of a `kwd_lit` node, or nil."
+  [node]
+  (let [n (unmeta node)]
+    (when (= "kwd_lit" (:type n))
+      (let [ns-part (some #(when (= "kwd_ns" (:type %)) (:text %)) (:children n))
+            nm-part (some #(when (= "kwd_name" (:type %)) (:text %)) (:children n))]
+        (if ns-part (str ns-part "/" nm-part) nm-part)))))
+
+(defn- str-lit-node
+  "Unwrapped `str_lit` node when `node` (after metadata unwrap) is a string literal, else nil."
+  [node]
+  (let [n (unmeta node)]
+    (when (= "str_lit" (:type n)) n)))
+
+(defn- docstring-text
+  "Unescaped string text of a `str_lit` node using `edn/read-string`, falling back
+   to the raw UTF-8 slice if reading fails."
+  [bytes str-node]
+  (let [raw (utf8-slice bytes (:start_byte str-node) (:end_byte str-node))
+        parsed (try (edn/read-string raw) (catch #?(:clj Throwable :cljs :default) _ nil))]
+    (if (string? parsed) parsed raw)))
+
+(defn- extract-req-names
+  "Required namespace name strings from one `:require` spec CST node."
+  [node]
+  (let [n (unmeta node)]
+    (case (:type n)
+      "sym_lit"
+      (if-let [s (simple-symbol-name n)] [s] [])
+
+      "vec_lit"
+      (if-let [s (simple-symbol-name (first (value-nodes n)))] [s] [])
+
+      "list_lit"
+      (let [[prefix & suffixes] (value-nodes n)
+            p (simple-symbol-name prefix)]
+        (if p
+          (into []
+                (keep (fn [sf]
+                        (let [sf' (unmeta sf)]
+                          (cond
+                            (= "sym_lit" (:type sf'))
+                            (when-let [s (simple-symbol-name sf')] (str p "." s))
+                            (= "vec_lit" (:type sf'))
+                            (when-let [s (simple-symbol-name (first (value-nodes sf')))] (str p "." s))))))
+                suffixes)
+          []))
+
+      ("read_cond_lit" "splicing_read_cond_lit")
+      (let [pairs (partition 2 (value-nodes n))
+            branch (or (some (fn [[k v]] (when (= "clj" (kwd-name k)) v)) pairs)
+                       (some (fn [[k v]] (when (= "default" (kwd-name k)) v)) pairs))
+            b (when branch (unmeta branch))]
+        (cond
+          (nil? b) []
+          (= "splicing_read_cond_lit" (:type n))
+          (if (= "vec_lit" (:type b))
+            (vec (mapcat extract-req-names (value-nodes b)))
+            [])
+          :else (extract-req-names b)))
+
+      [])))
+
+(defn- ns-requires
+  "Required namespace name strings in order from `(ns ...)` CST `vnodes`."
+  [vnodes]
+  (->> (drop 2 vnodes)
+       (map unmeta)
+       (filter #(= "list_lit" (:type %)))
+       (filter #(= "require" (kwd-name (first (value-nodes %)))))
+       (mapcat (fn [clause] (mapcat extract-req-names (rest (value-nodes clause)))))
+       distinct
+       vec))
+
+(defn- form-docstring-node
+  "Docstring `str_lit` node in docstring position of `op-name` with value nodes
+   `vnodes`, or nil."
+  [op-name vnodes]
+  (cond
+    (= "ns" op-name) (str-lit-node (nth vnodes 2 nil))
+    (contains? docstring-forms op-name) (str-lit-node (nth vnodes 2 nil))
+    (= "def" op-name) (when (= 4 (count vnodes)) (str-lit-node (nth vnodes 2 nil)))
+    :else nil))
+
+(defn- form-elements
+  "Extracts `[primary-el maybe-doc-el]` (without hashes) for one direct top-level
+   CST node `outer`, or nil if it is not a recognized top-level form."
+  [bytes outer]
   (let [form (unmeta outer)]
     (when (= "list_lit" (:type form))
-      (let [[op & args] (value-nodes form)
+      (let [vnodes (value-nodes form)
+            [op name-node] vnodes
             op-name (simple-symbol-name op)
-            name (when (contains? definition-forms op-name) (simple-symbol-name (first args)))]
-        (when (and op-name name)
-          {:name name :form op-name :node outer})))))
+            sym-name (simple-symbol-name name-node)]
+        (when (and op-name sym-name)
+          (let [sel-key (cond
+                          (= "ns" op-name) :ns
+                          (contains? defn-forms op-name) :defn
+                          (contains? def-forms op-name) :def
+                          :else nil)]
+            (when sel-key
+              (let [start (:start_byte outer)
+                    end (:end_byte outer)
+                    slice (utf8-slice bytes start end)
+                    doc-node (form-docstring-node op-name vnodes)
+                    doc-lines (when doc-node (span-lines doc-node))
+                    kind (if (= :ns sel-key) :ns :definition)
+                    primary (cond-> {:name sym-name
+                                     :form op-name
+                                     :kind kind
+                                     :selector-key sel-key
+                                     :locator {sel-key sym-name}
+                                     :lines (span-lines outer)
+                                     :bytes [start end]
+                                     :text slice
+                                     ::doc-lines doc-lines}
+                              (= :ns sel-key) (assoc :requires (ns-requires vnodes)))
+                    doc-el (when doc-node
+                             (let [doc-sel (if (= :ns sel-key) :ns-docstring :docstring)]
+                               {:name sym-name
+                                :form op-name
+                                :kind :docstring
+                                :selector-key doc-sel
+                                :locator {doc-sel sym-name}
+                                :lines doc-lines
+                                :bytes [(:start_byte doc-node) (:end_byte doc-node)]
+                                :text (docstring-text bytes doc-node)}))]
+                (if doc-el [primary doc-el] [primary])))))))))
 
-(defn- definition-anchor
-  "The anchor of the definition `d`, slicing the already encoded UTF-8 `bytes`."
-  [host bytes d]
-  (let [node (:node d)
-        start (:start_byte node)
-        end (:end_byte node)]
-    {:name (:name d)
-     :form (:form d)
-     :kind :definition
-     :locator {:defn (:name d)}
-     :lines (span-lines node)
-     :bytes [start end]
-     :hash (canon/digest host (utf8-slice bytes start end))}))
+(defn- raw-elements
+  "Extracts top-level direct elements (without `:hash`) from `text` and `cst`."
+  [text cst]
+  (let [bytes (utf8-bytes text)]
+    (into [] (mapcat #(form-elements bytes %)) (root-children cst))))
+
+(defn elements
+  "All top-level direct Clojure elements of `text` in source order:
+   `[{:name :form :kind :selector-key :locator :lines :bytes :hash :text ...}]`.
+   Covers `:defn` (`defn`/`defn-`/`defmacro`), `:def`
+   (`def`/`defonce`/`defprotocol`/`defrecord`/`deftype`/`defmulti`), `:ns` (`ns`
+   with `:requires`), `:docstring` (docstring of `defn`/`defn-`/`defmacro`/
+   `defprotocol` or 4-child `def`), and `:ns-docstring`. `cst` defaults to
+   `(ts/parse-lang text \"clojure\")`."
+  ([host text] (elements host text (ts/parse-lang text "clojure")))
+  ([host text cst]
+   (mapv (fn [el]
+           (-> el
+               (dissoc ::doc-lines)
+               (assoc :hash (canon/digest host (:text el)))))
+         (raw-elements text cst))))
+
+(defn matching-elements
+  "The elements of `elems` whose `:locator` equals the canonical single-key
+   `selector-map` (`{:defn :def :ns :docstring :ns-docstring}`), in source order."
+  [elems selector-map]
+  (if-let [{:keys [key name]} (element-selector selector-map)]
+    (let [target {key name}]
+      (filterv #(= target (:locator %)) elems))
+    []))
+
+(defn code-outline
+  "Compact structural summary of Clojure `text`:
+   `{:ns str-or-nil :ns-docstring str-or-nil :requires [str...] :definitions [{:name :form :lines :has-docstring? :docstring-lines} ...]}`.
+   `cst` defaults to `(ts/parse-lang text \"clojure\")`."
+  ([text] (code-outline text (ts/parse-lang text "clojure")))
+  ([text cst]
+   (let [raw (raw-elements text cst)
+         ns-el (first (filter #(= :ns (:kind %)) raw))
+         ns-doc-el (first (filter #(= :ns-docstring (:selector-key %)) raw))
+         defs (into []
+                    (keep (fn [el]
+                            (when (= :definition (:kind el))
+                              (let [dl (::doc-lines el)]
+                                {:name (:name el)
+                                 :form (:form el)
+                                 :lines (:lines el)
+                                 :has-docstring? (some? dl)
+                                 :docstring-lines dl}))))
+                    raw)]
+     {:ns (:name ns-el)
+      :ns-docstring (:text ns-doc-el)
+      :requires (vec (or (:requires ns-el) []))
+      :definitions defs})))
 
 (defn definitions
   "All top-level Clojure definitions of `text`, in source order, as
@@ -132,12 +304,11 @@
    discarded, quoted, reader-conditional and nested forms are not."
   ([host text] (definitions host text (ts/parse-lang text "clojure")))
   ([host text cst]
-   (let [bytes (utf8-bytes text)]
-     (into []
-           (keep (fn [node]
-                   (when-let [d (definition-of node)]
-                     (definition-anchor host bytes d))))
-           (root-children cst)))))
+   (into []
+         (keep (fn [el]
+                 (when (= :defn (:selector-key el))
+                   (select-keys el [:name :form :kind :locator :lines :bytes :hash]))))
+         (elements host text cst))))
 
 (defn matching
   "The definitions of `defs` whose name is the selector's, in source order."

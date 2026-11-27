@@ -29,6 +29,8 @@
    plus `:source {:path p}`; `combine` merges the ones of the same `:id`."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
+            [kimun.host.treesitter :as ts]
+            [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.declare :as declare]
             [kimun.surface.include :as include]
             [kimun.surface.markdown.cst :as cst]
@@ -37,6 +39,7 @@
 ;; --- doc -----------------------------------------------------------------------------------
 
 (defn- markdown? [path] (boolean (re-find #"(?i)\.(md|markdown)$" (str path))))
+(defn- clojure-source? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" (str path))))
 
 (defn- plain
   "The YAML value `v` as plain data: string keys, vectors, and scalars that are strings, numbers,
@@ -87,17 +90,30 @@
         (flush out)))))
 
 (defn doc-of
-  "The `doc` (see the namespace docstring) of the file `path` whose content is `text`."
+  "The `doc` (see the namespace docstring) of the file `path` whose content is
+   `text`. Clojure sources (`.clj`/`.cljc`) also carry `:code` from
+   `clojure-anchors/code-outline` when the tree-sitter pod is available."
   [path text]
-  (if-not (markdown? path)
-    {:path path :front nil :sections [] :text text}
+  (cond
+    (markdown? path)
     (let [{:keys [blocks]} (cst/parse-document (str/replace text "\r\n" "\n"))
           fm? (= :frontmatter (:kind (first blocks)))
           body (if fm? (rest blocks) blocks)]
       {:path path
        :front (when fm? (front-of (:lines (first blocks))))
        :sections (sections-of body)
-       :text (str/join "\n" (map cst/strip-cr (mapcat :lines body)))})))
+       :text (str/join "\n" (map cst/strip-cr (mapcat :lines body)))})
+
+    (clojure-source? path)
+    {:path path
+     :front nil
+     :sections []
+     :text text
+     :code (when (ts/available?)
+             (clojure-anchors/code-outline text))}
+
+    :else
+    {:path path :front nil :sections [] :text text}))
 
 ;; --- running --------------------------------------------------------------------------------
 
