@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-27T06:20:48Z'
+  at: '2026-11-27T06:32:45Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions.md
 - desk/tasks/task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion.md
 - desk/tasks/task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd.md
 - desk/tasks/task-verificar-y-blindar-compilable-autonomo-con-babashka.md
@@ -50,7 +49,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Implementar kernel como BD tipada y REPL de S-expressions [draft] - Agregar kimun.kernel.{types,db,repl} puros en anillo 0, kimun.engine.session en anillo 2 para sesion REPL viva con sci, y extender kimun.surface.declare para exportar def/defn compartibles y formas def-type, type-of, def-plugin y def-command.
 - Tipado universal y compactacion de AST con auto-indexacion [draft] - Extender frontmatter en cst.cljc, soportar anclas Clojure :def/:ns/:docstring/:ns-docstring + code-outline y lectura :code en reading.cljc, implementar engine.ast_compact y plugins.typing, y agregar kimun/architecture.clj.
 - CLI declarativo por plugins REPL y superficies sobre BD [draft] - Crear plugins.{graph_db,core_plugins}, cli.repl y cablear main.cljc para evaluar S-expressions (eval, '(...)', repl), listar/cargar plugins gobernados desde kimun/plugins/*.clj, inspeccionar/compactar tipos (types list|check|compact), consultar graph cycles/path sobre proposiciones, detectar huerfanos en declare generate --check y exponer DB/plugins en MCP y HTTP.
 - Verificar y blindar compilable autonomo con Babashka [draft] - Verificar y blindar bb jar y bb release --local-bb con pruebas de integracion sobre REPL en S-expressions, plugins gobernados del proyecto, tipado y pod de Tree-sitter en ambiente aislado.
