@@ -346,6 +346,8 @@ include:
     name: review-task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd-preflight-1
   - path: desk/reviews/task-verificar-y-blindar-compilable-autonomo-con-babashka/preflight-1.md
     name: review-task-verificar-y-blindar-compilable-autonomo-con-babashka-preflight-1
+  - path: desk/reviews/task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria/preflight-1.md
+    name: review-task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria-preflight-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

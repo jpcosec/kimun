@@ -29,3 +29,4 @@
 {"task_id": "task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-verificar-y-blindar-compilable-autonomo-con-babashka", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}

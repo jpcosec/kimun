@@ -1,0 +1,36 @@
+name: review-task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria-preflight-1
+path: desk/reviews/task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria/preflight-1.md
+source_hash: 1a57503a6034e4c5080de73b6430b8b31f5e373ce83f8f69db1e753d3c37e08a
+content_hash: 05446c266db513b2f92b4253f639adeab6716345b885e331ed13d5a860084811
+field_hashes:
+  id: 1a1517b74122a754e3401e5641400cb19152ea0d66719a14a365d13e345ba6cd
+  title: 20a6c3cb49f192ad9299eb982d3cbebb6381fe0c0e5a126faf538c61bf639399
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 8ecc3aec1c89136f67860763c466c8cd674aa5a18ce66c564260c0d368e71a3f
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: b8c11176dc7683af6bb50e6629215b65715557d76ff0bd7306493d79cf0da074
+  input_sha256: ec8289283c3a31a9766ff65b7f15c492fcf9f39753c71205d17f30c314d1c0a5
+  contract_sha256: 60ff28e5dd6f8c77f3b14fc5d1c6303fcaa61b994f0f622a8318ea9391de54e4
+  output_sha256: 16bd142b7ee3c32247dfe7c975d8e38fdec2e627ce23f276a70c6aaea65db82a
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 7b7c9e2b4b67f533b6cd015f5f5833e341c9e8349614bd802ed820be3bcf32cb
+  created_at: a0f6c59c3e4d4647268fa8146e3a3834bb3bcb8d8616881c1a78c1f8e6c233d3
+  disposed_at: 7e3885c0e4decc30fc5c435bcb5ea37a54e6984a18c532b1e9498ddbb6b1d5f7
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 447fcd130ff513a7dbddb27e8d50871d6e1e09d817e14fd9d35365eb168facfb
+  disposition: a7a8a5b66304bb05baf764b7985d55948c02d82dbeee5374eb3f6094f8d98fbe
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-27T19:45:27Z'
+  authority: generated
+  via: save_document_payload
