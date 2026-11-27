@@ -5,13 +5,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const script = fileURLToPath(new URL('../../bridge/server.py', import.meta.url))
-export function startBridge(root) {
+export function startBridge(root, options = {}) {
   // Port zero lets the OS bind a free port atomically. The lock covers the
   // lifetime of the bridge's persistent Babashka child.
-  const process = spawn('flock', [
+  const args = [
     '--no-fork', '/tmp/kimun-bb.lock', join(homedir(), 'bin/memcap'), '3',
     'python3', script, '--root', root, '--port', '0',
-  ], { stdio: ['ignore', 'pipe', 'pipe'] })
+    ...(options.readOnly ? ['--read-only'] : []),
+  ]
+  const process = spawn('flock', args, { stdio: ['ignore', 'pipe', 'pipe'] })
   const ready = new Promise((resolve, reject) => {
     let output = ''
     const timer = setTimeout(() => fail(new Error('Bridge did not start: ' + output)), 55_000)
@@ -24,7 +26,7 @@ export function startBridge(root) {
     process.stderr.on('data', chunk => { output += chunk })
     process.stdout.on('data', chunk => {
       output += chunk
-      const match = output.match(/bridge listening on (http:\/\/127\.0\.0\.1:\d+)/)
+      const match = output.match(/bridge (?:\([^)]+\) )?listening on (http:\/\/127\.0\.0\.1:\d+)/)
       if (match) {
         clearTimeout(timer)
         resolve(match[1])

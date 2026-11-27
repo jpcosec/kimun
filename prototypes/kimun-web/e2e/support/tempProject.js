@@ -1,0 +1,63 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+function git(cwd, ...args) {
+  execFileSync('git', args, { cwd, stdio: 'pipe' })
+}
+
+export function createTempKimunProject() {
+  const root = mkdtempSync(join(tmpdir(), 'kimun-web-e2e-'))
+  mkdirSync(join(root, 'docs'), { recursive: true })
+  mkdirSync(join(root, 'src'), { recursive: true })
+  mkdirSync(join(root, 'kimun'), { recursive: true })
+
+  writeFileSync(
+    join(root, 'docs', 'guia.md'),
+    '# Guía\n\nPrimer párrafo de prueba.\n\n## Detalles\n\nCuerpo de detalles.\n',
+    'utf8',
+  )
+
+  writeFileSync(
+    join(root, 'src', 'app.clj'),
+    '(ns sample.app\n  "Namespace de ejemplo.")\n\n(defn saludar\n  "Saluda a x."\n  [x]\n  (str "hola " x))\n',
+    'utf8',
+  )
+
+  writeFileSync(
+    join(root, 'kimun', 'rules.clj'),
+    [
+      '(ns sample.rules)',
+      '(relation anchors "A está anclado en B.")',
+      '(def-type DocGuia {:kind :document :sections ["Detalles"]})',
+      '(def-type FnPura {:kind :defn :has-docstring? true})',
+      '(type-of (at "docs/guia.md") DocGuia)',
+      '(type-of (at "src/app.clj" {:defn "saludar"}) FnPura)',
+      '(anchors intro_p1 (at "docs/guia.md" ["Guía"] {:type :paragraph :n 1}))',
+      '(anchors fn_saludar (at "src/app.clj" {:defn "saludar"}))',
+      '(anchors bloque_faltante (at "docs/guia.md" ["Guía"] {:type :paragraph :n 9}))',
+      '(generated "out/resumen.md"',
+      '  (fn [ask]',
+      '    [{:id "cabecera" :text "# Resumen compuesto"}',
+      '     {:id "extracto-guia"',
+      '      :text (or ((:text ask) (at "docs/guia.md" ["Guía"] {:type :paragraph :n 1})) "")',
+      '      :anchor (at "docs/guia.md" ["Guía"] {:type :paragraph :n 1})}]))',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  git(root, 'init', '-q')
+  git(root, 'config', 'user.email', 'test@example.com')
+  git(root, 'config', 'user.name', 'Test')
+  git(root, 'add', 'docs/guia.md', 'src/app.clj', 'kimun/rules.clj')
+  git(root, 'commit', '-qm', 'base')
+
+  return {
+    root,
+    cleanup() {
+      rmSync(root, { recursive: true, force: true })
+    },
+  }
+}

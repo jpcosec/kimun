@@ -1,120 +1,106 @@
 import { MarkerType } from '@xyflow/react'
 import { keepEdgesBetween, neighbourhoodIds } from './graphFilters.js'
 
-/**
- * React Flow places a node's `position` relative to its `origin`. The demo graph has always
- * positioned documents by their centre, so keep the same coordinates and centre the node.
- */
 export const NODE_ORIGIN = [0.5, 0.5]
 
-const EDGE_COLORS = {
-  normal: '#a5a6b6',
-  active: '#8265e4',
+export const KIND_META = {
+  files: { label: 'Patrón', badge: 'info', lane: 0 },
+  anchor: { label: 'Anclaje', badge: 'blue', lane: 0 },
+  proposition: { label: 'Proposición', badge: 'purple', lane: 1 },
+  term: { label: 'Término / Tipo', badge: 'green', lane: 2 },
+  generated: { label: 'Generado', badge: 'teal', lane: 3 },
+  literal: { label: 'Literal', badge: 'neutral', lane: 3 },
 }
 
-function referencesOf(descriptions, nodeId) {
-  const references = descriptions?.get?.(nodeId)?.references
-  return Array.isArray(references) ? references : []
-}
+const LANE_WIDTH = 300
+const SUB_COL_GAP = 210
+const ROW_GAP = 92
+const MAX_ROWS_PER_COL = 8
 
-function nodeFor(node, index, descriptions, selectedId, adjacent, visible) {
-  const description = descriptions?.get?.(node.id)
-  const isCurrent = node.id === selectedId
-  const isNeighbor = !isCurrent && adjacent.has(node.id)
-  return {
-    id: node.id,
-    type: 'document',
-    position: {
-      x: node.x ?? (index % 4) * 180,
-      y: node.y ?? Math.floor(index / 4) * 110,
-    },
-    origin: NODE_ORIGIN,
-    data: {
-      id: node.id,
-      title: description?.title || node.title,
-      type: node.type,
-      path: node.path,
-      isCurrent,
-      isNeighbor,
-      visible,
-    },
-    selected: isCurrent,
-    draggable: false,
-    connectable: false,
-    ariaLabel: description?.title || node.title,
-    className: [
-      isCurrent ? 'is-current' : '',
-      isNeighbor ? 'is-neighbor' : '',
-    ].filter(Boolean).join(' ') || undefined,
-  }
-}
-
-function edgeFor(source, target, active) {
-  const color = active ? EDGE_COLORS.active : EDGE_COLORS.normal
-  return {
-    id: `${source}->${target}`,
-    source,
-    target,
-    type: 'floating',
-    className: active ? 'graph-edge active' : 'graph-edge',
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      color,
-      width: 14,
-      height: 14,
-    },
-    selectable: false,
-    focusable: false,
-    ariaLabel: `${source} → ${target}`,
-  }
-}
-
-function candidateEdges(nodes, descriptions) {
-  const knownIds = new Set(nodes.map(node => node.id))
-  const seen = new Set()
-  const edges = []
+function computePositions(nodes) {
+  const byLane = new Map()
   for (const node of nodes) {
-    for (const targetId of referencesOf(descriptions, node.id)) {
-      if (targetId === node.id || !knownIds.has(targetId)) continue
-      const key = `${node.id}->${targetId}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      edges.push(edgeFor(node.id, targetId, false))
-    }
+    const lane = KIND_META[node.kind]?.lane ?? 2
+    if (!byLane.has(lane)) byLane.set(lane, [])
+    byLane.get(lane).push(node)
   }
-  return edges
+
+  const positions = new Map()
+  let xCursor = 120
+  for (const lane of [0, 1, 2, 3]) {
+    const group = byLane.get(lane) ?? []
+    if (!group.length) continue
+    const cols = Math.max(1, Math.ceil(group.length / MAX_ROWS_PER_COL))
+    group.forEach((node, idx) => {
+      const col = Math.floor(idx / MAX_ROWS_PER_COL)
+      const row = idx % MAX_ROWS_PER_COL
+      positions.set(node.id, {
+        x: node.x ?? (xCursor + col * SUB_COL_GAP),
+        y: node.y ?? (100 + row * ROW_GAP),
+      })
+    })
+    xCursor += cols * LANE_WIDTH
+  }
+  return positions
 }
 
-/**
- * Pure adapter from the demo document graph to the elements consumed by React Flow.
- *
- * The neighbourhood follows the same rule as graph-ui's focus mode: the selected node is
- * kept together with every node at either end of an incident edge, and only edges whose
- * endpoints both survive are drawn.
- *
- * @param {object} input
- * @param {Array<{id: string, title: string, type: string, path: string, x: number, y: number}>} input.nodes
- * @param {Map<string, {title: string, references: string[]}>} input.descriptions
- * @param {string} [input.selectedId]
- * @param {boolean} [input.neighborhood] keep only the selected document and its neighbours
- * @returns {{nodes: Array<object>, edges: Array<object>}}
- */
-export function toFlowElements({ nodes = [], descriptions, selectedId, neighborhood = false }) {
+export function toFlowElements({ nodes = [], edges = [], selectedId, neighborhood = false }) {
   const knownIds = new Set(nodes.map(node => node.id))
-  const edges = candidateEdges(nodes, descriptions)
-  const adjacent = neighbourhoodIds(nodes, edges, selectedId)
+  const validEdges = edges.filter(
+    edge => edge && knownIds.has(edge.source) && knownIds.has(edge.target) && edge.source !== edge.target,
+  )
+  const adjacent = neighbourhoodIds(nodes, validEdges, selectedId)
   const neighborhoodActive = Boolean(neighborhood && adjacent.size)
+  const visibleIds = neighborhoodActive ? adjacent : knownIds
 
-  const visibleIds = neighborhoodActive
-    ? new Set(nodes.filter(node => adjacent.has(node.id)).map(node => node.id))
-    : knownIds
+  const visibleNodes = nodes.filter(node => visibleIds.has(node.id))
+  const positions = computePositions(visibleNodes)
 
-  const flowNodes = nodes
-    .map((node, index) => nodeFor(node, index, descriptions, selectedId, adjacent, visibleIds.has(node.id)))
-    .filter(node => node.data.visible)
+  const flowNodes = visibleNodes.map(node => {
+    const isCurrent = node.id === selectedId
+    const isNeighbor = !isCurrent && adjacent.has(node.id)
+    return {
+      id: node.id,
+      type: 'kimun',
+      position: positions.get(node.id) ?? { x: 100, y: 100 },
+      origin: NODE_ORIGIN,
+      data: {
+        id: node.id,
+        label: node.label || node.id,
+        kind: node.kind || 'term',
+        semantics: node.semantics || {},
+        types: Array.isArray(node.types) ? node.types : [],
+        isCurrent,
+        isNeighbor,
+      },
+      selected: isCurrent,
+      draggable: false,
+      connectable: false,
+      ariaLabel: node.label || node.id,
+      className: [isCurrent ? 'is-current' : '', isNeighbor ? 'is-neighbor' : ''].filter(Boolean).join(' ') || undefined,
+    }
+  })
 
-  const flowEdges = keepEdgesBetween(visibleIds, edges)
-    .map(edge => edgeFor(edge.source, edge.target, selectedId === edge.source || selectedId === edge.target))
+  const flowEdges = keepEdgesBetween(visibleIds, validEdges).map(edge => {
+    const active = selectedId === edge.source || selectedId === edge.target
+    return {
+      id: edge.id || `${edge.source}->${edge.relation ?? 'edge'}->${edge.target}`,
+      source: edge.source,
+      target: edge.target,
+      label: edge.relation || '',
+      data: { relation: edge.relation, context: edge.context },
+      type: 'floating',
+      className: active ? 'kimun-graph-edge active' : 'kimun-graph-edge',
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 14,
+        height: 14,
+      },
+      selectable: false,
+      focusable: false,
+      ariaLabel: `${edge.source} —${edge.relation ?? ''}→ ${edge.target}`,
+    }
+  })
 
   return { nodes: flowNodes, edges: flowEdges }
 }

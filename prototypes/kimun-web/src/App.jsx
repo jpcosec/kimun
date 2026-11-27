@@ -1,339 +1,258 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useActor } from '@xstate/react'
-import { demoNodes } from './demo.js'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Theme } from '@astryxdesign/core/theme'
+import { AppShell } from '@astryxdesign/core/AppShell'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Button } from '@astryxdesign/core/Button'
+import { EmptyState } from '@astryxdesign/core/EmptyState'
+import { Icon } from '@astryxdesign/core/Icon'
+import { LayerProvider } from '@astryxdesign/core/Layer'
+import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { SideNav, SideNavHeading, SideNavSection, SideNavItem } from '@astryxdesign/core/SideNav'
+import { Text } from '@astryxdesign/core/Text'
+import { TopNav } from '@astryxdesign/core/TopNav'
 import {
-  byId,
-  describe,
-  readMarkdown,
-  relativeLink,
-  resolveLink,
-} from './model.js'
-import { createDemoDataSource } from './adapters/demoDataSource.js'
-import { bridgeUrlFromSearch, createKimunBridgeDataSource } from './adapters/kimunBridgeDataSource.js'
-import { BridgeWorkspace } from './components/BridgeWorkspace.jsx'
-import {
-  navigationMachine,
-  nodeIdFromHash,
-} from './state/navigationMachine.js'
-import { mountWorkbenches } from './workbench.js'
-import { AppShell } from './components/AppShell.jsx'
-import { AnchorsWorkbench } from './components/AnchorsWorkbench.jsx'
-import { CompositionsWorkbench } from './components/CompositionsWorkbench.jsx'
-import { DocumentPane } from './components/DocumentPane.jsx'
-import { ExplorerSidebar } from './components/ExplorerSidebar.jsx'
-import { GraphPane } from './components/GraphPane.jsx'
-import { LinkDialog } from './components/LinkDialog.jsx'
+  CodeBracketSquareIcon,
+  ShareIcon,
+  PencilSquareIcon,
+  RectangleStackIcon,
+  SunIcon,
+  MoonIcon,
+} from '@heroicons/react/24/outline'
+import { themes, defaultThemeSlug } from './astryx-themes.js'
+import { bridgeUrlFromSearch, createKimunClient } from './services/kimunClient.js'
+import { IdeWorkspace } from './views/IdeWorkspace.jsx'
+import { GraphWorkspace } from './views/GraphWorkspace.jsx'
+import { AuthorWorkspace } from './views/AuthorWorkspace.jsx'
+import { CatalogWorkspace } from './views/CatalogWorkspace.jsx'
 
 export function App() {
-  const config = useMemo(() => {
+  const [themeSlug, setThemeSlug] = useState(defaultThemeSlug)
+  const [colorMode, setColorMode] = useState('light')
+  const [view, setView] = useState('ide')
+  const [catalogTab, setCatalogTab] = useState('types')
+  const [selectedPath, setSelectedPath] = useState(undefined)
+  const [highlightRange, setHighlightRange] = useState(null)
+  const [initialReplCode, setInitialReplCode] = useState('')
+
+  const [health, setHealth] = useState(null)
+  const [files, setFiles] = useState([])
+  const [summary, setSummary] = useState(null)
+  const [bootError, setBootError] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  const clientConfig = useMemo(() => {
     try {
-      const url = bridgeUrlFromSearch(window.location.search)
-      return url === null ? {} : { source: createKimunBridgeDataSource(url) }
-    } catch {
-      return { error: 'URL del bridge inválida' }
+      const baseUrl = bridgeUrlFromSearch(window.location.search)
+      return { client: createKimunClient(baseUrl) }
+    } catch (err) {
+      return { error: err.message }
     }
   }, [])
-  if (config.error) return <p role="alert">{config.error}</p>
-  return config.source ? <BridgeWorkspace source={config.source} /> : <DemoWorkspace />
-}
 
-function DemoWorkspace() {
-  const [initialNodeId] = useState(() => nodeIdFromHash(window.location.hash) || 'mapa')
-  const [snapshot, send] = useActor(navigationMachine, { input: { selectedNodeId: initialNodeId } })
-  const {
-    selectedNodeId,
-    workspaceView,
-    documentTab,
-    activeAnchorId,
-    activeRecipeId,
-    sidebarOpen,
-    mobileView,
-  } = snapshot.context
+  const client = clientConfig.client
 
-  const store = useMemo(() => createDemoDataSource({
-    storage: globalThis.localStorage,
-    locks: globalThis.navigator?.locks,
-    cryptoApi: globalThis.crypto,
-  }), [])
-
-  const [documents, setDocuments] = useState(null)
-  const [blocked, setBlocked] = useState(() => new Set())
-  const [notice, setNotice] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [activeVersion, setActiveVersion] = useState(undefined)
-  const [linkOpen, setLinkOpen] = useState(false)
-
-  const documentsRef = useRef(documents)
-  const snapshotRef = useRef(snapshot)
-  const blockedRef = useRef(blocked)
-  const linkOpenRef = useRef(linkOpen)
-  const previousNodeRef = useRef(selectedNodeId)
-  const searchRef = useRef(undefined)
-  const editorRef = useRef(undefined)
-  const anchorHostRef = useRef(undefined)
-  const compositionHostRef = useRef(undefined)
-  const workbenchesRef = useRef(undefined)
-
-  documentsRef.current = documents
-  snapshotRef.current = snapshot
-  blockedRef.current = blocked
-  linkOpenRef.current = linkOpen
-
-  useEffect(() => {
-    let active = true
-    store.loadWorkspace().then(workspace => {
-      if (active) setDocuments(workspace)
+  const refreshAll = useCallback((signal) => {
+    if (!client) return Promise.resolve()
+    setLoading(true)
+    setBootError(null)
+    return Promise.all([
+      client.health(signal),
+      client.listFiles(signal),
+      client.evalSexpr('(summary)', { signal }).catch(() => null),
+    ]).then(([h, flist, sumEnv]) => {
+      if (signal?.aborted) return
+      setHealth(h)
+      const list = flist ?? []
+      setFiles(list)
+      setSelectedPath(prev => {
+        if (prev && list.some(f => f.path === prev)) return prev
+        const preferred = list.find(f => f.kind === 'clojure') ?? list[0]
+        return preferred?.path
+      })
+      if (sumEnv?.value) setSummary(sumEnv.value)
+      setLoading(false)
+    }).catch(err => {
+      if (!signal?.aborted) {
+        setBootError(err.message)
+        setLoading(false)
+      }
     })
-    return () => { active = false }
-  }, [store])
-
-  const descriptions = useMemo(() => {
-    if (!documents) return new Map()
-    return new Map(demoNodes.map(node => [
-      node.id,
-      describe(node, readMarkdown(documents.get(node.id).markdown)),
-    ]))
-  }, [documents])
+  }, [client])
 
   useEffect(() => {
-    if (previousNodeRef.current === selectedNodeId) return
-    previousNodeRef.current = selectedNodeId
-    setActiveVersion(undefined)
-    setNotice('')
-  }, [selectedNodeId])
+    const controller = new AbortController()
+    refreshAll(controller.signal)
+    return () => controller.abort()
+  }, [refreshAll])
 
-  useEffect(() => {
-    const target = new URL(window.location.href)
-    target.hash = selectedNodeId
-    if (target.href !== window.location.href) window.history.replaceState(null, '', target)
-  }, [selectedNodeId])
-
-  useEffect(() => {
-    function handleHashChange() {
-      const nodeId = nodeIdFromHash(window.location.hash)
-      if (!nodeId || nodeId === snapshotRef.current.context.selectedNodeId) return
-      send({
-        type: 'SET_WORKSPACE_VIEW',
-        view: snapshotRef.current.context.workspaceView,
-        nodeId,
-      })
-    }
-    window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
-  }, [send])
-
-  function writeDocument(nodeId, markdown) {
-    try {
-      store.persistDraft(nodeId, markdown)
-      setBlocked(previous => {
-        if (!previous.has(nodeId)) return previous
-        const next = new Set(previous)
-        next.delete(nodeId)
-        return next
-      })
-    } catch {
-      setBlocked(previous => {
-        if (previous.has(nodeId)) return previous
-        return new Set(previous).add(nodeId)
-      })
-    }
+  function handleOpenIde(path, range = null) {
+    if (path) setSelectedPath(path)
+    setHighlightRange(range)
+    setView('ide')
   }
 
-  function handleDraftChange(nodeId, markdown) {
-    setNotice('')
-    writeDocument(nodeId, markdown)
-    setDocuments(previous => {
-      const current = previous.get(nodeId)
-      if (!current || current.markdown === markdown) return previous
-      const next = new Map(previous)
-      next.set(nodeId, { ...current, markdown })
-      return next
-    })
+  function handleOpenAuthor(path) {
+    if (path) setSelectedPath(path)
+    setView('author')
   }
 
-  async function saveVersion() {
-    if (saving) return
-    const id = snapshotRef.current.context.selectedNodeId
-    const state = documentsRef.current?.get(id)
-    if (!state) return
-    const { markdown, versions } = state
-
-    if (markdown === versions[0].markdown) {
-      if (blockedRef.current.has(id)) writeDocument(id, markdown)
-      setNotice('Versión al día')
-      return
-    }
-
-    setSaving(true)
-    try {
-      const updated = await store.commitVersion(id, markdown, versions)
-      setDocuments(previous => {
-        const current = previous.get(id)
-        if (!current) return previous
-        const next = new Map(previous)
-        next.set(id, { ...current, versions: updated })
-        return next
-      })
-      if (snapshotRef.current.context.selectedNodeId === id) {
-        setActiveVersion(updated[0].id)
-        setNotice('Versión guardada')
-      }
-    } catch {
-      if (snapshotRef.current.context.selectedNodeId === id) setNotice('No se pudo crear la versión')
-    } finally {
-      setSaving(false)
-    }
+  function handleSendToRepl(expr) {
+    setInitialReplCode(expr)
+    setView('ide')
   }
 
-  const saveVersionRef = useRef(saveVersion)
-  saveVersionRef.current = saveVersion
-
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === 'Escape' && !linkOpenRef.current) {
-        send({ type: 'SET_SIDEBAR', open: false })
-      }
-      if (!(event.ctrlKey || event.metaKey)) return
-      if (event.key.toLowerCase() === 'k' && !linkOpenRef.current) {
-        event.preventDefault()
-        if (window.matchMedia('(max-width: 760px)').matches) send({ type: 'SET_SIDEBAR', open: true })
-        searchRef.current?.focus()
-      }
-      if (event.key.toLowerCase() === 's') {
-        event.preventDefault()
-        if (snapshotRef.current.context.workspaceView === 'graph') saveVersionRef.current()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [send])
-
-  useEffect(() => {
-    if (!documents || workbenchesRef.current) return
-    workbenchesRef.current = mountWorkbenches({
-      getDocuments: () => documentsRef.current,
-      editSource: nodeId => send({ type: 'SET_WORKSPACE_VIEW', view: 'graph', nodeId }),
-      viewSource: (nodeId, anchorId) => send({ type: 'OPEN_SOURCE_ANCHOR', nodeId, anchorId }),
-      viewComposition: (recipeId, anchorId) => send({ type: 'OPEN_COMPOSITION', recipeId, anchorId }),
-      onAnchorSelect: anchorId => {
-        if (snapshotRef.current.context.activeAnchorId !== anchorId) {
-          send({ type: 'SET_ACTIVE_ANCHOR', anchorId })
-        }
-      },
-      onRecipeSelect: recipeId => {
-        if (snapshotRef.current.context.activeRecipeId !== recipeId) {
-          send({ type: 'SET_ACTIVE_RECIPE', recipeId })
-        }
-      },
-    })
-  }, [documents, send])
-
-  useEffect(() => {
-    if (workspaceView !== 'anchors' || !documents || !workbenchesRef.current) return
-    workbenchesRef.current.renderAnchors(selectedNodeId, activeAnchorId)
-  }, [workspaceView, selectedNodeId, activeAnchorId, documents])
-
-  useEffect(() => {
-    if (workspaceView !== 'compositions' || !documents || !workbenchesRef.current) return
-    workbenchesRef.current.renderCompositions(selectedNodeId, activeRecipeId, activeAnchorId)
-  }, [workspaceView, selectedNodeId, activeRecipeId, activeAnchorId, documents])
-
-  const handleExplorerNode = useCallback(nodeId => {
-    send({
-      type: 'SET_WORKSPACE_VIEW',
-      view: snapshotRef.current.context.workspaceView,
-      nodeId,
-    })
-  }, [send])
-
-  const selectedNode = byId.get(selectedNodeId)
-  const selectedState = documents?.get(selectedNodeId)
-  if (!documents || !selectedState) return null
-
-  const blockedCurrent = blocked.has(selectedNodeId)
-  const handleOpenNode = nodeId => send({ type: 'SELECT_NODE', nodeId })
-
-  function handleOpenLink(href) {
-    const linked = resolveLink(byId.get(snapshotRef.current.context.selectedNodeId), href)
-    if (linked) send({ type: 'SELECT_NODE', nodeId: linked })
-  }
-
-  function handleInsertLink(target) {
-    const source = byId.get(snapshotRef.current.context.selectedNodeId)
-    const title = descriptions.get(target.id)?.title || target.title
-    editorRef.current?.insertLink(
-      title,
-      relativeLink(source, target),
-      snapshotRef.current.context.documentTab,
+  if (clientConfig.error) {
+    return (
+      <Theme theme={themes[themeSlug]} mode={colorMode}>
+        <LayerProvider>
+          <AppShell height="fill" contentPadding={6}>
+            <EmptyState title="Configuración inválida del bridge" description={clientConfig.error} />
+          </AppShell>
+        </LayerProvider>
+      </Theme>
     )
-    setLinkOpen(false)
-  }
-
-  function handleRestore(markdown) {
-    editorRef.current?.load(markdown, true)
-    handleDraftChange(snapshotRef.current.context.selectedNodeId, markdown)
-    setNotice('Versión cargada como borrador')
-    send({ type: 'SET_DOCUMENT_TAB', tab: 'document' })
-    requestAnimationFrame(() => document.getElementById('tab-document')?.focus())
   }
 
   return (
-    <AppShell
-      workspaceView={workspaceView}
-      mobileView={mobileView}
-      sidebarOpen={sidebarOpen}
-      onToggleSidebar={() => send({ type: 'TOGGLE_SIDEBAR' })}
-      onWorkspaceView={view => send({ type: 'SET_WORKSPACE_VIEW', view })}
-      onMobileView={view => send({ type: 'SET_MOBILE_VIEW', view })}
-      sidebar={(
-        <ExplorerSidebar
-          descriptions={descriptions}
-          selectedNodeId={selectedNodeId}
-          onSelectNode={handleExplorerNode}
-          inputRef={searchRef}
-        />
-      )}
-      graphPane={(
-        <GraphPane
-          descriptions={descriptions}
-          selectedNodeId={selectedNodeId}
-          onOpenNode={handleOpenNode}
-        />
-      )}
-      documentPane={(
-        <DocumentPane
-          node={selectedNode}
-          documentState={selectedState}
-          documentTab={documentTab}
-          onDocumentTab={tab => send({ type: 'SET_DOCUMENT_TAB', tab })}
-          editorRef={editorRef}
-          onDraftChange={markdown => handleDraftChange(selectedNodeId, markdown)}
-          onOpenLink={handleOpenLink}
-          onSave={saveVersion}
-          saving={saving}
-          blocked={blockedCurrent}
-          notice={notice}
-          activeVersion={activeVersion}
-          onSelectVersion={setActiveVersion}
-          onRestore={handleRestore}
-          onOpenLinkDialog={() => setLinkOpen(true)}
-        />
-      )}
-      anchorsWorkbench={(
-        <AnchorsWorkbench hidden={workspaceView !== 'anchors'} containerRef={anchorHostRef} />
-      )}
-      compositionsWorkbench={(
-        <CompositionsWorkbench hidden={workspaceView !== 'compositions'} containerRef={compositionHostRef} />
-      )}
-      linkDialog={(
-        <LinkDialog
-          open={linkOpen}
-          descriptions={descriptions}
-          selectedNodeId={selectedNodeId}
-          onClose={() => setLinkOpen(false)}
-          onInsert={handleInsertLink}
-        />
-      )}
-    />
+    <Theme theme={themes[themeSlug]} mode={colorMode}>
+      <LayerProvider>
+        <AppShell
+        height="fill"
+        variant="surface"
+        contentPadding={0}
+        topNav={(
+          <TopNav
+            label="Navegación superior de Kimun"
+            heading={(
+              <HStack gap={2} vAlign="center">
+                <img src="/kimun.svg" alt="" width="24" height="24" />
+                <Text weight="bold">kimun.</Text>
+              </HStack>
+            )}
+            startContent={health && (
+              <HStack gap={2} vAlign="center">
+                <Badge label={health.writable ? 'Escritura activa' : 'Solo lectura'} variant={health.writable ? 'success' : 'neutral'} />
+                {summary && (
+                  <Badge
+                    label={`${summary.propositions ?? 0} props · ${summary.types ?? 0} tipos · ${summary.plugins ?? 0} plugins`}
+                    variant="info"
+                  />
+                )}
+              </HStack>
+            )}
+            endContent={(
+              <HStack gap={2} vAlign="center">
+                <Button
+                  label={themeSlug === 'neutral' ? 'Tema: Neutral' : 'Tema: Stone'}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setThemeSlug(s => (s === 'neutral' ? 'stone' : 'neutral'))}
+                />
+                <Button
+                  label={colorMode === 'light' ? 'Modo oscuro' : 'Modo claro'}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Icon icon={colorMode === 'light' ? MoonIcon : SunIcon} size="sm" />}
+                  onClick={() => setColorMode(m => (m === 'light' ? 'dark' : 'light'))}
+                />
+              </HStack>
+            )}
+          />
+        )}
+        sideNav={(
+          <SideNav
+            collapsible
+            header={(
+              <SideNavHeading
+                heading="Kernel Workspace"
+                subheading={health?.root ? health.root.split('/').pop() : 'Conectando…'}
+              />
+            )}
+          >
+            <SideNavSection title="Superficies">
+              <SideNavItem
+                label="IDE & S-Expr"
+                icon={<Icon icon={CodeBracketSquareIcon} size="sm" />}
+                isSelected={view === 'ide'}
+                onClick={() => setView('ide')}
+              />
+              <SideNavItem
+                label="Grafo BD"
+                icon={<Icon icon={ShareIcon} size="sm" />}
+                isSelected={view === 'graph'}
+                onClick={() => setView('graph')}
+              />
+              <SideNavItem
+                label="Autoría & Bloques"
+                icon={<Icon icon={PencilSquareIcon} size="sm" />}
+                isSelected={view === 'author'}
+                onClick={() => setView('author')}
+              />
+              <SideNavItem
+                label="Tipos, Plugins & Recetas"
+                icon={<Icon icon={RectangleStackIcon} size="sm" />}
+                isSelected={view === 'catalog'}
+                onClick={() => {
+                  setCatalogTab('types')
+                  setView('catalog')
+                }}
+              />
+            </SideNavSection>
+          </SideNav>
+        )}
+      >
+        {bootError ? (
+          <VStack padding={6} gap={3}>
+            <EmptyState
+              title="No se pudo conectar al bridge de Kimun"
+              description={`${bootError}. Inicia \`python3 prototypes/kimun-web/bridge/server.py --root .\` y reintenta.`}
+              actions={<Button label="Reintentar conexión" variant="primary" onClick={() => refreshAll()} />}
+            />
+          </VStack>
+        ) : loading && !health ? (
+          <VStack padding={6}>
+            <Text color="secondary">Conectando con Kimun MCP y Kernel REPL…</Text>
+          </VStack>
+        ) : view === 'ide' ? (
+          <IdeWorkspace
+            client={client}
+            health={health}
+            files={files}
+            selectedPath={selectedPath}
+            onSelectPath={setSelectedPath}
+            highlightRange={highlightRange}
+            onHighlightRange={setHighlightRange}
+            initialReplCode={initialReplCode}
+            onOpenAuthor={handleOpenAuthor}
+            onOpenGraph={() => setView('graph')}
+          />
+        ) : view === 'graph' ? (
+          <GraphWorkspace
+            client={client}
+            onOpenIde={handleOpenIde}
+            onOpenAuthor={handleOpenAuthor}
+            onSendToRepl={handleSendToRepl}
+          />
+        ) : view === 'author' ? (
+          <AuthorWorkspace
+            client={client}
+            health={health}
+            files={files}
+            selectedPath={selectedPath}
+            onSelectPath={setSelectedPath}
+            onDataChanged={() => refreshAll()}
+          />
+        ) : (
+          <CatalogWorkspace
+            client={client}
+            initialTab={catalogTab}
+            onOpenIde={handleOpenIde}
+            onSendToRepl={handleSendToRepl}
+          />
+        )}
+        </AppShell>
+      </LayerProvider>
+    </Theme>
   )
 }

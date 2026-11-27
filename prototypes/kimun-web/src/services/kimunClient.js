@@ -1,0 +1,93 @@
+export function bridgeUrlFromSearch(search = '') {
+  const value = new URLSearchParams(search).get('bridge')
+  if (value === null || value === '1') return ''
+  const url = new URL(value)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('URL del bridge inválida')
+  }
+  return url.origin
+}
+
+const missingStates = new Set(['unresolved', 'missing', 'file-missing'])
+
+export function anchorBadge(anchor) {
+  return missingStates.has(anchor?.status) ? 'missing' : (anchor?.status ?? 'unknown')
+}
+
+export function anchorRange(anchor, file) {
+  if (!anchor || missingStates.has(anchor.status)) return undefined
+  const lines = anchor.kind === 'file' && file?.kind === 'clojure'
+    && ['anchored', 'mutated', 'resolved'].includes(anchor.status)
+    ? [0, file.line_count]
+    : anchor.lines
+  if (!Array.isArray(lines) || lines.length !== 2 || !lines.every(Number.isInteger)) return undefined
+  const [start, end] = lines
+  if (start < 0 || start >= end || end > (file?.line_count ?? 0)) return undefined
+  return [start + 1, end]
+}
+
+export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
+  async function request(method, endpoint, { params = {}, body, signal } = {}) {
+    const entries = Object.entries(params).filter(([, value]) => value != null && value !== '')
+    const query = new URLSearchParams(entries)
+    const suffix = query.size ? '?' + query : ''
+    const init = { method, signal }
+    if (body !== undefined) {
+      init.headers = { 'Content-Type': 'application/json' }
+      init.body = JSON.stringify(body)
+    }
+    const response = await fetchApi(baseUrl + '/api/' + endpoint + suffix, init)
+    const payload = await response.json()
+    if (!response.ok || !payload.ok) {
+      const error = new Error(payload.error?.message ?? 'El bridge respondió ' + response.status)
+      error.code = payload.error?.type
+      error.status = response.status
+      throw error
+    }
+    return payload
+  }
+
+  return {
+    health(signal) {
+      return request('GET', 'health', { signal })
+    },
+    async catalog(signal) {
+      return (await request('GET', 'catalog', { signal })).data.value
+    },
+    async evalSexpr(code, { write = false, signal } = {}) {
+      return (await request('POST', 'eval', { body: { code, write }, signal })).data
+    },
+    async listFiles(signal) {
+      return (await request('GET', 'files', { signal })).files
+    },
+    readFile(path, signal) {
+      return request('GET', 'file', { params: { path }, signal })
+    },
+    async listAnchors(path, { since, signal } = {}) {
+      return (await request('GET', 'anchors', { params: { path, since }, signal })).data.anchors
+    },
+    async listPreviews({ path, signal } = {}) {
+      return (await request('GET', 'preview', { params: { path }, signal })).data.files
+    },
+    async getGraph({ relation, kind, limit, signal } = {}) {
+      return (await request('GET', 'graph', { params: { relation, kind, limit }, signal })).data.value
+    },
+    async getTypes(signal) {
+      return (await request('GET', 'types', { signal })).data.value
+    },
+    async getPlugins(signal) {
+      return (await request('GET', 'plugins', { signal })).data
+    },
+    async getAuthorDocument(path, signal) {
+      return (await request('GET', 'author/document', { params: { path }, signal })).data.value
+    },
+    async saveAuthorDocument(path, { blocks, content, signal } = {}) {
+      const body = content !== undefined ? { path, content } : { path, blocks }
+      return (await request('POST', 'author/save', { body, signal })).data.value
+    },
+    async addDeclaration({ to, form, context, signal }) {
+      const body = context ? { to, form, context } : { to, form }
+      return (await request('POST', 'author/declare', { body, signal })).data.value
+    },
+  }
+}

@@ -1,112 +1,83 @@
 import { describe, expect, it } from 'vitest'
-import { demoNodes } from '../../demo.js'
-import { describe as describeDocument, readMarkdown } from '../../model.js'
-import { NODE_ORIGIN, toFlowElements } from '../toFlowElements.js'
+import { KIND_META, NODE_ORIGIN, toFlowElements } from '../toFlowElements.js'
 
-const demoDescriptions = new Map(demoNodes.map(node => [
-  node.id,
-  describeDocument(node, readMarkdown(node.initial)),
-]))
-
-function fixtureNodes() {
-  return [
-    { id: 'a', title: 'Documento A', type: 'concepto', path: 'a.md', x: 100, y: 80 },
-    { id: 'b', title: 'Documento B', type: 'guia', path: 'b.md', x: 300, y: 160 },
-    { id: 'c', title: 'Documento C', type: 'decision', path: 'c.md', x: 500, y: 240 },
-  ]
+function kernelFixture() {
+  return {
+    nodes: [
+      { id: 'anchor:docs/a.md#0', label: 'docs/a.md', kind: 'anchor', types: ['markdown-doc'] },
+      { id: 'prop:1', label: 'about · block', kind: 'proposition', semantics: { r: 'about' } },
+      { id: 'term:kimun/core', label: 'kimun/core', kind: 'term', types: ['module'] },
+      { id: 'gen:out/summary.md', label: 'out/summary.md', kind: 'generated' },
+      { id: 'dangling', label: 'Aislado', kind: 'files', x: 40, y: 55 },
+    ],
+    edges: [
+      { source: 'anchor:docs/a.md#0', target: 'prop:1', relation: 'subject-of', context: 'c1' },
+      { source: 'prop:1', target: 'term:kimun/core', relation: 'about' },
+      { source: 'prop:1', target: 'gen:out/summary.md', relation: 'generates' },
+      { source: 'prop:1', target: 'prop:1', relation: 'self-loop' },
+      { source: 'prop:1', target: 'missing-node', relation: 'dangling' },
+    ],
+  }
 }
 
-function fixtureDescriptions() {
-  return new Map([
-    ['a', { title: 'Documento A', references: ['a', 'b', 'missing'] }],
-    ['b', { title: 'Documento B', references: ['c', 'c'] }],
-    ['c', { title: 'Documento C', references: [] }],
-  ])
-}
-
-describe('toFlowElements', () => {
-  it('maps all nine demo documents to deterministic React Flow nodes', () => {
-    const { nodes } = toFlowElements({
-      nodes: demoNodes,
-      descriptions: demoDescriptions,
-      selectedId: 'mapa',
-    })
-
-    expect(nodes).toHaveLength(9)
-    expect(nodes.map(node => node.id)).toEqual(demoNodes.map(node => node.id))
-    nodes.forEach((node, index) => {
-      expect(node.type).toBe('document')
-      expect(node.position).toEqual({ x: demoNodes[index].x, y: demoNodes[index].y })
-      expect(node.origin).toEqual(NODE_ORIGIN)
-      expect(node.data).toMatchObject({
-        id: demoNodes[index].id,
-        title: demoDescriptions.get(demoNodes[index].id).title,
-        type: demoNodes[index].type,
-        path: demoNodes[index].path,
-      })
-    })
-  })
-
-  it('derives one edge per reference and excludes self-links, duplicates and dangling ids', () => {
-    const { edges } = toFlowElements({
-      nodes: fixtureNodes(),
-      descriptions: fixtureDescriptions(),
-      selectedId: 'a',
-    })
-
-    expect(edges.map(edge => edge.id)).toEqual(['a->b', 'b->c'])
-    expect(edges[0]).toMatchObject({
-      source: 'a',
-      target: 'b',
-      type: 'floating',
-      className: 'graph-edge active',
-    })
-  })
-
-  it('marks only the selected node and highlights every edge touching it', () => {
+describe('toFlowElements over Kernel DB graph', () => {
+  it('lays out nodes by semantic lane, preserves explicit coordinates, and filters invalid edges', () => {
+    const fixture = kernelFixture()
     const { nodes, edges } = toFlowElements({
-      nodes: demoNodes,
-      descriptions: demoDescriptions,
-      selectedId: 'mapa',
+      nodes: fixture.nodes,
+      edges: fixture.edges,
+      selectedId: 'prop:1',
     })
 
-    expect(nodes.filter(node => node.selected).map(node => node.id)).toEqual(['mapa'])
-    expect(nodes.find(node => node.id === 'mapa').className).toBe('is-current')
-    expect(nodes.find(node => node.id === 'grafo').className).toBe('is-neighbor')
+    expect(nodes).toHaveLength(5)
+    expect(nodes.every(n => n.type === 'kimun')).toBe(true)
+    expect(nodes.every(n => n.origin === NODE_ORIGIN)).toBe(true)
 
-    const active = edges.filter(edge => edge.className === 'graph-edge active')
-    expect(active).toHaveLength(4)
-    for (const edge of active) expect([edge.source, edge.target]).toContain('mapa')
-    expect(edges.filter(edge => edge.className === 'graph-edge')).toHaveLength(8)
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
+    expect(byId.dangling.position).toEqual({ x: 40, y: 55 })
+    expect(byId['anchor:docs/a.md#0'].position.x).toBeLessThan(byId['prop:1'].position.x)
+    expect(byId['prop:1'].position.x).toBeLessThan(byId['term:kimun/core'].position.x)
+    expect(byId['term:kimun/core'].position.x).toBeLessThan(byId['gen:out/summary.md'].position.x)
+    expect(KIND_META[byId['term:kimun/core'].data.kind].label).toBe('Término / Tipo')
+
+    expect(edges.map(e => `${e.source}->${e.label}->${e.target}`)).toEqual([
+      'anchor:docs/a.md#0->subject-of->prop:1',
+      'prop:1->about->term:kimun/core',
+      'prop:1->generates->gen:out/summary.md',
+    ])
+    expect(edges[0].type).toBe('floating')
+    expect(edges[0].label).toBe('subject-of')
+    expect(edges[0].data.relation).toBe('subject-of')
   })
 
-  it('keeps only the selected document and its neighbours in neighborhood mode', () => {
+  it('marks the selected node, neighbors, and active vs inactive edges', () => {
+    const fixture = kernelFixture()
     const { nodes, edges } = toFlowElements({
-      nodes: demoNodes,
-      descriptions: demoDescriptions,
-      selectedId: 'mapa',
+      nodes: fixture.nodes,
+      edges: fixture.edges,
+      selectedId: 'anchor:docs/a.md#0',
+    })
+
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
+    expect(byId['anchor:docs/a.md#0'].selected).toBe(true)
+    expect(byId['anchor:docs/a.md#0'].className).toBe('is-current')
+    expect(byId['prop:1'].className).toBe('is-neighbor')
+    expect(byId['term:kimun/core'].className).toBeUndefined()
+
+    expect(edges.filter(e => e.className === 'kimun-graph-edge active').map(e => e.data.relation)).toEqual(['subject-of'])
+    expect(edges.filter(e => e.className === 'kimun-graph-edge').map(e => e.data.relation)).toEqual(['about', 'generates'])
+  })
+
+  it('keeps only the selected node and direct neighbors in neighborhood mode', () => {
+    const fixture = kernelFixture()
+    const { nodes, edges } = toFlowElements({
+      nodes: fixture.nodes,
+      edges: fixture.edges,
+      selectedId: 'term:kimun/core',
       neighborhood: true,
     })
 
-    expect(nodes.map(node => node.id)).toEqual(['mapa', 'grafo', 'documentos', 'flujo'])
-    expect(nodes.every(node => node.data.visible)).toBe(true)
-    expect(edges.map(edge => edge.id)).toEqual([
-      'mapa->grafo',
-      'mapa->documentos',
-      'grafo->mapa',
-      'flujo->mapa',
-    ])
-  })
-
-  it('derives the twelve demo edges without self-links', () => {
-    const { edges } = toFlowElements({
-      nodes: demoNodes,
-      descriptions: demoDescriptions,
-      selectedId: 'mapa',
-    })
-
-    expect(edges).toHaveLength(12)
-    expect(edges.some(edge => edge.source === edge.target)).toBe(false)
-    expect(new Set(edges.map(edge => edge.id)).size).toBe(edges.length)
+    expect(nodes.map(n => n.id)).toEqual(['prop:1', 'term:kimun/core'])
+    expect(edges.map(e => e.data.relation)).toEqual(['about'])
   })
 })

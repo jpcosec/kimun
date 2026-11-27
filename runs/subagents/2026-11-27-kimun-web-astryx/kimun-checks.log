@@ -1,0 +1,113 @@
+findings: {:declared-missing 0, :declared-not-in-store 0, :declared-not-tracked 0, :store-tracked 0, :store-undeclared 0, :tracked-undeclared 0}
+ok: true
+staged?: false
+{
+  "ok" : true,
+  "command" : "types check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok?" : true,
+    "checked" : 5,
+    "valid" : 5,
+    "invalid" : 0,
+    "results" : [ {
+      "target" : {
+        "anchor" : {
+          "path" : "src/kimun/kernel/db.cljc",
+          "locator" : [ {
+            "docstring" : "empty-db"
+          } ]
+        }
+      },
+      "type" : "KernelDocstring",
+      "binding-kind" : "anchor",
+      "target-kind" : "docstring",
+      "valid?" : true,
+      "errors" : [ ],
+      "at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 21
+      },
+      "lines" : [ 11, 12 ]
+    }, {
+      "target" : {
+        "anchor" : {
+          "path" : "src/kimun/kernel/db.cljc",
+          "locator" : [ {
+            "docstring" : "q"
+          } ]
+        }
+      },
+      "type" : "KernelDocstring",
+      "binding-kind" : "anchor",
+      "target-kind" : "docstring",
+      "valid?" : true,
+      "errors" : [ ],
+      "at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 22
+      },
+      "lines" : [ 417, 420 ]
+    }, {
+      "target" : {
+        "anchor" : {
+          "path" : "src/kimun/kernel/db.cljc",
+          "locator" : [ {
+            "ns-docstring" : "kimun.kernel.db"
+          } ]
+        }
+      },
+      "type" : "KernelDocstring",
+      "binding-kind" : "anchor",
+      "target-kind" : "docstring",
+      "valid?" : true,
+      "errors" : [ ],
+      "at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 20
+      },
+      "lines" : [ 1, 4 ]
+    }, {
+      "target" : {
+        "anchor" : {
+          "path" : "src/kimun/kernel/datalog.cljc",
+          "locator" : [ {
+            "ns" : "kimun.kernel.datalog"
+          } ]
+        }
+      },
+      "type" : "RingZeroNamespace",
+      "binding-kind" : "anchor",
+      "target-kind" : "ns",
+      "valid?" : true,
+      "errors" : [ ],
+      "at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 19
+      },
+      "lines" : [ 0, 9 ]
+    }, {
+      "target" : {
+        "anchor" : {
+          "path" : "src/kimun/kernel/db.cljc",
+          "locator" : [ {
+            "ns" : "kimun.kernel.db"
+          } ]
+        }
+      },
+      "type" : "RingZeroNamespace",
+      "binding-kind" : "anchor",
+      "target-kind" : "ns",
+      "valid?" : true,
+      "errors" : [ ],
+      "at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 18
+      },
+      "lines" : [ 0, 9 ]
+    } ],
+    "root" : "/mnt/ssd/proyectos/kimun"
+  },
+  "warnings" : [ ]
+}

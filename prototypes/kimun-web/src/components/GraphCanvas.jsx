@@ -9,61 +9,73 @@ import {
   useNodesInitialized,
   useReactFlow,
 } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
-import { types } from '../demo.js'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import {
+  MagnifyingGlassPlusIcon,
+  MagnifyingGlassMinusIcon,
+  ArrowsPointingOutIcon,
+} from '@heroicons/react/24/outline'
 import { readingViewport } from '../graph/readingViewport.js'
+import { KIND_META } from '../graph/toFlowElements.js'
 import { FloatingEdge } from './FloatingEdge.jsx'
-import { Icon } from './Icon.jsx'
 
-const nodeTypes = { document: GraphNode }
-const edgeTypes = { floating: FloatingEdge }
-
-function GraphNode({ data }) {
-  const info = types[data.type] ?? { label: data.type, icon: 'box' }
+function KimunGraphNode({ data }) {
+  const meta = KIND_META[data.kind] ?? { label: data.kind, badge: 'neutral' }
   return (
     <>
-      <Handle type="target" position={Position.Left} className="graph-handle" isConnectable={false} />
+      <Handle type="target" position={Position.Left} className="kimun-graph-handle" isConnectable={false} />
       <button
         type="button"
-        className={'graph-node' + (data.isNeighbor ? ' is-neighbor' : '')}
+        className={'kimun-graph-node' + (data.isNeighbor ? ' is-neighbor' : '')}
         data-node={data.id}
-        data-type={data.type}
-        title={data.title}
+        data-kind={data.kind}
+        title={data.label}
         aria-current={data.isCurrent ? 'true' : 'false'}
       >
-        <span className="node-icon"><Icon name={info.icon} /></span>
-        <span className="node-text"><strong>{data.title}</strong><small>{info.label}</small></span>
+        <span className="kimun-graph-node-title">{data.label}</span>
+        <span className="kimun-graph-node-meta">
+          <Badge label={meta.label} variant={meta.badge} />
+          {data.types?.length > 0 && <Badge label={data.types[0]} variant="purple" />}
+        </span>
       </button>
-      <Handle type="source" position={Position.Right} className="graph-handle" isConnectable={false} />
+      <Handle type="source" position={Position.Right} className="kimun-graph-handle" isConnectable={false} />
     </>
   )
 }
 
-function ToolButton({ label, glyph, id, onClick }) {
-  return (
-    <button type="button" className="icon-button" aria-label={label} title={label} id={id} onClick={onClick}>
-      <Icon name={glyph} />
-    </button>
-  )
-}
-
-function GraphLegend() {
-  return (
-    <div className="canvas-legend" aria-label="Tipos de nodo">
-      {Object.entries(types).map(([type, info]) => (
-        <span key={type} className="legend-item" data-type={type}><span></span>{info.label}</span>
-      ))}
-    </div>
-  )
-}
+const nodeTypes = { kimun: KimunGraphNode }
+const edgeTypes = { floating: FloatingEdge }
 
 function GraphControls({ onFit }) {
   const { zoomIn, zoomOut } = useReactFlow()
   return (
-    <div className="canvas-tools" aria-label="Controles del grafo">
-      <ToolButton label="Acercar grafo" glyph="plus" id="zoom-in" onClick={() => zoomIn({ duration: 180 })} />
-      <ToolButton label="Alejar grafo" glyph="minus" id="zoom-out" onClick={() => zoomOut({ duration: 180 })} />
-      <ToolButton label="Centrar grafo" glyph="maximize" id="fit-graph" onClick={onFit} />
+    <div className="kimun-graph-tools" aria-label="Controles del grafo">
+      <Button
+        label="Acercar grafo"
+        isIconOnly
+        size="sm"
+        variant="secondary"
+        icon={<Icon icon={MagnifyingGlassPlusIcon} size="sm" />}
+        onClick={() => zoomIn({ duration: 180 })}
+      />
+      <Button
+        label="Alejar grafo"
+        isIconOnly
+        size="sm"
+        variant="secondary"
+        icon={<Icon icon={MagnifyingGlassMinusIcon} size="sm" />}
+        onClick={() => zoomOut({ duration: 180 })}
+      />
+      <Button
+        label="Ajustar grafo"
+        isIconOnly
+        size="sm"
+        variant="secondary"
+        icon={<Icon icon={ArrowsPointingOutIcon} size="sm" />}
+        onClick={onFit}
+      />
     </div>
   )
 }
@@ -74,8 +86,6 @@ function Flow({ nodes, edges, onSelectNode }) {
   const flowRef = useRef(undefined)
   const nodeKey = nodes.map(node => node.id).join('|')
 
-  // Same ResizeObserver-driven fit as graph-ui's MapCanvas, but with the map projection's
-  // pure readingViewport bounds so the demo's centred node coordinates stay deterministic.
   const fit = useCallback(() => requestAnimationFrame(() => {
     const element = flowRef.current
     if (!element) return
@@ -102,14 +112,14 @@ function Flow({ nodes, edges, onSelectNode }) {
   }, [fit])
 
   return (
-    <div className="graph-flow" ref={flowRef}>
+    <div className="kimun-graph-flow" ref={flowRef}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodeClick={(_, node) => onSelectNode?.(node.id)}
-        minZoom={0.55}
+        minZoom={0.25}
         maxZoom={2.5}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -117,13 +127,16 @@ function Flow({ nodes, edges, onSelectNode }) {
         zoomOnDoubleClick={false}
         preventScrolling
         proOptions={{ hideAttribution: true }}
-        aria-label="Grafo interactivo de documentos"
+        aria-label="Grafo del Kernel DB de Kimun"
       >
-        <Background variant={BackgroundVariant.Dots} gap={19} size={0.85} color="#dfdaec" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
       </ReactFlow>
-      <GraphLegend />
+      <div className="kimun-graph-legend" aria-label="Tipos de nodo">
+        {Object.entries(KIND_META).map(([kind, meta]) => (
+          <Badge key={kind} label={meta.label} variant={meta.badge} />
+        ))}
+      </div>
       <GraphControls onFit={fit} />
-      <span className="canvas-tip">Arrastra para mover · Desplaza para acercar</span>
     </div>
   )
 }
@@ -131,7 +144,7 @@ function Flow({ nodes, edges, onSelectNode }) {
 export function GraphCanvas({ nodes, edges, onSelectNode }) {
   return (
     <ReactFlowProvider>
-      <div className="graph-canvas" id="graph-canvas" aria-label="Grafo interactivo de documentos">
+      <div className="kimun-graph-canvas" data-testid="kimun-graph-canvas">
         <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} />
       </div>
     </ReactFlowProvider>

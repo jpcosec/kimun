@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30000,
+  timeout: 60000,
   fullyParallel: false,
+  workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:46214',
     trace: 'retain-on-failure',
