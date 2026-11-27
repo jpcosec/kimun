@@ -27,6 +27,8 @@
             [kimun.cli.commands.stores :as stores]
             [kimun.cli.errors :as errors]
             [kimun.cli.out :as out]
+            [kimun.cli.repl :as repl]
+            [kimun.plugins.core-plugins :as core-plugins]
             [kimun.surface.store-io :as store-io]))
 
 (declare run version-data)
@@ -34,7 +36,12 @@
 (def groups
   "First token → group dispatch `(fn [subcommand args opts ctx] envelope)`,
    where `args` are the positional tokens after the subcommand."
-  {"stores" stores/dispatch
+  {"eval" (fn [sub args opts ctx]
+            (core-plugins/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
+   "repl" repl/dispatch
+   "plugins" core-plugins/plugins-dispatch
+   "types" core-plugins/types-dispatch
+   "stores" stores/dispatch
    "docs" (fn [sub args opts ctx]
             ;; `docs recover|compose` live in kimun.cli.commands.links
             (if-let [f (get links/commands sub)]
@@ -65,7 +72,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec))
+  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -73,7 +80,14 @@
             ["kimun — content-addressed knowledge store (SLDB v2)"
              ""
              "usage: kimun <group> <command> [options]"
+             "       kimun '<s-expr>' | eval '<s-expr>' | repl"
              "       kimun --version | --help"
+             ""
+             "kernel & plugins:"
+             "  '(...)' | eval EXPR [--datalevin|--memory] [--read-only] [--no-reading]  evaluate Clojure / Datomic Datalog over kernel DB"
+             "  repl [--datalevin|--memory]   stateful interactive Clojure S-expression REPL on stdin/stdout"
+             "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
+             "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
              ""
              "groups:"
              "  stores init [--name NAME] [--content by-reference|inline]   create .kimun/ in the working directory (or --store PATH)"
@@ -179,11 +193,15 @@
       (contains? groups group)
       ((groups group) sub (vec (drop 2 args)) opts ctx)
 
+      (and (string? group) (str/starts-with? (str/triml group) "("))
+      (core-plugins/eval-command (vec args) opts ctx)
+
       :else
-      (out/failure :eval/not-available
-                   (str "the evaluator surface (kimun " (str/join " " args) ") arrives in milestone S4; known groups: " (str/join ", " (sort (keys groups))))
-                   {:tokens (vec args)}
-                   6))))
+      (or (core-plugins/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
+          (out/failure :eval/not-available
+                       (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
+                       {:tokens (vec args)}
+                       6)))))
 
 (defn run
   "Runs `argv` with environment map `env` and working directory `cwd`; returns

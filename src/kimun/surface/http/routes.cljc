@@ -153,6 +153,14 @@
           (not (string? content)) (v/missing-parameter :content)
           :else (v/with-temp-file "template.md" content #(run-command ctx ["models" "template" model "-f" %])))))
 
+(defn- db-query
+  "`POST /db/query` `{query}`: read-only S-expression/Datalog evaluation (`eval --read-only`)."
+  [request ctx]
+  (let [q (:query (:json request))]
+    (if (and (string? q) (not (str/blank? q)))
+      (run-command ctx ["eval" "--read-only" "--" q])
+      (v/missing-parameter :query))))
+
 (defn- health
   "`/health`: the store's verdict (`stores check`) as `{:status :findings :action}`;
    200 even when degraded, as in v1."
@@ -242,4 +250,9 @@
    {:method :post :path "/models/validate"
     :handler (models-edit ["models" "check"] {})}
    {:method :post :path "/models/define" :write? true :handler models-define}
-   {:method :post :path "/models/template-edit" :write? true :handler template-edit}])
+   {:method :post :path "/models/template-edit" :write? true :handler template-edit}
+   ;; kernel DB, plugins & universal types
+   {:method :get :path "/plugins" :handler (command-route ["plugins" "list"])}
+   {:method :get :path "/types/check" :handler (command-route ["types" "check"])}
+   {:method :get :path "/db/summary" :handler (command-route ["eval" "(summary)"])}
+   {:method :post :path "/db/query" :handler db-query}])

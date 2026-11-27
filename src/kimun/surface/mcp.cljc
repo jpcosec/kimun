@@ -53,16 +53,25 @@
     :inputSchema (obj {:files files-prop})
     :argv (fn [a] (into ["declare" "terms"] (files-of a)))}
    {:name "kimun_declare_about" :read-only true
-    :description "The propositions where `term` (or a more specific one) appears; or, with `path`, what is known of a project file. Give exactly one of term or path."
+    :description "The propositions where `term` (or a more specific one) appears; or with `path`, what is known of a project file; or with `proposition`, that proposition ID and propositions referencing it. Give exactly one of term, path or proposition."
     :inputSchema (obj {:term {:type "string" :description "A term, e.g. UI.view"}
                        :path {:type "string" :description "A project file, relative to the working directory"}
+                       :proposition {:type "string" :description "Canonical SHA-256 proposition ID"}
                        :exact {:type "boolean" :description "With term: only the term itself, not the more specific ones"}
                        :files files-prop})
-    :check (fn [a] (when-not (= 1 (count (filter #(contains? a %) ["term" "path"])))
-                     "give exactly one of `term` or `path`"))
-    :argv (fn [a] (cond-> (if (contains? a "term")
-                            (into ["declare" "about" (get a "term")] (files-of a))
-                            (into ["declare" "about" "--path" (get a "path")] (files-of a)))
+    :check (fn [a]
+             (cond
+               (not= 1 (count (filter #(contains? a %) ["term" "path" "proposition"])))
+               "give exactly one of `term`, `path` or `proposition`"
+
+               (and (contains? a "exact") (not (contains? a "term")))
+               "`exact` only applies with `term`"
+
+               :else nil))
+    :argv (fn [a] (cond-> (cond
+                            (contains? a "term") (into ["declare" "about" (get a "term")] (files-of a))
+                            (contains? a "path") (into ["declare" "about" "--path" (get a "path")] (files-of a))
+                            :else (into ["declare" "about" "--proposition" (get a "proposition")] (files-of a)))
                     (true? (get a "exact")) (conj "--exact")))}
    {:name "kimun_declare_members" :read-only true
     :description "The project files a (files PATTERN) node reaches, expanded now."
@@ -110,9 +119,25 @@
                        :context {:type "string" :description "Context name, to create the file when it does not exist"}}
                       ["to" "form"])
     :argv (fn [a] (cond-> ["declare" "add" "--to" (get a "to") (get a "form")]
-                    (get a "context") (into ["--context" (get a "context")])))}])
+                    (get a "context") (into ["--context" (get a "context")])))}
+   {:name "kimun_eval" :read-only true :raw true
+    :description "Evaluate read-only Clojure S-expressions and Datomic Datalog queries against the live kernel DB session (`--read-only`)."
+    :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}
+                      ["code"])
+    :argv (fn [a] ["eval" "--read-only" "--" (get a "code")])}
+   {:name "kimun_plugins_list" :read-only true
+    :description "List all baseline and project-governed plugins (`kimun/plugins/*.clj`) and their commands."
+    :inputSchema (obj {})
+    :argv (fn [_] ["plugins" "list"])}
+   {:name "kimun_types_check" :read-only true
+    :description "Validate governed universal types across Markdown docs, sections, spans, Clojure code definitions, and docstrings."
+    :inputSchema (obj {})
+    :argv (fn [_] ["types" "check"])}])
 
-(defn- tool-named [name] (first (filter #(= name (:name %)) tools)))
+(defn- all-tools [ctx]
+  (into tools (:extra-tools ctx)))
+
+(defn- tool-named [ctx name] (first (filter #(= name (:name %)) (all-tools ctx))))
 
 (defn- listed
   "The `tools/list` entry of a table entry."
@@ -183,11 +208,11 @@
 
     "ping" (result id {})
 
-    "tools/list" (result id {"tools" (mapv listed tools)})
+    "tools/list" (result id {"tools" (mapv listed (all-tools ctx))})
 
     "tools/call"
     (let [name (when (map? params) (get params "name"))
-          tool (when (string? name) (tool-named name))
+          tool (when (string? name) (tool-named ctx name))
           arguments (if (and (map? params) (contains? params "arguments")) (get params "arguments") {})]
       (cond
         (not (map? params)) (rpc-error id -32602 "tools/call needs params")

@@ -23,13 +23,21 @@
 
 (defn run-command
   "Runs `argv` through the injected command runner `(:run ctx)` (`(fn [argv
-   env cwd] {:envelope e})`) with `--store` and `--format json` appended;
-   returns its envelope. Raises `:serve/no-runner` when `(:run ctx)` is nil."
+   env cwd] {:envelope e})`) with `--store` and `--format json` inserted before
+   any `--` terminator (or appended); returns its envelope. Raises
+   `:serve/no-runner` when `(:run ctx)` is nil."
   [ctx argv]
   (let [run (or (:run ctx)
                 (err/raise :serve/no-runner "HTTP handler ctx must provide :run" {}))
-        argv (cond-> (vec argv) (:store ctx) (into ["--store" (str (:store ctx))]) true (into ["--format" "json"]))]
-    (:envelope (run argv (or (:env ctx) {}) (str (or (:cwd ctx) "."))))))
+        v (vec argv)
+        extra (cond-> []
+                (:store ctx) (into ["--store" (str (:store ctx))])
+                true (into ["--format" "json"]))
+        idx (.indexOf v "--")
+        full (if (neg? idx)
+               (into v extra)
+               (-> (subvec v 0 idx) (into extra) (into (subvec v idx))))]
+    (:envelope (run full (or (:env ctx) {}) (str (or (:cwd ctx) "."))))))
 
 (defn command-route
   "A route handler that runs a CLI command. `tokens` is the fixed command, e.g.

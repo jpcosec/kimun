@@ -1,0 +1,141 @@
+
+Testing kimun.lint-test
+
+Ran 8 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.datalog-test
+
+Ran 3 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.db-test
+
+Ran 5 tests containing 83 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.host.datalevin-test
+
+Ran 2 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.engine.session-test
+
+Ran 4 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.engine.ast-compact-test
+
+Ran 3 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.plugins.typing-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.plugins.graph-db-test
+
+Ran 3 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.plugins.generate-orphans-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.surface.propositions-test
+
+Ran 5 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.surface.generate-test
+
+Ran 16 tests containing 147 assertions.
+0 failures, 0 errors.
+
+Testing kimun.surface.declared-anchors-test
+
+Ran 6 tests containing 97 assertions.
+0 failures, 0 errors.
+
+Testing kimun.surface.reading-test
+
+Ran 13 tests containing 60 assertions.
+0 failures, 0 errors.
+
+Testing kimun.surface.http-test
+
+Ran 23 tests containing 93 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.store-test
+
+Ran 3 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.analysis-test
+
+Ran 19 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.main-test
+
+Ran 7 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.repl-plugins-test
+
+Ran 3 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.mcp-test
+
+Ran 6 tests containing 267 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.code-mode-mcp-test
+
+Ran 3 tests containing 54 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-anchors-test
+
+Ran 8 tests containing 64 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.reading-test
+
+Ran 9 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-test
+
+Ran 14 tests containing 201 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.graph-test
+
+Ran 10 tests containing 166 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-test
+
+Ran 7 tests containing 37 assertions.
+0 failures, 0 errors.
+SUMMARY: {:test 195, :pass 1807, :fail 0, :error 0, :namespaces 28}

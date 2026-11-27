@@ -7,6 +7,8 @@
    pure `kimun.surface.declare`; all I/O is here. Every command is
    `(fn [args opts ctx] envelope)`, `ctx` being `{:env env :cwd cwd}`."
   (:require [babashka.fs :as fs]
+            [clojure.edn :as edn]
+            [clojure.set :as set]
             [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.cli.out :as out]
@@ -22,11 +24,13 @@
             [kimun.surface.reading :as reading]))
 
 (def spec
-  "Options of the `declare` group (merged by `kimun.cli.main`): `--context` (of `add`) and
-   `--exact` (of `about`), `--check` (of `generate`), `--declared-only` (of `read`); `--to` is the shared option of `edges` and `--path` that of
-   `docs create`."
+  "Options of the `declare` group (merged by `kimun.cli.main`): `--context` (of `add`),
+   `--exact` and `--proposition` (of `about`), `--check` (of `generate`),
+   `--declared-only` (of `read`); `--to` is the shared option of `edges` and
+   `--path` that of `docs create`."
   {:context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
+   :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :check {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}})
 
@@ -355,24 +359,34 @@
      rel)))
 
 (defn about-of
-  "`declare about TERM [FILE…] [--exact]` or `declare about --path PATH [FILE…]`: read-only,
-   storeless. Data of the term form `{:root :term :exact :levels 1 :results [row…] :files}`,
-   of the path form `{:root :path :results [row…] :files}`; rows in
-   `kimun.surface.propositions`. PATH is relative to the working directory and is answered
-   relative to the root; the file is never opened; `--exact` with `--path` is a usage error."
+  "`declare about TERM [FILE…] [--exact]`, `declare about --path PATH [FILE…]`, or
+   `declare about --proposition ID [FILE…]`: read-only, storeless. Data of the
+   term form `{:root :term :exact :levels 1 :results [row…] :files}`, of the
+   path form `{:root :path :results [row…] :files}`, and of the proposition
+   form `{:root :proposition :levels 1 :proposition-record :target-proposition :results :files}`;
+   rows in `kimun.surface.propositions`. PATH is relative to the working directory
+   and is answered relative to the root; the file is never opened; `--exact` with
+   `--path` or `--proposition` is a usage error."
   [argv opts {:keys [cwd] :as ctx}]
   (let [p (:path opts)
+        prop-id (:proposition opts)
         _ (when (and (contains? opts :path) (not (and (string? p) (seq p))))
             (args/usage! "declare" "about" "`declare about --path` needs a PATH" {}))
-        _ (when (and p (:exact opts))
-            (args/usage! "declare" "about" "`--exact` has no effect with `--path`" {}))
-        term (when-not p (args/require-arg! "declare" argv 0 "a TERM (or --path PATH)" "about"))
-        files (vec (if p argv (rest argv)))
+        _ (when (and (contains? opts :proposition) (not (and (string? prop-id) (seq prop-id))))
+            (args/usage! "declare" "about" "`declare about --proposition` needs an ID" {}))
+        _ (when (and p prop-id)
+            (args/usage! "declare" "about" "give at most one of --path or --proposition" {}))
+        _ (when (and (or p prop-id) (:exact opts))
+            (args/usage! "declare" "about" "`--exact` only applies to a TERM query" {}))
+        term (when-not (or p prop-id)
+               (args/require-arg! "declare" argv 0 "a TERM (or --path PATH / --proposition ID)" "about"))
+        files (vec (if (or p prop-id) argv (rest argv)))
         rt (project-root cwd)
         {ps :propositions required :required reading-errors :reading-errors} (gather rt files ctx {})
-        data (if p
-               (props/about-path ps (relative-to-root rt p))
-               (props/about ps term {:exact (boolean (:exact opts))}))]
+        data (cond
+               p (props/about-path ps (relative-to-root rt p))
+               prop-id (props/about ps nil {:proposition prop-id})
+               :else (props/about ps term {:exact (boolean (:exact opts))}))]
     (out/ok "declare about"
             {:data (cond-> (assoc data :root (str (:root rt)) :files files :summary {:results (count (:results data))})
                      (seq required) (assoc :required required)
@@ -444,15 +458,77 @@
                :read-now (project-reader root)}
      :reading-errors reading-errors}))
 
+(defn- manifest-generated-paths
+  "Reads previously recorded generated file paths from `.kimun/generated-manifest.edn`
+   when `.kimun/` exists and has a manifest, else `#{}`."
+  [root]
+  (let [mf (fs/path root ".kimun" "generated-manifest.edn")]
+    (if (fs/regular-file? mf)
+      (try
+        (let [data (edn/read-string (slurp (str mf)))]
+          (into #{} (filter string?) (:generated data)))
+        (catch Exception _ #{}))
+      #{})))
+
+(defn- head-generated-paths
+  "Discovers generated file paths declared at git `HEAD` (when `root` is inside
+   a git repo with commits), returning `#{}` on missing git or unreadable `HEAD`."
+  [root ctx]
+  (try
+    (let [sha (git/repo-head root)
+          changed (git/changed-since root sha [".kimun"])
+          decl? #(and (string? %) (str/starts-with? % (str project-dir "/")) (str/ends-with? % ".clj"))
+          decl-paths (->> (concat (project-files root)
+                                  (keep :path changed)
+                                  (keep :from changed))
+                          (filter decl?)
+                          distinct
+                          sort)
+          head-texts (into []
+                           (keep (fn [rel]
+                                   (when-let [t (git/show root sha rel)]
+                                     {:file rel :text t})))
+                           decl-paths)]
+      (if (seq head-texts)
+        (let [results (declare/read-project host/host head-texts (timeout-opts ctx))]
+          (into #{} (map :path) (declare/recipes results)))
+        #{}))
+    (catch Exception _ #{})))
+
+(defn- orphan-rows
+  "Returns sorted `:orphan` file status rows for previously declared generated
+   files (from `.kimun/generated-manifest.edn` and/or git `HEAD`) that no
+   longer have a `(generated ...)` recipe and still exist on disk."
+  [root current-paths ctx]
+  (let [prev (set/union (manifest-generated-paths root)
+                        (head-generated-paths root ctx))
+        orphans (sort (set/difference prev current-paths))]
+    (vec (for [p orphans
+               :let [abs (fs/path root p)]
+               :when (fs/regular-file? abs)]
+           {:path p
+            :status :orphan
+            :bytes (byte-count (slurp (str abs)))
+            :declared-at nil}))))
+
+(defn- write-manifest-if-store!
+  "Records `current-paths` into `.kimun/generated-manifest.edn` ONLY when a
+   `.kimun/` store directory already exists (preserving storeless projects)."
+  [root current-paths]
+  (let [store-dir (fs/path root ".kimun")]
+    (when (fs/directory? store-dir)
+      (write-atomic! (fs/path store-dir "generated-manifest.edn")
+                     (str (pr-str {:generated (vec (sort current-paths))}) "\n")))))
+
 (defn generate-of
   "`declare generate [--check]`: runs the recipes of every `(generated path recipe)` of the
    project's declarations (`kimun/`; no FILE) and writes each file; `--check` writes nothing.
    Everything is validated and every recipe run BEFORE anything is written, so a failing
    recipe or a refused path leaves the tree as it was. Data `{:root :check :files [{:path :status
    :bytes :declared-at}] :summary {:files :created :updated :unchanged}}`, `:status` being
-   `:created|:updated|:unchanged` (with `--check`: `:missing|:differs|:same`, summary keys
-   `:missing :differs :same`). With `--check` and any file not `:same` the answer is the failure
-   `declare/generated-differs` (exit 3, as `include/drift`) carrying the same data. Errors: the
+   `:created|:updated|:unchanged|:orphan` (with `--check`: `:missing|:differs|:same|:orphan`,
+   summary keys matching). Orphan generated files are never deleted automatically; with
+   `--check` any `:orphan` triggers failure `declare/generated-differs` (exit 3). Errors: the
    `declare/*` of evaluation and of `kimun.surface.generate` and `declare/bad-generated` for a
    refused path; FILE is a usage error."
   [argv opts {:keys [cwd] :as ctx}]
@@ -470,15 +546,19 @@
                                       (= old text) (if check? :same :unchanged)
                                       :else (if check? :differs :updated))
                         :bytes (byte-count text)}))
-                   texts)]
+                   texts)
+        orphans (orphan-rows root (set (keys targets)) ctx)]
     (when-not check?
       (doseq [{:keys [abs text status]} rows
               :when (#{:created :updated} status)]
         (fs/create-dirs (fs/parent abs))
-        (write-atomic! abs text)))
-    (let [files (mapv #(select-keys % [:path :status :bytes :declared-at]) rows)
+        (write-atomic! abs text))
+      (write-manifest-if-store! root (keys targets)))
+    (let [files (into (mapv #(select-keys % [:path :status :bytes :declared-at]) rows) orphans)
+          orphan-paths (mapv :path orphans)
           data (cond-> {:root (str root) :check check? :files files
                         :summary (merge {:files (count files)} (frequencies (map :status files)))}
+                 (seq orphan-paths) (assoc :orphans orphan-paths)
                  (seq reading-errors) (assoc :reading-errors reading-errors))]
       (if (and check? (some #(not= :same (:status %)) files))
         (out/failure :declare/generated-differs

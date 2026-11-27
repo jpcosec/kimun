@@ -51,7 +51,8 @@
     (is (= ["kimun_declare_read" "kimun_declare_anchors" "kimun_declare_terms" "kimun_declare_about"
             "kimun_declare_members" "kimun_changed" "kimun_seen" "kimun_health"
             "kimun_declare_preview" "kimun_code_catalog" "kimun_code_eval"
-            "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"]
+            "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
+            "kimun_eval" "kimun_plugins_list" "kimun_types_check"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
@@ -72,6 +73,7 @@
                ["kimun_declare_about" {"term" "UI.view" "exact" true} ["declare" "about" "UI.view" "--exact"]]
                ["kimun_declare_about" {"term" "UI" "exact" false "files" ["a.clj"]} ["declare" "about" "UI" "a.clj"]]
                ["kimun_declare_about" {"path" "src/x.clj"} ["declare" "about" "--path" "src/x.clj"]]
+               ["kimun_declare_about" {"proposition" "deadbeef"} ["declare" "about" "--proposition" "deadbeef"]]
                ["kimun_declare_members" {"pattern" "src/**"} ["declare" "members" "src/**"]]
                ["kimun_changed" {"since" "HEAD~1"} ["stores" "changed" "--since" "HEAD~1"]]
                ["kimun_changed" {} ["stores" "changed"]]
@@ -86,7 +88,10 @@
                ["kimun_declare_generate" {} ["declare" "generate"]]
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)"} ["declare" "add" "--to" "k/a.clj" "(isa x Y)"]]
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)" "context" "p.a"}
-                ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--context" "p.a"]]]]
+                ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--context" "p.a"]]
+               ["kimun_eval" {"code" "(summary)"} ["eval" "--read-only" "--" "(summary)"]]
+               ["kimun_plugins_list" {} ["plugins" "list"]]
+               ["kimun_types_check" {} ["types" "check"]]]]
     (doseq [[tool args argv] cases]
       (let [[calls ctx] (ctx-with ok-envelope)
             r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call" "params" {"name" tool "arguments" args}})]
@@ -166,7 +171,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 14 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 17 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

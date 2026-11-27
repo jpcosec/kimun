@@ -20,7 +20,9 @@
             [kimun.graph.query :as q]
             [kimun.graph.store :as gs]
             [kimun.graph.traversal :as t]
-            [kimun.kernel.err :as err]))
+            [kimun.kernel.err :as err]
+            [kimun.plugins.core-plugins :as core-plugins]
+            [kimun.plugins.graph-db :as graph-db]))
 
 ;; ---------------------------------------------------------------- options
 
@@ -86,16 +88,38 @@
     (mapv (fn [l] {:name (:name l) :store (get-in l [:open :store])})
           (cli-store/linked-stores (:path o) {:transitive? true}))))
 
+(defn- declarations-source
+  "Builds a canonical graph from governed `kimun/*.clj` declarations and `(reading ...)`
+   propositions discovered from `cwd`."
+  [cwd]
+  (let [{:keys [root propositions]} (core-plugins/project-propositions cwd)]
+    {:graph (graph-db/propositions->graph propositions)
+     :store {:name "declarations" :path root}
+     :revision nil}))
+
 (defn- source
-  "The graph a command reads: `{:graph g}` from `--snapshot FILE`, else
-   `{:graph g :store {:name :path} :revision head}` from the opened store."
+  "The graph a command reads: `{:graph g}` from `--snapshot FILE`, from governed
+   declarations with `--declarations` (or automatically when no store exists and
+   `kimun/` declarations exist), else from the opened `.kimun` store."
   [opts {:keys [env cwd]}]
-  (if-let [file (:snapshot opts)]
-    {:graph (gs/from-snapshot (read-json-file cwd file "snapshot"))}
-    (let [{:keys [descriptor path] s :store :as o} (cli-store/open! (cli-store/resolve-store opts env cwd))]
-      {:graph (gs/from-store s {:links? (not (:no-links opts)) :exclude-tags (or (many (:exclude-tag opts)) [])
-                                :linked (linked-of o opts)})
-       :store {:name (:name descriptor) :path path} :revision (:head s)})))
+  (cond
+    (:snapshot opts)
+    {:graph (gs/from-snapshot (read-json-file cwd (:snapshot opts) "snapshot"))}
+
+    (:declarations opts)
+    (declarations-source cwd)
+
+    :else
+    (let [resolved (cli-store/resolve-store opts env cwd)]
+      (if (and (nil? resolved)
+               (seq (core-plugins/project-files (core-plugins/project-root cwd))))
+        (declarations-source cwd)
+        (let [{:keys [descriptor path] s :store :as o} (cli-store/open! resolved)]
+          {:graph (gs/from-store s {:links? (not (:no-links opts))
+                                    :exclude-tags (or (many (:exclude-tag opts)) [])
+                                    :linked (linked-of o opts)})
+           :store {:name (:name descriptor) :path path}
+           :revision (:head s)})))))
 
 (defn- answer [command src data] (out/ok command (assoc (select-keys src [:store :revision]) :data data)))
 
@@ -272,6 +296,7 @@
    :snapshot {:ref "FILE" :desc "Read the graph from this snapshot file instead of the store"}
    :no-links {:desc "Leave the predicate links found in document text out of the graph" :coerce :boolean}
    :local {:desc "Leave the linked stores out of the graph (edges show|node|nodes; graph *)" :coerce :boolean}
+   :declarations {:desc "Build the graph from governed declarations (`kimun/**/*.clj`) instead of a `.kimun` store" :coerce :boolean}
    :exclude-tag {:ref "TAG" :desc "Leave out documents carrying this tag (repeatable)" :coerce [:string]}})
 
 (def commands

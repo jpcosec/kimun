@@ -50,8 +50,27 @@
   [target exact t]
   (or (= t target) (and (not exact) (str/starts-with? t (str target ".")))))
 
+(defn- about-proposition
+  "Queries `props` for proposition `prop-id` and all propositions referencing it."
+  [props prop-id]
+  (let [record (first (filter #(= prop-id (:id %)) props))
+        refs (vec (for [p props
+                        [side node] (sides p)
+                        :when (and (map? node) (= prop-id (:proposition node)))]
+                    {:via :proposition
+                     :proposition p
+                     :side side
+                     :about prop-id
+                     :other (if (= side :a) (:b p) (:a p))}))]
+    {:proposition prop-id
+     :levels 1
+     :proposition-record record
+     :target-proposition record
+     :results refs}))
+
 (defn about
-  "What is known of the term `target`: `{:term :exact :levels 1 :results [row…]}`.
+  "What is known of the term `target` (or proposition ID via `{:proposition id}`
+   or opts `:proposition`): `{:term :exact :levels 1 :results [row…]}`.
    A row is `{:via :term :proposition p :side :a|:b :matched t :other node}`: the
    proposition names a term that is `target` or, unless `:exact true`, a more
    specific one (`UI.view` includes `UI.view.dashboard`); `:side` is where it
@@ -63,23 +82,29 @@
    propositions about those are not followed. A proposition already in the
    result by its terms is not repeated."
   ([props target] (about props target {}))
-  ([props target {:keys [exact]}]
-   (let [target (str target)
-         direct (vec (for [p props
-                           [side node] (sides p)
-                           :let [t (term-of node)]
-                           :when (and t (matches-term? target (boolean exact) t))]
-                       {:via :term :proposition p :side side :matched t
-                        :other (if (= side :a) (:b p) (:a p))}))
-         ids (set (map (comp :id :proposition) direct))
-         via (vec (for [p props
-                        :when (not (contains? ids (:id p)))
-                        [side node] (sides p)
-                        :let [id (when (map? node) (:proposition node))]
-                        :when (contains? ids id)]
-                    {:via :proposition :proposition p :side side :about id
-                     :other (if (= side :a) (:b p) (:a p))}))]
-     {:term target :exact (boolean exact) :levels 1 :results (into direct via)})))
+  ([props target {:keys [exact proposition]}]
+   (if-let [prop-id (cond
+                      (and (map? target) (contains? target :proposition)) (str (:proposition target))
+                      (string? proposition) proposition
+                      (true? proposition) (str target)
+                      :else nil)]
+     (about-proposition props prop-id)
+     (let [target (str target)
+           direct (vec (for [p props
+                             [side node] (sides p)
+                             :let [t (term-of node)]
+                             :when (and t (matches-term? target (boolean exact) t))]
+                         {:via :term :proposition p :side side :matched t
+                          :other (if (= side :a) (:b p) (:a p))}))
+           ids (set (map (comp :id :proposition) direct))
+           via (vec (for [p props
+                          :when (not (contains? ids (:id p)))
+                          [side node] (sides p)
+                          :let [id (when (map? node) (:proposition node))]
+                          :when (contains? ids id)]
+                      {:via :proposition :proposition p :side side :about id
+                       :other (if (= side :a) (:b p) (:a p))}))]
+       {:term target :exact (boolean exact) :levels 1 :results (into direct via)}))))
 
 (defn- clean-path [p] (str/replace (include/normalize-path p) #"^(\./)+" ""))
 

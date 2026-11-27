@@ -57,13 +57,13 @@
     :else (err/raise :graph/invalid "Not a graph snapshot: expected a JSON object with `nodes`" {})))
 
 (defn node-id
-  "The id of an existing node of `g` named `id` (an `sldb://` id or a
-   `Model:name`). Raises `:graph/missing` when `g` has no such node."
+  "The id of an existing node of `g` named `id` (either a direct node id, an
+   `sldb://` id or a `Model:name`). Raises `:graph/missing` when `g` has no such node."
   [g id]
-  (let [nid (edges/as-node-id id)]
-    (if (m/has-node? g nid)
-      nid
-      (err/raise :graph/missing (str "No node " id " in the graph") {:node id}))))
+  (cond
+    (m/has-node? g id) id
+    (m/has-node? g (edges/as-node-id id)) (edges/as-node-id id)
+    :else (err/raise :graph/missing (str "No node " id " in the graph") {:node id})))
 
 (defn node
   "Node `id` of `g` as `{:id :type :semantics :facets :edges}`, `:edges` being

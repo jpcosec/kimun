@@ -109,6 +109,7 @@
     (let [v (when-not (contains? env arg) (resolver arg))
           user-var? (and v
                          (not (:macro (meta v)))
+                         (not (contains? vocab-symbols arg))
                          (or (= target-ns (some-> v meta :ns str symbol))
                              (contains? referred-helpers arg)))]
       (if (or (contains? env arg) user-var?) arg (list 'quote arg)))
@@ -122,6 +123,7 @@
     (let [v (when-not (contains? env arg) (resolver arg))
           non-fn-user-var? (and v
                                 (not (:macro (meta v)))
+                                (not (contains? vocab-symbols arg))
                                 (not (fn? @v))
                                 (or (= target-ns (some-> v meta :ns str symbol))
                                     (contains? referred-helpers arg)))]
@@ -525,10 +527,11 @@
 (defn open
   "Creates a live stateful Kernel REPL session holding an isolated state atom
    and pinned `sci` context. `opts`: `:host`, `:root`, `:base-plugins`,
-   `:sources`, `:include-files`, `:datalevin-dir`, `:backend` (`:memory` default,
-   `:datalevin`, or `:auto` which uses Datalevin when locally available)."
+   `:sources`, `:include-files`, `:post-source-ops`, `:datalevin-dir`,
+   `:backend` (`:memory` default, `:datalevin`, or `:auto` which uses Datalevin
+   when locally available)."
   ([] (open {}))
-  ([{:keys [host root base-plugins sources include-files datalevin-dir backend]}]
+  ([{:keys [host root base-plugins sources include-files post-source-ops datalevin-dir backend]}]
    (let [h (or host host-default/host)
          state (atom {:db (db/empty-db) :handlers {} :datalevin-conn nil})
          active-ctx (atom "kimun.session")
@@ -556,6 +559,8 @@
                                  {:file (str f) :text (slurp (str p))}))]
          (when (seq file-sources)
            (load-sources! session file-sources))))
+     (when (seq post-source-ops)
+       (swap! state update :db #(db/transact % h post-source-ops)))
      (when use-dtlv?
        (let [conn (datalevin/open-conn datalevin-dir)]
          (swap! state assoc :datalevin-conn conn :datalevin-dir (when datalevin-dir (str datalevin-dir)))

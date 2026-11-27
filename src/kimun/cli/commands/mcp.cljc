@@ -6,6 +6,7 @@
    normally, and the envelope is not printed (it is marked `:streamed`)."
   (:require [clojure.string :as str]
             [kimun.cli.out :as out]
+            [kimun.plugins.core-plugins :as core-plugins]
             [kimun.surface.mcp :as mcp]))
 
 (def spec
@@ -14,11 +15,16 @@
 
 (defn serve!
   "Serves stdin to stdout until end of input. `run` is `kimun.cli.main/run`, `version` the
-   product's; the tools run with the working directory and environment of `ctx`."
+   product's; the tools run with the working directory and environment of `ctx`,
+   augmented by governed plugin commands marked `:mcp` in `<cwd>/kimun/`."
   [run version {:keys [env cwd]}]
   (let [stdout *out*
         stdin (java.io.BufferedReader. (java.io.InputStreamReader. System/in "UTF-8"))
-        ctx {:run run :env env :cwd cwd :version version}]
+        ctx {:run run
+             :env env
+             :cwd cwd
+             :version version
+             :extra-tools (core-plugins/governed-mcp-tools cwd)}]
     (binding [*out* *err*]
       (loop []
         (when-let [line (.readLine stdin)]

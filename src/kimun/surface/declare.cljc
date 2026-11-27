@@ -132,6 +132,14 @@
   [st r line a b]
   (emit-nodes! st r line (node-of r line a) (node-of r line b)))
 
+(def ^:private vocabulary-symbols
+  "Symbols bound in every context by the evaluator itself; never exported as user helpers
+   nor resolved as user vars in bare term position."
+  #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
+    'def-type 'type-of 'def-plugin 'def-command
+    'q 'd-q 'd-pull 'd-schema 'd-backend
+    'about 'about-path 'terms 'typed 'types 'plugins 'commands 'relations 'summary 'help})
+
 (defn- arg-form
   "The form that stands for one argument of a relation use: bare symbols
    become quoted terms, bound symbols and everything else stay as written."
@@ -141,6 +149,7 @@
      (let [v (when-not (contains? env arg) (resolver arg))
            user-var? (and v
                           (not (:macro (meta v)))
+                          (not (contains? vocabulary-symbols arg))
                           (or (= context (some-> v meta :ns str symbol))
                               (contains? referred-helpers arg)))]
        (if (or (contains? env arg) user-var?) arg (list 'quote arg)))
@@ -266,10 +275,6 @@
         (list 'kimun.declare.impl/reading st (first args) (second args) line)))
     {:sci/macro true}))
 
-(def ^:private vocabulary-symbols
-  "Symbols bound in every context by the evaluator itself; never exported as user helpers."
-  #{'relation 'at 'files 'generated 'reading 'def-type 'type-of 'def-plugin 'def-command})
-
 (defn- ext-name
   "Extracts a non-blank string name from string, symbol, or keyword `x`, or fails with `err-type`."
   [err-type file line label x]
@@ -309,6 +314,7 @@
     (let [v (when-not (contains? env arg) (resolver arg))
           non-fn-user-var? (and v
                                 (not (:macro (meta v)))
+                                (not (contains? vocabulary-symbols arg))
                                 (not (fn? @v))
                                 (or (= context (some-> v meta :ns str symbol))
                                     (contains? referred-helpers arg)))]
@@ -461,15 +467,19 @@
       (list 'kimun.declare.impl/def-command st line quoted-args))))
 
 (defn- vocab-macros-src
-  "Sci source defining `def-type`, `type-of`, `def-plugin`, and `def-command`
-   macros in the file's context namespace so they receive sci's real `resolve`."
+  "Sci source defining `def-type`, `type-of`, `def-plugin`, `def-command`, `q`,
+   `d-q`, and `d-pull` macros in the file's context namespace so they receive
+   sci's real `resolve` and support unquoted Datalog queries."
   []
   (str/join
    "\n"
    ["(defmacro def-type [& args] (kimun.declare.impl/expand-def-type &form &env args resolve))"
     "(defmacro type-of [& args] (kimun.declare.impl/expand-type-of &form &env args resolve))"
     "(defmacro def-plugin [& args] (kimun.declare.impl/expand-def-plugin &form &env args resolve))"
-    "(defmacro def-command [& args] (kimun.declare.impl/expand-def-command &form &env args resolve))"]))
+    "(defmacro def-command [& args] (kimun.declare.impl/expand-def-command &form &env args resolve))"
+    "(defmacro q [& args] (list* 'kimun.declare.impl/ro-q (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
+    "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
+    "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
 
 (defn- make-ctx
   "A fresh isolated sci context; nothing of the host is exposed. The
@@ -477,28 +487,50 @@
    the namespace of the calling process unless told otherwise, so the
    evaluation is pinned to this one by `read-declarations`)."
   [st context extra-namespaces]
-  (sci/init
-   {:namespaces (merge extra-namespaces
-                       {context {'relation  (relation-macro st)
-                                 'at        at-fn
-                                 'files     files-fn
-                                 'generated (generated-macro st)
-                                 'reading   (reading-macro st)}
-                        'kimun.declare.impl {'emit              (fn [r line args st'] (emit! st' r line (first args) (second args)))
-                                             'define            (fn [r doc line st'] (define! st' r doc line))
-                                             'generated         (fn [st' path recipe line] (generate! st' path recipe line))
-                                             'reading           (fn [st' conjunto f line] (reading! st' conjunto f line))
-                                             'def-type          (fn [st' nm spec line] (def-type! st' nm spec line))
-                                             'type-of           (fn [st' target type-nm line] (type-of! st' target type-nm line))
-                                             'def-plugin        (fn [st' nm spec line] (def-plugin! st' nm spec line))
-                                             'def-command       (fn [st' line args] (def-command! st' line args))
-                                             'expand-def-type   (fn [form env args resolver] (expand-def-type st form env args resolver))
-                                             'expand-type-of    (fn [form env args resolver] (expand-type-of st form env args resolver))
-                                             'expand-def-plugin (fn [form env args resolver] (expand-def-plugin st form env args resolver))
-                                             'expand-def-command (fn [form env args resolver] (expand-def-command st form env args resolver))
-                                             'expand            expand
-                                             'expand-as         (fn [r form env args resolver] (expand st r form env args resolver))}})
-    :deny '[slurp spit load-file load-string require use import]}))
+  (let [ro-query-fns
+        {'d-schema  (fn [] {})
+         'd-backend (fn [] :declare)
+         'about     (fn ([_] {:results []}) ([_ _] {:results []}))
+         'about-path (fn [_] {:results []})
+         'terms     (fn [] [])
+         'typed     (fn ([] (vec (or (:type-bindings @st) []))) ([_] (vec (or (:type-bindings @st) []))))
+         'types     (fn [] (or (:types @st) {}))
+         'plugins   (fn [] (or (:plugins @st) {}))
+         'commands  (fn ([] (or (:commands @st) {})) ([p] (into {} (filter (fn [[_ v]] (= (str p) (:plugin v)))) (:commands @st))))
+         'relations (fn [] (or (:relations @st) {}))
+         'summary   (fn [] {:relations     (count (:relations @st))
+                            :propositions  (count (:props @st))
+                            :types         (count (:types @st))
+                            :type-bindings (count (:type-bindings @st))
+                            :plugins       (count (:plugins @st))
+                            :commands      (count (:commands @st))})
+         'help      (fn [] [])}]
+    (sci/init
+     {:namespaces (merge extra-namespaces
+                         {context (merge ro-query-fns
+                                         {'relation  (relation-macro st)
+                                          'at        at-fn
+                                          'files     files-fn
+                                          'generated (generated-macro st)
+                                          'reading   (reading-macro st)})
+                          'kimun.declare.impl {'emit              (fn [r line args st'] (emit! st' r line (first args) (second args)))
+                                               'define            (fn [r doc line st'] (define! st' r doc line))
+                                               'generated         (fn [st' path recipe line] (generate! st' path recipe line))
+                                               'reading           (fn [st' conjunto f line] (reading! st' conjunto f line))
+                                               'def-type          (fn [st' nm spec line] (def-type! st' nm spec line))
+                                               'type-of           (fn [st' target type-nm line] (type-of! st' target type-nm line))
+                                               'def-plugin        (fn [st' nm spec line] (def-plugin! st' nm spec line))
+                                               'def-command       (fn [st' line args] (def-command! st' line args))
+                                               'ro-q              (fn [& _] (:props @st))
+                                               'ro-dq             (fn [& _] #{})
+                                               'ro-dpull          (fn [_ _] nil)
+                                               'expand-def-type   (fn [form env args resolver] (expand-def-type st form env args resolver))
+                                               'expand-type-of    (fn [form env args resolver] (expand-type-of st form env args resolver))
+                                               'expand-def-plugin (fn [form env args resolver] (expand-def-plugin st form env args resolver))
+                                               'expand-def-command (fn [form env args resolver] (expand-def-command st form env args resolver))
+                                               'expand            expand
+                                               'expand-as         (fn [r form env args resolver] (expand st r form env args resolver))}})
+      :deny '[slurp spit load-file load-string require use import]})))
 
 (defn- declared-in
   "The first ex-data with a `:declare/*` type along the cause chain of `e`."
