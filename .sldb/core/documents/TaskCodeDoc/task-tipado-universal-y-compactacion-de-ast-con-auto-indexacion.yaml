@@ -1,0 +1,39 @@
+name: task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion
+path: desk/tasks/task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion.md
+source_hash: 30543060b1ded6b868da031c9bcc257909f90157d8e46f74175a16144cd2b7a1
+content_hash: d2e48474a784fd29c157f6b3ef7e5888d6cf0e499c7c377f38228a9f5eb459ba
+field_hashes:
+  title: 4522d3c2e20b776fc8270e1bc08543e67cafce1d9c5a7ea97b64d9c957ad5c67
+  id: 0ce86ced3b2ca14fe2d218b5ccd1850a112d6627fb961064bbf8e550f8525821
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 2e40d5065f3091639bd8ae7f4610023f4545dcef510af24d4bfed86489a19005
+  goal: 798d52d14602c567f0fca6f254c0bae3b32cd751485bb4d648052065d14c18bb
+  scope: 0a040367dbebdfad85bdb8ea01e90cb9ace1ae1e970d7de1cf9fdcbd10d40643
+  references: 754b0f4d357694df39141621b450d1462ca4c3be73139558a570ce278a8a81a8
+  depends_on: 25a2e9c2890c50a0d17014775b0bf983b86241d31330289a8d2ebed5d17fc726
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: bb2f3cb7aed7114c99c775976e7d8a45f179ab924d6a7a0d666db72bc867db60
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: bbbd8749bd2e28df48ee0729301f27a28e5fc104ee9812336590e56ebfbfe5ac
+  validation: bb9e7c50fc44599ed3e6444431138d672ffb129e532b316bc1e7e07e65cb183b
+  done_when: e2739a7c93a4a59e329cdf1d8f4c7d44bb10c27c4496a18f81c7e5e8b2b406f5
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  from_drawer: c85904e6ebff48572dc627138f049df53a06a7bac6f189cfd9f9b639e9da7729
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-27T05:45:07Z'
+  authority: generated
+  via: save_document_payload

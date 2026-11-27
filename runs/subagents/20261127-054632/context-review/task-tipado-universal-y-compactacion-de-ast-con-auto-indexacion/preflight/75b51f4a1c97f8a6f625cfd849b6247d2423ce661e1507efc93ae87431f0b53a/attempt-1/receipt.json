@@ -1,0 +1,9 @@
+{
+  "key": "task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "75b51f4a1c97f8a6f625cfd849b6247d2423ce661e1507efc93ae87431f0b53a",
+  "output_sha256": "c31321f1b41486b77ae1f8d875a063a543ee7bd276a543028287b0fb3b8f1404",
+  "start": "2026-11-27T05:46:32.184369+00:00",
+  "end": "2026-11-27T05:46:40.477259+00:00"
+}

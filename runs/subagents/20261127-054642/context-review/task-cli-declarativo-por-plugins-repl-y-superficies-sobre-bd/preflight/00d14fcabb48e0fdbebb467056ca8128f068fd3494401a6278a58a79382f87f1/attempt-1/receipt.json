@@ -1,0 +1,9 @@
+{
+  "key": "task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "00d14fcabb48e0fdbebb467056ca8128f068fd3494401a6278a58a79382f87f1",
+  "output_sha256": "61e2f442bacab87210e8a7e60e11bec81dd1f4d2b7ed99f6b928041313a3eaa7",
+  "start": "2026-11-27T05:46:42.445718+00:00",
+  "end": "2026-11-27T05:46:51.732503+00:00"
+}

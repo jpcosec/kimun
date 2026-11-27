@@ -1,0 +1,9 @@
+{
+  "key": "task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "3e094a56cf6b0c52b94f5ad33148aafad5ae541002f33fedc783e580a6b2b685",
+  "output_sha256": "89a637e28001811ab27b1bfd3c0933dba7d72f4c868446b3201fb41669b06fa1",
+  "start": "2026-11-27T05:46:00.353562+00:00",
+  "end": "2026-11-27T05:46:16.375145+00:00"
+}

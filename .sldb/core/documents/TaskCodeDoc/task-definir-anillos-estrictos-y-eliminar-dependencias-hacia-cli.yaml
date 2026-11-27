@@ -1,0 +1,39 @@
+name: task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli
+path: desk/tasks/task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli.md
+source_hash: 0a6d5f7a1468945102623b64f6c7c912f4d1c9bc9faf880765c36013b03d6f41
+content_hash: eb0782ba28c7ce1fa3407768d262dda74febc3970a3c5ecf840b3da1c986222e
+field_hashes:
+  title: dda3d9f293d957e2e18c68ddab18016a3737dc9115425f483debe52d871da174
+  id: 8b223d3803b5ef3b15c18aa745bd40eae8d5345f699a4294e5e5ebafd5c04d94
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: b003b890ecb2943f7314b3f6a2c32d75ea8128a74a6a4d102a21553aaf1354db
+  goal: 07a4603d77d7ee74e0b3ff9a32c86e903edb221bd9a4795bb422c40eeaaa7287
+  scope: 1dc0785385cec449be9bff26d51cb3e017911bc1db8a25939e49d547d57af3ef
+  references: 754b0f4d357694df39141621b450d1462ca4c3be73139558a570ce278a8a81a8
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 3cdb5c11a43b9c6de98c3954a1f3e7bf886cb7a21b7e656cd95db4345351d13f
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: ed6a4374e7e91817075aed18661c211a743fa1a2e9c5710ca694a5f49314e8d5
+  validation: bab2f65bac98211e287fdaf04764fff9e7b099a609c15a7c73cc650b1868c383
+  done_when: 125feae3bd8273ebf365e40ac113055280825730084f8cdff433922c79a2bd69
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  from_drawer: 43f88870e0f25c12a200e0e4a3653ae1089182d993f00a1a91ed3cf799cdeaf0
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-27T05:44:23Z'
+  authority: generated
+  via: save_document_payload

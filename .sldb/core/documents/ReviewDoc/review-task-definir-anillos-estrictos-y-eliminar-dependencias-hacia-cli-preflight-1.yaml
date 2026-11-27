@@ -1,0 +1,36 @@
+name: review-task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli-preflight-1
+path: desk/reviews/task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli/preflight-1.md
+source_hash: 63a6f813bcddc1d50da9f25746085b5d926f817376b0dee3aa501b1ad5be0076
+content_hash: b77381c3ed2d1949bdd40fc9b4742f61bde2055d4c94e680a946823984ebea42
+field_hashes:
+  id: ed419a9f9b8d6f0c506b84b39a2bcee13a0d51e1f7d65220cdda7891f0bf85ef
+  title: a3eac4312344fef219051922764e40cb4a1fcf5adfaddef03822951dda34a6c9
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 1427c1230fdc999aa06b06a75b36863120ce1e880ccb91f0f06002883dfa8d1a
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: fe0bf3e2bdfcfaa1096f30c7be4b2d0c275df80a518b6accfcc79227973df46d
+  input_sha256: 6656e32157bbf56ce81ac8fc708441f396fa18eb3b23b79f43747804f2b3c238
+  contract_sha256: 6a049953646e6320c0de7bbc03069cd1f1c0b75db9439e081279862a925b5da5
+  output_sha256: 133e8305e9dc2f1b77501c6770fd8f48efc29dcda053cf4942f61a9e71d6d13f
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: a2e5c0f161bdec2d8c7fc0d77b77cb630810b75bd6a51ec47bda1751640e4c7d
+  created_at: 2fc260584234755c1132adb7239b5d0a214725a8aa46748eb34eda69a4203630
+  disposed_at: 98ddd978da7ae26a069696537a3b3cf9e4f833cd6d46151fa122e6f7c8206ef2
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 31af683631bddeb57c238d17281d78a5a3587d3e9962580a81d02c27c11c4e05
+  disposition: 571ca7b2473c913866094b922450dcd35e7145b0adc1b95295a3fb4801b38013
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-27T05:47:48Z'
+  authority: generated
+  via: save_document_payload

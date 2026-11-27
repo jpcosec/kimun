@@ -1,0 +1,36 @@
+name: review-task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions-preflight-1
+path: desk/reviews/task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions/preflight-1.md
+source_hash: 0cf49c138688e9603bd9b1a64399a056a17103b007205eb540bd3838e88cc3e4
+content_hash: b19cf60d50fbc44fa0b44f031303e603576d0a9264479cb568a77183c294c7e3
+field_hashes:
+  id: fc2caee60ae8f31e02d94ba6b3a8793e6fb8db15ba660c3f4be519c0bfe3d7fe
+  title: 7f6b85972151bc0322a52301797e455bf50929b1c018cf059052ca471da4cfee
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 7fd06a3d7a8fd381d42571b0538809ffe896f656def5b12b2c9ec203254c8ff7
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: dfeacd28053e05bbfd988c6ce866fdf720ce57f3673f155d1bb2808cb23bee30
+  input_sha256: fa2fb025224bce78b3924bc00d6b06a92e901af83a454c407051efafe99b5491
+  contract_sha256: d730deb5506f3e0ef2d9a19a61242739abdcea2b36ed80ffa2f4c7338f9b1a3b
+  output_sha256: ee39ea08b2bb10471ced528488a35985b9607df6824831e49a271bcca88719f6
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: a2e5c0f161bdec2d8c7fc0d77b77cb630810b75bd6a51ec47bda1751640e4c7d
+  created_at: 4950591f1d5abb94f774182aa9bd18abc93ba74b3c1d307fb81013a34dfe1af9
+  disposed_at: 8a14c530187da393684e91e5620f04b8fcd484e8b945751575c371718916a3a3
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: b2500c456a030a5f54b43612df2b51c7688c668069286b1b8df8effbff452a54
+  disposition: 571ca7b2473c913866094b922450dcd35e7145b0adc1b95295a3fb4801b38013
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-27T05:47:50Z'
+  authority: generated
+  via: save_document_payload
