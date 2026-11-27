@@ -1,0 +1,432 @@
+(ns kimun.kernel.db
+  "Pure immutable Ring 0 knowledge database: stores relations, content-addressed
+   propositions (with deduplication into `:also-at`), universal type definitions
+   and bindings, plugin descriptors, and command descriptors."
+  (:require [clojure.string :as str]
+            [kimun.kernel.canon :as canon]
+            [kimun.kernel.datalog :as datalog]
+            [kimun.kernel.err :as err]
+            [kimun.kernel.types :as types]))
+
+(defn empty-db
+  "Returns an empty immutable kernel database value."
+  []
+  {:relations     {}
+   :propositions  []
+   :prop-index    {}
+   :types         {}
+   :type-bindings {}
+   :plugins       {}
+   :commands      {}})
+
+(defn- name-str
+  "Extracts a non-blank string name from string, symbol, or keyword `x`; raises
+   `:db/invalid-name` otherwise."
+  [x label]
+  (let [s (cond
+            (string? x)  x
+            (symbol? x)  (str x)
+            (keyword? x) (if-let [ns-part (namespace x)]
+                           (str ns-part "/" (name x))
+                           (name x))
+            :else        nil)]
+    (when-not (and (string? s) (not (str/blank? s)))
+      (err/raise :db/invalid-name
+                 (str label " must be a non-blank name, got " (pr-str x))
+                 {:label label :value x}))
+    s))
+
+(defn- opt-context
+  "Normalizes an optional context to a string or nil."
+  [ctx]
+  (when (some? ctx)
+    (let [s (name-str ctx "context")]
+      s)))
+
+(defn- normalize-node
+  "Normalizes and validates a proposition node under `host`; symbols become
+   `{:term (str sym)}`."
+  [host node]
+  (let [tagged (if (symbol? node) {:term (str node)} node)
+        kind (types/node-kind tagged)]
+    (when (= :unknown kind)
+      (err/raise :db/invalid-node
+                 (str "invalid node in proposition: " (pr-str node))
+                 {:node node}))
+    (err/rescue
+     (fn [e]
+       (err/raise :db/invalid-node
+                  (str "node is not canonical: " (ex-message e))
+                  {:node node :cause (ex-data e)}))
+     (let [norm (canon/normalize host tagged)]
+       (canon/canon-str host norm)
+       norm))))
+
+(defn- apply-def-relation
+  "Registers a relation in `db`."
+  [db {:keys [relation doc context at]}]
+  (let [r-str (name-str relation "relation")
+        ctx-str (opt-context context)
+        _ (when-not (and (string? doc) (not (str/blank? doc)))
+            (err/raise :db/invalid-relation
+                       (str "relation `" r-str "` requires a non-empty docstring")
+                       {:relation r-str}))
+        qname (if (and ctx-str (not (str/includes? r-str "/")))
+                (str ctx-str "/" r-str)
+                r-str)
+        local-name (last (str/split r-str #"/" -1))
+        existing (get-in db [:relations qname])]
+    (when (and existing (not= (:doc existing) doc))
+      (err/raise :db/relation-redefined
+                 (str "relation `" qname "` is already defined with another docstring")
+                 {:relation qname :existing (:doc existing) :doc doc :at at}))
+    (if existing
+      db
+      (assoc-in db [:relations qname]
+                {:relation qname
+                 :name local-name
+                 :context ctx-str
+                 :doc doc
+                 :at at}))))
+
+(defn- apply-assert
+  "Asserts a proposition into `db`, deduplicating by canonical `:id`."
+  [db host {:keys [r a b context at]}]
+  (let [r-str (name-str r "relation")
+        ctx-str (opt-context context)
+        a' (normalize-node host a)
+        b' (normalize-node host b)
+        id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
+    (if-let [idx (get-in db [:prop-index id])]
+      (if (some? at)
+        (update-in db [:propositions idx :also-at] (fnil conj []) at)
+        db)
+      (let [prop {:r r-str :a a' :b b' :context ctx-str :at at :id id}
+            idx (count (:propositions db))]
+        (-> db
+            (update :propositions conj prop)
+            (assoc-in [:prop-index id] idx))))))
+
+(defn- apply-def-type
+  "Registers a universal type definition in `db`."
+  [db {:keys [name spec context at]}]
+  (let [type-name (name-str name "type name")
+        ctx-str (opt-context context)
+        check (types/valid-type-def? spec)]
+    (when-not (:ok? check)
+      (err/raise :db/invalid-type-def
+                 (str "invalid type `" type-name "`: " (:error check))
+                 {:name type-name :spec spec :error (:error check) :at at}))
+    (assoc-in db [:types type-name]
+              {:name type-name
+               :spec spec
+               :context ctx-str
+               :at at})))
+
+(defn- apply-bind-type
+  "Binds `target` to `type` in `:type-bindings` and asserts an `\"isa\"` proposition."
+  [db host {:keys [target type context at]}]
+  (let [target' (normalize-node host target)
+        type-str (name-str type "type name")
+        ctx-str (opt-context context)
+        binding-entry {:target target'
+                       :type type-str
+                       :kind (types/node-kind target')
+                       :context ctx-str
+                       :at at}
+        db' (assoc-in db [:type-bindings [target' type-str]] binding-entry)]
+    (apply-assert db' host {:r "isa"
+                            :a target'
+                            :b {:term type-str}
+                            :context ctx-str
+                            :at at})))
+
+(defn- apply-def-plugin
+  "Registers a governed plugin descriptor in `db`."
+  [db {:keys [name spec context at]}]
+  (let [plugin-name (name-str name "plugin name")
+        ctx-str (opt-context context)
+        check (types/valid-plugin-def? spec)]
+    (when-not (:ok? check)
+      (err/raise :db/invalid-plugin-def
+                 (str "invalid plugin `" plugin-name "`: " (:error check))
+                 {:name plugin-name :spec spec :error (:error check) :at at}))
+    (assoc-in db [:plugins plugin-name]
+              {:name plugin-name
+               :spec (dissoc spec :handler)
+               :context ctx-str
+               :at at})))
+
+(defn- apply-def-command
+  "Registers a governed command descriptor under `plugin` in `db`."
+  [db {:keys [plugin name spec context at]}]
+  (let [plugin-str (name-str plugin "plugin name")
+        cmd-str (name-str name "command name")
+        ctx-str (opt-context context)
+        check (types/valid-command-def? spec)
+        cmd-key (str plugin-str "/" cmd-str)]
+    (when-not (:ok? check)
+      (err/raise :db/invalid-command-def
+                 (str "invalid command `" cmd-key "`: " (:error check))
+                 {:plugin plugin-str :name cmd-str :spec spec :error (:error check) :at at}))
+    (assoc-in db [:commands cmd-key]
+              {:plugin plugin-str
+               :name cmd-str
+               :spec (dissoc spec :handler)
+               :context ctx-str
+               :at at})))
+
+(defn- apply-op
+  "Applies one transaction operation map to `db`."
+  [db host op]
+  (when-not (map? op)
+    (err/raise :db/invalid-op
+               (str "transaction op must be a map, got " (pr-str op))
+               {:op op}))
+  (case (:op op)
+    :def-relation (apply-def-relation db op)
+    :assert       (apply-assert db host op)
+    :def-type     (apply-def-type db op)
+    :bind-type    (apply-bind-type db host op)
+    :def-plugin   (apply-def-plugin db op)
+    :def-command  (apply-def-command db op)
+    (err/raise :db/invalid-op
+               (str "unknown transaction op: " (pr-str (:op op)))
+               {:op op})))
+
+(defn transact
+  "Applies an ordered sequence of `ops` to immutable `db` under `host`, returning
+   the updated database value. Raises `:db/*` on invalid operations."
+  [db host ops]
+  (reduce (fn [cur op] (apply-op cur host op)) db ops))
+
+(defn relations
+  "Returns the registered relations map of `db`."
+  [db]
+  (:relations db))
+
+(defn types
+  "Returns the registered universal types map of `db`."
+  [db]
+  (:types db))
+
+(defn plugins
+  "Returns the registered plugin descriptors map of `db`."
+  [db]
+  (:plugins db))
+
+(defn commands
+  "Returns the registered command descriptors map of `db`, optionally filtered
+   to `plugin`."
+  ([db] (:commands db))
+  ([db plugin]
+   (let [p-str (name-str plugin "plugin name")]
+     (into {} (filter (fn [[_ v]] (= p-str (:plugin v)))) (:commands db)))))
+
+(defn summary
+  "Returns counts of relations, propositions, types, type-bindings, plugins, and
+   commands in `db`."
+  [db]
+  {:relations     (count (:relations db))
+   :propositions  (count (:propositions db))
+   :types         (count (:types db))
+   :type-bindings (count (:type-bindings db))
+   :plugins       (count (:plugins db))
+   :commands      (count (:commands db))})
+
+(defn- sides
+  "`[[:a node] [:b node]]` of proposition `p`."
+  [p]
+  [[:a (:a p)] [:b (:b p)]])
+
+(defn- term-of
+  "Extracts term string when `node` is `{:term s}`, else nil."
+  [node]
+  (when (and (map? node) (contains? node :term))
+    (:term node)))
+
+(defn terms
+  "Lists every term written in `db` sorted by name, including implicit dotted
+   ancestors with `:count 0` and `:implicit true`."
+  [db]
+  (let [props (:propositions db)
+        written (frequencies (mapcat (fn [p] (distinct (keep (comp term-of second) (sides p)))) props))
+        all (into (set (keys written)) (mapcat types/ancestors-of) (keys written))]
+    (vec (for [t (sort all)]
+           {:term      t
+            :count     (get written t 0)
+            :ancestors (types/ancestors-of t)
+            :implicit  (not (contains? written t))}))))
+
+(defn- prop-id-target
+  "Extracts a proposition ID string when `target`/`opts` requests a proposition
+   lookup, else nil."
+  [target opts]
+  (cond
+    (and (map? target) (contains? target :proposition))
+    (str (:proposition target))
+
+    (string? (:proposition opts))
+    (:proposition opts)
+
+    (true? (:proposition opts))
+    (str target)
+
+    (= :proposition (:kind opts))
+    (str target)
+
+    :else nil))
+
+(defn- about-proposition
+  "Queries `db` for proposition `prop-id` and all propositions referencing it."
+  [db prop-id]
+  (let [props (:propositions db)
+        idx (get-in db [:prop-index prop-id])
+        record (when (some? idx) (nth props idx))
+        refs (vec (for [p props
+                        [side node] (sides p)
+                        :when (and (map? node) (= prop-id (:proposition node)))]
+                    {:via :proposition
+                     :proposition p
+                     :side side
+                     :about prop-id
+                     :other (if (= side :a) (:b p) (:a p))}))]
+    {:proposition        prop-id
+     :levels             1
+     :proposition-record record
+     :target-proposition record
+     :results            refs}))
+
+(defn about
+  "Queries `db` by term (string/symbol) or proposition ID (`{:proposition id}`
+   map, `{:proposition id}` option, or `:kind :proposition`)."
+  ([db target] (about db target {}))
+  ([db target opts]
+   (if-let [prop-id (prop-id-target target opts)]
+     (about-proposition db prop-id)
+     (let [target-str (str target)
+           exact? (boolean (:exact opts))
+           props (:propositions db)
+           direct (vec (for [p props
+                             [side node] (sides p)
+                             :let [t (term-of node)]
+                             :when (and t (types/matches-term? target-str exact? t))]
+                         {:via :term
+                          :proposition p
+                          :side side
+                          :matched t
+                          :other (if (= side :a) (:b p) (:a p))}))
+           ids (set (map (comp :id :proposition) direct))
+           via (vec (for [p props
+                          :when (not (contains? ids (:id p)))
+                          [side node] (sides p)
+                          :let [id (when (map? node) (:proposition node))]
+                          :when (contains? ids id)]
+                      {:via :proposition
+                       :proposition p
+                       :side side
+                       :about id
+                       :other (if (= side :a) (:b p) (:a p))}))]
+       {:term target-str :exact exact? :levels 1 :results (into direct via)}))))
+
+(defn- clean-path
+  "Normalizes file path `p` by converting backslashes and stripping leading `./`."
+  [p]
+  (-> (str p)
+      (str/replace "\\" "/")
+      (str/replace #"^(\./)+" "")))
+
+(defn about-path
+  "Queries `db` for everything known about file `path`: anchors, generated
+   paths, `:files` globs matched with `(match-glob-fn pattern path)`, and
+   `:sources`."
+  [db path match-glob-fn]
+  (let [path (clean-path path)
+        props (:propositions db)]
+    {:path path
+     :results
+     (into
+      (vec (for [p props
+                 [side node] (sides p)
+                 :let [other (if (= side :a) (:b p) (:a p))
+                       a (when (map? node) (:anchor node))
+                       pat (when (map? node) (:files node))
+                       g (when (map? node) (:generated node))]
+                 row [(when (and a (= path (clean-path (:path a))))
+                        {:via :anchor :proposition p :side side :locator (:locator a) :other other})
+                      (when (and g (= path (clean-path (:path g))))
+                        {:via :generated :proposition p :side side :other other})
+                      (when (and (string? pat) match-glob-fn (match-glob-fn (clean-path pat) path))
+                        {:via :files :pattern pat :proposition p :side side :other other})]
+                 :when row]
+             row))
+      (for [p props
+            :when (some #(= path (clean-path (:path %))) (:sources p))]
+        {:via :source :proposition p}))}))
+
+(defn typed-nodes
+  "Lists bound typed targets from `db`, optionally filtered by dotted `:type`
+   hierarchy or target `:kind`."
+  ([db] (typed-nodes db {}))
+  ([db {:keys [type kind]}]
+   (let [type-str (when (some? type) (name-str type "type"))]
+     (vec (for [entry (vals (:type-bindings db))
+                :when (and (or (nil? type-str)
+                               (types/matches-term? type-str false (:type entry)))
+                           (or (nil? kind)
+                               (= kind (:kind entry))))]
+            entry)))))
+
+(defn- wildcard?
+  "True when pattern value `v` acts as a wildcard (`nil`, `:_`, or `'_`)."
+  [v]
+  (or (nil? v) (= :_ v) (= '_ v)))
+
+(defn- match-node?
+  "Matches proposition `node` against pattern `pat` (`exact?` controls dotted
+   term matching)."
+  [pat exact? node]
+  (cond
+    (wildcard? pat)
+    true
+
+    (or (string? pat) (symbol? pat))
+    (let [s (str pat)]
+      (or (and (map? node) (contains? node :term)
+               (types/matches-term? s (boolean exact?) (:term node)))
+          (and (string? node) (= node s))))
+
+    (and (map? pat) (contains? pat :term))
+    (and (map? node) (contains? node :term)
+         (types/matches-term? (str (:term pat)) (boolean exact?) (:term node)))
+
+    :else
+    (= node pat)))
+
+(defn datalog-q
+  "Runs a Datomic-style Datalog `query` against the pure Ring 0 projection of
+   `db` (`datalog/db->datoms`) with optional `:in` `inputs`."
+  [db query & inputs]
+  (apply datalog/q query (datalog/db->datoms db) inputs))
+
+(defn pull
+  "Runs Datomic-style `pull` for `pattern` and `eid-or-ref` over `db`."
+  [db pattern eid-or-ref]
+  (datalog/pull (datalog/db->datoms db) pattern eid-or-ref))
+
+(defn q
+  "Queries `db`. Accepts either a pattern map `{:r :a :b :context :exact}` (with
+   `nil` or `:_` wildcards and dotted term hierarchy matching unless `:exact true`),
+   or a Datomic-style Datalog vector/map query (with optional extra `:in` `inputs`)."
+  ([db pattern & inputs]
+   (if (and (vector? pattern) (some #{:find} pattern))
+     (apply datalog/q pattern (datalog/db->datoms db) inputs)
+     (let [{:keys [r a b context exact]} (or pattern {})
+           r-pat (when-not (wildcard? r) (name-str r "relation"))
+           ctx-pat (when-not (wildcard? context) (name-str context "context"))]
+       (vec (for [p (:propositions db)
+                  :when (and (or (nil? r-pat) (= (:r p) r-pat))
+                             (or (nil? ctx-pat) (= (:context p) ctx-pat))
+                             (match-node? a exact (:a p))
+                             (match-node? b exact (:b p)))]
+              p))))))

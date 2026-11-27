@@ -57,7 +57,7 @@
               id (:pod/id loaded)
               ns (symbol (if (string? id) id (str id)))]
           (require ns)
-          ns)
+          {:ns ns :vars (ns-publics ns)})
         (catch Throwable _ nil)))))
 
 (defn available?
@@ -70,8 +70,8 @@
   "Calls pod var `name` with `args` using the loaded pod; throws when the pod
    is not available so callers can fall back before reaching here."
   [name & args]
-  (if-let [ns (some-> @pod find-ns)]
-    (if-let [f (ns-resolve ns (symbol name))]
+  (if-let [vars (:vars @pod)]
+    (if-let [f (get vars (symbol name))]
       (apply f args)
       (throw (ex-info (str "tree-sitter pod has no var " name) {:var name})))
     (throw (ex-info "tree-sitter pod is not available"
