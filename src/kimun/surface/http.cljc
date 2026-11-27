@@ -1,7 +1,7 @@
 (ns kimun.surface.http
   "The HTTP surface of kimun (docs/v2/06 §5, row `serve`): one Ring-style
-   handler over `kimun.cli.main/run`, so there is a single HTTP API over the
-   `commands.*` and none re-implements a command.
+   handler over the injected `:run` command runner, so there is a single HTTP
+   API over the commands and none re-implements a command.
 
    A *route* is data: `{:method :get|:post :path \"/stores/check\" :write? bool
    :handler (fn [request ctx] response)}`. `routes` is the table; `handler`
@@ -14,13 +14,13 @@
    `:query-params` (keyword keys, string values) and `:json` (the parsed body
    object of a POST with a body, keyword keys), and the ctx
    `{:store :token :cwd :env :cors? :run :lock}`. It returns either an
-   *envelope* (`kimun.cli.out`), which the server serialises as JSON under the
-   status given by `status-of`, or a Ring response map (it has `:status`),
-   passed through. Anything that escapes is a failure envelope."
+   *envelope* (`kimun.kernel.envelope`), which the server serialises as JSON
+   under the status given by `status-of`, or a Ring response map (it has
+   `:status`), passed through. Anything that escapes is a failure envelope."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.cli.errors :as errors]
-            [kimun.cli.out :as out]
+            [kimun.kernel.envelope :as env]
+            [kimun.surface.errors :as errors]
             [kimun.surface.http.guard :as guard]
             [kimun.surface.http.routes :as routes]
             #?(:clj [org.httpkit.server :as hk])))
@@ -91,7 +91,7 @@
    :headers (merge {"Content-Type" json-type} (cors-headers cors?) headers)
    :body (json/generate-string envelope)})
 
-(defn- fail [type message data exit] (out/failure type message data exit))
+(defn- fail [type message data exit] (env/failure type message data exit))
 
 (defn- body-text [body]
   (cond (nil? body) "" (string? body) body :else #?(:clj (slurp body) :cljs "")))
@@ -179,7 +179,8 @@
 (defn handler
   "The Ring handler for `routes` (a vector of route entries) and config
    `{:store path :token string-or-nil :cwd dir :env {} :cors? bool :run fn
-   :port n :bound-port deref-or-nil}` (`:run` defaults to `kimun.cli.main/run`;
+   :port n :bound-port deref-or-nil}` (`:run` is the command runner
+   `(fn [argv env cwd] {:envelope e})` injected by the caller;
    the port the server listens on is `:port`, else `@:bound-port`, else not
    compared). Order: OPTIONS preflight (exempt from auth; 204 with CORS
    headers, 404 when CORS is off), then without a token the `Host` check (403

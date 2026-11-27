@@ -1,43 +1,41 @@
 (ns kimun.cli.out
   "Result envelopes of the `kimun` CLI and their rendering (docs/v2/06 §1):
-   every command returns one envelope value, `{:ok true …}` or `{:ok false …}`,
-   which `emit` renders as json, edn, text, md, yaml or ast (the `:markdown` projection
-   of the data when the command provides one, else the text form). Building an envelope never
-   performs I/O; printing is the caller's job."
+   envelope constructors live in `kimun.kernel.envelope` (re-exported here),
+   and `emit` renders one envelope value as json, edn, text, md, yaml or ast
+   (the `:markdown` projection of the data when the command provides one, else
+   the text form). Building or rendering an envelope never performs I/O;
+   printing is the caller's job."
   (:require [cheshire.core :as json]
             [clj-yaml.core :as yaml]
-            [clojure.string :as str]))
+            [clojure.string :as str]
+            [kimun.kernel.envelope :as env]))
 
 (defn type-name
-  "The wire form of an error type: a keyword `:store/error` becomes the string
-   \"store/error\"; strings pass through."
+  "The wire form of an error type (`kimun.kernel.envelope/type-name`): a
+   keyword `:store/error` becomes the string \"store/error\"; strings pass
+   through."
   [t]
-  (if (keyword? t) (subs (str t) 1) (str t)))
+  (env/type-name t))
 
 (defn ok
-  "A success envelope for `command` (a string such as \"stores check\").
-   `extra` may carry `:store {:name :path}`, `:revision` (head or nil),
-   `:data` and `:warnings` (default [])."
-  [command {:keys [store revision data warnings]}]
-  {:ok true
-   :command command
-   :store store
-   :revision revision
-   :data data
-   :warnings (vec (or warnings []))})
+  "A success envelope (`kimun.kernel.envelope/ok`) for `command` (a string
+   such as \"stores check\"). `extra` may carry `:store {:name :path}`,
+   `:revision` (head or nil), `:data` and `:warnings` (default [])."
+  [command extra]
+  (env/ok command extra))
 
 (defn failure
-  "A failure envelope: `type` (keyword or string), a human `message`, the
-   reproducing `data` (never a stacktrace) and the process `exit` code."
+  "A failure envelope (`kimun.kernel.envelope/failure`): `type` (keyword or
+   string), a human `message`, the reproducing `data` (never a stacktrace) and
+   the process `exit` code."
   [type message data exit]
-  {:ok false
-   :error {:type (type-name type) :message message :data (or data {})}
-   :exit exit})
+  (env/failure type message data exit))
 
 (defn exit-code
-  "Process exit code of an envelope: 0 for success, its `:exit` otherwise."
+  "Process exit code of an envelope (`kimun.kernel.envelope/exit-code`): 0 for
+   success, its `:exit` otherwise."
   [envelope]
-  (if (:ok envelope) 0 (or (:exit envelope) 70)))
+  (env/exit-code envelope))
 
 (defn- value-str [v]
   (cond (string? v) v

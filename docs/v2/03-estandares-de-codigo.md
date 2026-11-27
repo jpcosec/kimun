@@ -6,26 +6,35 @@
 
 ## 1. Anillos de dependencia
 
+Cinco anillos concéntricos estrictos (`ring n` → solo `ring <= n`; nunca hacia afuera, incluyendo llamadas estáticas a `requiring-resolve`):
+
 ```
-ring 0  kimun.kernel.*   ← puro: datos + funciones; requiere SOLO clojure.* y kimun.kernel.*
+ring 0  kimun.kernel.*   ← puro: datos + funciones (`envelope`, `err`, `store`…);
+                          requiere SOLO clojure.* y kimun.kernel.*; sin `#?` (salvo `kimun.kernel.err`),
+                          sin `atom`/`ref`/`agent`/`volatile!` globales ni I/O
 ring 1  kimun.host.*     ← adaptadores: implementan los puertos del kernel; único lugar con
                           reader conditionals (#?), imports de plataforma e I/O; + babashka.*
-ring 2  kimun.surface.markdown.* ← superficie Markdown del núcleo (perfil SLDB-MD):
-                          requiere kernel y host; nunca al revés; + babashka.*
-ring 3  kimun.*         ← producto (CLI y demás superficies kimun: models, index…):
-                          requiere los anillos 0–2; además cheshire, clj-yaml, org.httpkit y sci (el evaluador de declaraciones)
-paquete kimun.graph.*   ← el grafo, sobre la base (`14 §19`, decisión 43): requiere kernel,
-                          kimun.surface.* y a sí mismo, + cheshire; nunca kimun.cli.*
-ring 4  tests           ← requieren cualquier cosa
+ring 2  kimun.surface.markdown.*, kimun.engine.*
+                         ← Markdown base y motor de sesión/AST: requieren anillos <= 2, + babashka.*,
+                          y `kimun.engine.*` + `sci.*`; nunca `kimun.surface.*` (fuera de markdown),
+                          `kimun.graph.*`, `kimun.plugins.*` ni `kimun.cli.*`
+ring 3  kimun.surface.*, kimun.graph.*, kimun.plugins.*
+                         ← superficies (`models`, `index`, `http`, `mcp`, `errors`, `store-io`…),
+                          grafo (`14 §19`, decisión 43) y plugins: requieren anillos <= 3 (cada
+                          prefijo con sus bibliotecas permitidas: `cheshire.*`, `clj-yaml.*`,
+                          `org.httpkit.*`, `sci.*`, `babashka.*`); **nunca `kimun.cli.*`**
+ring 4  kimun.cli.*, tests
+                         ← CLI y pruebas: componen todo el sistema y pueden requerir cualquier anillo (0–4)
 ```
 
 - El lint resuelve cada namespace por el prefijo **más específico**
-  (`kimun.surface.markdown.*` antes que el catch-all `kimun.*`), de modo que los anillos
-  del kernel y del host conservan exactamente la misma estrictez que tenían antes del
-  rename `sldb.*` → `kimun.*`.
+  (`kimun.surface.markdown.*` antes que `kimun.surface.*`, y prefijos explícitos por anillo
+  sin catch-all), de modo que el kernel, el host, el Markdown base y el motor conservan sus
+  fronteras estrictas y ninguna superficie o plugin puede requerir o resolver `kimun.cli.*`.
 
-- **La base no depende del grafo** (`14 §19` regla 3): solo `kimun.graph.*` y
-  `kimun.cli.*` pueden requerir `kimun.graph.*`. El paquete se separa por cortes (P1,
+- **La base no depende del grafo** (`14 §19` regla 3): solo `kimun.graph.*`,
+  `kimun.plugins.*` y `kimun.cli.*` (`graph-clients`) pueden requerir `kimun.graph.*`;
+  `kimun.surface.*` y `kimun.engine.*` nunca lo requieren. El paquete se separa por cortes (P1,
   `12 §1`). Primer corte (P1): `kimun.graph.{model,io,query,traversal,analysis,store}` (antes
   `kimun.surface.graph.*`). Segundo corte (P1b): `kimun.graph.edges` (antes
   `kimun.surface.edges`) y `kimun.graph.export` (la mitad de exportación de
@@ -48,9 +57,9 @@ ring 4  tests           ← requieren cualquier cosa
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `Backend`);
   `kimun.host.default` compone la implementación estándar del host Babashka/JVM.
 - `kimun.kernel.store` define el puerto `Backend`; `kimun.host.fs-store` lo implementa.
-- Dirección de las flechas: `ring n` → `ring < n` siempre; nunca lateral hacia otro
+- Dirección de las flechas: `ring n` → `ring <= n` siempre; nunca lateral hacia otro
   adaptador ni hacia fuera. El script `scripts/check_rings.clj` falla ante cualquier
-  `require` que rompa esto.
+  `:require` o `(requiring-resolve (quote …))` que rompa esto.
 
 ## 2. Compartimentación
 

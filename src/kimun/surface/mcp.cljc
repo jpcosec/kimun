@@ -5,13 +5,13 @@
    `{:name :description :inputSchema :argv (fn [arguments] argv) :read-only bool}`;
    `tools/call` validates the arguments against the schema, turns them into the
    argv of the CLI and calls the injected `run` (`(fn [argv env cwd] {:envelope e})`,
-   `kimun.cli.main/run`: injected by the command, never required here).
+   injected by the caller, never required here).
 
    Messages are JSON-RPC 2.0, one per line. `handle-line` maps a line to the line
    to answer, or nil when nothing is answered (a notification never is)."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.cli.out :as out]))
+            [kimun.kernel.envelope :as envelope]))
 
 (def supported-versions
   "Protocol versions the server answers to as asked; others get `default-version`."
@@ -163,9 +163,11 @@
 (defn- call-tool
   "The result of `tools/call` for a valid call: the envelope as JSON text, `isError` when it failed."
   [tool arguments {:keys [run env cwd]}]
-  (let [envelope (:envelope (run ((:argv tool) arguments) (or env {}) (str cwd)))]
-    {"content" [{"type" "text" "text" (out/emit envelope "json")}]
-     "isError" (not (:ok envelope))}))
+  (let [env-res (if run
+                  (:envelope (run ((:argv tool) arguments) (or env {}) (str cwd)))
+                  (envelope/failure :mcp/no-runner "MCP ctx must provide :run" {} 5))]
+    {"content" [{"type" "text" "text" (json/generate-string env-res {:pretty true})}]
+     "isError" (not (:ok env-res))}))
 
 (defn- dispatch-request
   "The response of request `method` with `params` for `id`; `ctx` is `{:run :env :cwd :version}`."

@@ -26,8 +26,8 @@
             [kimun.cli.commands.serve :as serve]
             [kimun.cli.commands.stores :as stores]
             [kimun.cli.errors :as errors]
-            [kimun.cli.store :as cli-store]
-            [kimun.cli.out :as out]))
+            [kimun.cli.out :as out]
+            [kimun.surface.store-io :as store-io]))
 
 (declare run version-data)
 
@@ -50,7 +50,8 @@
    "fields" fields/dispatch
    "sections" sections/dispatch
    "semantic" semantic/dispatch
-   "serve" serve/dispatch
+   ;; `run` is injected: the HTTP surface cannot require this namespace
+   "serve" (fn [sub args opts ctx] (serve/dispatch sub args opts (assoc ctx :run run)))
    "code" code/dispatch
    ;; `run` and the version are injected: the command cannot require this namespace
    "mcp" (fn [sub args opts ctx] (mcp/dispatch run (:version (version-data)) sub args opts ctx))
@@ -194,7 +195,7 @@
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}
       (let [ctx {:env env :cwd cwd}
-            envelope (binding [cli-store/*wait* (boolean (get-in parsed [:opts :wait]))]
+            envelope (binding [store-io/*wait* (boolean (get-in parsed [:opts :wait]))]
                        (errors/wrap #(route parsed ctx argv)))
             help? (= "help" (:command envelope))]
         {:envelope envelope

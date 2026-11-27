@@ -11,8 +11,8 @@
    it writes lives under `<store-dir>/index/` alone."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
-            [kimun.cli.store :as cli-store]
-            [kimun.surface.index.build :as build]))
+            [kimun.surface.index.build :as build]
+            [kimun.surface.store-io :as store-io]))
 
 (def dirname "Name of the cache directory inside the store directory." "index")
 
@@ -56,8 +56,8 @@
    or `{:index idx :source :built :reason kw}` with `:reason` one of
    `:no-cache`, `:stale`, `:corrupt`, `:no-head` (store without revisions) or
    `:no-dir` (a bare kernel store was given). `opened` is the result of
-   `kimun.cli.store/open!` or a kernel store. Reads at most one file, writes
-   nothing, never raises because of the cache."
+   `kimun.surface.store-io/open!` or a kernel store. Reads at most one file,
+   writes nothing, never raises because of the cache."
   [opened]
   (let [store (kernel-store opened)
         dir (store-dir opened)
@@ -68,9 +68,9 @@
 
 (defn load!
   "The index (`kimun.surface.index.build/build` shape) of `opened` — the
-   result of `kimun.cli.store/open!`, or a kernel store (then always built).
-   Served from `<store-dir>/index/<head>.edn` when that file is a valid index
-   of the store's head, otherwise built in memory. Equal to `(build/build
+   result of `kimun.surface.store-io/open!`, or a kernel store (then always
+   built). Served from `<store-dir>/index/<head>.edn` when that file is a valid
+   index of the store's head, otherwise built in memory. Equal to `(build/build
    (:store opened))` either way. Writes nothing; never raises because of the
    cache."
   [opened]
@@ -80,13 +80,13 @@
   "The federated view of `opened` (an `open!` result): `[{:store name :index
    idx} …]`, the store itself first (under its descriptor `:name`), then its
    reachable linked stores in link order under their link names (see
-   `kimun.cli.store/linked-stores`; `opts` is passed to it, e.g.
+   `kimun.surface.store-io/linked-stores`; `opts` is passed to it, e.g.
    `{:transitive? true}`). Each index comes from `load!`. Writes nothing."
   ([opened] (federated! opened {}))
   ([opened opts]
    (into [{:store (get-in opened [:descriptor :name]) :index (load! opened)}]
          (map (fn [l] {:store (:name l) :index (load! (:open l))}))
-         (cli-store/linked-stores (:path opened) opts))))
+         (store-io/linked-stores (:path opened) opts))))
 
 (defn- write-atomically! [path text]
   (let [tmp (str path ".tmp")]

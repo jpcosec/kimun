@@ -8,6 +8,7 @@
             [babashka.http-client :as http]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.cli.main :as main]
             [kimun.surface.http :as h]
             [kimun.surface.http.support :refer [req with-server]]))
 
@@ -74,7 +75,7 @@
           "even the 401 carries CORS headers so a browser can read it"))))
 
 (deftest the-default-bind-is-loopback-only
-  (let [server (h/start! {:store nil :cwd "." :env {} :token nil})
+  (let [server (h/start! {:store nil :cwd "." :env {} :token nil :run main/run})
         local (.getHostAddress (java.net.InetAddress/getLocalHost))
         others (when-not (str/starts-with? local "127.") [local])]
     (try

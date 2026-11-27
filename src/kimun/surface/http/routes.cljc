@@ -5,7 +5,7 @@
    Status overrides (where v1 answered another code than the command's exit
    maps to) are declared per route with `views/override`."
   (:require [clojure.string :as str]
-            [kimun.cli.out :as out]
+            [kimun.kernel.envelope :as env]
             [kimun.surface.http.views :as v :refer [command-route run-command fail param]]))
 
 (defn- truthy? [s] (contains? #{"1" "true" "yes" "on"} (str/lower-case (str s))))
@@ -36,7 +36,7 @@
   (fn [request ctx]
     (let [e (handler request ctx)]
       (if (and (not (:ok e)) (param request :id) (= "edges/missing" (some-> e :error :type str (str/replace #"^:" ""))))
-        (out/ok "edges show" {:store (:store e) :data {:from (param request :id) :to nil :relation nil :count 0 :edges [] :authored []}})
+        (env/ok "edges show" {:store (:store e) :data {:from (param request :id) :to nil :relation nil :count 0 :edges [] :authored []}})
         e))))
 
 (defn- create
@@ -158,7 +158,7 @@
    200 even when degraded, as in v1."
   [_request ctx]
   (let [e (run-command ctx ["stores" "check"])]
-    (out/ok "health"
+    (env/ok "health"
             {:store (:store e) :revision (:revision e)
              :data (if (:ok e)
                      {:status "ok" :findings [] :action nil}

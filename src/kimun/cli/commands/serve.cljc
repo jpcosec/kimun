@@ -26,13 +26,16 @@
 (defn start
   "`serve [start] [--port N] [--host H] [--token T] [--cors]`: starts the server
    for the store of `opts`/`ctx`, prints one banner line to stderr-free stdout
-   and blocks until interrupted. Refuses to start (`cli/usage`) with an empty
-   token, a non-loopback `--host` without a token, or `--cors` without a token."
-  [_args opts {:keys [env cwd]}]
+   and blocks until interrupted. `ctx` supplies `:env`, `:cwd`, and `:run` (the
+   command runner passed through to `http/start!`). Refuses to start (`cli/usage`)
+   with an empty token, a non-loopback `--host` without a token, or `--cors`
+   without a token."
+  [_args opts {:keys [env cwd run]}]
   (let [port (parse-port (:port opts))
         token (http/resolve-token (:token opts) env)
         server (http/start! {:store (:store opts) :token token :cwd cwd :env env
-                             :host (:host opts) :port port :cors? (boolean (:cors opts))})]
+                             :host (:host opts) :port port :cors? (boolean (:cors opts))
+                             :run run})]
     (println (str "kimun serve on http://" (:host server) ":" (:port server)
                   " (store=" (or (:store opts) "auto") ", auth=" (if token "on (bearer token required)" "off") ")"))
     (flush)

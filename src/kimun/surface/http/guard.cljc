@@ -4,11 +4,11 @@
    (`check-inputs`: files confined to the project, document names without path
    separators) and what a request may come from (`check-origin`, `check-host`,
    `check-content-type`). Every check returns nil when the request passes, or a
-   failure envelope (`kimun.cli.out`) the handler answers; none touches the
-   disk except the symlink resolution of `confine`, which only reads."
+   failure envelope (`kimun.kernel.envelope`) the handler answers; none touches
+   the disk except the symlink resolution of `confine`, which only reads."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.cli.out :as out]
+            [kimun.kernel.envelope :as env]
             [kimun.kernel.err :as err]))
 
 ;; ------------------------------------------------------------------ startup
@@ -41,7 +41,7 @@
 ;; ------------------------------------------------------------------ inputs
 
 (defn- outside [parameter value why]
-  (out/failure :serve/path-outside-project
+  (env/failure :serve/path-outside-project
                (str "`" parameter "` must name something inside the served project (" why ")")
                {:parameter (name parameter) :value value} 6))
 
@@ -141,7 +141,7 @@
   [request port]
   (let [h (get-in request [:headers "host"])]
     (when (and h (not (own-authority? h port 80)))
-      (out/failure :serve/host-not-allowed "Host is not a loopback name on the port of this server"
+      (env/failure :serve/host-not-allowed "Host is not a loopback name on the port of this server"
                    {:host h} 7))))
 
 (defn check-origin
@@ -152,7 +152,7 @@
   (let [o (get-in request [:headers "origin"])]
     (when (and o (not (when-let [[_ auth] (re-matches #"(?i)http://([^/]+)" (str/trim o))]
                         (own-authority? auth port 80))))
-      (out/failure :serve/origin-not-allowed "cross-origin requests are not accepted (start with --cors and a token to allow them)"
+      (env/failure :serve/origin-not-allowed "cross-origin requests are not accepted (start with --cors and a token to allow them)"
                    {:origin o} 7))))
 
 (defn json-content-type?

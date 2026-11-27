@@ -84,6 +84,51 @@
   (is (= 0 (:exit (lint-of {"kimun/graph/export.cljc" (ns-source "kimun.graph.export" "kimun.surface.semantic")}))))
   (is (= 0 (:exit (lint-of {"kimun/graph/edges.cljc" (ns-source "kimun.graph.edges" "kimun.surface.models.store")})))))
 
+(deftest strict-concentric-rings-forbid-outward-requires
+  (doseq [[from to] [["kimun.surface.bad" "kimun.cli.out"]
+                     ["kimun.surface.bad" "kimun.cli.store"]
+                     ["kimun.surface.bad" "kimun.cli.errors"]
+                     ["kimun.plugins.bad" "kimun.cli.out"]
+                     ["kimun.plugins.bad" "kimun.cli.main"]
+                     ["kimun.engine.bad" "kimun.plugins.typing"]
+                     ["kimun.engine.bad" "kimun.surface.docs"]
+                     ["kimun.engine.bad" "kimun.graph.model"]
+                     ["kimun.engine.bad" "kimun.cli.main"]
+                     ["kimun.surface.markdown.bad" "kimun.surface.docs"]
+                     ["kimun.surface.markdown.bad" "kimun.engine.session"]
+                     ["kimun.host.bad" "kimun.engine.session"]
+                     ["kimun.kernel.bad" "kimun.host.default"]]]
+    (let [{:keys [exit out]} (lint-of {(str (str/replace from "." "/") ".cljc") (ns-source from to)})]
+      (is (= 1 exit) (str from " -> " to))
+      (is (str/includes? out (str from ": forbidden require " to)) out)))
+  (doseq [[from to] [["kimun.kernel.good" "kimun.kernel.envelope"]
+                     ["kimun.engine.good" "kimun.surface.markdown.ast"]
+                     ["kimun.engine.good" "kimun.host.default"]
+                     ["kimun.engine.good" "sci.core"]
+                     ["kimun.surface.good" "kimun.kernel.envelope"]
+                     ["kimun.surface.good" "kimun.engine.session"]
+                     ["kimun.plugins.good" "kimun.graph.model"]
+                     ["kimun.plugins.good" "kimun.surface.docs"]
+                     ["kimun.plugins.good" "kimun.engine.session"]
+                     ["kimun.cli.good" "kimun.plugins.core"]
+                     ["kimun.cli.good" "kimun.graph.model"]]]
+    (let [{:keys [exit out]} (lint-of {(str (str/replace from "." "/") ".cljc") (ns-source from to)})]
+      (is (= 0 exit) (str from " -> " to ": " out)))))
+
+(deftest cross-ring-requiring-resolve-fails-lint
+  (let [surface-bad "(ns kimun.surface.bad-resolve\n  \"A surface namespace trying to resolve a CLI var.\")\n\n(defn call-it\n  \"Bad dynamic cross-ring call.\"\n  []\n  ((requiring-resolve 'kimun.cli.main/run) [\"help\"] {} \".\"))\n"
+        engine-bad "(ns kimun.engine.bad-resolve\n  \"An engine namespace trying to resolve a plugin var.\")\n\n(defn call-it\n  \"Bad dynamic cross-ring call.\"\n  []\n  (requiring-resolve 'kimun.plugins.typing/check))\n"
+        cli-good "(ns kimun.cli.good-resolve\n  \"CLI can resolve CLI vars.\")\n\n(defn call-it\n  \"Same-ring resolve is allowed.\"\n  []\n  (requiring-resolve 'kimun.cli.main/run))\n"
+        kernel-good "(ns kimun.kernel.good-resolve\n  \"Kernel can resolve clojure.* vars.\")\n\n(defn call-it\n  \"Inward clojure.* resolve is allowed.\"\n  []\n  (requiring-resolve 'clojure.string/trim))\n"]
+    (let [{:keys [exit out]} (lint-of {"kimun/surface/bad_resolve.cljc" surface-bad})]
+      (is (= 1 exit) out)
+      (is (str/includes? out "kimun.surface.bad-resolve: forbidden requiring-resolve kimun.cli.main") out))
+    (let [{:keys [exit out]} (lint-of {"kimun/engine/bad_resolve.cljc" engine-bad})]
+      (is (= 1 exit) out)
+      (is (str/includes? out "kimun.engine.bad-resolve: forbidden requiring-resolve kimun.plugins.typing") out))
+    (is (= 0 (:exit (lint-of {"kimun/cli/good_resolve.cljc" cli-good}))))
+    (is (= 0 (:exit (lint-of {"kimun/kernel/good_resolve.cljc" kernel-good}))))))
+
 (deftest the-real-src-tree-is-clean
   (let [{:keys [exit out]} (lint (str (fs/path repo "src")))]
     (is (= 0 exit) out)

@@ -8,6 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.serve :as serve]
+            [kimun.cli.main :as main]
             [kimun.surface.http :as h]
             [kimun.surface.http.guard :as guard]
             [kimun.surface.http.support :as s :refer [req with-server]]
@@ -129,7 +130,7 @@
   "The `ex-data` of `serve/dispatch` with `opts`/`env`, or `::started` when it
    did not refuse (it would block serving: it runs in a future, bounded)."
   [opts env]
-  (let [f (future (try (serve/dispatch nil [] opts {:env env :cwd "."}) (catch Exception e e)))
+  (let [f (future (try (serve/dispatch nil [] opts {:env env :cwd "." :run main/run}) (catch Exception e e)))
         r (deref f 4000 ::started)]
     (if (instance? Throwable r) {:data (ex-data r) :message (ex-message r)} {:data r})))
 

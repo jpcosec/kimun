@@ -6,25 +6,28 @@
    commands and surface functions. Nothing here edits a command."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
-            [kimun.cli.out :as out]
-            [kimun.cli.store :as cli-store]
+            [kimun.host.default :as host]
+            [kimun.kernel.envelope :as env]
+            [kimun.kernel.err :as err]
             [kimun.surface.docs :as docs]
             [kimun.surface.fields :as fields]
             [kimun.surface.models.segments :as segments]
             [kimun.surface.models.store :as mstore]
             [kimun.surface.semantic :as semantic]
-            [kimun.host.default :as host]))
+            [kimun.surface.store-io :as store-io]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
   [type message data exit]
-  (out/failure type message data exit))
+  (env/failure type message data exit))
 
 (defn run-command
-  "Runs `argv` through the CLI of ctx (`:run`, default `kimun.cli.main/run`)
-   with `--store` and `--format json` appended; returns its envelope."
+  "Runs `argv` through the injected command runner `(:run ctx)` (`(fn [argv
+   env cwd] {:envelope e})`) with `--store` and `--format json` appended;
+   returns its envelope. Raises `:serve/no-runner` when `(:run ctx)` is nil."
   [ctx argv]
-  (let [run (or (:run ctx) #?(:clj (requiring-resolve 'kimun.cli.main/run)))
+  (let [run (or (:run ctx)
+                (err/raise :serve/no-runner "HTTP handler ctx must provide :run" {}))
         argv (cond-> (vec argv) (:store ctx) (into ["--store" (str (:store ctx))]) true (into ["--format" "json"]))]
     (:envelope (run argv (or (:env ctx) {}) (str (or (:cwd ctx) "."))))))
 
@@ -77,7 +80,7 @@
 (defn open-store
   "The opened store of `ctx` (`{:store :backend :descriptor :path}`), opened once."
   [ctx]
-  (cli-store/open! (cli-store/resolve-store {:store (:store ctx)} (or (:env ctx) {}) (str (or (:cwd ctx) ".")))))
+  (store-io/open! (store-io/resolve-store {:store (:store ctx)} (or (:env ctx) {}) (str (or (:cwd ctx) ".")))))
 
 (defn with-temp-file
   "Writes `text` to a temp file called `fname`, calls `(f path)`, deletes it."
@@ -112,7 +115,7 @@
                              :semantics (get d :semantics []) :template (:template d) :state (:state d)}})
                      (catch #?(:clj Exception :cljs :default) e
                        {:unavailable {:model (:name m) :model_ref (:name m) :reason (ex-message e)}})))]
-    (out/ok "schema" {:store {:name (:name descriptor) :path p} :revision (:head store)
+    (env/ok "schema" {:store {:name (:name descriptor) :path p} :revision (:head store)
                       :data {:models (vec (keep :ok views)) :unavailable (vec (keep :unavailable views))}})))
 
 (defn graph
@@ -128,7 +131,7 @@
                     {:ok {:id (:name d) :model_name (:model d) :path (:path d) :version (:content-hash full)
                           :payload (:payload full) :semantic_tags (vec (sort (get tags (:name d) [])))}}
                     {:unavailable {:model (:model d) :model_ref (:model d) :doc (:name d) :reason (:error full)}})))]
-    (out/ok "graph" {:store {:name (:name descriptor) :path p} :revision (:head store)
+    (env/ok "graph" {:store {:name (:name descriptor) :path p} :revision (:head store)
                      :data {:documents (vec (keep :ok views)) :unavailable (vec (keep :unavailable views))}})))
 
 ;; ------------------------------------------------------------------------- save
@@ -179,7 +182,7 @@
           (fail :serve/stale (str (:id stale) " changed in kimun; reload to avoid overwriting it.") {:id (:id stale)} 4)
           (loop [[c & more] changes done [] last-ok nil]
             (if-not c
-              (assoc (or last-ok (out/ok "save" {:data {}})) :command "save" :data {:saved done})
+              (assoc (or last-ok (env/ok "save" {:data {}})) :command "save" :data {:saved done})
               (let [e (apply-change ctx c)]
                 (cond (:ok e) (recur more (conj done (:id c)) e)
                       (seq done) (fail :serve/partial-failure (get-in e [:error :message])
@@ -197,7 +200,7 @@
                    []
                    [{:kind (name-or-str (get-in e [:error :type])) :severity "error" :doc nil
                      :detail (get-in e [:error :message])}])]
-    (out/ok "lint" {:store (:store e) :revision (:revision e) :data {:count (count problems) :problems problems}})))
+    (env/ok "lint" {:store (:store e) :revision (:revision e) :data {:count (count problems) :problems problems}})))
 
 (defn ast
   "`GET /ast?doc=`: `{:name :model :payload :sections}` (`docs show` + `sections list`)."
@@ -238,7 +241,7 @@
           text (or (:source d) "")]
       (if (and model (mstore/spec16? model))
         (refuse-spec16-segments model)
-        (try (out/ok "document segments"
+        (try (env/ok "document segments"
                      {:store {:name (:name descriptor) :path p} :revision (:head store)
                       :data (segments/document-segments model text {:id id :doc (:name d) :path (:path d)})})
              (catch #?(:clj clojure.lang.ExceptionInfo :cljs :default) e (segment-failure e)))))
@@ -254,7 +257,7 @@
             m (mstore/model store model)]
         (if (mstore/spec16? (:descriptor m))
           (refuse-spec16-segments (:descriptor m))
-          (try (out/ok "extract segments"
+          (try (env/ok "extract segments"
                        {:store {:name (:name descriptor) :path p} :revision (:head store)
                         :data (segments/extract-segments (:descriptor m) markdown)})
                (catch #?(:clj clojure.lang.ExceptionInfo :cljs :default) e (segment-failure e))))))))

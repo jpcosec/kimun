@@ -1,0 +1,84 @@
+=== bb lint ===
+rings and docstrings ok: 118 files
+=== bb oracle ===
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+9 rows, 0 mismatches
+=== ./bin/kimun include check --format text ===
+findings: {:declared-missing 0, :declared-not-in-store 0, :declared-not-tracked 0, :store-tracked 0, :store-undeclared 0, :tracked-undeclared 0}
+ok: true
+staged?: false
+=== rg non-cli kimun.cli refs ===
+src/kimun/graph/edges.cljc:5:   `kimun.cli.store/open!`), a `kimun.graph.model` graph with v1's
+src/kimun/surface/fields.cljc:8:   I/O: `kimun.cli.commands.fields` reads, renders, commits and writes."
+src/kimun/surface/include.cljc:7:   in kimun.cli.commands.include."
+src/kimun/surface/docs.cljc:823:   composition context (`kimun.cli.compose/context`). This is how `docs update`
+src/kimun/surface/index/corpus.cljc:192:   indexed' state is the caller's to report, see `kimun.cli.commands.corpus`."
+src/kimun/surface/index/build.cljc:121:   returns, i.e. the `:store` of `kimun.cli.store/open!`). Pure, deterministic,
+=== 27 targeted test namespaces ===
+
+Testing kimun.kernel.envelope-test
+
+Testing kimun.lint-test
+
+Testing kimun.surface.http.analysis-test
+
+Testing kimun.surface.http.circuit-test
+
+Testing kimun.surface.http.documents-test
+
+Testing kimun.surface.http.models-fields-test
+
+Testing kimun.surface.http.save-schema-test
+
+Testing kimun.surface.http.security-test
+
+Testing kimun.surface.http.serve-safe-test
+
+Testing kimun.surface.http-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.code-mode-mcp-test
+
+Testing kimun.surface.index.cache-test
+
+Testing kimun.cli.stores-test
+
+Testing kimun.cli.main-test
+
+Testing kimun.cli.graph-test
+
+Testing kimun.cli.edges-test
+
+Testing kimun.cli.find-test
+
+Testing kimun.cli.diagnostics-test
+
+Testing kimun.cli.docs-test
+
+Testing kimun.cli.routes-test
+
+Testing kimun.cli.cold-cache-test
+
+Testing kimun.doc14-contract-test
+
+Testing kimun.spec16-models-contract-test
+
+Testing kimun.wittgenstein-manifest-test
+
+Testing kimun.cli.spec16-readers-test
+moved existing store to /tmp/kimun-adhoc-5985327998364123997/kimun-s16-include-2965537813624879874/.kimun.bak-20261127-025948-01M8DSDAG9SDVSEHQGSX4J9S66
+
+Testing kimun.cli.generate-test
+
+Ran 263 tests containing 4164 assertions.
+0 failures, 0 errors.
+SUMMARY: {:test 263, :pass 4164, :fail 0, :error 0, :type :summary}

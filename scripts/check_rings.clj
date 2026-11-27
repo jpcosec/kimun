@@ -10,13 +10,15 @@
 
 (def rings
   "namespace prefix → set of prefixes it may require (besides itself)."
-  {"kimun.kernel."          #{"clojure." "kimun.kernel."}
-   "kimun.host."            #{"clojure." "kimun.kernel." "kimun.host." "babashka."}
+  {"kimun.kernel."           #{"clojure." "kimun.kernel."}
+   "kimun.host."             #{"clojure." "kimun.kernel." "kimun.host." "babashka."}
    "kimun.surface.markdown." #{"clojure." "kimun.kernel." "kimun.host." "kimun.surface.markdown." "babashka."}
+   "kimun.engine."           #{"clojure." "kimun.kernel." "kimun.host." "kimun.surface.markdown." "kimun.engine." "babashka." "sci."}
    ;; the graph package (docs/v2/14 §19, decision 43): over the base, never the CLI
-   "kimun.graph."           #{"clojure." "kimun.kernel." "kimun.surface." "kimun.graph." "cheshire."}
-   "kimun."                  #{"clojure." "kimun.kernel." "kimun.host." "kimun.surface.markdown." "kimun."
-                               "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
+   "kimun.graph."            #{"clojure." "kimun.kernel." "kimun.surface." "kimun.graph." "cheshire."}
+   "kimun.plugins."          #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "kimun.graph." "kimun.plugins." "babashka." "cheshire." "sci."}
+   "kimun.surface."          #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.cli."              #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "kimun.graph." "kimun.plugins." "kimun.cli." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
 (def graph-package
   "Prefix of the graph package (docs/v2/14 §19 rule 3): the base does not
@@ -24,9 +26,9 @@
   "kimun.graph.")
 
 (def graph-clients
-  "Namespace prefixes that may require the graph package: the package itself
-   and the CLI that composes it over the base."
-  #{"kimun.graph." "kimun.cli."})
+  "Namespace prefixes that may require the graph package: the package itself,
+   plugins, and the CLI that composes it over the base."
+  #{"kimun.graph." "kimun.plugins." "kimun.cli."})
 
 (def pending-graph-crossings
   "namespace → graph namespaces it still requires against the rule: the debt
@@ -92,20 +94,42 @@
         :when (and (> (count f) 2) (seq? v) (contains? mutable-constructors (first v)))]
     (str "global mutable def in kernel: (def " (second f) " (" (first v) " …))")))
 
+(defn- requiring-resolves-of
+  "Target namespace strings from `(requiring-resolve (quote <sym>))` anywhere
+   inside `forms`, so cross-ring dynamic requires are reported too."
+  [forms]
+  (distinct
+   (for [f (tree-seq coll? seq forms)
+         :when (and (seq? f)
+                    (symbol? (first f))
+                    (contains? #{'requiring-resolve 'clojure.core/requiring-resolve} (first f)))
+         :let [arg (second f)]
+         :when (and (seq? arg) (= 'quote (first arg)) (symbol? (second arg)))
+         :let [target (namespace (second arg))]
+         :when target]
+     target)))
+
 (defn check-file [file]
   (let [forms (read-forms file)
         ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
         ns-name (str (second ns-form))
         ring (ring-of ns-name)
         ns-doc? (string? (nth ns-form 2 nil))
+        allowed (when ring (conj (rings ring) ns-name))
+        reqs-from-ns (requires-of ns-form)
+        resolves (requiring-resolves-of forms)
         bad-requires (when ring
-                       (for [req (requires-of ns-form)
-                             :when (not (some #(str/starts-with? req %) (conj (rings ring) ns-name)))]
+                       (for [req reqs-from-ns
+                             :when (not (some #(str/starts-with? req %) allowed))]
                          req))
-        reqs (set (requires-of ns-form))
+        bad-resolves (when ring
+                       (for [req resolves
+                             :when (not (some #(str/starts-with? req %) allowed))]
+                         req))
+        reqs (set reqs-from-ns)
         pending (get pending-graph-crossings ns-name #{})
         graph-crossings (when-not (some #(str/starts-with? ns-name %) graph-clients)
-                          (for [req (sort reqs)
+                          (for [req (sort (into reqs resolves))
                                 :when (and (str/starts-with? req graph-package) (not (pending req)))]
                             req))
         stale-crossings (sort (remove reqs pending))
@@ -115,6 +139,7 @@
     (concat
      (when-not ring [(str ns-name ": namespace outside every ring")])
      (map #(str ns-name ": forbidden require " %) bad-requires)
+     (map #(str ns-name ": forbidden requiring-resolve " %) bad-resolves)
      (map #(str ns-name ": the base may not require the graph package: " %) graph-crossings)
      (map #(str ns-name ": pending graph crossing no longer needed, remove it from the lint: " %) stale-crossings)
      (map #(str ns-name ": " %) cond-in-kernel)

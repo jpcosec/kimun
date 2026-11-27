@@ -31,7 +31,7 @@
   "Calls `(f base-url proj)` against a running server; always stops it."
   [config f]
   (let [proj (project)
-        server (h/start! (merge {:store proj :cwd proj :env env :token nil} config))]
+        server (h/start! (merge {:store proj :cwd proj :env env :token nil :run main/run} config))]
     (try (f (str "http://127.0.0.1:" (:port server)) proj)
          (finally (h/stop! server)))))
 
@@ -56,7 +56,7 @@
 
 (deftest health-degraded-without-a-store
   (let [empty-dir (str (ktu/temp-dir))
-        server (h/start! {:store (str empty-dir "/nope") :cwd empty-dir :env env})]
+        server (h/start! {:store (str empty-dir "/nope") :cwd empty-dir :env env :run main/run})]
     (try (let [r (req :get (str "http://127.0.0.1:" (:port server) "/health"))]
            (is (= 200 (:status r)))
            (is (= "degraded" (get-in r [:json :data :status]))))
@@ -248,12 +248,15 @@
     (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/stores" :headers {"authorization" token}}))) "scheme required")
     (is (= 204 (:status (call h/routes (assoc cfg :cors? true) {:request-method :options :uri "/stores"}))))
     (is (= 405 (:status (call h/routes {} {:request-method :delete :uri "/stores"}))))
-    (is (= 400 (:status (call h/routes {:run stub-run} {:request-method :post :uri "/docs/untrack" :headers {"content-type" "application/json"} :body "nope"}))))))
+    (is (= 400 (:status (call h/routes {:run stub-run} {:request-method :post :uri "/docs/untrack" :headers {"content-type" "application/json"} :body "nope"}))))
+    (let [missing-runner (call h/routes {:env {} :cwd "."} {:request-method :get :uri "/stores"})]
+      (is (= 500 (:status missing-runner)))
+      (is (= "serve/no-runner" (get-in missing-runner [:json :error :type]))))))
 
 ;; ------------------------------------------------------------ the serve group
 
 (deftest serve-group-usage-failures
-  (let [ctx {:env env :cwd "."}]
+  (let [ctx {:env env :cwd "." :run main/run}]
     (is (= 6 (:exit (serve/dispatch "stop" [] {} ctx))))
     (is (= "cli/usage" (get-in (serve/dispatch "stop" [] {} ctx) [:error :type])))
     (doseq [p ["x" "-1" "70000" "1.5"]]
