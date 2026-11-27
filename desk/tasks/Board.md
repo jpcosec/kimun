@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-27T12:02:13Z'
+  at: '2026-11-27T12:15:31Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd.md
 - desk/tasks/task-verificar-y-blindar-compilable-autonomo-con-babashka.md
 # List of pill-xxx paths
 pills: []
@@ -48,5 +47,4 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- CLI declarativo por plugins REPL y superficies sobre BD [draft] - Crear plugins.{graph_db,core_plugins}, cli.repl y cablear main.cljc para evaluar S-expressions (eval, '(...)', repl), listar/cargar plugins gobernados desde kimun/plugins/*.clj, inspeccionar/compactar tipos (types list|check|compact), consultar graph cycles/path sobre proposiciones, detectar huerfanos en declare generate --check y exponer DB/plugins en MCP y HTTP.
 - Verificar y blindar compilable autonomo con Babashka [draft] - Verificar y blindar bb jar y bb release --local-bb con pruebas de integracion sobre REPL en S-expressions, plugins gobernados del proyecto, tipado y pod de Tree-sitter en ambiente aislado.

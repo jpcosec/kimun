@@ -27,3 +27,4 @@
 {"task_id": "task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
