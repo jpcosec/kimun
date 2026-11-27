@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-27T12:15:31Z'
+  at: '2026-11-27T12:28:18Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-verificar-y-blindar-compilable-autonomo-con-babashka.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Verificar y blindar compilable autonomo con Babashka [draft] - Verificar y blindar bb jar y bb release --local-bb con pruebas de integracion sobre REPL en S-expressions, plugins gobernados del proyecto, tipado y pod de Tree-sitter en ambiente aislado.
