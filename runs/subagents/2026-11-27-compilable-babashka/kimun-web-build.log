@@ -1,0 +1,21 @@
+
+> kimun-grafo@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2 modules transformed.
+✗ Build failed in 50ms
+error during build:
+[vite]: Rollup failed to resolve import "react/jsx-runtime" from "/mnt/ssd/proyectos/kimun/prototypes/kimun-web/src/main.jsx".
+This is most likely unintended because it can break your application at runtime.
+If you do want to externalize this module explicitly add it to
+`build.rollupOptions.external`
+    at viteLog (file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/vite/dist/node/chunks/config.js:33885:57)
+    at onRollupLog (file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/vite/dist/node/chunks/config.js:33915:7)
+    at onLog (file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/vite/dist/node/chunks/config.js:33717:4)
+    at file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/rollup/dist/es/shared/node-entry.js:22957:32
+    at Object.logger [as onLog] (file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/rollup/dist/es/shared/node-entry.js:24954:9)
+    at ModuleLoader.handleInvalidResolvedId (file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/rollup/dist/es/shared/node-entry.js:23696:26)
+    at file:///mnt/ssd/proyectos/kimun/prototypes/kimun-web/node_modules/rollup/dist/es/shared/node-entry.js:23654:26
+    at async Promise.all (index 0)
