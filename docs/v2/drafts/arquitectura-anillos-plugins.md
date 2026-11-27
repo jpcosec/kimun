@@ -20,7 +20,7 @@ Para cortar de raíz las fugas previas de superficie → CLI:
 - `kimun.surface.store-io` aloja apertura/resolución de almacenes y `*wait*`.
 - `kimun.surface.http*` y `kimun.surface.mcp` reciben el despachador `:run` por inyección (`ctx`) en lugar de requerir o hacer `requiring-resolve` sobre `kimun.cli.main`.
 
-## 2. Núcleo dual: Base de Datos tipada + REPL de S-expressions
+## 2. Núcleo dual: Base de Datos Datomic/Datalog tipada + REPL de S-expressions
 
 - **`kimun.kernel.types`** (anillo 0): reconocimiento puro de tipos de nodo (`:term`, `:anchor`, `:files`, `:generated`, `:proposition`, `:literal`), taxonomía por puntos (`UI.view.dashboard` ⊂ `UI.view` ⊂ `UI`) y validación de esquemas de definiciones (`def-type`, `def-plugin`, `def-command`).
 - **`kimun.kernel.db`** (anillo 0): valor inmutable con transacciones ordenadas `(transact db host ops)`:
@@ -28,8 +28,10 @@ Para cortar de raíz las fugas previas de superficie → CLI:
   - `:def-type`, `:bind-type` (además registra la proposición `isa` en la BD)
   - `:def-plugin`, `:def-command`
   - Consultas puras: `terms`, `about` (por término **y por `{:proposition id}`**), `about-path`, `typed-nodes`, `q`, `types`, `plugins`, `commands`, `summary`.
-- **`kimun.kernel.repl`** (anillo 0): evaluador puro de S-expressions sobre el estado de `db` (`def-relation`, `assert-prop`, `def-type`, `type-of`, `q`, `about`, `about-path`, `terms`, `typed`, `types`, `plugins`, `commands`, `relations`, `summary`).
-- **`kimun.engine.session`** (anillo 2): sesión REPL viva con `sci` + `kimun.kernel.db` que carga los archivos gobernados del proyecto (`kimun/**/*.clj`) y los plugins gobernados (`kimun/plugins/*.clj`), mantiene la BD y los handlers en evolución y permite evaluar S-expressions arbitrarias con `(eval! session code)`.
+- **`kimun.kernel.datalog`** (anillo 0): esquema canónico estilo Datomic (`kimun-schema`), proyección pura `db->tx-data` y `db->datoms`, y motor Datalog en anillo 0 (`q` con `[:find ... :in ... :where ...]`, joins, predicados, `not` y reglas recursivas + `pull`).
+- **`kimun.host.datalevin`** (anillo 1): adaptador perezoso hacia el pod `huahaiy/datalevin` (`1.2.10`), descubrimiento del binario `dtlv` (`KIMUN_DATALEVIN_POD`, `<bb>/../lib/dtlv`, `~/.babashka/pods`), conexiones LMDB durables, `sync-kernel-db!`, `transact!`, `q` y `pull`.
+- **`kimun.kernel.repl`** (anillo 0): evaluador puro de S-expressions sobre el estado de `db` (`def-relation`, `assert-prop`, `def-type`, `type-of`, `q` con patrones o Datalog, `d-q`, `d-pull`, `d-schema`, `about`, `about-path`, `terms`, `typed`, `types`, `plugins`, `commands`, `relations`, `summary`).
+- **`kimun.engine.session`** (anillo 2): sesión REPL viva con `sci` + `kimun.kernel.db` (y `:datalevin-dir` opcional sincronizado a LMDB) que carga los archivos gobernados del proyecto (`kimun/**/*.clj`) y los plugins gobernados (`kimun/plugins/*.clj`), mantiene la BD y los handlers en evolución y permite evaluar S-expressions arbitrarias y Datalog con `(eval! session code)`.
 
 ## 3. Artefactos gobernados y compactación de AST
 
@@ -50,4 +52,4 @@ Para cortar de raíz las fugas previas de superficie → CLI:
 
 - **`kimun.plugins.core-plugins`** reúne los grupos base del CLI como descriptores declarativos de plugins y los mezcla en tiempo de ejecución con plugins gobernados del proyecto (`kimun/plugins/*.clj`), añadiendo `eval`, `repl`, `plugins`, `types` y detección de archivos generados huérfanos (`.kimun/generated-manifest.edn` en `declare generate --check`).
 - **`kimun.plugins.graph-db`** proyecta las proposiciones de `kernel.db` a `kimun.graph.model` para que `graph cycles|path|neighborhood|components|central|isolated|similar|order` funcionen directo sobre proposiciones (y sobre el propio código de Kimun con `kimun/architecture.clj`).
-- **`bb jar` + `bb release`** empaquetan todo en un ejecutable Babashka autónomo sin depender de `PATH` de desarrollo.
+- **`bb jar` + `bb release`** empaquetan todo en un ejecutable Babashka autónomo sin depender de `PATH` de desarrollo, con bandera opcional `--with-datalevin` para incluir `lib/dtlv` junto a `lib/pod-kimun-treesitter` (sin alterar el bundle determinista por defecto).
