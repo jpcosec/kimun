@@ -1,0 +1,14 @@
+test_error_status_mapping_and_security (test_bridge.TestBridgeIntegration.test_error_status_mapping_and_security) ... ok
+test_loopback_cors_policy (test_bridge.TestBridgeIntegration.test_loopback_cors_policy) ... ok
+test_mcp_client_protocol_error_and_context_manager (test_bridge.TestBridgeIntegration.test_mcp_client_protocol_error_and_context_manager) ... ok
+test_persistent_mcp_and_read_only_endpoints (test_bridge.TestBridgeIntegration.test_persistent_mcp_and_read_only_endpoints) ... ok
+test_stateful_sexpr_repl_graph_types_and_authoring (test_bridge.TestBridgeWritableAndSexpr.test_stateful_sexpr_repl_graph_types_and_authoring) ... ok
+test_classify_file_kind (test_bridge.TestPathGuard.test_classify_file_kind) ... ok
+test_rejects_directories_and_missing_when_must_be_file (test_bridge.TestPathGuard.test_rejects_directories_and_missing_when_must_be_file) ... ok
+test_rejects_traversal_absolute_internal_and_symlink_escapes (test_bridge.TestPathGuard.test_rejects_traversal_absolute_internal_and_symlink_escapes) ... ok
+test_valid_markdown_and_clojure_paths (test_bridge.TestPathGuard.test_valid_markdown_and_clojure_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 9.685s
+
+OK

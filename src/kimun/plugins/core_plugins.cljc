@@ -12,6 +12,7 @@
             [kimun.kernel.db :as db]
             [kimun.kernel.envelope :as envelope]
             [kimun.kernel.err :as err]
+            [kimun.plugins.sexpr-sdk :as sexpr-sdk]
             [kimun.plugins.typing :as typing]
             [kimun.surface.declare :as declare]
             [kimun.surface.propositions :as props]
@@ -29,6 +30,7 @@
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
+   :stdin {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
    :min-run {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}})
 
 (def base-plugins
@@ -180,10 +182,11 @@
 
 (defn open-project-session
   "Opens a live `kimun.engine.session` loaded with `base-plugins`, all governed
-   declarations and plugins under `<root>/kimun/`, and `(reading ...)` facts
-   (unless `:no-reading` option is set). Chooses `:datalevin-dir` when
-   `--datalevin` or existing `.kimun/datalevin` is present, `:memory` when
-   `--memory` is passed, else `:auto` (Datalevin pod when installed)."
+   declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
+   (unless `:no-reading` option is set), and the full Ring 3 S-expression SDK
+   (`kimun.plugins.sexpr-sdk`). Chooses `:datalevin-dir` when `--datalevin` or
+   existing `.kimun/datalevin` is present, `:memory` when `--memory` is passed,
+   else `:auto` (Datalevin pod when installed)."
   ([cwd] (open-project-session cwd {}))
   ([cwd opts]
    (let [root (project-root cwd)
@@ -196,16 +199,33 @@
                    (or (:datalevin opts) (fs/directory? dtlv-dir)) :datalevin
                    :else :auto)
          dir-opt (when (or (:datalevin opts) (fs/directory? dtlv-dir))
-                   (str dtlv-dir))]
+                   (str dtlv-dir))
+         allow-writes? (not (:read-only opts))
+         session-box (atom nil)
+         reload-fn (fn []
+                     (when-let [s @session-box]
+                       (let [srcs (project-sources root)
+                             rdata (when-not (:no-reading opts)
+                                     (reading-assert-ops root srcs))]
+                         (session/reload! s {:sources srcs
+                                             :post-source-ops (:ops rdata)}))))
+         extra-fns (sexpr-sdk/make-sdk-fns {:root root
+                                            :session-box session-box
+                                            :allow-writes? allow-writes?
+                                            :reload-fn reload-fn})
+         session (session/open {:host host/host
+                                :root (str root)
+                                :base-plugins base-plugins
+                                :sources sources
+                                :post-source-ops (:ops reading-data)
+                                :extra-fns extra-fns
+                                :allow-writes? allow-writes?
+                                :datalevin-dir dir-opt
+                                :backend backend})]
+     (reset! session-box session)
      {:root root
       :reading-errors (vec (or (:reading-errors reading-data) []))
-      :session (session/open {:host host/host
-                              :root (str root)
-                              :base-plugins base-plugins
-                              :sources sources
-                              :post-source-ops (:ops reading-data)
-                              :datalevin-dir dir-opt
-                              :backend backend})})))
+      :session session})))
 
 (defn with-project-session
   "Opens a project session via `open-project-session`, invokes `(f info)`, and
@@ -237,13 +257,26 @@
   (if (:datalevin-conn @(:state session)) :datalevin :memory))
 
 (defn eval-command
-  "Evaluates expression `args` against a live project session (`kimun eval` and
-   direct `kimun '(...)'`). Respects `--read-only`, `--datalevin`, `--memory`,
-   and `--no-reading`."
+  "Evaluates expression `args` (or `-f FILE`, or `--stdin`) against a live
+   project session (`kimun eval` and direct `kimun '(...)'`). Respects
+   `--read-only`, `--datalevin`, `--memory`, and `--no-reading`."
   [args opts {:keys [cwd]}]
-  (let [code (str/trim (str/join " " args))]
+  (let [file-arg (or (:file opts) (:f opts))
+        code (cond
+               (and (string? file-arg) (not (str/blank? file-arg)))
+               (let [p (let [raw (fs/path file-arg)]
+                         (if (fs/absolute? raw) raw (fs/path cwd raw)))]
+                 (when-not (fs/regular-file? p)
+                   (err/raise :file/not-found (str "S-expression file not found: " file-arg) {:file file-arg}))
+                 (str/trim (slurp (str p))))
+
+               (:stdin opts)
+               (str/trim (slurp *in*))
+
+               :else
+               (str/trim (str/join " " args)))]
     (when (str/blank? code)
-      (err/raise :cli/usage "`eval` needs a Clojure S-expression, e.g. `kimun '(summary)'`" {:group "eval"}))
+      (err/raise :cli/usage "`eval` needs a Clojure S-expression (inline, -f FILE, or --stdin), e.g. `kimun '(summary)'`" {:group "eval"}))
     (with-project-session cwd opts
       (fn [{:keys [root session]}]
         (let [before (:db (session/snapshot session))

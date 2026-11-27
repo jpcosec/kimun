@@ -52,15 +52,17 @@
             "kimun_declare_members" "kimun_changed" "kimun_seen" "kimun_health"
             "kimun_declare_preview" "kimun_code_catalog" "kimun_code_eval"
             "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
-            "kimun_eval" "kimun_plugins_list" "kimun_types_check"]
+            "kimun_eval" "kimun_eval_write" "kimun_sexpr_catalog"
+            "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
       (is (= "object" (get-in t ["inputSchema" "type"])))
       (is (map? (get-in t ["inputSchema" "properties"])))
       (is (every? (set (keys (get-in t ["inputSchema" "properties"]))) (get-in t ["inputSchema" "required"])))
-      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate"} (get t "name"))) (get-in t ["annotations" "readOnlyHint"]))
-          "only declare_add and declare_generate are not read-only"))))
+      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate" "kimun_eval_write"} (get t "name")))
+             (get-in t ["annotations" "readOnlyHint"]))
+          "only declare_add, declare_generate and eval_write are not read-only"))))
 
 (deftest each-tool-builds-its-argv
   (let [cases [["kimun_declare_read" {} ["declare" "read"]]
@@ -90,8 +92,12 @@
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)" "context" "p.a"}
                 ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--context" "p.a"]]
                ["kimun_eval" {"code" "(summary)"} ["eval" "--read-only" "--" "(summary)"]]
+               ["kimun_eval_write" {"code" "(assert-prop r a b)"} ["eval" "--" "(assert-prop r a b)"]]
+               ["kimun_sexpr_catalog" {} ["eval" "--read-only" "--" "(sdk-catalog)"]]
                ["kimun_plugins_list" {} ["plugins" "list"]]
-               ["kimun_types_check" {} ["types" "check"]]]]
+               ["kimun_types_list" {} ["types" "list"]]
+               ["kimun_types_check" {} ["types" "check"]]
+               ["kimun_types_compact" {"paths" ["README.md"]} ["types" "compact" "README.md"]]]]
     (doseq [[tool args argv] cases]
       (let [[calls ctx] (ctx-with ok-envelope)
             r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call" "params" {"name" tool "arguments" args}})]
@@ -171,7 +177,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 17 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 21 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

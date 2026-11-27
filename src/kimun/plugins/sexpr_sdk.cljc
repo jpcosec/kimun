@@ -1,0 +1,534 @@
+(ns kimun.plugins.sexpr-sdk
+  "Ring 3 S-expression SDK injected into `kimun.engine.session`: exposes
+   project files, declared/reading anchors, universal type checks, AST
+   compaction, Kernel DB graph queries/analytics, generated previews/writers,
+   block decomposition/recomposition authoring, and atomic declaration appends
+   so Clojure, Python, JS, MCP, and HTTP clients can compose every Kimun
+   capability via S-expressions."
+  (:require [babashka.fs :as fs]
+            [clojure.set :as set]
+            [clojure.string :as str]
+            [kimun.engine.ast-compact :as ast-compact]
+            [kimun.engine.session :as session]
+            [kimun.graph.analysis :as analysis]
+            [kimun.graph.traversal :as traversal]
+            [kimun.host.default :as host]
+            [kimun.host.git :as git]
+            [kimun.kernel.db :as db]
+            [kimun.kernel.err :as err]
+            [kimun.kernel.repl :as repl]
+            [kimun.plugins.authoring :as authoring]
+            [kimun.plugins.graph-db :as graph-db]
+            [kimun.plugins.typing :as typing]
+            [kimun.surface.declare :as declare]
+            [kimun.surface.declared-anchors :as declared-anchors]
+            [kimun.surface.generate :as generate]
+            [kimun.surface.propositions :as props]
+            [kimun.surface.reading :as reading]))
+
+(def sdk-catalog-entries
+  "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
+  [{:name "sdk-catalog"
+    :signature "(sdk-catalog)"
+    :category "meta"
+    :read-only true
+    :doc "Return structured metadata for all Kernel REPL and SDK S-expression forms."
+    :example "(sdk-catalog)"}
+   {:name "list-files"
+    :signature "(list-files) | (list-files pattern)"
+    :category "files"
+    :read-only true
+    :doc "List project files relative to root (git-tracked + untracked), optionally filtered by glob pattern."
+    :example "(list-files \"src/**/*.cljc\")"}
+   {:name "read-file"
+    :signature "(read-file path)"
+    :category "files"
+    :read-only true
+    :doc "Safely read a project file as {:path :kind :content :line-count}."
+    :example "(read-file \"README.md\")"}
+   {:name "anchors"
+    :signature "(anchors) | (anchors {:path p :since commit})"
+    :category "anchors"
+    :read-only true
+    :doc "Resolve all declared and reader anchors against workspace files (optionally filtered by :path or diffed against :since)."
+    :example "(anchors {:path \"src/kimun/kernel/db.cljc\"})"}
+   {:name "check-types"
+    :signature "(check-types)"
+    :category "typing"
+    :read-only true
+    :doc "Validate all universal type bindings across Markdown docs, sections, spans, code defs, and docstrings."
+    :example "(check-types)"}
+   {:name "compact-ast"
+    :signature "(compact-ast path) | (compact-ast path {:min-run n})"
+    :category "ast"
+    :read-only true
+    :doc "Prune ungoverned body lines and collapse homogeneous runs for a project file."
+    :example "(compact-ast \"src/kimun/kernel/db.cljc\")"}
+   {:name "infer-structure"
+    :signature "(infer-structure path)"
+    :category "ast"
+    :read-only true
+    :doc "Infer format, frontmatter keys, heading skeleton, and signature hash for path."
+    :example "(infer-structure \"README.md\")"}
+   {:name "cluster-structures"
+    :signature "(cluster-structures pattern)"
+    :category "ast"
+    :read-only true
+    :doc "Cluster files matching glob pattern by inferred structural signature hash."
+    :example "(cluster-structures \"docs/**/*.md\")"}
+   {:name "preview"
+    :signature "(preview) | (preview paths)"
+    :category "generate"
+    :read-only true
+    :doc "Render (generated ...) recipes in memory without touching disk."
+    :example "(preview)"}
+   {:name "graph-data"
+    :signature "(graph-data) | (graph-data {:relation r :kind k :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Project the live Kernel DB onto graph {:nodes :edges :stats} for visualization and analytics."
+    :example "(graph-data {:limit 100})"}
+   {:name "graph-cycles"
+    :signature "(graph-cycles) | (graph-cycles {:relation r :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Detect simple directed cycles in the Kernel DB graph."
+    :example "(graph-cycles)"}
+   {:name "graph-neighborhood"
+    :signature "(graph-neighborhood id) | (graph-neighborhood id {:depth n :direction \"both\"})"
+    :category "graph"
+    :read-only true
+    :doc "Return reachable node IDs around id within depth hops."
+    :example "(graph-neighborhood \"term:KernelDocstring\" {:depth 2})"}
+   {:name "graph-central"
+    :signature "(graph-central) | (graph-central {:metric \"pagerank\" :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Rank central nodes in the Kernel DB graph using pagerank, degree, in_degree, out_degree, or betweenness."
+    :example "(graph-central {:metric \"degree\" :limit 10})"}
+   {:name "decompose-doc"
+    :signature "(decompose-doc path)"
+    :category "authoring"
+    :read-only true
+    :doc "Decompose a Markdown, Clojure, or text file into ordered blocks with Kimun locators, AST outline, anchors, and types."
+    :example "(decompose-doc \"README.md\")"}
+   {:name "recompose-doc"
+    :signature "(recompose-doc kind blocks)"
+    :category "authoring"
+    :read-only true
+    :doc "Recompose edited block maps back into canonical file text."
+    :example "(recompose-doc \"markdown\" [{:content \"# Hola\"} {:content \"Texto.\"}])"}
+   {:name "write-file!"
+    :signature "(write-file! path content)"
+    :category "authoring"
+    :read-only false
+    :doc "Atomically write content to a project-confined path (blocked in --read-only mode)."
+    :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
+   {:name "save-blocks!"
+    :signature "(save-blocks! path blocks)"
+    :category "authoring"
+    :read-only false
+    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/."
+    :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
+   {:name "declare-add!"
+    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name})"
+    :category "authoring"
+    :read-only false
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session."
+    :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
+    }
+   {:name "generate!"
+    :signature "(generate!) | (generate! {:check true})"
+    :category "generate"
+    :read-only false
+    :doc "Run (generated ...) writers (or check diffs when {:check true})."
+    :example "(generate! {:check true})"}
+   {:name "reload!"
+    :signature "(reload!)"
+    :category "meta"
+    :read-only false
+    :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
+    :example "(reload!)"}])
+
+(defn- kimun-files
+  "Sorted relative `*.clj` paths under `<root>/kimun/`."
+  [root]
+  (let [dir (fs/path root "kimun")]
+    (if (fs/directory? dir)
+      (->> (fs/glob dir "**.clj")
+           (filter fs/regular-file?)
+           (map #(authoring/normalize-rel-path (str (fs/relativize root %))))
+           sort
+           vec)
+      [])))
+
+(defn- project-sources
+  "Reads `{:file rel :text ...}` for every `*.clj` under `<root>/kimun/`."
+  [root]
+  (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+        (kimun-files root)))
+
+(defn- project-reader
+  "Safe file reader `(fn [rel] text-or-nil)` scoped under `root`."
+  [root]
+  (fn [rel]
+    (try
+      (let [{:keys [abs]} (authoring/safe-project-path root rel {:must-exist? true})]
+        (slurp (str abs)))
+      (catch Exception _
+        nil))))
+
+(defn- repo-file-list
+  "Sorted regular files inside `root`, excluding `.git` and `.kimun`."
+  [root]
+  (let [candidates (if-let [l (git/list-files root [".kimun"])]
+                     l
+                     (->> (fs/glob root "**" {:hidden true})
+                          (remove #(or (fs/directory? %)
+                                       (re-find #"(^|/)(\.git|\.kimun)(/|$)" (str (fs/relativize root %)))))
+                          (map #(str (fs/relativize root %)))))]
+    (->> candidates
+         (map authoring/normalize-rel-path)
+         (filter (fn [rel]
+                   (try
+                     (boolean (:abs (authoring/safe-project-path root rel {:must-exist? true})))
+                     (catch Exception _
+                       false))))
+         distinct
+         sort
+         vec)))
+
+(defn- read-all-propositions
+  "Evaluates project declarations and optional `(reading ...)` assertions for
+   `anchors`, `preview`, and `generate!`."
+  [root]
+  (let [sources (project-sources root)]
+    (if (empty? sources)
+      {:results [] :propositions [] :recipes [] :reading-errors [] :paths (repo-file-list root)}
+      (let [results (declare/read-project host/host sources {})
+            declared (vec (mapcat :propositions results))
+            rs (declare/readers results)
+            recs (declare/recipes results)
+            all-ps (repo-file-list root)]
+        (if (empty? rs)
+          {:results results :propositions declared :recipes recs :reading-errors [] :paths all-ps}
+          (let [gen-paths (into #{} (map :path) recs)
+                {:keys [emitted errors]} (reading/run rs all-ps {:read-now (project-reader root)
+                                                                 :exclude gen-paths})]
+            {:results results
+             :propositions (reading/combine declared emitted)
+             :recipes recs
+             :reading-errors errors
+             :paths (vec (remove gen-paths all-ps))}))))))
+
+(defn- node-label
+  "Compact human-readable label for a `kimun.graph.model` node entry."
+  [id {:keys [type semantics]}]
+  (case type
+    "term" (or (:term semantics) id)
+    "anchor" (let [p (:path semantics)
+                   loc (:locator semantics)]
+               (if (seq loc) (str p " " (pr-str loc)) p))
+    "files" (or (:pattern semantics) id)
+    "generated" (or (:path semantics) id)
+    "proposition" (subs (or (:id semantics) id) 0 (min 10 (count (or (:id semantics) id))))
+    (str (or (:value semantics) id))))
+
+(defn graph-from-db
+  "Projects `kimun.kernel.db` into `{:nodes :edges :stats}` via `graph-db/db->graph`,
+   applying optional filters `{:relation str :kind str :limit n}`."
+  ([db] (graph-from-db db {}))
+  ([db {:keys [relation kind limit] :or {limit 300}}]
+   (let [g (graph-db/db->graph db)
+         all-nodes (:nodes g)
+         all-edges (:edges g)
+         rel-names (vec (sort (distinct (map :type all-edges))))
+         kind-counts (frequencies (map (comp :type val) all-nodes))
+         filtered-edges (cond->> all-edges
+                          (and (string? relation) (not (str/blank? relation)))
+                          (filter #(= relation (:type %)))
+
+                          (and (string? kind) (not (str/blank? kind)))
+                          (filter #(or (= kind (get-in all-nodes [(:from %) :type]))
+                                       (= kind (get-in all-nodes [(:to %) :type])))))
+         capped-edges (vec (take (max 1 (long (or limit 300))) filtered-edges))
+         edge-node-ids (into #{} (mapcat (juxt :from :to)) capped-edges)
+         filtered-nodes (cond
+                          (seq capped-edges)
+                          (select-keys all-nodes edge-node-ids)
+
+                          (and (string? kind) (not (str/blank? kind)))
+                          (into {} (filter #(= kind (:type (val %)))) all-nodes)
+
+                          :else
+                          (into {} (take (max 1 (long (or limit 300)))) all-nodes))
+         node-list (->> filtered-nodes
+                        (map (fn [[id {:keys [type semantics facets]}]]
+                               {:id id
+                                :label (node-label id {:type type :semantics semantics})
+                                :kind type
+                                :semantics semantics
+                                :types (vec (or (:types facets) []))}))
+                        (sort-by :id)
+                        vec)
+         edge-list (mapv (fn [e]
+                           {:id (or (get-in e [:metadata :id])
+                                    (str (:from e) "->" (:type e) "->" (:to e)))
+                            :source (:from e)
+                            :target (:to e)
+                            :relation (:type e)
+                            :context (get-in e [:metadata :context])
+                            :at (get-in e [:metadata :at])})
+                         capped-edges)]
+     {:nodes node-list
+      :edges edge-list
+      :stats {:nodes (count all-nodes)
+              :edges (count all-edges)
+              :returned-nodes (count node-list)
+              :returned-edges (count edge-list)
+              :relations rel-names
+              :kinds (into {} (map (fn [[k v]] [(str k) v])) kind-counts)}})))
+
+(defn- default-decl-context
+  "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
+  [rel-path]
+  (let [stem (-> rel-path
+                 (str/replace #"^kimun/" "kimun.")
+                 (str/replace #"\.clj$" "")
+                 (str/replace "/" ".")
+                 (str/replace "_" "-"))]
+    (if (str/blank? stem) "kimun.declared" stem)))
+
+(defn- add-declaration!
+  "Validates and atomically appends Clojure form string/data to `to-file` under
+   `<root>/kimun/*.clj`, reloading `session` afterward."
+  [root session reload-fn to-file form {:keys [context]}]
+  (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
+        _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
+            (err/raise :declare/bad-target
+                       "declaration target must be a *.clj file under kimun/"
+                       {:to rel}))
+        form-str (str/trim (if (string? form) form (pr-str form)))
+        _ (when (str/blank? form-str)
+            (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+        n (declare/count-forms form-str "FORM")
+        _ (when-not (= 1 n)
+            (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
+        exists? (fs/regular-file? abs)
+        ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
+                     (when-not exists? (default-decl-context rel)))
+        current (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
+        appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
+        others (remove #(= rel %) (kimun-files root))
+        other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
+        after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) {}))
+        before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) {})))
+        prev-ids (into #{} (map :id) (:propositions before))
+        prev-rels (set (keys (:relations before)))
+        new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
+        new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
+        added? (boolean (or (seq new-props) (seq new-rels)))]
+    (when added?
+      (authoring/save-document! root rel {:content appended})
+      (reload-fn))
+    {:root (str root)
+     :file rel
+     :added added?
+     :form form-str
+     :propositions new-props
+     :relations new-rels
+     :summary (db/summary (:db (session/snapshot session)))}))
+
+(defn make-sdk-fns
+  "Constructs the symbol -> function map injected as `:extra-fns` into
+   `kimun.engine.session/open`. Enforces path confinement and blocks mutating
+   calls when `allow-writes?` is false."
+  [{:keys [root session-box allow-writes? reload-fn]}]
+  (let [ensure-writable! (fn [op]
+                           (when-not allow-writes?
+                             (err/raise :eval/read-only
+                                        (str "`" op "` is blocked in --read-only mode")
+                                        {:op op})))
+        read-now (project-reader root)
+        current-db #(:db (session/snapshot @session-box))
+        anchors-fn (fn
+                     ([] (let [{:keys [propositions]} (read-all-propositions root)]
+                           (declared-anchors/states host/host propositions {:read-now read-now})))
+                     ([opts]
+                      (let [{:keys [path since]} opts
+                            {:keys [propositions]} (read-all-propositions root)
+                            sha (when (and (string? since) (not (str/blank? since)))
+                                  (git/resolve-commit root since))
+                            changed (when sha
+                                      (-> (into #{} (mapcat (juxt :path :from))
+                                                (remove nil? (git/changed-since root sha [".kimun"])))
+                                          (disj nil)))
+                            rows (declared-anchors/states host/host propositions
+                                                          {:read-now read-now
+                                                           :read-then (when sha #(git/show root sha %))
+                                                           :changed changed})]
+                        (if (and (string? path) (not (str/blank? path)))
+                          (let [norm (authoring/normalize-rel-path path)]
+                            (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path]))) rows))
+                          rows))))
+        run-generate! (fn [check]
+                        (when-not check (ensure-writable! "generate!"))
+                        (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+                              ask-ctx {:propositions propositions :paths paths :read-now read-now}
+                              _ (doseq [r recipes]
+                                  (when-let [why (generate/forbidden (:path r))]
+                                    (err/raise :declare/bad-generated why {:path (:path r)})))
+                              texts (generate/run host/host recipes ask-ctx {})]
+                          (if check
+                            (mapv (fn [{:keys [path text]}]
+                                    (let [old (read-now path)]
+                                      {:path path
+                                       :status (cond (nil? old) :missing (= old text) :same :else :differs)}))
+                                  texts)
+                            (mapv (fn [{:keys [path text]}]
+                                    (authoring/save-document! root path {:content text}))
+                                  texts))))
+        decompose-fn (fn [rel-path]
+                       (let [db (current-db)
+                             norm (authoring/normalize-rel-path rel-path)
+                             ancs (anchors-fn {:path norm})
+                             t-res (:results (typing/validate host/host db {:read-now read-now}))]
+                         (authoring/decompose-document host/host root db ancs t-res norm)))]
+    {'sdk-catalog
+     (fn []
+       {:repl repl/help-entries
+        :sdk sdk-catalog-entries})
+
+     'list-files
+     (fn
+       ([] (repo-file-list root))
+       ([pattern]
+        (props/members (str pattern) (repo-file-list root))))
+
+     'read-file
+     (fn [rel-path]
+       (let [{:keys [abs rel kind]} (authoring/safe-project-path root rel-path {:must-exist? true})
+             content (slurp (str abs))
+             lines (str/split-lines content)]
+         {:path rel
+          :kind kind
+          :content content
+          :line-count (if (empty? content) 0 (count lines))}))
+
+     'anchors anchors-fn
+
+     'check-types
+     (fn []
+       (typing/validate host/host (current-db) {:read-now read-now}))
+
+     'compact-ast
+     (fn
+       ([rel-path]
+        (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})]
+          (ast-compact/compact-ast host/host rel (slurp (str abs)))))
+       ([rel-path opts]
+        (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})
+              text (or (:text opts) (slurp (str abs)))]
+          (ast-compact/compact-ast host/host rel text opts))))
+
+     'infer-structure
+     (fn [rel-path]
+       (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})]
+         (ast-compact/infer-structure host/host rel (slurp (str abs)))))
+
+     'cluster-structures
+     (fn [pattern]
+       (let [paths (props/members (str pattern) (repo-file-list root))
+             items (keep (fn [rel]
+                           (when-let [t (read-now rel)]
+                             {:path rel :text t}))
+                         paths)]
+         (ast-compact/cluster-structures host/host items)))
+
+     'preview
+     (fn
+       ([] (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+                 ask-ctx {:propositions propositions :paths paths :read-now read-now}]
+             (generate/preview host/host recipes ask-ctx {})))
+       ([paths-arg]
+        (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+              req (if (string? paths-arg) [paths-arg] (vec paths-arg))
+              ask-ctx {:propositions propositions :paths paths :read-now read-now}]
+          (generate/preview host/host recipes ask-ctx {:paths req}))))
+
+     'graph-data
+     (fn
+       ([] (graph-from-db (current-db) {}))
+       ([opts] (graph-from-db (current-db) (or opts {}))))
+
+     'graph-cycles
+     (fn
+       ([] (analysis/cycles (graph-db/db->graph (current-db))))
+       ([opts] (let [{:keys [relation limit]} opts
+                     rels (when relation [relation])]
+                 (analysis/cycles (graph-db/db->graph (current-db))
+                                  :relations rels
+                                  :limit (or limit 20)))))
+
+     'graph-neighborhood
+     (fn
+       ([id] (vec (sort (traversal/neighborhood-by-direction (graph-db/db->graph (current-db)) [(str id)] 1 "both"))))
+       ([id opts]
+        (let [{:keys [depth direction relations]} opts]
+          (vec (sort (traversal/neighborhood-by-direction
+                      (graph-db/db->graph (current-db))
+                      [(str id)]
+                      (or depth 1)
+                      (or direction "both")
+                      :types (when relations (set relations))))))))
+
+     'graph-central
+     (fn
+       ([] (analysis/central (graph-db/db->graph (current-db))))
+       ([opts]
+        (let [{:keys [metric limit relation]} opts]
+          (analysis/central (graph-db/db->graph (current-db))
+                            :kind (or metric "pagerank")
+                            :relations (when relation [relation])
+                            :limit (or limit 20)))))
+
+     'decompose-doc decompose-fn
+
+     'recompose-doc
+     (fn [kind blocks]
+       (authoring/recompose-document kind blocks))
+
+     'write-file!
+     (fn [rel-path content]
+       (ensure-writable! "write-file!")
+       (let [res (authoring/save-document! root rel-path {:content content})]
+         (when reload-fn (reload-fn))
+         res))
+
+     'save-blocks!
+     (fn [rel-path blocks]
+       (ensure-writable! "save-blocks!")
+       (let [res (authoring/save-document! root rel-path {:blocks blocks})]
+         (when reload-fn (reload-fn))
+         (assoc (decompose-fn (:path res)) :saved res)))
+
+     'declare-add!
+     (fn
+       ([to-file form]
+        (ensure-writable! "declare-add!")
+        (add-declaration! root @session-box reload-fn to-file form {}))
+       ([to-file form opts]
+        (ensure-writable! "declare-add!")
+        (add-declaration! root @session-box reload-fn to-file form (or opts {}))))
+
+     'generate!
+     (fn
+       ([] (run-generate! false))
+       ([{:keys [check]}] (run-generate! check)))
+
+     'reload!
+     (fn []
+       (ensure-writable! "reload!")
+       (if reload-fn
+         (reload-fn)
+         (db/summary (current-db))))}))

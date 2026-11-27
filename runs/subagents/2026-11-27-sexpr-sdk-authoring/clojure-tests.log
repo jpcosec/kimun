@@ -1,0 +1,47 @@
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.typing-test
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.engine.session-test
+
+Testing kimun.engine.ast-compact-test
+
+Testing kimun.kernel.db-test
+
+Testing kimun.kernel.datalog-test
+
+Testing kimun.kernel.repl-test
+
+Testing kimun.kernel.envelope-test
+
+Testing kimun.surface.clojure-anchors-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.surface.declare-helpers-test
+
+Testing kimun.surface.declare-project-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.surface.http-test
+
+Testing kimun.surface.http.security-test
+
+Testing kimun.surface.http.serve-safe-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.code-mode-mcp-test
+
+Testing kimun.cli.repl-plugins-test
+
+Testing kimun.cli.bundle-repl-test
+
+Ran 129 tests containing 1370 assertions.
+0 failures, 0 errors.

@@ -121,18 +121,36 @@
     :argv (fn [a] (cond-> ["declare" "add" "--to" (get a "to") (get a "form")]
                     (get a "context") (into ["--context" (get a "context")])))}
    {:name "kimun_eval" :read-only true :raw true
-    :description "Evaluate read-only Clojure S-expressions and Datomic Datalog queries against the live kernel DB session (`--read-only`)."
+    :description "Evaluate read-only Clojure S-expressions, Datomic Datalog queries, and SDK read primitives (`sdk-catalog`, `graph-data`, `decompose-doc`, `anchors`, `check-types`, `compact-ast`) against the live kernel DB session (`--read-only`)."
     :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}
                       ["code"])
     :argv (fn [a] ["eval" "--read-only" "--" (get a "code")])}
+   {:name "kimun_eval_write" :read-only false :raw true
+    :description "WRITES: evaluate mutating Clojure S-expressions (`declare-add!`, `save-blocks!`, `write-file!`, `generate!`, `assert-prop`, `def-type`, `type-of`, `d-transact!`) against the live project session."
+    :inputSchema (obj {:code {:type "string" :description "Clojure / SDK S-expression(s) to evaluate with write access."}}
+                      ["code"])
+    :argv (fn [a] ["eval" "--" (get a "code")])}
+   {:name "kimun_sexpr_catalog" :read-only true
+    :description "List all built-in Kernel REPL and Ring 3 S-expression SDK forms with signatures, descriptions, and examples."
+    :inputSchema (obj {})
+    :argv (fn [_] ["eval" "--read-only" "--" "(sdk-catalog)"])}
    {:name "kimun_plugins_list" :read-only true
     :description "List all baseline and project-governed plugins (`kimun/plugins/*.clj`) and their commands."
     :inputSchema (obj {})
     :argv (fn [_] ["plugins" "list"])}
+   {:name "kimun_types_list" :read-only true
+    :description "List governed `def-type` schemas and `type-of` bindings registered in the project."
+    :inputSchema (obj {})
+    :argv (fn [_] ["types" "list"])}
    {:name "kimun_types_check" :read-only true
     :description "Validate governed universal types across Markdown docs, sections, spans, Clojure code definitions, and docstrings."
     :inputSchema (obj {})
-    :argv (fn [_] ["types" "check"])}])
+    :argv (fn [_] ["types" "check"])}
+   {:name "kimun_types_compact" :read-only true
+    :description "Compact ASTs and infer structural signatures for project files (optional `paths`, else whole project)."
+    :inputSchema (obj {:paths {:type "array" :items {:type "string"}
+                               :description "Optional project file paths to compact; omit for all project files."}})
+    :argv (fn [a] (into ["types" "compact"] (get a "paths")))}])
 
 (defn- all-tools [ctx]
   (into tools (:extra-tools ctx)))

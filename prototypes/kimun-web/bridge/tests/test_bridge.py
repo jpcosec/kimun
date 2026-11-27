@@ -416,5 +416,138 @@ class TestBridgeIntegration(unittest.TestCase):
         self.assertIsNone(client.pid)
 
 
+class TestBridgeWritableAndSexpr(unittest.TestCase):
+    def setUp(self) -> None:
+        self.parent = Path(tempfile.mkdtemp(prefix="kimun-bridge-write-"))
+        self.repo = self.parent / "project"
+        self.repo.mkdir()
+        (self.repo / "docs").mkdir()
+        (self.repo / "src").mkdir()
+        (self.repo / "kimun").mkdir()
+
+        (self.repo / "docs" / "guide.md").write_text(
+            "# Guide\n\nIntro paragraph.\n\n## Details\n\nBody text.\n",
+            encoding="utf-8",
+        )
+        (self.repo / "src" / "app.clj").write_text(
+            "(ns sample.app\n  \"App ns.\")\n\n(defn hello\n  \"Says hi.\"\n  [x]\n  x)\n",
+            encoding="utf-8",
+        )
+        (self.repo / "kimun" / "rules.clj").write_text(
+            "(ns sample.rules)\n"
+            "(def-type DocNote {:kind :document :sections [\"Details\"]})\n"
+            "(def-type PureFn {:kind :defn :has-docstring? true})\n"
+            "(type-of (at \"docs/guide.md\") DocNote)\n"
+            "(type-of (at \"src/app.clj\" {:defn \"hello\"}) PureFn)\n",
+            encoding="utf-8",
+        )
+
+        _git(self.repo, "init", "-q")
+        _git(self.repo, "config", "user.email", "test@example.com")
+        _git(self.repo, "config", "user.name", "Test")
+        _git(self.repo, "add", "docs/guide.md", "src/app.clj", "kimun/rules.clj")
+        _git(self.repo, "commit", "-qm", "base")
+
+        self.server = create_server(self.repo, host="127.0.0.1", port=0, writable=True, quiet=True)
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=3.0)
+        shutil.rmtree(self.parent, ignore_errors=True)
+
+    def _req(self, path: str, body: dict | None = None) -> tuple[int, dict]:
+        url = f"http://127.0.0.1:{self.port}{path}"
+        if body is None:
+            req = Request(url, method="GET")
+        else:
+            raw = json.dumps(body).encode("utf-8")
+            req = Request(url, data=raw, method="POST", headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=20.0) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except HTTPError as err:
+            raw = err.read().decode("utf-8")
+            err.close()
+            return err.code, json.loads(raw)
+
+    def test_stateful_sexpr_repl_graph_types_and_authoring(self) -> None:
+        st_cat, cat = self._req("/api/catalog")
+        self.assertEqual(st_cat, 200)
+        self.assertTrue(cat["ok"])
+        self.assertTrue(any(e["name"] == "decompose-doc" for e in cat["data"]["value"]["sdk"]))
+
+        # Persistent stateful S-expr + comments across multiple requests
+        st1, ev1 = self._req("/api/eval", {"code": "(def step 40) ; bind var\n(+ step 2)", "write": True})
+        self.assertEqual(st1, 200)
+        self.assertEqual(ev1["data"]["value"], 42)
+        st2, ev2 = self._req("/api/eval", {"code": "(+ step 10)", "write": True})
+        self.assertEqual(st2, 200)
+        self.assertEqual(ev2["data"]["value"], 50)
+
+        # Unbalanced S-expr returns 422 without killing stateful REPL session
+        st_bad, bad = self._req("/api/eval", {"code": "(defn broken [", "write": True})
+        self.assertEqual(st_bad, 422)
+        self.assertEqual(bad["error"]["type"], "session/syntax")
+        st3, ev3 = self._req("/api/eval", {"code": "step", "write": True})
+        self.assertEqual(st3, 200)
+        self.assertEqual(ev3["data"]["value"], 40)
+
+        # Read-only eval forbids writes
+        st_ro, ro = self._req("/api/eval", {"code": "(write-file! \"docs/guide.md\" \"x\")", "write": False})
+        self.assertEqual(st_ro, 403)
+        self.assertEqual(ro["error"]["type"], "eval/read-only")
+
+        # Graph & universal types endpoints
+        st_g, graph = self._req("/api/graph")
+        self.assertEqual(st_g, 200)
+        self.assertGreater(len(graph["data"]["value"]["nodes"]), 0)
+        self.assertGreater(len(graph["data"]["value"]["edges"]), 0)
+
+        st_t, types = self._req("/api/types")
+        self.assertEqual(st_t, 200)
+        self.assertTrue(types["data"]["value"]["validation"]["ok?"])
+
+        # Authoring decompose, save, and declare-add
+        st_doc, doc = self._req(f"/api/author/document?path={quote('src/app.clj')}")
+        self.assertEqual(st_doc, 200)
+        val = doc["data"]["value"]
+        self.assertEqual(val["kind"], "clojure")
+        self.assertEqual([b["kind"] for b in val["blocks"]], ["ns", "defn"])
+
+        st_save, saved = self._req(
+            "/api/author/save",
+            {
+                "path": "docs/guide.md",
+                "blocks": [
+                    {"id": "b-0", "content": "# Guide"},
+                    {"id": "b-1", "content": "Updated intro."},
+                    {"id": "b-2", "content": "## Details"},
+                    {"id": "b-3", "content": "Updated body."},
+                ],
+            },
+        )
+        self.assertEqual(st_save, 200)
+        self.assertIn("Updated body.", (self.repo / "docs" / "guide.md").read_text(encoding="utf-8"))
+
+        st_dec, dec = self._req(
+            "/api/author/declare",
+            {
+                "to": "kimun/rules.clj",
+                "form": "(type-of (at \"src/app.clj\" {:ns \"sample.app\"}) PureFn)",
+            },
+        )
+        self.assertEqual(st_dec, 200)
+        self.assertTrue(dec["data"]["value"]["added"])
+        self.assertIn("{:ns \"sample.app\"}", (self.repo / "kimun" / "rules.clj").read_text(encoding="utf-8"))
+
+        # Check path escape rejection
+        st_esc, _ = self._req("/api/author/save", {"path": "../evil.md", "content": "x"})
+        self.assertEqual(st_esc, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

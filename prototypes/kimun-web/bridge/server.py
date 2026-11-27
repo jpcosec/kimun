@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,7 +16,7 @@ from urllib.parse import parse_qs, urlparse
 
 if __package__ in (None, ""):  # pragma: no cover - direct script invocation fallback
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from bridge.mcp_client import KimunMcpClient, McpClientError
+    from bridge.mcp_client import KimunMcpClient, KimunReplClient, McpClientError
     from bridge.path_guard import (
         PathConfinementError,
         classify_file_kind,
@@ -23,7 +24,7 @@ if __package__ in (None, ""):  # pragma: no cover - direct script invocation fal
         resolve_safe_path,
     )
 else:
-    from .mcp_client import KimunMcpClient, McpClientError
+    from .mcp_client import KimunMcpClient, KimunReplClient, McpClientError
     from .path_guard import (
         PathConfinementError,
         classify_file_kind,
@@ -49,6 +50,37 @@ def _strip_leading_dot_slash(path: str) -> str:
     while cleaned.startswith("./"):
         cleaned = cleaned[2:]
     return cleaned
+
+
+def _edn_str(value: str) -> str:
+    escaped = (
+        value.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
+    )
+    return f'"{escaped}"'
+
+
+def _to_edn(value: Any) -> str:
+    if value is None:
+        return "nil"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return _edn_str(value)
+    if isinstance(value, list):
+        return "[" + " ".join(_to_edn(item) for item in value) + "]"
+    if isinstance(value, dict):
+        pairs = []
+        for k, v in value.items():
+            key_s = k if isinstance(k, str) and k.startswith(":") else f":{k}"
+            pairs.append(f"{key_s} {_to_edn(v)}")
+        return "{" + " ".join(pairs) + "}"
+    return _edn_str(str(value))
 
 
 def _anchor_matches_path(item: Any, target_rel: str) -> bool:
@@ -114,6 +146,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
             {"envelope": envelope},
         )
 
+    def _allow_header(self) -> str:
+        return "GET, POST, OPTIONS" if getattr(self.server, "writable", False) else "GET, OPTIONS"
+
     def _reject_read_only(self) -> None:
         self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
         body = json.dumps(
@@ -121,11 +156,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 "ok": False,
                 "error": {
                     "type": "http/method-not-allowed",
-                    "message": "Bridge is read-only; only GET is allowed",
+                    "message": "Method is not allowed for this route",
                 },
             }
         ).encode("utf-8")
-        self.send_header("Allow", "GET, OPTIONS")
+        self.send_header("Allow", self._allow_header())
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self._send_cors_headers()
@@ -143,17 +178,58 @@ class BridgeHandler(BaseHTTPRequestHandler):
             )
             return
         self.send_response(HTTPStatus.NO_CONTENT)
-        self.send_header("Allow", "GET, OPTIONS")
+        allow = self._allow_header()
+        self.send_header("Allow", allow)
         self.send_header("Content-Length", "0")
         if cors_origin is not None:
             self.send_header("Access-Control-Allow-Origin", cors_origin)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+            self.send_header("Access-Control-Allow-Methods", allow)
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept")
         self.end_headers()
 
+    def _read_json_body(self) -> dict[str, Any]:
+        raw_len = self.headers.get("Content-Length")
+        try:
+            length = int(raw_len) if raw_len is not None else 0
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length header") from exc
+        if length < 0 or length > 8 * 1024 * 1024:
+            raise ValueError("Request body size out of bounds")
+        raw = self.rfile.read(length) if length > 0 else b""
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"Invalid JSON request body: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValueError("JSON request body must be an object")
+        return data
+
     def do_POST(self) -> None:
-        self._reject_read_only()
+        parsed = urlparse(self.path)
+        route = parsed.path
+        if route not in ("/api/eval", "/api/author/save", "/api/author/declare"):
+            self._reject_read_only()
+            return
+
+        try:
+            body = self._read_json_body()
+            if route == "/api/eval":
+                self._handle_eval(body)
+            elif route == "/api/author/save":
+                self._handle_author_save(body)
+            elif route == "/api/author/declare":
+                self._handle_author_declare(body)
+        except PathConfinementError as exc:
+            self._send_error_json(HTTPStatus.FORBIDDEN, "path/forbidden", str(exc))
+        except PermissionError as exc:
+            self._send_error_json(HTTPStatus.FORBIDDEN, "bridge/read-only", str(exc))
+        except McpClientError as exc:
+            self._send_error_json(HTTPStatus.BAD_GATEWAY, "mcp/error", str(exc))
+        except ValueError as exc:
+            self._send_error_json(HTTPStatus.BAD_REQUEST, "http/bad-request", str(exc))
 
     def do_PUT(self) -> None:
         self._reject_read_only()
@@ -172,6 +248,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
         try:
             if route == "/api/health":
                 self._handle_health()
+            elif route == "/api/catalog":
+                self._handle_catalog()
             elif route == "/api/files":
                 self._handle_files()
             elif route == "/api/file":
@@ -180,6 +258,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_anchors(params)
             elif route == "/api/preview":
                 self._handle_preview(params)
+            elif route == "/api/graph":
+                self._handle_graph(params)
+            elif route == "/api/types":
+                self._handle_types()
+            elif route == "/api/plugins":
+                self._handle_plugins()
+            elif route == "/api/author/document":
+                self._handle_author_document(params)
             else:
                 self._send_error_json(
                     HTTPStatus.NOT_FOUND,
@@ -209,9 +295,123 @@ class BridgeHandler(BaseHTTPRequestHandler):
             {
                 "ok": True,
                 "root": str(self.server.project_root),
+                "writable": self.server.writable,
                 "mcp_pid": self.server.mcp_client.pid,
+                "repl_pid": self.server.repl_pid,
             },
         )
+
+    def _send_envelope(self, envelope: dict[str, Any], *, error_status: int = HTTPStatus.BAD_GATEWAY) -> None:
+        if not envelope.get("ok"):
+            err = envelope.get("error")
+            if isinstance(err, dict):
+                status = HTTPStatus.UNPROCESSABLE_ENTITY if envelope.get("exit") in (1, 3, 6) else error_status
+                if envelope.get("exit") == 6:
+                    status = HTTPStatus.BAD_REQUEST
+                elif envelope.get("exit") == 3:
+                    err_type = str(err.get("type") or "")
+                    if err_type == "eval/read-only":
+                        status = HTTPStatus.FORBIDDEN
+                self._send_json(status, {"ok": False, "error": err})
+                return
+            self._send_cli_failure(envelope)
+            return
+        self._send_json(HTTPStatus.OK, {"ok": True, "data": envelope.get("data") or {}})
+
+    def _handle_catalog(self) -> None:
+        envelope = self.server.get_repl_client().eval("(sdk-catalog)")
+        self._send_envelope(envelope)
+
+    def _handle_eval(self, body: dict[str, Any]) -> None:
+        code = body.get("code")
+        if not isinstance(code, str) or code.strip() == "":
+            raise ValueError("Missing required non-empty string field: code")
+        write = bool(body.get("write", False))
+        if write and not self.server.writable:
+            raise PermissionError("Bridge is running in read-only mode; write eval is disabled")
+        if write:
+            envelope = self.server.get_repl_client().eval(code)
+            self._send_envelope(envelope)
+            return
+
+        # Read-only eval runs through MCP's --read-only tool or a read-only REPL.
+        envelope = self.server.mcp_client.call_tool("kimun_eval", {"code": code})
+        self._send_envelope(envelope)
+
+    def _handle_graph(self, params: dict[str, list[str]]) -> None:
+        relation = self._single_param(params, "relation")
+        kind = self._single_param(params, "kind")
+        limit_raw = self._single_param(params, "limit")
+        opts: dict[str, Any] = {}
+        if relation:
+            opts["relation"] = relation
+        if kind:
+            opts["kind"] = kind
+        if limit_raw is not None:
+            try:
+                opts["limit"] = max(1, int(limit_raw))
+            except ValueError as exc:
+                raise ValueError("Query parameter `limit` must be a positive integer") from exc
+        expr = f"(graph-data {_to_edn(opts)})"
+        envelope = self.server.get_repl_client().eval(expr)
+        self._send_envelope(envelope)
+
+    def _handle_types(self) -> None:
+        expr = "{:types (types) :bindings (typed) :validation (check-types)}"
+        envelope = self.server.get_repl_client().eval(expr)
+        self._send_envelope(envelope)
+
+    def _handle_plugins(self) -> None:
+        envelope = self.server.mcp_client.call_tool("kimun_plugins_list", {})
+        self._send_envelope(envelope)
+
+    def _handle_author_document(self, params: dict[str, list[str]]) -> None:
+        raw_path = self._single_param(params, "path")
+        if raw_path is None or raw_path == "":
+            raise ValueError("Missing required query parameter: path")
+        resolve_safe_path(self.server.project_root, raw_path, must_be_file=True)
+        norm_path = normalize_rel_path(raw_path)
+        envelope = self.server.get_repl_client().eval(f"(decompose-doc {_edn_str(norm_path)})")
+        self._send_envelope(envelope)
+
+    def _handle_author_save(self, body: dict[str, Any]) -> None:
+        if not self.server.writable:
+            raise PermissionError("Bridge is running in read-only mode; authoring save is disabled")
+        raw_path = body.get("path")
+        if not isinstance(raw_path, str) or raw_path.strip() == "":
+            raise ValueError("Missing required field: path")
+        resolve_safe_path(self.server.project_root, raw_path, must_be_file=False)
+        norm_path = normalize_rel_path(raw_path)
+        blocks = body.get("blocks")
+        content = body.get("content")
+        if isinstance(content, str):
+            expr = f"(do (write-file! {_edn_str(norm_path)} {_edn_str(content)}) (decompose-doc {_edn_str(norm_path)}))"
+        elif isinstance(blocks, list):
+            clean_blocks = [{"content": str(b.get("content", b.get("text", "")))} for b in blocks if isinstance(b, dict)]
+            expr = f"(save-blocks! {_edn_str(norm_path)} {_to_edn(clean_blocks)})"
+        else:
+            raise ValueError("Expected `blocks` list or `content` string")
+        envelope = self.server.get_repl_client().eval(expr)
+        self._send_envelope(envelope)
+
+    def _handle_author_declare(self, body: dict[str, Any]) -> None:
+        if not self.server.writable:
+            raise PermissionError("Bridge is running in read-only mode; declare-add is disabled")
+        to_path = body.get("to")
+        form = body.get("form")
+        context = body.get("context")
+        if not isinstance(to_path, str) or to_path.strip() == "":
+            raise ValueError("Missing required field: to")
+        if not isinstance(form, str) or form.strip() == "":
+            raise ValueError("Missing required field: form")
+        resolve_safe_path(self.server.project_root, to_path, must_be_file=False)
+        norm_to = normalize_rel_path(to_path)
+        opts: dict[str, Any] = {}
+        if isinstance(context, str) and context.strip():
+            opts["context"] = context.strip()
+        expr = f"(declare-add! {_edn_str(norm_to)} {_edn_str(form)} {_to_edn(opts)})"
+        envelope = self.server.get_repl_client().eval(expr)
+        self._send_envelope(envelope)
 
     def _handle_files(self) -> None:
         envelope = self.server.mcp_client.call_tool("kimun_declare_members", {"pattern": "**/*"})
@@ -308,7 +508,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 class KimunBridgeServer(ThreadingHTTPServer):
-    """Threaded HTTP server holding a persistent `KimunMcpClient`."""
+    """Threaded HTTP server holding persistent MCP and lazy REPL clients."""
 
     allow_reuse_address = True
     daemon_threads = True
@@ -320,18 +520,40 @@ class KimunBridgeServer(ThreadingHTTPServer):
         mcp_client: KimunMcpClient,
         *,
         owns_client: bool = True,
+        writable: bool = False,
         quiet: bool = True,
     ) -> None:
         self.project_root = project_root
         self.mcp_client = mcp_client
         self._owns_client = owns_client
+        self.writable = writable
         self.quiet = quiet
+        self._repl_lock = threading.Lock()
+        self._repl_client: KimunReplClient | None = None
         super().__init__(server_address, BridgeHandler)
+
+    @property
+    def repl_pid(self) -> int | None:
+        """PID of the persistent REPL subprocess when started, else `None`."""
+        client = self._repl_client
+        return client.pid if client is not None else None
+
+    def get_repl_client(self) -> KimunReplClient:
+        """Return persistent `KimunReplClient`, starting it lazily on first use."""
+        with self._repl_lock:
+            if self._repl_client is None:
+                self._repl_client = KimunReplClient(
+                    self.project_root,
+                    read_only=not self.writable,
+                )
+            return self._repl_client
 
     def server_close(self) -> None:
         try:
             super().server_close()
         finally:
+            if self._repl_client is not None:
+                self._repl_client.close()
             if self._owns_client:
                 self.mcp_client.close()
 
@@ -342,9 +564,10 @@ def create_server(
     port: int = 0,
     mcp_client: KimunMcpClient | None = None,
     *,
+    writable: bool = False,
     quiet: bool = True,
 ) -> KimunBridgeServer:
-    """Create a read-only bridge HTTP server bound to `host:port`."""
+    """Create the bridge HTTP server bound to `host:port`."""
     resolved_root = Path(os.path.realpath(os.fspath(project_root)))
     if not resolved_root.is_dir():
         raise ValueError(f"Project root is not an existing directory: {project_root!r}")
@@ -357,6 +580,7 @@ def create_server(
             resolved_root,
             client,
             owns_client=owns_client,
+            writable=writable,
             quiet=quiet,
         )
     except Exception:
@@ -366,18 +590,21 @@ def create_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for launching the read-only kimun-web HTTP bridge."""
-    parser = argparse.ArgumentParser(description="Read-only HTTP/MCP bridge for kimun-web")
+    """CLI entrypoint for launching the kimun-web HTTP bridge."""
+    parser = argparse.ArgumentParser(description="HTTP/MCP/REPL bridge for kimun-web")
     parser.add_argument("--root", default=".", help="Kimun project root directory (default: .)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8788, help="Bind port (default: 8788)")
+    parser.add_argument("--read-only", action="store_true", help="Disable authoring/save/write eval POST routes")
     parser.add_argument("--verbose", action="store_true", help="Log HTTP requests to stderr")
     args = parser.parse_args(argv)
 
-    server = create_server(args.root, host=args.host, port=args.port, quiet=not args.verbose)
+    writable = not args.read_only
+    server = create_server(args.root, host=args.host, port=args.port, writable=writable, quiet=not args.verbose)
     bound_host, bound_port = server.server_address[:2]
+    mode = "writable" if writable else "read-only"
     print(
-        f"kimun-web bridge listening on http://{bound_host}:{bound_port} "
+        f"kimun-web bridge ({mode}) listening on http://{bound_host}:{bound_port} "
         f"(root={server.project_root}, mcp_pid={server.mcp_client.pid})",
         flush=True,
     )

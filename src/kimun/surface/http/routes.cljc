@@ -161,6 +161,64 @@
       (run-command ctx ["eval" "--read-only" "--" q])
       (v/missing-parameter :query))))
 
+(defn- eval-sexpr
+  "`POST /api/eval` `{code, write?}`: evaluates S-expressions (`eval [--read-only] -- code`)."
+  [request ctx]
+  (let [{:keys [code query write]} (:json request)
+        expr (or code query)]
+    (if (and (string? expr) (not (str/blank? expr)))
+      (run-command ctx (cond-> ["eval"]
+                         (not (true? write)) (conj "--read-only")
+                         true (into ["--" expr])))
+      (v/missing-parameter :code))))
+
+(defn- api-graph
+  "`GET /api/graph` `[?relation=&kind=&limit=]`: Kernel DB graph `{:nodes :edges :stats}`."
+  [request ctx]
+  (let [rel (param request :relation)
+        kind (param request :kind)
+        lim-raw (param request :limit)
+        lim (when (and (string? lim-raw) (re-matches #"\d+" lim-raw))
+              (Long/parseLong lim-raw))
+        opts (cond-> {}
+               (and (string? rel) (seq rel)) (assoc :relation rel)
+               (and (string? kind) (seq kind)) (assoc :kind kind)
+               lim (assoc :limit lim))]
+    (run-command ctx ["eval" "--read-only" "--" (str "(graph-data " (pr-str opts) ")")])))
+
+(defn- author-document
+  "`GET /api/author/document?path=`: decomposed blocks, locators, AST outline, and types."
+  [request ctx]
+  (if-let [p (param request :path)]
+    (if (str/blank? p)
+      (v/missing-parameter :path)
+      (run-command ctx ["eval" "--read-only" "--" (str "(decompose-doc " (pr-str p) ")")]))
+    (v/missing-parameter :path)))
+
+(defn- author-save
+  "`POST /api/author/save` `{path, blocks|content}`: save edited blocks or full content."
+  [request ctx]
+  (let [{:keys [path blocks content]} (:json request)]
+    (cond
+      (or (not (string? path)) (str/blank? path)) (v/missing-parameter :path)
+      (string? content)
+      (run-command ctx ["eval" "--" (str "(do (write-file! " (pr-str path) " " (pr-str content) ") (decompose-doc " (pr-str path) "))")])
+      (sequential? blocks)
+      (run-command ctx ["eval" "--" (str "(save-blocks! " (pr-str path) " " (pr-str (vec blocks)) ")")])
+      :else
+      (fail :serve/bad-body "Expected {path, blocks} or {path, content}" {} 6))))
+
+(defn- author-declare
+  "`POST /api/author/declare` `{to, form, context?}`: validate and append one declaration form."
+  [request ctx]
+  (let [{:keys [to form context]} (:json request)]
+    (cond
+      (or (not (string? to)) (str/blank? to)) (v/missing-parameter :to)
+      (or (not (string? form)) (str/blank? form)) (v/missing-parameter :form)
+      :else
+      (let [opts (cond-> {} (and (string? context) (seq context)) (assoc :context context))]
+        (run-command ctx ["eval" "--" (str "(declare-add! " (pr-str to) " " (pr-str form) " " (pr-str opts) ")")])))))
+
 (defn- health
   "`/health`: the store's verdict (`stores check`) as `{:status :findings :action}`;
    200 even when degraded, as in v1."
@@ -255,4 +313,13 @@
    {:method :get :path "/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/types/check" :handler (command-route ["types" "check"])}
    {:method :get :path "/db/summary" :handler (command-route ["eval" "(summary)"])}
-   {:method :post :path "/db/query" :handler db-query}])
+   {:method :post :path "/db/query" :handler db-query}
+   ;; unified S-expression, graph & authoring HTTP endpoints (`/api/*`)
+   {:method :get :path "/api/catalog" :handler (command-route ["eval" "--read-only" "--" "(sdk-catalog)"])}
+   {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
+   {:method :get :path "/api/graph" :handler api-graph}
+   {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "{:types (types) :bindings (typed) :validation (check-types)}"])}
+   {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
+   {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
+   {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}
+   {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}])

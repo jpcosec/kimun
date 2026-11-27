@@ -1,0 +1,134 @@
+(ns kimun.plugins.sexpr-sdk-test
+  "Tests for Ring 3 S-expression SDK, authoring block decomposition/recomposition,
+   CLI `eval --stdin`/`-f`, MCP tools, and HTTP `/api/*` endpoints."
+  (:require [babashka.fs :as fs]
+            [cheshire.core :as json]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.cli.main :as main]
+            [kimun.host.default :as host]
+            [kimun.plugins.authoring :as authoring]
+            [kimun.plugins.core-plugins :as core-plugins]
+            [kimun.surface.http :as http]
+            [kimun.surface.mcp :as mcp]))
+
+(defn- setup-sample-project []
+  (let [dir (fs/create-temp-dir {:prefix "kimun-sexpr-sdk-"})]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "src"))
+    (spit (str (fs/path dir "guide.md"))
+          "# Guia\n\nParrafo inicial.\n\n## Detalles\n\nSegundo bloque.\n")
+    (spit (str (fs/path dir "src" "core.clj"))
+          "(ns demo.core\n  \"Modulo principal.\")\n\n(defn greet\n  \"Saluda.\"\n  [who]\n  (str \"hola \" who))\n")
+    (spit (str (fs/path dir "kimun" "model.clj"))
+          (str "(ns demo.model)\n"
+               "(def-type DocNote {:kind :document :sections [\"Detalles\"]})\n"
+               "(def-type PureFn {:kind :defn :has-docstring? true})\n"
+               "(type-of (at \"guide.md\") DocNote)\n"
+               "(type-of (at \"src/core.clj\" {:defn \"greet\"}) PureFn)\n"
+               "(generated \"out/resumen.md\"\n"
+               "  (fn [ask]\n"
+               "    [{:id \"intro\"\n"
+               "      :text ((:text ask) (at \"guide.md\" [\"Guia\"] {:type :paragraph :n 1}))\n"
+               "      :anchor (at \"guide.md\" [\"Guia\"] {:type :paragraph :n 1})}]))\n"))
+    dir))
+
+(deftest authoring-decomposes-markdown-and-clojure-blocks
+  (let [dir (setup-sample-project)]
+    (try
+      (core-plugins/with-project-session (str dir) {:memory true}
+        (fn [{:keys [session]}]
+          (let [doc-md (authoring/decompose-document host/host (str dir) (:db session) nil nil "guide.md")
+                md-res (core-plugins/eval-command ["(decompose-doc \"guide.md\")"] {:memory true} {:cwd (str dir)})
+                clj-res (core-plugins/eval-command ["(decompose-doc \"src/core.clj\")"] {:memory true} {:cwd (str dir)})
+                md-data (get-in md-res [:data :value])
+                clj-data (get-in clj-res [:data :value])]
+            (is (true? (:ok md-res)))
+            (is (= "markdown" (:kind md-data)))
+            (is (= 4 (count (:blocks md-data))))
+            (is (= ["Guia"] (get-in md-data [:blocks 0 :locator 0])))
+            (is (= [["Guia"] {:type :paragraph :n 1}] (get-in md-data [:blocks 1 :locator])))
+            (is (= "clojure" (:kind clj-data)))
+            (is (= ["ns" "defn"] (mapv :kind (:blocks clj-data))))
+            (is (= [{:defn "greet"}] (get-in clj-data [:blocks 1 :locator])))
+            (is (= [{:docstring "greet"}] (get-in clj-data [:blocks 1 :docstring-locator])))
+            (is (= "PureFn" (get-in clj-data [:blocks 1 :types 0 :type]))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest sexpr-sdk-read-graph-types-and-write-roundtrip
+  (let [dir (setup-sample-project)]
+    (try
+      (let [res-ro (main/run ["eval" "--read-only" "--" "(write-file! \"guide.md\" \"x\")"] {} (str dir))
+            res-cat (main/run ["eval" "--read-only" "--" "(sdk-catalog)"] {} (str dir))
+            res-graph (main/run ["eval" "--read-only" "--" "(graph-data {:limit 50})"] {} (str dir))
+            res-types (main/run ["eval" "--read-only" "--" "(check-types)"] {} (str dir))
+            res-save (main/run ["eval" "--" "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Parrafo editado.\"} {:content \"## Detalles\"} {:content \"Segundo editado.\"}])"]
+                               {} (str dir))
+            res-decl (main/run ["eval" "--" "(declare-add! \"kimun/extra.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn))"]
+                               {} (str dir))
+            file-res (let [f (str (fs/path dir "script.clj"))]
+                       (spit f "(do (list-files) (count (list-files)))")
+                       (main/run ["eval" "-f" f] {} (str dir)))
+            stdin-res (with-in-str "(+ 20 22)"
+                        (main/run ["eval" "--stdin" "--read-only"] {} (str dir)))]
+        (is (false? (get-in res-ro [:envelope :ok])))
+        (is (= "eval/read-only" (get-in res-ro [:envelope :error :type])))
+        (is (true? (get-in res-cat [:envelope :ok])))
+        (is (some #(= "decompose-doc" (:name %)) (get-in res-cat [:envelope :data :value :sdk])))
+        (is (true? (get-in res-graph [:envelope :ok])))
+        (is (pos? (count (get-in res-graph [:envelope :data :value :nodes]))))
+        (is (true? (get-in res-types [:envelope :ok])))
+        (is (true? (get-in res-types [:envelope :data :value :ok?])))
+        (is (true? (get-in res-save [:envelope :ok])))
+        (is (str/includes? (slurp (str (fs/path dir "guide.md"))) "Segundo editado."))
+        (is (true? (get-in res-decl [:envelope :ok])))
+        (is (true? (get-in res-decl [:envelope :data :value :added])))
+        (is (str/includes? (slurp (str (fs/path dir "kimun" "extra.clj"))) "(ns kimun.extra)"))
+        (is (= 5 (get-in file-res [:envelope :data :value])))
+        (is (= 42 (get-in stdin-res [:envelope :data :value]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest http-and-mcp-expose-unified-sexpr-and-authoring-endpoints
+  (let [dir (setup-sample-project)]
+    (try
+      (let [h (http/handler http/routes {:cwd (str dir) :run main/run :env {}})
+            get-json (fn [uri]
+                       (let [[path qs] (str/split uri #"\?" 2)
+                             r (h (cond-> {:request-method :get :uri path :headers {"host" "127.0.0.1"}}
+                                    qs (assoc :query-string qs)))]
+                         {:status (:status r) :body (json/parse-string (:body r) true)}))
+            post-json (fn [uri payload]
+                        (let [r (h {:request-method :post
+                                    :uri uri
+                                    :headers {"host" "127.0.0.1" "content-type" "application/json"}
+                                    :body (json/generate-string payload)})]
+                          {:status (:status r) :body (json/parse-string (:body r) true)}))
+            g-res (get-json "/api/graph")
+            d-res (get-json "/api/author/document?path=src/core.clj")
+            e-ro (post-json "/api/eval" {:code "(write-file! \"guide.md\" \"nope\")" :write false})
+            s-res (post-json "/api/author/save" {:path "guide.md"
+                                                 :blocks [{:id "b-0" :content "# Guia"}
+                                                          {:id "b-1" :content "Nuevo."}
+                                                          {:id "b-2" :content "## Detalles"}
+                                                          {:id "b-3" :content "Cierre."}]})
+            dec-res (post-json "/api/author/declare" {:to "kimun/model.clj"
+                                                      :form "(type-of (at \"guide.md\" [\"Guia\" \"Detalles\"]) DocNote)"})
+            mcp-ctx {:run main/run :env {} :cwd (str dir) :version "test"}
+            mcp-cat (json/parse-string
+                     (mcp/handle-line (json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                                                             "params" {"name" "kimun_sexpr_catalog" "arguments" {}}})
+                                      mcp-ctx))]
+        (is (= 200 (:status g-res)))
+        (is (pos? (count (get-in g-res [:body :data :value :edges]))))
+        (is (= 200 (:status d-res)))
+        (is (= "clojure" (get-in d-res [:body :data :value :kind])))
+        (is (= 422 (:status e-ro)))
+        (is (= 200 (:status s-res)))
+        (is (str/includes? (slurp (str (fs/path dir "guide.md"))) "Cierre."))
+        (is (= 200 (:status dec-res)))
+        (is (true? (get-in dec-res [:body :data :value :added])))
+        (is (false? (get-in mcp-cat ["result" "isError"]))))
+      (finally
+        (fs/delete-tree dir)))))

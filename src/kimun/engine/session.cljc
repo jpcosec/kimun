@@ -104,12 +104,12 @@
 
 (defn- arg-form
   "Quotes bare symbols unless bound in `&env` or as a non-macro var in `target-ns`."
-  [target-ns referred-helpers env resolver arg]
+  [target-ns referred-helpers reserved-syms env resolver arg]
   (if (symbol? arg)
     (let [v (when-not (contains? env arg) (resolver arg))
           user-var? (and v
                          (not (:macro (meta v)))
-                         (not (contains? vocab-symbols arg))
+                         (not (contains? reserved-syms arg))
                          (or (= target-ns (some-> v meta :ns str symbol))
                              (contains? referred-helpers arg)))]
       (if (or (contains? env arg) user-var?) arg (list 'quote arg)))
@@ -118,12 +118,12 @@
 (defn- name-arg-form
   "Like `arg-form`, but for vocabulary name positions so a `defn` with the
    same symbol name does not evaluate to a function object instead of the name."
-  [target-ns referred-helpers env resolver arg]
+  [target-ns referred-helpers reserved-syms env resolver arg]
   (if (symbol? arg)
     (let [v (when-not (contains? env arg) (resolver arg))
           non-fn-user-var? (and v
                                 (not (:macro (meta v)))
-                                (not (contains? vocab-symbols arg))
+                                (not (contains? reserved-syms arg))
                                 (not (fn? @v))
                                 (or (= target-ns (some-> v meta :ns str symbol))
                                     (contains? referred-helpers arg)))]
@@ -160,8 +160,14 @@
 (defn- session-impl-fns
   "Builds the `kimun.session.impl` runtime functions bound to `state`, `host`,
    and dynamic `*ctx*` / `*at*` atoms."
-  [state host active-ctx active-at qualify-rel?]
-  (let [ctx-now (fn [] @active-ctx)
+  [state host active-ctx active-at qualify-rel? extra-syms allow-writes?]
+  (let [reserved-syms (into vocab-symbols extra-syms)
+        ensure-writable! (fn []
+                           (when-not allow-writes?
+                             (err/raise :eval/read-only
+                                        "expression attempted to mutate the DB in --read-only mode"
+                                        {})))
+        ctx-now (fn [] @active-ctx)
         at-now (fn [line]
                  (let [base @active-at]
                    (cond
@@ -170,6 +176,7 @@
                      :else nil)))
         assert-fn
         (fn [line r a b]
+          (ensure-writable!)
           (let [r-raw (name-str r "relation")
                 ctx-str (ctx-now)
                 r-str (if (and qualify-rel? ctx-str (not (str/includes? r-raw "/")))
@@ -186,6 +193,7 @@
             (with-meta p {::proposition true})))
         def-rel-fn
         (fn [line r doc]
+          (ensure-writable!)
           (let [r-str (name-str r "relation")
                 ctx-str (ctx-now)
                 rel-ctx (when qualify-rel? ctx-str)
@@ -198,6 +206,7 @@
             (get-in db' [:relations qname])))
         def-type-fn
         (fn [line nm spec]
+          (ensure-writable!)
           (let [k (name-str nm "type name")
                 db' (transact-one! state host
                                    {:op :def-type :name k :spec spec
@@ -205,6 +214,7 @@
             (get-in db' [:types k])))
         type-of-fn
         (fn [line target type-nm]
+          (ensure-writable!)
           (let [t-node (node-of target)
                 type-str (name-str type-nm "type name")
                 ctx-str (ctx-now)
@@ -216,6 +226,7 @@
             (with-meta p {::proposition true})))
         def-plugin-fn
         (fn [line nm spec]
+          (ensure-writable!)
           (let [k (name-str nm "plugin name")
                 db' (transact-one! state host
                                    {:op :def-plugin :name k :spec spec
@@ -223,6 +234,7 @@
             (get-in db' [:plugins k])))
         def-cmd-fn
         (fn [line args]
+          (ensure-writable!)
           (let [ctx-str (or (ctx-now) "default")
                 [p-str c-str spec handler]
                 (case (count args)
@@ -265,7 +277,7 @@
               (err/raise :session/arity
                          (str "relation `" r "` takes 2 arguments, got " (count args))
                          {:relation (str r) :arity (count args) :line line}))
-            (let [[a b] (map #(arg-form ns-sym referred-helpers env resolver %) args)]
+            (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms env resolver %) args)]
               (list 'kimun.session.impl/assert line (list 'quote r) a b))))
         expand-def-rel
         (fn [ns-sym referred-helpers form env args resolver]
@@ -284,7 +296,7 @@
                               'res)))
                 (list 'kimun.session.impl/def-relation
                       line
-                      (arg-form ns-sym referred-helpers env resolver r)
+                      (arg-form ns-sym referred-helpers reserved-syms env resolver r)
                       doc)))))
         expand-assert
         (fn [ns-sym referred-helpers form env args resolver]
@@ -303,8 +315,8 @@
               (list 'kimun.session.impl/assert
                     line
                     r'
-                    (arg-form ns-sym referred-helpers env resolver a)
-                    (arg-form ns-sym referred-helpers env resolver b)))))
+                    (arg-form ns-sym referred-helpers reserved-syms env resolver a)
+                    (arg-form ns-sym referred-helpers reserved-syms env resolver b)))))
         expand-def-type
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -312,7 +324,7 @@
               (err/raise :session/arity "`def-type` takes 2 arguments (name spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-type
                   line
-                  (name-arg-form ns-sym referred-helpers env resolver (first args))
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
                   (second args))))
         expand-type-of
         (fn [ns-sym referred-helpers form env args resolver]
@@ -321,8 +333,8 @@
               (err/raise :session/arity "`type-of` takes 2 arguments (target type-name)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/type-of
                   line
-                  (arg-form ns-sym referred-helpers env resolver (first args))
-                  (name-arg-form ns-sym referred-helpers env resolver (second args)))))
+                  (arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args)))))
         expand-def-plugin
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -330,7 +342,7 @@
               (err/raise :session/arity "`def-plugin` takes 2 arguments (name spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-plugin
                   line
-                  (name-arg-form ns-sym referred-helpers env resolver (first args))
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
                   (second args))))
         expand-def-cmd
         (fn [ns-sym referred-helpers form env args resolver]
@@ -339,12 +351,12 @@
             (when-not (<= 2 n 4)
               (err/raise :session/arity "`def-command` takes 2 to 4 arguments" {:arity n :line line}))
             (let [qargs (case n
-                          2 [(name-arg-form ns-sym referred-helpers env resolver (first args)) (second args)]
-                          3 [(name-arg-form ns-sym referred-helpers env resolver (first args))
-                             (name-arg-form ns-sym referred-helpers env resolver (second args))
+                          2 [(name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args)) (second args)]
+                          3 [(name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
+                             (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args))
                              (nth args 2)]
-                          4 [(name-arg-form ns-sym referred-helpers env resolver (first args))
-                             (name-arg-form ns-sym referred-helpers env resolver (second args))
+                          4 [(name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
+                             (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args))
                              (nth args 2)
                              (nth args 3)])]
               (list 'kimun.session.impl/def-command line qargs))))
@@ -405,6 +417,7 @@
           (if (:datalevin-conn @state) :datalevin :memory))
         d-transact-fn
         (fn [tx]
+          (ensure-writable!)
           (let [items (vec tx)
                 {:keys [datalevin-conn]} @state]
             (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
@@ -492,10 +505,11 @@
 
 (defn- make-sci-session
   "Creates the pinned `sci` context and namespace for interactive `eval!`."
-  [state host active-ctx active-at]
+  [state host active-ctx active-at extra-fns allow-writes?]
   (let [ns-sym 'kimun.session
-        impl (session-impl-fns state host active-ctx active-at false)
-        q-fns (assoc (query-fns state) 'd-transact! (get impl 'd-transact!))
+        extra-m (or extra-fns {})
+        impl (session-impl-fns state host active-ctx active-at false (set (keys extra-m)) allow-writes?)
+        q-fns (merge extra-m (query-fns state) {'d-transact! (get impl 'd-transact!)})
         ctx (sci/init {:classes {:allow []}
                        :deny denied-symbols
                        :namespaces {ns-sym q-fns
@@ -524,22 +538,50 @@
 
 (declare eval! load-sources!)
 
+(defn- include-file-sources
+  "Reads existing `:include-files` relative to `root` as `{:file :text}` maps."
+  [root include-files]
+  (when (and root (seq include-files))
+    (vec (for [f include-files
+               :let [p (if (fs/absolute? f) (fs/path f) (fs/path root f))]
+               :when (fs/regular-file? p)]
+           {:file (str f) :text (slurp (str p))}))))
+
+(defn- populate-state!
+  "Populates `target-state` atom with `base-plugins`, `sources`, `include-files`,
+   and `post-source-ops` under `host`."
+  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops]}]
+  (let [target-session {:state target-state :host host :extra-fns extra-m}]
+    (when (seq base-plugins)
+      (load-base-plugins! target-state host base-plugins))
+    (when (seq sources)
+      (load-sources! target-session sources))
+    (when-let [inc-sources (seq (include-file-sources root include-files))]
+      (load-sources! target-session inc-sources))
+    (when (seq post-source-ops)
+      (swap! target-state update :db #(db/transact % host post-source-ops)))))
+
 (defn open
   "Creates a live stateful Kernel REPL session holding an isolated state atom
    and pinned `sci` context. `opts`: `:host`, `:root`, `:base-plugins`,
-   `:sources`, `:include-files`, `:post-source-ops`, `:datalevin-dir`,
-   `:backend` (`:memory` default, `:datalevin`, or `:auto` which uses Datalevin
-   when locally available)."
+   `:sources`, `:include-files`, `:post-source-ops`, `:extra-fns` (symbol->fn
+   map merged into `kimun.session`), `:allow-writes?` (default true),
+   `:datalevin-dir`, `:backend` (`:memory` default, `:datalevin`, or `:auto`
+   which uses Datalevin when locally available)."
   ([] (open {}))
-  ([{:keys [host root base-plugins sources include-files post-source-ops datalevin-dir backend]}]
+  ([{:keys [host root base-plugins sources include-files post-source-ops extra-fns allow-writes? datalevin-dir backend]
+     :or {allow-writes? true}}]
    (let [h (or host host-default/host)
+         extra-m (or extra-fns {})
          state (atom {:db (db/empty-db) :handlers {} :datalevin-conn nil})
          active-ctx (atom "kimun.session")
          active-at (atom nil)
-         {:keys [ctx eval-ns ns-sym]} (make-sci-session state h active-ctx active-at)
+         {:keys [ctx eval-ns ns-sym]} (make-sci-session state h active-ctx active-at extra-m (boolean allow-writes?))
          session {:state state
                   :host h
                   :root root
+                  :base-plugins (vec base-plugins)
+                  :extra-fns extra-m
                   :ctx ctx
                   :eval-ns eval-ns
                   :ns-sym ns-sym
@@ -548,24 +590,31 @@
          use-dtlv? (or (some? datalevin-dir)
                        (= :datalevin backend)
                        (and (= :auto backend) (datalevin/available?)))]
-     (when (seq base-plugins)
-       (load-base-plugins! state h base-plugins))
-     (when (seq sources)
-       (load-sources! session sources))
-     (when (and root (seq include-files))
-       (let [file-sources (vec (for [f include-files
-                                     :let [p (if (fs/absolute? f) (fs/path f) (fs/path root f))]
-                                     :when (fs/regular-file? p)]
-                                 {:file (str f) :text (slurp (str p))}))]
-         (when (seq file-sources)
-           (load-sources! session file-sources))))
-     (when (seq post-source-ops)
-       (swap! state update :db #(db/transact % h post-source-ops)))
+     (populate-state! state h root extra-m
+                      {:base-plugins base-plugins
+                       :sources sources
+                       :include-files include-files
+                       :post-source-ops post-source-ops})
      (when use-dtlv?
        (let [conn (datalevin/open-conn datalevin-dir)]
          (swap! state assoc :datalevin-conn conn :datalevin-dir (when datalevin-dir (str datalevin-dir)))
          (datalevin/sync-kernel-db! h conn (:db @state))))
      session)))
+
+(defn reload!
+  "Rebuilds the kernel DB and handlers of live `session` from its stored
+   `:base-plugins` plus new `:sources`, `:include-files`, and `:post-source-ops`,
+   syncing Datalevin if attached and keeping interactive session vars intact."
+  ([session] (reload! session {}))
+  ([{:keys [state host root base-plugins extra-fns]} opts]
+   (let [staging (atom {:db (db/empty-db) :handlers {} :datalevin-conn nil})]
+     (populate-state! staging host root extra-fns
+                      (assoc opts :base-plugins base-plugins))
+     (let [{:keys [db datalevin-conn]}
+           (swap! state assoc :db (:db @staging) :handlers (:handlers @staging))]
+       (when datalevin-conn
+         (datalevin/sync-kernel-db! host datalevin-conn db))
+       (db/summary db)))))
 
 (defn close!
   "Closes any attached Datalevin LMDB connection on `session`."
@@ -583,13 +632,18 @@
      :handlers (into #{} (keys handlers))}))
 
 (defn- unwrap-error
-  "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`
-   ex-info if present in cause chain, otherwise raises `:session/eval` or `:session/syntax`."
+  "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
+   `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:declare/*`, `:cli/*`,
+   `:types/*`, or `:plugins/*` ex-info if present in cause chain, otherwise
+   raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
                  (cond
                    (nil? x) nil
-                   (some-> (ex-data x) :type namespace (#{"db" "repl" "session" "datalog" "datalevin"})) x
+                   (some-> (ex-data x) :type namespace
+                           (#{"db" "repl" "session" "datalog" "datalevin"
+                              "eval" "path" "file" "author" "declare"
+                              "cli" "types" "plugins"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)
@@ -700,7 +754,7 @@
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
    into `session`, atomically committing new DB assertions, types, plugins,
    commands, and handlers."
-  [{:keys [state host]} sources]
+  [{:keys [state host extra-fns]} sources]
   (let [entries (mapv (fn [{:keys [file text]}]
                         {:file file :text text :info (parse-ns-header file text)})
                       sources)
@@ -708,8 +762,11 @@
         staging (atom (dissoc @state :datalevin-conn))
         active-ctx (atom nil)
         active-at (atom nil)
-        impl (session-impl-fns staging host active-ctx active-at true)
-        q-fns (assoc (query-fns staging) 'd-transact! (get impl 'd-transact!))
+        extra-m (or extra-fns {})
+        extra-syms (set (keys extra-m))
+        reserved-syms (into vocab-symbols extra-syms)
+        impl (session-impl-fns staging host active-ctx active-at true extra-syms true)
+        q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
         ctx-exports (atom {})]
     (doseq [{:keys [file text info]} ordered]
       (let [c-sym (:context info)
@@ -748,7 +805,7 @@
           (let [pubs (:val (sci/eval-string+ sci-ctx (str "(ns-publics '" c-sym ")") {:ns eval-ns}))
                 helpers (into {}
                               (keep (fn [[sym v]]
-                                      (when (and (not (contains? vocab-symbols sym))
+                                      (when (and (not (contains? reserved-syms sym))
                                                  (not (:macro (meta v)))
                                                  (fn? @v))
                                         [sym @v])))

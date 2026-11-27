@@ -326,3 +326,222 @@ class KimunMcpClient:
 
     def __exit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
         self.close()
+
+
+def _check_balanced_clj(code: str) -> str | None:
+    """Return error description if Clojure delimiters or strings are unbalanced."""
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    closing = {")", "]", "}"}
+    stack: list[str] = []
+    i = 0
+    n = len(code)
+    in_str = False
+    while i < n:
+        ch = code[i]
+        if in_str:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+            continue
+        if ch == ";":
+            while i < n and code[i] != "\n":
+                i += 1
+            continue
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in pairs:
+            stack.append(pairs[ch])
+        elif ch in closing:
+            if not stack or stack[-1] != ch:
+                return f"Unexpected closing delimiter `{ch}`"
+            stack.pop()
+        i += 1
+    if in_str:
+        return "Unterminated string literal"
+    if stack:
+        return f"Unclosed delimiter, expected `{stack[-1]}`"
+    return None
+
+
+class KimunReplClient:
+    """Persistent thread-safe JSON-line S-expression client backed by `kimun repl`."""
+
+    def __init__(
+        self,
+        project_root: str | os.PathLike[str],
+        kimun_bin: str | os.PathLike[str] | None = None,
+        env: Mapping[str, str] | None = None,
+        *,
+        read_only: bool = False,
+    ) -> None:
+        resolved_root = Path(os.path.realpath(os.fspath(project_root)))
+        if not resolved_root.is_dir():
+            raise McpClientError(f"Project root is not an existing directory: {project_root!r}")
+
+        self.project_root = resolved_root
+        repo_root = _repo_root_from_module()
+        self._kimun_bin = _discover_kimun_bin(kimun_bin, repo_root, resolved_root)
+        self._read_only = read_only
+
+        merged_env = os.environ.copy()
+        if env:
+            for key, value in env.items():
+                merged_env[str(key)] = str(value)
+
+        discovered_pod = _discover_kimun_pod(merged_env, repo_root, resolved_root, self._kimun_bin)
+        if discovered_pod is not None:
+            merged_env["KIMUN_POD"] = discovered_pod
+        self._env = merged_env
+
+        self._lock = threading.RLock()
+        self._closed = False
+        self._proc: subprocess.Popen[str] | None = None
+        self._stderr_lines: collections.deque[str] = collections.deque(maxlen=200)
+        self._stderr_thread: threading.Thread | None = None
+        self._spawn()
+
+    def _spawn(self) -> None:
+        args = [self._kimun_bin, "repl", "--format", "json"]
+        if self._read_only:
+            args.append("--read-only")
+        try:
+            self._proc = subprocess.Popen(
+                args,
+                cwd=str(self.project_root),
+                env=self._env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                bufsize=1,
+            )
+        except OSError as exc:
+            raise McpClientError(f"Failed to start `{self._kimun_bin} repl`: {exc}") from exc
+
+        self._stderr_lines.clear()
+        self._stderr_thread = threading.Thread(
+            target=self._drain_stderr,
+            name="kimun-repl-stderr",
+            daemon=True,
+        )
+        self._stderr_thread.start()
+
+    @property
+    def pid(self) -> int | None:
+        """PID of the active `kimun repl` subprocess, or `None` if stopped/closed."""
+        proc = self._proc
+        if proc is None or self._closed or proc.poll() is not None:
+            return None
+        return proc.pid
+
+    def _drain_stderr(self) -> None:
+        stderr = self._proc.stderr if self._proc is not None else None
+        if stderr is None:
+            return
+        try:
+            for line in stderr:
+                self._stderr_lines.append(line.rstrip("\r\n"))
+        except (OSError, ValueError):
+            pass
+
+    def _stderr_tail(self) -> str:
+        if not self._stderr_lines:
+            return ""
+        return " | stderr: " + " / ".join(list(self._stderr_lines)[-10:])
+
+    def eval(self, code: str) -> dict[str, Any]:
+        """Evaluate S-expression `code` in the persistent REPL and return its CLI envelope."""
+        syntax_err = _check_balanced_clj(code)
+        if syntax_err is not None:
+            return {
+                "ok": False,
+                "command": "repl",
+                "error": {"type": "session/syntax", "message": syntax_err, "data": {}},
+                "exit": 3,
+            }
+
+        with self._lock:
+            if self._closed:
+                raise McpClientError("REPL client is closed")
+            if self._proc is None or self._proc.poll() is not None:
+                self._spawn()
+
+            proc = self._proc
+            if proc is None or proc.stdin is None or proc.stdout is None:
+                raise McpClientError("REPL stdio pipes are not available")
+
+            wrapped = f"(do\n{code}\n)\n"
+            try:
+                proc.stdin.write(wrapped)
+                proc.stdin.flush()
+            except (OSError, ValueError) as exc:
+                raise McpClientError(f"Failed writing to `kimun repl` stdin: {exc}{self._stderr_tail()}") from exc
+
+            line = proc.stdout.readline()
+            if not line:
+                rc = proc.poll()
+                # If a parse error stopped the child, leave clean state for next call.
+                self._proc = None
+                raise McpClientError(
+                    f"Unexpected EOF from `kimun repl` (exit={rc}){self._stderr_tail()}"
+                )
+
+            try:
+                envelope = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise McpClientError(f"Invalid JSON envelope from `kimun repl`: {exc}") from exc
+
+            if not isinstance(envelope, dict):
+                raise McpClientError(f"Expected JSON object from `kimun repl`, got {type(envelope).__name__}")
+            return envelope
+
+    def close(self) -> None:
+        """Close the persistent `kimun repl` subprocess cleanly (idempotent)."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            proc = self._proc
+            self._proc = None
+            if proc is None:
+                return
+
+            if proc.stdin is not None:
+                try:
+                    proc.stdin.close()
+                except OSError:
+                    pass
+
+            if proc.poll() is None:
+                try:
+                    proc.wait(timeout=3.0)
+                except subprocess.TimeoutExpired:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2.0)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait(timeout=2.0)
+
+            for stream in (proc.stdout, proc.stderr):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
+
+            if self._stderr_thread is not None:
+                self._stderr_thread.join(timeout=1.0)
+
+    def __enter__(self) -> KimunReplClient:
+        return self
+
+    def __exit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
+        self.close()
