@@ -1,0 +1,39 @@
+name: task-sosten-minimo-certeza-y-consecuencia-de-un-cambio
+path: desk/tasks/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio.md
+source_hash: 77de93ba593a01c6ed04fd4c26f84447e769056ec0edcfb1576ffa6f8f68ab89
+content_hash: a48e4a0e33f1e6a4f08bd2e8072d3249d7ba9f38848cf4fddfc1b6dfe6d16a6e
+field_hashes:
+  title: 67273be3b3a99fcf2e7e7cbb0cf57c0a9794a52efb6272ff16f89a294b62e959
+  id: 94c86f9070d52b395e4ead1410b19e424f8dd3997c07a2a5ba44b9f2b5b6428e
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: d2752d8b19d007e0e627d9099485642f235678ebf4b819aa4f9abc17599aaf59
+  goal: e9b031491ff80fae38b721a14cc9ec6b7031eacf0e1e555253eabfa783b48fcf
+  scope: 75ed37566ccbaca46bd07c5bd6a9a78fedee91b9b90da7ecc715f28220aa3946
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: dc1d6935008d65c3477f72047504e17145efa5facf428750132ea688070562f7
+  validation: 65f385e44662589ed2bc5939144801a7c9b342195939f4ca7660cf5cb412b2c6
+  done_when: 1278562ec1d4b4178d0cfbf8510388c18388f45eaf31b0a0adb6b1b982414ae7
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  from_drawer: 3b830473379a17948d0498179b70fb0cd5bf19423754e7f659b27614fc725bbb
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-28T22:04:02Z'
+  authority: generated
+  via: create_document

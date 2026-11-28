@@ -1,0 +1,36 @@
+name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-bundle-1
+path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/bundle-1.md
+source_hash: 92cf1ca1a24a56fb76ba1bbcec1a0c43b143ebe99801fcf117384e9f2dc23d94
+content_hash: 4354f4a0e25064058b4a8c6fab2077eb89c71ad04ab0d3229de980aaec39e8b4
+field_hashes:
+  id: a8c7271d8991b91e3fdabd5f5d50883c8f28a4103dae2360af60269ec8baa385
+  title: 61d4d45be61cbcae8cb44c367b87774c90a7c3da275aa812645e42f8a8ff31e7
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 042b469515077dc6d646884e21558ac93dca1cbcd09ce6650781eea68b47d335
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: ebc40a9e918ab1192f7ec28127bfb83c7a2b797496de3a57fcdcd67cfd504eeb
+  input_sha256: 847ea713d44cd91a5ab42dfd3d3faa35fd6cbe8746c7b568394474c058a911c9
+  contract_sha256: 4736634ee2626f27bf7d8c23c9bc63c0acedd2f8f212fb5657333ef174d42171
+  output_sha256: 1b0be266031ffe982b05ef18bb57cc1dbbebd2d93c4fa04c985933c9c6517393
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: c66336d77d497e5569276750443726da28111d88aad30cee596b5dad00562b37
+  created_at: d7c813962957f989819ceb0b5ceaacdd5d1db8c65f8574aeeeb64e1653fd9c29
+  disposed_at: 597d6c5a31ad3640738832870ff210bcfea5bdc8f9d0241ebcd071eda58c2d34
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 865d3eb2a45a7645396323fb70d2a38a0a8792e1c649747b1e2de32d8e16108e
+  disposition: 6064c885e65f41bc9e044bfb0c9936e9b3dd6df5c2eccd67c671a45a353c01d5
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T22:05:51Z'
+  authority: generated
+  via: save_document_payload

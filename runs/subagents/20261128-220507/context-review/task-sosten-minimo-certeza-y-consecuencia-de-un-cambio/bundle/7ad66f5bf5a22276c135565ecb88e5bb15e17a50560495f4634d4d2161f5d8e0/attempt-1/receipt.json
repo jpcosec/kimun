@@ -1,0 +1,9 @@
+{
+  "key": "task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7ad66f5bf5a22276c135565ecb88e5bb15e17a50560495f4634d4d2161f5d8e0",
+  "output_sha256": "69eea6d365017a85211f8b1a9c8dd38d3f99752b0168361c3245c98baa46d4ae",
+  "start": "2026-11-28T22:05:07.501073+00:00",
+  "end": "2026-11-28T22:05:23.223036+00:00"
+}
