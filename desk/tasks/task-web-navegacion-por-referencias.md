@@ -1,16 +1,22 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T00:55:13Z'
+  at: '2026-11-28T02:48:00Z'
   authority: generated
   via: save_document_payload
 id: task-web-navegacion-por-referencias
-status: draft
+status: ready_for_testing
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
-references: []
+current_node: ritual-closeout
+history:
+- task_activates
+- task_hands_to_closeout
+references:
+- 06fd521e
+- prototypes/kimun-web/e2e/navigation.spec.js
+- prototypes/kimun-web/src/shell/__tests__/route.test.js
+- runs/subagents/2026-11-28-task-web-navegacion-por-referencias/REPORT.md
 depends_on:
 - task-referencias-comunes-entre-vistas
 pills: []

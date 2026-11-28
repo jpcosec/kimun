@@ -442,6 +442,12 @@ include:
     name: review-task-exportar-vista-a-spec-de-specir-evidence-commit-1
   - path: desk/reviews/task-exportar-vista-a-spec-de-specir/evidence-atom-1.md
     name: review-task-exportar-vista-a-spec-de-specir-evidence-atom-1
+  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-tests-1.md
+    name: review-task-web-navegacion-por-referencias-evidence-tests-1
+  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-commit-1.md
+    name: review-task-web-navegacion-por-referencias-evidence-commit-1
+  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-atom-1.md
+    name: review-task-web-navegacion-por-referencias-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

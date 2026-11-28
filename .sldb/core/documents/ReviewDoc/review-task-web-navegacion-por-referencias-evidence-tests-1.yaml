@@ -1,0 +1,36 @@
+name: review-task-web-navegacion-por-referencias-evidence-tests-1
+path: desk/reviews/task-web-navegacion-por-referencias/evidence-tests-1.md
+source_hash: 65596bcb5afe5c9081afd1be852e924fbb1a29696eb8815edfa0542d6da545b3
+content_hash: 614c919c60713e40f38ca1e63112151776d024832eafecb919ac7d4fcc3e58ea
+field_hashes:
+  id: a87d74151faf697eae6389aa1ac7fcbc3e8212d523435d467f3c69938532f0a7
+  title: 3725df9f239869e7bd95157dc4443fdf9e18d60a7e1de9d27c8501363a3af343
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 8e05c5fbb30e1c4ccbe3fed63854983dd52fd9c11fa49d06fcecb445f0b1f1fa
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: f7c514c78b342987c4769107750b17f084c9b9adaefea0a513f0e07809e6f3ee
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d5a7606c75f86f5046e5c8312a9819e4778be8ab33a7e8950d62f7ba620684fe
+  reason: f157cb654d2277ca28c611e61b07ee267ce42159ff7043c8fde40c598122ab7b
+  created_at: 61a6cdef12659a7d12dfe8232d7fe0cdaf92c3aba56747da8bf99e8302abc2b7
+  disposed_at: 61a6cdef12659a7d12dfe8232d7fe0cdaf92c3aba56747da8bf99e8302abc2b7
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 669717fa858046ea937fd9744f662e023d2df3fd2ace1881eeeec1fb6cc8ec81
+  disposition: bece2f59242fb27903eccf458b3d9c510eae8f1d832f65f19e0062ea7beaf059
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T02:48:02Z'
+  authority: generated
+  via: create_document

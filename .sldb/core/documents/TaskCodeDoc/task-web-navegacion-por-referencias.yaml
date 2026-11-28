@@ -1,19 +1,19 @@
 name: task-web-navegacion-por-referencias
 path: desk/tasks/task-web-navegacion-por-referencias.md
-source_hash: 8d557fc661cc20e284e288629efbbcd2b9845f04e33c4546fa9765b0c21f2e10
-content_hash: ffda2cb1c450211f312f25b679c4b55f125e0b622410a81a5ab8692fb683cb24
+source_hash: 2579c620c29d0551e8410a4583d6cc86541a0003d8c6c44f96a15b3fdedd5972
+content_hash: b631838c48635b665696bfe30ba15cbdff3a901f6f2c4b67ec6ed7b736ef0c51
 field_hashes:
   title: 0470573f755b859c7075a75cc1470becfff726d904807256c174469c7a0be23e
   id: ed82f252be0bc4e3fb019713c8ea568c9be46455092fca3c4654b7ef55ed2339
-  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  status: bcd94c594cf5d9863f2b143c7e4c8c150564556c8b8fccd3f0e2ea8fe2b32a44
   summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
-  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: 71574bcab867d8a2e20830806268bc698b67c239b762fe065d282e362267e872
+  history: 5e5f912dfd951bc27e8ab6d9693fb4ef1ab15074792771b91b7a7f78028c40ea
   why: 4e108440e5c0f38516c92471ec66a183be09c7ad39600a844d938fd7f877b9f1
   goal: 9216e322b54e55af46af763bd3d06946008025aeddb908f0188ea6ea7e93bb3a
   scope: 8815adef18e600a14e83999c6fe216dd40eee8ca9c54a285b502b4a7ac0dcff5
-  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  references: c0318b8cb241737792872ce67440b24679411c5fcca11bde7ed75cb8f64f98de
   depends_on: 2aecb1fdb3ff5e3f3e93de7d48917ed07bc1922b62c77b795d89d388f5c260e2
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -33,6 +33,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-28T00:55:13Z'
+  at: '2026-11-28T02:48:00Z'
   authority: generated
   via: save_document_payload
