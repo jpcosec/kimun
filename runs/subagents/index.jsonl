@@ -34,3 +34,4 @@
 {"task_id": "task-control-de-conflictos-al-guardar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-referencias-comunes-entre-vistas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-vistas-como-query-con-jerarquia", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-notaciones-de-specir-en-kimun", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}

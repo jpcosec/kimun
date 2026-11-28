@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T01:56:17Z'
+  at: '2026-11-28T02:11:19Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-notaciones-de-specir-en-kimun.md
 - desk/tasks/task-exportar-vista-a-spec-de-specir.md
 - desk/tasks/task-web-navegacion-por-referencias.md
 - desk/tasks/task-web-vista-de-grafo-por-foco.md
@@ -53,7 +52,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Notaciones de specIR en kimun [draft] - kimun resuelve una vista (salida de view-data) con una notacion y devuelve el JSON de notation-contract.md §11 (spec, title, diagram_type, notation, level, layout, nodes con glyph/shape/function/label/label_style/keyword/compartments/markers, links con relation/draw/line/source_end/target_end/label/order, fragments, skipped); las ocho notaciones builtin de spec2viz quedan portadas a EDN y se agregan mindmap y hierarchy.
 - Exportar vista a spec de specIR [draft] - (view->spec spec-o-vista notacion) produce el spec YAML de specIR (id, title, type, version, data) para los tipos state, class, component y activity a partir de la vista resuelta, y el comando kimun view export --view <nombre-o-spec-edn> --notation <n> --out <archivo.yml> lo escribe; el YAML pasa sldb notations validate.
 - Web navegacion por referencias [draft] - kimun-web navega por referencias: la direccion es #/<vista>/<ref-codificada>, con historial atras/adelante; cualquier vista se abre en el panel actual, al lado (split, hasta 3 paneles redimensionables y cerrables) o en un modal; una paleta Cmd+K busca archivos, terminos y nodos y abre el resultado; un componente RefLink muestra cualquier referencia con su rotulo, origen y estado y ofrece abrir aqui, al lado o en modal; las vistas existentes (IDE, Autoria, Catalogo, Grafo) se registran como vistas abribles con una ref.
 - Web vista de grafo por foco [draft] - Una vista 'graph' que recibe una ref (foco) o una vista declarada, pide /api/view y dibuja con React Flow los nodos agrupados por :parent (nodos compuestos), con controles de profundidad, direccion, filtro de relaciones y tipos, y un campo de query Datalog; clic en nodo selecciona y muestra RefLink con acciones abrir aqui/al lado; doble clic re-centra el foco.

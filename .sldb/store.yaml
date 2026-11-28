@@ -430,12 +430,17 @@ include:
     name: review-task-vistas-como-query-con-jerarquia-evidence-commit-1
   - path: desk/reviews/task-vistas-como-query-con-jerarquia/evidence-atom-1.md
     name: review-task-vistas-como-query-con-jerarquia-evidence-atom-1
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-tests-1.md
+    name: review-task-notaciones-de-specir-en-kimun-evidence-tests-1
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-commit-1.md
+    name: review-task-notaciones-de-specir-en-kimun-evidence-commit-1
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-atom-1.md
+    name: review-task-notaciones-de-specir-en-kimun-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-notaciones-de-specir-en-kimun.md
   - desk/tasks/task-exportar-vista-a-spec-de-specir.md
   - desk/tasks/task-web-navegacion-por-referencias.md
   - desk/tasks/task-web-vista-de-grafo-por-foco.md
