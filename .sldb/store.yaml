@@ -448,6 +448,12 @@ include:
     name: review-task-web-navegacion-por-referencias-evidence-commit-1
   - path: desk/reviews/task-web-navegacion-por-referencias/evidence-atom-1.md
     name: review-task-web-navegacion-por-referencias-evidence-atom-1
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-tests-1.md
+    name: review-task-web-vista-de-grafo-por-foco-evidence-tests-1
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-commit-1.md
+    name: review-task-web-vista-de-grafo-por-foco-evidence-commit-1
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-atom-1.md
+    name: review-task-web-vista-de-grafo-por-foco-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

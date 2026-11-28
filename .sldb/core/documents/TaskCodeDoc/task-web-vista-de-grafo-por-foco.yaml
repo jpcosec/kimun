@@ -1,7 +1,7 @@
 name: task-web-vista-de-grafo-por-foco
 path: desk/tasks/task-web-vista-de-grafo-por-foco.md
-source_hash: d3113c7b80fa4172badc126a850981c89c4fd19ca276dcf7af10c376c65c7fff
-content_hash: 5136d67ca24ef0a0c3dc4625bad91f6671b573e4a0257d23f11fc67126be6b92
+source_hash: 5847d7af602de867173b4d5f10f98fd8b695fcd9aa2a04398d69f8373e2f6070
+content_hash: 70b94d7683c8f4d621fbe0b3781c848d5110a6bc24c81a6969d5364853cf641d
 field_hashes:
   title: d7339d62031e8032c2f79864dce4dc17e1f06997826483c64b0d1f39dee0b30d
   id: 59b55b86a764ac9a8fcfc6eda5e8efcdf727b43aeeba9d0b3a8addbb5565ade3
@@ -13,7 +13,7 @@ field_hashes:
   why: 734f2fa02592b57fdd80925e58df74a160178a5af8c8a52ae55fa23490c430fd
   goal: 446e57d339433adde5c29f914ac40315ed0070d73c51bef18ce0d3330fec5b4a
   scope: 4db390178848d0ca30a22c13ef48164735d3eb811ccd2b9f6fbb592150b4e498
-  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  references: 1d697f06cf18410ed0dbec4b14f4eb928785f4002d9783ba13514500b1712f93
   depends_on: 3d8102c3d16648131f8870ff4c730ea672e851e7e5e05e87416f54eedb55a254
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -33,6 +33,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-28T00:55:14Z'
+  at: '2026-11-28T03:02:46Z'
   authority: generated
   via: save_document_payload

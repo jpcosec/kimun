@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T00:55:14Z'
+  at: '2026-11-28T03:02:46Z'
   authority: generated
   via: save_document_payload
 id: task-web-vista-de-grafo-por-foco
@@ -10,7 +10,11 @@ summary: ''
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- b32893a0
+- prototypes/kimun-web/e2e/graph-and-catalog.spec.js
+- prototypes/kimun-web/src/graph/__tests__/toFlowElements.test.js
+- runs/subagents/2026-11-28-task-web-vista-de-grafo-por-foco/REPORT.md
 depends_on:
 - task-vistas-como-query-con-jerarquia
 - task-web-navegacion-por-referencias
