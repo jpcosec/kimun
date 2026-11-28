@@ -18,6 +18,16 @@ describe('kimunClient authoring writes', () => {
     expect(res['content-hash']).toBe('h2')
   })
 
+  it('sends the read text as base and reports a merged save', async () => {
+    const calls = []
+    const saved = { path: 'docs/a.md', merged: true, written: true, document: { path: 'docs/a.md', 'content-hash': 'h3' } }
+    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value: saved } }, calls))
+    const res = await client.saveAuthorDocument('docs/a.md', { content: 'x', expectedHash: 'h1', base: '' })
+    expect(JSON.parse(calls[0].init.body)).toEqual({ path: 'docs/a.md', content: 'x', expected_hash: 'h1', base: '' })
+    expect(res.merged).toBe(true)
+    expect(res['content-hash']).toBe('h3')
+  })
+
   it('exposes a 409 conflict with its type and data', async () => {
     const calls = []
     const payload = {

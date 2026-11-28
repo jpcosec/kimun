@@ -130,22 +130,22 @@
     :doc "Recompose edited block maps back into canonical file text."
     :example "(recompose-doc \"markdown\" [{:content \"# Hola\"} {:content \"Texto.\"}])"}
    {:name "write-file!"
-    :signature "(write-file! path content) | (write-file! path content {:expected-hash h})"
+    :signature "(write-file! path content) | (write-file! path content {:expected-hash h :base seen-text})"
     :category "authoring"
     :read-only false
-    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) fails with authoring/conflict, without writing, if the file changed on disk. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :written true :document}, :document being the decompose-doc of the written file (its :content-hash chains a second write)."
+    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) and the file changed on disk: with :base (the :content that was read) the edit is merged by lines over the current file, keeping changes made elsewhere, and fails with authoring/conflict (data :conflicts, each {:base-from :base-to :ours :theirs}) without writing when both touched the same lines; without :base it fails with authoring/conflict without writing. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
    {:name "save-blocks!"
-    :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h})"
+    :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h :base seen-text})"
     :category "authoring"
     :read-only false
-    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash fails with authoring/conflict, without writing, if the file changed on disk. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :written true :document}, :document being the decompose-doc of the written file (its :content-hash chains a second write)."
+    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash and :base it merges or fails as write-file! does. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
    {:name "declare-add!"
     :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author})"
     :category "authoring"
     :read-only false
-    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; without it no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; without it no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
    {:name "generate!"
@@ -369,15 +369,19 @@
   "Validates and atomically appends Clojure form string/data to `to-file` under
    `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
    created with an `(ns ...)` named after its path (or `:context`). With
-   `:expected-hash` raises `:authoring/conflict` without writing when `to-file`
-   changed on disk. With `:by` the form is written after the metadata
+   `:expected-hash` and `to-file` changed on disk since (docs/v2/principios.md,
+   \"Editar\"), adding is still only appending: the file is read again and the
+   form appended to what it holds now, keeping the other changes, and the
+   answer says `:merged true`; if the current file no longer reads, that
+   `declare/*` error propagates and nothing is written. With `:by` the form is written after the metadata
    `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it);
    without it, as given. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
    on it."
   [root session reload-fn to-file form {:keys [context expected-hash by]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
-        _ (authoring/check-expected-hash! abs rel expected-hash)
+        stale? (boolean (and (some? expected-hash)
+                             (not= (str expected-hash) (authoring/file-hash abs))))
         _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
             (err/raise :declare/bad-target
                        "declaration target must be a *.clj file under kimun/"
@@ -404,12 +408,12 @@
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))]
     (when added?
-      (authoring/save-document! root rel {:content appended :expected-hash expected-hash
-                                          :declarations-checked true})
+      (authoring/save-document! root rel {:content appended :declarations-checked true})
       (reload-fn))
     {:root (str root)
      :file rel
      :added added?
+     :merged stale?
      :form form-str
      :propositions new-props
      :relations new-rels
@@ -543,7 +547,9 @@
         save! (fn [op rel-path body opts]
                 (ensure-writable! op)
                 (let [res (authoring/save-document! root rel-path
-                                                    (assoc body :expected-hash (:expected-hash opts)))]
+                                                    (assoc body
+                                                           :expected-hash (:expected-hash opts)
+                                                           :base (:base opts)))]
                   (when reload-fn (reload-fn))
                   (assoc res :written true :document (decompose-fn (:path res)))))
         write-file! (fn [rel-path content opts]

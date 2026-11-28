@@ -11,6 +11,7 @@
             [kimun.host.treesitter :as ts]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
+            [kimun.kernel.merge :as merge]
             [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.declare :as declare]
             [kimun.surface.markdown.cst :as cst]))
@@ -454,25 +455,57 @@
                     others)]
     (declare/read-project files)))
 
+(defn- over-seen-version
+  "The text to write for `text`, edited over the version `base` that was seen
+   (docs/v2/principios.md, \"Editar\"), as `{:text t :merged? bool}`. Without
+   `expected-hash`, or when the file still has that hash, `text` as is. When it
+   changed and `base` is a string, the three-way merge of `base`, `text` and
+   the file as it is now: changes elsewhere are kept (`:merged? true`); a clash
+   raises `:authoring/conflict` with `{:path :expected :actual :conflicts}` and
+   writes nothing. Without `base`, or with the file gone, `:authoring/conflict`
+   with `{:path :expected :actual}`."
+  [abs rel expected-hash base text]
+  (let [raw (when (and (some? expected-hash) (fs/regular-file? abs)) (fs/read-all-bytes abs))
+        actual (when raw (hash/sha256-hex raw))]
+    (cond
+      (or (nil? expected-hash) (= (str expected-hash) actual))
+      {:text text :merged? false}
+
+      (or (not (string? base)) (nil? raw))
+      (check-expected-hash! abs rel expected-hash)
+
+      :else
+      (let [{:keys [merged conflicts]} (merge/merge3 base text (String. ^bytes raw "UTF-8"))]
+        (when (seq conflicts)
+          (err/raise :authoring/conflict
+                     (str "file changed on disk on the same lines since it was read: " rel)
+                     {:path rel :expected (str expected-hash) :actual actual :conflicts conflicts}))
+        {:text merged :merged? true}))))
+
 (defn save-document!
   "Safely saves `:content` or `:blocks` to `rel-path` under `root`. Rejects path
    escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
-   (the `:content-hash` read earlier) it raises `:authoring/conflict` without
-   writing when the file on disk no longer has that hash. A `kimun/**/*.clj`
-   target is checked first with `check-declarations!` (unless the caller
-   already did, `:declarations-checked true`): if the project would no longer
-   read, the `declare/*` error propagates and nothing is written. Returns
-   `{:path :kind :bytes :line-count}`."
-  [root rel-path {:keys [content blocks expected-hash declarations-checked]}]
+   (the `:content-hash` read earlier) and the file no longer having that hash:
+   with `:base` (the text read earlier) the edit is merged by lines over the
+   current file (`over-seen-version`), keeping changes made elsewhere, and
+   overlapping changes raise `:authoring/conflict` with `:conflicts`; without
+   `:base` it raises `:authoring/conflict`. Either way nothing is written on a
+   conflict. A `kimun/**/*.clj` target is checked first, on the text to be
+   written, with `check-declarations!` (unless the caller already did,
+   `:declarations-checked true`): if the project would no longer read, the
+   `declare/*` error propagates and nothing is written. Returns
+   `{:path :kind :bytes :line-count :merged}`, `:merged` true when the written
+   text is such a merge."
+  [root rel-path {:keys [content blocks expected-hash base declarations-checked]}]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
-        _ (check-expected-hash! abs rel expected-hash)
-        final-text (cond
-                     (string? content) content
-                     (sequential? blocks) (recompose-document kind blocks)
-                     :else (err/raise :author/invalid-body
-                                      "save-document! requires string :content or sequential :blocks"
-                                      {:path rel}))
-        _ (when (and (declaration-target? rel) (not declarations-checked))
+        own-text (cond
+                   (string? content) content
+                   (sequential? blocks) (recompose-document kind blocks)
+                   :else (err/raise :author/invalid-body
+                                    "save-document! requires string :content or sequential :blocks"
+                                    {:path rel}))
+        {final-text :text merged? :merged?} (over-seen-version abs rel expected-hash base own-text)
+        _ (when (and (declaration-target? rel) (or merged? (not declarations-checked)))
             (check-declarations! root rel final-text))
         bytes-len (alength (.getBytes ^String final-text "UTF-8"))
         lines (str/split-lines final-text)]
@@ -480,4 +513,5 @@
     {:path rel
      :kind kind
      :bytes bytes-len
-     :line-count (if (empty? final-text) 0 (count lines))}))
+     :line-count (if (empty? final-text) 0 (count lines))
+     :merged merged?}))

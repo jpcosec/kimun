@@ -20,9 +20,10 @@ const MAX_SUGGESTIONS = 8
 // Declares (R A B) between two graph nodes (docs/v2/drafts/diseno-vistas-y-grafo.md
 // §2, §3.6): a free relation name, completed from the declared ones; a new
 // one asks for its docstring and is declared first with `relation`. Every
-// write is a declare-add! guarded by the hash of the destination read when
-// the dialog opened (none when the file does not exist yet); a 409 keeps the
-// dialog open until Recargar reads the hash again.
+// write is a declare-add! carrying the hash of the destination read when the
+// dialog opened (none when the file does not exist yet); adding is only
+// appending, so a destination changed elsewhere meanwhile is appended to as
+// it is now (docs/v2/principios.md, Editar) and only real errors are shown.
 export function RelationDialog({ client, source, target, viewEdges, onClose, onDone }) {
   const [name, setName] = useState('')
   const [doc, setDoc] = useState('')
@@ -32,7 +33,6 @@ export function RelationDialog({ client, source, target, viewEdges, onClose, onD
   const [relationsError, setRelationsError] = useState(null)
   // {status: 'loading'|'ready'|'missing'|'error', hash?, message?} of `dest`.
   const [file, setFile] = useState({ status: 'loading' })
-  const [conflict, setConflict] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -82,7 +82,7 @@ export function RelationDialog({ client, source, target, viewEdges, onClose, onD
   const endpointError = endpoints.find(e => e.error)?.error
   const built = endpointError ? { error: endpointError } : buildRelationForms({ name: trimmed, doc, isNew, source, target })
   const foreign = existing?.file && existing.file !== dest
-  const canSubmit = !busy && !conflict && declared !== null && !built.error
+  const canSubmit = !busy && declared !== null && !built.error
     && (file.status === 'ready' || file.status === 'missing')
 
   const submit = async () => {
@@ -111,16 +111,10 @@ export function RelationDialog({ client, source, target, viewEdges, onClose, onD
         setFile({ status: 'ready', hash })
         loadRelations()
       }
-      if (err.status === 409 || err.code === 'authoring/conflict') setConflict(err.message)
-      else setError(err.message)
+      setError(err.message)
     } finally {
       setBusy(false)
     }
-  }
-
-  const reload = () => {
-    setConflict(null)
-    loadHash(dest)
   }
 
   return (
@@ -164,7 +158,7 @@ export function RelationDialog({ client, source, target, viewEdges, onClose, onD
         <TextInput
           label="Archivo destino"
           value={dest}
-          onChange={v => { setDest(v); setDestTouched(true); setConflict(null) }}
+          onChange={v => { setDest(v); setDestTouched(true) }}
           description={file.status === 'missing' ? 'No existe: se crea con su (ns …).' : 'Un archivo kimun/<nombre>.clj.'}
           status={file.status === 'error' ? { type: 'error', message: file.message } : undefined}
         />
@@ -175,17 +169,6 @@ export function RelationDialog({ client, source, target, viewEdges, onClose, onD
           </Text>
         )}
         {!endpointError && built.error && trimmed && <Text type="supporting" color="secondary">{built.error}</Text>}
-        {conflict && (
-          <div data-testid="relation-conflict">
-            <Banner
-              status="warning"
-              role="alert"
-              title="El archivo destino cambió en disco"
-              description={`No se escribió nada (${conflict}). Recargar vuelve a leer el archivo; después puedes reintentar.`}
-              endContent={<Button label="Recargar" size="sm" variant="secondary" onClick={reload} />}
-            />
-          </div>
-        )}
         {error && <Banner status="error" title="No se pudo declarar" description={error} />}
         {notice && <Banner status="info" title={notice} />}
         <HStack gap={2} hAlign="end">

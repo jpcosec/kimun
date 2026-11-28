@@ -776,6 +776,8 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(st_ok2, 200)
         self.assertEqual(guide.read_text(encoding="utf-8"), "# Guide\n\nSecond.\n")
 
+        # declare-add! only appends: with a stale hash it appends to the file as
+        # it is now and says so (task-editar-conserva-lo-ajeno).
         rules = self.repo / "kimun" / "rules.clj"
         before = rules.read_text(encoding="utf-8")
         st_dec, dec = self._req(
@@ -783,9 +785,39 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
             {"to": "kimun/rules.clj", "form": "(type-of (at \"src/app.clj\" {:ns \"sample.app\"}) PureFn)",
              "expected_hash": read_hash},
         )
-        self.assertEqual(st_dec, 409)
-        self.assertEqual(dec["error"]["type"], "authoring/conflict")
-        self.assertEqual(rules.read_text(encoding="utf-8"), before)
+        self.assertEqual(st_dec, 200, dec)
+        self.assertTrue(dec["data"]["value"]["merged"])
+        self.assertTrue(rules.read_text(encoding="utf-8").startswith(before))
+
+    def test_stale_save_with_base_merges_or_answers_the_clash(self) -> None:
+        """docs/v2/principios.md, Editar: `base` (the text that was read) makes a
+        stale save keep changes made elsewhere, and a clash comes back as 409
+        with `conflicts`."""
+        guide = self.repo / "docs" / "guide.md"
+        guide.write_text("# Guide\n\nFirst.\n\nSecond.\n", encoding="utf-8")
+        _, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")
+        base, read_hash = doc["data"]["value"]["content"], doc["data"]["value"]["content-hash"]
+        guide.write_text("# Guide\n\nFirst.\n\nSecond, from outside.\n", encoding="utf-8")
+        st, res = self._req(
+            "/api/author/save",
+            {"path": "docs/guide.md", "content": "# Guide\n\nFirst, mine.\n\nSecond.\n",
+             "expected_hash": read_hash, "base": base},
+        )
+        self.assertEqual(st, 200, res)
+        self.assertTrue(res["data"]["value"]["merged"])
+        merged = "# Guide\n\nFirst, mine.\n\nSecond, from outside.\n"
+        self.assertEqual(guide.read_text(encoding="utf-8"), merged)
+
+        guide.write_text("# Guide\n\nFirst, outside.\n\nSecond, from outside.\n", encoding="utf-8")
+        st_c, conf = self._req(
+            "/api/author/save",
+            {"path": "docs/guide.md", "content": merged.replace("First, mine.", "First, mine again."),
+             "expected_hash": res["data"]["value"]["document"]["content-hash"], "base": merged},
+        )
+        self.assertEqual(st_c, 409, conf)
+        self.assertEqual(conf["error"]["data"]["conflicts"],
+                         [{"base-from": 2, "base-to": 3, "ours": ["First, mine again."], "theirs": ["First, outside."]}])
+        self.assertEqual(guide.read_text(encoding="utf-8"), "# Guide\n\nFirst, outside.\n\nSecond, from outside.\n")
 
     def test_a_save_that_breaks_the_declarations_is_refused(self) -> None:
         rules = self.repo / "kimun" / "rules.clj"

@@ -34,7 +34,7 @@ test.describe('Creating a relation from the graph', () => {
     fixture?.cleanup()
   })
 
-  test('connects two terms with a new relation into kimun/notas.clj, signed by its author, then survives a conflict', async ({ page }) => {
+  test('connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere', async ({ page }) => {
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     page.on('console', msg => {
@@ -76,7 +76,8 @@ test.describe('Creating a relation from the graph', () => {
     await expect(inspector.getByTestId('graph-edge-provenance').getByText('declarada (sin autor)', { exact: true })).toBeVisible()
 
     // Now it exists (completed from a prefix); the file changes on disk after
-    // the dialog read its hash: 409, nothing written, Recargar, retry.
+    // the dialog read its hash: adding is only appending, so the form goes
+    // after the other change, which is kept (task-editar-conserva-lo-ajeno).
     await connect(page, canvas, 'app.web', 'app.api')
     await expect(dialog).toBeVisible()
     await dialog.getByRole('textbox', { name: 'Relación' }).fill('expl')
@@ -87,23 +88,15 @@ test.describe('Creating a relation from the graph', () => {
     appendFileSync(notas, ';; otra sesión\n')
     const external = readFileSync(notas, 'utf8')
     await dialog.getByRole('button', { name: 'Declarar' }).click()
-    const conflict = dialog.getByTestId('relation-conflict')
-    await expect(conflict).toContainText('El archivo destino cambió en disco')
-    expect(readFileSync(notas, 'utf8')).toBe(external)
-    await expect(dialog.getByRole('button', { name: 'Declarar' })).toBeDisabled()
-    await conflict.getByRole('button', { name: 'Recargar' }).click()
-    await expect(conflict).toHaveCount(0)
-    await dialog.getByRole('button', { name: 'Declarar' }).click()
     await expect(dialog).toHaveCount(0, { timeout: 15000 })
     expect(readFileSync(notas, 'utf8').slice(external.length)).toMatch(new RegExp('^' + signed + '\\(explica app\\.web app\\.api\\)\\n$'))
     expect(readFileSync(notas, 'utf8').startsWith(external)).toBe(true)
     await expect(panel.getByText('2 nodos · 3 aristas')).toBeVisible({ timeout: 15000 })
 
-    // The browser logs the two expected answers: the missing destination
-    // (404 on its hash) and the conflict (409); nothing else.
+    // The browser logs the one expected answer: the missing destination
+    // (404 on its hash); nothing else.
     expect(errors).toEqual([
       'Failed to load resource: the server responded with a status of 404 (Not Found)',
-      'Failed to load resource: the server responded with a status of 409 (Conflict)',
     ])
   })
 })

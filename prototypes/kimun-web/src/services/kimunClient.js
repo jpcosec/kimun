@@ -138,13 +138,16 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     async getAuthorDocument(path, signal) {
       return (await request('GET', 'author/document', { params: { path }, signal })).data.value
     },
-    async saveAuthorDocument(path, { blocks, content, expectedHash, signal } = {}) {
+    async saveAuthorDocument(path, { blocks, content, expectedHash, base, signal } = {}) {
       const body = content !== undefined ? { path, content } : { path, blocks }
       if (expectedHash) body.expected_hash = expectedHash
+      // The text that was read: with it a stale save is merged, not refused.
+      if (typeof base === 'string') body.base = base
       const value = (await request('POST', 'author/save', { body, signal })).data.value
       emitSaved()
-      // The save answers {path, written, document}: callers get the written document.
-      return value?.document ?? value
+      // The save answers {path, merged, written, document}: callers get the
+      // written document, with `merged` true when changes made elsewhere were kept.
+      return value?.document ? { ...value.document, merged: value.merged === true } : value
     },
     async addDeclaration({ to, form, context, expectedHash, signal }) {
       const body = context ? { to, form, context } : { to, form }

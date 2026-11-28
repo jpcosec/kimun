@@ -1,0 +1,47 @@
+## M1: src/ without the change (patch reverted, merge.cljc set aside); sexpr-sdk-test only (merge-test cannot load)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:144)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:144)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:144)
+FAIL in (stale-saves-with-base-merge-or-show-the-clash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:192)
+FAIL in (stale-saves-with-base-merge-or-show-the-clash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:192)
+FAIL in (stale-saves-with-base-merge-or-show-the-clash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:192)
+FAIL in (stale-saves-with-base-merge-or-show-the-clash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:192)
+FAIL in (stale-saves-with-base-merge-or-show-the-clash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:192)
+Ran 9 tests containing 113 assertions.
+8 failures, 0 errors.
+## M1b: bridge tests without the src change
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_author_writes_with_stale_expected_hash_answer_409
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_stale_save_with_base_merges_or_answers_the_clash
+2 failed, 16 passed in 19.34s
+RESTORED-IDENTICAL
+## M2: merge3 without applying an identical change once (the identical branch removed)
+FAIL in (identical-change-applies-once) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:31)
+FAIL in (identical-change-applies-once) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:31)
+Ran 5 tests containing 13 assertions.
+2 failures, 0 errors.
+## M3: two insertions at the same base point do not count as overlap
+FAIL in (same-range-clashes) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:18)
+FAIL in (empty-files) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:37)
+FAIL in (identical-change-applies-once) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:31)
+Ran 5 tests containing 13 assertions.
+3 failures, 0 errors.
+## M4: ranges overlap only when they start at the same line
+FAIL in (same-range-clashes) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/merge_test.cljc:18)
+Ran 5 tests containing 13 assertions.
+1 failures, 0 errors.
+merge.cljc RESTORED-IDENTICAL
+## M5: bridge without passing base (opts['base'] line removed)
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_stale_save_with_base_merges_or_answers_the_clash
+1 failed, 17 passed in 19.27s
+## M6: client without sending base
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient authoring writes > sends the read text as base and reports a merged save
+      Tests  1 failed | 11 passed (12)
+## M7: AuthorWorkspace without sending base (authoring e2e only)
+  ✓  1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (4.3s)
+  ✘  2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row, keeps a change made elsewhere on disk and shows a clash on the same paragraph (13.1s)
+    Error: expect(locator).toContainText(expected) failed
+    Error: element(s) not found
+  1 failed
+  1 passed (18.4s)
+web files RESTORED-IDENTICAL

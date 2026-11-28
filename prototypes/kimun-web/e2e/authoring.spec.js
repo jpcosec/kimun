@@ -73,7 +73,7 @@ test.describe('Authoring Workspace (Blocks, Markdown & Type Declarations)', () =
     expect(errors).toEqual([])
   })
 
-  test('saves twice in a row and shows a conflict when the file changed on disk', async ({ page }) => {
+  test('saves twice in a row, keeps a change made elsewhere on disk and shows a clash on the same paragraph', async ({ page }) => {
     const guia = join(fixture.root, 'docs', 'guia.md')
     await page.goto(`/?bridge=${encodeURIComponent(bridgeUrl)}`)
     await expect(page.getByText('Escritura activa')).toBeVisible({ timeout: 15000 })
@@ -97,21 +97,43 @@ test.describe('Authoring Workspace (Blocks, Markdown & Type Declarations)', () =
     await expect.poll(() => readFileSync(guia, 'utf8'), { timeout: 10000 }).toContain('Segunda edición.')
     await expect(page.getByText('Sin guardar')).toHaveCount(0, { timeout: 10000 })
     await expect(page.getByTestId('save-conflict')).toHaveCount(0)
+    await expect(page.getByTestId('save-merged')).toHaveCount(0)
 
-    // Another writer changes the file between loading and saving.
-    const external = '# Guía\n\nCambiado por otra sesión.\n\n## Detalles\n\nCuerpo de detalles.\n'
+    // (a) Another writer changes a different paragraph between loading and
+    // saving: the save keeps both changes and says so.
+    writeFileSync(guia, '# Guía\n\nSegunda edición.\n\n## Detalles\n\nCuerpo cambiado fuera.\n', 'utf8')
+    await editor.fill('Tercera edición.')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect(page.getByTestId('save-merged')).toContainText('Se conservaron cambios hechos fuera de este editor', { timeout: 10000 })
+    expect(readFileSync(guia, 'utf8')).toBe('# Guía\n\nTercera edición.\n\n## Detalles\n\nCuerpo cambiado fuera.\n')
+    await expect(page.getByTestId('save-conflict')).toHaveCount(0)
+    await expect(page.getByText('Sin guardar')).toHaveCount(0, { timeout: 10000 })
+
+    // (b) The other writer changes the same paragraph: nothing is written and
+    // the clash shows both versions; Recargar brings the disk version.
+    const external = '# Guía\n\nCambiado por otra sesión.\n\n## Detalles\n\nCuerpo cambiado fuera.\n'
     writeFileSync(guia, external, 'utf8')
     await editor.fill('Mi borrador sin guardar.')
     await page.getByRole('button', { name: 'Guardar cambios' }).click()
 
     const notice = page.getByTestId('save-conflict')
-    await expect(notice).toContainText('El archivo cambió en disco desde que lo abriste', { timeout: 10000 })
+    await expect(notice).toContainText('tocan las mismas líneas', { timeout: 10000 })
+    const item = notice.getByTestId('save-conflict-item')
+    await expect(item).toHaveCount(1)
+    await expect(item).toContainText('Línea 3 de la versión que abriste')
+    await expect(item).toContainText('Tu versión')
+    await expect(item).toContainText('Mi borrador sin guardar.')
+    await expect(item).toContainText('En el disco')
+    await expect(item).toContainText('Cambiado por otra sesión.')
+    await expect(page.getByTestId('save-merged')).toHaveCount(0)
     await expect(editor).toHaveValue('Mi borrador sin guardar.')
     expect(readFileSync(guia, 'utf8')).toBe(external)
 
     page.once('dialog', dialog => dialog.accept())
     await notice.getByRole('button', { name: 'Recargar' }).click()
     await expect(editor).toHaveValue('Cambiado por otra sesión.', { timeout: 10000 })
+    // The clash's Recargar goes with it (the toolbar keeps its own).
     await expect(page.getByTestId('save-conflict')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Recargar' })).toHaveCount(1)
   })
 })

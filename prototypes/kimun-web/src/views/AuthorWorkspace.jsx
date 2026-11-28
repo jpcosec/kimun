@@ -43,6 +43,16 @@ import {
 
 const PROSE_KINDS = new Set(['paragraph', 'quote', 'list'])
 
+// Where a clash sits in the version that was read: `base-from`/`base-to` are
+// 0-based, end exclusive; equal values mean both sides inserted there.
+export function conflictRange(c) {
+  const from = Number(c?.['base-from'] ?? 0)
+  const to = Number(c?.['base-to'] ?? from)
+  if (to <= from) return `Inserción antes de la línea ${from + 1} de la versión que abriste`
+  if (to === from + 1) return `Línea ${from + 1} de la versión que abriste`
+  return `Líneas ${from + 1}–${to} de la versión que abriste`
+}
+
 function BlockRichEditor({ cacheKey, label, initialMarkdown, writable, onMarkdownChange }) {
   const defaultValue = useMemo(() => {
     try {
@@ -109,6 +119,7 @@ export function AuthorWorkspace({
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [conflict, setConflict] = useState(null)
+  const [mergedNotice, setMergedNotice] = useState(false)
 
   const [registeredTypes, setRegisteredTypes] = useState([])
   const [typeName, setTypeName] = useState('')
@@ -128,6 +139,7 @@ export function AuthorWorkspace({
     }
     setLoadError(null)
     setConflict(null)
+    setMergedNotice(false)
     return Promise.all([
       client.getAuthorDocument(path, signal),
       client.getTypes(signal).catch(() => null),
@@ -215,10 +227,13 @@ export function AuthorWorkspace({
       const payload = editScope === 'full'
         ? { content: fullContent }
         : { blocks: blocks.map(b => ({ id: b.id, content: b.content })) }
-      // The hash read with the document; the response carries the new one.
+      // The hash and text read with the document (the response carries the
+      // new ones): a change made elsewhere on disk is merged, not refused.
       payload.expectedHash = doc?.['content-hash']
+      payload.base = doc?.content
       const updated = await client.saveAuthorDocument(selectedPath, payload)
       setConflict(null)
+      setMergedNotice(Boolean(updated?.merged))
       setDoc(updated)
       setBlocks(updated?.blocks ?? [])
       setFullContent(updated?.content ?? '')
@@ -505,15 +520,43 @@ export function AuthorWorkspace({
             />
 
             {loadError && <Text color="error">{loadError}</Text>}
+            {mergedNotice && !conflict && (
+              <div data-testid="save-merged">
+                <Banner
+                  status="info"
+                  title="Se conservaron cambios hechos fuera de este editor"
+                  description="El archivo había cambiado en otras líneas; se guardó tu cambio junto con esos."
+                  isDismissable
+                  onDismiss={() => setMergedNotice(false)}
+                />
+              </div>
+            )}
             {conflict && (
               <div data-testid="save-conflict">
                 <Banner
                   status="warning"
                   role="alert"
-                  title="El archivo cambió en disco desde que lo abriste"
+                  title={conflict.conflicts?.length
+                    ? 'Tu cambio y uno hecho fuera de este editor tocan las mismas líneas'
+                    : 'El archivo cambió en disco desde que lo abriste'}
                   description="No se guardó nada. Tu borrador sigue aquí; Recargar lo reemplaza por la versión del disco."
                   endContent={<Button label="Recargar" size="sm" variant="secondary" onClick={handleConflictReload} />}
                 />
+                {conflict.conflicts?.length > 0 && (
+                  <VStack gap={2} data-testid="save-conflict-list" style={{ marginTop: 8 }}>
+                    {conflict.conflicts.map((c, i) => (
+                      <div key={i} data-testid="save-conflict-item">
+                        <Card padding={2}>
+                          <VStack gap={1}>
+                            <Text type="supporting" color="secondary">{conflictRange(c)}</Text>
+                            <CodeBlock code={(c.ours ?? []).join('\n')} title="Tu versión" width="100%" size="sm" />
+                            <CodeBlock code={(c.theirs ?? []).join('\n')} title="En el disco" width="100%" size="sm" />
+                          </VStack>
+                        </Card>
+                      </div>
+                    ))}
+                  </VStack>
+                )}
               </div>
             )}
             {!selectedPath && (

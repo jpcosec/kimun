@@ -169,11 +169,55 @@
             (is (true? (:ok ok1)))
             (is (true? (:ok ok2)))
             (is (= "# Guia\n\nSegunda.\n" (slurp guide)))))
-        (testing "declare-add! with a stale hash does not append"
-          (let [before (slurp rules)
-                res (run-eval "(declare-add! \"kimun/model.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn) {:expected-hash \"0000\"})")]
-            (is (= "authoring/conflict" (get-in res [:error :type])))
-            (is (= before (slurp rules))))))
+        (testing "declare-add! with a stale hash appends to the file as it is now"
+          ;; docs/v2/principios.md, Editar: adding is only appending, so a
+          ;; change made elsewhere in the file is kept, not a reason to refuse.
+          (let [h0 (sha256-of-file rules)
+                external (str (slurp rules) "(def-type Otro {:kind :document})\n")
+                _ (spit rules external)
+                res (run-eval (str "(declare-add! \"kimun/model.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn) {:expected-hash \"" h0 "\"})"))]
+            (is (true? (:ok res)) (pr-str (:error res)))
+            (is (true? (get-in res [:data :value :merged])))
+            (is (= (str external "(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn)\n") (slurp rules)))))
+        (testing "declare-add! with a stale hash over a file that no longer reads writes nothing"
+          (let [h0 (sha256-of-file rules)
+                broken (str (slurp rules) "(def-type Roto\n")
+                _ (spit rules broken)
+                res (run-eval (str "(declare-add! \"kimun/model.clj\" '(def-type Nuevo {:kind :document}) {:expected-hash \"" h0 "\"})"))]
+            (is (= "declare/syntax" (get-in res [:error :type])) (pr-str res))
+            (is (= broken (slurp rules))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest stale-saves-with-base-merge-or-show-the-clash
+  ;; docs/v2/principios.md, Editar: a change is applied over the version that
+  ;; was seen, keeps what someone else touched elsewhere and shows the clash
+  ;; only when both touched the same lines.
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))
+        seen-doc (fn [] (get-in (run-eval "(decompose-doc \"guide.md\")") [:data :value]))]
+    (try
+      (testing "a change in another paragraph is kept: the merge is written"
+        (let [{base :content h :content-hash} (seen-doc)
+              _ (spit guide "# Guia\n\nParrafo inicial.\n\n## Detalles\n\nSegundo bloque, de fuera.\n")
+              res (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Parrafo mio.\"} {:content \"## Detalles\"} {:content \"Segundo bloque.\"}]"
+                                 " {:expected-hash \"" h "\" :base " (pr-str base) "})"))
+              v (get-in res [:data :value])]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (true? (:merged v)))
+          (is (= "# Guia\n\nParrafo mio.\n\n## Detalles\n\nSegundo bloque, de fuera.\n" (slurp guide)))
+          (is (= (sha256-of-file guide) (get-in v [:document :content-hash])))))
+      (testing "a change in the same paragraph fails with the clash and writes nothing"
+        (let [{base :content h :content-hash} (seen-doc)
+              external "# Guia\n\nParrafo de fuera.\n\n## Detalles\n\nSegundo bloque, de fuera.\n"
+              _ (spit guide external)
+              res (run-eval (str "(write-file! \"guide.md\" " (pr-str (str/replace base "Parrafo mio." "Parrafo mio otra vez."))
+                                 " {:expected-hash \"" h "\" :base " (pr-str base) "})"))]
+          (is (= "authoring/conflict" (get-in res [:error :type])) (pr-str res))
+          (is (= [{:base-from 2 :base-to 3 :ours ["Parrafo mio otra vez."] :theirs ["Parrafo de fuera."]}]
+                 (get-in res [:error :data :conflicts])))
+          (is (= external (slurp guide)))))
       (finally
         (fs/delete-tree dir)))))
 

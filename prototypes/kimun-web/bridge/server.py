@@ -89,13 +89,21 @@ _VIEW_SPEC_KEYS = ("focus", "depth", "direction", "relations", "types", "query",
 
 def _write_opts(body: dict[str, Any]) -> dict[str, Any]:
     """S-expression write options from a JSON body: optional `expected_hash`
-    (the `content-hash` read earlier) becomes `:expected-hash`."""
+    (the `content-hash` read earlier) becomes `:expected-hash`, and optional
+    `base` (the text read earlier, possibly empty) becomes `:base`, so a stale
+    save is merged over the current file instead of refused."""
+    opts: dict[str, Any] = {}
     expected = body.get("expected_hash")
-    if expected is None:
-        return {}
-    if not isinstance(expected, str) or expected.strip() == "":
-        raise ValueError("Field `expected_hash` must be a non-empty string when present")
-    return {"expected-hash": expected.strip()}
+    if expected is not None:
+        if not isinstance(expected, str) or expected.strip() == "":
+            raise ValueError("Field `expected_hash` must be a non-empty string when present")
+        opts["expected-hash"] = expected.strip()
+    base = body.get("base")
+    if base is not None:
+        if not isinstance(base, str):
+            raise ValueError("Field `base` must be a string when present")
+        opts["base"] = base
+    return opts
 
 
 def resolve_author(project_root: Path) -> str:
