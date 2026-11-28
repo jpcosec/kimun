@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T10:15:44Z'
+  at: '2026-11-28T10:43:51Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-proyecciones-que-dicen-sus-reglas.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Proyecciones que dicen sus reglas [draft] - render-view, export-spec y preview devuelven una declaracion de proyeccion {:rules :conserves :check} y lo que se perdio medido; export-spec se comprueba volviendo (relee el YAML y compara nodos y relaciones con la vista); view-data dice en :looked que miro y por que una respuesta esta vacia; la web lo muestra.

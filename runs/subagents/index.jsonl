@@ -45,3 +45,4 @@
 {"task_id": "task-cada-entrada-expone-una-operacion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-autor-y-origen-de-cada-proposicion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-editar-conserva-lo-ajeno", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-proyecciones-que-dicen-sus-reglas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
