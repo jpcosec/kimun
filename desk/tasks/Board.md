@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T22:22:44Z'
+  at: '2026-11-28T22:57:39Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Sosten minimo: certeza y consecuencia de un cambio [draft] - kimun calcula, sin guardar nada, la certeza de cada nodo que se apoya en anclas (firme: todos sus apoyos iguales; movido: alguno cambio o falta y otro sigue igual; suelto: ninguno sigue igual) y la consecuencia de un cambio (los nodos con camino desde un nodo cuyo apoyo cambio); toda vista trae la cuenta de su zona; re-anclar se declara con motivo; la web lo muestra.

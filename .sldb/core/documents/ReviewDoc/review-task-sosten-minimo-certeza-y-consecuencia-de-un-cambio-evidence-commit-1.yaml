@@ -1,0 +1,36 @@
+name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-commit-1
+path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/evidence-commit-1.md
+source_hash: 6bedc6e4a23c90c2c3c8f81efa879adcdb3e30d78eece8dd8e73157bd0f698ec
+content_hash: 72e49e6c43d7d151b1f10ec90e7aee002132be2b2c2e739c06e7265921457f7a
+field_hashes:
+  id: 3cece6a0e75c06632eef42905b7c55fc7d57acceb5d4cbc86c049225aaa539f7
+  title: 727a82836ea55a60e2fd6d47b0f4a3c255754b35712ea38d7ef0f606e69b3667
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: 16a8f28d457ff5ee65bd4831cc1b3514b4f3a95bf5844d80d7a544f6485063d9
+  subject: 605c25fd227d37c3201108fba3d67c7508bd56a04dae872c9a293b1d094bd887
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 56431268ed80daedd8804ebf087a890904db99150b609240fdbd6281d091fcd2
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 649802192395894ee90e58dc16951f875318e70d07a77231ec438ec491cffa40
+  created_at: a593a0edcdc3ec46c01e4ff3a843935b46f641673fd5c7e015d1ae5b19221360
+  disposed_at: a593a0edcdc3ec46c01e4ff3a843935b46f641673fd5c7e015d1ae5b19221360
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: aa9a8b4fb4e83095a4660d268c872b1dfc441de7de5d48af9eccb7da30061424
+  disposition: cd9bcaf0bc31369f0104e41afe7f2a551670154906b05add30f8d0f7a1dda073
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T22:57:36Z'
+  authority: generated
+  via: create_document
