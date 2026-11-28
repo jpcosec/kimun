@@ -466,6 +466,12 @@ include:
     name: review-task-web-vista-de-grafo-por-foco-evidence-commit-2
   - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-atom-2.md
     name: review-task-web-vista-de-grafo-por-foco-evidence-atom-2
+  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/preflight-1.md
+    name: review-task-legibilidad-del-grafo-por-foco-preflight-1
+  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/preflight-2.md
+    name: review-task-legibilidad-del-grafo-por-foco-preflight-2
+  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/bundle-1.md
+    name: review-task-legibilidad-del-grafo-por-foco-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -474,6 +480,7 @@ include:
   - desk/tasks/task-web-notaciones-migradas-de-graph-ui.md
   - desk/tasks/task-web-navegador-de-documentos.md
   - desk/tasks/task-web-crear-relacion-desde-el-grafo.md
+  - desk/tasks/task-legibilidad-del-grafo-por-foco.md
 graph_backend: networkx
 policy: {}
 tag_models:

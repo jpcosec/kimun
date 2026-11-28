@@ -1,0 +1,36 @@
+name: review-task-legibilidad-del-grafo-por-foco-bundle-1
+path: desk/reviews/task-legibilidad-del-grafo-por-foco/bundle-1.md
+source_hash: 962305b8d292bcf57c06d7f9d121a39f78c9562e38bc58b7e9635b0f85dc9f1c
+content_hash: 788aad4359bdfa10ee4bfe7e7ce553e99a02d7def7cb5b8311a41ef6f97adf21
+field_hashes:
+  id: 9cb5d40f179a344222f9d6c925349fb0e087859a7ea89cbd483f341b0518dbb9
+  title: ff81f3836ac3941f06a863c19c3794de91c9ddf8f806cd8bd4308780db8ce66d
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: a2383debc77d63d4b17c2cd0a5d08b7811d2fb10762c0d30568d6ee1e3cb1a1f
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 7147b3e99670b9eb3131814020507208727114718bf02b82cf108630e82c114d
+  input_sha256: 2b7f61061eef6a236f2f7eaf3f4dbe5bacb97deea2531a591d4a7b20d74b5d80
+  contract_sha256: bfb0041591b361b9e778dd8335b147d55b704975d13335e77ca5797261704d4a
+  output_sha256: 9e7c8803a262dff97d3c610c241513bc94a8f434d4ed08dba1ac0b5b5e0a8308
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 00dd8c60426c67439a857f5df5c180a1b19364334168c67790fd07405a854c81
+  created_at: d33905d346b2bf3ff5ee81d2ab81052740b248b7cc541b7ac6dd32a18255ee89
+  disposed_at: 22984a96f324f4f0665d91aadb1bb3a22f46bed58d5012da17f3dd166e5959b3
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 1b2749b394bee54e993a7e81433b730a047256c4c89a958740ef369a824bc470
+  disposition: 8813d38f45c198d5cc36c30ac587b4685b38c545ab34d077f3dabf6c51ea11b7
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T03:20:06Z'
+  authority: generated
+  via: save_document_payload
