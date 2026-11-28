@@ -1,0 +1,15 @@
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (4.2s)
+  ✓  2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row and shows a conflict when the file changed on disk (3.2s)
+  ✓  3 [chromium] › e2e/graph-and-catalog.spec.js:22:3 › Kernel DB Graph & Catalog Workspaces › renders real proposition graph and traverses catalog types, plugins and compositions (3.1s)
+  ✓  4 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (2.8s)
+  ✓  5 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (4.2s)
+
+  5 passed (18.6s)
+exit 0

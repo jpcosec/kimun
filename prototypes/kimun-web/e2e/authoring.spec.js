@@ -51,7 +51,9 @@ test.describe('Authoring Workspace (Blocks, Markdown & Type Declarations)', () =
     expect(savedMd).toContain('Primer párrafo editado desde Astryx.')
 
     // Open src/app.clj via IDE -> Abrir en Autoría and declare type on defn saludar docstring
-    await page.getByRole('button', { name: 'IDE & S-Expr' }).click()
+    // The side nav became the views menu (task-web-navegacion-por-referencias).
+    await page.getByRole('button', { name: 'Vistas' }).click()
+    await page.getByRole('menuitem', { name: 'IDE & S-Expr' }).click()
     await page.getByPlaceholder('Filtrar ruta…').fill('app.clj')
     await page.getByText('app.clj', { exact: true }).click()
     await expect(page.getByTestId('ide-code-viewer')).toContainText('(defn saludar', { timeout: 15000 })

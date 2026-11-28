@@ -1,0 +1,14 @@
+
+> kimun-grafo@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.1 /home/jp/proyectos/kimun-vistas/prototypes/kimun-web
+
+
+ Test Files  13 passed (13)
+      Tests  65 passed (65)
+   Start at  23:45:48
+   Duration  2.04s (environment 83%, import 12%, tests 2%, transform 2%, worker 1%)
+
+exit 0

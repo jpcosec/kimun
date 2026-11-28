@@ -123,3 +123,73 @@
   font-size: var(--font-size-xs);
   line-height: 1.5;
 }
+
+/* Shell: panels opened by reference (src/shell/PanelLayout.jsx). */
+.kimun-panels {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kimun-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  min-height: 0;
+  border-top: 2px solid transparent;
+}
+
+.kimun-panel[data-active="true"] {
+  border-top-color: var(--color-accent);
+}
+
+.kimun-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+}
+
+.kimun-panel-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kimun-modal-body {
+  display: flex;
+  flex-direction: column;
+  height: min(78dvh, 820px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kimun-ref-link {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kimun-ref-link-label {
+  all: unset;
+  cursor: pointer;
+  min-width: 0;
+  color: var(--color-accent);
+  border-radius: var(--radius-element);
+}
+
+.kimun-ref-link-label:hover {
+  text-decoration: underline;
+}
+
+.kimun-ref-link-label:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

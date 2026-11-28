@@ -36,6 +36,7 @@ import { highlightedLines, lineRangeText } from '../code/clojureHighlight.js'
 import { clojureLanguage } from '../code/clojureLanguage.js'
 import { anchorBadge, anchorRange } from '../services/kimunClient.js'
 import { formatAnchorTitle, formatLocator } from '../services/authoringService.js'
+import { sameLocator } from '../shell/refs.js'
 
 const STATUS_META = {
   resolved: { label: 'Resuelto', variant: 'success' },
@@ -147,11 +148,11 @@ export function IdeWorkspace({
   files,
   selectedPath,
   onSelectPath,
-  highlightRange,
-  onHighlightRange,
-  initialReplCode,
+  focusLocator,
+  replInbox,
   onOpenAuthor,
   onOpenGraph,
+  fileLink,
 }) {
   const [search, setSearch] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
@@ -163,7 +164,7 @@ export function IdeWorkspace({
   const [astCompact, setAstCompact] = useState(null)
   const [aboutProps, setAboutProps] = useState(null)
 
-  const [replCode, setReplCode] = useState(initialReplCode || '(summary)')
+  const [replCode, setReplCode] = useState(replInbox?.code || '(summary)')
   const [replWrite, setReplWrite] = useState(Boolean(health?.writable))
   const [replBusy, setReplBusy] = useState(false)
   const [replHistory, setReplHistory] = useState([])
@@ -173,8 +174,8 @@ export function IdeWorkspace({
   const replPane = useResizable({ direction: 'vertical', defaultSize: 210, minSize: 120, maxSize: 420 })
 
   useEffect(() => {
-    if (initialReplCode) setReplCode(initialReplCode)
-  }, [initialReplCode])
+    if (replInbox?.code) setReplCode(replInbox.code)
+  }, [replInbox])
 
   const filteredFiles = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -186,11 +187,8 @@ export function IdeWorkspace({
   }, [files, search, kindFilter])
 
   const treeItems = useMemo(
-    () => buildFileTree(filteredFiles, selectedPath, search, path => {
-      onSelectPath(path)
-      onHighlightRange(null)
-    }),
-    [filteredFiles, selectedPath, search, onSelectPath, onHighlightRange],
+    () => buildFileTree(filteredFiles, selectedPath, search, onSelectPath),
+    [filteredFiles, selectedPath, search, onSelectPath],
   )
 
   useEffect(() => {
@@ -228,22 +226,18 @@ export function IdeWorkspace({
     return () => controller.abort()
   }, [client, selectedPath])
 
+  // An `at:` reference focuses the declared anchor with the same locator.
   useEffect(() => {
-    if (highlightRange && anchors.length) {
-      const idx = anchors.findIndex(item => {
-        const r = anchorRange(item, fileData)
-        return r && r[0] === highlightRange[0] && r[1] === highlightRange[1]
-      })
-      if (idx >= 0) {
-        setSelectedAnchorIdx(idx)
-        setCenterTab('anchors')
-      }
+    if (!focusLocator || !anchors.length) return
+    const idx = anchors.findIndex(item => sameLocator(item.anchor?.locator ?? [], focusLocator))
+    if (idx >= 0) {
+      setSelectedAnchorIdx(idx)
+      setCenterTab('anchors')
     }
-  }, [highlightRange, anchors, fileData])
+  }, [focusLocator, anchors])
 
   const activeAnchor = anchors[selectedAnchorIdx]
-  const activeRange = highlightRange
-    ?? (centerTab === 'anchors' && activeAnchor ? anchorRange(activeAnchor, fileData) : undefined)
+  const activeRange = centerTab === 'anchors' && activeAnchor ? anchorRange(activeAnchor, fileData) : undefined
   const activeLines = activeRange
     ? highlightedLines(activeRange[0], activeRange[1], fileData?.line_count)
     : []
@@ -404,10 +398,7 @@ export function IdeWorkspace({
                                     description={item['declared-at'] ? `${item['declared-at'].file}:${item['declared-at'].line}` : undefined}
                                     endContent={<Badge label={meta.label} variant={meta.variant} />}
                                     isSelected={idx === selectedAnchorIdx}
-                                    onClick={() => {
-                                      setSelectedAnchorIdx(idx)
-                                      onHighlightRange(null)
-                                    }}
+                                    onClick={() => setSelectedAnchorIdx(idx)}
                                   />
                                 )
                               })}
@@ -534,7 +525,7 @@ export function IdeWorkspace({
               {fileData ? (
                 <>
                   <MetadataList>
-                    <MetadataListItem label="Ruta"><Code>{fileData.path}</Code></MetadataListItem>
+                    <MetadataListItem label="Ruta">{fileLink ?? <Code>{fileData.path}</Code>}</MetadataListItem>
                     <MetadataListItem label="Clase">{fileData.kind}</MetadataListItem>
                     <MetadataListItem label="Líneas">{fileData.line_count}</MetadataListItem>
                     <MetadataListItem label="Anclajes">{anchors.length}</MetadataListItem>

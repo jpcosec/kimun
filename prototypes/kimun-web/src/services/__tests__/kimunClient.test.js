@@ -109,3 +109,51 @@ describe('kimunClient views', () => {
     expect(err.code).toBe('export/unsupported')
   })
 })
+
+describe('kimunClient resolved-reference cache', () => {
+  function countingFetch(calls) {
+    return async (url, init) => {
+      calls.push({ url, init })
+      if (url.includes('/api/resolve')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, data: { value: { ref: 'T', n: calls.length } } }) }
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, data: { value: {} } }) }
+    }
+  }
+
+  it('resolves a reference once until a save, which also notifies listeners', async () => {
+    const calls = []
+    const client = createKimunClient('', countingFetch(calls))
+    const saved = []
+    client.onSaved(() => saved.push('saved'))
+    await client.resolveRefCached('T')
+    await client.resolveRefCached('T')
+    expect(calls.filter(c => c.url.includes('/api/resolve'))).toHaveLength(1)
+    await client.saveAuthorDocument('docs/a.md', { content: 'x' })
+    expect(saved).toEqual(['saved'])
+    await client.resolveRefCached('T')
+    expect(calls.filter(c => c.url.includes('/api/resolve'))).toHaveLength(2)
+  })
+
+  it('does not keep a failed resolution and clears on a declaration or a write eval', async () => {
+    const calls = []
+    let fail = true
+    const client = createKimunClient('', async (url, init) => {
+      calls.push(url)
+      if (url.includes('/api/resolve') && fail) {
+        return { ok: false, status: 404, json: async () => ({ ok: false, error: { type: 'ref/unknown', message: 'no' } }) }
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true, data: { value: { ref: 'T' } } }) }
+    })
+    await expect(client.resolveRefCached('T')).rejects.toThrow('no')
+    fail = false
+    await client.resolveRefCached('T')
+    await client.addDeclaration({ to: 'kimun/a.clj', form: '(x)' })
+    await client.resolveRefCached('T')
+    await client.evalSexpr('(summary)')
+    await client.resolveRefCached('T')
+    await client.evalSexpr('(reload!)', { write: true })
+    await client.resolveRefCached('T')
+    expect(calls.filter(u => u.includes('/api/resolve'))).toHaveLength(4)
+  })
+})

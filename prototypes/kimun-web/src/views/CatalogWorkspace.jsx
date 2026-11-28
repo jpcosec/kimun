@@ -65,7 +65,7 @@ export function CatalogWorkspace({
       locatorLabel: row.target?.anchor
         ? `${row.target.anchor.path} · ${formatLocator(row.target.anchor.locator)}`
         : JSON.stringify(row.target),
-      lines: row.lines,
+      locator: row.target?.anchor?.locator ?? [],
       valid: row['valid?'] !== false,
       errors: Array.isArray(row.errors) ? row.errors : [],
     }))
@@ -140,12 +140,7 @@ export function CatalogWorkspace({
           label="Abrir"
           size="sm"
           variant="ghost"
-          onClick={() => onOpenIde(
-            row.path,
-            Array.isArray(row.lines) && row.lines.length === 2
-              ? [row.lines[0] + 1, row.lines[1]]
-              : null,
-          )}
+          onClick={() => onOpenIde(row.path, row.locator)}
         />
       ) : null,
     },
@@ -303,12 +298,7 @@ export function CatalogWorkspace({
                                               label="Ver anclaje"
                                               size="sm"
                                               variant="secondary"
-                                              onClick={() => onOpenIde(
-                                                block.origin.path,
-                                                Array.isArray(block.origin.lines) && block.origin.lines.length === 2
-                                                  ? [block.origin.lines[0] + 1, block.origin.lines[1]]
-                                                  : null,
-                                              )}
+                                              onClick={() => onOpenIde(block.origin.path, block.origin.locator)}
                                             />
                                           </>
                                         ) : (

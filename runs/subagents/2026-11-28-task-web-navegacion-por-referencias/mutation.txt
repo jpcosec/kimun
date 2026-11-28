@@ -1,0 +1,21 @@
+MUT [src/shell/route.js] 'if (where === 'side' && panels.length < MAX_PANELS)' -> 'if (where === 'side')' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT [src/shell/route.js] '(index > 0 ? '?a=' + index : '')' -> '('?a=' + index)' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT [src/shell/route.js] 'encodeURIComponent(p.ref ?? '')' -> '(p.ref ?? '')' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 63 passed (65)
+MUT [src/shell/paletteSearch.js] 'return prefix.concat(substring).slice(0, limit)' -> 'return items.filter(i => substring.includes(i) || prefix.includes(i)).slice(0, limit)' ::       Tests  65 passed (65)
+MUT [src/shell/paletteSearch.js] 'if (node.kind !== 'term' || seen.has(node.id)) continue' -> 'if (seen.has(node.id)) continue' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 63 passed (65)
+MUT [src/services/kimunClient.js] '    refCache.clear()' -> '    ' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 62 passed (65)
+MUT [src/services/kimunClient.js] '      if (write) emitSaved()' -> '      ' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT [src/shell/refs.js] 'const KEYWORD_VALUED = new Set(['type', 'kind'])' -> 'const KEYWORD_VALUED = new Set([])' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT [src/components/RefLink.jsx] 'info?.kind === 'anchor' ? STATUS_META[info.status] : null' -> 'STATUS_META[info?.status]' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT [src/shell/viewRegistry.jsx] 'accepts: kind => kind === 'doc' || kind === 'anchor' || kind === null,' -> 'accepts: kind => kind === 'doc' || kind === null,' :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)
+MUT (re-run after strengthening the test) [src/shell/paletteSearch.js] prefix-before-substring removed :: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 64 passed (65)

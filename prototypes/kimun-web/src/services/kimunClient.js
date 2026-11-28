@@ -50,7 +50,33 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     return error
   }
 
+  // Writes announce themselves so caches of derived data (the resolved
+  // references below) can be dropped after any save.
+  const savedListeners = new Set()
+  const refCache = new Map()
+  function emitSaved() {
+    refCache.clear()
+    for (const fn of [...savedListeners]) fn()
+  }
+
   return {
+    onSaved(fn) {
+      savedListeners.add(fn)
+      return () => savedListeners.delete(fn)
+    },
+    emitSaved,
+    // resolveRef memoized per reference until the next save; a failed
+    // resolution is not kept.
+    resolveRefCached(ref) {
+      if (!refCache.has(ref)) {
+        const pending = this.resolveRef(ref).catch(err => {
+          if (refCache.get(ref) === pending) refCache.delete(ref)
+          throw err
+        })
+        refCache.set(ref, pending)
+      }
+      return refCache.get(ref)
+    },
     health(signal) {
       return request('GET', 'health', { signal })
     },
@@ -58,7 +84,9 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
       return (await request('GET', 'catalog', { signal })).data.value
     },
     async evalSexpr(code, { write = false, signal } = {}) {
-      return (await request('POST', 'eval', { body: { code, write }, signal })).data
+      const data = (await request('POST', 'eval', { body: { code, write }, signal })).data
+      if (write) emitSaved()
+      return data
     },
     async listFiles(signal) {
       return (await request('GET', 'files', { signal })).files
@@ -113,12 +141,16 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     async saveAuthorDocument(path, { blocks, content, expectedHash, signal } = {}) {
       const body = content !== undefined ? { path, content } : { path, blocks }
       if (expectedHash) body.expected_hash = expectedHash
-      return (await request('POST', 'author/save', { body, signal })).data.value
+      const value = (await request('POST', 'author/save', { body, signal })).data.value
+      emitSaved()
+      return value
     },
     async addDeclaration({ to, form, context, expectedHash, signal }) {
       const body = context ? { to, form, context } : { to, form }
       if (expectedHash) body.expected_hash = expectedHash
-      return (await request('POST', 'author/declare', { body, signal })).data.value
+      const value = (await request('POST', 'author/declare', { body, signal })).data.value
+      emitSaved()
+      return value
     },
   }
 }

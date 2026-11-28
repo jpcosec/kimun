@@ -30,7 +30,9 @@ test.describe('Kernel DB Graph & Catalog Workspaces', () => {
     await expect(page.getByText('Escritura activa')).toBeVisible({ timeout: 15000 })
 
     // Grafo BD workspace
-    await page.getByText('Grafo BD', { exact: true }).click()
+    // The side nav became the views menu (task-web-navegacion-por-referencias).
+    await page.getByRole('button', { name: 'Vistas' }).click()
+    await page.getByRole('menuitem', { name: 'Grafo BD' }).click()
     const canvas = page.getByTestId('kimun-graph-canvas')
     await expect(canvas).toBeVisible()
     const graphNodes = canvas.locator('.kimun-graph-node')
@@ -42,7 +44,8 @@ test.describe('Kernel DB Graph & Catalog Workspaces', () => {
     await expect(page.getByText('Nodo del Kernel DB')).toBeVisible()
 
     // Tipos, Plugins & Recetas workspace
-    await page.getByText('Tipos, Plugins & Recetas', { exact: true }).click()
+    await page.getByRole('button', { name: 'Vistas' }).click()
+    await page.getByRole('menuitem', { name: 'Tipos, Plugins & Recetas' }).click()
 
     // Tab 1: Tipos Universales
     await expect(page.getByText('DocGuia').first()).toBeVisible({ timeout: 15000 })

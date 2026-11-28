@@ -22,7 +22,7 @@ import { Toolbar } from '@astryxdesign/core/Toolbar'
 import { GraphCanvas } from '../components/GraphCanvas.jsx'
 import { KIND_META, toFlowElements } from '../graph/toFlowElements.js'
 
-export function GraphWorkspace({ client, onOpenIde, onOpenAuthor, onSendToRepl }) {
+export function GraphWorkspace({ client, focusId, onOpenIde, onOpenAuthor, onSendToRepl, renderRef }) {
   const [graphData, setGraphData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -45,6 +45,7 @@ export function GraphWorkspace({ client, onOpenIde, onOpenAuthor, onSendToRepl }
       if (signal?.aborted) return
       setGraphData(data)
       setSelectedId(prev => (data?.nodes?.some(n => n.id === prev) ? prev : data?.nodes?.[0]?.id))
+      if (focusId && data?.nodes?.some(n => n.id === focusId)) setSelectedId(focusId)
       setLoading(false)
     }).catch(err => {
       if (!signal?.aborted) {
@@ -52,7 +53,7 @@ export function GraphWorkspace({ client, onOpenIde, onOpenAuthor, onSendToRepl }
         setLoading(false)
       }
     })
-  }, [client, relationFilter, kindFilter])
+  }, [client, relationFilter, kindFilter, focusId])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -183,6 +184,7 @@ export function GraphWorkspace({ client, onOpenIde, onOpenAuthor, onSendToRepl }
                     </HStack>
                   </VStack>
 
+                  {renderRef && renderRef(selectedNode.id)}
                   <MetadataList>
                     <MetadataListItem label="ID"><Code>{selectedNode.id}</Code></MetadataListItem>
                     {nodePath && <MetadataListItem label="Archivo"><Code>{nodePath}</Code></MetadataListItem>}
