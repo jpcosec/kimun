@@ -241,6 +241,19 @@
            (argv {:request-method :get :uri "/docs/render" :query-string "name=my%20doc"})))
     (is (= ["docs" "create"] (take 2 (argv {:request-method :post :uri "/docs/create" :headers {"content-type" "application/json"} :body "{\"model\":\"M\",\"name\":\"n\",\"payload\":{}}"}))))))
 
+(deftest api-routes-are-one-sdk-call-each
+  ;; docs/v2/principios.md, Editar: each entry only exposes an operation, so an
+  ;; /api route sends one (op args...) call, never a composed expression.
+  (let [cfg {:run stub-run :env {} :cwd "."}
+        expr #(second (drop-while (partial not= "--") (get-in (call h/routes cfg %) [:json :data :argv])))
+        post (fn [uri body] {:request-method :post :uri uri :headers {"content-type" "application/json"}
+                             :body (json/generate-string body)})]
+    (is (= "(write-file! \"notes/a.md\" \"# A\\n\")"
+           (expr (post "/api/author/save" {:path "notes/a.md" :content "# A\n"}))))
+    (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}])"
+           (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}]}))))
+    (is (= "(type-report)" (expr {:request-method :get :uri "/api/types"})))))
+
 (deftest handler-auth-and-errors-without-a-socket
   (let [cfg {:run stub-run :token token}]
     (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/nope"}))) "auth runs before routing")

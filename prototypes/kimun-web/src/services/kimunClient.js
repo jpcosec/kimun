@@ -143,7 +143,8 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
       if (expectedHash) body.expected_hash = expectedHash
       const value = (await request('POST', 'author/save', { body, signal })).data.value
       emitSaved()
-      return value
+      // The save answers {path, written, document}: callers get the written document.
+      return value?.document ?? value
     },
     async addDeclaration({ to, form, context, expectedHash, signal }) {
       const body = context ? { to, form, context } : { to, form }

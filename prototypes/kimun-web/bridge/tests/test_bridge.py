@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import concurrent.futures
 import hashlib
+import inspect
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -23,7 +25,7 @@ try:
         classify_file_kind,
         resolve_safe_path,
     )
-    from bridge.server import create_server
+    from bridge.server import BridgeHandler, create_server
 except ImportError:  # pragma: no cover
     import sys
 
@@ -34,7 +36,7 @@ except ImportError:  # pragma: no cover
         classify_file_kind,
         resolve_safe_path,
     )
-    from bridge.server import create_server
+    from bridge.server import BridgeHandler, create_server
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -736,10 +738,11 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
             {"path": "docs/guide.md", "content": "# Guide\n\nFirst.\n", "expected_hash": fresh},
         )
         self.assertEqual(st_ok, 200)
+        self.assertTrue(ok["data"]["value"]["written"])
         st_ok2, _ = self._req(
             "/api/author/save",
             {"path": "docs/guide.md", "content": "# Guide\n\nSecond.\n",
-             "expected_hash": ok["data"]["value"]["content-hash"]},
+             "expected_hash": ok["data"]["value"]["document"]["content-hash"]},
         )
         self.assertEqual(st_ok2, 200)
         self.assertEqual(guide.read_text(encoding="utf-8"), "# Guide\n\nSecond.\n")
@@ -754,6 +757,90 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(st_dec, 409)
         self.assertEqual(dec["error"]["type"], "authoring/conflict")
         self.assertEqual(rules.read_text(encoding="utf-8"), before)
+
+    def test_a_save_that_breaks_the_declarations_is_refused(self) -> None:
+        rules = self.repo / "kimun" / "rules.clj"
+        before = rules.read_text(encoding="utf-8")
+        st, res = self._req("/api/author/save", {"path": "kimun/rules.clj", "content": "(ns sample.rules)\n(nope a b)\n"})
+        self.assertNotEqual(st, 200, res)
+        self.assertEqual(res["error"]["type"], "declare/unresolved")
+        self.assertEqual(rules.read_text(encoding="utf-8"), before)
+
+    def test_every_route_sends_one_sdk_operation(self) -> None:
+        """docs/v2/principios.md, Editar: each entry only exposes an operation.
+        A spy records what every route sends to the REPL and to MCP: one
+        `(op args...)` call with `op` in the catalog kimun answers (no nested
+        call), or one MCP tool the server lists."""
+        repl = self.server.get_repl_client()
+        catalog = repl.eval("(sdk-catalog)")["data"]["value"]
+        ops = {e["name"] for e in catalog["sdk"]}
+        ops |= {e["form"].lstrip("(").split()[0].rstrip(")") for e in catalog["repl"]}
+        tools = {t["name"] for t in self.server.mcp_client._request("tools/list", {})["tools"]}
+        self.assertIn("read-file", ops)
+        self.assertIn("kimun_declare_members", tools)
+
+        calls: list[tuple] = []
+        real_eval, real_tool = repl.eval, self.server.mcp_client.call_tool
+
+        def spy_eval(code: str) -> dict:
+            calls.append(("repl", code))
+            return real_eval(code)
+
+        def spy_tool(name: str, arguments: dict | None = None) -> dict:
+            calls.append(("mcp", name, arguments or {}))
+            return real_tool(name, arguments)
+
+        repl.eval = spy_eval  # type: ignore[method-assign]
+        self.server.mcp_client.call_tool = spy_tool  # type: ignore[method-assign]
+
+        def one_call(code: str) -> bool:
+            bare = re.sub(r'"(?:\\.|[^"\\])*"', '""', code).strip()
+            m = re.fullmatch(r"\(([^\s()\[\]{}]+)([^()]*)\)", bare)
+            return bool(m) and m.group(1) in ops
+
+        requests = [
+            ("GET", "/api/catalog", None),
+            ("GET", "/api/files", None),
+            ("GET", f"/api/file?path={quote('docs/guide.md')}", None),
+            ("GET", "/api/anchors", None),
+            ("GET", f"/api/preview?path={quote('out/x.md')}", None),
+            ("GET", "/api/graph?limit=5", None),
+            ("GET", f"/api/resolve?ref={quote('at:src/app.clj')}", None),
+            ("GET", "/api/views", None),
+            ("GET", "/api/notations", None),
+            ("GET", "/api/view/export?view=nope&notation=statechart", None),
+            ("GET", "/api/types", None),
+            ("GET", "/api/plugins", None),
+            ("GET", f"/api/author/document?path={quote('docs/guide.md')}", None),
+            ("POST", "/api/eval", {"code": "(views)", "write": False}),
+            ("POST", "/api/eval", {"code": "(views)", "write": True}),
+            ("POST", "/api/view", {"spec": {"query": "[:find ?x :where [?x :a \"(do)\"]]"}}),
+            ("POST", "/api/view/export", {"view": "nope", "notation": "statechart"}),
+            ("POST", "/api/author/save", {"path": "docs/guide.md", "blocks": [{"content": "# Guide"}]}),
+            ("POST", "/api/author/save", {"path": "docs/guide.md", "content": "# Guide\n\nBody.\n"}),
+            ("POST", "/api/author/declare", {"to": "kimun/rules.clj", "form": "(type-of (at \"src/app.clj\") PureFn)"}),
+        ]
+        routed = {(m, r.split("?")[0]) for m, r, _ in requests}
+        declared = {("GET", r) for r in re.findall(r'"(/api/[a-z/]+)"', inspect.getsource(BridgeHandler.do_GET))}
+        declared |= {("POST", r) for r in re.findall(r'"(/api/[a-z/]+)"', inspect.getsource(BridgeHandler.do_POST))}
+        self.assertEqual(declared - {("GET", "/api/health")}, routed, "every route but health is exercised")
+
+        for method, path, body in requests:
+            with self.subTest(method=method, path=path):
+                calls.clear()
+                self._req(path, body if method == "POST" else None)
+                self.assertEqual(len(calls), 1, calls)
+                call = calls[0]
+                if call[0] == "repl":
+                    self.assertTrue(one_call(call[1]), call[1])
+                else:
+                    self.assertIn(call[1], tools)
+                    if call[1] == "kimun_eval":
+                        self.assertTrue(one_call(call[2]["code"]), call[2])
+
+        calls.clear()
+        self._req("/api/health")
+        self.assertEqual(calls, [], "health answers the bridge's own state, no operation")
 
 
 if __name__ == "__main__":

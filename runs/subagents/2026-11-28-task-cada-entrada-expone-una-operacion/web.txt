@@ -1,0 +1,28 @@
+$ npm test   (5 runs: 3 green; 2 with timeouts in unrelated layout tests, e.g.:)
+ FAIL  src/notation/__tests__/notation-layout.test.js > G-D: la spec de actividad de 13 nodos no pasa del tope de corridas de ELK (antes 99)
+last green run:
+ Test Files  20 passed (20)
+      Tests  156 passed (156)
+$ npm run build
+✓ built in 27.77s
+$ KIMUN_POD=... npm run test:e2e
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+
+Running 11 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (6.4s)
+  ✓   2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row and shows a conflict when the file changed on disk (4.1s)
+  ✓   3 [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside (4.5s)
+  ✓   4 [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions (4.3s)
+  ✓   5 [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click (5.5s)
+  ✓   6 [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all (3.6s)
+  ✓   7 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (4.1s)
+  ✓   8 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (5.6s)
+  ✓   9 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (5.1s)
+  ✓  10 [chromium] › e2e/notation.spec.js:77:3 › Notation view (drawing migrated from graph_ui) › draws a declared hierarchy with the hierarchy notation, which has no spec YAML (4.1s)
+  ✓  11 [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, then survives a conflict (5.4s)
+
+  11 passed (54.6s)

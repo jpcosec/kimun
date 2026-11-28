@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{js,jsx}'],
+    // ELK layout tests are CPU-bound; 5 s timed out on a loaded machine.
+    testTimeout: 20000,
   },
 })

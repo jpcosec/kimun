@@ -161,7 +161,7 @@
         (testing "the current hash writes, and the returned hash allows a second save"
           (let [fresh (sha256-of-file guide)
                 ok1 (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Mi borrador.\"}] {:expected-hash \"" fresh "\"})"))
-                h2 (get-in ok1 [:data :value :content-hash])
+                h2 (get-in ok1 [:data :value :document :content-hash])
                 _ (is (= (sha256-of-file guide) h2) "save-blocks! returns the hash of what it wrote")
                 ok2 (run-eval (str "(write-file! \"guide.md\" \"# Guia\\n\\nSegunda.\\n\" {:expected-hash \"" h2 "\"})"))]
             (is (true? (:ok ok1)))
@@ -172,6 +172,36 @@
                 res (run-eval "(declare-add! \"kimun/model.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn) {:expected-hash \"0000\"})")]
             (is (= "authoring/conflict" (get-in res [:error :type])))
             (is (= before (slurp rules))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest writes-to-declarations-are-checked-before-writing
+  ;; docs/v2/principios.md, Editar: a change is proposed, checked and only
+  ;; written if it passes. A write that would leave kimun/*.clj unreadable
+  ;; fails with the declare/* error and leaves the file as it was.
+  (let [dir (setup-sample-project)
+        model (str (fs/path dir "kimun" "model.clj"))
+        before (slurp model)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (testing "save-blocks! that would not read: declare/unresolved, nothing written"
+        (let [res (run-eval "(save-blocks! \"kimun/model.clj\" [{:content \"(ns demo.model)\"} {:content \"(explica a b)\"}])")]
+          (is (= "declare/unresolved" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp model)))))
+      (testing "write-file! is checked the same way: declare/syntax"
+        (let [res (run-eval "(write-file! \"kimun/model.clj\" \"(ns demo.model)\\n(def-type Broken\")")]
+          (is (= "declare/syntax" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp model)))))
+      (testing "the check reads the whole project: a new file reusing a context fails"
+        (let [res (run-eval "(write-file! \"kimun/sub/otro.clj\" \"(ns demo.model)\\n\")")]
+          (is (= "declare/duplicate-context" (get-in res [:error :type])) (pr-str res))
+          (is (not (fs/exists? (fs/path dir "kimun" "sub" "otro.clj"))))))
+      (testing "a readable write passes and answers {:path :written :document}"
+        (let [res (run-eval "(write-file! \"kimun/sub/otro.clj\" \"(ns demo.otro)\\n(relation explica \\\"A explica B.\\\")\\n\")")
+              v (get-in res [:data :value])]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= ["kimun/sub/otro.clj" true "clojure"] [(:path v) (:written v) (get-in v [:document :kind])]))
+          (is (= (sha256-of-file (str (fs/path dir "kimun" "sub" "otro.clj"))) (get-in v [:document :content-hash])))))
       (finally
         (fs/delete-tree dir)))))
 

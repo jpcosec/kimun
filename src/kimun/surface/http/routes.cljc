@@ -196,13 +196,15 @@
     (v/missing-parameter :path)))
 
 (defn- author-save
-  "`POST /api/author/save` `{path, blocks|content}`: save edited blocks or full content."
+  "`POST /api/author/save` `{path, blocks|content}`: save edited blocks
+   (`save-blocks!`) or full content (`write-file!`), one SDK call each; both
+   answer `{:path :written :document}`."
   [request ctx]
   (let [{:keys [path blocks content]} (:json request)]
     (cond
       (or (not (string? path)) (str/blank? path)) (v/missing-parameter :path)
       (string? content)
-      (run-command ctx ["eval" "--" (str "(do (write-file! " (pr-str path) " " (pr-str content) ") (decompose-doc " (pr-str path) "))")])
+      (run-command ctx ["eval" "--" (str "(write-file! " (pr-str path) " " (pr-str content) ")")])
       (sequential? blocks)
       (run-command ctx ["eval" "--" (str "(save-blocks! " (pr-str path) " " (pr-str (vec blocks)) ")")])
       :else
@@ -318,7 +320,7 @@
    {:method :get :path "/api/catalog" :handler (command-route ["eval" "--read-only" "--" "(sdk-catalog)"])}
    {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
    {:method :get :path "/api/graph" :handler api-graph}
-   {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "{:types (types) :bindings (typed) :validation (check-types)}"])}
+   {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
    {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}

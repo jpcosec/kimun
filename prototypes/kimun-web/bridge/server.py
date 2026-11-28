@@ -489,8 +489,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self._send_envelope(self.server.get_repl_client().eval("(notations)"))
 
     def _handle_types(self) -> None:
-        expr = "{:types (types) :bindings (typed) :validation (check-types)}"
-        envelope = self.server.get_repl_client().eval(expr)
+        envelope = self.server.get_repl_client().eval("(type-report)")
         self._send_envelope(envelope)
 
     def _handle_plugins(self) -> None:
@@ -517,11 +516,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
         blocks = body.get("blocks")
         content = body.get("content")
         opts = _write_opts(body)
+        # One SDK call per body; both answer {:path :written :document}.
         if isinstance(content, str):
-            expr = (
-                f"(do (write-file! {_edn_str(norm_path)} {_edn_str(content)} {_to_edn(opts)}) "
-                f"(decompose-doc {_edn_str(norm_path)}))"
-            )
+            expr = f"(write-file! {_edn_str(norm_path)} {_edn_str(content)} {_to_edn(opts)})"
         elif isinstance(blocks, list):
             clean_blocks = [{"content": str(b.get("content", b.get("text", "")))} for b in blocks if isinstance(b, dict)]
             expr = f"(save-blocks! {_edn_str(norm_path)} {_to_edn(clean_blocks)} {_to_edn(opts)})"
@@ -574,26 +571,23 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if raw_path is None or raw_path == "":
             raise ValueError("Missing required query parameter: path")
 
-        safe_path = resolve_safe_path(self.server.project_root, raw_path, must_be_file=True)
+        resolve_safe_path(self.server.project_root, raw_path, must_be_file=True)
         norm_path = normalize_rel_path(raw_path)
 
-        try:
-            content = safe_path.read_text(encoding="utf-8")
-        except UnicodeDecodeError as exc:
-            raise ValueError(f"File is not valid UTF-8 text: {norm_path}") from exc
-        except IsADirectoryError as exc:
-            raise PathConfinementError(f"Directory is not a readable file: {norm_path!r}") from exc
-        except PermissionError as exc:
-            raise PathConfinementError(f"File is not readable: {norm_path!r}") from exc
-
+        # The file is read by kimun's `read-file`, not by the bridge.
+        envelope = self.server.get_repl_client().eval(f"(read-file {_edn_str(norm_path)})")
+        if not envelope.get("ok"):
+            self._send_envelope(envelope)
+            return
+        value = (envelope.get("data") or {}).get("value") or {}
         self._send_json(
             HTTPStatus.OK,
             {
                 "ok": True,
-                "path": norm_path,
-                "kind": classify_file_kind(norm_path),
-                "content": content,
-                "line_count": len(content.splitlines()),
+                "path": value.get("path", norm_path),
+                "kind": value.get("kind", classify_file_kind(norm_path)),
+                "content": value.get("content", ""),
+                "line_count": value.get("line-count", 0),
             },
         )
 

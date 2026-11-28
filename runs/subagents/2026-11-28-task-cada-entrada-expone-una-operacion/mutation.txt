@@ -1,0 +1,47 @@
+## Mutation A: src/ reverted to HEAD (tests and bridge kept)
+$ bb -e (run-tests kimun.plugins.sexpr-sdk-test kimun.surface.http-test)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+save-blocks! that would not read: declare/unresolved, nothing written
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+write-file! is checked the same way: declare/syntax
+{:ok false, :error {:type "declare/unresolved", :message "kimun/model.clj:3: Unable to resolve symbol: explica (not a relation defined with `relation` in this file, nor part of the vocabulary)", :data {:file "kimun/model.clj", :line 3}}, :exit 3}
+expected: (= "declare/syntax" (get-in res [:error :type]))
+  actual: (not (= "declare/syntax" "declare/unresolved"))
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+write-file! is checked the same way: declare/syntax
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+{:ok false, :error {:type "declare/unresolved", :message "kimun/model.clj:3: Unable to resolve symbol: explica (not a relation defined with `relation` in this file, nor part of the vocabulary)", :data {:file "kimun/model.clj", :line 3}}, :exit 3}
+expected: (= "declare/duplicate-context" (get-in res [:error :type]))
+  actual: (not (= "declare/duplicate-context" "declare/unresolved"))
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+{:type "declare/unresolved", :message "kimun/model.clj:3: Unable to resolve symbol: explica (not a relation defined with `relation` in this file, nor part of the vocabulary)", :data {:file "kimun/model.clj", :line 3}}
+FAIL in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+ERROR in (writes-to-declarations-are-checked-before-writing) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (api-routes-are-one-sdk-call-each) (/home/jp/proyectos/kimun-principios/test/kimun/surface/http_test.cljc:244)
+FAIL in (api-routes-are-one-sdk-call-each) (/home/jp/proyectos/kimun-principios/test/kimun/surface/http_test.cljc:244)
+Ran 31 tests containing 187 assertions.
+11 failures, 1 errors.
+exit=1
+$ pytest bridge (save/type-report depend on src)
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_a_save_that_breaks_the_declarations_is_refused
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_author_writes_with_stale_expected_hash_answer_409
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_every_route_sends_one_sdk_operation
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_stateful_sexpr_repl_graph_types_and_authoring
+4 failed, 12 passed in 20.31s
+restored: git apply of the src patch; diff -r src backup: identical
+
+## Mutation B: bridge/server.py reverted to HEAD (src kept)
+E               AssertionError: 0 != 1 : []
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_author_writes_with_stale_expected_hash_answer_409
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_every_route_sends_one_sdk_operation
+2 failed, 1 passed, 13 deselected in 6.28s
+
+## Mutation C: src/services/kimunClient.js reverted to HEAD
+     × sends the read hash as expected_hash when saving 16ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient authoring writes > sends the read hash as expected_hash when saving
+AssertionError: expected undefined to be 'h2' // Object.is equality
+      Tests  1 failed | 10 passed (11)

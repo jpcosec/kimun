@@ -62,6 +62,12 @@
     :read-only true
     :doc "Validate all universal type bindings across Markdown docs, sections, spans, code defs, and docstrings."
     :example "(check-types)"}
+   {:name "type-report"
+    :signature "(type-report)"
+    :category "types"
+    :read-only true
+    :doc "The universal types of the live session in one answer: {:types (registered types) :bindings (typed nodes) :validation (the check-types result)}."
+    :example "(type-report)"}
    {:name "compact-ast"
     :signature "(compact-ast path) | (compact-ast path {:min-run n})"
     :category "ast"
@@ -126,13 +132,13 @@
     :signature "(write-file! path content) | (write-file! path content {:expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) fails with authoring/conflict, without writing, if the file changed on disk."
+    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) fails with authoring/conflict, without writing, if the file changed on disk. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :written true :document}, :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
    {:name "save-blocks!"
     :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash fails with authoring/conflict, without writing, if the file changed on disk."
+    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash fails with authoring/conflict, without writing, if the file changed on disk. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :written true :document}, :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
    {:name "declare-add!"
     :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h})"
@@ -199,14 +205,7 @@
 (defn- kimun-files
   "Sorted relative `*.clj` paths under `<root>/kimun/`."
   [root]
-  (let [dir (fs/path root "kimun")]
-    (if (fs/directory? dir)
-      (->> (fs/glob dir "**.clj")
-           (filter fs/regular-file?)
-           (map #(authoring/normalize-rel-path (str (fs/relativize root %))))
-           sort
-           vec)
-      [])))
+  (authoring/declaration-files root))
 
 (defn- project-sources
   "Reads `{:file rel :text ...}` for every `*.clj` under `<root>/kimun/`."
@@ -391,7 +390,8 @@
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))]
     (when added?
-      (authoring/save-document! root rel {:content appended :expected-hash expected-hash})
+      (authoring/save-document! root rel {:content appended :expected-hash expected-hash
+                                          :declarations-checked true})
       (reload-fn))
     {:root (str root)
      :file rel
@@ -518,26 +518,22 @@
                             (mapv (fn [{:keys [path text]}]
                                     (authoring/save-document! root path {:content text}))
                                   texts))))
-        write-file! (fn [rel-path content opts]
-                      (ensure-writable! "write-file!")
-                      (let [res (authoring/save-document! root rel-path
-                                                          {:content content
-                                                           :expected-hash (:expected-hash opts)})]
-                        (when reload-fn (reload-fn))
-                        res))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
                              norm (authoring/normalize-rel-path rel-path)
                              ancs (anchors-fn {:path norm})
                              t-res (:results (typing/validate host/host db {:read-now read-now}))]
                          (authoring/decompose-document host/host root db ancs t-res norm)))
+        save! (fn [op rel-path body opts]
+                (ensure-writable! op)
+                (let [res (authoring/save-document! root rel-path
+                                                    (assoc body :expected-hash (:expected-hash opts)))]
+                  (when reload-fn (reload-fn))
+                  (assoc res :written true :document (decompose-fn (:path res)))))
+        write-file! (fn [rel-path content opts]
+                      (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
-                       (ensure-writable! "save-blocks!")
-                       (let [res (authoring/save-document! root rel-path
-                                                           {:blocks blocks
-                                                            :expected-hash (:expected-hash opts)})]
-                         (when reload-fn (reload-fn))
-                         (assoc (decompose-fn (:path res)) :saved res)))
+                       (save! "save-blocks!" rel-path {:blocks blocks} opts))
         ref-ctx {:file? (fn [rel]
                           (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
                  :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
@@ -574,6 +570,13 @@
      'check-types
      (fn []
        (typing/validate host/host (current-db) {:read-now read-now}))
+
+     'type-report
+     (fn []
+       (let [db (current-db)]
+         {:types (db/types db)
+          :bindings (db/typed-nodes db)
+          :validation (typing/validate host/host db {:read-now read-now})}))
 
      'compact-ast
      (fn

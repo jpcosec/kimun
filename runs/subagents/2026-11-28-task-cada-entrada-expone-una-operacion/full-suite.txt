@@ -1,0 +1,5 @@
+{:test 1207, :pass 11696, :fail 0, :error 0, :namespaces 155}
+16 passed in 42.82s
+      Tests  156 passed (156)
+✓ built in 44.93s
+  11 passed (1.1m)

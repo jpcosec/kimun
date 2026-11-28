@@ -12,6 +12,7 @@
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
             [kimun.surface.clojure-anchors :as clojure-anchors]
+            [kimun.surface.declare :as declare]
             [kimun.surface.markdown.cst :as cst]))
 
 (def ^:private protected-dirs #{".git" ".kimun"})
@@ -421,13 +422,48 @@
                    (str "file changed on disk since it was read: " rel)
                    {:path rel :expected (str expected-hash) :actual actual})))))
 
+(defn declaration-files
+  "Sorted relative paths of every `*.clj` under `<root>/kimun/` (any depth),
+   the set a project session loads its declarations from."
+  [root]
+  (let [dir (fs/path root "kimun")]
+    (if (fs/directory? dir)
+      (->> (fs/glob dir "**.clj")
+           (filter fs/regular-file?)
+           (map #(normalize-rel-path (str (fs/relativize root %))))
+           sort
+           vec)
+      [])))
+
+(defn declaration-target?
+  "True when normalized relative path `rel` is a declaration file
+   (`kimun/**/*.clj`)."
+  [rel]
+  (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj")))
+
+(defn check-declarations!
+  "Reads the project's declarations as they would be with `text` written to
+   `rel` (a `kimun/**/*.clj` path): the files of `declaration-files` with `rel`
+   replaced or added in memory, through `kimun.surface.declare/read-project`.
+   Returns the read results; a project that no longer reads raises that
+   `declare/*` error unchanged. Writes nothing."
+  [root rel text]
+  (let [others (remove #(= rel %) (declaration-files root))
+        files (into [{:file rel :text text}]
+                    (map (fn [f] {:file f :text (slurp (str (fs/path root f)))}))
+                    others)]
+    (declare/read-project files)))
+
 (defn save-document!
   "Safely saves `:content` or `:blocks` to `rel-path` under `root`. Rejects path
    escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
    (the `:content-hash` read earlier) it raises `:authoring/conflict` without
-   writing when the file on disk no longer has that hash. Returns `{:path :kind
-   :bytes :line-count}`."
-  [root rel-path {:keys [content blocks expected-hash]}]
+   writing when the file on disk no longer has that hash. A `kimun/**/*.clj`
+   target is checked first with `check-declarations!` (unless the caller
+   already did, `:declarations-checked true`): if the project would no longer
+   read, the `declare/*` error propagates and nothing is written. Returns
+   `{:path :kind :bytes :line-count}`."
+  [root rel-path {:keys [content blocks expected-hash declarations-checked]}]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
         _ (check-expected-hash! abs rel expected-hash)
         final-text (cond
@@ -436,6 +472,8 @@
                      :else (err/raise :author/invalid-body
                                       "save-document! requires string :content or sequential :blocks"
                                       {:path rel}))
+        _ (when (and (declaration-target? rel) (not declarations-checked))
+            (check-declarations! root rel final-text))
         bytes-len (alength (.getBytes ^String final-text "UTF-8"))
         lines (str/split-lines final-text)]
     (write-atomic! abs final-text)

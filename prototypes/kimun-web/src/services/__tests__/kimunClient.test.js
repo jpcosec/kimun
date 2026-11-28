@@ -11,7 +11,8 @@ function fakeFetch(status, payload, calls) {
 describe('kimunClient authoring writes', () => {
   it('sends the read hash as expected_hash when saving', async () => {
     const calls = []
-    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value: { 'content-hash': 'h2' } } }, calls))
+    const saved = { path: 'docs/a.md', written: true, document: { path: 'docs/a.md', 'content-hash': 'h2' } }
+    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value: saved } }, calls))
     const res = await client.saveAuthorDocument('docs/a.md', { content: 'x', expectedHash: 'h1' })
     expect(JSON.parse(calls[0].init.body)).toEqual({ path: 'docs/a.md', content: 'x', expected_hash: 'h1' })
     expect(res['content-hash']).toBe('h2')

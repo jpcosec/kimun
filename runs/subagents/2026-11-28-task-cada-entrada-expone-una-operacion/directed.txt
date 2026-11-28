@@ -1,0 +1,12 @@
+$ bb -e (run-tests kimun.plugins.sexpr-sdk-test)  [task validation command]
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Ran 7 tests containing 91 assertions.
+0 failures, 0 errors.
+exit=0
+
+$ bb -e (run-tests <22 namespaces together>)
+Ran 177 tests containing 1321 assertions.
+0 failures, 0 errors.
+exit=0
