@@ -1,0 +1,36 @@
+name: review-task-autor-y-origen-de-cada-proposicion-evidence-tests-1
+path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-tests-1.md
+source_hash: 0624c0f761f520d2d1d94e2c0c9f3e13094c39e64031b3b8634b758f02e93a5f
+content_hash: 908ff66a769e4955a0371ca854395532e3d799b8ca8f83ab550432a8451c36ae
+field_hashes:
+  id: dc06973c740c1b34c904f6ef861ce588485d4b7acec31d5a8c2849ed7fd88b75
+  title: 9fb2c11c96c6838b76fa36d2cd581019409baf264db44eecab6b68b075e5c2ea
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: e5682b7503f6cdeaecb6938d8a3859b8553fdf7b2a4fbad7395e11f895e2a22a
+  subject: 80f70fe0a50aea7c5da00c84d9edabf4d5d759ce69e71ccdcc50fd17941984c4
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 43f8ae85b9a492e546d078f4f86c4fa20300feab08fd7415c58ab6dc7786e874
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 0f16aad07d1c87b7adc268e0aa21aed741394633084ccecc7ccf6555fe438cc1
+  created_at: c14a48df923a7a434301202d668c337d8b1a5986b143ac4de218bcc77b247673
+  disposed_at: c14a48df923a7a434301202d668c337d8b1a5986b143ac4de218bcc77b247673
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 44787440eacdb41a4d8f68a05bd48e38b7f7dc9a0a0bcae89ffd4f6f6a928e59
+  disposition: ea7ff5d8bdfe5367fcd91b58b19e8230653a6e923cfd545f4e7ede12db4bb29b
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T09:56:02Z'
+  authority: generated
+  via: create_document

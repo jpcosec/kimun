@@ -522,12 +522,17 @@ include:
     name: review-task-cada-entrada-expone-una-operacion-evidence-commit-1
   - path: desk/reviews/task-cada-entrada-expone-una-operacion/evidence-atom-1.md
     name: review-task-cada-entrada-expone-una-operacion-evidence-atom-1
+  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-tests-1.md
+    name: review-task-autor-y-origen-de-cada-proposicion-evidence-tests-1
+  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-commit-1.md
+    name: review-task-autor-y-origen-de-cada-proposicion-evidence-commit-1
+  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-atom-1.md
+    name: review-task-autor-y-origen-de-cada-proposicion-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-autor-y-origen-de-cada-proposicion.md
   - desk/tasks/task-editar-conserva-lo-ajeno.md
   - desk/tasks/task-proyecciones-que-dicen-sus-reglas.md
 graph_backend: networkx

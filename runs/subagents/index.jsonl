@@ -43,3 +43,4 @@
 {"task_id": "task-web-crear-relacion-desde-el-grafo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-web-navegador-de-documentos", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-cada-entrada-expone-una-operacion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-autor-y-origen-de-cada-proposicion", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
