@@ -1,0 +1,11 @@
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.surface.generate-test
+
+Ran 43 tests containing 392 assertions.
+0 failures, 0 errors.

@@ -1,0 +1,21 @@
+== mutation: src/ and resources/ reverted to HEAD, spec_read.cljc removed
+kimun.plugins.notation-test a-drawing-says-its-rules-and-measures-what-it-skipped {:fail 4, :error 0}
+kimun.plugins.views-test every-answer-says-what-it-looked-at {:fail 6, :error 0}
+kimun.surface.generate-test the-example-of-the-design-gives-the-hand-written-text {:fail 1, :error 0}
+kimun.surface.generate-test block-recipes-resolve-provenance-and-omit-blocks-for-strings {:fail 1, :error 0}
+kimun.cli.generate-test preview-matches-generate-bytes-and-touches-nothing {:fail 2, :error 0}
+kimun.plugins.spec-export-test does not load: Could not locate kimun/surface/spec_read.bb, kimun/surface/spec_read.clj or kimun/surface/spec_read.cljc on classpath.
+== mutation A: branch-of? only accepts equality
+failures+errors: 1
+== mutation B: lost ignores nest links (only non-nest links compared)
+failures+errors: 1
+== mutation C: spec-read class ignores label
+failures+errors: 0
+== mutation D: export-check removed from the SDK (sdk op answers nil)
+failures+errors: 0
+== baseline (no mutation), after adding the class-label case
+failures+errors: 0
+== mutation C again: spec-read class ignores label
+failures+errors: 1
+== mutation D against the project test (export-check via the SDK)
+failures+errors: 2

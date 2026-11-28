@@ -2,7 +2,9 @@
   "Tests for `kimun.plugins.spec-export`: spec and node ids, the state,
    component, class and activity specs of drawn views (each YAML checked by
    `sldb notations validate` when sldb is on PATH), `export/unsupported`,
-   and `export-spec` / `kimun view export` in a temporary project."
+   the way back (`export-check`: the YAML read again by
+   `kimun.surface.spec-read` and compared with the view), and `export-spec`
+   / `export-check` / `kimun view export` in a temporary project."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clj-yaml.core :as yaml]
@@ -14,7 +16,8 @@
             [kimun.kernel.repl :as repl]
             [kimun.plugins.notation :as n]
             [kimun.plugins.spec-export :as se]
-            [kimun.plugins.views :as views]))
+            [kimun.plugins.views :as views]
+            [kimun.surface.spec-read :as spec-read]))
 
 (def ^:private fixture
   "A state machine `Machine` (a term) with two substates, a component
@@ -117,6 +120,33 @@
            (get m "data")))
     (sldb-validates! "activity" (se/view->yaml r))))
 
+(deftest export-check-reads-the-yaml-back-and-lists-what-it-lost
+  (testing "a small statechart comes back whole: states, substates and transitions"
+    (let [{:keys [yaml projection]} (se/export-check (drawn {:hierarchy "Machine"} "statechart") {} spec-read/read-spec)]
+      (is (str/includes? yaml "\"type\": \"state\""))
+      (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
+              :lost {:nodes [] :edges []}}
+             projection))))
+  (testing "the repeated branch keys of an activity (`branch 2`) still name the relation"
+    (is (= {:nodes [] :edges []}
+           (get-in (se/export-check (drawn {:hierarchy "Flow"} "activity") {} spec-read/read-spec)
+                   [:projection :lost]))))
+  (testing "an inheritance turned association keeps its name as the label, and comes back"
+    (is (= {:nodes [] :edges []}
+           (get-in (se/export-check (drawn {:hierarchy "Shape"} "uml-class") {} spec-read/read-spec)
+                   [:projection :lost]))))
+  (testing "a class diagram has no containment: the nest links are listed as lost"
+    (let [d (:db (repl/eval-forms host/host (db/empty-db)
+                                  '[(assert-prop inheritance Shape.Circle Shape.Base)
+                                    (assert-prop documents Shape Shape.Circle)]
+                                  {:context "t" :at {:file "t.clj" :line 1}}))
+          r (n/resolve-view (views/view-data d {:hierarchy "Shape"}) (n/notation {} "uml-class"))]
+      (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]}
+             (get-in (se/export-check r {} spec-read/read-spec) [:projection :lost])))
+      (testing "and a node the spec does not name is lost too"
+        (is (= ["Shape"] (:nodes (se/lost r (update (spec-read/read-spec (se/view->yaml r)) :nodes disj "Shape"))))))))
+  (is (= :export/unreadable (:type (err-of #(spec-read/read-spec "- just\n- a list\n"))))))
+
 (deftest unsupported-notation
   (is (= {:type :export/unsupported :notation "mindmap"}
          (select-keys (err-of #(se/view->spec (drawn {:hierarchy "App"} "mindmap"))) [:type :notation]))))
@@ -145,6 +175,12 @@
               sdk (run "eval" "--read-only" "--memory" "--" "(export-spec {:focus \"Door.Open\"} \"component\")")]
           (is (str/starts-with? (get-in env [:data :yaml]) "\"id\": \"kimun-view\"\n\"title\": \"Door.Open\"\n"))
           (is (= (get-in env [:data :yaml]) (get-in sdk [:data :value])))))
+      (testing "export-check in the SDK gives the YAML and what came back"
+        (let [v (get-in (run "eval" "--read-only" "--memory" "--" "(export-check \"door\" \"statechart\")") [:data :value])]
+          (is (str/starts-with? (:yaml v) "\"id\": \"door\"\n"))
+          (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
+                  :lost {:nodes [] :edges []}}
+                 (:projection v)))))
       (is (= "path/forbidden"
              (get-in (run "view" "export" "--view" "door" "--notation" "statechart" "--out" "../x.yml" "--memory")
                      [:error :type])))

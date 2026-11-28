@@ -100,4 +100,29 @@ test.describe('Document view', () => {
 
     expect(errors).toEqual([])
   })
+
+  test('says whether a document has no marking or does not exist, in the reader and in the graph', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', err => errors.push(err.message))
+    await page.setViewportSize({ width: 1600, height: 900 })
+    const base = `/?bridge=${encodeURIComponent(bridgeUrl)}`
+    writeFileSync(join(fixture.root, 'docs', 'vacio.md'), '# Vacío\n\nNada anclado aquí.\n', 'utf8')
+
+    await page.goto(`${base}#/document/${encodeURIComponent('doc:docs/vacio.md')}`)
+    const reader = page.getByTestId('panel-0').getByTestId('document-reader')
+    await expect(reader.getByTestId('document-markdown')).toContainText('Nada anclado aquí.', { timeout: 15000 })
+    await expect(reader.getByText('Este documento no tiene marcado')).toBeVisible()
+    await reader.getByRole('button', { name: 'Nodos del marcado' }).click()
+    const graph = page.getByTestId('panel-1')
+    await expect(graph.getByText('Este documento no tiene marcado')).toBeVisible({ timeout: 15000 })
+    await expect(graph.getByTestId('graph-looked')).toHaveText('Miré: vecindad de doc:docs/vacio.md, profundidad 1, ambas direcciones, 0 aristas')
+
+    await page.goto(`${base}#/document/${encodeURIComponent('doc:docs/no-esta.md')}`)
+    await expect(page.getByTestId('panel-0').getByText('El archivo no existe')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('panel-0').getByText('No se pudo leer el documento')).toHaveCount(0)
+    await page.goto(`${base}#/graph/${encodeURIComponent('doc:docs/no-esta.md')}`)
+    await expect(page.getByTestId('panel-0').getByText('El archivo no existe')).toBeVisible({ timeout: 15000 })
+
+    expect(errors).toEqual([])
+  })
 })

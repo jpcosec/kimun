@@ -3,10 +3,10 @@
 ;; Los participantes son carriles (layout lanes); cada mensaje es una arista ordenada
 ;; (`order` en la vista) cuya relacion sale del `kind` del mensaje: sends, sends_async, returns.
 {:name "uml-sequence"
+ :projection {:rules "notation-contract §4-§6 con la notación uml-sequence" :conserves :part}
  :title "UML sequence diagram"
  :diagram_type "sequence"
  :level "instances"
- :projection "all"
  :layout {:kind "lanes" :direction "LR"}
  :glyphs [{:id "actor" :title "Actor" :model "SpecNodeDoc" :where "kind = \"actor\"" :shape "stick-figure" :label "{title}" :function "actor"}
           {:id "boundary" :title "Boundary" :model "SpecNodeDoc" :where "kind = \"boundary\"" :shape "boundary-lifeline" :label "{title}" :function "boundary"}

@@ -10,6 +10,11 @@
 (defn- project [& files]
   (declare/read-project host/host (mapv (fn [[f t]] {:file f :text t}) (partition 2 files))))
 
+(defn- sans-projection
+  "Preview entries `xs` without the `:projection` that preview adds to what `run` answers."
+  [xs]
+  (mapv #(dissoc % :projection) xs))
+
 (defn- failure [& files]
   (try (apply project files) nil
        (catch clojure.lang.ExceptionInfo e (assoc (ex-data e) :message (ex-message e)))))
@@ -49,6 +54,11 @@
       (is (= [{:r "proyecto.base/isa" :a {:generated {:path "docs/decisiones.md"}} :b {:term "doc.indice"}
                :context "proyecto.vistas" :at {:file "kimun/vistas.clj" :line 12} :how :declared :by nil}]
              (map #(dissoc % :id) (filter #(:generated (:a %)) (:propositions (second rs)))))))
+    (testing "a recipe written as a symbol is named in the rules of its preview"
+      (is (= "receta decisiones en kimun/vistas.clj:12"
+             (get-in (generate/preview host/host (declare/recipes rs)
+                                       {:propositions (vec (mapcat :propositions rs)) :paths [] :read-now (constantly nil)})
+                     [0 :projection :rules]))))
     (testing "the data of evaluating carries the path and the position, never the function"
       (is (= [] (:generated (first rs))))
       (is (= [{:path "docs/decisiones.md" :at {:file "kimun/vistas.clj" :line 12} :context "proyecto.vistas"}]
@@ -213,15 +223,16 @@
       (doseq [opts [nil {} {:paths nil} {:paths []} {:paths #{}} [] #{}]]
         (reset! calls [])
         (is (= expected-all
-               (if (nil? opts)
-                 (generate/preview host/host recipes ctx)
-                 (generate/preview host/host recipes ctx opts))))
+               (sans-projection
+                (if (nil? opts)
+                  (generate/preview host/host recipes ctx)
+                  (generate/preview host/host recipes ctx opts)))))
         (is (= ["gen/dos.md" "gen/tres.md" "gen/uno.md"] @calls))))
     (testing "subset filtering deduplicates, stays in path order, and only invokes selected recipes"
       (reset! calls [])
       (is (= [{:path "gen/dos.md" :text "# Dos\n" :declared-at {:file "k/a.clj" :line 6}}
               {:path "gen/uno.md" :text "# Uno\n2" :declared-at {:file "k/a.clj" :line 5}}]
-             (generate/preview host/host recipes ctx {:paths ["gen/uno.md" "gen/dos.md" "gen/uno.md"]})))
+             (sans-projection (generate/preview host/host recipes ctx {:paths ["gen/uno.md" "gen/dos.md" "gen/uno.md"]}))))
       (is (= ["gen/dos.md" "gen/uno.md"] @calls))
       (reset! calls [])
       (is (= ["gen/tres.md"]
@@ -237,8 +248,9 @@
 (generated \"gen/ok.md\" (fn [_] \"ok\"))
 (generated \"gen/boom.md\" (fn [_] (throw (Exception. \"boom\"))))")]
         (is (= [{:path "gen/ok.md" :text "ok" :declared-at {:file "k/a.clj" :line 2}}]
-               (generate/preview host/host (declare/recipes mixed) {:propositions [] :paths [] :read-now (constantly nil)}
-                                 {:paths ["gen/ok.md"]})))))
+               (sans-projection
+                (generate/preview host/host (declare/recipes mixed) {:propositions [] :paths [] :read-now (constantly nil)}
+                                  {:paths ["gen/ok.md"]}))))))
     (testing "unknown requested path raises :declare/unknown-generated before running any recipe"
       (reset! calls [])
       (let [e (try (generate/preview host/host recipes ctx {:paths ["gen/uno.md" "gen/nope.md"]})
@@ -307,7 +319,14 @@
         plain (get by-path "docs/plain.md")
         composed (get by-path "docs/composed.md")
         blocks-by-id (into {} (map (juxt :id identity)) (:blocks composed))]
-    (is (= run-out prev-out) "run and preview produce identical entries including :blocks")
+    (is (= run-out (sans-projection prev-out)) "run and preview produce identical entries including :blocks")
+    (testing "preview says the rules of each file and counts the blocks without origin"
+      (is (= {"docs/composed.md" {:rules "receta anónima en kimun/a.clj:3" :conserves :part :check :origin-per-block
+                                  :lost {:blocks-without-origin 2}}
+              "docs/plain.md" {:rules "receta anónima en kimun/a.clj:2" :conserves :part :check :origin-per-block
+                               :lost {:blocks-without-origin 1}}}
+             (into {} (map (juxt :path :projection)) prev-out))
+          "the synthetic and the explicit-nil blocks have no origin; a string is one block without origin"))
     (is (not (contains? plain :blocks)) "string recipe omits :blocks")
     (is (= "# Plain\n" (:text plain)))
     (is (= (generate/assemble-blocks (:blocks composed)) (:text composed)))

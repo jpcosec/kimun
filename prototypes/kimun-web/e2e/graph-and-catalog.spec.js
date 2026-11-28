@@ -172,6 +172,8 @@ test.describe('Graph by focus & Catalog Workspaces', () => {
     await expect(panel.getByText('3 nodos · 2 aristas')).toBeVisible()
     await expect(panel.getByText('1 aristas ocultas')).toBeVisible()
     await expect(drawnEdges).toHaveCount(2)
+    await expect(panel.getByTestId('graph-looked'))
+      .toHaveText('Miré: vecindad de svc.a, profundidad 1, ambas direcciones, 2 aristas, 1 ocultas')
     // Drawn along the ELK route; the focus is selected, so its edges are not dimmed.
     await expect(canvas.locator('.react-flow__edge-routed')).toHaveCount(2)
     await expect(canvas.locator('.react-flow__edge.dimmed')).toHaveCount(0)

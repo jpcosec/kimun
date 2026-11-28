@@ -188,7 +188,9 @@
             env (-> (get-in r ["result" "content" 0 "text"]) json/parse-string)]
         (is (false? (get-in r ["result" "isError"])))
         (is (= "declare preview" (get env "command")))
-        (is (= [{"path" "docs/out.md" "text" "# Out\n1\n" "bytes" 8 "declared-at" {"file" "kimun/a.clj" "line" 4}}]
+        (is (= [{"path" "docs/out.md" "text" "# Out\n1\n" "bytes" 8 "declared-at" {"file" "kimun/a.clj" "line" 4}
+                 "projection" {"rules" "receta anónima en kimun/a.clj:4" "conserves" "part"
+                               "check" "origin-per-block" "lost" {"blocks-without-origin" 1}}}]
                (get-in env ["data" "files"])))
         (is (= {"files" 1 "bytes" 8} (get-in env ["data" "summary"])))))
     (let [missing (nth resp 5)

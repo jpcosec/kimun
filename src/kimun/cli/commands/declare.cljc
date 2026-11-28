@@ -596,8 +596,9 @@
         selected (generate/select-recipes recipes requested)
         _ (doseq [e selected] (check-target! root e))
         texts (generate/preview host/host recipes ask-ctx (assoc (timeout-opts ctx) :paths requested))
-        files (mapv (fn [{:keys [path text blocks declared-at]}]
-                      (cond-> {:path path :text text :bytes (byte-count text) :declared-at declared-at}
+        files (mapv (fn [{:keys [path text blocks declared-at projection]}]
+                      (cond-> {:path path :text text :bytes (byte-count text) :declared-at declared-at
+                               :projection projection}
                         blocks (assoc :blocks blocks)))
                     texts)
         data (cond-> {:root (str root)

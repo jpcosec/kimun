@@ -263,6 +263,24 @@
   [dist e]
   (= 1 (abs (- (get dist (:from e)) (get dist (:to e))))))
 
+(defn- looked
+  "What a view looked at (docs/v2/principios.md, principle 8): `{:mode
+   \"focus\"|\"query\"|\"hierarchy\" :limit :truncated}`, plus around a focus
+   `:depth`, `:direction` (a string) and `:hidden-edges`. For a `doc:` focus
+   that answers no nodes, `:empty-reason` says why when `exists?` (a
+   function of a project path) can tell: `\"sin-marcado\"` (the file is
+   there and nothing anchors in it) or `\"archivo-inexistente\"`."
+  [spec {:keys [limit truncated hidden-edges nodes]} exists?]
+  (let [mode (cond (contains? spec :focus) "focus" (contains? spec :query) "query" :else "hierarchy")
+        r (when (= "focus" mode) (ref/parse (:focus spec)))
+        empty-reason (when (and (= :doc (:kind r)) (empty? nodes) exists?)
+                       (if (exists? (:path r)) "sin-marcado" "archivo-inexistente"))]
+    (cond-> {:mode mode :limit limit :truncated truncated}
+      (= "focus" mode) (assoc :depth (or (:depth spec) 1)
+                              :direction (name (or (:direction spec) :both))
+                              :hidden-edges hidden-edges)
+      empty-reason (assoc :empty-reason empty-reason))))
+
 (defn view-data
   "The subgraph a view chooses over `db`: `x` is a spec map, a declared view
    name or `{:view name}`. Returns `{:spec :nodes [{:id :kind :label :types
@@ -279,9 +297,16 @@
    carry `:default-edges` (`\"tree\"` or `\"all\"`), the edge choice used
    around a focus when the spec does not set `:edges`: the graph explorer keeps
    `\"tree\"`, while drawing a notation asks for `\"all\"` because a diagram
-   must not lose relations between nodes at the same distance."
+   must not lose relations between nodes at the same distance. `opts` may
+   also carry `:exists?`, a function of a project path that tells whether
+   the file is there.
+
+   Every answer says what it looked at in `:looked` (`looked`): the mode,
+   the limit and whether it truncated; around a focus the depth, the
+   direction and the hidden edges; for a `doc:` focus without nodes, with
+   `:exists?`, the `:empty-reason`."
   ([db x] (view-data db x {}))
-  ([db x {:keys [default-edges] :or {default-edges "tree"}}]
+  ([db x {:keys [default-edges exists?] :or {default-edges "tree"}}]
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
@@ -296,8 +321,12 @@
                               (relation-matches? rels (:type %)))
                         (:edges g))
         tree? (and dist (not= "all" (or (:edges spec) default-edges)))
-        shown (if tree? (filter #(traversal-edge? dist %) between) between)]
+        shown (if tree? (filter #(traversal-edge? dist %) between) between)
+        hidden (when dist (- (count between) (count shown)))]
     (cond-> {:spec spec
+             :looked (looked spec {:limit limit :truncated (> (count ordered) limit)
+                                   :hidden-edges hidden :nodes kept-ids}
+                             exists?)
              :nodes (vec (for [id (sort kept-ids)]
                            (node-entry id (get-in g [:nodes id]) (first (get placed id)))))
              :edges (->> shown
@@ -307,6 +336,6 @@
              :groups (groups-for kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
-      dist (assoc :hidden-edges (- (count between) (count shown))
+      dist (assoc :hidden-edges hidden
                   :focus-nodes (filterv kept seeds))
       (contains? spec :query) (assoc :rows rows)))))

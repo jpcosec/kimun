@@ -8,10 +8,10 @@
 ;; coleccion `packages`: se dibujan con la forma `package` y anidan sus clases y subpaquetes con
 ;; `contains` (draw: nest); su estilo sale de `style.kinds` por el `kind` del paquete.
 {:name "uml-class"
+ :projection {:rules "notation-contract §4-§6 con la notación uml-class" :conserves :part}
  :title "UML class diagram"
  :diagram_type "class"
  :level "types"
- :projection "all"
  :layout {:kind "graph" :direction "TB"}
  :glyphs [{:id "package" :title "Package" :model "SpecNodeDoc" :where "collection = \"packages\"" :shape "package" :label "{title}" :function "package"}
           {:id "interface"

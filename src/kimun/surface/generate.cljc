@@ -292,9 +292,23 @@
                        {:path p :declared declared})))
         (mapv by-path (sort (set paths)))))))
 
+(defn projection
+  "The projection declaration (docs/v2/principios.md, principle 2) of the preview entry `out`
+   (as `run` returns it) of recipe `e`: `{:rules \"receta <name> en <file>:<line>\" :conserves
+   :part :check :origin-per-block :lost {:blocks-without-origin n}}`, `<name>` the symbol the
+   recipe was written as (`anónima` for an inline `fn`) and `n` the blocks whose `:origin` is
+   nil; a recipe that returns a string is one block without origin."
+  [e out]
+  {:rules (str "receta " (or (:name e) "anónima") " en " (:file (:at e)) ":" (:line (:at e)))
+   :conserves :part
+   :check :origin-per-block
+   :lost {:blocks-without-origin (if (contains? out :blocks)
+                                   (count (remove :origin (:blocks out)))
+                                   1)}})
+
 (defn preview
   "Purely previews generated documents from `recipes` (`declare/recipes`) by reusing `run` and
-   touching no disk. Optionally filters to a collection/set of requested normalized paths (either
+   touching no disk; each entry also carries its `:projection` (`projection`). Optionally filters to a collection/set of requested normalized paths (either
    via `:paths` in `opts`, a `paths` collection as 4th argument, or `[host recipes ctx paths
    opts]`): validates every requested path is declared (`:declare/unknown-generated`),
    deduplicates in path order, and runs only the selected recipes."
@@ -303,8 +317,10 @@
    (let [opts (if (or (nil? opts-or-paths) (map? opts-or-paths))
                 (or opts-or-paths {})
                 {:paths opts-or-paths})
-         selected (select-recipes recipes (:paths opts))]
-     (run host selected ctx (dissoc opts :paths))))
+         selected (select-recipes recipes (:paths opts))
+         by-path (into {} (map (juxt :path identity)) selected)]
+     (mapv #(assoc % :projection (projection (by-path (:path %)) %))
+           (run host selected ctx (dissoc opts :paths)))))
   ([host recipes ctx paths opts]
    (preview host recipes ctx (assoc (or opts {}) :paths paths))))
 

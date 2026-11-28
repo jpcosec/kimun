@@ -14,6 +14,7 @@ import { RefLink } from '../components/RefLink.jsx'
 import { RecipeOrigins } from '../components/RecipeOrigins.jsx'
 import { clojureLanguage } from '../code/clojureLanguage.js'
 import { normalizePreviews } from '../projections/blockProvenance.js'
+import { documentEmptyReason, emptyReasonText } from '../projections/projectionText.js'
 import { useShell } from '../shell/ShellContext.js'
 import { provenanceLabel } from '../graph/provenance.js'
 import { refKind, refPath } from '../shell/refs.js'
@@ -212,6 +213,9 @@ function DocumentReader({ path, focusRef, open }) {
   const isMarkdown = doc?.kind === 'markdown'
   const anchors = doc?.anchors ?? []
   const loose = isMarkdown ? unplacedAnchors(doc) : anchors
+  // Principle 8: an empty marking says whether the file is not there or has
+  // nothing anchored in it.
+  const emptyReason = documentEmptyReason({ doc, error })
   const codeLines = !isMarkdown && doc
     ? codeHighlightLines(anchors, { kind: doc.kind, line_count: doc['line-count'] })
     : []
@@ -241,10 +245,16 @@ function DocumentReader({ path, focusRef, open }) {
         </HStack>
       </div>
       <div className="kimun-scroll kimun-doc-scroll" ref={articleRef}>
-        {error && <Banner status="error" title="No se pudo leer el documento" description={error.message} />}
+        {emptyReason === 'archivo-inexistente' && (
+          <EmptyState title={emptyReasonText(emptyReason)} description={`No hay un archivo ${path} en el proyecto.`} data-testid="document-empty-reason" />
+        )}
+        {error && emptyReason !== 'archivo-inexistente' && <Banner status="error" title="No se pudo leer el documento" description={error.message} />}
         {!doc && !error && <Text color="secondary">Leyendo {path}…</Text>}
         {doc && (
           <VStack gap={4}>
+            {emptyReason === 'sin-marcado' && (
+              <Text color="secondary" data-testid="document-empty-reason">{emptyReasonText(emptyReason)}</Text>
+            )}
             <MarkingList title={isMarkdown ? 'Marcado sin tramo (archivo entero o roto)' : 'Marcado'} rows={loose} />
             {isMarkdown ? (
               <article className="kimun-doc-markdown" data-testid="document-markdown" onClick={onClick}>

@@ -3,10 +3,10 @@
 ;; groups (hierarchy levels that are not nodes) are drawn as containers, as is every node that
 ;; contains another. Other relations are lines labelled with their name. Layout: tree, top-down.
 {:name "hierarchy"
+ :projection {:rules "notation-contract §4-§6 con la notación hierarchy" :conserves :part}
  :title "Hierarchy"
  :diagram_type "hierarchy"
  :level "types"
- :projection "all"
  :layout {:kind "tree" :direction "TB"}
  :glyphs [{:id "group" :title "Hierarchy level" :model "Node" :where "kind = \"group\"" :shape "rounded-container" :label "{title}" :label_style "italic" :function "group"}
           {:id "container" :title "Container" :model "Node" :where "nonempty(contains)" :shape "rounded-container" :label "{title}" :function "container"}

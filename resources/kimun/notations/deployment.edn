@@ -4,10 +4,10 @@
 ;; nodos (`contains`, anidamiento a cualquier profundidad). Una conexion es `connects` (communication
 ;; path) con su rotulo y protocolo en `data`; «deploy» y «manifest» son relaciones propias, punteadas.
 {:name "deployment"
+ :projection {:rules "notation-contract §4-§6 con la notación deployment" :conserves :part}
  :title "Deployment"
  :diagram_type "deployment"
  :level "instances"
- :projection "all"
  :layout {:kind "graph" :direction "LR"}
  :glyphs [{:id "artifact" :title "Artifact" :model "SpecNodeDoc" :where "collection = \"artifacts\"" :shape "artifact" :label "{title}" :keyword "«{kind}»" :function "artifact"}
           {:id "node" :title "Node" :model "SpecNodeDoc" :shape "node-box" :label "{title}" :keyword "«{kind}»" :function "node"}]

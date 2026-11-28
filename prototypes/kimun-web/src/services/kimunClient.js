@@ -1,3 +1,5 @@
+import { parseLostHeader } from '../projections/projectionText.js'
+
 export function bridgeUrlFromSearch(search = '') {
   const value = new URLSearchParams(search).get('bridge')
   if (value === null || value === '1') return ''
@@ -127,7 +129,8 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
         method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       })
       if (!response.ok) throw bridgeError(response, await response.json().catch(() => null))
-      return response.text()
+      // What the way back lost travels in X-Kimun-Lost ("<nodes>,<edges>").
+      return { yaml: await response.text(), lost: parseLostHeader(response.headers?.get?.('X-Kimun-Lost')) }
     },
     async getTypes(signal) {
       return (await request('GET', 'types', { signal })).data.value

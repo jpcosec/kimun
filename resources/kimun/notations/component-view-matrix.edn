@@ -3,10 +3,10 @@
 ;; Las filas son componentes (anidados por `contains`), las columnas son etapas de una vista
 ;; (`collection = "stages"`, con `data.view` y `data.order`) y cada celda es una arista `occupies`.
 {:name "component-view-matrix"
+ :projection {:rules "notation-contract §4-§6 con la notación component-view-matrix" :conserves :part}
  :title "Component view matrix"
  :diagram_type "component_view_matrix"
  :level "types"
- :projection "all"
  :layout {:kind "grid"}
  :glyphs [{:id "stage" :title "Stage column" :model "SpecNodeDoc" :where "collection = \"stages\"" :shape "column-header" :label "{title}" :function "column"}
           {:id "boundary" :title "Boundary component" :model "SpecNodeDoc" :where "kind = \"boundary\"" :shape "row-header" :label_style "italic" :label "{title}" :function "row"}

@@ -255,15 +255,18 @@
       p)))
 
 (defn- generate!
-  "Registers `recipe` for `path` and returns the node `{:generated {:path p}}`."
-  [st path recipe line]
+  "Registers `recipe` for `path` (`recipe-name` is the symbol it was written
+   as, or nil for an inline `fn`) and returns the node `{:generated {:path
+   p}}`."
+  [st path recipe line recipe-name]
   (let [file (:file @st)
         p (generated-path file line path)]
     (when-not (fn? recipe)
       (fail :declare/bad-generated
             (str file ":" line ": the recipe of `" p "` must be a function (a `fn` or a `defn` of this file), got " (pr-str recipe))
             line {:file file :path p}))
-    (swap! st update :generated conj {:path p :at {:file file :line line} :context (str (:context @st)) :fn recipe})
+    (swap! st update :generated conj (cond-> {:path p :at {:file file :line line} :context (str (:context @st)) :fn recipe}
+                                     recipe-name (assoc :name recipe-name)))
     (with-meta {:generated {:path p}} {::node true})))
 
 (defn- generated-macro
@@ -275,7 +278,8 @@
         (when (not= 2 (count args))
           (fail :declare/bad-generated (str (:file @st) ":" line ": `generated` takes a path and a recipe: (generated \"docs/x.md\" recipe)")
                 line {:file (:file @st) :arity (count args)}))
-        (list 'kimun.declare.impl/generated st (first args) (second args) line)))
+        (list 'kimun.declare.impl/generated st (first args) (second args) line
+              (when (symbol? (second args)) (str (second args))))))
     {:sci/macro true}))
 
 (defn- reading!
@@ -583,7 +587,7 @@
                                           'reading   (reading-macro st)})
                           'kimun.declare.impl {'emit              (fn [r line args st' by] (emit! st' r line (first args) (second args) by))
                                                'define            (fn [r doc line st' by] (define! st' r doc line by))
-                                               'generated         (fn [st' path recipe line] (generate! st' path recipe line))
+                                               'generated         (fn [st' path recipe line recipe-name] (generate! st' path recipe line recipe-name))
                                                'reading           (fn [st' conjunto f line] (reading! st' conjunto f line))
                                                'def-type          (fn [st' nm spec line by] (def-type! st' nm spec line by))
                                                'type-of           (fn [st' target type-nm line by] (type-of! st' target type-nm line by))
@@ -803,7 +807,7 @@
         (cond-> {:context (str context)
                  :relations relations
                  :propositions (mapv #(vary-meta % dissoc ::proposition) props)
-                 :generated (mapv #(dissoc % :fn) recipes)
+                 :generated (mapv #(dissoc % :fn :name) recipes)
                  :readings (mapv #(select-keys % [:pattern :at :context]) readings)}
           (seq types)         (assoc :types types)
           (seq type-bindings) (assoc :type-bindings type-bindings)
@@ -832,7 +836,7 @@
 
 (defn recipes
   "The recipes of the file results `results` (as `read-project` returns them): `[{:path :at {:file
-   :line} :context :fn}]`, one per path (the first declaration), in order. The functions travel
+   :line} :context :fn :name?}]` (`:name` the symbol of the recipe), one per path (the first declaration), in order. The functions travel
    only in the metadata of the results, never in their data."
   [results]
   (:out (reduce (fn [{:keys [seen] :as acc} e]

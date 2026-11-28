@@ -18,6 +18,7 @@ import { RelationDialog } from '../components/RelationDialog.jsx'
 import { RefLink } from '../components/RefLink.jsx'
 import { useShell } from '../shell/ShellContext.js'
 import { provenanceLabel } from '../graph/provenance.js'
+import { emptyReasonText, lookedSummary } from '../projections/projectionText.js'
 import {
   KIND_META,
   filterOptions,
@@ -257,10 +258,12 @@ export function GraphView({ ref, open }) {
   } else if (request === null) {
     body = <StartPanel client={client} open={open} />
   } else if (data && nodeCount === 0) {
+    const reason = emptyReasonText(data.looked?.['empty-reason'])
     body = (
       <EmptyState
-        title="La vista no tiene nodos"
-        description={data.rows ? `La query devolvió ${data.rows.length} filas sin nodos del grafo.` : 'Prueba con otros filtros o más profundidad.'}
+        title={reason ?? 'La vista no tiene nodos'}
+        description={data.rows ? `La query devolvió ${data.rows.length} filas sin nodos del grafo.` : (reason ? (data.looked['empty-reason'] === 'sin-marcado' ? 'Nada del grafo se ancla en este archivo.' : 'No hay un archivo con esa ruta en el proyecto.') : 'Prueba con otros filtros o más profundidad.')}
+        data-testid="graph-empty"
       />
     )
   } else {
@@ -371,6 +374,11 @@ export function GraphView({ ref, open }) {
               <Button label="Ejecutar query" size="sm" variant="secondary" onClick={runQuery} isDisabled={!queryDraft.trim()} />
               {query && <Button label="Limpiar query" size="sm" variant="ghost" onClick={clearQuery} />}
             </HStack>
+            {data?.looked && (
+              <Text type="supporting" color="secondary" data-testid="graph-looked">
+                {lookedSummary(data.looked, { spec: data.spec, edges: data.edges?.length ?? 0 })}
+              </Text>
+            )}
             {data?.truncated && (
               <Banner
                 status="warning"

@@ -287,3 +287,51 @@
   "The specIR spec YAML of drawn view `r` (see `view->spec`)."
   ([r] (view->yaml r {}))
   ([r opts] (->yaml (view->spec r opts))))
+
+;; ---------------------------------------------------------------------------
+;; The way back (docs/v2/principios.md, principle 2)
+
+(defn- branch-of?
+  "True when spec relation `s` names view relation `rt`: the same, or `rt`
+   with the ` 2`, ` 3`… an activity adds to a repeated branch key."
+  [rt s]
+  (or (= rt s)
+      (and (> (count s) (count rt))
+           (= (str rt " ") (subs s 0 (inc (count rt))))
+           (boolean (re-matches #"[0-9]+" (subs s (inc (count rt))))))))
+
+(defn lost
+  "What drawn view `r` has that the spec read back as `back` (`{:nodes
+   #{spec-id} :edges #{[from relation to]}}`, as
+   `kimun.surface.spec-read/read-spec` answers) does not: `{:nodes [view-id
+   …] :edges [[source relation target] …]}` in view order. Nodes match by the
+   spec id `node-ids` gives them; a link (nest links included, as
+   `contains`) matches a pair with the spec ids of its two ends and its
+   `:relation_type`, source to target."
+  [r back]
+  (let [ids (node-ids (map :id (:nodes r)))
+        spec-nodes (set (:nodes back))
+        by-ends (group-by (fn [[from _ to]] [from to]) (:edges back))]
+    {:nodes (vec (for [n (:nodes r) :when (not (contains? spec-nodes (ids (:id n))))] (:id n)))
+     :edges (vec (for [l (:links r)
+                       :let [rt (str (:relation_type l))
+                             pairs (get by-ends [(ids (:source l)) (ids (:target l))])]
+                       :when (not (some (fn [[_ s _]] (branch-of? rt (str s))) pairs))]
+                   [(:source l) (str (:relation l)) (:target l)]))}))
+
+(defn export-check
+  "Exports drawn view `r` (`view->yaml` with `opts`), reads the YAML back
+   with `read-spec` (`kimun.surface.spec-read/read-spec`, injected: this
+   ring does not read YAML) and answers `{:yaml :projection {:rules
+   :conserves :check :roundtrip :lost {:nodes :edges}}}` (`lost`).
+   `:conserves` is always `:part`: the spec keeps nodes and relations, not
+   styles, markers nor notes, even when `:lost` is empty."
+  [r opts read-spec]
+  (let [yaml (view->yaml r opts)
+        back (read-spec yaml)
+        gone (lost r back)]
+    {:yaml yaml
+     :projection {:rules (str "specIR " (spec-type (:notation r)) " desde la notación " (:notation r))
+                  :conserves :part
+                  :check :roundtrip
+                  :lost gone}}))

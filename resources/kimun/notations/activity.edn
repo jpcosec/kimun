@@ -5,10 +5,10 @@
 ;; rotulo; la particion (`data.partition`) y la nota UML (`data.notes`) de cada paso viajan en el
 ;; SpecNodeDoc y la superficie las dibuja como carriles y como nota unida al paso.
 {:name "activity"
+ :projection {:rules "notation-contract §4-§6 con la notación activity" :conserves :part}
  :title "Activity diagram"
  :diagram_type "activity"
  :level "types"
- :projection "all"
  :layout {:kind "graph" :direction "TB"}
  :glyphs [{:id "start" :title "Start" :model "SpecNodeDoc" :where "has(initial)" :shape "filled-circle" :label "" :function "start"}
           {:id "end" :title "End" :model "SpecNodeDoc" :where "has(final)" :shape "bullseye" :label "" :function "end"}

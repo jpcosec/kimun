@@ -1,0 +1,7 @@
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.generate-test
+
+Ran 20 tests containing 511 assertions.
+0 failures, 0 errors.

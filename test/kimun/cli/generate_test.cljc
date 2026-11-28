@@ -220,7 +220,11 @@
                  :text expected-resumen
                  :bytes (count (.getBytes expected-resumen "UTF-8"))
                  :declared-at {:file "kimun/vistas.clj" :line 10}}]
-               (get-in pv [:data :files])))
+               (mapv #(dissoc % :projection) (get-in pv [:data :files]))))
+        (is (= {:rules "receta decisiones en kimun/vistas.clj:9" :conserves :part :check :origin-per-block
+                :lost {:blocks-without-origin 1}}
+               (get-in pv [:data :files 0 :projection]))
+            "each previewed file says with which recipe it is made")
         (is (= {:files 2 :bytes expected-bytes} (get-in pv [:data :summary]))))
       (let [gen (run p "declare" "generate")
             pv-after-gen (run p "declare" "preview")]

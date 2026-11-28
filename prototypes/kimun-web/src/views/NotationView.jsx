@@ -12,6 +12,7 @@ import { useShell } from '../shell/ShellContext.js'
 import { viewRequest } from '../graph/toFlowElements.js'
 import { exportSvg } from '../notation/notation-svg.mjs'
 import { sceneFor } from '../notation/notation.mjs'
+import { lostOnReturn, projectionLine } from '../projections/projectionText.js'
 import '../notation/notation.css'
 
 let elkInstance
@@ -76,6 +77,7 @@ export function NotationView({ ref, open }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [exportError, setExportError] = useState(null)
+  const [exportLost, setExportLost] = useState(null)
   const [loading, setLoading] = useState(false)
 
   // A new reference starts over: the picked notation and the scope go back
@@ -108,6 +110,7 @@ export function NotationView({ ref, open }) {
     setLoading(true)
     setError(null)
     setExportError(null)
+    setExportLost(null)
     client.renderView(request, notation, controller.signal)
       .then(async view => {
         const title = view.title || (typeof request === 'string' ? request : ref)
@@ -138,9 +141,11 @@ export function NotationView({ ref, open }) {
   const exportable = EXPORTABLE.includes(notation)
   const downloadYaml = async () => {
     setExportError(null)
+    setExportLost(null)
     try {
-      const yaml = await client.exportSpec(request, notation)
+      const { yaml, lost } = await client.exportSpec(request, notation)
       download(yaml, fileName(ref, notation, 'yaml'), 'application/yaml')
+      setExportLost(lost)
     } catch (err) {
       setExportError(err)
     }
@@ -155,7 +160,8 @@ export function NotationView({ ref, open }) {
   }
 
   const nodeCount = result?.view.nodes.length ?? 0
-  const skipped = result?.view.skipped?.length ?? 0
+  const rules = projectionLine(result?.view.projection)
+  const lostLine = lostOnReturn(exportLost)
 
   return (
     <VStack gap={2} padding={3} className="kimun-shell-fill" data-testid="notation-view">
@@ -204,10 +210,11 @@ export function NotationView({ ref, open }) {
         <Banner status="error" title="No se pudo exportar el spec" description={exportError.message} />
       )}
       {result?.notices.map(n => <Banner key={n} status="warning" title={n} />)}
-      {skipped > 0 && (
-        <Text type="supporting" color="secondary">
-          {skipped} aristas sin link en la notación {notation} no se dibujan.
-        </Text>
+      {rules && (
+        <Text type="supporting" color="secondary" data-testid="notation-projection">{rules}</Text>
+      )}
+      {lostLine && (
+        <Text type="supporting" color="secondary" data-testid="notation-export-lost">{lostLine}</Text>
       )}
       {result && nodeCount === 0 && <EmptyState title="La vista no tiene nodos" description="Prueba con más profundidad u otra referencia." />}
       {result && nodeCount > 0 && (

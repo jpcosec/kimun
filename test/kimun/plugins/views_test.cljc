@@ -1,7 +1,8 @@
 (ns kimun.plugins.views-test
   "Tests for `kimun.plugins.views`: neighbourhoods by depth, direction and
    relation, Datalog and hierarchy views, the dotted `:parent` of every node,
-   truncation, and `def-view` declared in a temporary project."
+   truncation, what every answer says it looked at (`:looked`, with the
+   reason of an empty `doc:` focus), and `def-view` declared in a temporary project."
   (:require [babashka.fs :as fs]
             [clojure.set :as set]
             [clojure.test :refer [deftest is testing]]
@@ -68,6 +69,25 @@
       (is (= ["B" "E" "at:src/a.cljc"] (ids (views/view-data d {:focus "doc:src/a.cljc"})))))
     (testing "a document without marking answers no nodes instead of failing"
       (is (= [] (ids (views/view-data d {:focus "doc:README.md"})))))))
+
+(deftest every-answer-says-what-it-looked-at
+  (testing "around a focus: depth, direction, limit, truncation and hidden edges"
+    (is (= {:mode "focus" :depth 2 :direction "out" :limit 2 :truncated true :hidden-edges 0}
+           (:looked (vd {:focus "A" :depth 2 :direction :out :limit 2}))))
+    (is (= {:mode "focus" :depth 1 :direction "both" :limit 200 :truncated false :hidden-edges 0}
+           (:looked (vd {:focus "A"})))))
+  (testing "a query and a hierarchy say their mode and limit, nothing about depth"
+    (is (= {:mode "query" :limit 200 :truncated false}
+           (:looked (vd {:query "[:find ?e :where [?e :type \"term\"]]"}))))
+    (is (= {:mode "hierarchy" :limit 1 :truncated true} (:looked (vd {:hierarchy "UI" :limit 1})))))
+  (testing "an empty doc: focus tells «no marking» from «no such file» when it can ask"
+    (let [exists? #{"README.md"}
+          looked (fn [path] (:looked (views/view-data fixture {:focus (str "doc:" path)} {:exists? exists?})))]
+      (is (= "sin-marcado" (:empty-reason (looked "README.md"))))
+      (is (= "archivo-inexistente" (:empty-reason (looked "nope.md"))))
+      (is (not (contains? (looked "src/a.clj") :empty-reason)) "a document with marking is not empty")
+      (is (not (contains? (:looked (views/view-data fixture {:focus "doc:README.md"})) :empty-reason))
+          "without a way to ask, it does not claim either"))))
 
 (def ^:private lateral
   "The fixture plus edges between nodes at the same distance from A

@@ -254,7 +254,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         route = parsed.path
-        if route not in ("/api/eval", "/api/view", "/api/view/export", "/api/author/save", "/api/author/declare"):
+        if route not in ("/api/eval", "/api/view", "/api/view/export", "/api/view/check", "/api/author/save",
+                         "/api/author/declare"):
             self._reject_read_only()
             return
 
@@ -266,6 +267,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_view(body)
             elif route == "/api/view/export":
                 self._handle_view_export(body)
+            elif route == "/api/view/check":
+                self._handle_view_check(body)
             elif route == "/api/author/save":
                 self._handle_author_save(body)
             elif route == "/api/author/declare":
@@ -487,30 +490,49 @@ class BridgeHandler(BaseHTTPRequestHandler):
             expr = f"(render-view {arg} {_edn_str(notation)})"
         self._send_view_envelope(self.server.get_repl_client().eval(expr))
 
-    def _handle_view_export(self, body: dict[str, Any]) -> None:
-        """`GET /api/view/export?view=NAME&notation=ID` or `POST {spec|view,
-        notation}` -> `(export-spec ...)`: the specIR spec YAML as
-        `text/yaml`. Errors keep the JSON envelope (`export/unsupported` is
-        422)."""
+    def _export_check(self, body: dict[str, Any]) -> dict[str, Any] | None:
+        """The envelope of `(export-check view notation)` for a `{spec|view,
+        notation}` body, or None when `_view_arg` already answered."""
         notation = body.get("notation")
         if not isinstance(notation, str) or notation.strip() == "":
             raise ValueError("Field `notation` must be a non-empty string")
         arg = self._view_arg(body.get("view"), body.get("spec"))
         if arg is None:
+            return None
+        return self.server.get_repl_client().eval(f"(export-check {arg} {_edn_str(notation)})")
+
+    def _handle_view_export(self, body: dict[str, Any]) -> None:
+        """`GET /api/view/export?view=NAME&notation=ID` or `POST {spec|view,
+        notation}` -> `(export-check ...)`: the specIR spec YAML as
+        `text/yaml`, with what the way back lost counted in the header
+        `X-Kimun-Lost: <nodes>,<edges>` (docs/v2/principios.md, principle 2).
+        Errors keep the JSON envelope (`export/unsupported` is 422)."""
+        envelope = self._export_check(body)
+        if envelope is None:
             return
-        envelope = self.server.get_repl_client().eval(f"(export-spec {arg} {_edn_str(notation)})")
         value = (envelope.get("data") or {}).get("value") if envelope.get("ok") else None
-        if not isinstance(value, str):
+        if not isinstance(value, dict) or not isinstance(value.get("yaml"), str):
             self._send_view_envelope(envelope)
             return
-        payload = value.encode("utf-8")
+        lost = (value.get("projection") or {}).get("lost") or {}
+        payload = value["yaml"].encode("utf-8")
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", "text/yaml; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Kimun-Lost", f"{len(lost.get('nodes') or [])},{len(lost.get('edges') or [])}")
+        self.send_header("Access-Control-Expose-Headers", "X-Kimun-Lost")
         self._send_cors_headers()
         self.end_headers()
         self.wfile.write(payload)
+
+    def _handle_view_check(self, body: dict[str, Any]) -> None:
+        """`POST /api/view/check {spec|view, notation}` -> `(export-check
+        ...)` as JSON: `{yaml, projection: {rules, conserves, check, lost:
+        {nodes, edges}}}`."""
+        envelope = self._export_check(body)
+        if envelope is not None:
+            self._send_view_envelope(envelope)
 
     def _handle_views(self) -> None:
         self._send_envelope(self.server.get_repl_client().eval("(views)"))

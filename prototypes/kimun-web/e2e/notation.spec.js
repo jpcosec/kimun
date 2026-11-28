@@ -52,6 +52,9 @@ test.describe('Notation view (drawing migrated from graph_ui)', () => {
     // Vigente contains Revision and Publicado: a container, not a box with lines.
     await expect(svg.locator('g.nv-node.is-container[data-id="Vigente"]')).toHaveCount(1)
     await expect(svg.locator('g.nv-edge')).toHaveCount(3)
+    // The drawing says its rules, what it keeps and the links it left out.
+    await expect(panel.getByTestId('notation-projection'))
+      .toHaveText(/^Reglas: notation-contract §4-§6 con la notación statechart · conserva una parte · \d+ links? sin dibujar$/)
     if (shotDir) {
       mkdirSync(shotDir, { recursive: true })
       await page.screenshot({ path: join(shotDir, 'notation-statechart.png') })
@@ -66,6 +69,8 @@ test.describe('Notation view (drawing migrated from graph_ui)', () => {
     // `type:` key is matched with or without its quotes.
     expect(yaml).toMatch(/^"?type"?:\s*"?state"?\s*$/m)
     expect(yaml).toContain('Borrador')
+    // The way back: the YAML read again lost nothing of the states and transitions.
+    await expect(panel.getByTestId('notation-export-lost')).toHaveText('Al volver no se perdió nada')
 
     // A click on a state opens its reference at the side, in its natural view.
     await svg.locator('g.nv-node[data-id="Borrador"]').click()

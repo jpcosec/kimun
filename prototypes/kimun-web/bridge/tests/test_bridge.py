@@ -622,6 +622,18 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
                          [("at:docs/guide.md", "DocNote", "isa")])
         self.assertFalse(val["truncated"])
         self.assertEqual(val["hidden-edges"], 0)
+        self.assertEqual(val["looked"], {"mode": "focus", "depth": 1, "direction": "in", "limit": 200,
+                                         "truncated": False, "hidden-edges": 0})
+
+        # An empty doc: focus says why (principle 8): no marking, or no file.
+        (self.repo / "docs" / "plain.md").write_text("# Plain\n", encoding="utf-8")
+        reasons = {}
+        for path in ("docs/plain.md", "docs/nope.md"):
+            st_d, doc = self._req("/api/view", {"spec": {"focus": f"doc:{path}"}})
+            self.assertEqual(st_d, 200, doc)
+            self.assertEqual(doc["data"]["value"]["nodes"], [])
+            reasons[path] = doc["data"]["value"]["looked"].get("empty-reason")
+        self.assertEqual(reasons, {"docs/plain.md": "sin-marcado", "docs/nope.md": "archivo-inexistente"})
 
         # `edges` travels to kimun: "all" or "tree" pass, anything else is view/invalid.
         st_all, all_edges = self._req("/api/view", {"spec": {"focus": "DocNote", "direction": "in", "edges": "all"}})
@@ -697,6 +709,7 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
                           headers={"Content-Type": "application/json"})
         try:
             with urlopen(req, timeout=20.0) as resp:
+                self._last_headers = resp.headers
                 return resp.status, resp.headers.get("Content-Type", ""), resp.read().decode("utf-8")
         except HTTPError as err:
             raw = err.read().decode("utf-8")
@@ -716,6 +729,7 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         )
         st, ctype, text = self._raw("/api/view/export?view=door&notation=statechart")
         self.assertEqual(st, 200, text)
+        self.assertEqual(self._last_headers.get("X-Kimun-Lost"), "0,0", "a statechart of states comes back whole")
         self.assertTrue(ctype.startswith("text/yaml"), ctype)
         spec = yaml.safe_load(text)
         self.assertEqual((spec["id"], spec["title"], spec["type"], spec["version"]),
@@ -739,6 +753,30 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         st_n, _, missing = self._raw("/api/view/export?view=door")
         self.assertEqual(st_n, 400, missing)
         self.assertEqual(json.loads(missing)["error"]["type"], "http/bad-request")
+
+    def test_view_check_answers_what_the_way_back_lost(self) -> None:
+        (self.repo / "kimun" / "shapes.clj").write_text(
+            "(ns sample.shapes)\n"
+            "(relation inheritance \"A is a B.\")\n"
+            "(relation documents \"A documents B.\")\n"
+            "(inheritance Shape.Circle Shape.Base)\n"
+            "(documents Shape Shape.Circle)\n",
+            encoding="utf-8",
+        )
+        st, res = self._req("/api/view/check", {"spec": {"hierarchy": "Shape"}, "notation": "uml-class"})
+        self.assertEqual(st, 200, res)
+        proj = res["data"]["value"]["projection"]
+        self.assertEqual((proj["rules"], proj["conserves"], proj["check"]),
+                         ("specIR class desde la notación uml-class", "part", "roundtrip"))
+        self.assertEqual(proj["lost"], {"nodes": [], "edges": [["Shape", "contains", "Shape.Base"],
+                                                                ["Shape", "contains", "Shape.Circle"]]})
+        self.assertIn('"type": "class"', res["data"]["value"]["yaml"])
+        st_x, _, _ = self._raw("/api/view/export", {"spec": {"hierarchy": "Shape"}, "notation": "uml-class"})
+        self.assertEqual(st_x, 200)
+        self.assertEqual(self._last_headers.get("X-Kimun-Lost"), "0,2")
+        st_u, unsupported = self._req("/api/view/check", {"spec": {"hierarchy": "Shape"}, "notation": "mindmap"})
+        self.assertEqual(st_u, 422, unsupported)
+        self.assertEqual(unsupported["error"]["type"], "export/unsupported")
 
     def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
         guide = self.repo / "docs" / "guide.md"
@@ -877,6 +915,7 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
             ("POST", "/api/eval", {"code": "(views)", "write": True}),
             ("POST", "/api/view", {"spec": {"query": "[:find ?x :where [?x :a \"(do)\"]]"}}),
             ("POST", "/api/view/export", {"view": "nope", "notation": "statechart"}),
+            ("POST", "/api/view/check", {"view": "nope", "notation": "statechart"}),
             ("POST", "/api/author/save", {"path": "docs/guide.md", "blocks": [{"content": "# Guide"}]}),
             ("POST", "/api/author/save", {"path": "docs/guide.md", "content": "# Guide\n\nBody.\n"}),
             ("POST", "/api/author/declare", {"to": "kimun/rules.clj", "form": "(type-of (at \"src/app.clj\") PureFn)"}),

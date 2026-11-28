@@ -29,7 +29,8 @@
             [kimun.surface.declared-anchors :as declared-anchors]
             [kimun.surface.generate :as generate]
             [kimun.surface.propositions :as props]
-            [kimun.surface.reading :as reading]))
+            [kimun.surface.reading :as reading]
+            [kimun.surface.spec-read :as spec-read]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -196,6 +197,12 @@
     :read-only true
     :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Fails with notation/unknown, export/unsupported (a notation without a spec type) or export/empty."
     :example "(export-spec {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "export-check"
+    :signature "(export-check spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] of the view not in the spec]}}}. Nodes match by their spec id, relations by relation_type from source to target. Fails as export-spec."
+    :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -501,6 +508,19 @@
                                         {:op op})))
         read-now (project-reader root)
         current-db #(:db (session/snapshot @session-box))
+        file-exists? (fn [p]
+                       (boolean (err/rescue-any (fn [_] false)
+                                            (:abs (authoring/safe-project-path root p {:must-exist? true})))))
+        exportable (fn [x nid]
+                     ;; [drawn-view export-opts] of view x drawn with notation nid
+                     (let [x (if (symbol? x) (str x) x)
+                           db (current-db)
+                           n (notation/notation (project-notations root) (str nid))
+                           _ (spec-export/spec-type (:id n))
+                           vd (views/view-data db x {:default-edges "all"})
+                           declared (when (:view vd) (get-in db [:views (:view vd)]))]
+                       [(notation/resolve-view vd n)
+                        {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))
         anchors-fn (fn
                      ([] (let [{:keys [propositions]} (read-all-propositions root)]
                            (declared-anchors/states host/host propositions {:read-now read-now})))
@@ -642,7 +662,7 @@
 
      'view-data
      (fn [x]
-       (views/view-data (current-db) x))
+       (views/view-data (current-db) x {:exists? file-exists?}))
 
      'notations
      (fn [] (notation/catalog (project-notations root)))
@@ -657,16 +677,13 @@
 
      'export-spec
      (fn [x nid]
-       (let [x (if (symbol? x) (str x) x)
-             db (current-db)
-             n (notation/notation (project-notations root) (str nid))
-             _ (spec-export/spec-type (:id n))
-             vd (views/view-data db x {:default-edges "all"})
-             declared (when (:view vd) (get-in db [:views (:view vd)]))]
-         (spec-export/view->yaml (notation/resolve-view vd n)
-                                 {:view (:view vd)
-                                  :doc (:doc declared)
-                                  :focus (:focus (:spec vd))})))
+       (let [[r opts] (exportable x nid)]
+         (spec-export/view->yaml r opts)))
+
+     'export-check
+     (fn [x nid]
+       (let [[r opts] (exportable x nid)]
+         (spec-export/export-check r opts spec-read/read-spec)))
 
      'graph-cycles
      (fn

@@ -3,10 +3,10 @@
 ;; Las relaciones de las aristas son libres (`uses`, `loads_path`...), asi que el link comodin `*`
 ;; las dibuja todas con la relacion como rotulo; `contains` anida.
 {:name "component"
+ :projection {:rules "notation-contract §4-§6 con la notación component" :conserves :part}
  :title "Component graph"
  :diagram_type "component"
  :level "types"
- :projection "all"
  :layout {:kind "graph" :direction "TB"}
  :glyphs [{:id "boundary" :title "Boundary component" :model "SpecNodeDoc" :where "kind = \"boundary\"" :shape "boundary-box" :label "{title}" :function "boundary"}
           {:id "entry" :title "Entry point" :model "SpecNodeDoc" :where "kind = \"entry\"" :shape "rounded-box" :label "{title}" :function "entry"}

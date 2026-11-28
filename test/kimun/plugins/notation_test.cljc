@@ -2,7 +2,8 @@
   "Tests for `kimun.plugins.notation`: the `where` grammar, glyph order and
    the default glyph, link matching (exact, dotted ancestor, wildcard), nest
    as containment, `skipped`, the §11 keys of the ten builtin notations, a
-   small statechart, hierarchy groups as containers, the mindmap root, and
+   small statechart, the projection a drawing declares (rules and skipped
+   links measured), hierarchy groups as containers, the mindmap root, and
    `notations`/`render-view` in a temporary project with a notation of its
    own."
   (:require [babashka.fs :as fs]
@@ -104,7 +105,9 @@
         (is (= ["line" "line"] (map :draw (:links without))) "parents are ignored without a nest link")))))
 
 (def ^:private section-11-keys
-  #{:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend})
+  "The §11 keys plus `:projection`, the rules of the drawing (principle 2)."
+  #{:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend
+    :projection})
 
 (def ^:private node-keys
   #{:id :doc :title :kind :glyph :shape :function :label :label_style :keyword :compartments :markers :refs :style})
@@ -112,6 +115,23 @@
 (def ^:private link-keys
   #{:source :target :relation :link :doc :draw :line :source_end :target_end :label :order :condition :data
     :source_label :target_label :color})
+
+(deftest a-drawing-says-its-rules-and-measures-what-it-skipped
+  (let [vd (views/view-data fixture {:focus "Machine.Idle" :depth 1})]
+    (testing "a notation without :projection gets the contract rules; the skipped edges are counted"
+      (is (= {:rules "notation-contract §4-§6 con la notación custom" :conserves :part :check :measured
+              :lost {:skipped-links 2 :nodes-without-glyph 0}}
+             (:projection (n/resolve-view vd (notation-of {:glyphs [{:id "g" :shape "box"}]
+                                                           :links [{:id "dep" :relation "dep"}]}))))))
+    (testing "a notation that declares its projection is answered with it"
+      (is (= {:rules "mine" :conserves :all :check :measured :lost {:skipped-links 0 :nodes-without-glyph 0}}
+             (:projection (n/resolve-view vd (notation-of {:projection {:rules "mine" :conserves :all}
+                                                           :glyphs [{:id "g" :shape "box"}]
+                                                           :links [{:id "any" :relation "*"}]})))))))
+  (testing "every builtin notation declares its rules"
+    (is (= (map #(str "notation-contract §4-§6 con la notación " %) n/builtin-ids)
+           (map #(get-in (n/notation {} %) [:projection :rules]) n/builtin-ids))))
+  (is (= :notation/invalid (err-type #(notation-of {:projection {:conserves :most} :glyphs [{:id "g" :shape "box"}]})))))
 
 (deftest ten-builtin-notations-answer-section-11
   (is (= (sort n/builtin-ids) (map :id (n/catalog {}))))

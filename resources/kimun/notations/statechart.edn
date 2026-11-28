@@ -7,10 +7,10 @@
 ;; encima). Las transiciones son RelationDoc `transitions_to` con el
 ;; evento y la guarda en `notes`.
 {:name "statechart"
+ :projection {:rules "notation-contract §4-§6 con la notación statechart" :conserves :part}
  :title "Statechart"
  :diagram_type "state"
  :level "both"
- :projection "all"
  :layout {:kind "graph" :direction "LR"}
  :markers [{:id "initial" :shape "filled-circle" :model "SpecNodeDoc" :where "has(initial)"}]
  :glyphs [{:id "composite" :title "Composite state" :model "SpecNodeDoc" :where "nonempty(contains)" :shape "rounded-container" :label "{title}" :function "state"}

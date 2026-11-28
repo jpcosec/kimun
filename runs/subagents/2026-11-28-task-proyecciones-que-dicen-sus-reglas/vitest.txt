@@ -1,0 +1,18 @@
+
+> kimun-grafo@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.1 /home/jp/proyectos/kimun-principios/prototypes/kimun-web
+
+
+ Test Files  22 passed (22)
+      Tests  164 passed (164)
+   Start at  07:35:00
+   Duration  3.58s (environment 53%, tests 28%, import 17%, transform 1%, worker 1%)
+
+Environment  jsdom was created 22 times · 12.47s total, 53% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+vitest=0

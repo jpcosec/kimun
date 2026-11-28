@@ -13,7 +13,14 @@
    relation (exact name first, then the longest dotted ancestor, then `*`),
    and returns the JSON of the contract's §11. Errors: `:notation/unknown`,
    `:notation/invalid` and `:notation/no-glyph` (a node no glyph matches
-   aborts the whole render)."
+   aborts the whole render).
+
+   A drawing is a projection (docs/v2/principios.md, principle 2): it says
+   with which rules it is made, what it keeps and how that is checked. The
+   notation may declare `:projection {:rules :conserves}`; `resolve-view`
+   answers `:projection {:rules :conserves :check :measured :lost
+   {:skipped-links n :nodes-without-glyph 0}}`, the edges no link draws
+   counted (a node without glyph aborts, so that count is always 0)."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -38,7 +45,9 @@
   "Parses notation EDN `text` named `id` (`where` names its origin in
    errors) and checks its shape: a map whose `:glyphs` is a non-empty vector
    of maps with `:id` and `:shape`, and whose `:links` (optional) are maps
-   with `:id` and `:relation`. Raises `:notation/invalid`."
+   with `:id` and `:relation`, and whose `:projection` (optional) is a map
+   with `:rules` a string and `:conserves` `:all` or `:part`. Raises
+   `:notation/invalid`."
   [id text where]
   (let [bad (fn [why] (err/raise :notation/invalid (str "notation `" id "` (" where "): " why)
                                  {:notation id :where where}))
@@ -49,6 +58,10 @@
       (bad ":glyphs must be a non-empty vector of maps with :id and :shape"))
     (when-not (every? #(and (map? %) (:id %) (:relation %)) (:links n))
       (bad "every link needs :id and :relation"))
+    (when-let [p (:projection n)]
+      (when-not (and (map? p) (contains? #{nil :all :part} (:conserves p))
+                     (or (nil? (:rules p)) (string? (:rules p))))
+        (bad ":projection must be a map with :rules a string and :conserves :all or :part")))
     (assoc n :id id)))
 
 (defn builtin
@@ -336,11 +349,24 @@
   (or (= "hierarchy" (:id n))
       (some #(and (= "contains" (:relation %)) (= "nest" (:draw %))) (:links n))))
 
+(defn projection
+  "The projection declaration of drawing with notation `n` whose answer
+   skipped `skipped` edges: `{:rules :conserves :check :measured :lost
+   {:skipped-links :nodes-without-glyph}}`. `:rules` and `:conserves` come
+   from the notation's `:projection` (default: the contract sections and the
+   notation id, `:part`)."
+  [n skipped]
+  (let [p (:projection n)]
+    {:rules (str (or (:rules p) (str "notation-contract §4-§6 con la notación " (:id n))))
+     :conserves (or (:conserves p) :part)
+     :check :measured
+     :lost {:skipped-links (count skipped) :nodes-without-glyph 0}}))
+
 (defn resolve-view
   "Draws `vd` (the output of `kimun.plugins.views/view-data`) with notation
    `n` (as `notation` returns it). Returns the JSON of the contract's §11:
    `{:spec :title :diagram_type :notation :palette :level :layout :nodes
-   :links :fragments :skipped :legend}`.
+   :links :fragments :skipped :legend :projection}` (`projection`).
 
    Each node is flattened for `where` and templates as `{:id :title :label
    :kind :type :types :contains :root}` under its own keys: `:title` is its
@@ -379,6 +405,8 @@
         lines (vec (for [[e l i] drawn :when l] (link-view n pal l (:source e) (:target e) e i)))
         links (into nests (sort-by :order (filter #(zero? (:order %)) lines)))
         links (into links (remove #(zero? (:order %)) lines))
+        skipped (vec (for [[e l _] drawn :when (nil? l)]
+                       {:relation (str (:relation e)) :source (:source e) :target (:target e)}))
         layout (cond-> (or (:layout n) {:kind "graph"})
                  (and focus (= "tree" (str (:kind (:layout n)))) (contains? in-view focus)) (assoc :root focus))]
     {:spec (or (:view vd) spec)
@@ -391,6 +419,6 @@
      :nodes nodes
      :links links
      :fragments (fragments links)
-     :skipped (vec (for [[e l _] drawn :when (nil? l)]
-                     {:relation (str (:relation e)) :source (:source e) :target (:target e)}))
-     :legend (legend n pal nodes)}))
+     :skipped skipped
+     :legend (legend n pal nodes)
+     :projection (projection n skipped)}))

@@ -107,9 +107,10 @@ describe('kimunClient views', () => {
     const calls = []
     const fetchText = async (url, init) => {
       calls.push({ url, init })
-      return { ok: true, status: 200, text: async () => '"id": "door"\n' }
+      return { ok: true, status: 200, headers: new Headers({ 'X-Kimun-Lost': '0,2' }), text: async () => '"id": "door"\n' }
     }
-    expect(await createKimunClient('', fetchText).exportSpec('door', 'statechart')).toBe('"id": "door"\n')
+    expect(await createKimunClient('', fetchText).exportSpec('door', 'statechart'))
+      .toEqual({ yaml: '"id": "door"\n', lost: { nodes: 0, edges: 2 } })
     await createKimunClient('', fetchText).exportSpec({ focus: 'A' }, 'component')
     expect(calls.map(c => [c.init.method, c.url])).toEqual([['POST', '/api/view/export'], ['POST', '/api/view/export']])
     expect(JSON.parse(calls[0].init.body)).toEqual({ view: 'door', notation: 'statechart' })
