@@ -332,4 +332,4 @@ predicates:
   description: A composed field of the source (`__compositions__`) renders this document's
     payload into the source's text; the edge carries the composed field, the field
     holding the refs and the ref as authored.
-store_hash: 1f9b04216536daa734763549fc7ba15dcf0673a56c75b9f0734a6903250c5ea0
+store_hash: 6542898a30cfe526592ecc1e3a0cb046eb3fa84215b4835cb3b64f3eee0c553a

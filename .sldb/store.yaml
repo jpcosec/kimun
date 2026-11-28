@@ -494,12 +494,15 @@ include:
     name: review-task-web-crear-relacion-desde-el-grafo-evidence-commit-1
   - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/evidence-atom-1.md
     name: review-task-web-crear-relacion-desde-el-grafo-evidence-atom-1
+  - path: desk/reviews/task-web-navegador-de-documentos/evidence-tests-1.md
+    name: review-task-web-navegador-de-documentos-evidence-tests-1
+  - path: desk/reviews/task-web-navegador-de-documentos/evidence-commit-1.md
+    name: review-task-web-navegador-de-documentos-evidence-commit-1
+  - path: desk/reviews/task-web-navegador-de-documentos/evidence-atom-1.md
+    name: review-task-web-navegador-de-documentos-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-web-navegador-de-documentos.md
 graph_backend: networkx
 policy: {}
 tag_models:
