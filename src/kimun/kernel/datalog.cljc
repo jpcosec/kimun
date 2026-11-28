@@ -29,6 +29,8 @@
    :prop/context       {:db/valueType :db.type/string}
    :prop/at-file       {:db/valueType :db.type/string}
    :prop/at-line       {:db/valueType :db.type/long}
+   :proposition/how    {:db/valueType :db.type/keyword}
+   :proposition/by     {:db/valueType :db.type/string}
    :rel/name           {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :rel/local          {:db/valueType :db.type/string}
    :rel/context        {:db/valueType :db.type/string}
@@ -141,7 +143,11 @@
 (defn db->tx-data
   "Projects immutable `db` into a vector of Datomic/Datalevin transaction maps
    conforming to `kimun-schema`. Non-proposition nodes are emitted before
-   propositions so `:prop/a` and `:prop/b` lookup refs resolve in one pass."
+   propositions so `:prop/a` and `:prop/b` lookup refs resolve in one pass.
+   Each proposition says how it is known and who said it
+   (docs/v2/principios.md, principle 6): `:proposition/how`, the keyword
+   `kimun.kernel.db` stores (`:declared`, `:observed`, …), and
+   `:proposition/by`, its author string when it has one."
   ([db] (db->tx-data nil db))
   ([_host db]
    (let [by-eid (bindings-by-eid db)
@@ -191,7 +197,7 @@
                                       :command/doc (get-in c [:spec :doc])
                                       :command/spec-edn (pr-str (:spec c))})))
                       (sort (keys (:commands db))))
-         prop-tx (mapv (fn [{:keys [id r a b context at]}]
+         prop-tx (mapv (fn [{:keys [id r a b context at how by]}]
                          (let [eid (str "prop:" id)
                                aid (node-entity-id a)
                                bid (node-entity-id b)]
@@ -207,7 +213,9 @@
                                        :prop/b-id bid
                                        :prop/context context
                                        :prop/at-file (:file at)
-                                       :prop/at-line (when (integer? (:line at)) (long (:line at)))})))
+                                       :prop/at-line (when (integer? (:line at)) (long (:line at)))
+                                       :proposition/how how
+                                       :proposition/by by})))
                        (:propositions db))]
      (vec (concat entity-tx rel-tx type-tx plugin-tx cmd-tx prop-tx)))))
 

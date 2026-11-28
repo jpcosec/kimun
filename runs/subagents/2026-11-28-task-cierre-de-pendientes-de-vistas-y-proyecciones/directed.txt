@@ -1,0 +1,14 @@
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.kernel.datalog-test
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.cli.main-test
+
+Ran 29 tests containing 254 assertions.
+0 failures, 0 errors.
+exit=0

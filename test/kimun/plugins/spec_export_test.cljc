@@ -160,11 +160,19 @@
             (str "(ns demo.states)\n"
                  "(relation transitions_to \"A state goes to another.\")\n"
                  "(transitions_to Door.Open Door.Closed)\n"
-                 "(def-view door \"The door.\" {:hierarchy \"Door\"})\n"))
+                 "(def-view door \"The door.\" {:hierarchy \"Door\"})\n"
+                 "(relation inheritance \"A class extends another.\")\n"
+                 "(inheritance Shape.Circle Shape.Base)\n"
+                 "(relation documents \"A whole documents a part.\")\n"
+                 "(documents Shape Shape.Circle)\n"))
       (let [env (run "view" "export" "--view" "door" "--notation" "statechart" "--out" "out/door.yml" "--memory")
             out (fs/path dir "out" "door.yml")]
         (is (true? (:ok env)) (pr-str (:error env)))
         (is (= "out/door.yml" (get-in env [:data :out])))
+        (testing "the CLI checks the way back, as the SDK `export-check` does"
+          (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
+                  :lost {:nodes [] :edges []}}
+                 (get-in env [:data :projection]))))
         (let [m (yaml/parse-string (slurp (str out)) :keywords false)]
           (is (= ["door" "The door." "state"] [(m "id") (m "title") (m "type")]))
           (is (= [["Door_Open" "Door_Closed" "transitions_to"]]
@@ -174,7 +182,12 @@
         (let [env (run "view" "export" "--view" "{:focus \"Door.Open\"}" "--notation" "component" "--memory")
               sdk (run "eval" "--read-only" "--memory" "--" "(export-spec {:focus \"Door.Open\"} \"component\")")]
           (is (str/starts-with? (get-in env [:data :yaml]) "\"id\": \"kimun-view\"\n\"title\": \"Door.Open\"\n"))
-          (is (= (get-in env [:data :yaml]) (get-in sdk [:data :value])))))
+          (is (= (get-in env [:data :yaml]) (get-in sdk [:data :value])))
+          (is (= :roundtrip (get-in env [:data :projection :check])))))
+      (testing "what did not come back is listed in the CLI envelope"
+        (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]}
+               (get-in (run "view" "export" "--view" "{:hierarchy \"Shape\"}" "--notation" "uml-class" "--memory")
+                       [:data :projection :lost]))))
       (testing "export-check in the SDK gives the YAML and what came back"
         (let [v (get-in (run "eval" "--read-only" "--memory" "--" "(export-check \"door\" \"statechart\")") [:data :value])]
           (is (str/starts-with? (:yaml v) "\"id\": \"door\"\n"))

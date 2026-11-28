@@ -1,0 +1,116 @@
+## 1. Sin el cambio de src/ (git checkout -- src/), tests nuevos/ajustados
+FAIL in (export-spec-and-view-export-in-a-project) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/spec_export_test.cljc:154)
+the CLI checks the way back, as the SDK `export-check` does
+expected: (= {:rules "specIR state desde la notación statechart", :conserves :part, :check :roundtrip, :lost {:nodes [], :edges []}} (get-in env [:data :projection]))
+FAIL in (export-spec-and-view-export-in-a-project) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/spec_export_test.cljc:154)
+an EDN spec, without --out, answers the YAML; the SDK gives the same string
+expected: (= :roundtrip (get-in env [:data :projection :check]))
+FAIL in (export-spec-and-view-export-in-a-project) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/spec_export_test.cljc:154)
+what did not come back is listed in the CLI envelope
+expected: (= {:nodes [], :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]} (get-in (run "view" "export" "--view" "{:hierarchy \"Shape\"}" "--notation" "uml-class" "--memory") [:data :projection :lost]))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+activity
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+activity
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+component
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+component
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+component-view-matrix
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+component-view-matrix
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+deployment
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+deployment
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+reflection
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+reflection
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+statechart
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+statechart
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+uml-class
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+uml-class
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+uml-sequence
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+uml-sequence
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+mindmap
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+mindmap
+expected: (= (:looked vd) (:looked r))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+hierarchy
+expected: (= section-11-keys (set (keys r)))
+FAIL in (ten-builtin-notations-answer-section-11) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:137)
+hierarchy
+expected: (= (:looked vd) (:looked r))
+FAIL in (notations-and-render-view-in-a-project) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/notation_test.cljc:186)
+render-view says what it looked at, with the keys of view-data
+expected: (= {:mode "focus", :limit 200, :truncated false, :depth 1, :direction "both", :hidden-edges 0} (:looked sc))
+FAIL in (propositions-say-how-they-are-known-and-by-whom) (/home/jp/proyectos/kimun-pendientes/test/kimun/kernel/datalog_test.cljc:44)
+a Datalog query filters what was observed, and says who observed it
+expected: (= #{["svc.auth" "reading deps.clj:4"]} (datalog/q (quote [:find ?al ?by :where [?p :proposition/how :observed] [?p :proposition/by ?by] [?p :prop/a ?a] [?a :term/name ?al]]) datoms))
+FAIL in (propositions-say-how-they-are-known-and-by-whom) (/home/jp/proyectos/kimun-pendientes/test/kimun/kernel/datalog_test.cljc:44)
+an op without :how is declared, by its author
+expected: (= #{[:declared "jp"]} (datalog/q (quote [:find ?how ?by :where [?p :prop/a-id "term:svc.api"] [?p :proposition/how ?how] [?p :proposition/by ?by]]) datoms))
+FAIL in (propositions-say-how-they-are-known-and-by-whom) (/home/jp/proyectos/kimun-pendientes/test/kimun/kernel/datalog_test.cljc:44)
+expected: (= :db.type/keyword (get-in datalog/kimun-schema [:proposition/how :db/valueType]))
+Ran 19 tests containing 196 assertions.
+27 failures, 0 errors.
+RESTORED-IDENTICAL
+
+## 2. Mutar endpoint-ref (prefijo 'mut.' en el nombre de un term): graph_db_test debe caer, porque graph-db delega
+FAIL in (db-and-propositions-project-to-graph-analyses) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/graph_db_test.cljc:20)
+ERROR in (db-and-propositions-project-to-graph-analyses) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/graph_db_test.cljc:20)
+FAIL in (cli-graph-runs-over-governed-declarations-and-repo-architecture) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/graph_db_test.cljc:35)
+FAIL in (cli-graph-runs-over-governed-declarations-and-repo-architecture) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/graph_db_test.cljc:35)
+Ran 3 tests containing 16 assertions.
+3 failures, 1 errors.
+RESTORED-IDENTICAL
+
+## 3. NotationView.jsx sin el cambio: vitest notationView y e2e notation
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/views/__tests__/notationView.test.js > notation view requests > says what the drawn view looked at, counting its edges without the nest links
+TypeError: notationLooked is not a function
+     35|     expect(notationLooked(view)).toBe('Miré: vecindad de Machine.Idle,…
+     37|     expect(notationLooked(named, [{ name: 'arbol', spec: { hierarchy: …
+  ✘  1 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (9.0s)
+    Error: expect(locator).toHaveText(expected) failed
+    Locator: getByTestId('panel-1').getByTestId('notation-looked')
+      - Expect "toHaveText" getByTestId('panel-1').getByTestId('notation-looked') with timeout 5000ms
+      - waiting for getByTestId('panel-1').getByTestId('notation-looked')
+    > 59 |     await expect(panel.getByTestId('notation-looked')).toHaveText(/^Miré: vecindad de \S+, profundidad 2, ambas direcciones, \d+ aristas?/)
+RESTORED-IDENTICAL
+
+## 4. provenance.js sin 'sin autor' (mutación): e2e document
+  ✘  1 [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside (11.7s)
+    Error: expect(locator).toHaveText(expected) failed
+    Locator:  getByRole('dialog', { name: 'Proposiciones de este tramo' }).getByTestId('anchor-provenance')
+    Expected: "declarada (sin autor)"
+      - Expect "toHaveText" getByRole('dialog', { name: 'Proposiciones de este tramo' }).getByTestId('anchor-provenance') with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Proposiciones de este tramo' }).getByTestId('anchor-provenance')
+RESTORED-IDENTICAL

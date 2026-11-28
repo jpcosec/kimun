@@ -41,6 +41,31 @@
                     %)
                 tx)))))
 
+(deftest propositions-say-how-they-are-known-and-by-whom
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :assert :r "depends-on" :a 'svc.api :b 'svc.auth :at {:file "deps.clj" :line 3} :by "jp"}
+                        {:op :assert :r "depends-on" :a 'svc.auth :b 'db.users :at {:file "deps.clj" :line 4}
+                         :how :observed :by "reading deps.clj:4"}])
+        datoms (datalog/db->datoms h d)]
+    (testing "a Datalog query filters what was observed, and says who observed it"
+      (is (= #{["svc.auth" "reading deps.clj:4"]}
+             (datalog/q '[:find ?al ?by
+                          :where
+                          [?p :proposition/how :observed]
+                          [?p :proposition/by ?by]
+                          [?p :prop/a ?a]
+                          [?a :term/name ?al]]
+                        datoms))))
+    (testing "an op without :how is declared, by its author"
+      (is (= #{[:declared "jp"]}
+             (datalog/q '[:find ?how ?by
+                          :where
+                          [?p :prop/a-id "term:svc.api"]
+                          [?p :proposition/how ?how]
+                          [?p :proposition/by ?by]]
+                        datoms))))
+    (is (= :db.type/keyword (get-in datalog/kimun-schema [:proposition/how :db/valueType])))))
+
 (deftest datalog-joins-predicates-not-rules-and-find-modes
   (let [datoms (datalog/db->datoms h sample-db)]
     (testing "relation find + ref joins"

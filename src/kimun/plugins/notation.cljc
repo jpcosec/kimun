@@ -366,7 +366,9 @@
   "Draws `vd` (the output of `kimun.plugins.views/view-data`) with notation
    `n` (as `notation` returns it). Returns the JSON of the contract's §11:
    `{:spec :title :diagram_type :notation :palette :level :layout :nodes
-   :links :fragments :skipped :legend :projection}` (`projection`).
+   :links :fragments :skipped :legend :projection}` (`projection`), plus
+   `:looked` exactly as `vd` carries it (what the view looked at, principle
+   8) when it does.
 
    Each node is flattened for `where` and templates as `{:id :title :label
    :kind :type :types :contains :root}` under its own keys: `:title` is its
@@ -409,16 +411,17 @@
                        {:relation (str (:relation e)) :source (:source e) :target (:target e)}))
         layout (cond-> (or (:layout n) {:kind "graph"})
                  (and focus (= "tree" (str (:kind (:layout n)))) (contains? in-view focus)) (assoc :root focus))]
-    {:spec (or (:view vd) spec)
-     :title (str (or (:view vd) ""))
-     :diagram_type (str (:diagram_type n ""))
-     :notation (:id n)
-     :palette (str (or (:palette n) ""))
-     :level (str (:level n "types"))
-     :layout layout
-     :nodes nodes
-     :links links
-     :fragments (fragments links)
-     :skipped skipped
-     :legend (legend n pal nodes)
-     :projection (projection n skipped)}))
+    (cond-> {:spec (or (:view vd) spec)
+             :title (str (or (:view vd) ""))
+             :diagram_type (str (:diagram_type n ""))
+             :notation (:id n)
+             :palette (str (or (:palette n) ""))
+             :level (str (:level n "types"))
+             :layout layout
+             :nodes nodes
+             :links links
+             :fragments (fragments links)
+             :skipped skipped
+             :legend (legend n pal nodes)
+             :projection (projection n skipped)}
+      (contains? vd :looked) (assoc :looked (:looked vd)))))

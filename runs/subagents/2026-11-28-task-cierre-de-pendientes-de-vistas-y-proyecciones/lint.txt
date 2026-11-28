@@ -1,0 +1,2 @@
+rings and docstrings ok: 138 files
+exit=0

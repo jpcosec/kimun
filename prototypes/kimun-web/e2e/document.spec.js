@@ -60,6 +60,8 @@ test.describe('Document view', () => {
     const card = page.getByRole('dialog', { name: 'Proposiciones de este tramo' })
     await expect(card.getByTestId('anchor-propositions')).toContainText('intro_p1')
     await expect(card.getByTestId('ref-link').filter({ hasText: 'intro_p1' })).toHaveAttribute('data-ref', 'intro_p1')
+    // Who said it (principle 6): the fixture declares the anchor without an author.
+    await expect(card.getByTestId('anchor-provenance')).toHaveText('declarada (sin autor)')
     await page.mouse.move(5, 5)
 
     // «Nodos del marcado»: a second panel with the graph of the anchored nodes.

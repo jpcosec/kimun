@@ -55,6 +55,8 @@ test.describe('Notation view (drawing migrated from graph_ui)', () => {
     // The drawing says its rules, what it keeps and the links it left out.
     await expect(panel.getByTestId('notation-projection'))
       .toHaveText(/^Reglas: notation-contract §4-§6 con la notación statechart · conserva una parte · \d+ links? sin dibujar$/)
+    // And what the view looked at, from the :looked of render-view.
+    await expect(panel.getByTestId('notation-looked')).toHaveText(/^Miré: vecindad de \S+, profundidad 2, ambas direcciones, \d+ aristas?/)
     if (shotDir) {
       mkdirSync(shotDir, { recursive: true })
       await page.screenshot({ path: join(shotDir, 'notation-statechart.png') })

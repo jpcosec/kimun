@@ -105,9 +105,10 @@
         (is (= ["line" "line"] (map :draw (:links without))) "parents are ignored without a nest link")))))
 
 (def ^:private section-11-keys
-  "The §11 keys plus `:projection`, the rules of the drawing (principle 2)."
+  "The §11 keys plus `:projection`, the rules of the drawing (principle 2),
+   and `:looked`, what the view looked at (principle 8)."
   #{:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend
-    :projection})
+    :projection :looked})
 
 (def ^:private node-keys
   #{:id :doc :title :kind :glyph :shape :function :label :label_style :keyword :compartments :markers :refs :style})
@@ -140,6 +141,7 @@
     (doseq [id n/builtin-ids
             :let [r (n/resolve-view vd (n/notation {} id))]]
       (is (= section-11-keys (set (keys r))) id)
+      (is (= (:looked vd) (:looked r)) id)
       (is (= id (:notation r)))
       (is (seq (:nodes r)) id)
       (is (every? #(every? (set (keys %)) node-keys) (:nodes r)) id)
@@ -202,7 +204,10 @@
         (is (= "hierarchy" (:notation by-name)) "a :hierarchy view defaults to hierarchy")
         (is (= "door" (:spec by-name)))
         (is (= "statechart" (:notation sc)))
-        (is (= ["statechart.state" "statechart.state"] (map :glyph (:nodes sc)))))
+        (is (= ["statechart.state" "statechart.state"] (map :glyph (:nodes sc))))
+        (is (= {:mode "focus" :limit 200 :truncated false :depth 1 :direction "both" :hidden-edges 0}
+               (:looked sc))
+            "render-view says what it looked at, with the keys of view-data"))
       (let [env (run-eval "(render-view {:focus \"Door.Open\"})")
             node (first (get-in env [:data :value :nodes]))]
         (is (= "component.db" (:glyph node)) "a project notation replaces the builtin of the same id")

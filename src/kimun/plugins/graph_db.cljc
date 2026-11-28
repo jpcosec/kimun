@@ -5,30 +5,22 @@
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.graph.model :as m]
             [kimun.graph.store :as gs]
-            [kimun.kernel.ref :as ref]
-            [kimun.kernel.types :as types]))
+            [kimun.kernel.types :as types]
+            [kimun.surface.declared-anchors :as declared-anchors]))
 
 (defn node->ref
-  "The `kimun.kernel.ref` map of a normalized proposition endpoint `node`, or
-   nil for a literal (which has no reference class)."
+  "The canonical reference string of a normalized proposition endpoint
+   `node`, or nil for a literal (which has no reference class). Delegates to
+   `kimun.surface.declared-anchors/endpoint-ref`, the one implementation."
   [node]
-  (when (map? node)
-    (cond
-      (contains? node :term) {:kind :term :name (:term node)}
-      (contains? node :anchor) (let [{:keys [path locator]} (:anchor node)]
-                                 {:kind :anchor :path path :locator (vec locator)})
-      (contains? node :files) {:kind :files :pattern (:files node)}
-      (contains? node :generated) {:kind :generated :path (get-in node [:generated :path])}
-      (contains? node :proposition) {:kind :proposition :id (:proposition node)}
-      :else nil)))
+  (declared-anchors/endpoint-ref node))
 
 (defn node-id
   "Maps a normalized proposition endpoint node to a stable graph node ID: its
-   canonical `kimun.kernel.ref` string, or `lit:<edn>` for a literal."
+   canonical reference string (`node->ref`), or `lit:<edn>` for a literal."
   [node]
-  (if-let [r (node->ref node)]
-    (ref/render r)
-    (str "lit:" (pr-str node))))
+  (or (node->ref node)
+      (str "lit:" (pr-str node))))
 
 (defn- node-attrs
   "Builds canonical `{:type :semantics :facets}` attributes for proposition `node`."

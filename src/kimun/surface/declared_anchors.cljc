@@ -38,9 +38,9 @@
 
 (defn endpoint-ref
   "The canonical reference string (`kimun.kernel.ref/render`) of the normalized
-   proposition endpoint `node`: the same id `kimun.plugins.graph-db/node-id`
-   gives its graph node, so a view never rebuilds it from JSON. Nil for a
-   literal."
+   proposition endpoint `node`, nil for a literal. It is the only
+   implementation: `kimun.plugins.graph-db/node-id` delegates here for the id
+   of the graph node, so a view never rebuilds it from JSON."
   [node]
   (when (map? node)
     (some-> (cond

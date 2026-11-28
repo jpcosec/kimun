@@ -467,9 +467,11 @@
 
 (defn view-dispatch
   "Dispatches `kimun view export --view NAME|EDN --notation ID [--out FILE]`:
-   the specIR spec YAML of the view drawn with the notation (SDK
-   `export-spec`), written to FILE confined under the project root, or
-   returned as `:yaml` without `--out`."
+   the specIR spec YAML of the view drawn with the notation, checked by
+   reading it back (SDK `export-check`), written to FILE confined under the
+   project root, or returned as `:yaml` without `--out`. Either way the data
+   carries `:projection` (rules, what it conserves and `:lost`, what did not
+   come back)."
   [sub _args opts {:keys [cwd]}]
   (if (not= "export" sub)
     (envelope/failure :cli/usage
@@ -484,8 +486,9 @@
       (with-project-session cwd (assoc opts :read-only true)
         (fn [{:keys [root session]}]
           (let [target (when (some? out) (authoring/safe-project-path root (str out) {:must-exist? false}))
-                yaml (:value (session/eval! session (pr-str (list 'export-spec (list 'quote x) (str nid)))))
-                data {:root (str root) :notation (str nid) :bytes (count (.getBytes ^String yaml "UTF-8"))}]
+                {:keys [yaml projection]} (:value (session/eval! session (pr-str (list 'export-check (list 'quote x) (str nid)))))
+                data {:root (str root) :notation (str nid) :bytes (count (.getBytes ^String yaml "UTF-8"))
+                      :projection projection}]
             (if target
               (do (some-> (fs/parent (:abs target)) fs/create-dirs)
                   (spit (str (:abs target)) yaml)

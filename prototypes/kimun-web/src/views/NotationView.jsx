@@ -12,7 +12,7 @@ import { useShell } from '../shell/ShellContext.js'
 import { viewRequest } from '../graph/toFlowElements.js'
 import { exportSvg } from '../notation/notation-svg.mjs'
 import { sceneFor } from '../notation/notation.mjs'
-import { lostOnReturn, projectionLine } from '../projections/projectionText.js'
+import { lookedSummary, lostOnReturn, projectionLine } from '../projections/projectionText.js'
 import '../notation/notation.css'
 
 let elkInstance
@@ -43,6 +43,16 @@ export function notationRequest(ref, { scope = 'focus', depth = 1 } = {}) {
 export function defaultNotation(request, views = []) {
   const spec = typeof request === 'string' ? views.find(v => v.name === request)?.spec : request
   return spec && 'hierarchy' in spec ? 'hierarchy' : 'component'
+}
+
+// The "Miré: …" line of a drawn view: the :looked render-view answers, with
+// the spec it drew (a declared view's spec comes from `views`) and how many
+// edges the view had (the drawn lines, nest links aside, plus the skipped).
+export function notationLooked(view, views = []) {
+  if (!view?.looked) return null
+  const spec = typeof view.spec === 'string' ? (views.find(v => v.name === view.spec)?.spec ?? {}) : (view.spec ?? {})
+  const edges = (view.links ?? []).filter(l => l.order !== 0).length + (view.skipped ?? []).length
+  return lookedSummary(view.looked, { spec, edges })
 }
 
 function fileName(ref, notation, ext) {
@@ -162,6 +172,7 @@ export function NotationView({ ref, open }) {
   const nodeCount = result?.view.nodes.length ?? 0
   const rules = projectionLine(result?.view.projection)
   const lostLine = lostOnReturn(exportLost)
+  const looked = notationLooked(result?.view, views ?? [])
 
   return (
     <VStack gap={2} padding={3} className="kimun-shell-fill" data-testid="notation-view">
@@ -212,6 +223,9 @@ export function NotationView({ ref, open }) {
       {result?.notices.map(n => <Banner key={n} status="warning" title={n} />)}
       {rules && (
         <Text type="supporting" color="secondary" data-testid="notation-projection">{rules}</Text>
+      )}
+      {looked && (
+        <Text type="supporting" color="secondary" data-testid="notation-looked">{looked}</Text>
       )}
       {lostLine && (
         <Text type="supporting" color="secondary" data-testid="notation-export-lost">{lostLine}</Text>

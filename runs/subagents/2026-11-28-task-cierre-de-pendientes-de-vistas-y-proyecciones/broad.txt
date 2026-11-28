@@ -1,0 +1,58 @@
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.kernel.datalog-test
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.cli.main-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.typing-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.surface.declare-test
+
+Testing kimun.surface.reading-test
+
+Testing kimun.surface.http-test
+
+Testing kimun.surface.propositions-test
+
+Testing kimun.kernel.db-test
+
+Testing kimun.kernel.ref-test
+
+Testing kimun.kernel.repl-test
+
+Testing kimun.host.datalevin-test
+
+Testing kimun.engine.session-test
+
+Testing kimun.cli.graph-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.generate-test
+
+Testing kimun.cli.declare-test
+
+Testing kimun.cli.declare-anchors-test
+
+Testing kimun.cli.repl-plugins-test
+
+Testing kimun.cli.declare-fixes-test
+
+Ran 200 tests containing 2043 assertions.
+0 failures, 0 errors.
+exit=0
