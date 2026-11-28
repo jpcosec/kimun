@@ -1,0 +1,7 @@
+M defaultNotation always component: KILLED —  ❯ src/views/__tests__/notationView.test.js (3 tests | 1 failed) 8ms  Test Files  1 failed | 4 passed (5)       Tests  1 failed | 63 passed (64) 
+M hierarchy scope ignored: KILLED —  ❯ src/views/__tests__/notationView.test.js (3 tests | 1 failed) 12ms  Test Files  1 failed | 4 passed (5)       Tests  1 failed | 63 passed (64) 
+M hierarchy exportable: KILLED —  ❯ src/views/__tests__/notationView.test.js (3 tests | 1 failed) 11ms  Test Files  1 failed | 4 passed (5)       Tests  1 failed | 63 passed (64) 
+M nest links drawn as lines (notation.mjs buildScene): KILLED —  ❯ src/notation/__tests__/notation.test.js (21 tests | 2 failed) 47ms  ❯ src/notation/__tests__/notation-layout.test.js (23 tests | 3 failed) 2435ms  Test Files  2 failed | 3 passed (5)       Tests  5 failed | 59 passed (64) 
+M node click does nothing (e2e): KILLED —   1 failed 
+M default ignores declared hierarchy view (e2e): KILLED —   1 failed 
+M nest disabled (e2e statechart container): KILLED —   1 failed 

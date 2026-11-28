@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { IdeWorkspace } from '../views/IdeWorkspace.jsx'
 import { GraphView } from '../views/GraphView.jsx'
+import { NotationView } from '../views/NotationView.jsx'
 import { AuthorWorkspace } from '../views/AuthorWorkspace.jsx'
 import { CatalogWorkspace } from '../views/CatalogWorkspace.jsx'
 import { RefLink } from '../components/RefLink.jsx'
@@ -78,6 +79,14 @@ export const VIEWS = [
     // Any reference is a focus (or a declared view); none shows the start.
     accepts: () => true,
     Component: GraphView,
+  },
+  {
+    id: 'notation',
+    title: 'Notación',
+    // The same references as the graph (a focus or a declared view), drawn
+    // with a notation. After the graph, so the graph stays the natural view.
+    accepts: () => true,
+    Component: NotationView,
   },
   {
     id: 'author',

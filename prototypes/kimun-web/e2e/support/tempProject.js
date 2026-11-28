@@ -45,6 +45,17 @@ export function createTempKimunProject() {
       '(usa app.web app.api)',
       '(usa.lectura app.api app.db)',
       '(def-view vecindad-web "La vecindad de app.web." {:focus "app.web" :depth 2})',
+      // A small state machine for the statechart notation: Vigente contains
+      // Revision and Publicado; transitions_to links the states.
+      '(relation transitions_to "A transita a B.")',
+      '(relation contains "A contiene a B.")',
+      '(contains Vigente Revision)',
+      '(contains Vigente Publicado)',
+      '(transitions_to Borrador Revision)',
+      '(transitions_to Revision Publicado)',
+      '(transitions_to Publicado Archivado)',
+      // The dotted hierarchy under "app", for the hierarchy notation.
+      '(def-view arbol-app "La jerarquía de app." {:hierarchy "app"})',
       '(generated "out/resumen.md"',
       '  (fn [ask]',
       '    [{:id "cabecera" :text "# Resumen compuesto"}',

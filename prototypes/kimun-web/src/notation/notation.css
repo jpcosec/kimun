@@ -1,0 +1,146 @@
+/* Migrated from graph_ui: /home/jp/proyectos/SLDB_1/UIs/graph_ui/frontends/mindmap/views/specs/notation/notation.css (copied as is). */
+/* ---- Vista Specs: un spec del store dibujado según su notación ---- */
+/* R13: acotada al alto de la ventana (min-height:0 en la columna de la vista); la leyenda hace scroll en el catálogo, no estira el lienzo. */
+.notation{flex:1;min-width:0;min-height:0;display:flex;background:var(--surface-app)}
+
+.notation-catalog{width:230px;flex:none;overflow:auto;background:var(--surface-panel);border-right:1px solid var(--border);padding:10px 0;font-size:12px}
+.notation-catalog h3{margin:10px 14px 4px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.notation-catalog ul{list-style:none;margin:0;padding:0}
+.notation-catalog button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:6px 14px;border:0;border-left:3px solid transparent;background:none;color:var(--text);text-align:left;cursor:pointer}
+.notation-catalog button:hover{background:var(--surface-muted)}
+.notation-catalog button.active{border-left-color:var(--accent);background:var(--primary-soft)}
+.notation-catalog small{font-size:10px;color:var(--text-muted)}
+
+.notation-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.notation-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 18px;background:var(--surface-panel);border-bottom:1px solid var(--border);font-size:12px}
+.notation-bar strong{font-size:13px}
+.notation-bar button{margin-left:auto}
+.notation-meta{color:var(--text-muted)}
+.notation-notices{padding:6px 18px;background:var(--warning-soft);border-bottom:1px solid var(--warning-border);color:var(--text);font-size:11.5px}
+.notation-notices p{margin:2px 0}
+.notation-canvas{position:relative;flex:1;min-height:0}
+.notation-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* La punta toma el color de su línea (link.color o el del tema). */
+.notation-terminal path,.notation-terminal circle{stroke:context-stroke;stroke-width:1.3}
+.notation-terminal .solid{fill:context-stroke}
+.notation-terminal .hollow{fill:var(--surface-app)}
+
+/* Glifos: la clase sale de `shape` del GlyphDoc, nunca del `kind` del elemento. */
+.glyph{position:relative;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;border:1.5px solid var(--glyph-stroke,var(--ink));background:var(--glyph-fill,var(--surface-panel));color:var(--glyph-ink,var(--text));font-size:12.5px;box-shadow:var(--shadow-card)}
+.glyph.selected{box-shadow:0 0 0 3px var(--focus-ring)}
+.glyph-head,.glyph-compartment{flex:none}
+.glyph-head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 10px;min-height:28px;text-align:center}
+.glyph-keyword{font-size:12.5px;line-height:1.3;color:var(--text-muted)}
+.glyph-label{font-weight:600;line-height:1.3}
+.glyph-line{display:block;white-space:nowrap}
+.glyph-label.is-italic{font-style:italic}
+.glyph-label.is-bold{font-weight:700}
+.glyph-compartment{list-style:none;margin:0;padding:4px 10px;border-top:1px solid var(--ink);font-size:12.5px;line-height:17px;white-space:nowrap}
+.glyph-compartment li{display:block;height:17px;overflow:hidden;text-overflow:ellipsis}
+
+.glyph.shape-class-box{border-radius:2px}
+.glyph.shape-class-box .glyph-head{border-radius:0}
+.glyph.shape-rounded-box,.glyph.shape-boundary-box{border-radius:14px;justify-content:center}
+.glyph.shape-box,.glyph.shape-lifeline{border-radius:3px;justify-content:center}
+.glyph.shape-boundary-lifeline{border-radius:3px;border-style:dashed;justify-content:center}
+.glyph.shape-rounded-container,.glyph.is-container{border-radius:16px;background:var(--surface-panel-veil);box-shadow:none}
+/* G2: la cabecera de un contenedor va arriba, en la franja que ELK le reservó; los hijos empiezan debajo. */
+.glyph.is-container{justify-content:flex-start}
+.glyph.is-container > .glyph-head{border-bottom:0;padding:6px 4px;box-sizing:border-box}
+.glyph.is-container .glyph-head{align-items:flex-start;border-bottom:1px solid var(--border);padding:6px 14px}
+.glyph.shape-stick-figure{border:0;background:none;box-shadow:none;justify-content:flex-end}
+.glyph.shape-stick-figure::before{content:'🧍';font-size:36px;line-height:1;text-align:center}
+
+.glyph.shape-filled-circle,.glyph.shape-bullseye{border-radius:50%;background:var(--ink);box-shadow:none;align-items:center;justify-content:center}
+.glyph.shape-bullseye{background:var(--surface-panel);border:2px solid var(--ink);box-shadow:inset 0 0 0 4px var(--surface-panel),inset 0 0 0 12px var(--ink)}
+/* Decisión (G6): el rombo contiene su rótulo; su tamaño sale del texto (notation-layout.mjs). */
+.glyph.shape-diamond{border:0;background:none;box-shadow:none;align-items:center;justify-content:center}
+.glyph.shape-diamond::before,.glyph.shape-diamond::after{content:'';position:absolute;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.glyph.shape-diamond::before{inset:0;background:var(--ink)}
+.glyph.shape-diamond::after{inset:1.5px;background:var(--surface-panel)}
+.glyph-diamond-label{position:relative;z-index:1;font-weight:600;line-height:1.3;text-align:center}
+/* Rótulo de un pseudoestado: donde ELK le reservó sitio, fuera del círculo. */
+.glyph-point-label{position:absolute;font-size:12.5px;line-height:1.3;color:var(--text-secondary);text-align:center;pointer-events:none}
+
+/* Marcas (contrato §6): símbolo junto al glifo, con una línea corta hacia él. */
+.glyph-marker{position:absolute;top:-26px;left:-26px;width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.glyph-marker::after{content:'';position:absolute;top:12px;left:11px;width:14px;height:1.5px;background:var(--ink);transform:rotate(45deg);transform-origin:left}
+.glyph-marker.marker-bullseye{background:var(--surface-panel);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px var(--surface-panel),inset 0 0 0 6px var(--ink)}
+
+/* Carriles (layout lanes) y grilla (layout grid): fuera de React Flow, con scroll. */
+.notation-scroll{position:absolute;inset:0;overflow:auto;padding:12px}
+.notation-scroll.is-fit{padding:0;overflow-x:hidden;overflow-y:auto}
+/* R11: los participantes de una secuencia quedan fijos arriba mientras los mensajes se recorren. */
+.lane-heads-band{position:sticky;top:0;z-index:2;background:var(--surface-app);overflow:hidden}
+.notation-lanes{position:relative}
+.notation-lanes-fit{position:relative;margin:0 auto}
+.notation-bar .notation-actual-size{margin-left:6px}
+.lane-head{position:absolute;display:flex;align-items:flex-end;justify-content:center}
+.lanes-svg{position:absolute;inset:0;overflow:visible}
+.lifeline{stroke:var(--border-control);stroke-width:1.2;stroke-dasharray:5 4}
+.message-line{fill:none;stroke:var(--edge);stroke-width:1.4}
+.message-label{font-size:12.5px;fill:var(--text-secondary)}
+/* Un halo del color del fondo: las líneas de vida que cruzan por detrás no tachan el texto. */
+.message-label,.lane-frame .frame-label,.lane-frame .frame-guard{paint-order:stroke;stroke:var(--surface-app);stroke-width:4px;stroke-linejoin:round}
+.lane-message:hover .message-line{stroke-width:2.2}
+.lane-message:hover .message-label{fill:var(--ink)}
+
+.notation-grids{display:flex;flex-direction:column;gap:22px;align-items:flex-start}
+.notation-grid{border-collapse:collapse;background:var(--surface-panel);font-size:12px;box-shadow:var(--shadow-card)}
+.notation-grid caption{text-align:left;font-weight:600;font-size:13px;padding:0 0 6px}
+.notation-grid th,.notation-grid td{border:1px solid var(--border);padding:6px 10px}
+.notation-grid thead th{background:var(--surface-muted);font-weight:600;white-space:nowrap}
+.notation-grid tbody th{text-align:left;font-weight:500;white-space:nowrap}
+.notation-grid tbody th[data-depth="0"]{font-weight:600}
+.notation-grid td{min-width:64px;text-align:center}
+.notation-grid td.is-filled{background:var(--primary-soft)}
+.cell-mark{display:inline-block;color:var(--accent);font-size:14px;line-height:1}
+.notation-end-label{position:absolute;top:0;left:0;box-sizing:border-box;text-align:center;padding:0 3px;border-radius:3px;background:var(--surface-app);color:var(--text-secondary);font-size:12.5px;line-height:15px;pointer-events:none;white-space:nowrap}
+/* Rótulo de arista en la caja que ELK le reservó (G5): no se encima con otros rótulos ni nodos. */
+.notation-edge-label{position:absolute;top:0;left:0;box-sizing:border-box;padding:0 4px;border-radius:3px;background:var(--surface-app);color:var(--text-secondary);font-size:12.5px;line-height:1.3;text-align:center;pointer-events:auto;cursor:default}
+.notation-edge-label.is-hovered{color:var(--accent);font-weight:600;box-shadow:0 0 0 1.5px var(--accent)}
+.lane-frame .frame-box{fill:none;stroke:var(--text-muted);stroke-width:1.2}
+.lane-frame .frame-tab{fill:var(--surface-panel);stroke:var(--text-muted);stroke-width:1.2}
+.lane-frame .frame-label{font-size:12.5px;font-weight:600;fill:var(--text)}
+.lane-frame .frame-guard{font-size:12.5px;fill:var(--text-secondary)}
+.notation-bar .notation-minimap-toggle{margin-left:6px}
+/* Los rótulos de arista se dibujan sobre los nodos (no los tapa el velo de un contenedor); ya evitan los nodos hoja. */
+.notation-canvas .react-flow__edgelabel-renderer{z-index:5}
+
+/* Estilo de notación (contrato §13): ícono antes del rótulo y formas dibujadas como contorno. */
+.glyph-title-row{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.glyph-icon{flex:none;color:var(--glyph-stroke,currentColor)}
+/* Sobre un relleno declarado, el texto secundario usa el ink del relleno (legible en ambos temas). */
+.glyph[style*="--glyph-ink"] .glyph-keyword{color:var(--glyph-ink);opacity:.75}
+.glyph-icon.is-pending{display:inline-block;width:15px;height:15px}
+.glyph.shape-cylinder,.glyph.shape-queue,.glyph.shape-cloud,.glyph.shape-package,.glyph.shape-note{border:0;background:none;box-shadow:none;justify-content:center}
+.glyph-outline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none}
+.glyph-outline path{fill:var(--glyph-fill,var(--surface-panel));stroke:var(--glyph-stroke,var(--ink));stroke-width:1.5}
+/* El texto de una forma de contorno va en su área interior (SHAPE_INNER en notation-style.mjs). */
+.glyph-outline ~ .glyph-head{position:absolute;top:var(--inner-top);right:var(--inner-right);bottom:var(--inner-bottom);left:var(--inner-left);min-height:0;padding:0 4px;box-sizing:border-box}
+/* Paquete UML contenedor: el contorno envuelve toda la caja y la pestaña es la cabecera que reservó el layout
+   (containerOutline): el título va en la pestaña, sin la raya de cabecera de los demás contenedores. */
+.glyph.shape-package.is-container > .glyph-head{border-bottom:0;justify-content:center}
+
+/* Leyenda de la notación, al pie del catálogo: nunca tapa el diagrama. */
+.notation-legend{margin:14px 10px 6px;padding-top:8px;border-top:1px solid var(--border)}
+.notation-legend h3{margin:0 4px 6px}
+.notation-legend ul{list-style:none;margin:0;padding:0}
+.notation-legend li{display:flex;align-items:center;gap:6px;padding:3px 4px;font-size:11.5px}
+.notation-legend .legend-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notation-legend small{color:var(--text-muted);font-size:10px}
+.legend-swatch{position:relative;flex:none;width:28px;height:18px;box-shadow:none;overflow:hidden}
+/* R12: una muestra cabe en su renglón; la figura de actor se escala al alto de la muestra. */
+.legend-swatch.shape-stick-figure{justify-content:center;align-items:center}
+.legend-swatch.shape-stick-figure::before{font-size:14px;line-height:18px}
+.legend-swatch.glyph{min-height:0}
+.legend-line{flex:none}
+.legend-line line{stroke-width:2}
+.notation-canvas .react-flow__handle{opacity:0;pointer-events:none}
+
+/* Activity (contrato §14): nota UML con la esquina doblada, unida a su paso por una línea punteada. */
+.glyph[data-function="note"]:not(.is-styled) .glyph-outline path{fill:var(--warning-soft);stroke:var(--warning-border)}
+.glyph[data-function="note"] .glyph-label{font-weight:400}
+/* Carril UML (§14, data.partition): una columna por partición, recta, con su nombre arriba. */
+.glyph.shape-partition{border-radius:0;border-width:1px;border-color:var(--border-control-hover);background:var(--surface-panel-veil)}
+.glyph.shape-partition > .glyph-head{align-items:center;justify-content:center;border-bottom:1px solid var(--border-control-hover);background:var(--surface-muted)}

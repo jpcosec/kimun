@@ -298,6 +298,13 @@ export function GraphView({ ref, open }) {
               />
               {query && <Badge label="query activa" variant="purple" />}
               {data?.view && <Badge label={`vista ${data.view}`} variant="purple" />}
+              <Button
+                label="Ver como notación"
+                size="sm"
+                variant="secondary"
+                isDisabled={!ref}
+                onClick={() => open('notation', ref, { where: 'side' })}
+              />
             </div>
             <HStack gap={2} vAlign="end">
               <div style={{ flex: 1 }} className="kimun-mono-textarea">
