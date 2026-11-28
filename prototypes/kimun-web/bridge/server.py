@@ -271,6 +271,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_preview(params)
             elif route == "/api/graph":
                 self._handle_graph(params)
+            elif route == "/api/resolve":
+                self._handle_resolve(params)
             elif route == "/api/types":
                 self._handle_types()
             elif route == "/api/plugins":
@@ -367,6 +369,20 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Query parameter `limit` must be a positive integer") from exc
         expr = f"(graph-data {_to_edn(opts)})"
         envelope = self.server.get_repl_client().eval(expr)
+        self._send_envelope(envelope)
+
+    def _handle_resolve(self, params: dict[str, list[str]]) -> None:
+        ref = self._single_param(params, "ref")
+        if ref is None or ref.strip() == "":
+            raise ValueError("Missing required query parameter: ref")
+        envelope = self.server.get_repl_client().eval(f"(resolve-ref {_edn_str(ref)})")
+        err = envelope.get("error")
+        if not envelope.get("ok") and isinstance(err, dict) and err.get("type") == "ref/unknown":
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": err})
+            return
+        if not envelope.get("ok") and isinstance(err, dict) and err.get("type") == "ref/invalid":
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": err})
+            return
         self._send_envelope(envelope)
 
     def _handle_types(self) -> None:

@@ -174,3 +174,51 @@
             (is (= before (slurp rules))))))
       (finally
         (fs/delete-tree dir)))))
+
+(deftest resolve-ref-over-the-repo-and-a-sample-project
+  (testing "this repository: a term, an anchor of src/kimun/kernel/db.cljc and a doc"
+    (let [env (:envelope (main/run ["eval" "--read-only" "--"
+                                    (str "[(resolve-ref \"RingZeroNamespace\")"
+                                         " (resolve-ref \"at:src/kimun/kernel/db.cljc#[{:ns \\\"kimun.kernel.db\\\"}]\")"
+                                         " (resolve-ref \"doc:README.md\")"
+                                         " (resolve-ref \"rel:requires-ns\")]")]
+                                   {} "."))
+          [term anchor doc rel] (get-in env [:data :value])]
+      (is (true? (:ok env)) (pr-str (:error env)))
+      (is (= {:ref "RingZeroNamespace" :kind :term :origin :own :views ["graph"]}
+             (select-keys term [:ref :kind :origin :views])))
+      (is (not (contains? term :status)))
+      (is (= {:kind :anchor :origin :source :status :resolved :types ["RingZeroNamespace"]
+              :views ["graph" "document" "ide"]}
+             (select-keys anchor [:kind :origin :status :types :views])))
+      (is (= {:ref "doc:README.md" :kind :doc :origin :source :views ["graph" "document" "ide"]}
+             (select-keys doc [:ref :kind :origin :views])))
+      (is (= :relation (:kind rel)))))
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--" expr] {} (str dir))))]
+    (try
+      (testing "generated, proposition, broken anchor and an undeclared view"
+        (let [pid (get-in (run-eval "(first (map :id (q {:r \"isa\"})))") [:data :value])
+              env (run-eval (str "[(resolve-ref \"generated:out/resumen.md\")"
+                                 " (resolve-ref \"prop:" pid "\")"
+                                 " (resolve-ref \"at:guide.md#[[\\\"Nope\\\"]]\")"
+                                 " (resolve-ref \"view:arquitectura\")"
+                                 " (resolve-ref {:kind :term :name \"DocNote\"})]"))
+              [gen p broken view term] (get-in env [:data :value])]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= [:generated :generated ["graph" "document"]] ((juxt :kind :origin :views) gen)))
+          (is (= [:proposition (str "prop:" pid)] ((juxt :kind :ref) p)))
+          (is (= :missing (:status broken)))
+          (is (= {:ref "view:arquitectura" :kind :view :label "arquitectura" :origin :own :exists false}
+                 (select-keys view [:ref :kind :label :origin :exists])))
+          (is (= "DocNote" (:ref term)))))
+      (testing "a reference that names nothing fails with ref/unknown"
+        (doseq [r ["NoSuchTerm" "doc:nope.md" "files:zzz/**" "generated:nope.md" "prop:0000" "rel:nope"]]
+          (let [env (run-eval (pr-str (list 'resolve-ref r)))]
+            (is (= "ref/unknown" (get-in env [:error :type])) r)
+            (is (= 1 (:exit env)) r))))
+      (testing "(ref) parses a string and renders a map"
+        (is (= {:kind :anchor :path "a.md" :locator []} (get-in (run-eval "(ref \"at:a.md\")") [:data :value])))
+        (is (= "UI.view" (get-in (run-eval "(ref {:kind :term :name \"UI.view\"})") [:data :value]))))
+      (finally
+        (fs/delete-tree dir)))))

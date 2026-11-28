@@ -16,6 +16,7 @@
             [kimun.host.git :as git]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
+            [kimun.kernel.ref :as ref]
             [kimun.kernel.repl :as repl]
             [kimun.plugins.authoring :as authoring]
             [kimun.plugins.graph-db :as graph-db]
@@ -143,6 +144,18 @@
     :read-only false
     :doc "Run (generated ...) writers (or check diffs when {:check true})."
     :example "(generate! {:check true})"}
+   {:name "ref"
+    :signature "(ref s) | (ref m)"
+    :category "refs"
+    :read-only true
+    :doc "Parse a canonical reference string (term, at:, doc:, files:, generated:, prop:, rel:, view:) into {:kind ...}, or render such a map back to its string."
+    :example "(ref \"at:src/kimun/kernel/db.cljc#[{:ns \\\"kimun.kernel.db\\\"}]\")"}
+   {:name "resolve-ref"
+    :signature "(resolve-ref s)"
+    :category "refs"
+    :read-only true
+    :doc "Resolve a reference against the live session: {:ref :kind :label :origin :exists :types :views} plus :status (:resolved|:changed|:missing) for anchors; fails with ref/unknown when it names nothing. A view: reference resolves with :exists false until views can be declared."
+    :example "(resolve-ref \"RingZeroNamespace\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -341,6 +354,70 @@
      :relations new-rels
      :summary (db/summary (:db (session/snapshot session)))}))
 
+(def ^:private origin-of
+  "Where the thing a reference kind names lives (docs/v2/drafts/diseno-vistas-y-grafo.md §3.1)."
+  {:term :own :proposition :own :relation :own :view :own
+   :anchor :source :doc :source :files :source
+   :generated :generated})
+
+(def ^:private views-of
+  "The views where a reference kind can be opened."
+  {:doc ["graph" "document" "ide"]
+   :anchor ["graph" "document" "ide"]
+   :generated ["graph" "document"]})
+
+(defn- anchor-status
+  "Collapses a `kimun.surface.declared-anchors/states` status into
+   `:resolved`, `:changed` or `:missing`."
+  [status]
+  (case status
+    (:resolved :anchored) :resolved
+    (:mutated :ambiguous :unknown) :changed
+    :missing))
+
+(defn resolve-reference
+  "Resolves reference `r` (string or `kimun.kernel.ref` map) against `db`.
+   `ctx` supplies the I/O: `:file?` `(fn [rel] bool)`, `:members`
+   `(fn [pattern] paths)`, `:generated-paths` `(fn [] paths)` and
+   `:anchor-state` `(fn [path locator] status)`. Returns `{:ref :kind :label
+   :origin :exists :types :views}` plus `:status` for anchors; raises
+   `:ref/unknown` when the reference names nothing (a `:view` resolves with
+   `:exists false`, since views cannot be declared yet). A `rel:` names a
+   declared relation by its full name or by the name after its namespace."
+  [db {:keys [file? members generated-paths anchor-state]} r]
+  (let [m (ref/parse (if (string? r) r (ref/render r)))
+        k (:kind m)
+        s (ref/render m)
+        bindings (vals (:type-bindings db))
+        node-key (if (= :doc k) (str "at:" (:path m)) s)
+        exists? (case k
+                  :term (let [n (:name m)]
+                          (or (contains? (db/types db) n)
+                              (some #(= n (:type %)) bindings)
+                              (some #(and (= n (:term %)) (not (:implicit %))) (db/terms db))))
+                  (:anchor :doc) (file? (:path m))
+                  :files (boolean (seq (members (:pattern m))))
+                  :generated (contains? (set (generated-paths)) (:path m))
+                  :proposition (contains? (:prop-index db) (:id m))
+                  :relation (let [n (:name m)]
+                              (some #(or (= n %) (str/ends-with? % (str "/" n)))
+                                    (keys (db/relations db))))
+                  :view true)]
+    (when-not exists?
+      (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
+                 {:ref s :kind k}))
+    (cond-> {:ref s
+             :kind k
+             :label (ref/label m)
+             :origin (origin-of k)
+             :exists (not= :view k)
+             :types (if (= :view k)
+                      []
+                      (vec (sort (distinct (keep #(when (= node-key (graph-db/node-id (:target %))) (:type %))
+                                                 bindings)))))
+             :views (get views-of k ["graph"])}
+      (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m)))))))
+
 (defn make-sdk-fns
   "Constructs the symbol -> function map injected as `:extra-fns` into
    `kimun.engine.session/open`. Enforces path confinement and blocks mutating
@@ -409,7 +486,17 @@
                                                            {:blocks blocks
                                                             :expected-hash (:expected-hash opts)})]
                          (when reload-fn (reload-fn))
-                         (assoc (decompose-fn (:path res)) :saved res)))]
+                         (assoc (decompose-fn (:path res)) :saved res)))
+        ref-ctx {:file? (fn [rel]
+                          (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
+                 :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
+                 :generated-paths (fn [] (map :path (:recipes (read-all-propositions root))))
+                 :anchor-state (fn [path locator]
+                                 (:status (first (declared-anchors/states
+                                                  host/host
+                                                  [{:id "resolve-ref" :r "resolve-ref" :at {:file "resolve-ref" :line 0}
+                                                    :a {:anchor {:path path :locator locator}} :b {:term "resolve-ref"}}]
+                                                  {:read-now read-now}))))}]
     {'sdk-catalog
      (fn []
        {:repl repl/help-entries
@@ -537,6 +624,14 @@
      (fn
        ([] (run-generate! false))
        ([{:keys [check]}] (run-generate! check)))
+
+     'ref
+     (fn [x]
+       (if (string? x) (ref/parse x) (ref/render x)))
+
+     'resolve-ref
+     (fn [x]
+       (resolve-reference (current-db) ref-ctx x))
 
      'reload!
      (fn []

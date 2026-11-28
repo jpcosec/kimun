@@ -73,6 +73,9 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     async getGraph({ relation, kind, limit, signal } = {}) {
       return (await request('GET', 'graph', { params: { relation, kind, limit }, signal })).data.value
     },
+    async resolveRef(ref, signal) {
+      return (await request('GET', 'resolve', { params: { ref }, signal })).data.value
+    },
     async getTypes(signal) {
       return (await request('GET', 'types', { signal })).data.value
     },

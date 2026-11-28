@@ -30,3 +30,23 @@ describe('kimunClient authoring writes', () => {
     expect(err.data).toEqual({ path: 'docs/a.md', expected: 'h1', actual: 'h9' })
   })
 })
+
+describe('kimunClient resolveRef', () => {
+  it('asks /api/resolve with the encoded ref and returns the resolved value', async () => {
+    const calls = []
+    const value = { ref: 'at:src/a.clj#[{:defn "f"}]', kind: 'anchor', status: 'resolved' }
+    const client = createKimunClient('http://127.0.0.1:1', fakeFetch(200, { ok: true, data: { value } }, calls))
+    const res = await client.resolveRef('at:src/a.clj#[{:defn "f"}]')
+    expect(calls[0].url).toBe('http://127.0.0.1:1/api/resolve?ref=at%3Asrc%2Fa.clj%23%5B%7B%3Adefn+%22f%22%7D%5D')
+    expect(calls[0].init.method).toBe('GET')
+    expect(res).toEqual(value)
+  })
+
+  it('surfaces ref/unknown as a 404 error', async () => {
+    const payload = { ok: false, error: { type: 'ref/unknown', message: 'names nothing', data: { ref: 'X' } } }
+    const client = createKimunClient('', fakeFetch(404, payload, []))
+    const err = await client.resolveRef('X').catch(e => e)
+    expect(err.status).toBe(404)
+    expect(err.code).toBe('ref/unknown')
+  })
+})

@@ -549,6 +549,33 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         st_esc, _ = self._req("/api/author/save", {"path": "../evil.md", "content": "x"})
         self.assertEqual(st_esc, 403)
 
+    def test_resolve_endpoint_answers_refs_and_404_for_unknown(self) -> None:
+        ref = 'at:src/app.clj#[{:defn "hello"}]'
+        st, res = self._req(f"/api/resolve?ref={quote(ref)}")
+        self.assertEqual(st, 200)
+        self.assertTrue(res["ok"])
+        val = res["data"]["value"]
+        self.assertEqual(val["ref"], ref)
+        self.assertEqual(val["kind"], "anchor")
+        self.assertEqual(val["origin"], "source")
+        self.assertEqual(val["status"], "resolved")
+        self.assertEqual(val["types"], ["PureFn"])
+        self.assertEqual(val["views"], ["graph", "document", "ide"])
+
+        st_t, term = self._req(f"/api/resolve?ref={quote('term:DocNote')}")
+        self.assertEqual(st_t, 200)
+        self.assertEqual(term["data"]["value"]["ref"], "DocNote")
+        self.assertEqual(term["data"]["value"]["origin"], "own")
+
+        st_u, unknown = self._req(f"/api/resolve?ref={quote('NoSuchTerm')}")
+        self.assertEqual(st_u, 404)
+        self.assertFalse(unknown["ok"])
+        self.assertEqual(unknown["error"]["type"], "ref/unknown")
+
+        st_m, missing = self._req("/api/resolve")
+        self.assertEqual(st_m, 400)
+        self.assertEqual(missing["error"]["type"], "http/bad-request")
+
     def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
         guide = self.repo / "docs" / "guide.md"
         st_doc, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")

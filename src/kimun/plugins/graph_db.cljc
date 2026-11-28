@@ -5,31 +5,29 @@
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.graph.model :as m]
             [kimun.graph.store :as gs]
+            [kimun.kernel.ref :as ref]
             [kimun.kernel.types :as types]))
 
-(defn node-id
-  "Maps a normalized proposition endpoint node to a stable graph node ID."
+(defn node->ref
+  "The `kimun.kernel.ref` map of a normalized proposition endpoint `node`, or
+   nil for a literal (which has no reference class)."
   [node]
-  (cond
-    (and (map? node) (contains? node :term))
-    (:term node)
+  (when (map? node)
+    (cond
+      (contains? node :term) {:kind :term :name (:term node)}
+      (contains? node :anchor) (let [{:keys [path locator]} (:anchor node)]
+                                 {:kind :anchor :path path :locator (vec locator)})
+      (contains? node :files) {:kind :files :pattern (:files node)}
+      (contains? node :generated) {:kind :generated :path (get-in node [:generated :path])}
+      (contains? node :proposition) {:kind :proposition :id (:proposition node)}
+      :else nil)))
 
-    (and (map? node) (contains? node :anchor))
-    (let [{:keys [path locator]} (:anchor node)]
-      (if (seq locator)
-        (str "at:" path "#" (pr-str (vec locator)))
-        (str "at:" path)))
-
-    (and (map? node) (contains? node :files))
-    (str "files:" (:files node))
-
-    (and (map? node) (contains? node :generated))
-    (str "generated:" (get-in node [:generated :path]))
-
-    (and (map? node) (contains? node :proposition))
-    (str "prop:" (:proposition node))
-
-    :else
+(defn node-id
+  "Maps a normalized proposition endpoint node to a stable graph node ID: its
+   canonical `kimun.kernel.ref` string, or `lit:<edn>` for a literal."
+  [node]
+  (if-let [r (node->ref node)]
+    (ref/render r)
     (str "lit:" (pr-str node))))
 
 (defn- node-attrs

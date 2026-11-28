@@ -1,0 +1,46 @@
+### Mutación 1: todo el cambio de src/, server.py y kimunClient.js retirado
+== kimun.kernel.ref-test
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/kernel/ref.bb, kimun/kernel/ref.clj or kimun/kernel/ref.cljc on classpath.
+     ^--- Could not locate kimun/kernel/ref.bb, kimun/kernel/ref.clj or kimun/kernel/ref.cljc on classpath.
+exit=1
+== kimun.plugins.sexpr-sdk-test
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+exit=1
+== pytest -k resolve
+E       AssertionError: 404 != 200
+prototypes/kimun-web/bridge/tests/test_bridge.py:555: AssertionError
+1 failed, 10 deselected in 0.99s
+== vitest kimunClient
+     × asks /api/resolve with the encoded ref and returns the resolved value 2ms
+     × surfaces ref/unknown as a 404 error 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient resolveRef > asks /api/resolve with the encoded ref and returns the resolved value
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient resolveRef > surfaces ref/unknown as a 404 error
+      Tests  2 failed | 2 passed (4)
+
+### Mutación 2: solo se retiran los cambios de engine/session.cljc (lista de errores de dominio) y surface/errors.cljc (exit de ref/unknown)
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= "ref/unknown" (get-in env [:error :type]))
+  actual: (not (= "ref/unknown" "session/eval"))
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= 1 (:exit env))
+  actual: (not (= 1 3))
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= "ref/unknown" (get-in env [:error :type]))
+== pytest -k resolve
+E       AssertionError: 422 != 404
+prototypes/kimun-web/bridge/tests/test_bridge.py:571: AssertionError
+1 failed, 10 deselected in 1.59s
+src idéntico tras restaurar
