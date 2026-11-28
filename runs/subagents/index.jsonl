@@ -39,3 +39,4 @@
 {"task_id": "task-web-navegacion-por-referencias", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-web-vista-de-grafo-por-foco", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-web-notaciones-migradas-de-graph-ui", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-legibilidad-del-grafo-por-foco", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}

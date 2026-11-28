@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T03:27:41Z'
+  at: '2026-11-28T03:43:56Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -12,7 +12,6 @@ scope: desk
 tasks:
 - desk/tasks/task-web-navegador-de-documentos.md
 - desk/tasks/task-web-crear-relacion-desde-el-grafo.md
-- desk/tasks/task-legibilidad-del-grafo-por-foco.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -51,4 +50,3 @@ _Generated from the task references above._
 
 - Web navegador de documentos [draft] - Una vista 'document' que lista y busca documentos del proyecto (filtro por ruta y tipo, Markdown y codigo), los lee renderizados con los tramos anclados resaltados (color por estado vigente/cambiado/roto), muestra al pasar el cursor que proposiciones salen de cada tramo, y ofrece 'Nodos del marcado' (abre al lado el grafo con foco en doc:<ruta>) y, para un archivo generado, 'Que lo genero' (abre al lado la receta y los origenes por bloque de (preview)).
 - Web crear relacion desde el grafo [draft] - En la vista de grafo se seleccionan dos nodos (o se arrastra de uno a otro) y se declara una proposicion (R A B) con un nombre de relacion libre (autocompleta las existentes; si es nueva pide su docstring y se declara con relation); se escribe con declare-add! en el archivo kimun/*.clj elegido (por defecto kimun/notas.clj), con el hash esperado de ese archivo, y el grafo se refresca.
-- Legibilidad del grafo por foco [draft] - Una vecindad se lee: por defecto view-data con :focus devuelve solo las aristas de recorrido (las que unen nodos a distancias consecutivas del foco) y cuenta las ocultas; la opcion :edges "all" devuelve todas como hoy. La web dibuja cada arista por la ruta que calcula ELK, atenua las que no tocan el nodo seleccionado (o el foco), agrupa abanicos grandes en un nodo '+N' expandible y ofrece un interruptor 'Todas las aristas'.

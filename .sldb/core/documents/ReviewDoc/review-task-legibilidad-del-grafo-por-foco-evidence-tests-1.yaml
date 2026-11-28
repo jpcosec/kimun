@@ -1,0 +1,36 @@
+name: review-task-legibilidad-del-grafo-por-foco-evidence-tests-1
+path: desk/reviews/task-legibilidad-del-grafo-por-foco/evidence-tests-1.md
+source_hash: bbe86fc4688da07200c8d1c9cab9db0e06c4853d0def40b9aea6b650a1218d35
+content_hash: 450ba868ad2a620e59566691fc40b05dbddfc233a04216cd65bbe4c39a56d23b
+field_hashes:
+  id: 6d9db33ee14013f142a7cdea317663260d8ef8e2f3c0d410f9584ca2a870c7b8
+  title: 9f6f3b08345001f51259aab75bbc627bae3390778b8f63dfb84f522adb2c5cb4
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: e5682b7503f6cdeaecb6938d8a3859b8553fdf7b2a4fbad7395e11f895e2a22a
+  subject: a2383debc77d63d4b17c2cd0a5d08b7811d2fb10762c0d30568d6ee1e3cb1a1f
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 49e4cf1495c9e0ac684d04879fd923efd7e607c98969853244fea823d80a5b72
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 0f16aad07d1c87b7adc268e0aa21aed741394633084ccecc7ccf6555fe438cc1
+  created_at: d10638ca6e9b262b7becebd9a6bf793c2253d82be384dd49f2ac442b2f598e39
+  disposed_at: d10638ca6e9b262b7becebd9a6bf793c2253d82be384dd49f2ac442b2f598e39
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 44787440eacdb41a4d8f68a05bd48e38b7f7dc9a0a0bcae89ffd4f6f6a928e59
+  disposition: ea7ff5d8bdfe5367fcd91b58b19e8230653a6e923cfd545f4e7ede12db4bb29b
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T03:43:52Z'
+  authority: generated
+  via: create_document
