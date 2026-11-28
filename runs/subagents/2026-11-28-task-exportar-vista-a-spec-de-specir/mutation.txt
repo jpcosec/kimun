@@ -1,0 +1,11 @@
+MUTATION scalars unquoted (on/yes become booleans in sldb): Ran 6 tests containing 28 assertions. 9 failures, 0 errors. 
+MUTATION version emitted as number 1: Ran 6 tests containing 28 assertions. 6 failures, 0 errors. 
+MUTATION no collision suffix: Ran 6 tests containing 28 assertions. 1 failures, 0 errors. 
+MUTATION no digit prefix: Ran 6 tests containing 28 assertions. 1 failures, 0 errors. 
+MUTATION nest links not turned into contains: Ran 6 tests containing 28 assertions. 2 failures, 0 errors. 
+MUTATION inheritance cycle not demoted: Ran 6 tests containing 28 assertions. 2 failures, 0 errors. 
+MUTATION terminal steps without next end: Ran 6 tests containing 28 assertions. 1 failures, 0 errors. 
+MUTATION title ignores focus label: Ran 6 tests containing 28 assertions. 3 failures, 0 errors. 
+MUTATION supported check removed: Ran 6 tests containing 28 assertions. 2 failures, 0 errors. 
+MUTATION whole change reverted (src at HEAD): LOAD FAIL: Could not locate kimun/plugins/spec_export.bb, kimun/plugins/spec_export.clj or kimun/plugins/spec_export.cljc on classpath. 
+restored-identical

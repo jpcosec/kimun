@@ -41,6 +41,7 @@
    "repl" repl/dispatch
    "plugins" core-plugins/plugins-dispatch
    "types" core-plugins/types-dispatch
+   "view" core-plugins/view-dispatch
    "stores" stores/dispatch
    "docs" (fn [sub args opts ctx]
             ;; `docs recover|compose` live in kimun.cli.commands.links
@@ -88,6 +89,7 @@
              "  repl [--datalevin|--memory]   stateful interactive Clojure S-expression REPL on stdin/stdout"
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
+             "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
              ""
              "groups:"
              "  stores init [--name NAME] [--content by-reference|inline]   create .kimun/ in the working directory (or --store PATH)"

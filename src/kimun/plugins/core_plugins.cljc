@@ -3,6 +3,7 @@
    Datalevin when available or Ring 0 Datalog in memory), and built-in handlers
    for `eval`, `plugins`, and `types` plus governed project CLI/MCP plugins."
   (:require [babashka.fs :as fs]
+            [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.engine.ast-compact :as ast-compact]
@@ -12,6 +13,7 @@
             [kimun.kernel.db :as db]
             [kimun.kernel.envelope :as envelope]
             [kimun.kernel.err :as err]
+            [kimun.plugins.authoring :as authoring]
             [kimun.plugins.sexpr-sdk :as sexpr-sdk]
             [kimun.plugins.typing :as typing]
             [kimun.surface.declare :as declare]
@@ -31,7 +33,10 @@
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
    :stdin {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
-   :min-run {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}})
+   :min-run {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
+   :view {:ref "NAME|EDN" :desc "A declared view name or an EDN view spec (`view export`)"}
+   :notation {:ref "ID" :desc "Notation id to draw the view with (`view export`)"}
+   :out {:ref "FILE" :desc "File under the project root to write (`view export`)"}})
 
 (def base-plugins
   "Declarative descriptors for Kimun's baseline CLI groups and core kernel plugins."
@@ -60,6 +65,9 @@
                "members" {:doc "Expand `(files PATTERN)` against project paths"}
                "generate" {:doc "Run `(generated PATH RECIPE)` writers and detect orphans"}
                "preview" {:doc "Preview generated outputs without writing"}}}
+   {:name "view"
+    :doc "Export views drawn with a notation to the spec YAML specIR and sldb render"
+    :commands {"export" {:doc "Write the specIR spec of a view (`--view NAME|EDN --notation ID [--out FILE]`)"}}}
    {:name "stores" :doc "Manage local content-addressed stores and git change sensing" :commands {}}
    {:name "docs" :doc "Ingest, track, render, recover links, and compose documents" :commands {}}
    {:name "models" :doc "Define, inspect, and evolve typed document models" :commands {}}
@@ -440,6 +448,47 @@
                         (str "unknown subcommand `types " action "`; expected: list, check, compact")
                         {:group "types" :subcommand action :known ["list" "check" "compact"]}
                         6))))
+
+(defn- view-arg
+  "The view of `kimun view export --view V`: an EDN spec map when `V` starts
+   with `{` (read as data, never evaluated), else a declared view name."
+  [v]
+  (when-not (and (string? v) (not (str/blank? v)))
+    (err/raise :cli/usage "`view export` needs --view NAME or --view '{EDN spec}'" {:group "view"}))
+  (if (str/starts-with? (str/triml v) "{")
+    (let [m (err/rescue-any (fn [e] (err/raise :cli/usage (str "--view is not an EDN map: " (ex-message e)) {:group "view" :view v}))
+                            (edn/read-string v))]
+      (when-not (map? m)
+        (err/raise :cli/usage "--view must be a view name or an EDN map" {:group "view" :view v}))
+      m)
+    (str/trim v)))
+
+(defn view-dispatch
+  "Dispatches `kimun view export --view NAME|EDN --notation ID [--out FILE]`:
+   the specIR spec YAML of the view drawn with the notation (SDK
+   `export-spec`), written to FILE confined under the project root, or
+   returned as `:yaml` without `--out`."
+  [sub _args opts {:keys [cwd]}]
+  (if (not= "export" sub)
+    (envelope/failure :cli/usage
+                      (str "unknown subcommand `view " sub "`; expected: export")
+                      {:group "view" :subcommand sub :known ["export"]}
+                      6)
+    (let [x (view-arg (:view opts))
+          nid (:notation opts)
+          _ (when-not (and (string? nid) (not (str/blank? nid)))
+              (err/raise :cli/usage "`view export` needs --notation ID" {:group "view"}))
+          out (:out opts)]
+      (with-project-session cwd (assoc opts :read-only true)
+        (fn [{:keys [root session]}]
+          (let [target (when (some? out) (authoring/safe-project-path root (str out) {:must-exist? false}))
+                yaml (:value (session/eval! session (pr-str (list 'export-spec (list 'quote x) (str nid)))))
+                data {:root (str root) :notation (str nid) :bytes (count (.getBytes ^String yaml "UTF-8"))}]
+            (if target
+              (do (some-> (fs/parent (:abs target)) fs/create-dirs)
+                  (spit (str (:abs target)) yaml)
+                  (envelope/ok "view export" {:data (assoc data :out (:rel target))}))
+              (envelope/ok "view export" {:data (assoc data :yaml yaml)}))))))))
 
 (defn dispatch-governed
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in

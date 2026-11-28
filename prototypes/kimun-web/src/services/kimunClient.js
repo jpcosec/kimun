@@ -38,14 +38,16 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     }
     const response = await fetchApi(baseUrl + '/api/' + endpoint + suffix, init)
     const payload = await response.json()
-    if (!response.ok || !payload.ok) {
-      const error = new Error(payload.error?.message ?? 'El bridge respondió ' + response.status)
-      error.code = payload.error?.type
-      error.status = response.status
-      error.data = payload.error?.data
-      throw error
-    }
+    if (!response.ok || !payload.ok) throw bridgeError(response, payload)
     return payload
+  }
+
+  function bridgeError(response, payload) {
+    const error = new Error(payload?.error?.message ?? 'El bridge respondió ' + response.status)
+    error.code = payload?.error?.type
+    error.status = response.status
+    error.data = payload?.error?.data
+    return error
   }
 
   return {
@@ -90,6 +92,14 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
       const body = typeof spec === 'string' ? { view: spec } : { spec }
       if (notation) body.notation = notation
       return (await request('POST', 'view', { body, signal })).data.value
+    },
+    async exportSpec(spec, notation, signal) {
+      const body = typeof spec === 'string' ? { view: spec, notation } : { spec, notation }
+      const response = await fetchApi(baseUrl + '/api/view/export', {
+        method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      })
+      if (!response.ok) throw bridgeError(response, await response.json().catch(() => null))
+      return response.text()
     },
     async getTypes(signal) {
       return (await request('GET', 'types', { signal })).data.value

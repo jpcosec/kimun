@@ -648,6 +648,58 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(st_n, 400)
         self.assertEqual(neither["error"]["type"], "http/bad-request")
 
+    def _raw(self, path: str, body: dict | None = None) -> tuple[int, str, str]:
+        url = f"http://127.0.0.1:{self.port}{path}"
+        if body is None:
+            req = Request(url, method="GET")
+        else:
+            req = Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+                          headers={"Content-Type": "application/json"})
+        try:
+            with urlopen(req, timeout=20.0) as resp:
+                return resp.status, resp.headers.get("Content-Type", ""), resp.read().decode("utf-8")
+        except HTTPError as err:
+            raw = err.read().decode("utf-8")
+            ctype = err.headers.get("Content-Type", "")
+            err.close()
+            return err.code, ctype, raw
+
+    def test_view_export_answers_the_spec_yaml(self) -> None:
+        import yaml
+
+        (self.repo / "kimun" / "states.clj").write_text(
+            "(ns sample.states)\n"
+            "(relation transitions_to \"A state goes to another.\")\n"
+            "(transitions_to Door.Open Door.Closed)\n"
+            "(def-view door \"The door.\" {:hierarchy \"Door\"})\n",
+            encoding="utf-8",
+        )
+        st, ctype, text = self._raw("/api/view/export?view=door&notation=statechart")
+        self.assertEqual(st, 200, text)
+        self.assertTrue(ctype.startswith("text/yaml"), ctype)
+        spec = yaml.safe_load(text)
+        self.assertEqual((spec["id"], spec["title"], spec["type"], spec["version"]),
+                         ("door", "The door.", "state", "1"))
+        self.assertEqual(spec["data"]["transitions"], [{"from": "Door_Open", "to": "Door_Closed", "on": "transitions_to"}])
+
+        st_p, ctype_p, posted = self._raw("/api/view/export", {"spec": {"focus": "Door.Open"}, "notation": "component"})
+        self.assertEqual(st_p, 200, posted)
+        self.assertTrue(ctype_p.startswith("text/yaml"), ctype_p)
+        self.assertEqual(yaml.safe_load(posted)["id"], "kimun-view")
+
+        st_u, ctype_u, unsupported = self._raw("/api/view/export?view=door&notation=mindmap")
+        self.assertEqual(st_u, 422, unsupported)
+        self.assertTrue(ctype_u.startswith("application/json"), ctype_u)
+        self.assertEqual(json.loads(unsupported)["error"]["type"], "export/unsupported")
+
+        st_v, _, unknown = self._raw("/api/view/export?view=nope&notation=statechart")
+        self.assertEqual(st_v, 404, unknown)
+        self.assertEqual(json.loads(unknown)["error"]["type"], "view/unknown")
+
+        st_n, _, missing = self._raw("/api/view/export?view=door")
+        self.assertEqual(st_n, 400, missing)
+        self.assertEqual(json.loads(missing)["error"]["type"], "http/bad-request")
+
     def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
         guide = self.repo / "docs" / "guide.md"
         st_doc, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")

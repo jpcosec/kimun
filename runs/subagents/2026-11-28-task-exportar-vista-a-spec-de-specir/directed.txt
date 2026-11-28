@@ -1,0 +1,50 @@
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.plugins.typing-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.cli.main-test
+
+Testing kimun.cli.repl-plugins-test
+
+Testing kimun.cli.contract-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.code-mode-mcp-test
+
+Testing kimun.cli.declare-test
+
+Testing kimun.cli.declare-project-test
+
+Testing kimun.cli.graph-test
+
+Testing kimun.cli.release-test
+release_test: bundle --version in 391 ms
+
+Testing kimun.engine.session-test
+
+Testing kimun.surface.http-test
+
+Testing kimun.surface.code-mode-test
+
+Testing kimun.surface.declare-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.cli.bundle-repl-test
+
+Testing kimun.cli.golden-test
+
+Ran 149 tests containing 1609 assertions.
+0 failures, 0 errors.

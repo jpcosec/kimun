@@ -1,0 +1,14 @@
+usage: sldb notations validate [-h] [--json] [--store STORE]
+                               [--pythonpath PYTHONPATH]
+                               target
+
+positional arguments:
+  target                Builtin or store name, or a YAML/JSON file (palette,
+                        spec or notation)
+
+options:
+  -h, --help            show this help message and exit
+  --json                Print the findings as JSON
+  --store STORE         Store path
+  --pythonpath PYTHONPATH
+                        Project path

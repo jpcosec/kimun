@@ -92,4 +92,20 @@ describe('kimunClient views', () => {
     expect(err.status).toBe(422)
     expect(err.code).toBe('notation/no-glyph')
   })
+  it('exports a view as the spec YAML text, and surfaces export/unsupported', async () => {
+    const calls = []
+    const fetchText = async (url, init) => {
+      calls.push({ url, init })
+      return { ok: true, status: 200, text: async () => '"id": "door"\n' }
+    }
+    expect(await createKimunClient('', fetchText).exportSpec('door', 'statechart')).toBe('"id": "door"\n')
+    await createKimunClient('', fetchText).exportSpec({ focus: 'A' }, 'component')
+    expect(calls.map(c => [c.init.method, c.url])).toEqual([['POST', '/api/view/export'], ['POST', '/api/view/export']])
+    expect(JSON.parse(calls[0].init.body)).toEqual({ view: 'door', notation: 'statechart' })
+    expect(JSON.parse(calls[1].init.body)).toEqual({ spec: { focus: 'A' }, notation: 'component' })
+    const payload = { ok: false, error: { type: 'export/unsupported', message: 'no spec type', data: { notation: 'mindmap' } } }
+    const err = await createKimunClient('', fakeFetch(422, payload, [])).exportSpec('door', 'mindmap').catch(e => e)
+    expect(err.status).toBe(422)
+    expect(err.code).toBe('export/unsupported')
+  })
 })

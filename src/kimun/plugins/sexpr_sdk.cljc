@@ -21,6 +21,7 @@
             [kimun.plugins.authoring :as authoring]
             [kimun.plugins.graph-db :as graph-db]
             [kimun.plugins.notation :as notation]
+            [kimun.plugins.spec-export :as spec-export]
             [kimun.plugins.typing :as typing]
             [kimun.plugins.views :as views]
             [kimun.surface.declare :as declare]
@@ -182,6 +183,12 @@
     :read-only true
     :doc "Draw a view with a notation (spec2viz notation contract §11): {:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend}. The view is a spec map or the name of a (def-view ...); the notation defaults to hierarchy for a :hierarchy spec and component otherwise. Fails with notation/unknown, notation/invalid or notation/no-glyph."
     :example "(render-view {:hierarchy \"UI\"} \"hierarchy\")"}
+   {:name "export-spec"
+    :signature "(export-spec spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Fails with notation/unknown, export/unsupported (a notation without a spec type) or export/empty."
+    :example "(export-spec {:focus \"Machine\" :depth 2} \"statechart\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -616,6 +623,19 @@
                                                            (notation/default-id (:spec vd))))))
        ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x))]
                   (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
+
+     'export-spec
+     (fn [x nid]
+       (let [x (if (symbol? x) (str x) x)
+             db (current-db)
+             n (notation/notation (project-notations root) (str nid))
+             _ (spec-export/spec-type (:id n))
+             vd (views/view-data db x)
+             declared (when (:view vd) (get-in db [:views (:view vd)]))]
+         (spec-export/view->yaml (notation/resolve-view vd n)
+                                 {:view (:view vd)
+                                  :doc (:doc declared)
+                                  :focus (:focus (:spec vd))})))
 
      'graph-cycles
      (fn

@@ -656,7 +656,7 @@
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
-   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*` or `:notation/*` ex-info if present in cause chain, otherwise
+   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*` or `:export/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
@@ -665,7 +665,7 @@
                    (some-> (ex-data x) :type namespace
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
-                              "cli" "types" "plugins" "ref" "view" "notation"})) x
+                              "cli" "types" "plugins" "ref" "view" "notation" "export"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)
