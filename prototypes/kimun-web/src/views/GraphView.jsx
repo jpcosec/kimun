@@ -33,6 +33,14 @@ function elk() {
   return elkInstance
 }
 
+// The focus of a view answer: its focus node, or the several nodes at
+// distance 0 of a `doc:` focus (the anchors of the document).
+function focusOf(value) {
+  const nodes = value?.['focus-nodes']
+  if (Array.isArray(nodes)) return nodes.length === 1 ? nodes[0] : nodes
+  return value?.spec?.focus
+}
+
 const DEFAULT_CONTROLS = { depth: 1, direction: 'both', relations: [], types: [], allEdges: false }
 
 function mergeSorted(a, b) {
@@ -172,7 +180,7 @@ export function GraphView({ ref, open }) {
     setError(null)
     client.viewData(request, controller.signal)
       .then(async value => {
-        const focusId = value.spec?.focus
+        const focusId = focusOf(value)
         const laid = await layoutFlow(toFlowElements({ ...value, focusId }), elk())
         if (controller.signal.aborted) return
         setData(value)
@@ -187,7 +195,7 @@ export function GraphView({ ref, open }) {
           const found = filterOptions(value)
           return { relations: mergeSorted(prev.relations, found.relations), types: mergeSorted(prev.types, found.types) }
         })
-        setSelectedId(prev => (value.nodes.some(n => n.id === prev) ? prev : (focusId ?? null)))
+        setSelectedId(prev => (value.nodes.some(n => n.id === prev) ? prev : (typeof focusId === 'string' ? focusId : null)))
         setLoading(false)
       })
       .catch(err => {
@@ -204,7 +212,7 @@ export function GraphView({ ref, open }) {
   useEffect(() => {
     if (!data || expanded.size === 0) return undefined
     let live = true
-    layoutFlow(toFlowElements({ ...data, focusId: data.spec?.focus, expanded }), elk())
+    layoutFlow(toFlowElements({ ...data, focusId: focusOf(data), expanded }), elk())
       .then(laid => { if (live) setFlow(laid) })
     return () => { live = false }
   }, [data, expanded])
@@ -215,7 +223,7 @@ export function GraphView({ ref, open }) {
     setTouched(true)
   }, [])
 
-  const focusId = data?.spec?.focus
+  const focusId = data ? focusOf(data) : undefined
   const shown = useMemo(() => markSelection(flow, selectedId, focusId), [flow, selectedId, focusId])
   const selectedNode = shown.nodes.find(n => n.id === selectedId && !n.data.isGroup)
   const onOpenNode = useCallback(id => open('graph', id, { where: 'here' }), [open])

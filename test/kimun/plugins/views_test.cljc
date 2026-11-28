@@ -50,6 +50,25 @@
   (is (false? (:truncated (vd {:focus "A"}))))
   (is (= :ref/unknown (:type (ex-data (try (vd {:focus "Nope"}) (catch Exception e e)))))))
 
+(deftest a-doc-focus-is-the-marking-of-that-file
+  (let [d (:db (repl/eval-forms host/host fixture
+                                '[(assert-prop documents (at "src/a.clj" {:defn "f"}) C)
+                                  (assert-prop documents (at "src/a.cljc") B)
+                                  (assert-prop documents E (at "src/a.cljc"))]
+                                {:context "t" :at {:file "t.clj" :line 2}}))
+        res (views/view-data d {:focus "doc:src/a.clj"})]
+    (testing "every anchor whose path is exactly the document, and its neighbours at distance 1"
+      (is (= ["A" "C" "UI.view.dashboard" "at:src/a.clj" "at:src/a.clj#[{:defn \"f\"}]"] (ids res)))
+      (is (= "doc:src/a.clj" (get-in res [:spec :focus])))
+      (is (= ["at:src/a.clj" "at:src/a.clj#[{:defn \"f\"}]"] (:focus-nodes res))))
+    (testing "depth counts from the anchors"
+      (is (= ["A" "B" "C" "D" "UI" "at:src/a.clj" "at:src/a.clj#[{:defn \"f\"}]"]
+             (ids (views/view-data d {:focus "doc:src/a.clj" :depth 2 :relations ["documents" "dep.code"]})))))
+    (testing "another path that shares the prefix is another document"
+      (is (= ["B" "E" "at:src/a.cljc"] (ids (views/view-data d {:focus "doc:src/a.cljc"})))))
+    (testing "a document without marking answers no nodes instead of failing"
+      (is (= [] (ids (views/view-data d {:focus "doc:README.md"})))))))
+
 (def ^:private lateral
   "The fixture plus edges between nodes at the same distance from A
    (D -> B at 1, C -> UI.view.button and UI.view.dashboard -> UI.view.button

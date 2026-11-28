@@ -4,7 +4,9 @@
    its nodes with exactly one of:
 
    - `{:focus ref :depth n :direction :out|:in|:both}`: the neighbourhood of
-     a reference within `n` hops (default 1, both directions);
+     a reference within `n` hops (default 1, both directions). A `doc:<path>`
+     focus stands for the marking of that document: the anchor nodes whose
+     path is exactly `<path>` are all at distance 0 (none: an empty answer);
    - `{:query datalog}`: the values of a kernel Datalog query that are node
      ids of the graph (the raw result goes in `:rows`);
    - `{:hierarchy prefix}`: every term named `prefix` or `prefix.…`.
@@ -89,14 +91,15 @@
       q)))
 
 (defn- walk
-  "`{id distance}` of the nodes of `g` within `depth` hops of `focus`
-   following `direction` over edges whose relation passes `rel-ok?`, entering
-   only nodes that pass `node-ok?` (the focus always enters)."
-  [g focus depth direction rel-ok? node-ok?]
+  "`{id distance}` of the nodes of `g` within `depth` hops of the `seeds`
+   (all at distance 0) following `direction` over edges whose relation passes
+   `rel-ok?`, entering only nodes that pass `node-ok?` (the seeds always
+   enter)."
+  [g seeds depth direction rel-ok? node-ok?]
   (let [adj (m/adjacency g)
         outs? (contains? #{:out :both} direction)
         ins? (contains? #{:in :both} direction)]
-    (loop [frontier [focus] dist {focus 0} level 0]
+    (loop [frontier (vec seeds) dist (zipmap seeds (repeat 0)) level 0]
       (if (or (empty? frontier) (>= level depth))
         dist
         (let [fresh (->> (for [id frontier
@@ -183,6 +186,15 @@
    :relation-ancestors (relation-ancestors (:type e))
    :context (get-in e [:metadata :context])})
 
+(defn- anchored-in
+  "The sorted ids of the anchor nodes among `nodes` whose path is exactly `path`."
+  [nodes path]
+  (->> nodes
+       (filter (fn [[_ a]] (and (= "anchor" (:type a)) (= path (get-in a [:semantics :path])))))
+       (map key)
+       sort
+       vec))
+
 (defn- candidates
   "`{:ordered [id …] :rows rows?}`: the node ids a valid `spec` chooses in
    graph `g` of `db`, in truncation order."
@@ -193,13 +205,17 @@
         node-ok? (fn [id] (types-match? tys (get nodes id)))]
     (cond
       (contains? spec :focus)
-      (let [focus (ref/render (ref/parse (:focus spec)))
-            _ (when-not (contains? nodes focus)
-                (err/raise :ref/unknown (str "reference " (pr-str focus) " is not a node of the graph")
-                           {:ref focus}))
-            dist (walk g focus (or (:depth spec) 1) (keyword (name (or (:direction spec) :both)))
+      (let [r (ref/parse (:focus spec))
+            focus (ref/render r)
+            seeds (if (= :doc (:kind r))
+                    (anchored-in nodes (:path r))
+                    (do (when-not (contains? nodes focus)
+                          (err/raise :ref/unknown (str "reference " (pr-str focus) " is not a node of the graph")
+                                     {:ref focus}))
+                        [focus]))
+            dist (walk g seeds (or (:depth spec) 1) (keyword (name (or (:direction spec) :both)))
                        #(relation-matches? rels %) node-ok?)]
-        {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist})
+        {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist :seeds seeds})
 
       (contains? spec :query)
       (let [rows (db/datalog-q db (read-query spec))
@@ -230,9 +246,11 @@
    :relation-ancestors :context}] :groups [{:id :label :parent}] :truncated
    bool}`, plus `:view` for a declared view, `:rows` for a query and, around a
    focus, `:hidden-edges` (how many edges between kept nodes `:edges \"tree\"`
-   left out). Raises
+   left out) and `:focus-nodes`, the kept nodes at distance 0 (the focus, or
+   the anchors of a `doc:` focus). Raises
    `:view/invalid` on an invalid spec, `:view/unknown` on an undeclared view
-   and `:ref/unknown` when the focus is not a node of the graph. `opts` may
+   and `:ref/unknown` when the focus is not a node of the graph (a `doc:`
+   focus is never unknown: a document without marking answers no nodes). `opts` may
    carry `:default-edges` (`\"tree\"` or `\"all\"`), the edge choice used
    around a focus when the spec does not set `:edges`: the graph explorer keeps
    `\"tree\"`, while drawing a notation asks for `\"all\"` because a diagram
@@ -243,7 +261,7 @@
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
         g (graph-db/db->graph db)
-        {:keys [ordered rows dist]} (candidates db g spec)
+        {:keys [ordered rows dist seeds]} (candidates db g spec)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
         kept (set kept-ids)
@@ -264,5 +282,6 @@
              :groups (groups-for kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
-      dist (assoc :hidden-edges (- (count between) (count shown)))
+      dist (assoc :hidden-edges (- (count between) (count shown))
+                  :focus-nodes (filterv kept seeds))
       (contains? spec :query) (assoc :rows rows)))))

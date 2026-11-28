@@ -138,6 +138,14 @@ describe('toFlowElements over a view answer', () => {
     expect(dimmed(markSelection(flow, null, undefined))).toEqual([])
   })
 
+  it('takes several focus nodes (the anchors of a document) as the focus', () => {
+    const focus = ['app.ui.web', 'at:docs/guia.md']
+    const flow = toFlowElements({ ...viewAnswer(), focusId: focus })
+    expect(flow.nodes.filter(n => n.data.isFocus).map(n => n.id).sort()).toEqual(focus)
+    const dimmed = m => m.edges.filter(e => e.data.dimmed).map(e => e.id)
+    expect(dimmed(markSelection(flow, null, focus))).toEqual(['e2'])
+  })
+
   it('routes every laid-out edge through the ELK points, in absolute coordinates', async () => {
     const laid = await layoutFlow(toFlowElements(viewAnswer()), new ELK())
     const byId = Object.fromEntries(laid.nodes.map(n => [n.id, n]))
@@ -207,9 +215,9 @@ describe('toFlowElements over a view answer', () => {
 describe('graph view requests', () => {
   const controls = { depth: 2, direction: 'out', relations: [], types: [] }
 
-  it('focuses on the reference, a doc on its file anchor, with depth and direction', () => {
+  it('focuses on the reference, a doc as itself (its marking), with depth and direction', () => {
     expect(viewRequest({ ref: 'app.web', controls })).toEqual({ focus: 'app.web', depth: 2, direction: 'out' })
-    expect(viewRequest({ ref: 'doc:docs/guia.md', controls }).focus).toBe('at:docs/guia.md')
+    expect(viewRequest({ ref: 'doc:docs/guia.md', controls }).focus).toBe('doc:docs/guia.md')
     expect(viewRequest({ ref: '', controls })).toBeNull()
   })
 

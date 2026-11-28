@@ -31,9 +31,27 @@
             [kimun.host.treesitter :as ts]
             [kimun.kernel.canon :as canon]
             [kimun.kernel.err :as err]
+            [kimun.kernel.ref :as ref]
             [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.markdown.anchors :as anchors]
             [kimun.surface.models.capture :as capture]))
+
+(defn endpoint-ref
+  "The canonical reference string (`kimun.kernel.ref/render`) of the normalized
+   proposition endpoint `node`: the same id `kimun.plugins.graph-db/node-id`
+   gives its graph node, so a view never rebuilds it from JSON. Nil for a
+   literal."
+  [node]
+  (when (map? node)
+    (some-> (cond
+              (contains? node :term) {:kind :term :name (:term node)}
+              (contains? node :anchor) {:kind :anchor :path (get-in node [:anchor :path])
+                                        :locator (vec (get-in node [:anchor :locator]))}
+              (contains? node :files) {:kind :files :pattern (:files node)}
+              (contains? node :generated) {:kind :generated :path (get-in node [:generated :path])}
+              (contains? node :proposition) {:kind :proposition :id (:proposition node)}
+              :else nil)
+            ref/render)))
 
 (def ^:private block-types #{:heading :paragraph :list :code :quote :opaque})
 
@@ -277,8 +295,10 @@
   "The state of every anchor written in `propositions` (as `kimun.surface.declare`
    returns them), one row per `{:anchor …}` node used as `:a` or `:b`, in order:
    `{:proposition id :role :a|:b :r :other node :anchor {:path :locator} (as declared)
-   :kind :declared-at {:file :line} :status :candidates :opened …}` plus `:hash` (now), `:before`, `:reason`
-   or `:why` when they apply. The shape of every locator is validated first (any bad one
+   :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`
+   (now), `:before`, `:reason` or `:why` when they apply. `:ref` is the canonical reference of
+   the anchor and `:other-ref` that of the other endpoint (nil for a literal), both as
+   `endpoint-ref`. The shape of every locator is validated first (any bad one
    raises before a file is read).
 
    `opts`: `:read-now` and `:read-then` `(fn [path] text-or-nil)`; `:changed` the set of
@@ -314,6 +334,7 @@
     (mapv (fn [{:keys [p role other t anchor]}]
             (merge {:proposition (:id p) :role role :r (:r p) :other other
                     :anchor anchor :kind (:kind t)
+                    :ref (endpoint-ref {:anchor anchor}) :other-ref (endpoint-ref other)
                     :declared-at (:at p)}
                    (state host ctx t)))
           items)))

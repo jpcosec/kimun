@@ -177,9 +177,8 @@
                               :anchor (:anchor validated-anchor)
                               :translated (:translated validated-anchor)}))))))))
 
-(defn- resolve-origin
-  "Purely resolves the provenance `:origin` for a validated block entry `{:anchor :translated}`
-   using `read-now`, `anchors-of`, and `elements-of`. Returns nil when `:anchor` is nil/absent."
+(defn- resolve-origin*
+  "The `:origin` of `resolve-origin` without its `:ref`."
   [read-now anchors-of elements-of {:keys [anchor translated]}]
   (when anchor
     (let [path (:path translated)
@@ -213,6 +212,15 @@
             (cond-> {:path path :locator locator :kind kind :status :resolved}
               (:lines r) (assoc :lines (:lines r)))
             {:path path :locator locator :kind kind :status :unresolved}))))))
+
+(defn- resolve-origin
+  "Purely resolves the provenance `:origin` for a validated block entry `{:anchor :translated}`
+   using `read-now`, `anchors-of`, and `elements-of`, with `:ref`, the canonical reference of
+   the anchor (its graph node id). Returns nil when `:anchor` is nil/absent."
+  [read-now anchors-of elements-of {:keys [anchor] :as entry}]
+  (when anchor
+    (assoc (resolve-origin* read-now anchors-of elements-of entry)
+           :ref (declared-anchors/endpoint-ref {:anchor anchor}))))
 
 (defn run-one
   "Runs the recipe `e` (`{:path :at :fn}`) with `ask` under the time limit `timeout-ms` and

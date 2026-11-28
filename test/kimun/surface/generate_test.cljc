@@ -320,13 +320,15 @@
               :locator [["Spec"] {:type :paragraph :n 1}]
               :kind :block
               :status :resolved
-              :lines [2 3]}
+              :lines [2 3]
+              :ref "at:docs/spec.md#[[\"Spec\"] {:type :paragraph, :n 1}]"}
              (:origin (get blocks-by-id "intro"))))
       (is (= {:path "docs/spec.md"
               :locator [["Spec" "Caché"] {:type :paragraph :n 1}]
               :kind :block
               :status :resolved
-              :lines [6 7]}
+              :lines [6 7]
+              :ref "at:docs/spec.md#[[\"Spec\" \"Caché\"] {:type :paragraph, :n 1}]"}
              (:origin (get blocks-by-id "cache-1")))))
     (testing "one anchor reused across two different blocks shares identical origin"
       (is (= (:origin (get blocks-by-id "cache-1"))
@@ -340,19 +342,23 @@
       (is (= {:path "docs/spec.md"
               :locator [["NoExiste"]]
               :kind :section
-              :status :unresolved}
+              :status :unresolved
+              :ref "at:docs/spec.md#[[\"NoExiste\"]]"}
              (:origin (get blocks-by-id "unresolved"))))
       (is (= {:path "docs/spec.md"
               :locator [["Spec"] {:type :paragraph :n 1} [0 6]]
               :kind :span
-              :status :resolved}
+              :status :resolved
+              :ref "at:docs/spec.md#[[\"Spec\"] {:type :paragraph, :n 1} [0 6]]"}
              (:origin (get blocks-by-id "span-ok"))))
       (is (not (contains? (:origin (get blocks-by-id "span-ok")) :lines)))
-      (is (= {:path "notes.txt" :locator [] :kind :file :status :resolved}
+      (is (= {:path "notes.txt" :locator [] :kind :file :status :resolved :ref "at:notes.txt"}
              (:origin (get blocks-by-id "whole-file"))))
-      (is (= {:path "notes.txt" :locator [["Sec"]] :kind :section :status :unsupported}
+      (is (= {:path "notes.txt" :locator [["Sec"]] :kind :section :status :unsupported
+              :ref "at:notes.txt#[[\"Sec\"]]"}
              (:origin (get blocks-by-id "unsupported"))))
-      (is (= {:path "docs/gone.md" :locator [["Sec"]] :kind :section :status :file-missing}
+      (is (= {:path "docs/gone.md" :locator [["Sec"]] :kind :section :status :file-missing
+              :ref "at:docs/gone.md#[[\"Sec\"]]"}
              (:origin (get blocks-by-id "file-missing")))))
     (testing "read-now is memoized per path across (:text ask) and provenance resolution"
       (is (= {"docs/spec.md" 1 "notes.txt" 1 "docs/gone.md" 1} (frequencies @reads))))

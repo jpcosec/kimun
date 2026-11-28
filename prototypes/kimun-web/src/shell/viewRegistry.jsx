@@ -4,6 +4,7 @@ import { GraphView } from '../views/GraphView.jsx'
 import { NotationView } from '../views/NotationView.jsx'
 import { AuthorWorkspace } from '../views/AuthorWorkspace.jsx'
 import { CatalogWorkspace } from '../views/CatalogWorkspace.jsx'
+import { DocumentView } from '../views/DocumentView.jsx'
 import { RefLink } from '../components/RefLink.jsx'
 import { useShell } from './ShellContext.js'
 import { anchorRef, parseAnchorRef, refKind, refPath } from './refs.js'
@@ -59,14 +60,27 @@ function CatalogView({ open }) {
     <CatalogWorkspace
       client={client}
       onOpenIde={(path, locator) => open('ide', anchorRef(path, locator), { where: 'here' })}
+      onOpenOrigin={ref => open('ide', ref, { where: 'here' })}
       onSendToRepl={sendToRepl}
     />
   )
 }
 
 // accepts(kind): kind is one of kimun.kernel.ref's kinds, or null for a view
-// opened on no reference (the views that have their own picker).
+// opened on no reference (the views that have their own picker). natural(kind),
+// when present, narrows the kinds the view is the natural view of (default:
+// every kind it accepts).
 export const VIEWS = [
+  {
+    id: 'document',
+    title: 'Documentos',
+    // The browser on no reference; a document or anchor read with its
+    // marking; a generated file's recipe. The natural view of documents only:
+    // an anchor still opens in the IDE and a generated file in the graph.
+    accepts: kind => kind === 'doc' || kind === 'anchor' || kind === 'generated' || kind === null,
+    natural: kind => kind === 'doc',
+    Component: DocumentView,
+  },
   {
     id: 'ide',
     title: 'IDE & S-Expr',
@@ -107,10 +121,11 @@ export function findView(id, views = VIEWS) {
 }
 
 // The view a reference opens in by default: the first registered view that
-// accepts its kind (IDE for documents and anchors, the graph for the rest).
+// is natural for its kind (documents for doc:, the IDE for anchors and an
+// empty reference, the graph for the rest).
 export function naturalView(ref, views = VIEWS) {
   const kind = refKind(ref)
-  return views.find(v => v.accepts(kind)) ?? views[0]
+  return views.find(v => (v.natural ?? v.accepts)(kind)) ?? views[0]
 }
 
 // The view `viewId` when it accepts `ref`, else the natural view of `ref`.

@@ -82,7 +82,15 @@ export function fanKey(hub, relation, direction) {
 // nor the parent of another node; leaves are grouped by (hub, relation,
 // direction) and a group with more than FAN_OUT_THRESHOLD of them folds.
 // The aggregated node sits where the hub sits.
+// The focus as a set of node ids: `focusId` is one id, a list of them (the
+// anchors of a document) or nothing.
+export function focusSet(focusId) {
+  if (focusId == null) return new Set()
+  return new Set(Array.isArray(focusId) ? focusId : [focusId])
+}
+
 export function foldFans({ nodes = [], edges = [], focusId, expanded = new Set() }) {
+  const focus = focusSet(focusId)
   const nodeIds = new Set(nodes.map(n => n.id))
   const drawable = edges.filter(e => e && nodeIds.has(e.source) && nodeIds.has(e.target) && e.source !== e.target)
   const degree = new Map()
@@ -91,7 +99,7 @@ export function foldFans({ nodes = [], edges = [], focusId, expanded = new Set()
     degree.set(e.target, (degree.get(e.target) ?? 0) + 1)
   }
   const parents = new Set(nodes.map(n => n.parent).filter(p => p != null))
-  const isLeaf = id => degree.get(id) === 1 && id !== focusId && !parents.has(id)
+  const isLeaf = id => degree.get(id) === 1 && !focus.has(id) && !parents.has(id)
   const fans = new Map()
   for (const e of drawable) {
     const sourceLeaf = isLeaf(e.source)
@@ -136,6 +144,7 @@ export function foldFans({ nodes = [], edges = [], focusId, expanded = new Set()
 // the keys of the fans to show unfolded.
 export function toFlowElements({ nodes: answerNodes = [], edges: answerEdges = [], groups = [], focusId, expanded } = {}) {
   const { nodes, edges } = foldFans({ nodes: answerNodes, edges: answerEdges, focusId, expanded })
+  const focus = focusSet(focusId)
   const items = new Map()
   for (const g of groups) items.set(g.id, { id: g.id, parent: g.parent ?? null, isGroup: true, src: g })
   for (const n of nodes) items.set(n.id, { id: n.id, parent: n.parent ?? null, isGroup: false, src: n })
@@ -187,7 +196,7 @@ export function toFlowElements({ nodes: answerNodes = [], edges: answerEdges = [
         types: Array.isArray(src.types) ? src.types : [],
         origin: src.origin,
         isGroup: item.isGroup,
-        isFocus: !item.isGroup && item.id === focusId,
+        isFocus: !item.isGroup && focus.has(item.id),
         depth,
         ...(src.fan ? { fanKey: src.fan.key, fanCount: src.fan.count } : {}),
       },
@@ -344,17 +353,17 @@ export async function layoutFlow(flow, elk) {
 }
 
 // `flow` with node `selectedId` marked and its edges active; the edges that
-// do not touch the selected node (or the focus `focusId` when nothing is
-// selected) are dimmed. With neither, nothing is dimmed.
+// do not touch the selected node (or the focus `focusId`, one id or several,
+// when nothing is selected) are dimmed. With neither, nothing is dimmed.
 export function markSelection(flow, selectedId, focusId) {
-  const anchor = selectedId ?? focusId ?? null
+  const anchors = selectedId != null ? new Set([selectedId]) : focusSet(focusId)
   return {
     nodes: flow.nodes.map(n => (Boolean(n.data.isSelected) === (n.id === selectedId)
       ? n
       : { ...n, data: { ...n.data, isSelected: n.id === selectedId } })),
     edges: flow.edges.map(e => {
       const active = selectedId != null && (e.source === selectedId || e.target === selectedId)
-      const dimmed = anchor != null && e.source !== anchor && e.target !== anchor
+      const dimmed = anchors.size > 0 && !anchors.has(e.source) && !anchors.has(e.target)
       const className = ['kimun-graph-edge', active && 'active', dimmed && 'dimmed'].filter(Boolean).join(' ')
       return { ...e, className, data: { ...e.data, dimmed } }
     }),
@@ -372,8 +381,8 @@ export function filterOptions(data) {
 // `view:` reference with untouched controls and no query) or a spec. A
 // submitted query replaces the focus; depth and direction apply only to a
 // neighbourhood, and so does `allEdges` (every edge between the nodes, not
-// only the traversal ones). A `doc:` reference focuses on the anchor of the
-// whole file.
+// only the traversal ones). A `doc:` reference goes as it is: the backend
+// reads it as the marking of the document (every anchor in that file).
 export function viewRequest({ ref, baseSpec, controls, query, touched }) {
   const filters = {}
   if (controls.relations?.length) filters.relations = controls.relations
@@ -387,7 +396,7 @@ export function viewRequest({ ref, baseSpec, controls, query, touched }) {
     const { relations: _r, types: _t, ...rest } = baseSpec
     base = rest
   } else {
-    base = { focus: ref.startsWith('doc:') ? 'at:' + ref.slice(4) : ref }
+    base = { focus: ref }
   }
   if ('focus' in base) {
     base = { ...base, depth: controls.depth, direction: controls.direction }

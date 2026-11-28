@@ -17,8 +17,9 @@ function fallbackLabel(ref) {
 // Any reference shown as a link: its label, its origin and, for an anchor, its
 // status (resolve-ref through the client's cache). A click opens it in its
 // natural view in this panel; the two buttons open it at the side or in a
-// modal.
-export function RefLink({ refId, label, open: openProp, hasActions = true }) {
+// modal. With `resolve={false}` it asks nothing (a long list of references
+// known to exist, such as the document browser) and shows `label` alone.
+export function RefLink({ refId, label, open: openProp, hasActions = true, resolve = true }) {
   const shell = useShell()
   const open = openProp ?? shell.open
   const client = shell.client
@@ -29,7 +30,7 @@ export function RefLink({ refId, label, open: openProp, hasActions = true }) {
   useEffect(() => client?.onSaved(() => setVersion(v => v + 1)), [client])
 
   useEffect(() => {
-    if (!client || !refId) return undefined
+    if (!client || !refId || !resolve) return undefined
     let live = true
     setFailed(false)
     client.resolveRefCached(refId).then(
@@ -37,7 +38,7 @@ export function RefLink({ refId, label, open: openProp, hasActions = true }) {
       () => { if (live) { setInfo(null); setFailed(true) } },
     )
     return () => { live = false }
-  }, [client, refId, version])
+  }, [client, refId, version, resolve])
 
   if (!refId) return null
   const origin = info && ORIGIN_META[info.origin]

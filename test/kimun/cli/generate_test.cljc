@@ -333,17 +333,17 @@
             expected-blocks
             [{:id "intro" :text "Primer bloque."
               :origin {:path "docs/fuente.md" :locator [["Fuente"] {:type :paragraph :n 1}]
-                       :kind :block :status :resolved :lines [2 3]}}
+                       :kind :block :status :resolved :lines [2 3] :ref "at:docs/fuente.md#[[\"Fuente\"] {:type :paragraph, :n 1}]"}}
              {:id "detalle-1" :text "Segundo bloque."
               :origin {:path "docs/fuente.md" :locator [["Fuente" "Detalle"] {:type :paragraph :n 1}]
-                       :kind :block :status :resolved :lines [6 7]}}
+                       :kind :block :status :resolved :lines [6 7] :ref "at:docs/fuente.md#[[\"Fuente\" \"Detalle\"] {:type :paragraph, :n 1}]"}}
              {:id "detalle-2" :text "Copia: Segundo bloque."
               :origin {:path "docs/fuente.md" :locator [["Fuente" "Detalle"] {:type :paragraph :n 1}]
-                       :kind :block :status :resolved :lines [6 7]}}
+                       :kind :block :status :resolved :lines [6 7] :ref "at:docs/fuente.md#[[\"Fuente\" \"Detalle\"] {:type :paragraph, :n 1}]"}}
              {:id "sintetico" :text "## Síntesis\n\nCierre.\n" :origin nil}
              {:id "faltante" :text "(sin sección)"
               :origin {:path "docs/fuente.md" :locator [["Inexistente"]]
-                       :kind :section :status :unresolved}}]]
+                       :kind :section :status :unresolved :ref "at:docs/fuente.md#[[\"Inexistente\"]]"}}]]
         (is (= expected-text (:text compuesto-pv)))
         (is (= expected-blocks (:blocks compuesto-pv)))
         (is (= (count (.getBytes expected-text "UTF-8")) (:bytes compuesto-pv)))
@@ -352,17 +352,17 @@
           (is (= expected-text (get mcp-compuesto "text")))
           (is (= [{"id" "intro" "text" "Primer bloque."
                    "origin" {"path" "docs/fuente.md" "locator" [["Fuente"] {"type" "paragraph" "n" 1}]
-                             "kind" "block" "status" "resolved" "lines" [2 3]}}
+                             "kind" "block" "status" "resolved" "lines" [2 3] "ref" "at:docs/fuente.md#[[\"Fuente\"] {:type :paragraph, :n 1}]"}}
                   {"id" "detalle-1" "text" "Segundo bloque."
                    "origin" {"path" "docs/fuente.md" "locator" [["Fuente" "Detalle"] {"type" "paragraph" "n" 1}]
-                             "kind" "block" "status" "resolved" "lines" [6 7]}}
+                             "kind" "block" "status" "resolved" "lines" [6 7] "ref" "at:docs/fuente.md#[[\"Fuente\" \"Detalle\"] {:type :paragraph, :n 1}]"}}
                   {"id" "detalle-2" "text" "Copia: Segundo bloque."
                    "origin" {"path" "docs/fuente.md" "locator" [["Fuente" "Detalle"] {"type" "paragraph" "n" 1}]
-                             "kind" "block" "status" "resolved" "lines" [6 7]}}
+                             "kind" "block" "status" "resolved" "lines" [6 7] "ref" "at:docs/fuente.md#[[\"Fuente\" \"Detalle\"] {:type :paragraph, :n 1}]"}}
                   {"id" "sintetico" "text" "## Síntesis\n\nCierre.\n" "origin" nil}
                   {"id" "faltante" "text" "(sin sección)"
                    "origin" {"path" "docs/fuente.md" "locator" [["Inexistente"]]
-                             "kind" "section" "status" "unresolved"}}]
+                             "kind" "section" "status" "unresolved" "ref" "at:docs/fuente.md#[[\"Inexistente\"]]"}}]
                  (get mcp-compuesto "blocks"))))))
     (testing "declare generate writes exact byte-for-byte text and preserves its existing :files shape"
       (let [gen (run p "declare" "generate")

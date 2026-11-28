@@ -229,7 +229,13 @@
           (is (= [:generated :generated ["graph" "document"]] ((juxt :kind :origin :views) gen)))
           (is (= [:proposition (str "prop:" pid)] ((juxt :kind :ref) p)))
           (is (= :missing (:status broken)))
-          (is (= "DocNote" (:ref term)))))
+          (is (= "DocNote" (:ref term)))
+        (testing "a document says whether a recipe generates it"
+          (fs/create-dirs (fs/path dir "out"))
+          (spit (str (fs/path dir "out" "resumen.md")) "# Resumen\n")
+          (let [env (run-eval "[(resolve-ref \"doc:out/resumen.md\") (resolve-ref \"doc:guide.md\")]")]
+            (is (true? (:ok env)) (pr-str (:error env)))
+            (is (= [true false] (mapv :generated (get-in env [:data :value]))))))))
       (testing "a reference that names nothing fails with ref/unknown"
         (doseq [r ["NoSuchTerm" "doc:nope.md" "files:zzz/**" "generated:nope.md" "prop:0000" "rel:nope" "view:arquitectura"]]
           (let [env (run-eval (pr-str (list 'resolve-ref r)))]

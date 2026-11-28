@@ -310,3 +310,124 @@
 .kimun-notation-canvas .nv-node:not(.is-container):hover > * {
   filter: drop-shadow(0 0 2px rgba(9, 105, 218, 0.6));
 }
+
+/* Document view: the toolbar, the rendered blocks and the marked spans,
+   coloured by the status of their anchors (vigente, cambiado, roto). */
+.kimun-doc-toolbar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kimun-doc-scroll {
+  flex: 1;
+  padding: 16px;
+}
+
+.kimun-doc-markdown {
+  max-width: 72ch;
+  font-family: var(--font-family-body);
+  color: var(--color-text-primary);
+  line-height: 1.55;
+}
+
+.kimun-doc-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin: 0.6em 0 0.3em;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+.kimun-doc-markdown h1 { font-size: 1.6em; }
+.kimun-doc-markdown h2 { font-size: 1.35em; }
+.kimun-doc-markdown h3 { font-size: 1.15em; }
+
+.kimun-doc-markdown :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0.3em 0;
+}
+
+.kimun-doc-markdown :is(ul, ol) {
+  padding-left: 1.5em;
+}
+
+.kimun-doc-markdown ul { list-style: disc; }
+.kimun-doc-markdown ol { list-style: decimal; }
+
+.kimun-doc-markdown code {
+  font-family: var(--font-family-code);
+  font-size: 0.9em;
+}
+
+.kimun-doc-markdown pre {
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+}
+
+.kimun-doc-markdown blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--color-border-emphasized);
+  color: var(--color-text-secondary);
+}
+
+.kimun-doc-markdown table {
+  border-collapse: collapse;
+}
+
+.kimun-doc-markdown :is(th, td) {
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+}
+
+.kimun-doc-markdown a {
+  color: var(--color-accent);
+}
+
+.kimun-doc-block {
+  padding: 2px 10px;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-element);
+}
+
+.kimun-doc-block.is-anchored {
+  cursor: help;
+}
+
+.kimun-doc-block[data-status="resolved"],
+.kimun-doc-mark[data-status="resolved"] {
+  background: var(--color-success-muted);
+  border-left-color: var(--color-success);
+}
+
+.kimun-doc-block[data-status="changed"],
+.kimun-doc-mark[data-status="changed"] {
+  background: var(--color-warning-muted);
+  border-left-color: var(--color-warning);
+}
+
+.kimun-doc-block[data-status="missing"],
+.kimun-doc-mark[data-status="missing"] {
+  background: var(--color-error-muted);
+  border-left-color: var(--color-error);
+}
+
+.kimun-doc-block.is-focused {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.kimun-doc-block:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.kimun-doc-mark {
+  padding: 6px 10px;
+  border-left: 3px solid var(--color-border);
+  border-radius: var(--radius-element);
+}
+
+.kimun-doc-frontmatter {
+  margin: 0;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}

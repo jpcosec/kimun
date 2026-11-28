@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { CodeBlock, Code } from '@astryxdesign/core/CodeBlock'
+import { Code } from '@astryxdesign/core/CodeBlock'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import {
   Layout,
@@ -16,6 +15,7 @@ import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { TabList, Tab } from '@astryxdesign/core/TabList'
 import { Table } from '@astryxdesign/core/Table'
 import { Text, Heading } from '@astryxdesign/core/Text'
+import { RecipeOrigins } from '../components/RecipeOrigins.jsx'
 import { normalizePreviews } from '../projections/blockProvenance.js'
 import { formatLocator } from '../services/authoringService.js'
 
@@ -23,6 +23,7 @@ export function CatalogWorkspace({
   client,
   initialTab = 'types',
   onOpenIde,
+  onOpenOrigin,
   onSendToRepl,
 }) {
   const [tab, setTab] = useState(initialTab)
@@ -273,46 +274,7 @@ export function CatalogWorkspace({
                     )}
                     content={(
                       <LayoutContent padding={3}>
-                        {activeRecipe && (
-                          <VStack gap={3}>
-                            <CodeBlock
-                              code={activeRecipe.text}
-                              language="markdown"
-                              title={activeRecipe.path}
-                              width="100%"
-                              size="sm"
-                              data-testid="composition-preview-text"
-                            />
-                            {activeRecipe.blocks.length > 0 && (
-                              <VStack gap={2}>
-                                <Heading level={3}>Bloques con procedencia ({activeRecipe.blocks.length})</Heading>
-                                {activeRecipe.blocks.map(block => (
-                                  <Card key={block.id} padding={3} data-block-id={block.id}>
-                                    <VStack gap={2}>
-                                      <HStack gap={2} vAlign="center">
-                                        <Badge label={block.id} variant="blue" />
-                                        {block.origin ? (
-                                          <>
-                                            <Code>{block.origin.path}</Code>
-                                            <Button
-                                              label="Ver anclaje"
-                                              size="sm"
-                                              variant="secondary"
-                                              onClick={() => onOpenIde(block.origin.path, block.origin.locator)}
-                                            />
-                                          </>
-                                        ) : (
-                                          <Badge label="Sin origen" variant="neutral" />
-                                        )}
-                                      </HStack>
-                                      <CodeBlock code={block.text} language="plaintext" width="100%" size="sm" />
-                                    </VStack>
-                                  </Card>
-                                ))}
-                              </VStack>
-                            )}
-                          </VStack>
-                        )}
+                        <RecipeOrigins recipe={activeRecipe} onOpenOrigin={onOpenOrigin} />
                       </LayoutContent>
                     )}
                   />

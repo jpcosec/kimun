@@ -428,8 +428,9 @@
    `ctx` supplies the I/O: `:file?` `(fn [rel] bool)`, `:members`
    `(fn [pattern] paths)`, `:generated-paths` `(fn [] paths)` and
    `:anchor-state` `(fn [path locator] status)`. Returns `{:ref :kind :label
-   :origin :exists :types :views}` plus `:status` for anchors and `:doc` for
-   a view; raises `:ref/unknown` when the reference names nothing (a `view:`
+   :origin :exists :types :views}` plus `:status` for anchors, `:generated`
+   for a document (true when a recipe declares its path) and `:doc` for a
+   view; raises `:ref/unknown` when the reference names nothing (a `view:`
    names a view declared with `def-view`). A `rel:` names a declared relation
    by its full name or by the name after its namespace."
   [db {:keys [file? members generated-paths anchor-state]} r]
@@ -465,6 +466,7 @@
                                                  bindings)))))
              :views (get views-of k ["graph"])}
       (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m))))
+      (= :doc k) (assoc :generated (contains? (set (generated-paths)) (:path m)))
       (= :view k) (assoc :doc (get-in db [:views (:name m) :doc])))))
 
 (defn make-sdk-fns

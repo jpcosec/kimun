@@ -185,3 +185,10 @@
         (is (= "d.clj" (:file e)) at)
         (is (= 3 (:line e)) at)
         (is (re-find #"^d\.clj:3: " (:message e)) at)))))
+
+(deftest every-row-carries-the-canonical-refs-of-its-endpoints
+  (testing "`:ref` is the graph node id of the anchor and `:other-ref` that of the other end"
+    (let [rows (states [(para 1) "(at \"n.md\")" "(at \"code.clj\" {:defn \"f\"})"] (m t0) nil nil)]
+      (is (= ["at:n.md#[[\"Note\"] {:type :paragraph, :n 1}]" "at:n.md" "at:code.clj#[{:defn \"f\"}]"]
+             (mapv :ref rows)))
+      (is (= ["x0" "x1" "x2"] (mapv :other-ref rows))))))

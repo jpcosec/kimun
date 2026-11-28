@@ -43,9 +43,10 @@ test.describe('Navigation by references', () => {
     await expect(page.getByRole('option', { name: /docs\/guia\.md/ })).toBeVisible()
     await query.press('ArrowDown')
     await query.press('Enter')
-    await expect(page).toHaveURL(/#\/ide\/doc%3Adocs%2Fguia\.md$/)
+    // A document opens in its natural view, the document reader.
+    await expect(page).toHaveURL(/#\/document\/doc%3Adocs%2Fguia\.md$/)
     const first = page.getByTestId('panel-0')
-    await expect(first.getByTestId('ide-code-viewer')).toContainText('Primer párrafo de prueba.')
+    await expect(first.getByTestId('document-markdown')).toContainText('Primer párrafo de prueba.')
     // The panel header shows the reference with its origin.
     await expect(first.locator('.kimun-panel-header').getByText('fuente')).toBeVisible()
 
@@ -54,20 +55,20 @@ test.describe('Navigation by references', () => {
     await query.fill('docg')
     await expect(page.getByRole('option', { name: /DocGuia/ })).toBeVisible()
     await query.press('Shift+Enter')
-    await expect(page).toHaveURL(/#\/ide\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
+    await expect(page).toHaveURL(/#\/document\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
     const second = page.getByTestId('panel-1')
     await expect(second).toHaveAttribute('data-view', 'graph')
     await expect(second.getByTestId('kimun-graph-canvas')).toBeVisible()
 
-    // The file's RefLink in the IDE inspector opens it beside in its natural
-    // view, then the views menu turns that new panel into Autoría.
-    await first.getByTestId('ref-link').filter({ hasText: 'docs/guia.md' }).last()
+    // The file's RefLink in the reader's toolbar opens it beside in its
+    // natural view, then the views menu turns that new panel into Autoría.
+    await first.getByTestId('document-reader').getByTestId('ref-link').first()
       .getByRole('button', { name: 'Abrir al lado' }).click()
     await expect(page.getByTestId('panel-2')).toHaveAttribute('data-view', 'graph')
-    await expect(page).toHaveURL(/#\/ide\/doc%3Adocs%2Fguia\.md\|ide\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
+    await expect(page).toHaveURL(/#\/document\/doc%3Adocs%2Fguia\.md\|document\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
     await page.getByRole('button', { name: 'Vistas' }).click()
     await page.getByRole('menuitem', { name: 'Autoría & Bloques' }).click()
-    await expect(page).toHaveURL(/#\/ide\/doc%3Adocs%2Fguia\.md\|author\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
+    await expect(page).toHaveURL(/#\/document\/doc%3Adocs%2Fguia\.md\|author\/doc%3Adocs%2Fguia\.md\|graph\/DocGuia\?a=1$/)
     await expect(page.getByTestId('panel-1').getByRole('button', { name: /paragraph #1.*L3/ })).toBeVisible({ timeout: 15000 })
     await expect(page.getByTestId('panel-2')).toHaveAttribute('data-view', 'graph')
 
@@ -81,15 +82,15 @@ test.describe('Navigation by references', () => {
       await expect(page.getByTestId('panel-2')).toHaveAttribute('data-view', 'graph')
     }
 
-    // Browser back: Autoría -> IDE -> the two panels before the side opening.
+    // Browser back: Autoría -> document -> the two panels before the side opening.
     await page.goBack()
-    await expect(page.getByTestId('panel-1')).toHaveAttribute('data-view', 'ide')
+    await expect(page.getByTestId('panel-1')).toHaveAttribute('data-view', 'document')
     await page.goBack()
     await expect(page.getByTestId('panel-2')).toHaveCount(0)
     await expect(page.getByTestId('panel-1')).toHaveAttribute('data-view', 'graph')
     await page.goBack()
     await expect(page.getByTestId('panel-1')).toHaveCount(0)
-    await expect(page.getByTestId('panel-0').getByTestId('ide-code-viewer')).toContainText('Primer párrafo de prueba.')
+    await expect(page.getByTestId('panel-0').getByTestId('document-markdown')).toContainText('Primer párrafo de prueba.')
     await page.goForward()
     await expect(page.getByTestId('panel-1')).toHaveAttribute('data-view', 'graph')
 
