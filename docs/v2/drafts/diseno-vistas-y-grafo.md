@@ -133,6 +133,9 @@ Todas tocan el mismo repo, así que van en serie en un solo worktree, de la más
 8. `task-web-notaciones-migradas-de-graph-ui` (depende de 4 y 7)
 9. `task-web-navegador-de-documentos` (depende de 6 y 7)
 10. `task-web-crear-relacion-desde-el-grafo` (depende de 1 y 7)
+11. `task-legibilidad-del-grafo-por-foco` (agregada el 2026-11-28 al ver el grafo real: con foco `kimun.kernel.db` y profundidad 2 salían 534 aristas para 102 nodos)
+
+Estado al 2026-11-28: las once integradas en `main` y cerradas en el desk; la evidencia está en `runs/subagents/2026-11-28-task-*/`.
 
 Al drawer, porque tienen diseño abierto:
 
