@@ -472,12 +472,21 @@ include:
     name: review-task-legibilidad-del-grafo-por-foco-preflight-2
   - path: desk/reviews/task-legibilidad-del-grafo-por-foco/bundle-1.md
     name: review-task-legibilidad-del-grafo-por-foco-bundle-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-tests-1.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-tests-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-commit-1.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-commit-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-atom-1.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-atom-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-tests-2.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-tests-2
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-commit-2.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-commit-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-web-notaciones-migradas-de-graph-ui.md
   - desk/tasks/task-web-navegador-de-documentos.md
   - desk/tasks/task-web-crear-relacion-desde-el-grafo.md
   - desk/tasks/task-legibilidad-del-grafo-por-foco.md
