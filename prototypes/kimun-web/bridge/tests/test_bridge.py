@@ -576,6 +576,47 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(st_m, 400)
         self.assertEqual(missing["error"]["type"], "http/bad-request")
 
+    def test_view_endpoints_answer_specs_declared_views_and_typed_errors(self) -> None:
+        (self.repo / "kimun" / "views.clj").write_text(
+            "(ns sample.views)\n"
+            "(def-view typed-docs \"What is a DocNote.\" {:focus \"DocNote\" :direction :in})\n",
+            encoding="utf-8",
+        )
+        st, res = self._req("/api/view", {"spec": {"focus": "DocNote", "depth": 1, "direction": "in"}})
+        self.assertEqual(st, 200, res)
+        val = res["data"]["value"]
+        self.assertEqual([n["id"] for n in val["nodes"]], ["DocNote", "at:docs/guide.md"])
+        self.assertEqual(val["nodes"][1]["parent"], "DocNote")
+        self.assertEqual([(e["source"], e["target"], e["relation"]) for e in val["edges"]],
+                         [("at:docs/guide.md", "DocNote", "isa")])
+        self.assertFalse(val["truncated"])
+
+        st_v, named = self._req("/api/view", {"view": "typed-docs"})
+        self.assertEqual(st_v, 200, named)
+        self.assertEqual(named["data"]["value"]["view"], "typed-docs")
+        self.assertEqual(len(named["data"]["value"]["nodes"]), 2)
+
+        st_q, q = self._req("/api/view", {"spec": {"query": "[:find ?n :where [?e :term/name ?n]]"}})
+        self.assertEqual(st_q, 200, q)
+        self.assertEqual([n["id"] for n in q["data"]["value"]["nodes"]], ["DocNote", "PureFn"])
+
+        st_l, listed = self._req("/api/views")
+        self.assertEqual(st_l, 200)
+        self.assertEqual([v["name"] for v in listed["data"]["value"]], ["typed-docs"])
+
+        st_bad, bad = self._req("/api/view", {"spec": {"focus": "DocNote", "hierarchy": "Doc"}})
+        self.assertEqual(st_bad, 400)
+        self.assertEqual(bad["error"]["type"], "view/invalid")
+
+        st_u, unknown = self._req("/api/view", {"view": "nope"})
+        self.assertEqual(st_u, 404)
+        self.assertEqual(unknown["error"]["type"], "view/unknown")
+
+        st_k, inj = self._req("/api/view", {"spec": {"focus} (write-file! \"x\" \"y\") {": 1}})
+        self.assertEqual(st_k, 400)
+        self.assertEqual(inj["error"]["type"], "http/bad-request")
+        self.assertFalse((self.repo / "x").exists())
+
     def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
         guide = self.repo / "docs" / "guide.md"
         st_doc, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")

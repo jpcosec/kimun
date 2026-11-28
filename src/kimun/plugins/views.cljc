@@ -1,0 +1,247 @@
+(ns kimun.plugins.views
+  "Views as queries over the graph of a `kimun.kernel.db`
+   (docs/v2/drafts/diseno-vistas-y-grafo.md §3.2-3.3). A view spec chooses
+   its nodes with exactly one of:
+
+   - `{:focus ref :depth n :direction :out|:in|:both}`: the neighbourhood of
+     a reference within `n` hops (default 1, both directions);
+   - `{:query datalog}`: the values of a kernel Datalog query that are node
+     ids of the graph (the raw result goes in `:rows`);
+   - `{:hierarchy prefix}`: every term named `prefix` or `prefix.…`.
+
+   `:relations` and `:types` (lists of strings) filter edges and nodes; a
+   filter `a.b` accepts `a.b` and `a.b.c`. A relation filter without `/` is
+   compared with the name of the relation after its namespace. `:limit`
+   (default `default-limit`) caps the nodes, closest to the focus first and
+   then by id. `view-data` answers JSON-friendly data: typed nodes, each with
+   its `:parent` in the dotted hierarchy of its own name (a term) or of its
+   first bound type in alphabetical order; edges with the dotted ancestors of
+   their relation name; and the groups that stand for hierarchy levels that
+   are not nodes of the result."
+  (:require [clojure.edn :as edn]
+            [clojure.string :as str]
+            [kimun.graph.model :as m]
+            [kimun.kernel.db :as db]
+            [kimun.kernel.err :as err]
+            [kimun.kernel.ref :as ref]
+            [kimun.kernel.types :as types]
+            [kimun.plugins.graph-db :as graph-db]))
+
+(def default-limit
+  "How many nodes a view returns when its spec has no `:limit`."
+  200)
+
+(defn relation-name
+  "The name of relation `r` after its namespace: `\"ctx/a.b\"` -> `\"a.b\"`."
+  [r]
+  (let [r (str r)
+        i (str/last-index-of r "/")]
+    (if i (subs r (inc i)) r)))
+
+(defn relation-ancestors
+  "Dotted ancestors of the name of relation `r`, nearest first:
+   `\"ctx/x.y.z\"` -> `[\"x.y\" \"x\"]`."
+  [r]
+  (types/ancestors-of (relation-name r)))
+
+(defn relation-matches?
+  "True when `filters` is empty or relation `r` is one of them or a dotted
+   descendant; a filter with `/` is compared with the qualified name, one
+   without it with the name after the namespace."
+  [filters r]
+  (or (empty? filters)
+      (boolean (some (fn [f]
+                       (types/matches-term? f false (if (str/includes? f "/") r (relation-name r))))
+                     filters))))
+
+(defn- node-types
+  "Sorted bound type names of graph node `attrs`."
+  [attrs]
+  (vec (sort (get-in attrs [:facets :types]))))
+
+(defn- types-match?
+  "True when `filters` is empty or some bound type of `attrs` matches one."
+  [filters attrs]
+  (or (empty? filters)
+      (boolean (some (fn [t] (some #(types/matches-term? % false t) filters))
+                     (node-types attrs)))))
+
+(defn- lookup
+  "The declared view named `view-name` of `db`, or `:view/unknown`."
+  [db view-name]
+  (or (get-in db [:views view-name])
+      (err/raise :view/unknown (str "no view named `" view-name "` is declared")
+                 {:view view-name})))
+
+(defn- read-query
+  "The Datalog query of a spec: `q` itself, or `q` read as EDN text."
+  [spec]
+  (let [q (:query spec)]
+    (if (string? q)
+      (err/rescue-any (fn [e] (err/raise :view/invalid (str "invalid view spec: :query is not EDN: " (ex-message e))
+                                         {:spec spec}))
+                      (edn/read-string q))
+      q)))
+
+(defn- walk
+  "`{id distance}` of the nodes of `g` within `depth` hops of `focus`
+   following `direction` over edges whose relation passes `rel-ok?`, entering
+   only nodes that pass `node-ok?` (the focus always enters)."
+  [g focus depth direction rel-ok? node-ok?]
+  (let [adj (m/adjacency g)
+        outs? (contains? #{:out :both} direction)
+        ins? (contains? #{:in :both} direction)]
+    (loop [frontier [focus] dist {focus 0} level 0]
+      (if (or (empty? frontier) (>= level depth))
+        dist
+        (let [fresh (->> (for [id frontier
+                               [e other] (concat (when outs? (map (juxt identity :to) (get-in adj [:out id])))
+                                                 (when ins? (map (juxt identity :from) (get-in adj [:in id]))))
+                               :when (and (rel-ok? (:type e))
+                                          (not (contains? dist other))
+                                          (contains? (:nodes g) other)
+                                          (node-ok? other))]
+                           other)
+                         distinct
+                         sort
+                         vec)]
+          (recur fresh (into dist (map #(vector % (inc level))) fresh) (inc level)))))))
+
+(defn- scalars
+  "Every non-collection value inside `x`, depth first."
+  [x]
+  (remove coll? (tree-seq coll? seq x)))
+
+(defn- json-rows
+  "The raw query result `rows` with tuples as vectors, sorted when a collection."
+  [rows]
+  (if (coll? rows)
+    (vec (sort-by pr-str (map #(if (coll? %) (vec %) %) rows)))
+    rows))
+
+(def ^:private origin-of
+  "Where the thing a graph node kind names lives (as `resolve-ref`)."
+  {"term" :own "proposition" :own "literal" :own
+   "anchor" :source "files" :source "generated" :generated})
+
+(defn- parent-name
+  "The hierarchy name a node hangs from: the nearest dotted ancestor of a
+   term's own name, otherwise the first bound type in alphabetical order."
+  [attrs]
+  (if (= "term" (:type attrs))
+    (first (types/ancestors-of (get-in attrs [:semantics :term])))
+    (first (node-types attrs))))
+
+(defn- place
+  "`[parent-id group-prefix-or-nil]` of hierarchy name `pname` among the kept
+   node ids `kept`: the term node when kept, else the group `group:<pname>`."
+  [kept pname]
+  (when pname
+    (let [tid (ref/render {:kind :term :name pname})]
+      (if (contains? kept tid)
+        [tid nil]
+        [(str "group:" pname) pname]))))
+
+(defn- groups-for
+  "The groups `{:id :label :parent}` for the prefixes `pending` and every
+   ancestor group they need, sorted by id."
+  [kept pending]
+  (loop [pending (set pending) done {}]
+    (if-let [p (first pending)]
+      (let [[pid gp] (place kept (first (types/ancestors-of p)))]
+        (recur (cond-> (disj pending p)
+                 (and gp (not (contains? done gp))) (conj gp))
+               (assoc done p {:id (str "group:" p)
+                              :label (last (str/split p #"\."))
+                              :parent pid})))
+      (vec (sort-by :id (vals done))))))
+
+(defn- node-entry
+  "The JSON-friendly node of `id` with graph `attrs` and parent `pid`."
+  [id attrs pid]
+  {:id id
+   :kind (:type attrs)
+   :label (if (= "literal" (:type attrs))
+            (str (get-in attrs [:semantics :value]))
+            (ref/label (ref/parse id)))
+   :types (node-types attrs)
+   :parent pid
+   :origin (get origin-of (:type attrs) :own)})
+
+(defn- edge-entry
+  "The JSON-friendly edge of graph edge `e`."
+  [e]
+  {:id (get-in e [:metadata :id])
+   :source (:from e)
+   :target (:to e)
+   :relation (:type e)
+   :relation-ancestors (relation-ancestors (:type e))
+   :context (get-in e [:metadata :context])})
+
+(defn- candidates
+  "`{:ordered [id …] :rows rows?}`: the node ids a valid `spec` chooses in
+   graph `g` of `db`, in truncation order."
+  [db g spec]
+  (let [nodes (:nodes g)
+        rels (vec (:relations spec))
+        tys (vec (:types spec))
+        node-ok? (fn [id] (types-match? tys (get nodes id)))]
+    (cond
+      (contains? spec :focus)
+      (let [focus (ref/render (ref/parse (:focus spec)))
+            _ (when-not (contains? nodes focus)
+                (err/raise :ref/unknown (str "reference " (pr-str focus) " is not a node of the graph")
+                           {:ref focus}))
+            dist (walk g focus (or (:depth spec) 1) (keyword (name (or (:direction spec) :both)))
+                       #(relation-matches? rels %) node-ok?)]
+        {:ordered (mapv key (sort-by (juxt val key) dist))})
+
+      (contains? spec :query)
+      (let [rows (db/datalog-q db (read-query spec))
+            ids (->> (scalars rows)
+                     (filter #(and (string? %) (contains? nodes %)))
+                     (filter node-ok?)
+                     distinct sort vec)]
+        {:ordered ids :rows (json-rows rows)})
+
+      :else
+      (let [prefix (:hierarchy spec)]
+        {:ordered (->> nodes
+                       (filter (fn [[_ a]] (and (= "term" (:type a))
+                                                (types/matches-term? prefix false (get-in a [:semantics :term])))))
+                       (map key)
+                       (filter node-ok?)
+                       sort vec)}))))
+
+(defn view-data
+  "The subgraph a view chooses over `db`: `x` is a spec map, a declared view
+   name or `{:view name}`. Returns `{:spec :nodes [{:id :kind :label :types
+   :parent :origin}] :edges [{:id :source :target :relation
+   :relation-ancestors :context}] :groups [{:id :label :parent}] :truncated
+   bool}`, plus `:view` for a declared view and `:rows` for a query. Raises
+   `:view/invalid` on an invalid spec, `:view/unknown` on an undeclared view
+   and `:ref/unknown` when the focus is not a node of the graph."
+  [db x]
+  (let [view-name (cond (string? x) x
+                        (and (map? x) (contains? x :view)) (str (:view x)))
+        spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
+        g (graph-db/db->graph db)
+        {:keys [ordered rows]} (candidates db g spec)
+        limit (or (:limit spec) default-limit)
+        kept-ids (vec (take limit ordered))
+        kept (set kept-ids)
+        placed (into {} (map (fn [id] [id (place kept (parent-name (get-in g [:nodes id])))])) kept-ids)
+        rels (vec (:relations spec))]
+    (cond-> {:spec spec
+             :nodes (vec (for [id (sort kept-ids)]
+                           (node-entry id (get-in g [:nodes id]) (first (get placed id)))))
+             :edges (->> (:edges g)
+                         (filter #(and (contains? kept (:from %)) (contains? kept (:to %))
+                                       (relation-matches? rels (:type %))))
+                         (map edge-entry)
+                         (sort-by (juxt :id :source :target))
+                         vec)
+             :groups (groups-for kept (keep second (vals placed)))
+             :truncated (> (count ordered) limit)}
+      view-name (assoc :view view-name)
+      (contains? spec :query) (assoc :rows rows))))

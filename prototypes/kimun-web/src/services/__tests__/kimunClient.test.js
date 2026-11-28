@@ -50,3 +50,24 @@ describe('kimunClient resolveRef', () => {
     expect(err.code).toBe('ref/unknown')
   })
 })
+
+describe('kimunClient views', () => {
+  it('posts a spec or a declared view name to /api/view and lists views', async () => {
+    const calls = []
+    const value = { nodes: [{ id: 'A', parent: null }], edges: [], groups: [], truncated: false }
+    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value } }, calls))
+    expect(await client.viewData({ focus: 'A', depth: 2, direction: 'out' })).toEqual(value)
+    await client.viewData('deps')
+    await client.listViews()
+    expect(calls.map(c => [c.init.method, c.url])).toEqual([['POST', '/api/view'], ['POST', '/api/view'], ['GET', '/api/views']])
+    expect(JSON.parse(calls[0].init.body)).toEqual({ spec: { focus: 'A', depth: 2, direction: 'out' } })
+    expect(JSON.parse(calls[1].init.body)).toEqual({ view: 'deps' })
+  })
+
+  it('surfaces view/invalid as a 400 error', async () => {
+    const payload = { ok: false, error: { type: 'view/invalid', message: 'invalid view spec', data: {} } }
+    const err = await createKimunClient('', fakeFetch(400, payload, [])).viewData({}).catch(e => e)
+    expect(err.status).toBe(400)
+    expect(err.code).toBe('view/invalid')
+  })
+})

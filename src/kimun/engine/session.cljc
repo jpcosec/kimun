@@ -25,7 +25,7 @@
 (def ^:private vocab-symbols
   "Session DSL symbols excluded when exporting helper functions between sources."
   #{'def-relation 'relation 'assert-prop 'at 'files 'generated 'reading
-    'def-type 'type-of 'def-plugin 'def-command
+    'def-type 'type-of 'def-plugin 'def-command 'def-view 'views
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands
     'relations 'summary 'help})
@@ -224,6 +224,14 @@
                                     :context ctx-str :at (at-now line)})
                 p (last-prop-of db' prev-n "isa" t-node {:term type-str} ctx-str)]
             (with-meta p {::proposition true})))
+        def-view-fn
+        (fn [line nm doc spec]
+          (ensure-writable!)
+          (let [k (name-str nm "view name")
+                db' (transact-one! state host
+                                   {:op :def-view :name k :doc doc :spec spec
+                                    :context (ctx-now) :at (at-now line)})]
+            (get-in db' [:views k])))
         def-plugin-fn
         (fn [line nm spec]
           (ensure-writable!)
@@ -335,6 +343,16 @@
                   line
                   (arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
                   (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args)))))
+        expand-def-view
+        (fn [ns-sym referred-helpers form env args resolver]
+          (let [line (or (:line (meta form)) 0)]
+            (when-not (= 3 (count args))
+              (err/raise :session/arity "`def-view` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
+            (list 'kimun.session.impl/def-view
+                  line
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
+                  (second args)
+                  (nth args 2))))
         expand-def-plugin
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -437,6 +455,7 @@
      'def-type          def-type-fn
      'type-of           type-of-fn
      'def-plugin        def-plugin-fn
+     'def-view          def-view-fn
      'def-command       def-cmd-fn
      'q                 q-dispatch
      'd-q               d-q-fn
@@ -450,6 +469,7 @@
      'expand-def-type   expand-def-type
      'expand-type-of    expand-type-of
      'expand-def-plugin expand-def-plugin
+     'expand-def-view   expand-def-view
      'expand-def-cmd    expand-def-cmd
      'expand-q          expand-q
      'expand-d-q        expand-d-q
@@ -484,6 +504,7 @@
    'commands   (fn ([] (db/commands (:db @state)))
                  ([plugin] (db/commands (:db @state) plugin)))
    'relations  (fn [] (db/relations (:db @state)))
+   'views      (fn [] (db/views (:db @state)))
    'summary    (fn [] (db/summary (:db @state)))
    'help       (fn [] repl/help-entries)})
 
@@ -498,6 +519,7 @@
     (str "(defmacro def-type [& args] (kimun.session.impl/expand-def-type '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro type-of [& args] (kimun.session.impl/expand-type-of '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-plugin [& args] (kimun.session.impl/expand-def-plugin '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
+    (str "(defmacro def-view [& args] (kimun.session.impl/expand-def-view '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-command [& args] (kimun.session.impl/expand-def-cmd '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     "(defmacro q [& args] (kimun.session.impl/expand-q args))"
     "(defmacro d-q [& args] (kimun.session.impl/expand-d-q args))"
@@ -634,7 +656,7 @@
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
-   `:types/*`, `:plugins/*`, or `:ref/*` ex-info if present in cause chain, otherwise
+   `:types/*`, `:plugins/*`, `:ref/*`, or `:view/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
@@ -643,7 +665,7 @@
                    (some-> (ex-data x) :type namespace
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
-                              "cli" "types" "plugins" "ref"})) x
+                              "cli" "types" "plugins" "ref" "view"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)

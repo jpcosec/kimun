@@ -22,13 +22,14 @@
    :eval/read-only 3
    :file/not-found 1
    :ref/unknown 1
+   :view/unknown 1
    :path/forbidden 7})
 
 (def ^:private exit-by-namespace
   {"query" 3 "models" 3 "validate" 3 "docs" 3 "fields" 3 "sections" 3 "find" 3
    "graph" 3 "edges" 3 "links" 3 "semantic" 3 "serve" 5
    "include" 3 "git" 3
-   "declare" 3 "code-mode" 3 "session" 3 "author" 3 "types" 3 "plugins" 3 "ref" 3
+   "declare" 3 "code-mode" 3 "session" 3 "author" 3 "types" 3 "plugins" 3 "ref" 3 "view" 3
    "store" 5 "route" 5 "markdown" 5 "index" 5})
 
 (def ^:private exit-by-name

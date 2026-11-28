@@ -1,0 +1,2 @@
+{:test 1187, :pass 11506, :fail 0, :error 0, :namespaces 153}
+e2e: 4 passed

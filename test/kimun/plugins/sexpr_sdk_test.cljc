@@ -197,23 +197,20 @@
   (let [dir (setup-sample-project)
         run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--" expr] {} (str dir))))]
     (try
-      (testing "generated, proposition, broken anchor and an undeclared view"
+      (testing "generated, proposition and broken anchor"
         (let [pid (get-in (run-eval "(first (map :id (q {:r \"isa\"})))") [:data :value])
               env (run-eval (str "[(resolve-ref \"generated:out/resumen.md\")"
                                  " (resolve-ref \"prop:" pid "\")"
                                  " (resolve-ref \"at:guide.md#[[\\\"Nope\\\"]]\")"
-                                 " (resolve-ref \"view:arquitectura\")"
                                  " (resolve-ref {:kind :term :name \"DocNote\"})]"))
-              [gen p broken view term] (get-in env [:data :value])]
+              [gen p broken term] (get-in env [:data :value])]
           (is (true? (:ok env)) (pr-str (:error env)))
           (is (= [:generated :generated ["graph" "document"]] ((juxt :kind :origin :views) gen)))
           (is (= [:proposition (str "prop:" pid)] ((juxt :kind :ref) p)))
           (is (= :missing (:status broken)))
-          (is (= {:ref "view:arquitectura" :kind :view :label "arquitectura" :origin :own :exists false}
-                 (select-keys view [:ref :kind :label :origin :exists])))
           (is (= "DocNote" (:ref term)))))
       (testing "a reference that names nothing fails with ref/unknown"
-        (doseq [r ["NoSuchTerm" "doc:nope.md" "files:zzz/**" "generated:nope.md" "prop:0000" "rel:nope"]]
+        (doseq [r ["NoSuchTerm" "doc:nope.md" "files:zzz/**" "generated:nope.md" "prop:0000" "rel:nope" "view:arquitectura"]]
           (let [env (run-eval (pr-str (list 'resolve-ref r)))]
             (is (= "ref/unknown" (get-in env [:error :type])) r)
             (is (= 1 (:exit env)) r))))

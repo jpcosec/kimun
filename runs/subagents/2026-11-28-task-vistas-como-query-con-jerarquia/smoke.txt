@@ -1,0 +1,65 @@
+$ bb -m kimun.cli.main eval --read-only -- (view-data {:focus "RingZeroNamespace" :depth 1})
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun-vistas",
+    "backend" : "datalevin",
+    "value" : {
+      "spec" : {
+        "focus" : "RingZeroNamespace",
+        "depth" : 1
+      },
+      "nodes" : [ {
+        "id" : "RingZeroNamespace",
+        "kind" : "term",
+        "label" : "RingZeroNamespace",
+        "types" : [ ],
+        "parent" : null,
+        "origin" : "own"
+      }, {
+        "id" : "at:src/kimun/kernel/datalog.cljc#[{:ns \"kimun.kernel.datalog\"}]",
+        "kind" : "anchor",
+        "label" : "src/kimun/kernel/datalog.cljc [{:ns \"kimun.kernel.datalog\"}]",
+        "types" : [ "RingZeroNamespace" ],
+        "parent" : "RingZeroNamespace",
+        "origin" : "source"
+      }, {
+        "id" : "at:src/kimun/kernel/db.cljc#[{:ns \"kimun.kernel.db\"}]",
+        "kind" : "anchor",
+        "label" : "src/kimun/kernel/db.cljc [{:ns \"kimun.kernel.db\"}]",
+        "types" : [ "RingZeroNamespace" ],
+        "parent" : "RingZeroNamespace",
+        "origin" : "source"
+      } ],
+      "edges" : [ {
+        "id" : "509697e8bf79dd8c81837a42bf8073d0df9eb9bec3d6e6051256d3a765802eeb",
+        "source" : "at:src/kimun/kernel/datalog.cljc#[{:ns \"kimun.kernel.datalog\"}]",
+        "target" : "RingZeroNamespace",
+        "relation" : "isa",
+        "relation-ancestors" : [ ],
+        "context" : "kimun.architecture"
+      }, {
+        "id" : "7e1387b1a10f322f10505cc84acc34250810ffd953290397c02aaa8ff5b23ff5",
+        "source" : "at:src/kimun/kernel/db.cljc#[{:ns \"kimun.kernel.db\"}]",
+        "target" : "RingZeroNamespace",
+        "relation" : "isa",
+        "relation-ancestors" : [ ],
+        "context" : "kimun.architecture"
+      } ],
+      "groups" : [ ],
+      "truncated" : false
+    },
+    "summary" : {
+      "relations" : 2,
+      "propositions" : 725,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 20,
+      "commands" : 15
+    }
+  },
+  "warnings" : [ ]
+}

@@ -1,0 +1,29 @@
+$ bb -e run-tests kimun.plugins.views-test
+Testing kimun.plugins.views-test
+
+Ran 7 tests containing 48 assertions.
+0 failures, 0 errors.
+exit 0
+$ bb -e run-tests kimun.surface.declare-test
+Testing kimun.surface.declare-test
+
+Ran 9 tests containing 65 assertions.
+0 failures, 0 errors.
+exit 0
+$ bb -e run-tests kimun.kernel.repl-test
+Testing kimun.kernel.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+exit 0
+$ bb -e run-tests kimun.plugins.sexpr-sdk-test
+Testing kimun.plugins.sexpr-sdk-test
+
+Ran 5 tests containing 74 assertions.
+0 failures, 0 errors.
+exit 0
+$ pytest bridge
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+............                                                             [100%]
+12 passed in 9.67s
+exit 0

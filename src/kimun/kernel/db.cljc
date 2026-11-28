@@ -176,6 +176,65 @@
                :context ctx-str
                :at at})))
 
+(def view-selectors
+  "The keys of a view spec that choose its nodes; a spec has exactly one
+   (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3)."
+  [:focus :query :hierarchy])
+
+(defn- view-invalid
+  "Raises `:view/invalid` with message `msg` for `spec`."
+  [msg spec]
+  (err/raise :view/invalid (str "invalid view spec: " msg) {:spec spec}))
+
+(defn check-view-spec
+  "Returns the view `spec` when it is valid, else raises `:view/invalid`. A
+   spec is a map with exactly one of `:focus` (a non-blank reference string),
+   `:query` (a Datalog vector or map, or its EDN text) or `:hierarchy` (a
+   non-blank prefix string); optional `:depth` (non-negative integer),
+   `:direction` (`:out`, `:in`, `:both` or their names), `:relations` and
+   `:types` (sequences of non-blank strings) and `:limit` (positive integer)."
+  [spec]
+  (when-not (map? spec)
+    (view-invalid (str "a view spec is a map, got " (pr-str spec)) spec))
+  (let [chosen (filterv #(contains? spec %) view-selectors)
+        blank? (fn [x] (not (and (string? x) (not (str/blank? x)))))
+        strs? (fn [x] (and (sequential? x) (every? (complement blank?) x)))]
+    (when-not (= 1 (count chosen))
+      (view-invalid (str "it needs exactly one of :focus, :query or :hierarchy, got "
+                         (if (seq chosen) (pr-str chosen) "none"))
+                    spec))
+    (when (and (contains? spec :focus) (blank? (:focus spec)))
+      (view-invalid ":focus must be a non-blank reference string" spec))
+    (when (and (contains? spec :hierarchy) (blank? (:hierarchy spec)))
+      (view-invalid ":hierarchy must be a non-blank prefix string" spec))
+    (when (and (contains? spec :query)
+               (not (or (vector? (:query spec)) (map? (:query spec))
+                        (not (blank? (:query spec))))))
+      (view-invalid ":query must be a Datalog vector or map, or its EDN text" spec))
+    (when (and (contains? spec :depth) (not (nat-int? (:depth spec))))
+      (view-invalid ":depth must be a non-negative integer" spec))
+    (when (and (contains? spec :direction)
+               (not (contains? #{:out :in :both "out" "in" "both"} (:direction spec))))
+      (view-invalid ":direction must be :out, :in or :both" spec))
+    (doseq [k [:relations :types]
+            :when (and (contains? spec k) (not (strs? (get spec k))))]
+      (view-invalid (str k " must be a list of non-blank strings") spec))
+    (when (and (contains? spec :limit) (not (pos-int? (:limit spec))))
+      (view-invalid ":limit must be a positive integer" spec))
+    spec))
+
+(defn- apply-def-view
+  "Registers a declared view `{:name :doc :spec :context :at}` under `:views`;
+   raises `:view/invalid` on a blank docstring or an invalid spec."
+  [db {:keys [name doc spec context at]}]
+  (let [view-name (name-str name "view name")]
+    (when-not (and (string? doc) (not (str/blank? doc)))
+      (err/raise :view/invalid (str "view `" view-name "` requires a non-empty docstring")
+                 {:name view-name :at at}))
+    (check-view-spec spec)
+    (assoc-in db [:views view-name]
+              {:name view-name :doc doc :spec spec :context (opt-context context) :at at})))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -190,6 +249,7 @@
     :bind-type    (apply-bind-type db host op)
     :def-plugin   (apply-def-plugin db op)
     :def-command  (apply-def-command db op)
+    :def-view     (apply-def-view db op)
     (err/raise :db/invalid-op
                (str "unknown transaction op: " (pr-str (:op op)))
                {:op op})))
@@ -204,6 +264,12 @@
   "Returns the registered relations map of `db`."
   [db]
   (:relations db))
+
+(defn views
+  "Returns the declared views of `db` as a vector of `{:name :doc :spec
+   :context :at}` sorted by name."
+  [db]
+  (vec (sort-by :name (vals (:views db)))))
 
 (defn types
   "Returns the registered universal types map of `db`."

@@ -83,6 +83,9 @@ def _to_edn(value: Any) -> str:
     return _edn_str(str(value))
 
 
+_VIEW_SPEC_KEYS = ("focus", "depth", "direction", "relations", "types", "query", "hierarchy", "limit")
+
+
 def _write_opts(body: dict[str, Any]) -> dict[str, Any]:
     """S-expression write options from a JSON body: optional `expected_hash`
     (the `content-hash` read earlier) becomes `:expected-hash`."""
@@ -221,7 +224,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         route = parsed.path
-        if route not in ("/api/eval", "/api/author/save", "/api/author/declare"):
+        if route not in ("/api/eval", "/api/view", "/api/author/save", "/api/author/declare"):
             self._reject_read_only()
             return
 
@@ -229,6 +232,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             body = self._read_json_body()
             if route == "/api/eval":
                 self._handle_eval(body)
+            elif route == "/api/view":
+                self._handle_view(body)
             elif route == "/api/author/save":
                 self._handle_author_save(body)
             elif route == "/api/author/declare":
@@ -273,6 +278,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_graph(params)
             elif route == "/api/resolve":
                 self._handle_resolve(params)
+            elif route == "/api/views":
+                self._handle_views()
             elif route == "/api/types":
                 self._handle_types()
             elif route == "/api/plugins":
@@ -384,6 +391,49 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": err})
             return
         self._send_envelope(envelope)
+
+    def _send_view_envelope(self, envelope: dict[str, Any]) -> None:
+        err = envelope.get("error")
+        err_type = err.get("type") if isinstance(err, dict) else None
+        if not envelope.get("ok") and err_type in ("view/unknown", "ref/unknown"):
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": err})
+            return
+        if not envelope.get("ok") and err_type in ("view/invalid", "ref/invalid"):
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": err})
+            return
+        self._send_envelope(envelope)
+
+    def _handle_view(self, body: dict[str, Any]) -> None:
+        """`{spec: {...}}` or `{view: name}` -> `(view-data ...)`. A Datalog
+        `query` travels as EDN text and is read by kimun, never evaluated."""
+        name = body.get("view")
+        spec = body.get("spec")
+        if name is not None:
+            if not isinstance(name, str) or name.strip() == "":
+                raise ValueError("Field `view` must be a non-empty string")
+            arg = _edn_str(name)
+        elif isinstance(spec, dict):
+            fields = []
+            for key, value in spec.items():
+                if key not in _VIEW_SPEC_KEYS:
+                    raise ValueError(f"Unknown view spec field: {key}")
+                scalar = isinstance(value, (str, int, float))
+                strings = isinstance(value, list) and all(isinstance(v, str) for v in value)
+                if not (scalar or strings):
+                    raise ValueError(f"View spec field `{key}` must be a string, a number or a list of strings")
+                if key == "direction" and value in ("out", "in", "both"):
+                    fields.append(f":direction :{value}")
+                elif key == "query" and not isinstance(value, str):
+                    raise ValueError("Field `spec.query` must be the EDN text of a Datalog query")
+                else:
+                    fields.append(f":{key} {_to_edn(value)}")
+            arg = "{" + " ".join(fields) + "}"
+        else:
+            raise ValueError("Body needs `spec` (an object) or `view` (a declared view name)")
+        self._send_view_envelope(self.server.get_repl_client().eval(f"(view-data {arg})"))
+
+    def _handle_views(self) -> None:
+        self._send_envelope(self.server.get_repl_client().eval("(views)"))
 
     def _handle_types(self) -> None:
         expr = "{:types (types) :bindings (typed) :validation (check-types)}"

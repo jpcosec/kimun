@@ -1,0 +1,17 @@
+$ mixed run: kimun.plugins.views-test kimun.plugins.sexpr-sdk-test kimun.surface.declare-test kimun.kernel.repl-test kimun.kernel.db-test kimun.kernel.datalog-test kimun.kernel.ref-test kimun.kernel.canon-test kimun.kernel.hardening-test kimun.engine.session-test kimun.engine.ast-compact-test kimun.graph.traversal-test kimun.graph.analysis-test kimun.graph.query-test kimun.plugins.graph-db-test kimun.plugins.typing-test kimun.plugins.generate-orphans-test kimun.surface.declare-project-test kimun.surface.declare-helpers-test kimun.surface.declare-fixes-test kimun.surface.declared-anchors-test kimun.surface.reading-test kimun.surface.generate-test
+
+
+
+
+
+
+
+
+
+
+
+
+
+Ran 167 tests containing 1084 assertions.
+0 failures, 0 errors.
+exit 0

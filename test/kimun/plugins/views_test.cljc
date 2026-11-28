@@ -1,0 +1,142 @@
+(ns kimun.plugins.views-test
+  "Tests for `kimun.plugins.views`: neighbourhoods by depth, direction and
+   relation, Datalog and hierarchy views, the dotted `:parent` of every node,
+   truncation, and `def-view` declared in a temporary project."
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.cli.main :as main]
+            [kimun.host.default :as host]
+            [kimun.kernel.db :as db]
+            [kimun.kernel.repl :as repl]
+            [kimun.plugins.views :as views]
+            [kimun.surface.declare :as declare]))
+
+(def ^:private fixture
+  "A small db: A -dep.code.require-> B -dep.code-> C, D -documents-> A, an
+   anchor typed `UI.view.dashboard` that documents A, an anchor with two
+   types, and the terms `UI` and `UI.view.button`."
+  (:db (repl/eval-forms host/host (db/empty-db)
+                        '[(def-relation dep.code "Code dependency.")
+                          (def-relation dep.code.require "A requires B.")
+                          (def-relation documents "A documents B.")
+                          (assert-prop dep.code.require A B)
+                          (assert-prop dep.code B C)
+                          (assert-prop documents D A)
+                          (type-of (at "src/a.clj") UI.view.dashboard)
+                          (assert-prop documents (at "src/a.clj") A)
+                          (type-of (at "src/b.clj") Zeta)
+                          (type-of (at "src/b.clj") Beta.x)
+                          (assert-prop documents UI A)
+                          (assert-prop documents UI.view.button UI)]
+                        {:context "t" :at {:file "t.clj" :line 1}})))
+
+(defn- ids [res] (mapv :id (:nodes res)))
+
+(defn- vd [spec] (views/view-data fixture spec))
+
+(deftest neighbourhood-by-depth-direction-and-limit
+  (is (= ["A" "B" "D" "UI" "at:src/a.clj"] (ids (vd {:focus "A" :depth 1}))))
+  (is (= ["A" "B" "C" "D" "UI" "UI.view.button" "UI.view.dashboard" "at:src/a.clj"]
+         (ids (vd {:focus "A" :depth 2}))))
+  (is (= ["A" "B" "C"] (ids (vd {:focus "A" :depth 2 :direction :out}))))
+  (is (= ["A" "D" "UI" "at:src/a.clj"] (ids (vd {:focus "term:A" :direction "in"}))))
+  (testing "the limit keeps the closest nodes, then by id, and only edges between kept nodes"
+    (let [res (vd {:focus "A" :depth 2 :limit 2})]
+      (is (= ["A" "B"] (ids res)))
+      (is (true? (:truncated res)))
+      (is (= [["A" "B" "t/dep.code.require" ["dep.code" "dep"] "t"]]
+             (mapv (juxt :source :target :relation :relation-ancestors :context) (:edges res))))))
+  (is (false? (:truncated (vd {:focus "A"}))))
+  (is (= :ref/unknown (:type (ex-data (try (vd {:focus "Nope"}) (catch Exception e e)))))))
+
+(deftest relation-filters-accept-descendants-and-qualified-names
+  (is (= ["A" "B" "C"] (ids (vd {:focus "A" :depth 2 :relations ["dep.code"]}))))
+  (is (= ["A" "B"] (ids (vd {:focus "A" :depth 2 :relations ["dep.code.require"]}))))
+  (is (= ["A" "B" "C"] (ids (vd {:focus "A" :depth 2 :relations ["t/dep.code"]}))))
+  (is (= ["A" "D" "UI" "UI.view.button" "at:src/a.clj"] (ids (vd {:focus "A" :depth 2 :relations ["documents"]}))))
+  (is (= ["A" "at:src/a.clj"] (ids (vd {:focus "A" :types ["UI.view"]}))))
+  (is (every? #(= "t/documents" (:relation %)) (:edges (vd {:focus "A" :relations ["documents"]})))))
+
+(deftest datalog-query-takes-node-ids-and-keeps-raw-rows
+  (let [res (vd {:query "[:find ?n ?r :where [?p :prop/r ?r] [?p :prop/a ?e] [?e :term/name ?n]]"})]
+    (is (= ["A" "B" "D" "UI" "UI.view.button"] (ids res)))
+    (is (some #{["B" "t/dep.code"]} (:rows res)))
+    (is (= #{"t/dep.code" "t/dep.code.require" "t/documents"} (set (map second (:rows res)))))
+    (is (= #{["A" "B"] ["D" "A"] ["UI" "A"] ["UI.view.button" "UI"]}
+           (set (map (juxt :source :target) (:edges res)))))
+    (is (= ["A" "B" "D" "UI" "UI.view.button"]
+           (ids (vd {:query '[:find ?n ?r :where [?p :prop/r ?r] [?p :prop/a ?e] [?e :term/name ?n]]}))))))
+
+(deftest hierarchy-and-dotted-parents-with-groups
+  (let [res (vd {:hierarchy "UI"})]
+    (is (= ["UI" "UI.view.button" "UI.view.dashboard"] (ids res)))
+    (is (= {"UI" nil "UI.view.button" "group:UI.view" "UI.view.dashboard" "group:UI.view"}
+           (into {} (map (juxt :id :parent)) (:nodes res))))
+    (is (= [{:id "group:UI.view" :label "view" :parent "UI"}] (:groups res))))
+  (testing "a non-term hangs from its first bound type in alphabetical order"
+    (let [a (vd {:focus "at:src/a.clj" :depth 0})
+          b (vd {:focus "at:src/b.clj" :depth 0})]
+      (is (= ["group:UI.view.dashboard"] (map :parent (:nodes a))))
+      (is (= [{:id "group:UI" :label "UI" :parent nil}
+              {:id "group:UI.view" :label "view" :parent "group:UI"}
+              {:id "group:UI.view.dashboard" :label "dashboard" :parent "group:UI.view"}]
+             (:groups a)))
+      (is (= [{:id "at:src/b.clj" :kind "anchor" :label "src/b.clj" :types ["Beta.x" "Zeta"]
+               :parent "group:Beta.x" :origin :source}]
+             (:nodes b)))
+      (is (= ["group:Beta" "group:Beta.x"] (mapv :id (:groups b))))))
+  (testing "the parent is the node itself when the type is in the result"
+    (is (= "UI.view.dashboard"
+           (:parent (first (filter #(= "at:src/a.clj" (:id %))
+                                   (:nodes (vd {:focus "at:src/a.clj" :depth 1})))))))))
+
+(deftest invalid-specs-raise-view-invalid
+  (doseq [spec [{} {:focus "A" :query "[:find ?x]"} {:focus ""} {:hierarchy "UI" :depth -1}
+                {:focus "A" :direction :up} {:focus "A" :relations "dep"} [:focus "A"]]]
+    (is (= :view/invalid (:type (ex-data (try (vd spec) (catch Exception e e))))) (pr-str spec)))
+  (is (= :view/unknown (:type (ex-data (try (vd "nope") (catch Exception e e)))))))
+
+(deftest def-view-declared-in-a-project
+  (let [dir (fs/create-temp-dir {:prefix "kimun-views-"})
+        views-file (str (fs/path dir "kimun" "views.clj"))
+        text (str "(ns demo.views)\n"
+                  "(relation uses \"A uses B.\")\n"
+                  "(uses A B)\n"
+                  "(uses B C)\n"
+                  "(def-view deps \"What A depends on.\" {:focus \"A\" :depth 2 :direction :out})\n")
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit views-file text)
+      (let [env (run-eval "[(views) (view-data \"deps\") (resolve-ref \"view:deps\") (view-data {:view \"deps\"})]")
+            [vs data r by-map] (get-in env [:data :value])]
+        (is (true? (:ok env)) (pr-str (:error env)))
+        (is (= [{:name "deps" :doc "What A depends on." :context "demo.views"
+                 :spec {:focus "A" :depth 2 :direction :out}}]
+               (mapv #(select-keys % [:name :doc :context :spec]) vs)))
+        (is (= ["A" "B" "C"] (ids data)))
+        (is (= "deps" (:view data)))
+        (is (= ["A" "B" "C"] (ids by-map)))
+        (is (= {:ref "view:deps" :kind :view :exists true :origin :own :doc "What A depends on."}
+               (select-keys r [:ref :kind :exists :origin :doc]))))
+      (is (= ["deps"] (keys (:views (first (declare/read-project [{:file "kimun/views.clj" :text text}])))))
+          "the declaration reader knows def-view too")
+      (let [env (run-eval "(resolve-ref \"view:nope\")")]
+        (is (= "ref/unknown" (get-in env [:error :type]))))
+      (spit views-file (str text "(def-view bad \"Two selectors.\" {:focus \"A\" :hierarchy \"A\"})\n"))
+      (let [env (run-eval "(views)")]
+        (is (= "view/invalid" (get-in env [:error :type])) (pr-str (:error env))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest kernel-repl-def-view-and-views
+  (let [{d :db} (repl/eval-forms host/host fixture
+                                 '[(def-view near-a "Around A." {:focus "A"})
+                                   (def-view ui "The UI terms." {:hierarchy "UI"})]
+                                 {:context "t" :at {:file "t.clj" :line 2}})]
+    (is (= [["near-a" "Around A." "t"] ["ui" "The UI terms." "t"]]
+           (mapv (juxt :name :doc :context) (:value (repl/eval-form host/host d '(views))))))
+    (is (= ["UI" "UI.view.button" "UI.view.dashboard"] (ids (views/view-data d "ui"))))
+    (is (= :view/invalid
+           (:type (ex-data (try (repl/eval-form host/host d '(def-view x "" {:focus "A"}))
+                                (catch Exception e e))))))))

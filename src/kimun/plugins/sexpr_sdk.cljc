@@ -21,6 +21,7 @@
             [kimun.plugins.authoring :as authoring]
             [kimun.plugins.graph-db :as graph-db]
             [kimun.plugins.typing :as typing]
+            [kimun.plugins.views :as views]
             [kimun.surface.declare :as declare]
             [kimun.surface.declared-anchors :as declared-anchors]
             [kimun.surface.generate :as generate]
@@ -154,8 +155,20 @@
     :signature "(resolve-ref s)"
     :category "refs"
     :read-only true
-    :doc "Resolve a reference against the live session: {:ref :kind :label :origin :exists :types :views} plus :status (:resolved|:changed|:missing) for anchors; fails with ref/unknown when it names nothing. A view: reference resolves with :exists false until views can be declared."
+    :doc "Resolve a reference against the live session: {:ref :kind :label :origin :exists :types :views} plus :status (:resolved|:changed|:missing) for anchors and :doc for a declared view; fails with ref/unknown when it names nothing."
     :example "(resolve-ref \"RingZeroNamespace\")"}
+   {:name "view-data"
+    :signature "(view-data spec) | (view-data name)"
+    :category "views"
+    :read-only true
+    :doc "Subgraph of a view: spec {:focus ref :depth n :direction :out|:in|:both}, {:query datalog} or {:hierarchy prefix}, with optional :relations, :types and :limit (default 200); or the name of a (def-view ...). Returns {:spec :nodes :edges :groups :truncated} (+ :rows for a query); each node has its :parent in the dotted hierarchy and each edge its :relation-ancestors."
+    :example "(view-data {:focus \"RingZeroNamespace\" :depth 1})"}
+   {:name "views"
+    :signature "(views)"
+    :category "views"
+    :read-only true
+    :doc "List the views declared with (def-view name \"doc\" spec) in kimun/*.clj: [{:name :doc :spec :context :at}]."
+    :example "(views)"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -380,10 +393,10 @@
    `ctx` supplies the I/O: `:file?` `(fn [rel] bool)`, `:members`
    `(fn [pattern] paths)`, `:generated-paths` `(fn [] paths)` and
    `:anchor-state` `(fn [path locator] status)`. Returns `{:ref :kind :label
-   :origin :exists :types :views}` plus `:status` for anchors; raises
-   `:ref/unknown` when the reference names nothing (a `:view` resolves with
-   `:exists false`, since views cannot be declared yet). A `rel:` names a
-   declared relation by its full name or by the name after its namespace."
+   :origin :exists :types :views}` plus `:status` for anchors and `:doc` for
+   a view; raises `:ref/unknown` when the reference names nothing (a `view:`
+   names a view declared with `def-view`). A `rel:` names a declared relation
+   by its full name or by the name after its namespace."
   [db {:keys [file? members generated-paths anchor-state]} r]
   (let [m (ref/parse (if (string? r) r (ref/render r)))
         k (:kind m)
@@ -402,7 +415,7 @@
                   :relation (let [n (:name m)]
                               (some #(or (= n %) (str/ends-with? % (str "/" n)))
                                     (keys (db/relations db))))
-                  :view true)]
+                  :view (contains? (:views db) (:name m)))]
     (when-not exists?
       (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
                  {:ref s :kind k}))
@@ -410,13 +423,14 @@
              :kind k
              :label (ref/label m)
              :origin (origin-of k)
-             :exists (not= :view k)
+             :exists true
              :types (if (= :view k)
                       []
                       (vec (sort (distinct (keep #(when (= node-key (graph-db/node-id (:target %))) (:type %))
                                                  bindings)))))
              :views (get views-of k ["graph"])}
-      (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m)))))))
+      (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m))))
+      (= :view k) (assoc :doc (get-in db [:views (:name m) :doc])))))
 
 (defn make-sdk-fns
   "Constructs the symbol -> function map injected as `:extra-fns` into
@@ -563,6 +577,10 @@
      (fn
        ([] (graph-from-db (current-db) {}))
        ([opts] (graph-from-db (current-db) (or opts {}))))
+
+     'view-data
+     (fn [x]
+       (views/view-data (current-db) x))
 
      'graph-cycles
      (fn

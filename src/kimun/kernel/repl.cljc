@@ -17,6 +17,7 @@
    {:form "(type-of target type-name)" :doc "Bind a node/term to a type and assert an isa proposition."}
    {:form "(def-plugin name spec)" :doc "Register a governed plugin descriptor."}
    {:form "(def-command plugin name spec)" :doc "Register a command descriptor under a plugin."}
+   {:form "(def-view name doc spec)" :doc "Declare a view: a spec with exactly one of :focus, :query or :hierarchy."}
    {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact} or Datomic [:find ... :where ...]."}
    {:form "(d-q query & inputs)" :doc "Evaluate a Datomic Datalog query against the kernel DB."}
    {:form "(d-pull pattern eid)" :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."}
@@ -29,6 +30,7 @@
    {:form "(plugins)" :doc "List registered plugin descriptors."}
    {:form "(commands [plugin])" :doc "List registered command descriptors."}
    {:form "(relations)" :doc "List registered relations."}
+   {:form "(views)" :doc "List declared views sorted by name."}
    {:form "(summary)" :doc "Return DB counts summary."}
    {:form "(do f1 f2 ...)" :doc "Evaluate forms sequentially, threading DB state."}
    {:form "(help)" :doc "List available REPL forms."}])
@@ -256,6 +258,16 @@
         db' (db/transact db host [{:op :def-command :plugin p-str :name c-str :spec spec :context context :at at}])]
     {:db db' :value (get-in db' [:commands (str p-str "/" c-str)])}))
 
+(defn- eval-def-view
+  "Handles `(def-view name doc spec)`."
+  [host db args {:keys [context at]}]
+  (check-arity! 'def-view args 3)
+  (let [[nm doc spec] args
+        k (type-key nm)
+        db' (db/transact db host [{:op :def-view :name k :doc doc :spec (unwrap-quote spec)
+                                   :context context :at at}])]
+    {:db db' :value (get-in db' [:views k])}))
+
 (defn- eval-about
   "Handles `(about target)` or `(about target opts)`."
   [db args]
@@ -287,6 +299,7 @@
          "type-of"      (eval-type-of host db args opts)
          "def-plugin"   (eval-def-plugin host db args opts)
          "def-command"  (eval-def-command host db args opts)
+         "def-view"     (eval-def-view host db args opts)
          "q"            (let [pat (unwrap-quote (first args))
                              inputs (mapv unwrap-quote (rest args))]
                          (when (and (not (empty? args)) (not (or (map? pat) (nil? pat) (vector? pat))))
@@ -318,6 +331,8 @@
                                              (db/commands db))})
          "relations"    (do (check-arity! 'relations args 0)
                             {:db db :value (db/relations db)})
+         "views"        (do (check-arity! 'views args 0)
+                            {:db db :value (db/views db)})
          "summary"      (do (check-arity! 'summary args 0)
                             {:db db :value (db/summary db)})
          "help"         (do (check-arity! 'help args 0)

@@ -1,0 +1,48 @@
+== Mutación 1: sin ningún cambio de src/, server.py ni kimunClient.js
+$ kimun.plugins.views-test
+Message:  Could not locate kimun/plugins/views.bb, kimun/plugins/views.clj or kimun/plugins/views.cljc on classpath.
+     ^--- Could not locate kimun/plugins/views.bb, kimun/plugins/views.clj or kimun/plugins/views.cljc on classpath.
+exit 1
+$ kimun.plugins.sexpr-sdk-test
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+a reference that names nothing fails with ref/unknown
+expected: (= "ref/unknown" (get-in env [:error :type]))
+FAIL in (resolve-ref-over-the-repo-and-a-sample-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+a reference that names nothing fails with ref/unknown
+expected: (= 1 (:exit env))
+Ran 5 tests containing 74 assertions.
+2 failures, 0 errors.
+exit 1
+$ pytest -k view
+E       AssertionError: 405 != 200 : {'ok': False, 'error': {'type': 'http/method-not-allowed', 'message': 'Method is not allowed for this route'}}
+prototypes/kimun-web/bridge/tests/test_bridge.py:586: AssertionError
+1 failed, 11 deselected in 0.95s
+$ vitest kimunClient
+     × posts a spec or a declared view name to /api/view and lists views 3ms
+     × surfaces view/invalid as a 400 error 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient views > posts a spec or a declared view name to /api/view and lists views
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient views > surfaces view/invalid as a 400 error
+      Tests  2 failed | 4 passed (6)
+== Mutación: solo se retira el cambio de src/kimun/surface/declare.cljc
+      1 8 failures, 1 errors.
+      1 ERROR in (def-view-declared-in-a-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:99)
+      8 FAIL in (def-view-declared-in-a-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:99)
+      1 Ran 7 tests containing 48 assertions.
+exit 1
+== Mutación: solo se retira el cambio de src/kimun/engine/session.cljc
+      1 7 failures, 0 errors.
+      7 FAIL in (def-view-declared-in-a-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:99)
+      1 Ran 7 tests containing 48 assertions.
+exit 1
+== Mutación: solo se retira el cambio de src/kimun/kernel/repl.cljc
+      1 0 failures, 1 errors.
+      1 ERROR in (kernel-repl-def-view-and-views) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:132)
+      1 Ran 7 tests containing 46 assertions.
+exit 1
+== Mutación: solo se retira el cambio de src/kimun/plugins/sexpr_sdk.cljc
+      1 7 failures, 0 errors.
+      7 FAIL in (def-view-declared-in-a-project) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:99)
+      1 Ran 7 tests containing 48 assertions.
+exit 1
+RESTORED-IDENTICAL
