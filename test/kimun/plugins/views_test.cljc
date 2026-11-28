@@ -87,7 +87,12 @@
       (is (= "archivo-inexistente" (:empty-reason (looked "nope.md"))))
       (is (not (contains? (looked "src/a.clj") :empty-reason)) "a document with marking is not empty")
       (is (not (contains? (:looked (views/view-data fixture {:focus "doc:README.md"})) :empty-reason))
-          "without a way to ask, it does not claim either"))))
+          "without a way to ask, it does not claim either")))
+  (testing "with the certainty of the caller, each node carries its own and :looked the count of the zone"
+    (let [res (views/view-data fixture {:focus "A"} {:certainty {"A" :moved "D" :firm "C" :loose}})]
+      (is (= {:firm 1 :moved 1 :loose 0 :none 3} (get-in res [:looked :certainty]))
+          "C is not in the zone, so it is not counted")
+      (is (= {"A" :moved "D" :firm} (into {} (keep #(when (:certainty %) [(:id %) (:certainty %)])) (:nodes res)))))))
 
 (def ^:private lateral
   "The fixture plus edges between nodes at the same distance from A

@@ -117,7 +117,7 @@ test.describe('Document view', () => {
     await reader.getByRole('button', { name: 'Nodos del marcado' }).click()
     const graph = page.getByTestId('panel-1')
     await expect(graph.getByText('Este documento no tiene marcado')).toBeVisible({ timeout: 15000 })
-    await expect(graph.getByTestId('graph-looked')).toHaveText('Miré: vecindad de doc:docs/vacio.md, profundidad 1, ambas direcciones, 0 aristas')
+    await expect(graph.getByTestId('graph-looked')).toHaveText('Miré: vecindad de doc:docs/vacio.md, profundidad 1, ambas direcciones, 0 aristas, 0 firmes, 0 movidos, 0 sueltos')
 
     await page.goto(`${base}#/document/${encodeURIComponent('doc:docs/no-esta.md')}`)
     await expect(page.getByTestId('panel-0').getByText('El archivo no existe')).toBeVisible({ timeout: 15000 })

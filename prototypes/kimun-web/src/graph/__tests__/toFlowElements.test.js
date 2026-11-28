@@ -116,6 +116,16 @@ describe('toFlowElements over a view answer', () => {
     expect(abs('app.core')).toBeLessThan(abs('DocGuia'))
   })
 
+  it('carries the certainty of a node (principle 7), never one for a group', () => {
+    const answer = viewAnswer()
+    answer.nodes[2].certainty = 'moved'
+    const { nodes } = toFlowElements(answer)
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n.data.certainty]))
+    expect(byId.DocGuia).toBe('moved')
+    expect(byId['app.core']).toBeNull()
+    expect(byId['group:app']).toBeNull()
+  })
+
   it('applyLayout keeps a node the layout does not know untouched', () => {
     const flow = toFlowElements(viewAnswer())
     const out = applyLayout(flow, { children: [{ id: 'huerfano', x: 5, y: 7, width: 200, height: 60 }] })

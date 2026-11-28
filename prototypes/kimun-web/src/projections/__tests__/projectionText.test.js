@@ -48,5 +48,8 @@ describe('what an answer says it looked at', () => {
       .toBe('Miré: jerarquía de UI, 0 aristas')
     expect(lookedSummary({ mode: 'query', limit: 200, truncated: false }, { edges: 4 })).toBe('Miré: query Datalog, 4 aristas')
     expect(lookedSummary(undefined)).toBeNull()
+    // Principle 7: the zone says how firmly it stands.
+    expect(lookedSummary({ mode: 'query', limit: 200, truncated: false, certainty: { firm: 1, moved: 2, loose: 0, none: 4 } }, { edges: 4 }))
+      .toBe('Miré: query Datalog, 4 aristas, 1 firme, 2 movidos, 0 sueltos')
   })
 })

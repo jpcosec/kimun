@@ -5,7 +5,9 @@ import {
   groupByFolder,
   propositionsOf,
   resolveDocLink,
+  anchorTargets,
   rowRef,
+  supportedNodes,
   unplacedAnchors,
   worstStatus,
 } from '../documentModel.js'
@@ -73,5 +75,23 @@ describe('links of a rendered document', () => {
     expect(resolveDocLink('README.md', '../fuera.md')).toBeNull()
     expect(resolveDocLink('README.md', 'https://example.com/a.md')).toBeNull()
     expect(resolveDocLink('README.md', '#seccion')).toBeNull()
+  })
+})
+
+describe('re-anchoring', () => {
+  it('offers every block of the document as an at: reference and names the nodes a row supports', () => {
+    const doc = {
+      path: 'docs/a.md',
+      blocks: [
+        { kind: 'heading', title: 'Doc', locator: [['Doc']], content: '# Doc' },
+        { kind: 'paragraph', title: 'paragraph #1', locator: [['Doc'], { type: 'paragraph', n: 1 }], content: 'Uno\ny dos.' },
+        { kind: 'frontmatter', locator: [], content: '---' },
+      ],
+    }
+    expect(anchorTargets(doc)).toEqual([
+      { at: 'at:docs/a.md#[["Doc"]]', label: 'Doc: # Doc' },
+      { at: 'at:docs/a.md#[["Doc"] {:type :paragraph, :n 1}]', label: 'paragraph #1: Uno y dos.' },
+    ])
+    expect(supportedNodes([{ 'other-ref': 'X' }, { 'other-ref': null }, { 'other-ref': 'X' }, { 'other-ref': 'Y' }])).toEqual(['X', 'Y'])
   })
 })

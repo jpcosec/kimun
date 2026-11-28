@@ -12,6 +12,7 @@ import { Text, Heading } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { RefLink } from '../components/RefLink.jsx'
 import { RecipeOrigins } from '../components/RecipeOrigins.jsx'
+import { ReanchorDialog } from '../components/ReanchorDialog.jsx'
 import { clojureLanguage } from '../code/clojureLanguage.js'
 import { normalizePreviews } from '../projections/blockProvenance.js'
 import { documentEmptyReason, emptyReasonText } from '../projections/projectionText.js'
@@ -25,6 +26,7 @@ import {
   propositionsOf,
   resolveDocLink,
   rowRef,
+  supportedNodes,
   unplacedAnchors,
   worstStatus,
 } from '../documents/documentModel.js'
@@ -104,8 +106,10 @@ function AnchorPropositions({ rows }) {
 }
 
 // The anchors no block shows (the whole file, the broken ones), each with
-// its status (on its link) and what is said about it.
-function MarkingList({ title, rows }) {
+// its status (on its link) and what is said about it. A changed or broken one
+// that supports a node offers to anchor it again (principle 7) when
+// `onReanchor` is given (a writable bridge).
+function MarkingList({ title, rows, onReanchor }) {
   if (!rows.length) return null
   const byRef = new Map()
   for (const row of rows) {
@@ -116,22 +120,48 @@ function MarkingList({ title, rows }) {
   return (
     <VStack gap={2} data-testid="document-marking">
       <Text weight="semibold">{title}</Text>
-      {[...byRef.entries()].map(([ref, list]) => (
-        <div key={ref} className="kimun-doc-mark" data-status={worstStatus(list)}>
-          <VStack gap={1}>
-            <RefLink refId={ref} />
-            <AnchorPropositions rows={list} />
-          </VStack>
-        </div>
-      ))}
+      {[...byRef.entries()].map(([ref, list]) => {
+        const status = worstStatus(list)
+        // Rows already re-anchored (another proposition replaces them) are reviewed.
+        const nodes = supportedNodes(list.filter(r => !r.replaced && !r.pending))
+        return (
+          <div key={ref} className="kimun-doc-mark" data-status={status}>
+            <VStack gap={1}>
+              <RefLink refId={ref} />
+              {list.some(r => r.pending) && <Text type="supporting" color="secondary" data-testid="doc-pending">{PENDING_LABEL}</Text>}
+              <AnchorPropositions rows={list} />
+              {onReanchor && status !== 'resolved' && nodes.length > 0 && (
+                <HStack gap={2}>
+                  <Button label="Anclar de nuevo" size="sm" variant="secondary" onClick={() => onReanchor({ oldRef: ref, nodes })} />
+                </HStack>
+              )}
+            </VStack>
+          </div>
+        )
+      })}
     </VStack>
   )
 }
 
 // ---- Reader -------------------------------------------------------------------------
 
-function MarkdownBlock({ block, focused }) {
+// A re-anchored anchor found now but different from the seen commit.
+const PENDING_LABEL = 'pendiente de marcar como visto'
+
+// The anchor of rows `rows` that a review can re-anchor: the first changed or
+// broken one not yet replaced nor pending (a pending one only waits to be
+// marked as seen), with the nodes it supports; null when none.
+function reviewable(rows = []) {
+  const off = rows.find(r => !r.replaced && !r.pending && worstStatus([r]) !== 'resolved' && r['other-ref'])
+  if (!off) return null
+  const ref = rowRef(off)
+  return { oldRef: ref, nodes: supportedNodes(rows.filter(r => !r.replaced && rowRef(r) === ref)) }
+}
+
+function MarkdownBlock({ block, focused, onReanchor }) {
   const status = worstStatus(block.anchors)
+  const pending = (block.anchors ?? []).some(r => r.pending)
+  const review = onReanchor ? reviewable(block.anchors) : null
   const html = useMemo(
     () => (block.kind === 'frontmatter' ? null : md.render(block.content ?? '')),
     [block.kind, block.content],
@@ -150,6 +180,12 @@ function MarkdownBlock({ block, focused }) {
       tabIndex={status ? 0 : undefined}
     >
       {body}
+      {pending && <Text type="supporting" color="secondary" data-testid="doc-pending">{PENDING_LABEL}</Text>}
+      {review && (
+        <HStack gap={2}>
+          <Button label="Anclar de nuevo" size="sm" variant="secondary" onClick={() => onReanchor(review)} />
+        </HStack>
+      )}
     </div>
   )
   if (!status) return element
@@ -161,7 +197,9 @@ function MarkdownBlock({ block, focused }) {
 }
 
 function DocumentReader({ path, focusRef, open }) {
-  const { client } = useShell()
+  const { client, health } = useShell()
+  // {oldRef, nodes} while the re-anchor dialog is open.
+  const [reanchoring, setReanchoring] = useState(null)
   const [doc, setDoc] = useState(null)
   const [error, setError] = useState(null)
   const [generated, setGenerated] = useState(false)
@@ -255,11 +293,20 @@ function DocumentReader({ path, focusRef, open }) {
             {emptyReason === 'sin-marcado' && (
               <Text color="secondary" data-testid="document-empty-reason">{emptyReasonText(emptyReason)}</Text>
             )}
-            <MarkingList title={isMarkdown ? 'Marcado sin tramo (archivo entero o roto)' : 'Marcado'} rows={loose} />
+            <MarkingList
+              title={isMarkdown ? 'Marcado sin tramo (archivo entero o roto)' : 'Marcado'}
+              rows={loose}
+              onReanchor={isMarkdown && health?.writable ? setReanchoring : undefined}
+            />
             {isMarkdown ? (
               <article className="kimun-doc-markdown" data-testid="document-markdown" onClick={onClick}>
                 {doc.blocks.map(block => (
-                  <MarkdownBlock key={block.id} block={block} focused={block.id === focusedBlock} />
+                  <MarkdownBlock
+                    key={block.id}
+                    block={block}
+                    focused={block.id === focusedBlock}
+                    onReanchor={health?.writable ? setReanchoring : undefined}
+                  />
                 ))}
               </article>
             ) : (
@@ -277,6 +324,16 @@ function DocumentReader({ path, focusRef, open }) {
           </VStack>
         )}
       </div>
+      {reanchoring && doc && (
+        <ReanchorDialog
+          client={client}
+          doc={doc}
+          oldRef={reanchoring.oldRef}
+          nodes={reanchoring.nodes}
+          onClose={() => setReanchoring(null)}
+          onDone={() => setReanchoring(null)}
+        />
+      )}
     </VStack>
   )
 }

@@ -132,3 +132,24 @@ export function resolveDocLink(fromPath, href) {
   }
   return parts.length ? parts.join('/') : null
 }
+
+// ---- Re-anchoring (principle 7) ------------------------------------------------
+
+// The blocks of a decomposed Markdown document a node can be re-anchored to:
+// [{at, label}] with `at` the canonical at: reference of the block's locator
+// (a section for a heading, a block otherwise) and a short label.
+export function anchorTargets(doc) {
+  if (!doc?.path) return []
+  return (doc.blocks ?? [])
+    .filter(b => Array.isArray(b.locator) && b.locator.length > 0 && !(b.locator.length === 1 && b.locator[0]?.length === 0))
+    .map(b => {
+      const text = String(b.content ?? '').replace(/\s+/g, ' ').trim()
+      return { at: anchorRef(doc.path, b.locator), label: `${b.title ?? b.kind}: ${text.length > 60 ? text.slice(0, 59) + '…' : text}` }
+    })
+}
+
+// The nodes the anchor rows `rows` support (their other end with a
+// reference), distinct and in order: who re-anchoring would review.
+export function supportedNodes(rows = []) {
+  return [...new Set(rows.map(r => r['other-ref']).filter(Boolean))]
+}

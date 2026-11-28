@@ -1,0 +1,223 @@
+
+Testing kimun.plugins.views-test
+
+FAIL in (every-answer-says-what-it-looked-at) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/views_test.cljc:73)
+with the certainty of the caller, each node carries its own and :looked the count of the zone
+C is not in the zone, so it is not counted
+expected: (= {:firm 1, :moved 1, :loose 0, :none 3} (get-in res [:looked :certainty]))
+  actual: (not (= {:firm 1, :moved 1, :loose 0, :none 3} nil))
+
+FAIL in (every-answer-says-what-it-looked-at) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/views_test.cljc:73)
+with the certainty of the caller, each node carries its own and :looked the count of the zone
+expected: (= {"A" :moved, "D" :firm} (into {} (keep (fn* [%1] (when (:certainty %1) [(:id %1) (:certainty %1)]))) (:nodes res)))
+  actual: (not (= {"A" :moved, "D" :firm} {}))
+
+Ran 12 tests containing 86 assertions.
+2 failures, 0 errors.
+views=1
+--- support-test without kimun.plugins.support (namespace absent):
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/plugins/support.bb, kimun/plugins/support.clj or kimun/plugins/support.cljc on classpath.
+Location: /home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:7:3
+
+----- Context ------------------------------------------------------------------
+ 3:    driven through `eval`: the certainty of a node with two anchors as its file
+ 4:    changes on disk (firm, moved, loose; a node without supports is absent), the
+ 5:    consequences that travel two hops and stop at a component without a path, and
+ 6:    re-anchoring with and without a reason."
+ 7:   (:require [babashka.fs :as fs]
+      ^--- Could not locate kimun/plugins/support.bb, kimun/plugins/support.clj or kimun/plugins/support.cljc on classpath.
+ 8:             [clojure.string :as str]
+ 9:             [clojure.test :refer [deftest is testing]]
+10:             [kimun.cli.main :as main]
+11:             [kimun.plugins.support :as support]))
+12: 
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--30821/load-fn--30832 - <built-in>
+kimun.plugins.support-test                  - /home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:7:3
+clojure.core/apply                          - clojure/core.clj:662:1
+user                                        - NO_SOURCE_PATH:1:65
+
+support=1
+--- support-test with kimun.plugins.support present but sdk/views/declare original:
+
+Testing kimun.plugins.support-test
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+both supports resolve: firm; nodes without supports are absent
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+both supports resolve: firm; nodes without supports are absent
+expected: (= {"Decision" :firm} (value dir "(certainty)"))
+  actual: (not (= {"Decision" :firm} nil))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+both supports resolve: firm; nodes without supports are absent
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+both supports resolve: firm; nodes without supports are absent
+{:type "session/eval", :message "Unable to resolve symbol: consequences", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+both supports resolve: firm; nodes without supports are absent
+nothing moved, nothing to carry
+expected: (= [] (value dir "(consequences)"))
+  actual: (not (= [] nil))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+expected: (= {:ref "Decision", :state :moved, :supports [{:ref "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 1}]", :status :resolved} {:ref "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 3}]", :status :missing}]} (value dir "(certainty \"Decision\")"))
+  actual: (not (= {:ref "Decision", :state :moved, :supports [{:ref "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 1}]", :status :resolved} {:ref "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 3}]", :status :missing}]} nil))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+{:type "session/eval", :message "Unable to resolve symbol: consequences", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+two hops away, never into the component Otro-Aislado, never into the anchors
+expected: (= [{:from "Decision", :state :moved, :reaches ["Informe" "Tarea"]}] (value dir "(consequences)"))
+  actual: (not (= [{:from "Decision", :state :moved, :reaches ["Informe" "Tarea"]}] nil))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+{:type "session/eval", :message "Unable to resolve symbol: consequences", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+one support gone, the other the same: moved
+expected: (= [] (value dir "(consequences \"Otro\")"))
+  actual: (not (= [] nil))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+no support the same: loose
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+no support the same: loose
+expected: (= {"Decision" :loose} (value dir "(certainty)"))
+  actual: (not (= {"Decision" :loose} nil))
+
+FAIL in (a-zone-counts-the-nodes-a-query-returns) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:86)
+expected: (= {:firm 0, :moved 0, :loose 1, :none 3} (get-in vd [:looked :certainty]))
+  actual: (not (= {:firm 0, :moved 0, :loose 1, :none 3} nil))
+
+FAIL in (a-zone-counts-the-nodes-a-query-returns) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:86)
+expected: (= {"Decision" :loose} (into {} (keep (fn* [%1] (when (:certainty %1) [(:id %1) (:certainty %1)]))) (:nodes vd)))
+  actual: (not (= {"Decision" :loose} {}))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+{:ok false, :error {:type "session/eval", :message "Unable to resolve symbol: reanchor!", :data {:line 1, :column 1}}, :exit 3}
+expected: (= "support/no-reason" (get-in no-reason [:error :type]))
+  actual: (not (= "support/no-reason" "session/eval"))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+{:type "session/eval", :message "Unable to resolve symbol: reanchor!", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+expected: (true? (:added r1))
+  actual: (not (true? nil))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+"(ns demo.m)\n(relation apoya \"A apoya B.\")\n(relation sigue \"A sigue a B.\")\n(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 1}) Decision)\n(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3}) Decision)\n(sigue Tarea Decision)\n(sigue Informe Tarea)\n(sigue Otro Aislado)\n"
+expected: (re-find #"\n\^\{:by \"jp\" :at \"[^\"]+\" :reason \"el texto se movió\" :replaces \"[0-9a-f]+\"\} \(apoya \(at \"doc\.md\" \[\"Otro\"\] \{:type :paragraph, :n 1\}\) Decision\)\n$" text)
+  actual: (not (re-find #"\n\^\{:by \"jp\" :at \"[^\"]+\" :reason \"el texto se movió\" :replaces \"[0-9a-f]+\"\} \(apoya \(at \"doc\.md\" \[\"Otro\"\] \{:type :paragraph, :n 1\}\) Decision\)\n$" "(ns demo.m)\n(relation apoya \"A apoya B.\")\n(relation sigue \"A sigue a B.\")\n(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 1}) Decision)\n(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3}) Decision)\n(sigue Tarea Decision)\n(sigue Informe Tarea)\n(sigue Otro Aislado)\n"))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+expected: (= [["el texto se movió" (:replaces r1)]] (mapv (juxt :reason :replaces) (:propositions r1)))
+  actual: (not (= [["el texto se movió" nil]] []))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+the replaced anchor no longer counts; the other is still lost
+expected: (= [:moved 2] [state (count supports)])
+  actual: (not (= [:moved 2] [nil 0]))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+{:type "session/eval", :message "Unable to resolve symbol: reanchor!", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+{:type "session/eval", :message "Unable to resolve symbol: certainty", :data {:line 1, :column 1}}
+expected: (true? (:ok env))
+  actual: (not (true? false))
+
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+both re-anchored: firm again
+expected: (= {"Decision" :firm} (value dir "(certainty)"))
+  actual: (not (= {"Decision" :firm} nil))
+
+Ran 3 tests containing 30 assertions.
+25 failures, 0 errors.
+support2=1
+RESTORED-IDENTICAL
+--- mutation A: reach stops after one hop
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+Ran 3 tests containing 30 assertions.
+1 failures, 0 errors.
+--- mutation B: replaced propositions keep supporting (no standing)
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+Ran 3 tests containing 30 assertions.
+3 failures, 0 errors.
+--- mutation C: moved collapses into loose
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:38)
+FAIL in (reanchor-needs-a-reason-and-makes-the-node-firm) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:61)
+Ran 3 tests containing 30 assertions.
+3 failures, 0 errors.
+RESTORED-IDENTICAL
+=== round 2 (comparison with the seen commit) ===
+--- mutation D: no comparison (cmp nil)
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:58)
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:58)
+FAIL in (certainty-follows-the-anchors-and-consequences-the-relations) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:58)
+FAIL in (a-zone-counts-the-nodes-a-query-returns) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:118)
+FAIL in (a-zone-counts-the-nodes-a-query-returns) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:118)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+Ran 3 tests containing 42 assertions.
+10 failures, 0 errors.
+--- mutation E: no pending mark
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+Ran 3 tests containing 42 assertions.
+3 failures, 0 errors.
+--- mutation F: baseline ignores the seen pointer (always HEAD)
+FAIL in (reanchor-needs-a-reason-and-is-firm-once-seen) (/home/jp/proyectos/kimun-pendientes/test/kimun/plugins/support_test.cljc:83)
+Ran 3 tests containing 42 assertions.
+1 failures, 0 errors.
+RESTORED-IDENTICAL

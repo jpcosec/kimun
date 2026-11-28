@@ -17,6 +17,7 @@ import { GraphCanvas } from '../components/GraphCanvas.jsx'
 import { RelationDialog } from '../components/RelationDialog.jsx'
 import { RefLink } from '../components/RefLink.jsx'
 import { useShell } from '../shell/ShellContext.js'
+import { STATUS_META } from '../shell/refs.js'
 import { provenanceLabel } from '../graph/provenance.js'
 import { emptyReasonText, lookedSummary } from '../projections/projectionText.js'
 import {
@@ -108,6 +109,90 @@ function EdgeList({ title, edges, otherEnd, open }) {
   )
 }
 
+// A re-anchored support found now but different from the seen commit: it
+// only waits for `stores seen` (or a commit).
+export const PENDING_LABEL = 'pendiente de marcar como visto'
+
+export const CERTAINTY_META = {
+  firm: { label: 'firme', variant: 'success' },
+  moved: { label: 'movido', variant: 'warning' },
+  loose: { label: 'suelto', variant: 'error' },
+}
+
+// Sostén (docs/v2/principios.md, principle 7): how firmly the node stands on
+// its anchors, each support with its status, and where its change goes. Asked
+// again after every save, since nothing of this is stored. `state` is the
+// certainty the view answered for the node: without one it stands on no
+// anchor and nothing is asked.
+function SupportSection({ nodeId, state, open }) {
+  const { client } = useShell()
+  const [info, setInfo] = useState(undefined)
+  const [version, setVersion] = useState(0)
+  useEffect(() => client?.onSaved(() => setVersion(v => v + 1)), [client])
+  useEffect(() => {
+    if (!client || !nodeId) return undefined
+    if (!state) {
+      setInfo({ cert: null, reaches: [] })
+      return undefined
+    }
+    const controller = new AbortController()
+    setInfo(undefined)
+    Promise.all([
+      client.certainty(nodeId, controller.signal).catch(err => {
+        if (err.code === 'support/no-supports') return null
+        throw err
+      }),
+      client.consequences(nodeId, controller.signal),
+    ]).then(
+      ([cert, cons]) => { if (!controller.signal.aborted) setInfo({ cert, reaches: cons?.[0]?.reaches ?? [] }) },
+      err => { if (!controller.signal.aborted) setInfo({ error: err.message }) },
+    )
+    return () => controller.abort()
+  }, [client, nodeId, state, version])
+
+  if (info === undefined) return <Text type="supporting" color="secondary">Midiendo cuánto se sostiene…</Text>
+  if (info.error) return <Text type="supporting" color="error">No se pudo medir: {info.error}</Text>
+  if (!info.cert) {
+    return (
+      <VStack gap={1} data-testid="graph-support" data-state="none">
+        <Text weight="semibold">Sostén</Text>
+        <Text type="supporting" color="secondary">No se apoya en ningún ancla: no tiene certeza que medir.</Text>
+      </VStack>
+    )
+  }
+  const meta = CERTAINTY_META[info.cert.state]
+  return (
+    <VStack gap={2} data-testid="graph-support" data-state={info.cert.state}>
+      <HStack gap={2} vAlign="center">
+        <Text weight="semibold">Sostén</Text>
+        <Badge label={meta?.label ?? info.cert.state} variant={meta?.variant ?? 'neutral'} />
+        {info.cert.pending && (
+          <Text type="supporting" color="secondary" data-testid="graph-support-pending">{PENDING_LABEL}</Text>
+        )}
+      </HStack>
+      <VStack gap={1}>
+        {info.cert.supports.map(s => (
+          <HStack key={s.ref} gap={2} vAlign="center" wrap="wrap" data-testid="graph-support-item" data-status={s.status}>
+            <Badge label={STATUS_META[s.status]?.label ?? s.status} variant={STATUS_META[s.status]?.variant ?? 'neutral'} />
+            <RefLink refId={s.ref} open={open} />
+            {s.pending && <Text type="supporting" color="secondary">{PENDING_LABEL}</Text>}
+          </HStack>
+        ))}
+      </VStack>
+      <Text weight="semibold">Consecuencias ({info.reaches.length})</Text>
+      {info.reaches.length === 0 ? (
+        <Text type="supporting" color="secondary">
+          {info.cert.state === 'firm' ? 'Firme: su cambio no baja a nada.' : 'Ningún nodo tiene camino desde aquí.'}
+        </Text>
+      ) : (
+        <VStack gap={1} data-testid="graph-consequences">
+          {info.reaches.map(r => <RefLink key={r} refId={r} open={open} />)}
+        </VStack>
+      )}
+    </VStack>
+  )
+}
+
 function Inspector({ node, edges, open }) {
   if (!node) {
     return <Text type="supporting" color="secondary">Haz clic en un nodo para inspeccionarlo; doble clic lo pone como foco.</Text>
@@ -121,6 +206,8 @@ function Inspector({ node, edges, open }) {
         {node.data.types.map(t => <Badge key={t} label={t} variant="purple" />)}
         {node.data.isFocus && <Badge label="foco" variant="info" />}
       </HStack>
+      <Divider />
+      <SupportSection nodeId={node.id} state={node.data.certainty} open={open} />
       <Divider />
       <EdgeList title="Salientes" edges={edges.filter(e => e.source === node.id)} otherEnd="target" open={open} />
       <EdgeList title="Entrantes" edges={edges.filter(e => e.target === node.id)} otherEnd="source" open={open} />
@@ -152,6 +239,8 @@ export function GraphView({ ref, open }) {
   const [connecting, setConnecting] = useState(null)
   const [reload, setReload] = useState(0)
   const inspector = useResizable({ defaultSize: 300, minSize: 220, maxSize: 480 })
+  // Any write may move the certainty of the nodes: ask the view again.
+  useEffect(() => client?.onSaved(() => setReload(n => n + 1)), [client])
 
   // A new reference starts over (during render, so no request leaves with
   // the old state): its own view spec, options and selection; a running

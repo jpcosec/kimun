@@ -152,6 +152,25 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
       // written document, with `merged` true when changes made elsewhere were kept.
       return value?.document ? { ...value.document, merged: value.merged === true } : value
     },
+    // Sostén (principle 7): the certainty of every node with supports, or of
+    // one ({ref, state, supports}; a node without supports is 404
+    // support/no-supports), and where a change goes.
+    async certainty(ref, signal) {
+      return (await request('GET', 'certainty', { params: { ref }, signal })).data.value
+    },
+    async consequences(ref, signal) {
+      return (await request('GET', 'consequences', { params: { ref }, signal })).data.value
+    },
+    // Re-anchor `node` to the anchor `at`, saying why (`reason`); `old` picks
+    // the anchor it stands in for. Answers the declare-add! answer plus `replaces`.
+    async reanchor({ node, at, reason, old, to, signal }) {
+      const body = { node, at, reason }
+      if (old) body.old = old
+      if (to) body.to = to
+      const value = (await request('POST', 'reanchor', { body, signal })).data.value
+      emitSaved()
+      return value
+    },
     async addDeclaration({ to, form, context, expectedHash, signal }) {
       const body = context ? { to, form, context } : { to, form }
       if (expectedHash) body.expected_hash = expectedHash

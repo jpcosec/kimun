@@ -56,6 +56,7 @@ function KimunGraphNode({ data }) {
           ? { 'data-fan': data.fanKey, title: `Mostrar los ${data.fanCount} nodos` }
           : { 'data-node': data.id, title: data.id })}
         data-kind={data.kind}
+        data-certainty={data.certainty ?? undefined}
         aria-current={data.isSelected ? 'true' : 'false'}
       >
         <span className="kimun-graph-node-title">{data.label}</span>
@@ -81,6 +82,7 @@ function KimunGroupNode({ data }) {
     <div
       className={classes}
       data-group={data.id}
+      data-certainty={data.certainty ?? undefined}
       {...(data.isGroup ? {} : { 'data-node': data.id, 'aria-current': data.isSelected ? 'true' : 'false' })}
       title={data.id}
     >

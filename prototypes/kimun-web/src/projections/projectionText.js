@@ -56,6 +56,8 @@ const directions = { both: 'ambas direcciones', out: 'salientes', in: 'entrantes
 // One line with the :looked of a view-data answer: "Miré: vecindad de X,
 // profundidad 2, ambas direcciones, 164 aristas, 370 ocultas". `spec` is the
 // answered spec (for the focus or the prefix) and `edges` how many came back.
+// With the certainty of the zone (principle 7) it ends with "N firmes, M
+// movidos, K sueltos".
 export function lookedSummary(looked, { spec = {}, edges = 0 } = {}) {
   if (!looked) return null
   const parts = []
@@ -69,5 +71,9 @@ export function lookedSummary(looked, { spec = {}, edges = 0 } = {}) {
   parts.push(plural(edges, 'arista', 'aristas'))
   if (looked['hidden-edges'] > 0) parts.push(`${looked['hidden-edges']} ocultas`)
   if (looked.truncated) parts.push(`truncada en ${looked.limit} nodos`)
+  const c = looked.certainty
+  if (c) {
+    parts.push(plural(c.firm ?? 0, 'firme', 'firmes'), plural(c.moved ?? 0, 'movido', 'movidos'), plural(c.loose ?? 0, 'suelto', 'sueltos'))
+  }
   return `Miré: ${parts.join(', ')}`
 }

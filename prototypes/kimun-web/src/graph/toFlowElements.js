@@ -195,6 +195,7 @@ export function toFlowElements({ nodes: answerNodes = [], edges: answerEdges = [
         kind: item.isGroup ? 'group' : (src.kind || 'term'),
         types: Array.isArray(src.types) ? src.types : [],
         origin: src.origin,
+        certainty: item.isGroup ? null : (src.certainty ?? null),
         isGroup: item.isGroup,
         isFocus: !item.isGroup && focus.has(item.id),
         depth,

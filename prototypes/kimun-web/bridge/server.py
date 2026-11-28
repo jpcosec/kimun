@@ -255,7 +255,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         route = parsed.path
         if route not in ("/api/eval", "/api/view", "/api/view/export", "/api/view/check", "/api/author/save",
-                         "/api/author/declare"):
+                         "/api/author/declare", "/api/reanchor"):
             self._reject_read_only()
             return
 
@@ -273,6 +273,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_author_save(body)
             elif route == "/api/author/declare":
                 self._handle_author_declare(body)
+            elif route == "/api/reanchor":
+                self._handle_reanchor(body)
         except PathConfinementError as exc:
             self._send_error_json(HTTPStatus.FORBIDDEN, "path/forbidden", str(exc))
         except PermissionError as exc:
@@ -327,6 +329,10 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_plugins()
             elif route == "/api/author/document":
                 self._handle_author_document(params)
+            elif route == "/api/certainty":
+                self._handle_certainty(params)
+            elif route == "/api/consequences":
+                self._handle_consequences(params)
             else:
                 self._send_error_json(
                     HTTPStatus.NOT_FOUND,
@@ -598,6 +604,80 @@ class BridgeHandler(BaseHTTPRequestHandler):
         expr = f"(declare-add! {_edn_str(norm_to)} {_edn_str(form)} {_to_edn(opts)})"
         envelope = self.server.get_repl_client().eval(expr)
         self._send_envelope(envelope)
+
+    def _send_support_envelope(self, envelope: dict[str, Any]) -> None:
+        """Sostén answers: `support/no-anchor` and `ref/unknown` are 404, any
+        other `support/*` and `ref/invalid` 400; the rest as usual."""
+        err = envelope.get("error")
+        err_type = str(err.get("type") or "") if isinstance(err, dict) else ""
+        if not envelope.get("ok") and err_type in ("support/no-anchor", "ref/unknown"):
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": err})
+            return
+        if not envelope.get("ok") and (err_type.startswith("support/") or err_type == "ref/invalid"):
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": err})
+            return
+        self._send_envelope(envelope)
+
+    def _handle_certainty(self, params: dict[str, list[str]]) -> None:
+        """`GET /api/certainty` -> `(certainty)`, `{ref: state}` of every node
+        with supports; `?ref=R` -> `(certainty R)`, `{ref, state, supports:
+        [{ref, status}]}`, or 404 `support/no-supports` when R has none."""
+        ref = self._single_param(params, "ref")
+        if ref is None:
+            self._send_support_envelope(self.server.get_repl_client().eval("(certainty)"))
+            return
+        if ref.strip() == "":
+            raise ValueError("Query parameter `ref` cannot be empty")
+        envelope = self.server.get_repl_client().eval(f"(certainty {_edn_str(ref)})")
+        if envelope.get("ok") and (envelope.get("data") or {}).get("value") is None:
+            self._send_error_json(
+                HTTPStatus.NOT_FOUND,
+                "support/no-supports",
+                f"{ref} stands on no anchor: it has no certainty to measure",
+                {"ref": ref},
+            )
+            return
+        self._send_support_envelope(envelope)
+
+    def _handle_consequences(self, params: dict[str, list[str]]) -> None:
+        """`GET /api/consequences[?ref=R]` -> `(consequences [R])`: `[{from,
+        state, reaches}]` from every node that is not firm (or only from R)."""
+        ref = self._single_param(params, "ref")
+        if ref is not None and ref.strip() == "":
+            raise ValueError("Query parameter `ref` cannot be empty")
+        expr = "(consequences)" if ref is None else f"(consequences {_edn_str(ref)})"
+        self._send_support_envelope(self.server.get_repl_client().eval(expr))
+
+    def _handle_reanchor(self, body: dict[str, Any]) -> None:
+        """`POST /api/reanchor {node, at, reason, to?, old?}` -> `(reanchor!
+        ...)` signed by the bridge author: the declare-add! answer plus
+        `replaces`."""
+        if not self.server.writable:
+            raise PermissionError("Bridge is running in read-only mode; reanchor is disabled")
+        opts: dict[str, Any] = {}
+        for key in ("node", "at"):
+            value = body.get(key)
+            if not isinstance(value, str) or value.strip() == "":
+                raise ValueError(f"Missing required field: {key}")
+            opts[key] = value
+        reason = body.get("reason")
+        if reason is not None and not isinstance(reason, str):
+            raise ValueError("Field `reason` must be a string")
+        opts["reason"] = reason
+        to_path = body.get("to")
+        if to_path is not None:
+            if not isinstance(to_path, str) or to_path.strip() == "":
+                raise ValueError("Field `to` must be a non-empty string when present")
+            resolve_safe_path(self.server.project_root, to_path, must_be_file=False)
+            opts["to"] = normalize_rel_path(to_path)
+        old = body.get("old")
+        if old is not None:
+            if not isinstance(old, str) or old.strip() == "":
+                raise ValueError("Field `old` must be a non-empty string when present")
+            opts["old"] = old
+        opts["by"] = self.server.author
+        envelope = self.server.get_repl_client().eval(f"(reanchor! {_to_edn(opts)})")
+        self._send_support_envelope(envelope)
 
     def _handle_files(self) -> None:
         envelope = self.server.mcp_client.call_tool("kimun_declare_members", {"pattern": "**/*"})

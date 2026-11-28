@@ -169,3 +169,20 @@ describe('kimunClient resolved-reference cache', () => {
     expect(calls.filter(u => u.includes('/api/resolve'))).toHaveLength(4)
   })
 })
+
+describe('kimunClient Sostén', () => {
+  it('asks the certainty and consequences of a node and re-anchors with the reason and the old anchor', async () => {
+    const calls = []
+    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value: { added: true } } }, calls))
+    const saved = []
+    client.onSaved(() => saved.push('saved'))
+    await client.certainty('Decision')
+    await client.consequences()
+    await client.reanchor({ node: 'Decision', at: 'at:a.md#[["A"] {:type :paragraph, :n 1}]', reason: 'se movió', old: 'at:a.md' })
+    expect(calls.map(c => c.url)).toEqual(['/api/certainty?ref=Decision', '/api/consequences', '/api/reanchor'])
+    expect(JSON.parse(calls[2].init.body)).toEqual({
+      node: 'Decision', at: 'at:a.md#[["A"] {:type :paragraph, :n 1}]', reason: 'se movió', old: 'at:a.md',
+    })
+    expect(saved).toEqual(['saved'])
+  })
+})

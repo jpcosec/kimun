@@ -15,6 +15,7 @@
             [kimun.host.author :as author]
             [kimun.host.default :as host]
             [kimun.host.git :as git]
+            [kimun.host.seen :as seen]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
             [kimun.kernel.ref :as ref]
@@ -23,6 +24,7 @@
             [kimun.plugins.graph-db :as graph-db]
             [kimun.plugins.notation :as notation]
             [kimun.plugins.spec-export :as spec-export]
+            [kimun.plugins.support :as support]
             [kimun.plugins.typing :as typing]
             [kimun.plugins.views :as views]
             [kimun.surface.declare :as declare]
@@ -30,7 +32,8 @@
             [kimun.surface.generate :as generate]
             [kimun.surface.propositions :as props]
             [kimun.surface.reading :as reading]
-            [kimun.surface.spec-read :as spec-read]))
+            [kimun.surface.spec-read :as spec-read]
+            [kimun.surface.store-io :as store-io]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -56,7 +59,7 @@
     :signature "(anchors) | (anchors {:path p :since commit})"
     :category "anchors"
     :read-only true
-    :doc "Resolve all declared and reader anchors against workspace files (optionally filtered by :path or diffed against :since)."
+    :doc "Resolve all declared and reader anchors against workspace files (optionally filtered by :path or diffed against :since). A row whose proposition another one :replaces (reanchor!) carries :replaced true."
     :example "(anchors {:path \"src/kimun/kernel/db.cljc\"})"}
    {:name "check-types"
     :signature "(check-types)"
@@ -122,7 +125,7 @@
     :signature "(decompose-doc path)"
     :category "authoring"
     :read-only true
-    :doc "Decompose a Markdown, Clojure, or text file into ordered blocks with Kimun locators, AST outline, anchors, and types."
+    :doc "Decompose a Markdown, Clojure, or text file into ordered blocks with Kimun locators, AST outline, anchors, and types. The anchors are measured as certainty measures them: resolved now and compared with the commit of stores seen (else HEAD) in a git repository; a re-anchored row that differs from that commit carries :pending true."
     :example "(decompose-doc \"README.md\")"}
    {:name "recompose-doc"
     :signature "(recompose-doc kind blocks)"
@@ -143,10 +146,10 @@
     :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash and :base it merges or fails as write-file! does. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
    {:name "declare-add!"
-    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author})"
+    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author :reason why})"
     :category "authoring"
     :read-only false
-    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; without it no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; with :reason (and :replaces, a proposition id) too, non-blank strings, the metadata also carries them, and so do its propositions as read; without :by no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
    {:name "generate!"
@@ -203,6 +206,24 @@
     :read-only true
     :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] of the view not in the spec]}}}. Nodes match by their spec id, relations by relation_type from source to target. Fails as export-spec."
     :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "certainty"
+    :signature "(certainty) | (certainty ref)"
+    :category "support"
+    :read-only true
+    :doc "How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports."
+    :example "(certainty \"Decision\")"}
+   {:name "consequences"
+    :signature "(consequences) | (consequences ref)"
+    :category "support"
+    :read-only true
+    :doc "Where a change goes: from every node whose certainty is not :firm, the nodes with a path from it over the propositions that are not anchor relations (both directions, breadth first, no repeats): [{:from ref :state :reaches [refs]}]. With ref, only from that node (empty when it is firm or has no supports)."
+    :example "(consequences)"}
+   {:name "reanchor!"
+    :signature "(reanchor! {:node ref :at \"at:...\" :reason s :to file :old \"at:...\" :by author})"
+    :category "support"
+    :read-only false
+    :doc "Review a node: declare (as declare-add!) a new proposition joining it to the new anchor :at with the relation of its old anchor relation (the first standing proposition, by :id, joining the node to an anchor, or to the anchor :old when given; same side), written as ^{:by author :at <now> :reason s :replaces <old id>} form. The old declaration stays written; a proposition another one :replaces no longer supports anything, so certainty counts the new anchor instead. :to defaults to the file that declares the old proposition; :by to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Fails with support/no-reason (missing or blank :reason), support/bad-anchor, support/no-anchor (the node has no anchor relation), support/bad-node or support/unsupported-node. Returns the declare-add! answer plus :replaces (the id of the old proposition)."
+    :example "(reanchor! {:node \"Decision\" :at \"at:docs/a.md#[[\\\"Doc\\\"] {:type :paragraph :n 1}]\" :reason \"the paragraph moved\"})"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -273,6 +294,34 @@
              :recipes recs
              :reading-errors errors
              :paths (vec (remove gen-paths all-ps))}))))))
+
+(defn- seen-baseline
+  "The commit Sostén compares the anchors with, the same one `declare anchors` uses
+   without `--since`: the pointer of `stores seen` (`<root>/.kimun/seen.edn` of a
+   store; a damaged one is `git/bad-pointer`, never ignored), else HEAD; nil when
+   `root` is not a git repository or has no commits (then nothing is compared)."
+  [root]
+  (let [store-dir (str (fs/path root ".kimun"))]
+    (or (when (and (store-io/store? store-dir) (fs/regular-file? (fs/path store-dir "seen.edn")))
+          (seen/read-pointer store-dir root))
+        (try (git/repo-head root)
+             (catch clojure.lang.ExceptionInfo e
+               (if (#{:git/not-a-repository :git/no-commits} (:type (ex-data e))) nil (throw e)))))))
+
+(defn- support-rows
+  "The anchor rows of `propositions` as Sostén measures them (`support/compared-rows`):
+   resolved now and compared with `seen-baseline`."
+  [root read-now propositions]
+  (let [now (declared-anchors/states host/host propositions {:read-now read-now})
+        sha (seen-baseline root)
+        cmp (when sha
+              (declared-anchors/states host/host propositions
+                                       {:read-now read-now
+                                        :read-then #(git/show root sha %)
+                                        :changed (-> (into #{} (mapcat (juxt :path :from))
+                                                           (remove nil? (git/changed-since root sha [".kimun"])))
+                                                     (disj nil))}))]
+    (support/compared-rows propositions now cmp)))
 
 (defn- node-label
   "Compact human-readable label for a `kimun.graph.model` node entry."
@@ -364,13 +413,15 @@
     (if (str/blank? stem) "kimun.declared" stem)))
 
 (defn- authored
-  "`form-str` preceded by the metadata `^{:by by :at <now-iso>}` when `by` is given
-   (it must be a non-blank string, else `:cli/usage`); `form-str` itself otherwise."
-  [form-str by]
-  (cond
-    (nil? by) form-str
-    (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso))
-    :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by})))
+  "`form-str` preceded by the metadata `^{:by by :at <now-iso>}` (plus the
+   `:reason`/`:replaces` of `note` when given) when `by` is given (it must be a
+   non-blank string, else `:cli/usage`); `form-str` itself otherwise."
+  ([form-str by] (authored form-str by nil))
+  ([form-str by note]
+   (cond
+     (nil? by) form-str
+     (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso) note)
+     :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by}))))
 
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
@@ -381,11 +432,12 @@
    form appended to what it holds now, keeping the other changes, and the
    answer says `:merged true`; if the current file no longer reads, that
    `declare/*` error propagates and nothing is written. With `:by` the form is written after the metadata
-   `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it);
+   `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it),
+   plus `:reason` and `:replaces` when given (principle 7, `reanchor!`);
    without it, as given. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
    on it."
-  [root session reload-fn to-file form {:keys [context expected-hash by]}]
+  [root session reload-fn to-file form {:keys [context expected-hash by reason replaces]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
                              (not= (str expected-hash) (authoring/file-hash abs))))
@@ -396,7 +448,7 @@
         bare (str/trim (if (string? form) form (pr-str form)))
         _ (when (str/blank? bare)
             (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
-        form-str (authored bare by)
+        form-str (authored bare by (not-empty (into {} (filter val) {:reason reason :replaces replaces})))
         n (declare/count-forms form-str "FORM")
         _ (when-not (= 1 n)
             (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
@@ -438,15 +490,6 @@
   {:doc ["graph" "document" "ide"]
    :anchor ["graph" "document" "ide"]
    :generated ["graph" "document"]})
-
-(defn- anchor-status
-  "Collapses a `kimun.surface.declared-anchors/states` status into
-   `:resolved`, `:changed` or `:missing`."
-  [status]
-  (case status
-    (:resolved :anchored) :resolved
-    (:mutated :ambiguous :unknown) :changed
-    :missing))
 
 (defn resolve-reference
   "Resolves reference `r` (string or `kimun.kernel.ref` map) against `db`.
@@ -490,7 +533,7 @@
                       (vec (sort (distinct (keep #(when (= node-key (graph-db/node-id (:target %))) (:type %))
                                                  bindings)))))
              :views (get views-of k ["graph"])}
-      (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m))))
+      (= :anchor k) (assoc :status (support/anchor-status (anchor-state (:path m) (:locator m))))
       (= :doc k) (assoc :generated (contains? (set (generated-paths)) (:path m)))
       (= :view k) (assoc :doc (get-in db [:views (:name m) :doc]))
       (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
@@ -521,9 +564,13 @@
                            declared (when (:view vd) (get-in db [:views (:view vd)]))]
                        [(notation/resolve-view vd n)
                         {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))
+        ;; A row whose proposition another one :replaces (reanchor!) says so.
+        mark-replaced (fn [propositions rows]
+                        (let [gone (support/replaced-ids propositions)]
+                          (mapv #(cond-> % (contains? gone (:proposition %)) (assoc :replaced true)) rows)))
         anchors-fn (fn
                      ([] (let [{:keys [propositions]} (read-all-propositions root)]
-                           (declared-anchors/states host/host propositions {:read-now read-now})))
+                           (mark-replaced propositions (declared-anchors/states host/host propositions {:read-now read-now}))))
                      ([opts]
                       (let [{:keys [path since]} opts
                             {:keys [propositions]} (read-all-propositions root)
@@ -533,10 +580,11 @@
                                       (-> (into #{} (mapcat (juxt :path :from))
                                                 (remove nil? (git/changed-since root sha [".kimun"])))
                                           (disj nil)))
-                            rows (declared-anchors/states host/host propositions
-                                                          {:read-now read-now
-                                                           :read-then (when sha #(git/show root sha %))
-                                                           :changed changed})]
+                            rows (mark-replaced propositions
+                                                (declared-anchors/states host/host propositions
+                                                                         {:read-now read-now
+                                                                          :read-then (when sha #(git/show root sha %))
+                                                                          :changed changed}))]
                         (if (and (string? path) (not (str/blank? path)))
                           (let [norm (authoring/normalize-rel-path path)]
                             (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path]))) rows))
@@ -561,9 +609,17 @@
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
                              norm (authoring/normalize-rel-path rel-path)
-                             ancs (anchors-fn {:path norm})
+                             ;; The reader shows the anchors as Sostén measures them.
+                             ps (:propositions (read-all-propositions root))
+                             ancs (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))
+                                           (mark-replaced ps (support-rows root read-now ps)))
                              t-res (:results (typing/validate host/host db {:read-now read-now}))]
                          (authoring/decompose-document host/host root db ancs t-res norm)))
+        ;; Sostén reads the declarations as written (with :reason/:replaces) and the
+        ;; anchors as they are now; nothing is kept between calls.
+        support-input (fn []
+                        (let [ps (:propositions (read-all-propositions root))]
+                          [ps (support/standing ps (support-rows root read-now ps))]))
         save! (fn [op rel-path body opts]
                 (ensure-writable! op)
                 (let [res (authoring/save-document! root rel-path
@@ -662,7 +718,26 @@
 
      'view-data
      (fn [x]
-       (views/view-data (current-db) x {:exists? file-exists?}))
+       (views/view-data (current-db) x {:exists? file-exists?
+                                        :certainty (support/certainty (second (support-input)))}))
+
+     'certainty
+     (fn
+       ([] (support/certainty (second (support-input))))
+       ([node] (support/certainty (second (support-input)) node)))
+
+     'consequences
+     (fn
+       ([] (apply support/consequences (support-input)))
+       ([node] (let [[ps rows] (support-input)] (support/consequences ps rows node))))
+
+     'reanchor!
+     (fn [opts]
+       (ensure-writable! "reanchor!")
+       (let [{:keys [to form replaces]} (support/reanchor-form (first (support-input)) opts)
+             by (author/resolve-author (:by opts) (into {} (System/getenv)) (str root) "kimun-sdk")]
+         (assoc (add-declaration! root @session-box reload-fn to form {:by by :reason (:reason opts) :replaces replaces})
+                :replaces replaces)))
 
      'notations
      (fn [] (notation/catalog (project-notations root)))

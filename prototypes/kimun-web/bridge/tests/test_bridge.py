@@ -622,8 +622,11 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
                          [("at:docs/guide.md", "DocNote", "isa")])
         self.assertFalse(val["truncated"])
         self.assertEqual(val["hidden-edges"], 0)
+        # Principle 7: the zone says how firm it stands (DocNote stands on docs/guide.md).
         self.assertEqual(val["looked"], {"mode": "focus", "depth": 1, "direction": "in", "limit": 200,
-                                         "truncated": False, "hidden-edges": 0})
+                                         "truncated": False, "hidden-edges": 0,
+                                         "certainty": {"firm": 1, "moved": 0, "loose": 0, "none": 1}})
+        self.assertEqual(val["nodes"][0]["certainty"], "firm")
 
         # An empty doc: focus says why (principle 8): no marking, or no file.
         (self.repo / "docs" / "plain.md").write_text("# Plain\n", encoding="utf-8")
@@ -865,6 +868,55 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(res["error"]["type"], "declare/unresolved")
         self.assertEqual(rules.read_text(encoding="utf-8"), before)
 
+    def test_certainty_consequences_and_reanchor(self) -> None:
+        """Principle 7 over HTTP: certainty and consequences calculated now,
+        and re-anchoring with a reason, signed by the bridge author."""
+        (self.repo / "kimun" / "sosten.clj").write_text(
+            "(ns sample.sosten)\n"
+            "(relation apoya \"A apoya B.\")\n"
+            "(relation sigue \"A sigue a B.\")\n"
+            "(apoya (at \"docs/guide.md\" [\"Guide\" \"Details\"] {:type :paragraph :n 1}) Decision)\n"
+            "(sigue Tarea Decision)\n",
+            encoding="utf-8",
+        )
+        st, res = self._req("/api/certainty")
+        self.assertEqual(st, 200, res)
+        self.assertEqual(res["data"]["value"], {"Decision": "firm", "DocNote": "firm", "PureFn": "firm"})
+
+        (self.repo / "docs" / "guide.md").write_text("# Guide\n\nIntro paragraph.\n\n## Details\n", encoding="utf-8")
+        st_one, one = self._req(f"/api/certainty?ref={quote('Decision')}")
+        self.assertEqual(st_one, 200, one)
+        anchor = 'at:docs/guide.md#[["Guide" "Details"] {:type :paragraph, :n 1}]'
+        self.assertEqual(one["data"]["value"], {"ref": "Decision", "state": "loose",
+                                                "supports": [{"ref": anchor, "status": "missing"}]})
+        st_none, none = self._req(f"/api/certainty?ref={quote('Tarea')}")
+        self.assertEqual(st_none, 404, none)
+        self.assertEqual(none["error"]["type"], "support/no-supports")
+
+        st_c, cons = self._req("/api/consequences")
+        self.assertEqual(st_c, 200, cons)
+        # The file differs from HEAD (the stored fingerprint), so DocNote, typed on the whole
+        # file, is loose too; it reaches nothing.
+        self.assertEqual(cons["data"]["value"], [{"from": "Decision", "state": "loose", "reaches": ["Tarea"]},
+                                                 {"from": "DocNote", "state": "loose", "reaches": []}])
+
+        new_at = 'at:docs/guide.md#[["Guide"] {:type :paragraph :n 1}]'
+        st_nr, nr = self._req("/api/reanchor", {"node": "Decision", "at": new_at, "reason": ""})
+        self.assertEqual(st_nr, 400, nr)
+        self.assertEqual(nr["error"]["type"], "support/no-reason")
+        st_na, na = self._req("/api/reanchor", {"node": "Tarea", "at": new_at, "reason": "porque sí"})
+        self.assertEqual(st_na, 404, na)
+        self.assertEqual(na["error"]["type"], "support/no-anchor")
+
+        st_r, r = self._req("/api/reanchor", {"node": "Decision", "at": new_at, "reason": "el párrafo pasó a la intro"})
+        self.assertEqual(st_r, 200, r)
+        self.assertTrue(r["data"]["value"]["added"])
+        text = (self.repo / "kimun" / "sosten.clj").read_text(encoding="utf-8")
+        self.assertRegex(text, r'\^\{:by "Test" :at "[^"]+" :reason "el párrafo pasó a la intro" :replaces "[0-9a-f]+"\} '
+                               r'\(apoya \(at "docs/guide\.md" \["Guide"\] \{:type :paragraph, :n 1\}\) Decision\)\n$')
+        st_f, firm = self._req(f"/api/certainty?ref={quote('Decision')}")
+        self.assertEqual(firm["data"]["value"]["state"], "firm", firm)
+
     def test_every_route_sends_one_sdk_operation(self) -> None:
         """docs/v2/principios.md, Editar: each entry only exposes an operation.
         A spy records what every route sends to the REPL and to MCP: one
@@ -919,6 +971,9 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
             ("POST", "/api/author/save", {"path": "docs/guide.md", "blocks": [{"content": "# Guide"}]}),
             ("POST", "/api/author/save", {"path": "docs/guide.md", "content": "# Guide\n\nBody.\n"}),
             ("POST", "/api/author/declare", {"to": "kimun/rules.clj", "form": "(type-of (at \"src/app.clj\") PureFn)"}),
+            ("GET", "/api/certainty", None),
+            ("GET", f"/api/consequences?ref={quote('DocNote')}", None),
+            ("POST", "/api/reanchor", {"node": "DocNote", "at": "at:docs/guide.md", "reason": "x"}),
         ]
         routed = {(m, r.split("?")[0]) for m, r, _ in requests}
         declared = {("GET", r) for r in re.findall(r'"(/api/[a-z/]+)"', inspect.getsource(BridgeHandler.do_GET))}

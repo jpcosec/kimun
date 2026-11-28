@@ -71,7 +71,11 @@
    `:how :observed` with `:by \"reading <file>:<line>\"`, the position of that `reading`. Each
    `:also-at` entry is its position plus its own `:how` and `:by`. Relations, types, type
    bindings, views, plugins and commands carry `:how :declared` and `:by` the same way. A
-   `:by` that is not a string is `:declare/bad-arg`.
+   `:by` that is not a string is `:declare/bad-arg`. A relation use may also say why it was
+   written and which proposition it stands in for, `^{:by \"jp\" :at \"…\" :reason \"el
+   párrafo se movió\" :replaces \"<id>\"} (explica a b)` (what re-anchoring writes, principle
+   7): the proposition then carries `:reason` and `:replaces`; either one that is not a
+   non-blank string is `:declare/bad-arg`. `type-of` reads only `:by`.
 
    Errors are `kimun.kernel.err/raise` with `:declare/*` types, always carrying
    `:file` and `:line`: `syntax`, `relation-redefined`, `no-context`, `reserved-context`,
@@ -127,6 +131,18 @@
       (fail :declare/bad-arg (str "the :by of a declaration must be a string (its author), got " (pr-str by)) line {:by (pr-str by)}))
     by))
 
+(defn- form-note
+  "`{:reason s :replaces id}` (the keys present) of the metadata of top-level `form` (line
+   `line`), or nil: why it was written and the `:id` of the proposition it stands in for
+   (principle 7: re-anchoring says why and which anchor relation it replaces). Each must be
+   a non-blank string; anything else is `:declare/bad-arg`."
+  [form line]
+  (let [m (select-keys (meta form) [:reason :replaces])]
+    (doseq [[k v] m]
+      (when-not (and (string? v) (not (str/blank? v)))
+        (fail :declare/bad-arg (str "the " k " of a declaration must be a non-blank string, got " (pr-str v)) line {k (pr-str v)})))
+    (not-empty m)))
+
 (def ^:dynamic *sink*
   "When bound to an atom `{:props [] :index {}}`, the propositions a relation use emits go there
    and not to the state of the file (readers run AFTER the file finished evaluating:
@@ -136,8 +152,10 @@
 (defn- emit-nodes!
   "Registers and returns a proposition `(r a' b')` whose node arguments `a'` and
    `b'` are already in tagged canonical node form, said by `by`: `:declared`, or
-   `:observed` by `*observer*` when it goes to a `collect` sink."
-  [st r line a' b' by]
+   `:observed` by `*observer*` when it goes to a `collect` sink. A declared one
+   carries the `:reason` and `:replaces` of its form (`note`, not part of the `:id`)."
+  ([st r line a' b' by] (emit-nodes! st r line a' b' by nil))
+  ([st r line a' b' by note]
   (let [{:keys [context file host]} @st
         tgt (or *sink* st)
         [how by] (if *sink* [:observed *observer*] [:declared by])
@@ -148,16 +166,18 @@
     (if-let [i (get-in @tgt [:index id])]
       (do (swap! tgt update-in [:props i :also-at] (fnil conj []) (assoc at :how how :by by))
           (nth (:props @tgt) i))
-      (let [p (with-meta {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by} {::proposition true})]
+      (let [p (with-meta (cond-> {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by}
+                           (and note (not *sink*)) (merge note))
+                {::proposition true})]
         (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
-        p))))
+        p)))))
 
 (defn- emit!
   "Builds, registers and returns the proposition `(r a b)` (values already
    evaluated). The context, file and hasher come from the atom `st` of this
    evaluation; the proposition is registered in `st` or, inside `collect`, in its sink."
-  [st r line a b by]
-  (emit-nodes! st r line (node-of r line a) (node-of r line b) by))
+  [st r line a b by note]
+  (emit-nodes! st r line (node-of r line a) (node-of r line b) by note))
 
 (def ^:private vocabulary-symbols
   "Symbols bound in every context by the evaluator itself; never exported as user helpers
@@ -189,7 +209,7 @@
         {:keys [context referred-helpers]} @st]
     (when (not= 2 (count args))
       (fail :declare/arity (str "relation `" r "` takes exactly two arguments (A and B), got " (count args)) line {:relation r :arity (count args)}))
-    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers env resolver %) args) st (form-by form line))))
+    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers env resolver %) args) st (form-by form line) (form-note form line))))
 
 (defn- define!
   "Registers relation `r` with `doc` (checked at evaluation time)."
@@ -585,7 +605,7 @@
                                           'files     files-fn
                                           'generated (generated-macro st)
                                           'reading   (reading-macro st)})
-                          'kimun.declare.impl {'emit              (fn [r line args st' by] (emit! st' r line (first args) (second args) by))
+                          'kimun.declare.impl {'emit              (fn [r line args st' by note] (emit! st' r line (first args) (second args) by note))
                                                'define            (fn [r doc line st' by] (define! st' r doc line by))
                                                'generated         (fn [st' path recipe line recipe-name] (generate! st' path recipe line recipe-name))
                                                'reading           (fn [st' conjunto f line] (reading! st' conjunto f line))
@@ -988,9 +1008,15 @@
 (defn authored
   "The text of the declaration form `form-str` signed by `by` at the instant text `at`:
    `^{:by \"by\" :at \"at\"} form` on one line, the metadata the evaluator reads as the author
-   (principle 6). Every entry that writes a declaration for someone signs it this way."
-  [form-str by at]
-  (str "^{:by " (pr-str by) " :at " (pr-str at) "} " form-str))
+   (principle 6). Every entry that writes a declaration for someone signs it this way. With
+   `note` `{:reason s :replaces id}` (either key), `^{:by … :at … :reason \"s\" :replaces
+   \"id\"} form`: why it was written and what it stands in for (principle 7)."
+  ([form-str by at] (authored form-str by at nil))
+  ([form-str by at {:keys [reason replaces]}]
+   (str "^{:by " (pr-str by) " :at " (pr-str at)
+        (when reason (str " :reason " (pr-str reason)))
+        (when replaces (str " :replaces " (pr-str replaces)))
+        "} " form-str)))
 
 (defn read-declarations
   "Evaluates the declaration file whose text is `text` (named `file` in

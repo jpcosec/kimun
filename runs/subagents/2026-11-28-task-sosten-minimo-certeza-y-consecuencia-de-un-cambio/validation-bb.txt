@@ -1,0 +1,9 @@
+
+Testing kimun.plugins.support-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Ran 24 tests containing 241 assertions.
+0 failures, 0 errors.

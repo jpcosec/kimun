@@ -84,6 +84,27 @@
   font-family: var(--font-family-body);
 }
 
+/* Principle 7: how firmly a node stands on its anchors. */
+.kimun-graph-node[data-certainty],
+.kimun-graph-group.is-node[data-certainty] {
+  border-width: 2px;
+}
+
+.kimun-graph-node[data-certainty="firm"],
+.kimun-graph-group.is-node[data-certainty="firm"] {
+  border-color: var(--color-border-success);
+}
+
+.kimun-graph-node[data-certainty="moved"],
+.kimun-graph-group.is-node[data-certainty="moved"] {
+  border-color: var(--color-border-warning);
+}
+
+.kimun-graph-node[data-certainty="loose"],
+.kimun-graph-group.is-node[data-certainty="loose"] {
+  border-color: var(--color-border-error);
+}
+
 .kimun-graph-node:hover {
   border-color: var(--color-border-emphasized);
 }
