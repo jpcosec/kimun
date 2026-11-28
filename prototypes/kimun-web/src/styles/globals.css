@@ -36,6 +36,36 @@
   pointer-events: none;
 }
 
+/* Drawing a relation: a dot on the right edge to drag from, shown on hover. */
+.react-flow__handle.kimun-graph-handle.is-connectable {
+  width: 12px;
+  height: 12px;
+  pointer-events: all;
+  cursor: crosshair;
+  background: var(--color-accent);
+  border: 2px solid var(--color-background-card);
+}
+
+.react-flow__node:hover .kimun-graph-handle.is-connectable,
+.react-flow__handle.kimun-graph-handle.is-connectable.connectingfrom {
+  opacity: 1;
+}
+
+/* The drop target covers the node, so a drop near it lands; clicks pass through. */
+.react-flow__handle.kimun-graph-handle.is-connectable.is-drop {
+  inset: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+  border-radius: var(--radius-element);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.react-flow__handle.kimun-graph-handle.is-drop.connectingto.valid {
+  opacity: 0.25;
+}
+
 .kimun-graph-node {
   display: flex;
   flex-direction: column;

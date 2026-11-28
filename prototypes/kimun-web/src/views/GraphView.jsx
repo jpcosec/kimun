@@ -14,6 +14,7 @@ import { Switch } from '@astryxdesign/core/Switch'
 import { Text, Heading } from '@astryxdesign/core/Text'
 import { TextArea } from '@astryxdesign/core/TextArea'
 import { GraphCanvas } from '../components/GraphCanvas.jsx'
+import { RelationDialog } from '../components/RelationDialog.jsx'
 import { RefLink } from '../components/RefLink.jsx'
 import { useShell } from '../shell/ShellContext.js'
 import {
@@ -119,7 +120,7 @@ function Inspector({ node, edges, open }) {
 // or a Datalog query, grouped by hierarchy and laid out by elkjs. Controls
 // are local state; a double click re-focuses through the URL.
 export function GraphView({ ref, open }) {
-  const { client } = useShell()
+  const { client, health } = useShell()
   const [controls, setControls] = useState(DEFAULT_CONTROLS)
   const [touched, setTouched] = useState(false)
   const [queryDraft, setQueryDraft] = useState('')
@@ -133,6 +134,10 @@ export function GraphView({ ref, open }) {
   const [selectedId, setSelectedId] = useState(null)
   // The keys of the folded fans the user opened; every new answer folds again.
   const [expanded, setExpanded] = useState(() => new Set())
+  // A relation being drawn: {source, target} while its dialog is open; a
+  // declared one bumps `reload` so the view is asked again.
+  const [connecting, setConnecting] = useState(null)
+  const [reload, setReload] = useState(0)
   const inspector = useResizable({ defaultSize: 300, minSize: 220, maxSize: 480 })
 
   // A new reference starts over (during render, so no request leaves with
@@ -193,7 +198,7 @@ export function GraphView({ ref, open }) {
         setLoading(false)
       })
     return () => controller.abort()
-  }, [client, requestKey]) // requestKey stands for request
+  }, [client, requestKey, reload]) // requestKey stands for request
 
   // Opening a fan lays the answer out again with its leaves unfolded.
   useEffect(() => {
@@ -255,6 +260,7 @@ export function GraphView({ ref, open }) {
           onSelectNode={setSelectedId}
           onOpenNode={onOpenNode}
           onExpandFan={expandFan}
+          onConnect={client && health?.writable ? setConnecting : undefined}
         />
       </div>
     )
@@ -361,6 +367,19 @@ export function GraphView({ ref, open }) {
               />
             )}
             {body}
+            {connecting && (
+              <RelationDialog
+                client={client}
+                source={connecting.source}
+                target={connecting.target}
+                viewEdges={data?.edges ?? []}
+                onClose={() => setConnecting(null)}
+                onDone={() => {
+                  setConnecting(null)
+                  setReload(n => n + 1)
+                }}
+              />
+            )}
           </VStack>
         </LayoutContent>
       )}

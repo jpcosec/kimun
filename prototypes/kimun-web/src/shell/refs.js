@@ -51,8 +51,11 @@ export const STATUS_META = {
 // ---- A small EDN reader, enough for anchor locators -----------------------
 // Keywords read as their name (":paragraph" -> "paragraph"), the way the
 // bridge's JSON carries them, so a parsed locator compares with the JSON one.
+// With `tagged`, nothing is lost: a keyword reads as {kw: name}, a symbol as
+// {sym: name}, a map as {map: [[k, v], ...]} and a list as {list: [...]}, so
+// the value prints back as the same EDN (readEdnTagged).
 
-function readEdn(text) {
+function readEdn(text, { tagged = false } = {}) {
   let i = 0
   const ws = () => {
     while (i < text.length && /[\s,]/.test(text[i])) i++
@@ -66,6 +69,7 @@ function readEdn(text) {
     if (tok === 'true') return true
     if (tok === 'false') return false
     if (/^[-+]?\d+(\.\d+)?$/.test(tok)) return Number(tok)
+    if (tagged) return tok.startsWith(':') ? { kw: tok.slice(1) } : { sym: tok }
     return tok.startsWith(':') ? tok.slice(1) : tok
   }
   function string() {
@@ -101,10 +105,16 @@ function readEdn(text) {
   function value() {
     ws()
     const c = text[i]
-    if (c === '[' || c === '(') return seq(c === '[' ? ']' : ')')
+    if (c === '[') return seq(']')
+    if (c === '(') return tagged ? { list: seq(')') } : seq(')')
     if (c === '{') {
       const items = seq('}')
       if (items.length % 2) throw new Error('EDN: odd map')
+      if (tagged) {
+        const entries = []
+        for (let k = 0; k < items.length; k += 2) entries.push([items[k], items[k + 1]])
+        return { map: entries }
+      }
       const map = {}
       for (let k = 0; k < items.length; k += 2) map[String(items[k])] = items[k + 1]
       return map
@@ -116,6 +126,12 @@ function readEdn(text) {
   ws()
   if (i !== text.length) throw new Error('EDN: trailing input')
   return v
+}
+
+// The EDN `text` read without losing keywords, symbols, map keys or lists
+// (see readEdn's `tagged`); throws on text that does not read.
+export function readEdnTagged(text) {
+  return readEdn(text, { tagged: true })
 }
 
 // {path, locator} of an `at:` reference (locator [] when it has none); null

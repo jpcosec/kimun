@@ -175,6 +175,27 @@
       (finally
         (fs/delete-tree dir)))))
 
+(deftest declare-add-creates-the-file-and-chains-on-its-hash
+  ;; A new relation and its first proposition from the graph: two declare-add!
+  ;; calls into a file that does not exist yet, the second guarded by the hash
+  ;; the first returned.
+  (let [dir (setup-sample-project)
+        notas (str (fs/path dir "kimun" "notas.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (let [r1 (run-eval "(declare-add! \"kimun/notas.clj\" \"(relation explica \\\"A explica B.\\\")\")")
+            h1 (get-in r1 [:data :value :content-hash])]
+        (is (true? (:ok r1)) (pr-str (:error r1)))
+        (is (= "(ns kimun.notas)\n(relation explica \"A explica B.\")\n" (slurp notas)))
+        (is (= (sha256-of-file notas) h1) "declare-add! returns the hash of the file it wrote")
+        (let [r2 (run-eval (str "(declare-add! \"kimun/notas.clj\" \"(explica guia.intro demo.core)\" {:expected-hash \"" h1 "\"})"))]
+          (is (true? (:ok r2)) (pr-str (:error r2)))
+          (is (= [{:r "kimun.notas/explica" :a {:term "guia.intro"} :b {:term "demo.core"}}]
+                 (mapv #(select-keys % [:r :a :b]) (get-in r2 [:data :value :propositions]))))
+          (is (= (sha256-of-file notas) (get-in r2 [:data :value :content-hash])))))
+      (finally
+        (fs/delete-tree dir)))))
+
 (deftest resolve-ref-over-the-repo-and-a-sample-project
   (testing "this repository: a term, an anchor of src/kimun/kernel/db.cljc and a doc"
     (let [env (:envelope (main/run ["eval" "--read-only" "--"

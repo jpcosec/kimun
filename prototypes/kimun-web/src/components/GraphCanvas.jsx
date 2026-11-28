@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import {
   Background,
   BackgroundVariant,
@@ -21,13 +21,26 @@ import { KIND_META } from '../graph/toFlowElements.js'
 import { FloatingEdge } from './FloatingEdge.jsx'
 import { RoutedEdge } from './RoutedEdge.jsx'
 
-function Handles() {
+// Whether the canvas lets the user draw a relation (an onConnect was given).
+const ConnectContext = createContext(false)
+
+// The handles of a node. When the canvas connects, the source is a dot on the
+// right edge to drag from and the target covers the whole node, so a drop
+// anywhere near it lands; a fan or a hierarchy group never connects.
+function Handles({ endpoint = true }) {
+  const connectable = useContext(ConnectContext) && endpoint
+  const cls = connectable ? 'kimun-graph-handle is-connectable' : 'kimun-graph-handle'
   return (
     <>
-      <Handle type="target" position={Position.Left} className="kimun-graph-handle" isConnectable={false} />
-      <Handle type="source" position={Position.Right} className="kimun-graph-handle" isConnectable={false} />
+      <Handle type="target" position={Position.Left} className={connectable ? cls + ' is-drop' : cls} isConnectable={connectable} />
+      <Handle type="source" position={Position.Right} className={cls} isConnectable={connectable} title={connectable ? 'Arrastra hasta otro nodo para relacionarlos' : undefined} />
     </>
   )
+}
+
+// A node a relation may start or end at: not a folded fan, not a hierarchy group.
+function isEndpoint(node) {
+  return Boolean(node && !node.data.fanKey && !node.data.isGroup)
 }
 
 function KimunGraphNode({ data }) {
@@ -35,7 +48,7 @@ function KimunGraphNode({ data }) {
   const classes = ['kimun-graph-node', data.isFocus && 'is-focus', data.fanKey && 'is-fan'].filter(Boolean).join(' ')
   return (
     <>
-      <Handles />
+      <Handles endpoint={!data.fanKey} />
       <button
         type="button"
         className={classes}
@@ -71,7 +84,7 @@ function KimunGroupNode({ data }) {
       {...(data.isGroup ? {} : { 'data-node': data.id, 'aria-current': data.isSelected ? 'true' : 'false' })}
       title={data.id}
     >
-      <Handles />
+      <Handles endpoint={!data.isGroup} />
       <div className="kimun-graph-group-header">
         <span className="kimun-graph-node-title">{data.label}</span>
         {meta && <Badge label={meta.label} variant={meta.badge} />}
@@ -145,7 +158,7 @@ function absoluteBox(nodes, node) {
   return { x, y, width: node.width, height: node.height }
 }
 
-function Flow({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
+function Flow({ nodes, edges, onSelectNode, onOpenNode, onExpandFan, onConnect }) {
   const { setViewport } = useReactFlow()
   const flowRef = useRef(undefined)
   const nodesRef = useRef(nodes)
@@ -197,7 +210,13 @@ function Flow({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
         minZoom={0.2}
         maxZoom={2.5}
         nodesDraggable={false}
-        nodesConnectable={false}
+        nodesConnectable={Boolean(onConnect)}
+        onConnect={onConnect ? c => onConnect({ source: c.source, target: c.target }) : undefined}
+        isValidConnection={c => {
+          const byId = new Map(nodesRef.current.map(n => [n.id, n]))
+          return isEndpoint(byId.get(c.source)) && isEndpoint(byId.get(c.target))
+        }}
+        connectionRadius={60}
         elementsSelectable={false}
         zoomOnDoubleClick={false}
         preventScrolling
@@ -213,13 +232,16 @@ function Flow({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
 }
 
 // A laid-out graph: click selects a node, double click opens (re-focuses) it;
-// a click on a folded fan ('+N') expands it.
-export function GraphCanvas({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
+// a click on a folded fan ('+N') expands it. With `onConnect`, dragging from
+// a node to another calls it with {source, target} (node ids).
+export function GraphCanvas({ nodes, edges, onSelectNode, onOpenNode, onExpandFan, onConnect }) {
   return (
     <ReactFlowProvider>
-      <div className="kimun-graph-canvas" data-testid="kimun-graph-canvas">
-        <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} onOpenNode={onOpenNode} onExpandFan={onExpandFan} />
-      </div>
+      <ConnectContext.Provider value={Boolean(onConnect)}>
+        <div className="kimun-graph-canvas" data-testid="kimun-graph-canvas">
+          <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} onOpenNode={onOpenNode} onExpandFan={onExpandFan} onConnect={onConnect} />
+        </div>
+      </ConnectContext.Provider>
     </ReactFlowProvider>
   )
 }

@@ -1,0 +1,27 @@
+== mutation 1: src/ without the change (declare-add! returns no :content-hash)
+FAIL in (declare-add-creates-the-file-and-chains-on-its-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= (sha256-of-file notas) h1)
+  actual: (not (= "2a1dd381bd5c4d7313d1b0b3e808c4491cde36180f39267635c764a5d5ede9e2" nil))
+FAIL in (declare-add-creates-the-file-and-chains-on-its-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+{:type "authoring/conflict", :message "file changed on disk since it was read: kimun/notas.clj", :data {:path "kimun/notas.clj", :expected "", :actual "2a1dd381bd5c4d7313d1b0b3e808c4491cde36180f39267635c764a5d5ede9e2"}}
+expected: (true? (:ok r2))
+  actual: (not (true? false))
+FAIL in (declare-add-creates-the-file-and-chains-on-its-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= [{:r "kimun.notas/explica", :a {:term "guia.intro"}, :b {:term "demo.core"}}] (mapv (fn* [%1] (select-keys %1 [:r :a :b])) (get-in r2 [:data :value :propositions])))
+  actual: (not (= [{:r "kimun.notas/explica", :a {:term "guia.intro"}, :b {:term "demo.core"}}] []))
+FAIL in (declare-add-creates-the-file-and-chains-on-its-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:178)
+expected: (= (sha256-of-file notas) (get-in r2 [:data :value :content-hash]))
+  actual: (not (= "2a1dd381bd5c4d7313d1b0b3e808c4491cde36180f39267635c764a5d5ede9e2" nil))
+restored identical
+== mutation 2: refs.js without the tagged reader
+     × writes an anchor as (at path locator…) keeping keywords, strings and map keys 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/graph/__tests__/relationForms.test.js > relation forms drawn in the graph > writes an anchor as (at path locator…) keeping keywords, strings and map keys
+      Tests  1 failed | 6 passed (7)
+restored identical
+== mutation 3: GraphView does not pass onConnect
+  ✘  1 [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, then survives a conflict (7.9s)
+    Error: expect(locator).toBeVisible() failed
+    Error: element(s) not found
+  1 failed
+restored identical

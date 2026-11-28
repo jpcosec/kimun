@@ -138,7 +138,7 @@
     :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk."
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
    {:name "generate!"
@@ -358,8 +358,11 @@
 
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
-   `<root>/kimun/*.clj`, reloading `session` afterward. With `:expected-hash`
-   raises `:authoring/conflict` without writing when `to-file` changed on disk."
+   `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
+   created with an `(ns ...)` named after its path (or `:context`). With
+   `:expected-hash` raises `:authoring/conflict` without writing when `to-file`
+   changed on disk. The answer's `:content-hash` is the hash of `to-file` after
+   the call (nil if it still does not exist), so a second write can chain on it."
   [root session reload-fn to-file form {:keys [context expected-hash]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         _ (authoring/check-expected-hash! abs rel expected-hash)
@@ -396,6 +399,7 @@
      :form form-str
      :propositions new-props
      :relations new-rels
+     :content-hash (authoring/file-hash abs)
      :summary (db/summary (:db (session/snapshot session)))}))
 
 (def ^:private origin-of
