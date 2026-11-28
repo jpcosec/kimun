@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import ELK from 'elkjs/lib/elk.bundled.js'
 import {
+  FAN_OUT_THRESHOLD,
   applyLayout,
   elkGraph,
   filterOptions,
@@ -127,6 +128,80 @@ describe('toFlowElements over a view answer', () => {
     expect(marked.nodes.filter(n => n.data.isSelected).map(n => n.id)).toEqual(['DocGuia'])
     expect(marked.edges.filter(e => e.className.includes('active')).map(e => e.id)).toEqual(['e2', 'e3'])
   })
+
+  it('dims the edges away from the selection, else from the focus, else none', () => {
+    const flow = toFlowElements(viewAnswer())
+    const dimmed = m => m.edges.filter(e => e.data.dimmed).map(e => e.id)
+    expect(dimmed(markSelection(flow, 'DocGuia', 'app.ui.web'))).toEqual(['e1'])
+    expect(markSelection(flow, 'DocGuia').edges.find(e => e.id === 'e1').className).toContain('dimmed')
+    expect(dimmed(markSelection(flow, null, 'app.ui.web'))).toEqual(['e2', 'e3'])
+    expect(dimmed(markSelection(flow, null, undefined))).toEqual([])
+  })
+
+  it('routes every laid-out edge through the ELK points, in absolute coordinates', async () => {
+    const laid = await layoutFlow(toFlowElements(viewAnswer()), new ELK())
+    const byId = Object.fromEntries(laid.nodes.map(n => [n.id, n]))
+    const box = id => {
+      let x = 0
+      let y = 0
+      for (let n = byId[id]; n; n = byId[n.parentId]) {
+        x += n.position.x
+        y += n.position.y
+      }
+      return { x, y, w: byId[id].width, h: byId[id].height }
+    }
+    // A point on the border of the absolute box of `id`.
+    const onBorder = (p, id) => {
+      const b = box(id)
+      const inside = p.x >= b.x - 1 && p.x <= b.x + b.w + 1 && p.y >= b.y - 1 && p.y <= b.y + b.h + 1
+      const edge = [b.x, b.x + b.w].some(x => Math.abs(p.x - x) <= 1) || [b.y, b.y + b.h].some(y => Math.abs(p.y - y) <= 1)
+      return inside && edge
+    }
+    const edges = Object.fromEntries(laid.edges.map(e => [e.id, e]))
+    // e1 lives inside group:app (nested two levels), e2 at the root.
+    for (const id of ['e1', 'e2']) {
+      const e = edges[id]
+      expect(e.type).toBe('routed')
+      expect(e.data.points.length).toBeGreaterThanOrEqual(2)
+      expect(onBorder(e.data.points[0], e.source)).toBe(true)
+      expect(onBorder(e.data.points.at(-1), e.target)).toBe(true)
+    }
+    // e3 points at its own container, ELK never routed it: the floating edge stays.
+    expect(edges.e3.type).toBe('floating')
+    expect(edges.e3.data.points).toBeUndefined()
+  })
+
+  it('folds more than FAN_OUT_THRESHOLD leaves of one hub and relation into a +N node', () => {
+    const leaves = n => Array.from({ length: n }, (_, i) => ({ id: `hoja${i}`, kind: 'term', label: `hoja${i}`, types: [], parent: null }))
+    const answer = n => ({
+      nodes: [
+        { id: 'hub', kind: 'term', label: 'hub', types: [], parent: null },
+        { id: 'otro', kind: 'term', label: 'otro', types: [], parent: null },
+        ...leaves(n),
+      ],
+      edges: [
+        ...leaves(n).map((l, i) => ({ id: `f${i}`, source: 'hub', target: l.id, relation: 'ctx/usa' })),
+        // hoja0 has a second edge: it is not a leaf and stays.
+        { id: 'x', source: 'otro', target: 'hoja0', relation: 'ctx/usa' },
+        // a leaf of another relation: its own fan of one, never folded.
+        { id: 'y', source: 'hub', target: 'otro', relation: 'ctx/lee' },
+      ],
+      focusId: 'hub',
+    })
+    const big = toFlowElements(answer(FAN_OUT_THRESHOLD + 2))
+    const fan = big.nodes.find(n => n.data.fanKey)
+    expect(fan.data.label).toBe(`+${FAN_OUT_THRESHOLD + 1} usa`)
+    expect(fan.data.kind).toBe('fanout')
+    expect(big.nodes.map(n => n.id).filter(id => id.startsWith('hoja'))).toEqual(['hoja0'])
+    expect(big.edges.filter(e => e.target === fan.id).map(e => e.source)).toEqual(['hub'])
+    expect(big.edges.map(e => e.id)).toEqual(expect.arrayContaining(['f0', 'x', 'y']))
+
+    // At the threshold nothing folds; an expanded key unfolds the fan.
+    expect(toFlowElements(answer(FAN_OUT_THRESHOLD + 1)).nodes.some(n => n.data.fanKey)).toBe(false)
+    const open = toFlowElements({ ...answer(FAN_OUT_THRESHOLD + 2), expanded: new Set([fan.data.fanKey]) })
+    expect(open.nodes.some(n => n.data.fanKey)).toBe(false)
+    expect(open.nodes.filter(n => n.id.startsWith('hoja'))).toHaveLength(FAN_OUT_THRESHOLD + 2)
+  })
 })
 
 describe('graph view requests', () => {
@@ -145,6 +220,14 @@ describe('graph view requests', () => {
       controls: { ...controls, types: ['T'] },
     })).toEqual({ focus: 'x', depth: 2, direction: 'out', types: ['T'] })
     expect(viewRequest({ ref: 'view:h', touched: true, baseSpec: { hierarchy: 'UI' }, controls }))
+      .toEqual({ hierarchy: 'UI' })
+  })
+
+  it('asks for every edge only around a focus and when the switch is on', () => {
+    expect(viewRequest({ ref: 'app.web', controls: { ...controls, allEdges: true } }))
+      .toEqual({ focus: 'app.web', depth: 2, direction: 'out', edges: 'all' })
+    expect(viewRequest({ ref: 'app.web', controls }).edges).toBeUndefined()
+    expect(viewRequest({ ref: 'view:h', touched: true, baseSpec: { hierarchy: 'UI' }, controls: { ...controls, allEdges: true } }))
       .toEqual({ hierarchy: 'UI' })
   })
 

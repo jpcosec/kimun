@@ -172,6 +172,16 @@
   stroke-width: 3;
 }
 
+/* Edges that do not touch the selected node (or the focus). */
+.react-flow__edge.dimmed {
+  opacity: 0.15;
+}
+
+.kimun-graph-node.is-fan {
+  border-style: dashed;
+  cursor: zoom-in;
+}
+
 .kimun-mono-textarea textarea {
   font-family: var(--font-family-code);
   font-size: var(--font-size-xs);

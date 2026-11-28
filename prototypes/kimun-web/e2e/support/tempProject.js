@@ -45,6 +45,11 @@ export function createTempKimunProject() {
       '(usa app.web app.api)',
       '(usa.lectura app.api app.db)',
       '(def-view vecindad-web "La vecindad de app.web." {:focus "app.web" :depth 2})',
+      // A triangle for the edge switch: around svc.a, svc.b and svc.c sit at
+      // distance 1, so svc.b -> svc.c is not a traversal edge.
+      '(usa svc.a svc.b)',
+      '(usa svc.a svc.c)',
+      '(usa svc.b svc.c)',
       // A small state machine for the statechart notation: Vigente contains
       // Revision and Publicado; transitions_to links the states.
       '(relation transitions_to "A transita a B.")',

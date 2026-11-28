@@ -10,6 +10,7 @@ import { Layout, LayoutContent, LayoutPanel, VStack, HStack } from '@astryxdesig
 import { MultiSelector } from '@astryxdesign/core/MultiSelector'
 import { ResizeHandle, useResizable } from '@astryxdesign/core/Resizable'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
+import { Switch } from '@astryxdesign/core/Switch'
 import { Text, Heading } from '@astryxdesign/core/Text'
 import { TextArea } from '@astryxdesign/core/TextArea'
 import { GraphCanvas } from '../components/GraphCanvas.jsx'
@@ -31,7 +32,7 @@ function elk() {
   return elkInstance
 }
 
-const DEFAULT_CONTROLS = { depth: 1, direction: 'both', relations: [], types: [] }
+const DEFAULT_CONTROLS = { depth: 1, direction: 'both', relations: [], types: [], allEdges: false }
 
 function mergeSorted(a, b) {
   return [...new Set([...a, ...b])].sort()
@@ -130,6 +131,8 @@ export function GraphView({ ref, open }) {
   const [loading, setLoading] = useState(false)
   const [flow, setFlow] = useState({ nodes: [], edges: [] })
   const [selectedId, setSelectedId] = useState(null)
+  // The keys of the folded fans the user opened; every new answer folds again.
+  const [expanded, setExpanded] = useState(() => new Set())
   const inspector = useResizable({ defaultSize: 300, minSize: 220, maxSize: 480 })
 
   // A new reference starts over (during render, so no request leaves with
@@ -168,6 +171,7 @@ export function GraphView({ ref, open }) {
         const laid = await layoutFlow(toFlowElements({ ...value, focusId }), elk())
         if (controller.signal.aborted) return
         setData(value)
+        setExpanded(new Set())
         setFlow(laid)
         if (typeof request === 'string') {
           // A declared view: its spec is the base the controls start from.
@@ -191,12 +195,23 @@ export function GraphView({ ref, open }) {
     return () => controller.abort()
   }, [client, requestKey]) // requestKey stands for request
 
+  // Opening a fan lays the answer out again with its leaves unfolded.
+  useEffect(() => {
+    if (!data || expanded.size === 0) return undefined
+    let live = true
+    layoutFlow(toFlowElements({ ...data, focusId: data.spec?.focus, expanded }), elk())
+      .then(laid => { if (live) setFlow(laid) })
+    return () => { live = false }
+  }, [data, expanded])
+  const expandFan = useCallback(key => setExpanded(prev => new Set([...prev, key])), [])
+
   const change = useCallback(patch => {
     setControls(c => ({ ...c, ...patch }))
     setTouched(true)
   }, [])
 
-  const shown = useMemo(() => markSelection(flow, selectedId), [flow, selectedId])
+  const focusId = data?.spec?.focus
+  const shown = useMemo(() => markSelection(flow, selectedId, focusId), [flow, selectedId, focusId])
   const selectedNode = shown.nodes.find(n => n.id === selectedId && !n.data.isGroup)
   const onOpenNode = useCallback(id => open('graph', id, { where: 'here' }), [open])
 
@@ -234,7 +249,13 @@ export function GraphView({ ref, open }) {
   } else {
     body = (
       <div style={{ flex: 1, minHeight: 0 }}>
-        <GraphCanvas nodes={shown.nodes} edges={shown.edges} onSelectNode={setSelectedId} onOpenNode={onOpenNode} />
+        <GraphCanvas
+          nodes={shown.nodes}
+          edges={shown.edges}
+          onSelectNode={setSelectedId}
+          onOpenNode={onOpenNode}
+          onExpandFan={expandFan}
+        />
       </div>
     )
   }
@@ -292,10 +313,20 @@ export function GraphView({ ref, open }) {
                 onChange={v => change({ types: v })}
                 emptyText="Sin tipos enlazados"
               />
+              <Switch
+                label="Todas las aristas"
+                size="sm"
+                value={controls.allEdges}
+                isDisabled={!neighbourhood}
+                onChange={v => change({ allEdges: v })}
+              />
               <Badge
                 label={`${nodeCount} nodos · ${data?.edges?.length ?? 0} aristas`}
                 variant={loading ? 'neutral' : 'info'}
               />
+              {data?.['hidden-edges'] > 0 && (
+                <Badge label={`${data['hidden-edges']} aristas ocultas`} variant="warning" />
+              )}
               {query && <Badge label="query activa" variant="purple" />}
               {data?.view && <Badge label={`vista ${data.view}`} variant="purple" />}
               <Button

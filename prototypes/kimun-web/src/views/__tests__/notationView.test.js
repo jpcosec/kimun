@@ -7,8 +7,8 @@ describe('notation view requests', () => {
     expect(notationRequest('ring', { scope: 'hierarchy' })).toEqual({ hierarchy: 'ring' })
     expect(notationRequest('term:UI.view', { scope: 'hierarchy' })).toEqual({ hierarchy: 'UI.view' })
     expect(notationRequest('kimun.kernel.db', { depth: 2 }))
-      .toEqual({ focus: 'kimun.kernel.db', depth: 2, direction: 'both' })
-    expect(notationRequest('doc:README.md')).toEqual({ focus: 'at:README.md', depth: 1, direction: 'both' })
+      .toEqual({ focus: 'kimun.kernel.db', depth: 2, direction: 'both', edges: 'all' })
+    expect(notationRequest('doc:README.md')).toEqual({ focus: 'at:README.md', depth: 1, direction: 'both', edges: 'all' })
     expect(notationRequest('')).toBeNull()
   })
 

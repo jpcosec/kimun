@@ -1,0 +1,39 @@
+skip kimun.kernel.types-test Could not locate kimun/kernel/types_test.bb, kimun/kernel/types_test.clj or kimun/kernel/types_test.cljc on classpath.
+skip kimun.graph.model-test Could not locate kimun/graph/model_test.bb, kimun/graph/model_test.clj or kimun/graph/model_test.cljc on classpath.
+skip kimun.plugins.core-plugins-test Could not locate kimun/plugins/core_plugins_test.bb, kimun/plugins/core_plugins_test.clj or kimun/plugins/core_plugins_test.cljc on classpath.
+skip kimun.kernel.err-test Could not locate kimun/kernel/err_test.bb, kimun/kernel/err_test.clj or kimun/kernel/err_test.cljc on classpath.
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.cli.tour-test
+
+Testing kimun.kernel.db-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.surface.http.documents-test
+
+Testing kimun.surface.index.address-test
+
+Testing kimun.kernel.store-test
+
+Testing kimun.kernel.repl-test
+
+Testing kimun.surface.declare-test
+
+Testing kimun.kernel.ref-test
+
+Testing kimun.cli.main-test
+
+Ran 139 tests containing 1215 assertions.
+0 failures, 0 errors.

@@ -1,0 +1,32 @@
+== kimun: src/ reverted, views_test with new tests
+FAIL in (invalid-specs-raise-view-invalid) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:122)
+expected: (= :view/invalid (:type (ex-data (try (vd spec) (catch Exception e e)))))
+FAIL in (invalid-specs-raise-view-invalid) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:122)
+expected: (= :view/invalid (:type (ex-data (try (vd spec) (catch Exception e e)))))
+FAIL in (focus-keeps-traversal-edges-unless-all) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:65)
+expected: (= 3 (:hidden-edges tree))
+FAIL in (focus-keeps-traversal-edges-unless-all) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:65)
+expected: (= #{["C" "UI.view.button"] ["UI.view.dashboard" "UI.view.button"] ["D" "B"]} (set/difference (pairs all) (pairs tree)))
+FAIL in (focus-keeps-traversal-edges-unless-all) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/views_test.cljc:65)
+expected: (= 0 (:hidden-edges all))
+Ran 8 tests containing 58 assertions.
+5 failures, 0 errors.
+exit=1
+restored-identical
+== web: server.py, toFlowElements.js, NotationView.jsx reverted
+E       AssertionError: 400 != 200 : {'ok': False, 'error': {'type': 'http/bad-request', 'message': 'Unknown view spec field: edges'}}
+prototypes/kimun-web/bridge/tests/test_bridge.py:597: AssertionError
+1 failed, 13 deselected in 1.59s
+     × dims the edges away from the selection, else from the focus, else none 6ms
+     × routes every laid-out edge through the ELK points, in absolute coordinates 18ms
+     × folds more than FAN_OUT_THRESHOLD leaves of one hub and relation into a +N node 1ms
+     × asks for every edge only around a focus and when the switch is on 1ms
+     × draws a declared view by name, a hierarchy by prefix and anything else as a focus 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/graph/__tests__/toFlowElements.test.js > toFlowElements over a view answer > dims the edges away from the selection, else from the focus, else none
+ FAIL  src/graph/__tests__/toFlowElements.test.js > toFlowElements over a view answer > routes every laid-out edge through the ELK points, in absolute coordinates
+ FAIL  src/graph/__tests__/toFlowElements.test.js > toFlowElements over a view answer > folds more than FAN_OUT_THRESHOLD leaves of one hub and relation into a +N node
+ FAIL  src/graph/__tests__/toFlowElements.test.js > graph view requests > asks for every edge only around a focus and when the switch is on
+ FAIL  src/views/__tests__/notationView.test.js > notation view requests > draws a declared view by name, a hierarchy by prefix and anything else as a focus
+      Tests  5 failed | 22 passed (27)
+web-restored

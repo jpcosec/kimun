@@ -590,6 +590,15 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual([(e["source"], e["target"], e["relation"]) for e in val["edges"]],
                          [("at:docs/guide.md", "DocNote", "isa")])
         self.assertFalse(val["truncated"])
+        self.assertEqual(val["hidden-edges"], 0)
+
+        # `edges` travels to kimun: "all" or "tree" pass, anything else is view/invalid.
+        st_all, all_edges = self._req("/api/view", {"spec": {"focus": "DocNote", "direction": "in", "edges": "all"}})
+        self.assertEqual(st_all, 200, all_edges)
+        self.assertEqual(all_edges["data"]["value"]["spec"]["edges"], "all")
+        st_ie, bad_edges = self._req("/api/view", {"spec": {"focus": "DocNote", "edges": "some"}})
+        self.assertEqual(st_ie, 400)
+        self.assertEqual(bad_edges["error"]["type"], "view/invalid")
 
         st_v, named = self._req("/api/view", {"view": "typed-docs"})
         self.assertEqual(st_v, 200, named)

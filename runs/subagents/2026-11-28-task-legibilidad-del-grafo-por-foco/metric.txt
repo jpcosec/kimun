@@ -1,0 +1,5 @@
+spec {'focus': 'kimun.kernel.db', 'depth': 2, 'direction': 'both'} nodes 102 edges 164 hidden 370 truncated False
+spec {'focus': 'kimun.kernel.db', 'depth': 2, 'direction': 'both', 'edges': 'all'} nodes 102 edges 534 hidden 0 truncated False
+web (vite + bridge --read-only sobre este worktree, foco kimun.kernel.db, profundidad 2, viewport 1600x900):
+tree {"badge":"102 nodos · 164 aristas","hidden":"370 aristas ocultas","drawnEdges":122,"routed":122,"dimmed":108,"fans":["+43 requires-ns"],"nodes":72}
+all  {"badge":"102 nodos · 534 aristas","drawnEdges":534}

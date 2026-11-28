@@ -3,6 +3,7 @@
    relation, Datalog and hierarchy views, the dotted `:parent` of every node,
    truncation, and `def-view` declared in a temporary project."
   (:require [babashka.fs :as fs]
+            [clojure.set :as set]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.host.default :as host]
@@ -49,6 +50,63 @@
   (is (false? (:truncated (vd {:focus "A"}))))
   (is (= :ref/unknown (:type (ex-data (try (vd {:focus "Nope"}) (catch Exception e e)))))))
 
+(def ^:private lateral
+  "The fixture plus edges between nodes at the same distance from A
+   (D -> B at 1, C -> UI.view.button and UI.view.dashboard -> UI.view.button
+   at 2) and one more edge at consecutive
+   distances that is not on the breadth-first tree (D -> C, 1 -> 2)."
+  (:db (repl/eval-forms host/host fixture
+                        '[(assert-prop documents D B)
+                          (assert-prop documents C UI.view.button)
+                          (assert-prop documents UI.view.dashboard UI.view.button)
+                          (assert-prop documents D C)]
+                        {:context "t" :at {:file "t.clj" :line 2}})))
+
+(deftest focus-keeps-traversal-edges-unless-all
+  (let [pairs (fn [res] (set (map (juxt :source :target) (:edges res))))
+        tree (views/view-data lateral {:focus "A" :depth 2})
+        all (views/view-data lateral {:focus "A" :depth 2 :edges "all"})]
+    (is (= (ids tree) (ids all)) "the edge mode does not change the nodes")
+    (is (contains? (pairs tree) ["D" "C"]) "consecutive distances, off the BFS tree, stays")
+    (is (= 3 (:hidden-edges tree)))
+    (is (= #{["D" "B"] ["C" "UI.view.button"] ["UI.view.dashboard" "UI.view.button"]}
+           (set/difference (pairs all) (pairs tree))))
+    (is (= 0 (:hidden-edges all)))
+    (is (= (pairs tree) (pairs (views/view-data lateral {:focus "A" :depth 2 :edges "tree"}))))
+    (testing "query and hierarchy views keep every edge and carry no count"
+      (let [h (views/view-data lateral {:hierarchy "UI"})]
+        (is (not (contains? h :hidden-edges)))
+        (is (= #{["UI.view.button" "UI"] ["UI.view.dashboard" "UI.view.button"]} (pairs h)))))))
+
+(deftest drawing-a-notation-keeps-every-edge-by-default
+  (let [pairs (fn [res] (set (map (juxt :source :target) (:edges res))))]
+    (testing "the caller chooses the default; an explicit :edges still wins"
+      (is (= (pairs (views/view-data lateral {:focus "A" :depth 2 :edges "all"}))
+             (pairs (views/view-data lateral {:focus "A" :depth 2} {:default-edges "all"}))))
+      (is (= 0 (:hidden-edges (views/view-data lateral {:focus "A" :depth 2} {:default-edges "all"}))))
+      (is (= 3 (:hidden-edges (views/view-data lateral {:focus "A" :depth 2 :edges "tree"} {:default-edges "all"}))))))
+  (let [dir (fs/create-temp-dir {:prefix "kimun-views-draw-"})
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "states.clj"))
+            (str "(ns demo.states)\n"
+                 "(relation transitions_to \"A moves to B.\")\n"
+                 "(transitions_to Draft Review)\n"
+                 "(transitions_to Draft Published)\n"
+                 "(transitions_to Review Published)\n"))
+      (testing "render-view draws the edge between two states at the same distance from the focus"
+        (let [env (run-eval "(render-view {:focus \"Draft\" :depth 1} \"statechart\")")
+              links (get-in env [:data :value :links])]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (some #(and (= "Review" (:source %)) (= "Published" (:target %))) links)
+              (pr-str (map (juxt :source :target) links)))))
+      (testing "the explorer still hides it"
+        (let [env (run-eval "(view-data {:focus \"Draft\" :depth 1})")]
+          (is (= 1 (get-in env [:data :value :hidden-edges])))))
+      (finally
+        (fs/delete-tree dir)))))
+
 (deftest relation-filters-accept-descendants-and-qualified-names
   (is (= ["A" "B" "C"] (ids (vd {:focus "A" :depth 2 :relations ["dep.code"]}))))
   (is (= ["A" "B"] (ids (vd {:focus "A" :depth 2 :relations ["dep.code.require"]}))))
@@ -92,7 +150,8 @@
 
 (deftest invalid-specs-raise-view-invalid
   (doseq [spec [{} {:focus "A" :query "[:find ?x]"} {:focus ""} {:hierarchy "UI" :depth -1}
-                {:focus "A" :direction :up} {:focus "A" :relations "dep"} [:focus "A"]]]
+                {:focus "A" :direction :up} {:focus "A" :relations "dep"} [:focus "A"]
+                {:focus "A" :edges "some"} {:focus "A" :edges :all}]]
     (is (= :view/invalid (:type (ex-data (try (vd spec) (catch Exception e e))))) (pr-str spec)))
   (is (= :view/unknown (:type (ex-data (try (vd "nope") (catch Exception e e)))))))
 

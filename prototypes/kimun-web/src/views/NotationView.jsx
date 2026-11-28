@@ -26,12 +26,14 @@ export const EXPORTABLE = ['statechart', 'uml-class', 'component', 'activity']
 
 // What enters the drawing for reference `ref`: a declared view by name, the
 // dotted hierarchy under the reference, or its neighbourhood (the same focus
-// spec the graph view builds).
+// spec the graph view builds, with every edge between its nodes: a notation
+// draws what it links, such as the transitions between states at the same
+// distance from the focus).
 export function notationRequest(ref, { scope = 'focus', depth = 1 } = {}) {
   if (!ref) return null
   if (ref.startsWith('view:')) return ref.slice(5)
   if (scope === 'hierarchy') return { hierarchy: ref.startsWith('term:') ? ref.slice(5) : ref }
-  return viewRequest({ ref, baseSpec: null, controls: { depth, direction: 'both' }, query: '', touched: false })
+  return viewRequest({ ref, baseSpec: null, controls: { depth, direction: 'both', allEdges: true }, query: '', touched: false })
 }
 
 // The notation a reference is drawn with until one is picked: `hierarchy` for

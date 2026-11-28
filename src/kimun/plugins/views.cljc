@@ -9,6 +9,11 @@
      ids of the graph (the raw result goes in `:rows`);
    - `{:hierarchy prefix}`: every term named `prefix` or `prefix.…`.
 
+   Around a focus, `:edges` chooses the edges: `\"tree\"` (the default) keeps
+   only the traversal edges, those whose ends lie at consecutive distances
+   from the focus, and counts the rest in `:hidden-edges`; `\"all\"` keeps
+   every edge between kept nodes. Query and hierarchy views keep them all.
+
    `:relations` and `:types` (lists of strings) filter edges and nodes; a
    filter `a.b` accepts `a.b` and `a.b.c`. A relation filter without `/` is
    compared with the name of the relation after its namespace. `:limit`
@@ -194,7 +199,7 @@
                            {:ref focus}))
             dist (walk g focus (or (:depth spec) 1) (keyword (name (or (:direction spec) :both)))
                        #(relation-matches? rels %) node-ok?)]
-        {:ordered (mapv key (sort-by (juxt val key) dist))})
+        {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist})
 
       (contains? spec :query)
       (let [rows (db/datalog-q db (read-query spec))
@@ -213,35 +218,51 @@
                        (filter node-ok?)
                        sort vec)}))))
 
+(defn- traversal-edge?
+  "True when edge `e` joins nodes at consecutive distances in `dist`."
+  [dist e]
+  (= 1 (abs (- (get dist (:from e)) (get dist (:to e))))))
+
 (defn view-data
   "The subgraph a view chooses over `db`: `x` is a spec map, a declared view
    name or `{:view name}`. Returns `{:spec :nodes [{:id :kind :label :types
    :parent :origin}] :edges [{:id :source :target :relation
    :relation-ancestors :context}] :groups [{:id :label :parent}] :truncated
-   bool}`, plus `:view` for a declared view and `:rows` for a query. Raises
+   bool}`, plus `:view` for a declared view, `:rows` for a query and, around a
+   focus, `:hidden-edges` (how many edges between kept nodes `:edges \"tree\"`
+   left out). Raises
    `:view/invalid` on an invalid spec, `:view/unknown` on an undeclared view
-   and `:ref/unknown` when the focus is not a node of the graph."
-  [db x]
+   and `:ref/unknown` when the focus is not a node of the graph. `opts` may
+   carry `:default-edges` (`\"tree\"` or `\"all\"`), the edge choice used
+   around a focus when the spec does not set `:edges`: the graph explorer keeps
+   `\"tree\"`, while drawing a notation asks for `\"all\"` because a diagram
+   must not lose relations between nodes at the same distance."
+  ([db x] (view-data db x {}))
+  ([db x {:keys [default-edges] :or {default-edges "tree"}}]
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
         g (graph-db/db->graph db)
-        {:keys [ordered rows]} (candidates db g spec)
+        {:keys [ordered rows dist]} (candidates db g spec)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
         kept (set kept-ids)
         placed (into {} (map (fn [id] [id (place kept (parent-name (get-in g [:nodes id])))])) kept-ids)
-        rels (vec (:relations spec))]
+        rels (vec (:relations spec))
+        between (filter #(and (contains? kept (:from %)) (contains? kept (:to %))
+                              (relation-matches? rels (:type %)))
+                        (:edges g))
+        tree? (and dist (not= "all" (or (:edges spec) default-edges)))
+        shown (if tree? (filter #(traversal-edge? dist %) between) between)]
     (cond-> {:spec spec
              :nodes (vec (for [id (sort kept-ids)]
                            (node-entry id (get-in g [:nodes id]) (first (get placed id)))))
-             :edges (->> (:edges g)
-                         (filter #(and (contains? kept (:from %)) (contains? kept (:to %))
-                                       (relation-matches? rels (:type %))))
+             :edges (->> shown
                          (map edge-entry)
                          (sort-by (juxt :id :source :target))
                          vec)
              :groups (groups-for kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
-      (contains? spec :query) (assoc :rows rows))))
+      dist (assoc :hidden-edges (- (count between) (count shown)))
+      (contains? spec :query) (assoc :rows rows)))))

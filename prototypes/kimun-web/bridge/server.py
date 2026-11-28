@@ -83,7 +83,7 @@ def _to_edn(value: Any) -> str:
     return _edn_str(str(value))
 
 
-_VIEW_SPEC_KEYS = ("focus", "depth", "direction", "relations", "types", "query", "hierarchy", "limit")
+_VIEW_SPEC_KEYS = ("focus", "depth", "direction", "relations", "types", "query", "hierarchy", "limit", "edges")
 
 
 def _write_opts(body: dict[str, Any]) -> dict[str, Any]:

@@ -13,6 +13,7 @@ export const KIND_META = {
   term: { label: 'Término', badge: 'green' },
   generated: { label: 'Generado', badge: 'teal' },
   literal: { label: 'Literal', badge: 'neutral' },
+  fanout: { label: 'Abanico', badge: 'neutral' },
 }
 
 // A small fixed palette; a root relation always takes the same colour.
@@ -65,12 +66,76 @@ function groupLabel(group) {
   return group.label || group.id.replace(/^group:/, '')
 }
 
+// More leaves than this hanging from one node by the same relation and
+// direction are drawn as one aggregated node '+N <relation>'.
+export const FAN_OUT_THRESHOLD = 12
+
+// The key of a fan: hub, relation and direction ('out' when the hub is the
+// source).
+export function fanKey(hub, relation, direction) {
+  return `${hub}|${relation ?? ''}|${direction}`
+}
+
+// `{nodes, edges}` of a view answer with every large fan folded into one
+// node of kind 'fanout' (unless its key is in `expanded`). A leaf is a node
+// with exactly one drawable edge in the answer that is neither the focus
+// nor the parent of another node; leaves are grouped by (hub, relation,
+// direction) and a group with more than FAN_OUT_THRESHOLD of them folds.
+// The aggregated node sits where the hub sits.
+export function foldFans({ nodes = [], edges = [], focusId, expanded = new Set() }) {
+  const nodeIds = new Set(nodes.map(n => n.id))
+  const drawable = edges.filter(e => e && nodeIds.has(e.source) && nodeIds.has(e.target) && e.source !== e.target)
+  const degree = new Map()
+  for (const e of drawable) {
+    degree.set(e.source, (degree.get(e.source) ?? 0) + 1)
+    degree.set(e.target, (degree.get(e.target) ?? 0) + 1)
+  }
+  const parents = new Set(nodes.map(n => n.parent).filter(p => p != null))
+  const isLeaf = id => degree.get(id) === 1 && id !== focusId && !parents.has(id)
+  const fans = new Map()
+  for (const e of drawable) {
+    const sourceLeaf = isLeaf(e.source)
+    const targetLeaf = isLeaf(e.target)
+    if (sourceLeaf === targetLeaf) continue
+    const [hub, leaf, direction] = targetLeaf ? [e.source, e.target, 'out'] : [e.target, e.source, 'in']
+    const key = fanKey(hub, e.relation, direction)
+    if (!fans.has(key)) fans.set(key, { key, hub, relation: e.relation, direction, leaves: [], edges: [] })
+    fans.get(key).leaves.push(leaf)
+    fans.get(key).edges.push(e)
+  }
+  const folded = [...fans.values()].filter(f => f.leaves.length > FAN_OUT_THRESHOLD && !expanded.has(f.key))
+  if (!folded.length) return { nodes, edges }
+  const gone = new Set(folded.flatMap(f => f.leaves))
+  const goneEdges = new Set(folded.flatMap(f => f.edges))
+  const byId = new Map(nodes.map(n => [n.id, n]))
+  const extraNodes = folded.map(f => ({
+    id: 'fan:' + f.key,
+    kind: 'fanout',
+    label: `+${f.leaves.length} ${relationName(f.relation)}`,
+    types: [],
+    parent: byId.get(f.hub)?.parent ?? null,
+    fan: { key: f.key, count: f.leaves.length },
+  }))
+  const extraEdges = folded.map(f => ({
+    id: 'fan-edge:' + f.key,
+    source: f.direction === 'out' ? f.hub : 'fan:' + f.key,
+    target: f.direction === 'out' ? 'fan:' + f.key : f.hub,
+    relation: f.relation,
+  }))
+  return {
+    nodes: [...nodes.filter(n => !gone.has(n.id)), ...extraNodes],
+    edges: [...edges.filter(e => !goneEdges.has(e)), ...extraEdges],
+  }
+}
+
 // {nodes, edges} of React Flow for a view answer, positions still at 0,0
 // (see layoutFlow). Parents come before their children; a parent that is
 // not in the answer, or one that would close a cycle, leaves the node at
 // the root. Edges whose ends are not nodes of the answer, and self loops,
-// are dropped.
-export function toFlowElements({ nodes = [], edges = [], groups = [], focusId } = {}) {
+// are dropped. Large fans are folded first (see foldFans); `expanded` holds
+// the keys of the fans to show unfolded.
+export function toFlowElements({ nodes: answerNodes = [], edges: answerEdges = [], groups = [], focusId, expanded } = {}) {
+  const { nodes, edges } = foldFans({ nodes: answerNodes, edges: answerEdges, focusId, expanded })
   const items = new Map()
   for (const g of groups) items.set(g.id, { id: g.id, parent: g.parent ?? null, isGroup: true, src: g })
   for (const n of nodes) items.set(n.id, { id: n.id, parent: n.parent ?? null, isGroup: false, src: n })
@@ -124,6 +189,7 @@ export function toFlowElements({ nodes = [], edges = [], groups = [], focusId } 
         isGroup: item.isGroup,
         isFocus: !item.isGroup && item.id === focusId,
         depth,
+        ...(src.fan ? { fanKey: src.fan.key, fanCount: src.fan.count } : {}),
       },
       draggable: false,
       connectable: false,
@@ -211,17 +277,51 @@ export function elkGraph(flow) {
   return root
 }
 
+// The points of an ELK edge (its sections in order: start, bends, end)
+// moved by `offset`, the absolute position of the edge's container.
+function sectionPoints(elkEdge, offset) {
+  const points = []
+  const push = p => {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return
+    const q = { x: p.x + offset.x, y: p.y + offset.y }
+    const last = points[points.length - 1]
+    if (!last || last.x !== q.x || last.y !== q.y) points.push(q)
+  }
+  for (const s of elkEdge.sections ?? []) {
+    push(s.startPoint)
+    for (const b of s.bendPoints ?? []) push(b)
+    push(s.endPoint)
+  }
+  return points
+}
+
 // `flow` with the positions and sizes of an ELK layout result; child
-// positions are relative to their parent, as React Flow expects.
+// positions are relative to their parent, as React Flow expects. An edge
+// ELK routed becomes a 'routed' edge whose `data.points` are its route in
+// absolute flow coordinates (ELK gives them relative to the edge's
+// container); the others stay as they were.
 export function applyLayout(flow, layout) {
   const boxes = new Map()
-  const visit = node => {
+  const absolute = new Map([[layout.id, { x: 0, y: 0 }]])
+  const routes = new Map()
+  const visit = (node, origin) => {
+    for (const e of node.edges ?? []) routes.set(e.id, e)
     for (const child of node.children ?? []) {
       boxes.set(child.id, { x: child.x ?? 0, y: child.y ?? 0, width: child.width, height: child.height })
-      visit(child)
+      const abs = { x: origin.x + (child.x ?? 0), y: origin.y + (child.y ?? 0) }
+      absolute.set(child.id, abs)
+      visit(child, abs)
     }
   }
-  visit(layout)
+  visit(layout, { x: 0, y: 0 })
+  const routedEdge = e => {
+    const r = routes.get(e.id)
+    if (!r) return e
+    const offset = absolute.get(r.container) ?? { x: 0, y: 0 }
+    const points = sectionPoints(r, offset)
+    if (points.length < 2) return e
+    return { ...e, type: 'routed', data: { ...e.data, points } }
+  }
   return {
     nodes: flow.nodes.map(n => {
       const box = boxes.get(n.id)
@@ -234,7 +334,7 @@ export function applyLayout(flow, layout) {
         ...(n.type === 'kimunGroup' ? { style: { width: box.width, height: box.height } } : {}),
       }
     }),
-    edges: flow.edges,
+    edges: flow.edges.map(routedEdge),
   }
 }
 
@@ -243,15 +343,20 @@ export async function layoutFlow(flow, elk) {
   return applyLayout(flow, await elk.layout(elkGraph(flow)))
 }
 
-// `flow` with node `selectedId` marked and its edges active.
-export function markSelection(flow, selectedId) {
+// `flow` with node `selectedId` marked and its edges active; the edges that
+// do not touch the selected node (or the focus `focusId` when nothing is
+// selected) are dimmed. With neither, nothing is dimmed.
+export function markSelection(flow, selectedId, focusId) {
+  const anchor = selectedId ?? focusId ?? null
   return {
     nodes: flow.nodes.map(n => (Boolean(n.data.isSelected) === (n.id === selectedId)
       ? n
       : { ...n, data: { ...n.data, isSelected: n.id === selectedId } })),
     edges: flow.edges.map(e => {
       const active = selectedId != null && (e.source === selectedId || e.target === selectedId)
-      return { ...e, className: active ? 'kimun-graph-edge active' : 'kimun-graph-edge' }
+      const dimmed = anchor != null && e.source !== anchor && e.target !== anchor
+      const className = ['kimun-graph-edge', active && 'active', dimmed && 'dimmed'].filter(Boolean).join(' ')
+      return { ...e, className, data: { ...e.data, dimmed } }
     }),
   }
 }
@@ -266,7 +371,9 @@ export function filterOptions(data) {
 // What the graph view asks POST /api/view for: a declared view name (a
 // `view:` reference with untouched controls and no query) or a spec. A
 // submitted query replaces the focus; depth and direction apply only to a
-// neighbourhood. A `doc:` reference focuses on the anchor of the whole file.
+// neighbourhood, and so does `allEdges` (every edge between the nodes, not
+// only the traversal ones). A `doc:` reference focuses on the anchor of the
+// whole file.
 export function viewRequest({ ref, baseSpec, controls, query, touched }) {
   const filters = {}
   if (controls.relations?.length) filters.relations = controls.relations
@@ -282,6 +389,9 @@ export function viewRequest({ ref, baseSpec, controls, query, touched }) {
   } else {
     base = { focus: ref.startsWith('doc:') ? 'at:' + ref.slice(4) : ref }
   }
-  if ('focus' in base) base = { ...base, depth: controls.depth, direction: controls.direction }
+  if ('focus' in base) {
+    base = { ...base, depth: controls.depth, direction: controls.direction }
+    if (controls.allEdges) base.edges = 'all'
+  }
   return { ...base, ...filters }
 }

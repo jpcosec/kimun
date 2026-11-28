@@ -1,0 +1,18 @@
+
+> kimun-grafo@0.1.0 test:e2e
+> playwright test
+
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (4.1s)
+  ✓  2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row and shows a conflict when the file changed on disk (2.8s)
+  ✓  3 [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions (2.8s)
+  ✓  4 [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click (3.6s)
+  ✓  5 [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all (2.7s)
+  ✓  6 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (2.7s)
+  ✓  7 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (4.2s)
+  ✓  8 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (3.8s)
+  ✓  9 [chromium] › e2e/notation.spec.js:77:3 › Notation view (drawing migrated from graph_ui) › draws a declared hierarchy with the hierarchy notation, which has no spec YAML (2.7s)
+
+  9 passed (30.4s)

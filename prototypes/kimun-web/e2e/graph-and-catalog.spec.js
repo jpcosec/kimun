@@ -155,4 +155,38 @@ test.describe('Graph by focus & Catalog Workspaces', () => {
 
     expect(errors).toEqual([])
   })
+
+  test('hides the edges between nodes at the same distance until the switch shows them all', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', err => errors.push(err.message))
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(`/?bridge=${encodeURIComponent(bridgeUrl)}#/graph/svc.a`)
+    const panel = page.getByTestId('panel-0')
+    const canvas = panel.getByTestId('kimun-graph-canvas')
+    const drawnEdges = canvas.locator('.react-flow__edge')
+
+    await expect(canvas.locator('[data-node="svc.c"]')).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText('3 nodos · 2 aristas')).toBeVisible()
+    await expect(panel.getByText('1 aristas ocultas')).toBeVisible()
+    await expect(drawnEdges).toHaveCount(2)
+    // Drawn along the ELK route; the focus is selected, so its edges are not dimmed.
+    await expect(canvas.locator('.react-flow__edge-routed')).toHaveCount(2)
+    await expect(canvas.locator('.react-flow__edge.dimmed')).toHaveCount(0)
+
+    await panel.getByRole('switch', { name: 'Todas las aristas' }).click()
+    await expect(panel.getByText('3 nodos · 3 aristas')).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText('aristas ocultas')).toHaveCount(0)
+    await expect(drawnEdges).toHaveCount(3)
+    // svc.b -> svc.c does not touch the focus: it is dimmed.
+    await expect(canvas.locator('.react-flow__edge.dimmed')).toHaveCount(1)
+
+    await panel.getByRole('switch', { name: 'Todas las aristas' }).click()
+    await expect(panel.getByText('1 aristas ocultas')).toBeVisible({ timeout: 15000 })
+    await expect(drawnEdges).toHaveCount(2)
+
+    expect(errors).toEqual([])
+  })
 })

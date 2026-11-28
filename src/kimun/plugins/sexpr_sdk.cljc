@@ -618,10 +618,10 @@
 
      'render-view
      (fn
-       ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x))]
+       ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
               (notation/resolve-view vd (notation/notation (project-notations root)
                                                            (notation/default-id (:spec vd))))))
-       ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x))]
+       ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
                   (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
 
      'export-spec
@@ -630,7 +630,7 @@
              db (current-db)
              n (notation/notation (project-notations root) (str nid))
              _ (spec-export/spec-type (:id n))
-             vd (views/view-data db x)
+             vd (views/view-data db x {:default-edges "all"})
              declared (when (:view vd) (get-in db [:views (:view vd)]))]
          (spec-export/view->yaml (notation/resolve-view vd n)
                                  {:view (:view vd)

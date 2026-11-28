@@ -19,6 +19,7 @@ import {
 import { readingViewport } from '../graph/readingViewport.js'
 import { KIND_META } from '../graph/toFlowElements.js'
 import { FloatingEdge } from './FloatingEdge.jsx'
+import { RoutedEdge } from './RoutedEdge.jsx'
 
 function Handles() {
   return (
@@ -31,16 +32,17 @@ function Handles() {
 
 function KimunGraphNode({ data }) {
   const meta = KIND_META[data.kind] ?? { label: data.kind, badge: 'neutral' }
-  const classes = ['kimun-graph-node', data.isFocus && 'is-focus'].filter(Boolean).join(' ')
+  const classes = ['kimun-graph-node', data.isFocus && 'is-focus', data.fanKey && 'is-fan'].filter(Boolean).join(' ')
   return (
     <>
       <Handles />
       <button
         type="button"
         className={classes}
-        data-node={data.id}
+        {...(data.fanKey
+          ? { 'data-fan': data.fanKey, title: `Mostrar los ${data.fanCount} nodos` }
+          : { 'data-node': data.id, title: data.id })}
         data-kind={data.kind}
-        title={data.id}
         aria-current={data.isSelected ? 'true' : 'false'}
       >
         <span className="kimun-graph-node-title">{data.label}</span>
@@ -79,7 +81,7 @@ function KimunGroupNode({ data }) {
 }
 
 const nodeTypes = { kimun: KimunGraphNode, kimunGroup: KimunGroupNode }
-const edgeTypes = { floating: FloatingEdge }
+const edgeTypes = { floating: FloatingEdge, routed: RoutedEdge }
 
 function GraphControls({ onFit }) {
   const { zoomIn, zoomOut } = useReactFlow()
@@ -143,7 +145,7 @@ function absoluteBox(nodes, node) {
   return { x, y, width: node.width, height: node.height }
 }
 
-function Flow({ nodes, edges, onSelectNode, onOpenNode }) {
+function Flow({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
   const { setViewport } = useReactFlow()
   const flowRef = useRef(undefined)
   const nodesRef = useRef(nodes)
@@ -187,8 +189,11 @@ function Flow({ nodes, edges, onSelectNode, onOpenNode }) {
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodeClick={(_, node) => { if (!node.data.isGroup) onSelectNode?.(node.id) }}
-        onNodeDoubleClick={(_, node) => { if (!node.data.isGroup) onOpenNode?.(node.id) }}
+        onNodeClick={(_, node) => {
+          if (node.data.fanKey) onExpandFan?.(node.data.fanKey)
+          else if (!node.data.isGroup) onSelectNode?.(node.id)
+        }}
+        onNodeDoubleClick={(_, node) => { if (!node.data.isGroup && !node.data.fanKey) onOpenNode?.(node.id) }}
         minZoom={0.2}
         maxZoom={2.5}
         nodesDraggable={false}
@@ -207,12 +212,13 @@ function Flow({ nodes, edges, onSelectNode, onOpenNode }) {
   )
 }
 
-// A laid-out graph: click selects a node, double click opens (re-focuses) it.
-export function GraphCanvas({ nodes, edges, onSelectNode, onOpenNode }) {
+// A laid-out graph: click selects a node, double click opens (re-focuses) it;
+// a click on a folded fan ('+N') expands it.
+export function GraphCanvas({ nodes, edges, onSelectNode, onOpenNode, onExpandFan }) {
   return (
     <ReactFlowProvider>
       <div className="kimun-graph-canvas" data-testid="kimun-graph-canvas">
-        <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} onOpenNode={onOpenNode} />
+        <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} onOpenNode={onOpenNode} onExpandFan={onExpandFan} />
       </div>
     </ReactFlowProvider>
   )
