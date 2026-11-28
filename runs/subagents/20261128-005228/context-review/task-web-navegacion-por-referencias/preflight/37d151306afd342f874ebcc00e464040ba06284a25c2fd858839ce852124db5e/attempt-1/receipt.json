@@ -1,0 +1,9 @@
+{
+  "key": "task-web-navegacion-por-referencias/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "37d151306afd342f874ebcc00e464040ba06284a25c2fd858839ce852124db5e",
+  "output_sha256": "ae7530071b7691c97a4b4f5cc534751efca37bd9ab8b8134651e7bf0e2f260ea",
+  "start": "2026-11-28T00:52:28.971524+00:00",
+  "end": "2026-11-28T00:52:42.280458+00:00"
+}

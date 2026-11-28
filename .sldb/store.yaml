@@ -350,9 +350,61 @@ include:
     name: review-task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria-preflight-1
   - path: desk/reviews/task-reconstruir-kimun-web-con-astryx-templates-grafo-real-autoria-y-repl/preflight-1.md
     name: review-task-reconstruir-kimun-web-con-astryx-templates-grafo-real-autoria-y-repl-preflight-1
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/preflight-1.md
+    name: review-task-control-de-conflictos-al-guardar-preflight-1
+  - path: desk/reviews/task-referencias-comunes-entre-vistas/preflight-1.md
+    name: review-task-referencias-comunes-entre-vistas-preflight-1
+  - path: desk/reviews/task-vistas-como-query-con-jerarquia/preflight-1.md
+    name: review-task-vistas-como-query-con-jerarquia-preflight-1
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/preflight-1.md
+    name: review-task-notaciones-de-specir-en-kimun-preflight-1
+  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/preflight-1.md
+    name: review-task-exportar-vista-a-spec-de-specir-preflight-1
+  - path: desk/reviews/task-web-navegacion-por-referencias/preflight-1.md
+    name: review-task-web-navegacion-por-referencias-preflight-1
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/preflight-1.md
+    name: review-task-web-vista-de-grafo-por-foco-preflight-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/preflight-1.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-preflight-1
+  - path: desk/reviews/task-web-navegador-de-documentos/preflight-1.md
+    name: review-task-web-navegador-de-documentos-preflight-1
+  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/preflight-1.md
+    name: review-task-web-crear-relacion-desde-el-grafo-preflight-1
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/preflight-2.md
+    name: review-task-control-de-conflictos-al-guardar-preflight-2
+  - path: desk/reviews/task-referencias-comunes-entre-vistas/preflight-2.md
+    name: review-task-referencias-comunes-entre-vistas-preflight-2
+  - path: desk/reviews/task-vistas-como-query-con-jerarquia/preflight-2.md
+    name: review-task-vistas-como-query-con-jerarquia-preflight-2
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/preflight-2.md
+    name: review-task-notaciones-de-specir-en-kimun-preflight-2
+  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/preflight-2.md
+    name: review-task-exportar-vista-a-spec-de-specir-preflight-2
+  - path: desk/reviews/task-web-navegacion-por-referencias/preflight-2.md
+    name: review-task-web-navegacion-por-referencias-preflight-2
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/preflight-2.md
+    name: review-task-web-vista-de-grafo-por-foco-preflight-2
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/preflight-2.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-preflight-2
+  - path: desk/reviews/task-web-navegador-de-documentos/preflight-2.md
+    name: review-task-web-navegador-de-documentos-preflight-2
+  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/preflight-2.md
+    name: review-task-web-crear-relacion-desde-el-grafo-preflight-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-control-de-conflictos-al-guardar.md
+  - desk/tasks/task-referencias-comunes-entre-vistas.md
+  - desk/tasks/task-vistas-como-query-con-jerarquia.md
+  - desk/tasks/task-notaciones-de-specir-en-kimun.md
+  - desk/tasks/task-exportar-vista-a-spec-de-specir.md
+  - desk/tasks/task-web-navegacion-por-referencias.md
+  - desk/tasks/task-web-vista-de-grafo-por-foco.md
+  - desk/tasks/task-web-notaciones-migradas-de-graph-ui.md
+  - desk/tasks/task-web-navegador-de-documentos.md
+  - desk/tasks/task-web-crear-relacion-desde-el-grafo.md
 graph_backend: networkx
 policy: {}
 tag_models:

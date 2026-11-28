@@ -1,0 +1,36 @@
+name: review-task-control-de-conflictos-al-guardar-preflight-1
+path: desk/reviews/task-control-de-conflictos-al-guardar/preflight-1.md
+source_hash: 280fdddf15dc4a09d07efedd9029c95471fd77b300957a2e466b104053cc4265
+content_hash: 41f5fda6c3d32ff5a372d7e12b9636f269e3a1fb718c44f588b76491c389d5a2
+field_hashes:
+  id: dc268720011323f9a9afd6389d6731b960336fc7f374fdc026619b76f42f20b8
+  title: 05d2375be703e12298ffdf86b611c6d5d91088c288b241eafd482801b487d611
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 520d4f8f62e9a749727cde90a0a3818966b593ab1b498bb3533f91d9853753e8
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: cd0d57d260ab0fb010fa67a8615626cd49498858245ea405f9c62de55fdfe246
+  input_sha256: 4afca1d00e384ecbf6cb1dd860e1c6057291d5f3d51231609f3af05a880af7bc
+  contract_sha256: 5cc2b335f8f6da17fae301e7d050774dffeab538000b7012db423ce849fc2505
+  output_sha256: 352369fa1d91e0da27292135d196fe94fd5492f479050350f756f6ea8464df63
+  verdict: b93e167bbe964a29c927882c2bc868922a912d6e74592730258b222da98b8c6c
+  reason: a36d9e389046ae97a2e30bf54a14ff8a8587439f6ec8f1f1f37d163337894faf
+  created_at: 2e937c46142c415e4a2ae8940e2dace3f94d0d9b52b01e7236cd5c244196bf59
+  disposed_at: 920bf27b5a3ab0d29a4786ab1fd1db70a09f26bae5f18ede4f3705034bce32dc
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: f76322fef01a1111b659138be60681ffb27928b95e7b1d972fbcbafa2cc255da
+  disposition: 27ebe7a8f1f99d557af8973258a2f22366b631169a6dcf5370c1ea648912a170
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T00:55:27Z'
+  authority: generated
+  via: save_document_payload

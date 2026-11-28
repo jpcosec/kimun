@@ -29,6 +29,7 @@ semantic_tags:
 - source.document.markdown
 - type.workflow.review
 - workspace.desk.runs
+- workspace:desk
 provenance:
   by: agent
   at: '2026-11-17T00:22:18Z'

@@ -1,0 +1,9 @@
+{
+  "key": "task-notaciones-de-specir-en-kimun/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "1f2c86c5e2833db4728c2cd0a54fb9d094ec26c51aa0903fc5f7ecace604d8da",
+  "output_sha256": "90111b7123292e3abb8742b5beb0caa3ace4eb148e4119f805316a4400965eab",
+  "start": "2026-11-28T00:56:28.211216+00:00",
+  "end": "2026-11-28T00:56:39.984556+00:00"
+}

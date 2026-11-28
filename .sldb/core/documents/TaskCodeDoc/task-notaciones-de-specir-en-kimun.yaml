@@ -1,0 +1,38 @@
+name: task-notaciones-de-specir-en-kimun
+path: desk/tasks/task-notaciones-de-specir-en-kimun.md
+source_hash: ab384cc81e4aece2b87da629e94dd109960419d1d7fb7ec1ad4d33f8f43f634c
+content_hash: d405cbe197ed095d9ecaf4fd87731e14c698603756b3ba9ab2ea1028e7cb20a0
+field_hashes:
+  title: f8826c87c2f15303db31727de0b98f7b17986f912e0ee6e16298c2b77bfd0fc7
+  id: a40b5b266512d99bc467e828d8c8bd240727b992d51afff1ff619d95e19e737e
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: b77bc81423237dd2601663d224cc31bb3656c1035c8bc31b47cb881e48d55a7e
+  goal: 66238bba8d5c7c3a5546c8a96b4bdaff04c11285a8f4c77653672b85164a0afa
+  scope: 02869469351b816d7ccd5ee3d1711142337a3ae8bbd8cdf8d744625cd6f34c47
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 6ec52babedef0f922e615d46b956ba84640a869f3bd22737fd4700bddad07e47
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: d8bd3d97b5427e39d613aad471da66b71d606a3eeec3963d6c6b061cd876d77e
+  validation: 96ec9770991167e2d42eae5139234eb7e508899e0ef2138a3448c3ac890c910f
+  done_when: f6bbf5be54fd54cc1409e819251b628551f36ede3d975d008950d253477494b7
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-28T00:55:10Z'
+  authority: generated
+  via: save_document_payload

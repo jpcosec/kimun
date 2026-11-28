@@ -1,0 +1,9 @@
+{
+  "key": "task-referencias-comunes-entre-vistas/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "1b642a63c811533bf484742a85b1b4c0ed0e3618f5668e333f94f51aedb7f42b",
+  "output_sha256": "8d52e6b74fb9a752d411ebc88e9a1b277fc21b89e50508418873f246a38a3cf8",
+  "start": "2026-11-28T00:55:56.269686+00:00",
+  "end": "2026-11-28T00:56:09.258024+00:00"
+}

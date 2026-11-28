@@ -1,0 +1,36 @@
+name: review-task-vistas-como-query-con-jerarquia-preflight-1
+path: desk/reviews/task-vistas-como-query-con-jerarquia/preflight-1.md
+source_hash: 786b7933142d0e3268848e00a53f814d98b9d67b97a50729ed1e9fa52411fb82
+content_hash: 7a04d01efe7304af27834417c120e8c6cbc28f87ad8792b5f61d50cfcb4a2443
+field_hashes:
+  id: 2e2d23cf6b71495b91f76eba9293fa3d3999af969c089b8416bc483ed55b2f22
+  title: 9753ed4f447b8f4cd1bbbca1a05a54f0b440cd8eca7155c1af9fc4198b4a9cb1
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 651247d6fd4fbd2b3650daf9388916eca499096702d7700b41639ed3a8c25d35
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: f91fe0476a959ed2e0d648d0eb4228d25ba68e59334aadc755aec3ee8602af77
+  input_sha256: 8f2eedbd23d9fad190416465fb55958de83cf5557ddc62dca47372d1d61bdbce
+  contract_sha256: 8e4d15411df8d0979b98b8dac1a0080e35576667c5d62318f54635ac9f4143cf
+  output_sha256: e96813f9a7a3278bead2993aebfe5423d7aa40f5f000371a0ce44bd0dd1be83f
+  verdict: b93e167bbe964a29c927882c2bc868922a912d6e74592730258b222da98b8c6c
+  reason: a36d9e389046ae97a2e30bf54a14ff8a8587439f6ec8f1f1f37d163337894faf
+  created_at: 74e54a6fcb3694b631284f79143ba218ec5536e36ee30adc1e05ac6570a4b6e5
+  disposed_at: f04809852e49ff685e1480846e98af07e4a0ebe9c8b31387a71a9cd45c162e9c
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 8290f799ec224318fd54f1ea34b5e1abc1996d4ff4b2be32df5e03d16d027f71
+  disposition: 27ebe7a8f1f99d557af8973258a2f22366b631169a6dcf5370c1ea648912a170
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T00:55:30Z'
+  authority: generated
+  via: save_document_payload

@@ -1,0 +1,9 @@
+{
+  "key": "task-web-vista-de-grafo-por-foco/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "4f14d33ca58ed7723a9b14170a692b2dae836a4bc78a82000d18eac44dcd5da3",
+  "output_sha256": "71ebdcc7806349cb145bafd2ace74adda92fdc33eb7aa9550f60b8cf9c0b5491",
+  "start": "2026-11-28T00:57:06.397310+00:00",
+  "end": "2026-11-28T00:57:14.561843+00:00"
+}

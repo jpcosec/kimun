@@ -1,0 +1,36 @@
+name: review-task-referencias-comunes-entre-vistas-preflight-1
+path: desk/reviews/task-referencias-comunes-entre-vistas/preflight-1.md
+source_hash: 5fcb4955f07922d48ac1173192fab3df94c171d50acbadc5b21f7fe2e0cd50e5
+content_hash: d0ec2b6c3760cd921150c55024a451e29158f5b6133a50d8fc4f62f887abeb7f
+field_hashes:
+  id: 6f25665b3e426b6290f44ff825562c43647b6f84137b88b7b7259934b6ed243f
+  title: eb737c5d311c888f21346251a3156dd0ffcaea25a6773891e4ab9f0d6fe80fb1
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 08e3bf2040bbef1240630922481e10723276d8b1b12d8a44f46540c47f6eb0d4
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 582753097c0ad1ce8f7520674d6da251d1c95b26b89cc4e3f6c8a8986a291c5e
+  input_sha256: 98c74ffdebf8fda890a836a16b99b2e06a24a7a30bb5a1f9cdb43c791cb64b2c
+  contract_sha256: 0ff4b3684d435d15ef810b1d5340edf2cd7698579e17a6b0ce1bcf0b48a4e27e
+  output_sha256: caab67ab75673fa77dfabcc0bc86ae05c3e0dc1be6a0b655d5abe66a2bfe12bb
+  verdict: b93e167bbe964a29c927882c2bc868922a912d6e74592730258b222da98b8c6c
+  reason: a36d9e389046ae97a2e30bf54a14ff8a8587439f6ec8f1f1f37d163337894faf
+  created_at: d5df1a0eccdc89e41ce42b542bd83cd3d764a84d7b282f3a0c335896de66551e
+  disposed_at: 9c68e0ec73733f917264872c641acda1cb37c5f5060b408fdd02e9dde545733a
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 1036478d5b672610672debbfd542813d4e9039c85e693e69f0fd0ec01ad4666d
+  disposition: 27ebe7a8f1f99d557af8973258a2f22366b631169a6dcf5370c1ea648912a170
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T00:55:29Z'
+  authority: generated
+  via: save_document_payload

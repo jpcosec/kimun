@@ -1,0 +1,38 @@
+name: task-exportar-vista-a-spec-de-specir
+path: desk/tasks/task-exportar-vista-a-spec-de-specir.md
+source_hash: dcb8ed4f4f5a036759b426f539ce510f8553dba146b30a5255bc0e43a9e94113
+content_hash: d7a46cfa73968d0a952f0eb3aa3ea734da89e776d6520747e93df73e46f84470
+field_hashes:
+  title: fe8a984257269fd5420a0f8a6133a2ef72a05af65b806f27765d5a9606a66cfa
+  id: 52fe6c99936f0848cdd0fc4f8da1131c08f01aeadab6d5c6865890c56bc60711
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 665960affe33620c824c0adb706bcfd940a129ccda35cd970631371e2f3a54e3
+  goal: e563acd90a04b9f88d264fb2f099fcc3fb2abf38189b40198dff7e2a84d03cbe
+  scope: d106c5d35e658ffffb04a81771c445589e361141d43a0ae1422351dbe28e0527
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 9b5ef627968fc1680c0682a90fa91c2d8598322c0b0b31d068f2ba010fd67d4b
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 1d075a794308720a603020ba21e4a4268c87c4ae49bb718a334165e8bc776392
+  validation: 27a3db86a2c33c7872c6a48bbe9ebaca2b1325e03755e2bc9c723cb207777883
+  done_when: e27f089910455971f884c9a137686ebecc3797605c201db458d1ddd2f4d24a7d
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-28T00:55:11Z'
+  authority: generated
+  via: save_document_payload

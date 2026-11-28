@@ -1,0 +1,9 @@
+{
+  "key": "task-exportar-vista-a-spec-de-specir/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "183df484852db9a3a9cda329172bf2fa138637cf5b297cda5b02acf3ed6084dd",
+  "output_sha256": "4c1f4182519084a53a0be2f74d3cca15921ce10e5609a7ddf5a2c6f0617285b0",
+  "start": "2026-11-28T00:56:41.436142+00:00",
+  "end": "2026-11-28T00:56:54.463342+00:00"
+}
