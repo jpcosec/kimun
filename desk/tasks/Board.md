@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T01:40:27Z'
+  at: '2026-11-28T01:56:17Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-vistas-como-query-con-jerarquia.md
 - desk/tasks/task-notaciones-de-specir-en-kimun.md
 - desk/tasks/task-exportar-vista-a-spec-de-specir.md
 - desk/tasks/task-web-navegacion-por-referencias.md
@@ -54,7 +53,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Vistas como query con jerarquia [draft] - Una vista es un dato {:focus ref :depth n :direction :out|:in|:both :relations [..] :types [..]} o {:query datalog} o {:hierarchy prefijo}; (view-data spec) devuelve el subgrafo con nodos y aristas tipados, cada nodo con :parent segun la jerarquia por puntos de sus tipos o terminos y cada arista con los ancestros de su relacion; las vistas se pueden declarar en kimun/*.clj con (def-view nombre "doc" spec) y listar con (views).
 - Notaciones de specIR en kimun [draft] - kimun resuelve una vista (salida de view-data) con una notacion y devuelve el JSON de notation-contract.md §11 (spec, title, diagram_type, notation, level, layout, nodes con glyph/shape/function/label/label_style/keyword/compartments/markers, links con relation/draw/line/source_end/target_end/label/order, fragments, skipped); las ocho notaciones builtin de spec2viz quedan portadas a EDN y se agregan mindmap y hierarchy.
 - Exportar vista a spec de specIR [draft] - (view->spec spec-o-vista notacion) produce el spec YAML de specIR (id, title, type, version, data) para los tipos state, class, component y activity a partir de la vista resuelta, y el comando kimun view export --view <nombre-o-spec-edn> --notation <n> --out <archivo.yml> lo escribe; el YAML pasa sldb notations validate.
 - Web navegacion por referencias [draft] - kimun-web navega por referencias: la direccion es #/<vista>/<ref-codificada>, con historial atras/adelante; cualquier vista se abre en el panel actual, al lado (split, hasta 3 paneles redimensionables y cerrables) o en un modal; una paleta Cmd+K busca archivos, terminos y nodos y abre el resultado; un componente RefLink muestra cualquier referencia con su rotulo, origen y estado y ofrece abrir aqui, al lado o en modal; las vistas existentes (IDE, Autoria, Catalogo, Grafo) se registran como vistas abribles con una ref.
