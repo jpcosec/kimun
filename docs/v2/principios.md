@@ -80,21 +80,21 @@ operación de kimun, y cada entrada solo la expone.
 ## Criterios para revisar una pieza de kimun
 
 Ante una pieza, una propuesta o una página: ¿de qué principio cuelga?, ¿alguno la rechaza?, ¿es
-de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun hoy (2026-11-28).
+de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun hoy (2026-11-28, actualizado tras integrar las cuatro tareas de alineación).
 
 | # | Rechaza | Hoy |
 |---|---|---|
 | 1 | Que el enlace escrito en un texto no aparezca entre sus relaciones | en parte: los enlaces de Markdown se leen aparte |
 | 1 | Unir dos términos porque se llaman igual | en parte: la jerarquía por puntos se trata como calculada |
-| 2 | Una proyección que no dice sus reglas, qué conserva ni cómo se comprueba | no se cumple: tarea `task-proyecciones-que-dicen-sus-reglas` |
+| 2 | Una proyección que no dice sus reglas, qué conserva ni cómo se comprueba | se cumple: `render-view`, `preview` y `export-check` traen `:projection`; el export se comprueba volviendo (d08c1a2b) |
 | 2 | Que el código y los documentos entren con reglas tan distintas que no se puedan relacionar | en parte: tree-sitter para los dos, dos caminos de lectura |
 | 3 | Tener que reescribir un documento para seguirlo | se cumple: se ancla desde `kimun/*.clj` |
 | 3 | Reconectar solo un ancla cuyo destino se renombró | se cumple: el ancla queda rota y se ve |
 | 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; el export a specIR tiene código por tipo de diagrama |
 | 5 | Exigir un tipo para entrar | se cumple |
-| 6 | Una proposición sin autor ni forma de saberse | no se cumple: tarea `task-autor-y-origen-de-cada-proposicion` |
+| 6 | Una proposición sin autor ni forma de saberse | se cumple: `:how` y `:by` en cada proposición; las entradas firman lo que escriben (ba870151) |
 | 7 | Mostrar lo sabido como vigente o caído sin bajar la consecuencia | no se cumple: falta Sostén (drawer) |
 | 7 | Borrar como forma de corregir | se cumple: no hay borrado de declaraciones |
-| 8 | Una respuesta vacía que no dice si miró | en parte: vistas con `:truncated` y aristas ocultas; un documento sin marcado responde vacío |
-| Editar | Rechazar un guardado porque otro tocó otra parte del archivo | no se cumple: tarea `task-editar-conserva-lo-ajeno` |
-| Editar | Una entrada que escribe sin pasar por una operación que comprueba | no se cumple: tarea `task-cada-entrada-expone-una-operacion` |
+| 8 | Una respuesta vacía que no dice si miró | se cumple en las vistas: `:looked` y `:empty-reason` (d08c1a2b) |
+| Editar | Rechazar un guardado porque otro tocó otra parte del archivo | se cumple: fusión en tres vías por líneas (f37bde7e) |
+| Editar | Una entrada que escribe sin pasar por una operación que comprueba | se cumple en el bridge y en HTTP; las escrituras a `kimun/**/*.clj` se comprueban antes (faa22f2d) |
