@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T08:58:30Z'
+  at: '2026-11-28T09:26:54Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-cada-entrada-expone-una-operacion.md
 - desk/tasks/task-autor-y-origen-de-cada-proposicion.md
 - desk/tasks/task-editar-conserva-lo-ajeno.md
 - desk/tasks/task-proyecciones-que-dicen-sus-reglas.md
@@ -50,7 +49,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Cada entrada expone una operacion [draft] - Cada ruta de prototypes/kimun-web/bridge/server.py llama exactamente a una operacion del SDK (un nombre de sdk-catalog) con sus argumentos, sin (do ...) ni lecturas de disco propias; las escrituras sobre kimun/**/*.clj comprueban antes de escribir que el proyecto se sigue leyendo con el contenido nuevo y, si no, fallan con el error declare/* sin escribir.
 - Autor y origen de cada proposicion [draft] - Toda proposicion del grafo lleva :how (:declared, :observed, :proposed o :calculated) y :by (string o nil); las que escriben las entradas llevan autor explicito; view-data, about, about-path, resolve-ref de prop: y la web lo muestran; lo derivado de nombres con puntos (parent, grupos, ancestros de relacion) viene marcado como calculado.
 - Editar conserva lo ajeno [draft] - Con :expected-hash viejo y la version base que se vio, save-blocks!, write-file! y declare-add! fusionan en tres vias por lineas: si los cambios propios y ajenos no se solapan se escribe la fusion (conservando lo ajeno) y la respuesta lo dice; si se solapan falla con authoring/conflict y data con cada choque; la web muestra los choques.
 - Proyecciones que dicen sus reglas [draft] - render-view, export-spec y preview devuelven una declaracion de proyeccion {:rules :conserves :check} y lo que se perdio medido; export-spec se comprueba volviendo (relee el YAML y compara nodos y relaciones con la vista); view-data dice en :looked que miro y por que una respuesta esta vacia; la web lo muestra.
