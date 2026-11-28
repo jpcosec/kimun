@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { startBridge, stopBridge } from './support/bridgeProcess.js'
@@ -69,5 +69,47 @@ test.describe('Authoring Workspace (Blocks, Markdown & Type Declarations)', () =
     expect(rulesText).toContain('(type-of (at "src/app.clj" {:docstring "saludar"}) DocSaludo)')
 
     expect(errors).toEqual([])
+  })
+
+  test('saves twice in a row and shows a conflict when the file changed on disk', async ({ page }) => {
+    const guia = join(fixture.root, 'docs', 'guia.md')
+    await page.goto(`/?bridge=${encodeURIComponent(bridgeUrl)}`)
+    await expect(page.getByText('Escritura activa')).toBeVisible({ timeout: 15000 })
+    await page.getByPlaceholder('Filtrar ruta…').fill('guia.md')
+    await page.getByText('guia.md', { exact: true }).click()
+    await expect(page.getByTestId('ide-code-viewer')).toContainText('Primer párrafo de prueba.')
+    await page.getByRole('button', { name: 'Abrir en Autoría' }).click()
+
+    await page.getByRole('button', { name: /paragraph #1.*L3/ }).click()
+    await page.getByText('Markdown', { exact: true }).click()
+    const editor = page.getByTestId('block-editor-textarea')
+    await expect(editor).toHaveValue('Primer párrafo de prueba.')
+
+    // Two saves in a row: the second uses the hash returned by the first.
+    await editor.fill('Primera edición.')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect.poll(() => readFileSync(guia, 'utf8'), { timeout: 10000 }).toContain('Primera edición.')
+    await expect(page.getByText('Sin guardar')).toHaveCount(0, { timeout: 10000 })
+    await editor.fill('Segunda edición.')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect.poll(() => readFileSync(guia, 'utf8'), { timeout: 10000 }).toContain('Segunda edición.')
+    await expect(page.getByText('Sin guardar')).toHaveCount(0, { timeout: 10000 })
+    await expect(page.getByTestId('save-conflict')).toHaveCount(0)
+
+    // Another writer changes the file between loading and saving.
+    const external = '# Guía\n\nCambiado por otra sesión.\n\n## Detalles\n\nCuerpo de detalles.\n'
+    writeFileSync(guia, external, 'utf8')
+    await editor.fill('Mi borrador sin guardar.')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+
+    const notice = page.getByTestId('save-conflict')
+    await expect(notice).toContainText('El archivo cambió en disco desde que lo abriste', { timeout: 10000 })
+    await expect(editor).toHaveValue('Mi borrador sin guardar.')
+    expect(readFileSync(guia, 'utf8')).toBe(external)
+
+    page.once('dialog', dialog => dialog.accept())
+    await notice.getByRole('button', { name: 'Recargar' }).click()
+    await expect(editor).toHaveValue('Cambiado por otra sesión.', { timeout: 10000 })
+    await expect(page.getByTestId('save-conflict')).toHaveCount(0)
   })
 })

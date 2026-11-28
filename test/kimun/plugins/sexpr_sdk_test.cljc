@@ -132,3 +132,45 @@
         (is (false? (get-in mcp-cat ["result" "isError"]))))
       (finally
         (fs/delete-tree dir)))))
+
+(defn- sha256-of-file
+  "Hex SHA-256 of the exact bytes of `f`, computed independently of kimun."
+  [f]
+  (let [d (.digest (java.security.MessageDigest/getInstance "SHA-256") (fs/read-all-bytes f))]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
+
+(deftest authoring-writes-reject-stale-expected-hash
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        rules (str (fs/path dir "kimun" "model.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (let [read-hash (get-in (run-eval "(decompose-doc \"guide.md\")") [:data :value :content-hash])
+            _ (is (= (sha256-of-file guide) read-hash))
+            external "# Guia\n\nCambiado por otra sesion.\n"
+            _ (spit guide external)
+            stale-blocks (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Mi borrador.\"}] {:expected-hash \"" read-hash "\"})"))
+            stale-write (run-eval (str "(write-file! \"guide.md\" \"pisado\" {:expected-hash \"" read-hash "\"})"))]
+        (testing "a stale hash fails with authoring/conflict and leaves the file untouched"
+          (is (= "authoring/conflict" (get-in stale-blocks [:error :type])))
+          (is (= 4 (:exit stale-blocks)))
+          (is (= {:path "guide.md" :expected read-hash :actual (sha256-of-file guide)}
+                 (select-keys (get-in stale-blocks [:error :data]) [:path :expected :actual])))
+          (is (= "authoring/conflict" (get-in stale-write [:error :type])))
+          (is (= external (slurp guide))))
+        (testing "the current hash writes, and the returned hash allows a second save"
+          (let [fresh (sha256-of-file guide)
+                ok1 (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Mi borrador.\"}] {:expected-hash \"" fresh "\"})"))
+                h2 (get-in ok1 [:data :value :content-hash])
+                _ (is (= (sha256-of-file guide) h2) "save-blocks! returns the hash of what it wrote")
+                ok2 (run-eval (str "(write-file! \"guide.md\" \"# Guia\\n\\nSegunda.\\n\" {:expected-hash \"" h2 "\"})"))]
+            (is (true? (:ok ok1)))
+            (is (true? (:ok ok2)))
+            (is (= "# Guia\n\nSegunda.\n" (slurp guide)))))
+        (testing "declare-add! with a stale hash does not append"
+          (let [before (slurp rules)
+                res (run-eval "(declare-add! \"kimun/model.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn) {:expected-hash \"0000\"})")]
+            (is (= "authoring/conflict" (get-in res [:error :type])))
+            (is (= before (slurp rules))))))
+      (finally
+        (fs/delete-tree dir)))))

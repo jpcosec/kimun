@@ -1,0 +1,56 @@
+### Mutación 1: src/ sin el cambio (authoring, sexpr_sdk, session) -> kimun.plugins.sexpr-sdk-test
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+FAIL in (authoring-writes-reject-stale-expected-hash) (/home/jp/proyectos/kimun-vistas/test/kimun/plugins/sexpr_sdk_test.cljc:142)
+Ran 4 tests containing 47 assertions.
+11 failures, 0 errors.
+exit=1
+
+### Mutación 2: src/ sin el cambio (server.py con el cambio) -> pytest bridge
+E       AssertionError: 422 != 200
+prototypes/kimun-web/bridge/tests/test_bridge.py:534: AssertionError
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_author_writes_with_stale_expected_hash_answer_409
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_stateful_sexpr_repl_graph_types_and_authoring
+2 failed, 8 passed in 7.02s
+
+### Mutación 3: server.py sin el mapeo authoring/conflict -> 409 (src con el cambio) -> pytest bridge
+E       AssertionError: 422 != 409
+prototypes/kimun-web/bridge/tests/test_bridge.py:566: AssertionError
+FAILED prototypes/kimun-web/bridge/tests/test_bridge.py::TestBridgeWritableAndSexpr::test_author_writes_with_stale_expected_hash_answer_409
+1 failed, 9 passed in 7.09s
+
+### Mutación 4: session.cljc sin "authoring" en unwrap-error -> kimun.plugins.sexpr-sdk-test
+  actual: (not (= "authoring/conflict" "session/eval"))
+  actual: (not (= 4 3))
+expected: (= {:path "guide.md", :expected read-hash, :actual (sha256-of-file guide)} (select-keys (get-in stale-blocks [:error :data]) [:path :expected :actual]))
+  actual: (not (= {:path "guide.md", :expected "6e028b4bf672331c1389531b175816ff55b20487904c1af8efadbe63b74d40b4", :actual "b083994131545b6bfe3b9dfc29c26f3447794349237cdfc5f2ce5a9866bb7aa3"} {}))
+  actual: (not (= "authoring/conflict" "session/eval"))
+  actual: (not (= "authoring/conflict" "session/eval"))
+Ran 4 tests containing 47 assertions.
+5 failures, 0 errors.
+
+### Mutación 5: kimunClient.js y AuthorWorkspace.jsx sin el cambio -> vitest
+     × sends the read hash as expected_hash when saving 7ms
+     × exposes a 409 conflict with its type and data 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient authoring writes > sends the read hash as expected_hash when saving
+ FAIL  src/services/__tests__/kimunClient.test.js > kimunClient authoring writes > exposes a 409 conflict with its type and data
+      Tests  2 failed | 37 passed (39)
+
+### Mutación 5b: misma mutación -> e2e
+  ✓  1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (3.9s)
+  ✘  2 [chromium] › e2e/authoring.spec.js:74:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row and shows a conflict when the file changed on disk (13.1s)
+  ✓  3 [chromium] › e2e/graph-and-catalog.spec.js:22:3 › Kernel DB Graph & Catalog Workspaces › renders real proposition graph and traverses catalog types, plugins and compositions (3.1s)
+  ✓  4 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (3.1s)
+    Error: expect(locator).toContainText(expected) failed
+    Error: element(s) not found
+  1 failed
+  3 passed (24.6s)

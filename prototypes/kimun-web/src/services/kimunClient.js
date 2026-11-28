@@ -42,6 +42,7 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
       const error = new Error(payload.error?.message ?? 'El bridge respondió ' + response.status)
       error.code = payload.error?.type
       error.status = response.status
+      error.data = payload.error?.data
       throw error
     }
     return payload
@@ -81,12 +82,14 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     async getAuthorDocument(path, signal) {
       return (await request('GET', 'author/document', { params: { path }, signal })).data.value
     },
-    async saveAuthorDocument(path, { blocks, content, signal } = {}) {
+    async saveAuthorDocument(path, { blocks, content, expectedHash, signal } = {}) {
       const body = content !== undefined ? { path, content } : { path, blocks }
+      if (expectedHash) body.expected_hash = expectedHash
       return (await request('POST', 'author/save', { body, signal })).data.value
     },
-    async addDeclaration({ to, form, context, signal }) {
+    async addDeclaration({ to, form, context, expectedHash, signal }) {
       const body = context ? { to, form, context } : { to, form }
+      if (expectedHash) body.expected_hash = expectedHash
       return (await request('POST', 'author/declare', { body, signal })).data.value
     },
   }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { CodeBlock, Code } from '@astryxdesign/core/CodeBlock'
@@ -107,6 +108,7 @@ export function AuthorWorkspace({
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState(null)
+  const [conflict, setConflict] = useState(null)
 
   const [registeredTypes, setRegisteredTypes] = useState([])
   const [typeName, setTypeName] = useState('')
@@ -125,6 +127,7 @@ export function AuthorWorkspace({
       return Promise.resolve()
     }
     setLoadError(null)
+    setConflict(null)
     return Promise.all([
       client.getAuthorDocument(path, signal),
       client.getTypes(signal).catch(() => null),
@@ -212,7 +215,10 @@ export function AuthorWorkspace({
       const payload = editScope === 'full'
         ? { content: fullContent }
         : { blocks: blocks.map(b => ({ id: b.id, content: b.content })) }
+      // The hash read with the document; the response carries the new one.
+      payload.expectedHash = doc?.['content-hash']
       const updated = await client.saveAuthorDocument(selectedPath, payload)
+      setConflict(null)
       setDoc(updated)
       setBlocks(updated?.blocks ?? [])
       setFullContent(updated?.content ?? '')
@@ -221,10 +227,21 @@ export function AuthorWorkspace({
       onDataChanged?.()
       showToast({ body: `Guardado ${selectedPath} (${updated?.['line-count'] ?? 0} líneas)`, isAutoHide: true })
     } catch (err) {
-      showToast({ type: 'error', body: err.message, isAutoHide: true })
+      if (err.code === 'authoring/conflict') {
+        // Keep the draft as is: only a confirmed reload replaces it.
+        setConflict(err.data ?? {})
+      } else {
+        showToast({ type: 'error', body: err.message, isAutoHide: true })
+      }
     } finally {
       setSaving(false)
     }
+  }
+
+  function handleConflictReload() {
+    if (!selectedPath) return
+    if (!window.confirm('Recargar descarta tu borrador y trae la versión del disco. ¿Continuar?')) return
+    loadDocument(selectedPath)
   }
 
   async function handleDeclareType() {
@@ -488,6 +505,17 @@ export function AuthorWorkspace({
             />
 
             {loadError && <Text color="error">{loadError}</Text>}
+            {conflict && (
+              <div data-testid="save-conflict">
+                <Banner
+                  status="warning"
+                  role="alert"
+                  title="El archivo cambió en disco desde que lo abriste"
+                  description="No se guardó nada. Tu borrador sigue aquí; Recargar lo reemplaza por la versión del disco."
+                  endContent={<Button label="Recargar" size="sm" variant="secondary" onClick={handleConflictReload} />}
+                />
+              </div>
+            )}
             {!selectedPath && (
               <EmptyState
                 title="Selecciona un documento para editar"

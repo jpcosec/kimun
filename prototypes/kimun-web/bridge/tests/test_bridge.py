@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import hashlib
 import json
 import os
 import shutil
@@ -547,6 +548,52 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         # Check path escape rejection
         st_esc, _ = self._req("/api/author/save", {"path": "../evil.md", "content": "x"})
         self.assertEqual(st_esc, 403)
+
+    def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
+        guide = self.repo / "docs" / "guide.md"
+        st_doc, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")
+        self.assertEqual(st_doc, 200)
+        read_hash = doc["data"]["value"]["content-hash"]
+        self.assertEqual(read_hash, hashlib.sha256(guide.read_bytes()).hexdigest())
+
+        external = "# Guide\n\nChanged by another session.\n"
+        guide.write_text(external, encoding="utf-8")
+        st_conf, conf = self._req(
+            "/api/author/save",
+            {"path": "docs/guide.md", "blocks": [{"content": "# Guide"}, {"content": "My draft."}],
+             "expected_hash": read_hash},
+        )
+        self.assertEqual(st_conf, 409)
+        self.assertFalse(conf["ok"])
+        self.assertEqual(conf["error"]["type"], "authoring/conflict")
+        self.assertEqual(conf["error"]["data"]["expected"], read_hash)
+        self.assertEqual(conf["error"]["data"]["actual"], hashlib.sha256(guide.read_bytes()).hexdigest())
+        self.assertEqual(guide.read_text(encoding="utf-8"), external)
+
+        fresh = hashlib.sha256(guide.read_bytes()).hexdigest()
+        st_ok, ok = self._req(
+            "/api/author/save",
+            {"path": "docs/guide.md", "content": "# Guide\n\nFirst.\n", "expected_hash": fresh},
+        )
+        self.assertEqual(st_ok, 200)
+        st_ok2, _ = self._req(
+            "/api/author/save",
+            {"path": "docs/guide.md", "content": "# Guide\n\nSecond.\n",
+             "expected_hash": ok["data"]["value"]["content-hash"]},
+        )
+        self.assertEqual(st_ok2, 200)
+        self.assertEqual(guide.read_text(encoding="utf-8"), "# Guide\n\nSecond.\n")
+
+        rules = self.repo / "kimun" / "rules.clj"
+        before = rules.read_text(encoding="utf-8")
+        st_dec, dec = self._req(
+            "/api/author/declare",
+            {"to": "kimun/rules.clj", "form": "(type-of (at \"src/app.clj\" {:ns \"sample.app\"}) PureFn)",
+             "expected_hash": read_hash},
+        )
+        self.assertEqual(st_dec, 409)
+        self.assertEqual(dec["error"]["type"], "authoring/conflict")
+        self.assertEqual(rules.read_text(encoding="utf-8"), before)
 
 
 if __name__ == "__main__":

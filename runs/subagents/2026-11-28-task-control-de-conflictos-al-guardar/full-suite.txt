@@ -1,0 +1,1 @@
+bb test (coordinator, worktree): {:test 1174, :pass 11358, :fail 1, :error 1} — the single failure/error is kimun.cli.bundle-repl-test, caused by the worktree lacking pods/treesitter/target/release (release script ignores KIMUN_POD). After symlinking the main checkout's pod: kimun.cli.bundle-repl-test 1 test, 22 assertions, 0 failures, 0 errors.

@@ -119,22 +119,22 @@
     :doc "Recompose edited block maps back into canonical file text."
     :example "(recompose-doc \"markdown\" [{:content \"# Hola\"} {:content \"Texto.\"}])"}
    {:name "write-file!"
-    :signature "(write-file! path content)"
+    :signature "(write-file! path content) | (write-file! path content {:expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Atomically write content to a project-confined path (blocked in --read-only mode)."
+    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) fails with authoring/conflict, without writing, if the file changed on disk."
     :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
    {:name "save-blocks!"
-    :signature "(save-blocks! path blocks)"
+    :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/."
+    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash fails with authoring/conflict, without writing, if the file changed on disk."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
    {:name "declare-add!"
-    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name})"
+    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h})"
     :category "authoring"
     :read-only false
-    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session."
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
    {:name "generate!"
@@ -301,9 +301,11 @@
 
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
-   `<root>/kimun/*.clj`, reloading `session` afterward."
-  [root session reload-fn to-file form {:keys [context]}]
+   `<root>/kimun/*.clj`, reloading `session` afterward. With `:expected-hash`
+   raises `:authoring/conflict` without writing when `to-file` changed on disk."
+  [root session reload-fn to-file form {:keys [context expected-hash]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
+        _ (authoring/check-expected-hash! abs rel expected-hash)
         _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
             (err/raise :declare/bad-target
                        "declaration target must be a *.clj file under kimun/"
@@ -329,7 +331,7 @@
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))]
     (when added?
-      (authoring/save-document! root rel {:content appended})
+      (authoring/save-document! root rel {:content appended :expected-hash expected-hash})
       (reload-fn))
     {:root (str root)
      :file rel
@@ -388,12 +390,26 @@
                             (mapv (fn [{:keys [path text]}]
                                     (authoring/save-document! root path {:content text}))
                                   texts))))
+        write-file! (fn [rel-path content opts]
+                      (ensure-writable! "write-file!")
+                      (let [res (authoring/save-document! root rel-path
+                                                          {:content content
+                                                           :expected-hash (:expected-hash opts)})]
+                        (when reload-fn (reload-fn))
+                        res))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
                              norm (authoring/normalize-rel-path rel-path)
                              ancs (anchors-fn {:path norm})
                              t-res (:results (typing/validate host/host db {:read-now read-now}))]
-                         (authoring/decompose-document host/host root db ancs t-res norm)))]
+                         (authoring/decompose-document host/host root db ancs t-res norm)))
+        save-blocks! (fn [rel-path blocks opts]
+                       (ensure-writable! "save-blocks!")
+                       (let [res (authoring/save-document! root rel-path
+                                                           {:blocks blocks
+                                                            :expected-hash (:expected-hash opts)})]
+                         (when reload-fn (reload-fn))
+                         (assoc (decompose-fn (:path res)) :saved res)))]
     {'sdk-catalog
      (fn []
        {:repl repl/help-entries
@@ -499,18 +515,14 @@
        (authoring/recompose-document kind blocks))
 
      'write-file!
-     (fn [rel-path content]
-       (ensure-writable! "write-file!")
-       (let [res (authoring/save-document! root rel-path {:content content})]
-         (when reload-fn (reload-fn))
-         res))
+     (fn
+       ([rel-path content] (write-file! rel-path content nil))
+       ([rel-path content opts] (write-file! rel-path content opts)))
 
      'save-blocks!
-     (fn [rel-path blocks]
-       (ensure-writable! "save-blocks!")
-       (let [res (authoring/save-document! root rel-path {:blocks blocks})]
-         (when reload-fn (reload-fn))
-         (assoc (decompose-fn (:path res)) :saved res)))
+     (fn
+       ([rel-path blocks] (save-blocks! rel-path blocks nil))
+       ([rel-path blocks opts] (save-blocks! rel-path blocks opts)))
 
      'declare-add!
      (fn

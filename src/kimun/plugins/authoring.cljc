@@ -7,6 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.engine.ast-compact :as ast-compact]
+            [kimun.host.hash :as hash]
             [kimun.host.treesitter :as ts]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
@@ -328,12 +329,16 @@
 (defn decompose-document
   "Decomposes `rel-path` under `root` into ordered structural blocks correlated
    with AST compaction (`outline`), project anchors (`anchors-list`), and
-   universal type validation rows (`type-results`)."
+   universal type validation rows (`type-results`). `:content-hash` is the
+   lower-case hex SHA-256 of the exact bytes on disk, the value a later write
+   passes back as `:expected-hash`."
   [host root db anchors-list type-results rel-path]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? true})
-        text (try (slurp (str abs))
-                  (catch Exception e
-                    (err/raise :author/unreadable (str "cannot read UTF-8 file: " rel) {:path rel :cause (ex-message e)})))
+        raw-bytes (try (fs/read-all-bytes abs)
+                       (catch Exception e
+                         (err/raise :author/unreadable (str "cannot read UTF-8 file: " rel) {:path rel :cause (ex-message e)})))
+        content-hash (hash/sha256-hex raw-bytes)
+        text (String. ^bytes raw-bytes "UTF-8")
         raw-lines (str/split (str/replace text "\r\n" "\n") #"\n" -1)
         line-count (if (and (seq raw-lines) (= "" (peek raw-lines)))
                      (dec (count raw-lines))
@@ -365,6 +370,7 @@
     {:path rel
      :kind kind
      :content text
+     :content-hash content-hash
      :line-count line-count
      :blocks blocks
      :outline outline
@@ -396,12 +402,34 @@
       (finally
         (fs/delete-if-exists tmp)))))
 
+(defn file-hash
+  "Lower-case hex SHA-256 of the exact bytes of `abs-path`, or nil when no
+   regular file exists there."
+  [abs-path]
+  (when (fs/regular-file? abs-path)
+    (hash/sha256-hex (fs/read-all-bytes abs-path))))
+
+(defn check-expected-hash!
+  "Raises `:authoring/conflict` with `{:path :expected :actual}` when
+   `expected-hash` is given and differs from the current hash of `abs-path`
+   (nil when the file does not exist). Without `expected-hash` it does nothing."
+  [abs-path rel expected-hash]
+  (when (some? expected-hash)
+    (let [actual (file-hash abs-path)]
+      (when-not (= (str expected-hash) actual)
+        (err/raise :authoring/conflict
+                   (str "file changed on disk since it was read: " rel)
+                   {:path rel :expected (str expected-hash) :actual actual})))))
+
 (defn save-document!
   "Safely saves `:content` or `:blocks` to `rel-path` under `root`. Rejects path
-   escapes and protected directories (`.git`, `.kimun`). Returns `{:path :kind
+   escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
+   (the `:content-hash` read earlier) it raises `:authoring/conflict` without
+   writing when the file on disk no longer has that hash. Returns `{:path :kind
    :bytes :line-count}`."
-  [root rel-path {:keys [content blocks]}]
+  [root rel-path {:keys [content blocks expected-hash]}]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
+        _ (check-expected-hash! abs rel expected-hash)
         final-text (cond
                      (string? content) content
                      (sequential? blocks) (recompose-document kind blocks)

@@ -83,6 +83,17 @@ def _to_edn(value: Any) -> str:
     return _edn_str(str(value))
 
 
+def _write_opts(body: dict[str, Any]) -> dict[str, Any]:
+    """S-expression write options from a JSON body: optional `expected_hash`
+    (the `content-hash` read earlier) becomes `:expected-hash`."""
+    expected = body.get("expected_hash")
+    if expected is None:
+        return {}
+    if not isinstance(expected, str) or expected.strip() == "":
+        raise ValueError("Field `expected_hash` must be a non-empty string when present")
+    return {"expected-hash": expected.strip()}
+
+
 def _anchor_matches_path(item: Any, target_rel: str) -> bool:
     if not isinstance(item, dict):
         return False
@@ -308,6 +319,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 status = HTTPStatus.UNPROCESSABLE_ENTITY if envelope.get("exit") in (1, 3, 6) else error_status
                 if envelope.get("exit") == 6:
                     status = HTTPStatus.BAD_REQUEST
+                elif str(err.get("type") or "") == "authoring/conflict":
+                    status = HTTPStatus.CONFLICT
                 elif envelope.get("exit") == 3:
                     err_type = str(err.get("type") or "")
                     if err_type == "eval/read-only":
@@ -384,11 +397,15 @@ class BridgeHandler(BaseHTTPRequestHandler):
         norm_path = normalize_rel_path(raw_path)
         blocks = body.get("blocks")
         content = body.get("content")
+        opts = _write_opts(body)
         if isinstance(content, str):
-            expr = f"(do (write-file! {_edn_str(norm_path)} {_edn_str(content)}) (decompose-doc {_edn_str(norm_path)}))"
+            expr = (
+                f"(do (write-file! {_edn_str(norm_path)} {_edn_str(content)} {_to_edn(opts)}) "
+                f"(decompose-doc {_edn_str(norm_path)}))"
+            )
         elif isinstance(blocks, list):
             clean_blocks = [{"content": str(b.get("content", b.get("text", "")))} for b in blocks if isinstance(b, dict)]
-            expr = f"(save-blocks! {_edn_str(norm_path)} {_to_edn(clean_blocks)})"
+            expr = f"(save-blocks! {_edn_str(norm_path)} {_to_edn(clean_blocks)} {_to_edn(opts)})"
         else:
             raise ValueError("Expected `blocks` list or `content` string")
         envelope = self.server.get_repl_client().eval(expr)
@@ -406,7 +423,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             raise ValueError("Missing required field: form")
         resolve_safe_path(self.server.project_root, to_path, must_be_file=False)
         norm_to = normalize_rel_path(to_path)
-        opts: dict[str, Any] = {}
+        opts = _write_opts(body)
         if isinstance(context, str) and context.strip():
             opts["context"] = context.strip()
         expr = f"(declare-add! {_edn_str(norm_to)} {_edn_str(form)} {_to_edn(opts)})"

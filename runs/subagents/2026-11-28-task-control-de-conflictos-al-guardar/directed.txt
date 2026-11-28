@@ -1,0 +1,6 @@
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Ran 4 tests containing 47 assertions.
+0 failures, 0 errors.
+exit=0

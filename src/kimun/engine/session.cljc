@@ -633,7 +633,7 @@
 
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
-   `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:declare/*`, `:cli/*`,
+   `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
    `:types/*`, or `:plugins/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
@@ -642,7 +642,7 @@
                    (nil? x) nil
                    (some-> (ex-data x) :type namespace
                            (#{"db" "repl" "session" "datalog" "datalevin"
-                              "eval" "path" "file" "author" "declare"
+                              "eval" "path" "file" "author" "authoring" "declare"
                               "cli" "types" "plugins"})) x
                    :else (recur (ex-cause x))))]
     (if domain
