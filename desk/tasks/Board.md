@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T00:50:45Z'
+  at: '2026-11-28T01:25:37Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-control-de-conflictos-al-guardar.md
 - desk/tasks/task-referencias-comunes-entre-vistas.md
 - desk/tasks/task-vistas-como-query-con-jerarquia.md
 - desk/tasks/task-notaciones-de-specir-en-kimun.md
@@ -56,7 +55,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Control de conflictos al guardar [draft] - Toda escritura de autoria (save-blocks!, write-file!, declare-add!) acepta el hash sha-256 del contenido leido; si el archivo en disco ya no tiene ese hash falla con el error tipado authoring/conflict sin escribir; el bridge lo responde como HTTP 409 y la vista Autoria muestra el conflicto con un boton Recargar sin perder el texto editado.
 - Referencias comunes entre vistas [draft] - Un namespace de anillo 0 kimun.kernel.ref que parsea y renderiza referencias canonicas (term, at:, doc:, files:, generated:, prop:, rel:, view:) segun la tabla de §3.1; graph-db/node-id lo usa; el SDK expone (ref s) y (resolve-ref s) contra la sesion viva; el bridge expone GET /api/resolve?ref=.
 - Vistas como query con jerarquia [draft] - Una vista es un dato {:focus ref :depth n :direction :out|:in|:both :relations [..] :types [..]} o {:query datalog} o {:hierarchy prefijo}; (view-data spec) devuelve el subgrafo con nodos y aristas tipados, cada nodo con :parent segun la jerarquia por puntos de sus tipos o terminos y cada arista con los ancestros de su relacion; las vistas se pueden declarar en kimun/*.clj con (def-view nombre "doc" spec) y listar con (views).
 - Notaciones de specIR en kimun [draft] - kimun resuelve una vista (salida de view-data) con una notacion y devuelve el JSON de notation-contract.md §11 (spec, title, diagram_type, notation, level, layout, nodes con glyph/shape/function/label/label_style/keyword/compartments/markers, links con relation/draw/line/source_end/target_end/label/order, fragments, skipped); las ocho notaciones builtin de spec2viz quedan portadas a EDN y se agregan mindmap y hierarchy.

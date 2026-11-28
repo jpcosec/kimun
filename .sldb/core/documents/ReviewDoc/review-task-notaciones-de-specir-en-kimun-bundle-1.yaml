@@ -1,0 +1,36 @@
+name: review-task-notaciones-de-specir-en-kimun-bundle-1
+path: desk/reviews/task-notaciones-de-specir-en-kimun/bundle-1.md
+source_hash: 50fd39366a32c191c93711696589db372f895b0c25f6bbf0e77bcc99d97d5fa5
+content_hash: bdbaa591099ad5659a5bb9b8788df5b104b62200b7da58a37bacfbaa4bf1c776
+field_hashes:
+  id: 5ad5f0937e9ad86390ee89e3dd788aac373cbd2cab1e2e38995424d076b6bf4c
+  title: 9eed1698752075a61b0c19c730371017a9899cc9333381a9f3293b5fbc3d9ee0
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 9823c957c17dac036ddb1ea0d8c5f41f67c34064f9d018be2b34df215d8e6ea9
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: f32959d8f33aa92816549a70793110db68f4f2a60bdc8ac42dbe159f4a90334a
+  input_sha256: e1d44578b1d26e95b01282c58313d8094597614057aff6936e2da7f6d8e648c2
+  contract_sha256: fd0b75ac98b96740788d1c69d1e131b95559e0b88571771fa220f9881c7587d8
+  output_sha256: 994a0a0444839feaf9a15d4fad1b5214ba05a05927d85817b82868fe45737df7
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: cf6ab71ecb88db5de3762dfcbc833c1d93da7bb870e4095ec46d7e042ed04655
+  created_at: 3472a5603296b48dae036f14dfd65a0198b40f8c2fbb65e05ced9b59e4db7a77
+  disposed_at: e3cdf60568b0928d96bdb8c4f92c14da4f4932d76c2f05e36206aa63f839d3c5
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: d6bc693c1a25d3bb3aa389d171f655b4a66d7d4378fb32563ca7314d880bbd09
+  disposition: b40c8427c03bb7670a7c1370052cee4a0ce6796d5c0639d821e4c55225321f38
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:24:58Z'
+  authority: generated
+  via: save_document_payload

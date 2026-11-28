@@ -1,0 +1,36 @@
+name: review-task-web-navegador-de-documentos-bundle-1
+path: desk/reviews/task-web-navegador-de-documentos/bundle-1.md
+source_hash: d8194025bcd9344fd92dd67dd9be382454aceb80f35740f8207ee9ae5c570f75
+content_hash: 3ba161e8c76fc9eb36d7c27d1d6ffc87489d8f9611e0e13dfe0bff0be0abb838
+field_hashes:
+  id: 849ae82ca548d04c2e867bee3c8f435a1ec37c7e9fa2013e351e1b925475a8d8
+  title: 6ca6a72ed630176f45dc2a99f93a8f5a552eb805b8a0eaeb271e565e5a5bd843
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: bc00b741e1c59aa81f65868c5a0aba9712e3de0f3f8532c75140c6e32201a6db
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 247d7986fc6e8126a558133c0b123eb9dcc744f2dbf75877f03ba7e571c23e67
+  input_sha256: d5ce6758a14afae2388de36f57593a6222c87b8d259bbed767c59679b23401cd
+  contract_sha256: 588a98479c92bcca77c2a0ed6d8bd74b1136a4c76d32e3c4af43a37084f4a798
+  output_sha256: 51870d276003dda821fe962857bd8a2d20b742c6c80d89800338ef17ba9437c3
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: cf6ab71ecb88db5de3762dfcbc833c1d93da7bb870e4095ec46d7e042ed04655
+  created_at: 1f7b4f67993b4f866b63ccbfa80caa7c9aba8a632ea80a8bf401e7b3172fad83
+  disposed_at: 0f85f29358114c0ed0850f738c370ea0e5f534f9317cf3858ec65d1de36d52b3
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 5b248e42a299aab7af62b10accbc7100e33903cb712ef3089a37e572ef50cc6d
+  disposition: b40c8427c03bb7670a7c1370052cee4a0ce6796d5c0639d821e4c55225321f38
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:25:07Z'
+  authority: generated
+  via: save_document_payload

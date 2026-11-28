@@ -1,7 +1,8 @@
+FILE:desk/tasks/task-control-de-conflictos-al-guardar.md
 ---
 sldb:
   by: agent
-  at: '2026-11-28T00:55:05Z'
+  at: '2026-11-28T01:21:47Z'
   authority: generated
   via: save_document_payload
 id: task-control-de-conflictos-al-guardar
@@ -10,7 +11,12 @@ summary: ''
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- b4bed004
+- test/kimun/plugins/sexpr_sdk_test.cljc
+- prototypes/kimun-web/bridge/tests/test_bridge.py
+- prototypes/kimun-web/e2e/authoring.spec.js
+- runs/subagents/2026-11-28-task-control-de-conflictos-al-guardar/REPORT.md
 depends_on: []
 pills: []
 files: []
@@ -61,3 +67,13 @@ _List the checks required before this task can close._
 _Name the observable condition that makes the task complete._
 
 Un test de Clojure muestra que guardar con hash viejo falla sin tocar el archivo y con hash vigente escribe; un test del bridge recibe 409; una e2e modifica el archivo en disco entre cargar y guardar y ve el aviso de conflicto.
+
+FILE:instruccion
+Cold-bundle de la tarea task-control-de-conflictos-al-guardar: con el TaskDoc, los rituales enrutados por el Board, las pills ligadas, los átomos ligados y los archivos que el TaskDoc nombra, reformula el encargo, lista ambigüedades con cita textual del input y da el DRY-RUN sin ejecutar nada. No ejecutes nada.
+
+Sección de validación del TaskDoc:
+- flock /tmp/kimun-bb.lock env KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter /home/jp/bin/memcap 3 bb lint
+- flock /tmp/kimun-bb.lock env KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter /home/jp/bin/memcap 3 bb -e "(require '[clojure.test :as t] 'kimun.plugins.sexpr-sdk-test) (let [r (t/run-tests 'kimun.plugins.sexpr-sdk-test)] (System/exit (if (pos? (+ (:fail r) (:error r))) 1 0)))"
+- KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter flock /tmp/kimun-bb.lock /home/jp/bin/memcap 3 python3 -m pytest -q prototypes/kimun-web/bridge/tests
+- cd prototypes/kimun-web && npm test && npm run build && KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter npm run test:e2e
+

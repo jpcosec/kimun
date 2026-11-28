@@ -1,0 +1,36 @@
+name: review-task-exportar-vista-a-spec-de-specir-bundle-1
+path: desk/reviews/task-exportar-vista-a-spec-de-specir/bundle-1.md
+source_hash: e3e5b6351e09b92a73a1a9c1deb13a7e506b0b61076f4d62ad30d522a8c48ca3
+content_hash: ec80ea5f7329a378d79984bdafc3038bebeb6ff24d0d80b18c54731a75e4897a
+field_hashes:
+  id: 6e9d5aec616ab7c1e0a570f77d80b47b355c4077200c6eb58d8004b5e73ac6f2
+  title: 8f78899f5ee2747f0331a8fe14d1b36ca9d6feffe4646483ad1acf5f7e8f7e65
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: c2485750affb01780d2d4cb7b7d5d949f2f939e5498300b7a1546168d4e654a6
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 7c739f409b1ee0075d19a001583046042a42e4a4a102554d1514c3712ffed327
+  input_sha256: 269c17746f848f922cdc93d276e333d845419dc7b48a3c202e41a7d225fc2daa
+  contract_sha256: 28283f47db2d80ec36262dec7864b75af3542e369d3485a6162521032fa6a289
+  output_sha256: 0fa917b306e726bc0eb06da8c96d3564d083b481634364e879073152d4e0b562
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: cf6ab71ecb88db5de3762dfcbc833c1d93da7bb870e4095ec46d7e042ed04655
+  created_at: 6269371edeb55e8a38f0d529b9236baf0ac11000e7e01b68a0fbbd687b5543fe
+  disposed_at: 083a964160967ea8118b7694f090fd7bf10a8ff37f7394c83a72f7e63593746f
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 6f5f73e5a1e8614b96208c9b3ff299d65396e7c3c18b78ccc9f14a36cffd232d
+  disposition: b40c8427c03bb7670a7c1370052cee4a0ce6796d5c0639d821e4c55225321f38
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:25:00Z'
+  authority: generated
+  via: save_document_payload

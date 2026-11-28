@@ -1,0 +1,9 @@
+{
+  "key": "task-web-navegacion-por-referencias/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "d896ea3e10725e80a6b2d9b8ec88826f6627498de12d8f73d693a43c0c5ea950",
+  "output_sha256": "0e4e9111332853f943c798d1865d709f509fde37df442d1761ae8692203d0bfa",
+  "start": "2026-11-28T01:23:20.917854+00:00",
+  "end": "2026-11-28T01:23:35.356448+00:00"
+}

@@ -1,0 +1,36 @@
+name: review-task-control-de-conflictos-al-guardar-evidence-commit-1
+path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-commit-1.md
+source_hash: db4558ce1671f9cd73e23902001b8daadf9bb16aff3af1d1ac6e4c1d9b0bb47f
+content_hash: 2c27287867b512a55c1c69f520b0ecd7885348c45c2d12f3fc2b9f3a1adf4223
+field_hashes:
+  id: 7c3d89e172865f85788df64e134637a382e6e87a9f0761f3f724c4687be4a9cd
+  title: d3ce1651b1cd49dd50613465ce49c8647abd10fc270489bf1375049a84c1be4e
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: 6c9976ed1e3c6bf36320e289bc831b5a6966020b4f433486720d17b52da660e4
+  subject: b2fdebe70012743ccc2e5f20aa8503e4cb1b9f80207e0f1929a01631b2621391
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: f3da428f01eb785b15c1d564de033c213ce29d2c26eeca994dec13d25359fcfe
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 6e5f5ee5355eff9ffa6e3980e7a0b00b96c29b3e1fda28d527659ef49dd87890
+  created_at: 087be18e83f5859992e7308678c30dfbadf90f53254d811065b8e7444c7a8f94
+  disposed_at: 087be18e83f5859992e7308678c30dfbadf90f53254d811065b8e7444c7a8f94
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: b1f807668f51bb6a5b7f6ac99f3e883fafd76b06a2becdaa9b668d030788bd85
+  disposition: 58eb3cd65dc632ccb3dccb5f3d0e237aa163b3b7eca4502d99fb9fcfad562386
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:25:31Z'
+  authority: generated
+  via: create_document

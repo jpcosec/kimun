@@ -390,12 +390,37 @@ include:
     name: review-task-web-navegador-de-documentos-preflight-2
   - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/preflight-2.md
     name: review-task-web-crear-relacion-desde-el-grafo-preflight-2
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/bundle-1.md
+    name: review-task-control-de-conflictos-al-guardar-bundle-1
+  - path: desk/reviews/task-referencias-comunes-entre-vistas/bundle-1.md
+    name: review-task-referencias-comunes-entre-vistas-bundle-1
+  - path: desk/reviews/task-vistas-como-query-con-jerarquia/bundle-1.md
+    name: review-task-vistas-como-query-con-jerarquia-bundle-1
+  - path: desk/reviews/task-notaciones-de-specir-en-kimun/bundle-1.md
+    name: review-task-notaciones-de-specir-en-kimun-bundle-1
+  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/bundle-1.md
+    name: review-task-exportar-vista-a-spec-de-specir-bundle-1
+  - path: desk/reviews/task-web-navegacion-por-referencias/bundle-1.md
+    name: review-task-web-navegacion-por-referencias-bundle-1
+  - path: desk/reviews/task-web-vista-de-grafo-por-foco/bundle-1.md
+    name: review-task-web-vista-de-grafo-por-foco-bundle-1
+  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/bundle-1.md
+    name: review-task-web-notaciones-migradas-de-graph-ui-bundle-1
+  - path: desk/reviews/task-web-navegador-de-documentos/bundle-1.md
+    name: review-task-web-navegador-de-documentos-bundle-1
+  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/bundle-1.md
+    name: review-task-web-crear-relacion-desde-el-grafo-bundle-1
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-tests-1.md
+    name: review-task-control-de-conflictos-al-guardar-evidence-tests-1
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-commit-1.md
+    name: review-task-control-de-conflictos-al-guardar-evidence-commit-1
+  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-atom-1.md
+    name: review-task-control-de-conflictos-al-guardar-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-control-de-conflictos-al-guardar.md
   - desk/tasks/task-referencias-comunes-entre-vistas.md
   - desk/tasks/task-vistas-como-query-con-jerarquia.md
   - desk/tasks/task-notaciones-de-specir-en-kimun.md

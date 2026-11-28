@@ -1,0 +1,9 @@
+{
+  "key": "task-referencias-comunes-entre-vistas/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "cbffd4781d0ae1d7a7b5630e0e41a59996c7df85c97314df5f838a1964839e8f",
+  "output_sha256": "b36fbd0d52819c2ac06671f66faa6e496b16ddb84ce7d2ba43d361865b874749",
+  "start": "2026-11-28T01:22:26.124911+00:00",
+  "end": "2026-11-28T01:22:41.148425+00:00"
+}

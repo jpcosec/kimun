@@ -1,0 +1,9 @@
+{
+  "key": "task-web-notaciones-migradas-de-graph-ui/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "c85cc3db92dc2fd1832c0b36e6204a32d54ed18ece5f6efee8e19d66bec983f7",
+  "output_sha256": "9e6989537f5eb5e291388657fa39c5ff4a55fc000d1da633b0cf005c3025192a",
+  "start": "2026-11-28T01:23:50.593476+00:00",
+  "end": "2026-11-28T01:24:02.600276+00:00"
+}

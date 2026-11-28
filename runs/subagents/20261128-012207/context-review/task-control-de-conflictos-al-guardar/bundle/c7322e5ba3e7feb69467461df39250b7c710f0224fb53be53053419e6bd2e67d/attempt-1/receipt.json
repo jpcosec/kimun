@@ -1,0 +1,9 @@
+{
+  "key": "task-control-de-conflictos-al-guardar/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "c7322e5ba3e7feb69467461df39250b7c710f0224fb53be53053419e6bd2e67d",
+  "output_sha256": "993f71607dae508fbc6b69cf8807f3afc447ca87bbddd5e74b0dc7886735d517",
+  "start": "2026-11-28T01:22:07.383410+00:00",
+  "end": "2026-11-28T01:22:24.695610+00:00"
+}

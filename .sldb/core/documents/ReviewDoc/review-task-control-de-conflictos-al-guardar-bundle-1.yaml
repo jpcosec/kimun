@@ -1,0 +1,36 @@
+name: review-task-control-de-conflictos-al-guardar-bundle-1
+path: desk/reviews/task-control-de-conflictos-al-guardar/bundle-1.md
+source_hash: c703c863456a90ed11bc5ced9e0c15bd5ce5b2a84bf8e1f6a74975f98e24b21a
+content_hash: 60a580889a5253cd5be7476835613b7aec50b6b75ed24386c7fd3b62a1a6a83d
+field_hashes:
+  id: 25c56b707330c25232d06d89165c24d25e0f03dc7ac93c50eb6a541210d0444a
+  title: 28c97ed799fa537522c13bf25fcb9834c1dd14e8a7158d1cd760c6051fa6b301
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: b2fdebe70012743ccc2e5f20aa8503e4cb1b9f80207e0f1929a01631b2621391
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 808d24746f7f4e4edd975637843f6dba640fa216ee79166fde3b0c0b8fa38c06
+  input_sha256: e6d35b6547f8a706c1623d68e35c2cf550a1e7bfd75f9ca9a2b90290425c8fdf
+  contract_sha256: f6eb8b4fcc2d98c476222d6edc4128607667b5a60b64854688e318b4b113c038
+  output_sha256: 6f4a23766ba2370efe7f39c686e48aab7cf378bd7f3d183f875e84d401ca1c92
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: fd44748b2aeceef7f75dfbee0fe549ceb89a5dc88b0113d335c14902b0bef96d
+  created_at: 4998c1bc70bac994e26bf8ea1f633779b7df67d51ec5e416b2bae8ceb1ccc622
+  disposed_at: e5a39589fb9913dd3c6a07b1006e1efb2cddf8097911138ac280c168ab612d42
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 5d0d62957ad35fc1e97e3f9180aedde3aeecf93f6f6943b2d21cd98d34b3b4de
+  disposition: 89039bf01d1b0fcfecc8feaa549b518850d415f919687bbcdbddd6a45bf9027f
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:24:53Z'
+  authority: generated
+  via: save_document_payload
