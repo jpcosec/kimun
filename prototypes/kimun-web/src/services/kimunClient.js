@@ -83,6 +83,14 @@ export function createKimunClient(baseUrl = '', fetchApi = globalThis.fetch) {
     async listViews(signal) {
       return (await request('GET', 'views', { signal })).data.value
     },
+    async notations(signal) {
+      return (await request('GET', 'notations', { signal })).data.value
+    },
+    async renderView(spec, notation, signal) {
+      const body = typeof spec === 'string' ? { view: spec } : { spec }
+      if (notation) body.notation = notation
+      return (await request('POST', 'view', { body, signal })).data.value
+    },
     async getTypes(signal) {
       return (await request('GET', 'types', { signal })).data.value
     },

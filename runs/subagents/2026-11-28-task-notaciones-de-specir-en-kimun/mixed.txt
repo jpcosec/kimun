@@ -1,0 +1,47 @@
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.plugins.typing-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.engine.session-test
+
+Testing kimun.engine.ast-compact-test
+
+Testing kimun.surface.declare-test
+
+Testing kimun.surface.declare-helpers-test
+
+Testing kimun.surface.declare-project-test
+
+Testing kimun.surface.declare-fixes-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.surface.propositions-test
+
+Testing kimun.surface.reading-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.surface.code-mode-test
+
+Testing kimun.surface.diagnostics-test
+
+Testing kimun.surface.heartbeat-test
+
+Testing kimun.surface.signals-test
+
+Testing kimun.surface.fields-test
+
+Testing kimun.surface.parse-contract-test
+
+Ran 144 tests containing 1240 assertions.
+0 failures, 0 errors.

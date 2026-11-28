@@ -20,6 +20,7 @@
             [kimun.kernel.repl :as repl]
             [kimun.plugins.authoring :as authoring]
             [kimun.plugins.graph-db :as graph-db]
+            [kimun.plugins.notation :as notation]
             [kimun.plugins.typing :as typing]
             [kimun.plugins.views :as views]
             [kimun.surface.declare :as declare]
@@ -169,6 +170,18 @@
     :read-only true
     :doc "List the views declared with (def-view name \"doc\" spec) in kimun/*.clj: [{:name :doc :spec :context :at}]."
     :example "(views)"}
+   {:name "notations"
+    :signature "(notations)"
+    :category "views"
+    :read-only true
+    :doc "List the notations a view can be drawn with: the ten builtin (spec2viz's eight, mindmap, hierarchy) and kimun/notations/*.edn of the project, which replace a builtin of the same id: [{:id :title :diagram_type :level :layout :origin}]."
+    :example "(notations)"}
+   {:name "render-view"
+    :signature "(render-view spec-or-name) | (render-view spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "Draw a view with a notation (spec2viz notation contract §11): {:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend}. The view is a spec map or the name of a (def-view ...); the notation defaults to hierarchy for a :hierarchy spec and component otherwise. Fails with notation/unknown, notation/invalid or notation/no-glyph."
+    :example "(render-view {:hierarchy \"UI\"} \"hierarchy\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -314,6 +327,17 @@
               :returned-edges (count edge-list)
               :relations rel-names
               :kinds (into {} (map (fn [[k v]] [(str k) v])) kind-counts)}})))
+
+(defn- project-notations
+  "`{id notation}` of `<root>/kimun/notations/*.edn` (the id is the file
+   name), read with `notation/read-notation`."
+  [root]
+  (let [dir (fs/path root "kimun" "notations")]
+    (if (fs/directory? dir)
+      (into {} (for [f (sort (map str (fs/glob dir "*.edn")))
+                     :let [id (str/replace (str (fs/file-name f)) #"\.edn$" "")]]
+                 [id (notation/read-notation id (slurp f) (str "kimun/notations/" id ".edn"))]))
+      {})))
 
 (defn- default-decl-context
   "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
@@ -581,6 +605,17 @@
      'view-data
      (fn [x]
        (views/view-data (current-db) x))
+
+     'notations
+     (fn [] (notation/catalog (project-notations root)))
+
+     'render-view
+     (fn
+       ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x))]
+              (notation/resolve-view vd (notation/notation (project-notations root)
+                                                           (notation/default-id (:spec vd))))))
+       ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x))]
+                  (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
 
      'graph-cycles
      (fn

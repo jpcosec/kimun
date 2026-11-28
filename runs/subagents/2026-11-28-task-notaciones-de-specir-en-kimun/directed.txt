@@ -1,0 +1,14 @@
+== kimun.plugins.notation-test
+
+Testing kimun.plugins.notation-test
+
+Ran 7 tests containing 118 assertions.
+0 failures, 0 errors.
+exit 0
+== kimun.plugins.views-test
+
+Testing kimun.plugins.views-test
+
+Ran 7 tests containing 48 assertions.
+0 failures, 0 errors.
+exit 0

@@ -70,4 +70,26 @@ describe('kimunClient views', () => {
     expect(err.status).toBe(400)
     expect(err.code).toBe('view/invalid')
   })
+
+  it('lists notations and draws a view with one', async () => {
+    const calls = []
+    const value = { notation: 'mindmap', nodes: [{ id: 'A', glyph: 'mindmap.root' }], links: [], skipped: [] }
+    const client = createKimunClient('', fakeFetch(200, { ok: true, data: { value } }, calls))
+    expect(await client.renderView({ focus: 'A' }, 'mindmap')).toEqual(value)
+    await client.renderView('deps', 'statechart')
+    await client.renderView('deps')
+    await client.notations()
+    expect(calls.map(c => [c.init.method, c.url])).toEqual(
+      [['POST', '/api/view'], ['POST', '/api/view'], ['POST', '/api/view'], ['GET', '/api/notations']])
+    expect(JSON.parse(calls[0].init.body)).toEqual({ spec: { focus: 'A' }, notation: 'mindmap' })
+    expect(JSON.parse(calls[1].init.body)).toEqual({ view: 'deps', notation: 'statechart' })
+    expect(JSON.parse(calls[2].init.body)).toEqual({ view: 'deps' })
+  })
+
+  it('surfaces notation/no-glyph as a 422 error', async () => {
+    const payload = { ok: false, error: { type: 'notation/no-glyph', message: 'no glyph', data: {} } }
+    const err = await createKimunClient('', fakeFetch(422, payload, [])).renderView({ focus: 'A' }, 'x').catch(e => e)
+    expect(err.status).toBe(422)
+    expect(err.code).toBe('notation/no-glyph')
+  })
 })

@@ -280,6 +280,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._handle_resolve(params)
             elif route == "/api/views":
                 self._handle_views()
+            elif route == "/api/notations":
+                self._handle_notations()
             elif route == "/api/types":
                 self._handle_types()
             elif route == "/api/plugins":
@@ -395,19 +397,27 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def _send_view_envelope(self, envelope: dict[str, Any]) -> None:
         err = envelope.get("error")
         err_type = err.get("type") if isinstance(err, dict) else None
-        if not envelope.get("ok") and err_type in ("view/unknown", "ref/unknown"):
+        if not envelope.get("ok") and err_type in ("view/unknown", "ref/unknown", "notation/unknown"):
             self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": err})
             return
-        if not envelope.get("ok") and err_type in ("view/invalid", "ref/invalid"):
+        if not envelope.get("ok") and err_type in ("view/invalid", "ref/invalid", "notation/invalid"):
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": err})
             return
         self._send_envelope(envelope)
 
     def _handle_view(self, body: dict[str, Any]) -> None:
-        """`{spec: {...}}` or `{view: name}` -> `(view-data ...)`. A Datalog
-        `query` travels as EDN text and is read by kimun, never evaluated."""
+        """`{spec: {...}}` or `{view: name}` -> `(view-data ...)`; with a
+        `notation` (a string) -> `(render-view ... notation)`, the drawing of
+        the notation contract §11. A Datalog `query` travels as EDN text and
+        is read by kimun, never evaluated."""
         name = body.get("view")
         spec = body.get("spec")
+        notation = body.get("notation")
+        if notation is not None and (not isinstance(notation, str) or notation.strip() == ""):
+            raise ValueError("Field `notation` must be a non-empty string")
+        if name is not None and spec is not None:
+            self._send_error_json(HTTPStatus.BAD_REQUEST, "view/invalid", "Body needs `spec` or `view`, not both")
+            return
         if name is not None:
             if not isinstance(name, str) or name.strip() == "":
                 raise ValueError("Field `view` must be a non-empty string")
@@ -430,10 +440,17 @@ class BridgeHandler(BaseHTTPRequestHandler):
             arg = "{" + " ".join(fields) + "}"
         else:
             raise ValueError("Body needs `spec` (an object) or `view` (a declared view name)")
-        self._send_view_envelope(self.server.get_repl_client().eval(f"(view-data {arg})"))
+        if notation is None:
+            expr = f"(view-data {arg})"
+        else:
+            expr = f"(render-view {arg} {_edn_str(notation)})"
+        self._send_view_envelope(self.server.get_repl_client().eval(expr))
 
     def _handle_views(self) -> None:
         self._send_envelope(self.server.get_repl_client().eval("(views)"))
+
+    def _handle_notations(self) -> None:
+        self._send_envelope(self.server.get_repl_client().eval("(notations)"))
 
     def _handle_types(self) -> None:
         expr = "{:types (types) :bindings (typed) :validation (check-types)}"

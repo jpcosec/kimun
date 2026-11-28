@@ -617,6 +617,37 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         self.assertEqual(inj["error"]["type"], "http/bad-request")
         self.assertFalse((self.repo / "x").exists())
 
+    def test_notations_and_view_drawn_with_a_notation(self) -> None:
+        st, listed = self._req("/api/notations")
+        self.assertEqual(st, 200, listed)
+        ids = [n["id"] for n in listed["data"]["value"]]
+        self.assertEqual(len(ids), 10)
+        self.assertIn("statechart", ids)
+        self.assertIn("mindmap", ids)
+        self.assertIn("hierarchy", ids)
+
+        st_r, drawn = self._req("/api/view", {"spec": {"focus": "DocNote", "direction": "in"}, "notation": "mindmap"})
+        self.assertEqual(st_r, 200, drawn)
+        val = drawn["data"]["value"]
+        self.assertEqual(val["notation"], "mindmap")
+        self.assertEqual(val["layout"], {"kind": "tree", "direction": "LR", "root": "DocNote"})
+        self.assertEqual([(n["id"], n["glyph"]) for n in val["nodes"]],
+                         [("DocNote", "mindmap.root"), ("at:docs/guide.md", "mindmap.topic")])
+        self.assertEqual([(l["source"], l["target"], l["draw"], l["target_end"]) for l in val["links"]],
+                         [("at:docs/guide.md", "DocNote", "line", "none")])
+
+        st_u, unknown = self._req("/api/view", {"spec": {"focus": "DocNote"}, "notation": "nope"})
+        self.assertEqual(st_u, 404)
+        self.assertEqual(unknown["error"]["type"], "notation/unknown")
+
+        st_b, both = self._req("/api/view", {"spec": {"focus": "DocNote"}, "view": "x", "notation": "mindmap"})
+        self.assertEqual(st_b, 400)
+        self.assertEqual(both["error"]["type"], "view/invalid")
+
+        st_n, neither = self._req("/api/view", {"notation": "mindmap"})
+        self.assertEqual(st_n, 400)
+        self.assertEqual(neither["error"]["type"], "http/bad-request")
+
     def test_author_writes_with_stale_expected_hash_answer_409(self) -> None:
         guide = self.repo / "docs" / "guide.md"
         st_doc, doc = self._req(f"/api/author/document?path={quote('docs/guide.md')}")
