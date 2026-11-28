@@ -75,7 +75,8 @@ operación de kimun, y cada entrada solo la expone.
   escribe kimun por una entrada (web, CLI, MCP) lleva autor explícito.
 - **El kernel en módulos.** La partición de `mecanismos/modulos.md` del spec de sldb (Puertos,
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
-  kimun. Sostén y Acción no existen todavía.
+  kimun. Sostén existe en su mínimo (`kimun.plugins.support`); Acción no existe. Los anillos de
+  kimun todavía no son esos módulos: ver el drawer `task-kernel-en-ocho-modulos-y-retiro-del-store-viejo`.
 
 ## Criterios para revisar una pieza de kimun
 
@@ -93,7 +94,7 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; el export a specIR tiene código por tipo de diagrama |
 | 5 | Exigir un tipo para entrar | se cumple |
 | 6 | Una proposición sin autor ni forma de saberse | se cumple: `:how` y `:by` en cada proposición; las entradas firman lo que escriben (ba870151) |
-| 7 | Mostrar lo sabido como vigente o caído sin bajar la consecuencia | no se cumple: falta Sostén (drawer) |
+| 7 | Mostrar lo sabido como vigente o caído sin bajar la consecuencia | se cumple en su mínimo: firme/movido/suelto contra la huella de git, consecuencias por caminos, re-anclar con motivo (8a5b4cd7) |
 | 7 | Borrar como forma de corregir | se cumple: no hay borrado de declaraciones |
 | 8 | Una respuesta vacía que no dice si miró | se cumple en las vistas: `:looked` y `:empty-reason` (d08c1a2b) |
 | Editar | Rechazar un guardado porque otro tocó otra parte del archivo | se cumple: fusión en tres vías por líneas (f37bde7e) |
