@@ -1,0 +1,36 @@
+name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-commit-1
+path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-commit-1.md
+source_hash: 22b1ff4778b1b71dae727062f44121ac1e022e5625ba788033dc8a9180288ffc
+content_hash: f862e25c5325acb1fb079e720571abf1de0f2f9effbff63fb438aa0263cbe44e
+field_hashes:
+  id: 2840719422263b80e54a77cbcbe73f503105faeaeed1af484dbee61a2cdf572e
+  title: 0ff68cdf14982a2c89ce4dd6b66efdbb5a2d2c628871d44444cbb59e731c742e
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: e6a96e39e3eeaa35e319ac2c24a989e56541b436fbb1735444f00328e929232c
+  subject: d19737e2324241b47dd208794a15ac6f6522842302b01612f994624a9c5ca318
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: ba011dbbdc076d09906dab808b294641ebb46db1a5f5ac58d6af6d2c232d01eb
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: a12ad260929fe14b5ae590dddb3ff6960277eaffa7633a5c674566212d8e3e19
+  created_at: e07440e03365241fb1956aa420ba081a5b66e82801cf81ac8f2e63f651618415
+  disposed_at: e07440e03365241fb1956aa420ba081a5b66e82801cf81ac8f2e63f651618415
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 44ebcc31a6adb23b857531cc81080549bb1cb35ebbdb2f56ffb44822f36de16e
+  disposition: eafdba12b303cabaa57a49f63ad0d0fa8aba4a48e8c68b98da4213a1b1a6e757
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T22:22:40Z'
+  authority: generated
+  via: create_document

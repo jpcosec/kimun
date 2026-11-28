@@ -548,13 +548,18 @@ include:
     name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-preflight-1
   - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/bundle-1.md
     name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-bundle-1
+  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-tests-1.md
+    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-tests-1
+  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-commit-1.md
+    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-commit-1
+  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-atom-1.md
+    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio.md
-  - desk/tasks/task-cierre-de-pendientes-de-vistas-y-proyecciones.md
 graph_backend: networkx
 policy: {}
 tag_models:

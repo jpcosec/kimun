@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T22:04:09Z'
+  at: '2026-11-28T22:22:44Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -11,7 +11,6 @@ scope: desk
 # List of task-xxx paths
 tasks:
 - desk/tasks/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio.md
-- desk/tasks/task-cierre-de-pendientes-de-vistas-y-proyecciones.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -49,4 +48,3 @@ _Add short operational notes about the current routed set._
 _Generated from the task references above._
 
 - Sosten minimo: certeza y consecuencia de un cambio [draft] - kimun calcula, sin guardar nada, la certeza de cada nodo que se apoya en anclas (firme: todos sus apoyos iguales; movido: alguno cambio o falta y otro sigue igual; suelto: ninguno sigue igual) y la consecuencia de un cambio (los nodos con camino desde un nodo cuyo apoyo cambio); toda vista trae la cuenta de su zona; re-anclar se declara con motivo; la web lo muestra.
-- Cierre de pendientes de vistas y proyecciones [draft] - kimun view export comprueba la vuelta y la informa; render-view trae :looked y NotationView muestra el resumen Mire; graph-db usa la misma funcion de referencia canonica que declared-anchors (una sola implementacion); datalog/db->datoms proyecta :how y :by de las proposiciones; una e2e cubre el autor en el hover del documento.
