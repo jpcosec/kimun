@@ -1,0 +1,36 @@
+name: review-task-cada-entrada-expone-una-operacion-preflight-1
+path: desk/reviews/task-cada-entrada-expone-una-operacion/preflight-1.md
+source_hash: 82bbf41e66ab7b8958948e05b3fe0c6062fa7a91b5a51d7ac2c57941722fb3d1
+content_hash: 2a9bd40095dd8cfce7c990fc44aa1ef198c3f9e25806580d28d550be6cda3d24
+field_hashes:
+  id: a318476656b0dfec4738b76e25c5c6207f90ec56d27dbd9c55449b7d30aeb3d8
+  title: 69c15042a5845165a514f229b1e428116f9122fe0a0967eb834e4bfa438fa075
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: ba8adfcd962f8aeb5c6ed1934b6ae8822487bc95a8fd9d41e6d6661b270c9cd6
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: d5943b7819f7e971ee25b561c5df882f57df9446d9ba71014f03796e51bd1a9c
+  input_sha256: 3a086147e72fce39144573969cc5f77e6a4ee28031e50b5a99544d081f8b6b76
+  contract_sha256: e179407648221d2e5bcf98b81e295a2e054fc0c321422377aa5067d32751e770
+  output_sha256: aee988130543081d9fb89e2375c663b0eece6cc1ee6ef8f911c9a6845cd21da4
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2d64fad404508dffcdeebe13667676079310902947a18b82750273e60bee834b
+  created_at: dc509e66c3ae4bc47f0dcd3d852e7037a03e89e407e767addf2c7defab9377a3
+  disposed_at: 0a3f40bfccb48973c10b73b1b2f3d9bb66a2c3cc139c4de6a7ce3cfdc1c8bb5c
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 134d90f7d524cfa7b6d8cc4e00082d61dfcbea362b4eb1050feeeb3491c77e76
+  disposition: 5f5d1b29de54009e222dc9e60d36daf01c6feb6d1e06e72477692e62ff33e103
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T09:01:15Z'
+  authority: generated
+  via: save_document_payload

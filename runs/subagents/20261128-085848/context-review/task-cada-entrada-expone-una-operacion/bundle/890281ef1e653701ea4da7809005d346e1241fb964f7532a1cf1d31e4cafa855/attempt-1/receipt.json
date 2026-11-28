@@ -1,0 +1,9 @@
+{
+  "key": "task-cada-entrada-expone-una-operacion/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "890281ef1e653701ea4da7809005d346e1241fb964f7532a1cf1d31e4cafa855",
+  "output_sha256": "f729849aa58ca8a6e98ca7cd51d5dfe171d241ff5980d79740d88b91be83caaa",
+  "start": "2026-11-28T08:58:48.485241+00:00",
+  "end": "2026-11-28T08:58:59.859847+00:00"
+}

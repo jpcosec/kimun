@@ -1,0 +1,36 @@
+name: review-task-editar-conserva-lo-ajeno-bundle-1
+path: desk/reviews/task-editar-conserva-lo-ajeno/bundle-1.md
+source_hash: 77256f741f173bbee0e18578bee3d6610b5b4fb86bd5d97ef351932fa6efe559
+content_hash: 71420d805f63d60d5c179733035f30175a4c36ed731095a805a494fe3f82e419
+field_hashes:
+  id: 73cb3cc811bfff45b6b33dd9fa608a411974c5953b903f0524fecda077c326e7
+  title: 0f6439f9c38d5b3ba49d9fb3bd9171585213fa8826c8de2aba3aba3434e97428
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: de5dabb3e175d9040b30a269d8c33402c1cf6d471eee2afcba6cfad22380d379
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: fa11dbb4cbcc3d74342628f3d0a203c559178d90cdbb3cacfb7b250ce1123348
+  input_sha256: 42a5b18e203fc52dcdb05f06e2ba01353856bebed986171330851477fc33c165
+  contract_sha256: 1bbbc794bde6e6e3438e5e6bbb9ec64bb5cedfe4615bf1b1256a047d1ab334de
+  output_sha256: 90dd554d4ec3c1fc5dd1a8d0016a2b5a8c6fb1abebe676ca438f28bac58ad25d
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2d64fad404508dffcdeebe13667676079310902947a18b82750273e60bee834b
+  created_at: fba352cc8c01b0966d9558fac3182d690e9e968ef60c2e5ad2241621754e6032
+  disposed_at: 9e857f1f9548a92daa9e6a95334aa38c276939a6d9d1a48e0e88a3476fcffc0a
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: e6fab67e9086267b30ba41030bfb345c5fbd4cd9bd88bc17609e9b70fab223ad
+  disposition: 5f5d1b29de54009e222dc9e60d36daf01c6feb6d1e06e72477692e62ff33e103
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T09:01:29Z'
+  authority: generated
+  via: save_document_payload

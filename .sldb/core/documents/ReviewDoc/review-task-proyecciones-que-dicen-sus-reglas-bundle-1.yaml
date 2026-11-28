@@ -1,0 +1,36 @@
+name: review-task-proyecciones-que-dicen-sus-reglas-bundle-1
+path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/bundle-1.md
+source_hash: a3039cf5b552a82dc724fcf17cd701f8220e15c4f88d252989c7c7a5f549a21c
+content_hash: 53bce9264367bae65e597479bf18004e5ea18558594126c69cb8320650270e34
+field_hashes:
+  id: c161ba8380c8023a9d5c12c537ea839138ac614e9eb45cffbd585f668e4a5a1a
+  title: bf49c136db123bbaa0848a77af5e4089df5203649c52e6fd43c6590adf63fde3
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 60b55e44ec428b13011301a4d70cdb1afb4c4a8064312db33a0933a1e84e9506
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 15dad21095e35511af23311076daea228521e5ead71dc4877529acc5cbab49b0
+  input_sha256: a478a9605ecb7cdb00b0db6c25860596d5b6979064db9f952659e63ee3a1fbdd
+  contract_sha256: a906a00b6e878383a260b4babd01622786e838c6f72b0fe76454b9a46ea70c7b
+  output_sha256: f95df5808058ecc827371c1982746a138c5266393a83018fd14be0cd5c8aacbb
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 2d64fad404508dffcdeebe13667676079310902947a18b82750273e60bee834b
+  created_at: c4b530355a565fc5a672e7ca9266bb0825fd24830d8aa678109da8e6998ccc4b
+  disposed_at: 7caf5be5cb83257e605b097c404306ae080debbade55854faa4f4e9181daa3a6
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: e7e7ea18b0f7b25bca073c3756bc514942d3cfc890ccdbbffe25dd4c39cf823f
+  disposition: 5f5d1b29de54009e222dc9e60d36daf01c6feb6d1e06e72477692e62ff33e103
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T09:01:34Z'
+  authority: generated
+  via: save_document_payload

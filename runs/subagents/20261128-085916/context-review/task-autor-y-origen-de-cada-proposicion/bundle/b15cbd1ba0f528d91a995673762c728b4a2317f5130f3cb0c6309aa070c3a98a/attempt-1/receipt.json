@@ -1,0 +1,9 @@
+{
+  "key": "task-autor-y-origen-de-cada-proposicion/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "b15cbd1ba0f528d91a995673762c728b4a2317f5130f3cb0c6309aa070c3a98a",
+  "output_sha256": "85c9e5fa600e992b282da3d61a3355c6490b3d9b23d9be962b60e9008a4c9c94",
+  "start": "2026-11-28T08:59:16.464368+00:00",
+  "end": "2026-11-28T08:59:41.264025+00:00"
+}

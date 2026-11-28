@@ -6,7 +6,9 @@ How an agent works in this repository.
 
 1. `AGENTS.md` (this file)
 2. `README.md`
-3. `docs/v2/00-nucleo.md` — the core of kimun in one page: what it is and must not stop being
+3. `docs/v2/principios.md` — the eight principles adopted from the sldb spec (2026-11-28) and the
+   criteria every piece is reviewed against; they govern over `00-nucleo.md` where the two differ.
+   Then `docs/v2/00-nucleo.md` — the core of kimun in one page: what it is and must not stop being
 4. `docs/v2/drafts/sesion-2026-11-15.md` — the owner's words (verbatim) that changed the frame;
    `docs/v2/drafts/diseno-declaraciones.md`, `diseno-evaluar.md` and `diseno-generar.md` — the
    coordinator's design drafts (declare, evaluate, generate): his choices, not owner decisions;

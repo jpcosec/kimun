@@ -1,0 +1,9 @@
+{
+  "key": "task-proyecciones-que-dicen-sus-reglas/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0b8b1e73cc7e8db0e5ab3c1336a5ba5c7cda4e107fc5d3fb677c20672db6d1f7",
+  "output_sha256": "d15dbc07dc4c416f7d85d03924dbd5a9fdfe7baaaa2fb2ecab47a84b7163d680",
+  "start": "2026-11-28T09:00:19.539094+00:00",
+  "end": "2026-11-28T09:00:29.979899+00:00"
+}

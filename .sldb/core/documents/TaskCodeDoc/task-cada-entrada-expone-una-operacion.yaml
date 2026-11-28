@@ -1,0 +1,38 @@
+name: task-cada-entrada-expone-una-operacion
+path: desk/tasks/task-cada-entrada-expone-una-operacion.md
+source_hash: 1386199bf84913024287902ed41a1416a56a9f2dfa2d8151c5713f96a02787e0
+content_hash: 93468648c51243978e0594f81ca13c22f7f2f93ec0056907367b20c8df30b016
+field_hashes:
+  title: fcb65b28f4a7b93036ebe8cd2e901c923ff42302e6f0ed363d41901e75c29971
+  id: a743b00ee188245137e2a3cbb2b04ec86be7f7af90b1c7098ffc1206025a6c0e
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: a6a4e17d082befe313b6b3a670b5563916c28d30f91d80e1ed6e6947aadb029b
+  goal: 10abcf3548fea8eaccf3f8cdbdf6091f99b72708ebab68df73a7be1960dbd300
+  scope: 35e1a2099b0961b8fae45ff92be64f8762dac442a8f92293bdab2cabe15167a5
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 0e6f2134261af957cc0e3ae6b8dd12963be9bcd0512199cc98797836ba29efad
+  validation: 6926cd0fb58baa55cb98cee365616a6942d308665cfdaaee63a951f6a132cfc8
+  done_when: 371ef4c0414677fcc7686c3b35c0bafce374489dcc6e5014d91dc0a314abee81
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-28T08:58:23Z'
+  authority: generated
+  via: create_document
