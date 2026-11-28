@@ -3,8 +3,8 @@ model_ref: deskops.models:BoardDoc
 path: ''
 documents_index: .sldb/core/documents/BoardDoc.yaml
 sections_index: .sldb/runtime/sections/BoardDoc.yaml
-model_hash: e15e50aef58f9216a4ad1eb55c226a629e394705f71b7d4ee5742664c8d3f068
-roster_hash: d18837e63359b4600c5bb323cccb9c711add17d5f35d24dc10b08f1fe35efaa7
+model_hash: 339bf200ef0e5e9ccd1cf0a6b1c379ff0f613396ef8f377bec997b329fd5c53e
+roster_hash: fbcb85d0920d56884214e3eb54c303a748cb09909ebe67d3b9570f9caf6ddfef
 contract_hash: 333c7d0c3ade74d3b040870e21c33dd9a5403a4c87a67ebaeae685b1860246b0
 documents_count: 1
 version: 1
