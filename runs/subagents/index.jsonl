@@ -32,3 +32,4 @@
 {"task_id": "task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-reconstruir-kimun-web-con-astryx-templates-grafo-real-autoria-y-repl", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
 {"task_id": "task-control-de-conflictos-al-guardar", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-referencias-comunes-entre-vistas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}

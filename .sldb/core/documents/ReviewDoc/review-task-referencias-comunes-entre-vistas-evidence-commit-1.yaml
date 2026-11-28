@@ -1,0 +1,36 @@
+name: review-task-referencias-comunes-entre-vistas-evidence-commit-1
+path: desk/reviews/task-referencias-comunes-entre-vistas/evidence-commit-1.md
+source_hash: 4e87232a46c406357bcbf5c2f5dc53a40049217484e2b24eb8c8d9cf4863971a
+content_hash: 228f14d2b96819ed48247f8c8a8a2b5c2199dcb7f804818cc629adb36e50d9f1
+field_hashes:
+  id: 44900cd358a192a205f78eaa91504ba3fc69ba9b6e4575dd60057c558ff05ae3
+  title: f4ff08249e6c03a2306d7c1250ab1778548c1c1d989e59e6ea49acfe4e3556aa
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: f55814aa7a9621189240464b57430dc121fd2db75f884eb65bf505f4278a5576
+  subject: d8fb5c2021a6117ad04c29b70f3b8ec696aa4c07c9702a2ff6830d9c9b4173c4
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: df68deef2efe02f95104fb50aef0f9e463fb66c546649e8597b41c312ea1acd3
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: b03a365a114431225f822350a6f7a2fbe3cff74d066d0a007183c2ba2177023e
+  created_at: 7ce98fcf2565a6f5e5412dc13fd9e5f20d89e0c6a96fdb221a5bc662e9d2fba4
+  disposed_at: 7ce98fcf2565a6f5e5412dc13fd9e5f20d89e0c6a96fdb221a5bc662e9d2fba4
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: ba81b6f9dee39a927e3ad92fc1b39833b64213bf79a56a2ad6e2ade26d1e48fe
+  disposition: ae34cb9c8e7b0233285d41ef58d6611a217baff2a15fe42c6e8c46f12c097393
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T01:40:10Z'
+  authority: generated
+  via: create_document
