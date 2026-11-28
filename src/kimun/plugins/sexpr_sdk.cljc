@@ -12,6 +12,7 @@
             [kimun.engine.session :as session]
             [kimun.graph.analysis :as analysis]
             [kimun.graph.traversal :as traversal]
+            [kimun.host.author :as author]
             [kimun.host.default :as host]
             [kimun.host.git :as git]
             [kimun.kernel.db :as db]
@@ -141,10 +142,10 @@
     :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash fails with authoring/conflict, without writing, if the file changed on disk. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :written true :document}, :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
    {:name "declare-add!"
-    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h})"
+    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author})"
     :category "authoring"
     :read-only false
-    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash fails with authoring/conflict, without writing, if to-file changed on disk. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; without it no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
    {:name "generate!"
@@ -355,23 +356,36 @@
                  (str/replace "_" "-"))]
     (if (str/blank? stem) "kimun.declared" stem)))
 
+(defn- authored
+  "`form-str` preceded by the metadata `^{:by by :at <now-iso>}` when `by` is given
+   (it must be a non-blank string, else `:cli/usage`); `form-str` itself otherwise."
+  [form-str by]
+  (cond
+    (nil? by) form-str
+    (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso))
+    :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by})))
+
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
    `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
    created with an `(ns ...)` named after its path (or `:context`). With
    `:expected-hash` raises `:authoring/conflict` without writing when `to-file`
-   changed on disk. The answer's `:content-hash` is the hash of `to-file` after
-   the call (nil if it still does not exist), so a second write can chain on it."
-  [root session reload-fn to-file form {:keys [context expected-hash]}]
+   changed on disk. With `:by` the form is written after the metadata
+   `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it);
+   without it, as given. The answer's `:content-hash` is the hash of `to-file`
+   after the call (nil if it still does not exist), so a second write can chain
+   on it."
+  [root session reload-fn to-file form {:keys [context expected-hash by]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         _ (authoring/check-expected-hash! abs rel expected-hash)
         _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
             (err/raise :declare/bad-target
                        "declaration target must be a *.clj file under kimun/"
                        {:to rel}))
-        form-str (str/trim (if (string? form) form (pr-str form)))
-        _ (when (str/blank? form-str)
+        bare (str/trim (if (string? form) form (pr-str form)))
+        _ (when (str/blank? bare)
             (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+        form-str (authored bare by)
         n (declare/count-forms form-str "FORM")
         _ (when-not (= 1 n)
             (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
@@ -429,8 +443,8 @@
    `(fn [pattern] paths)`, `:generated-paths` `(fn [] paths)` and
    `:anchor-state` `(fn [path locator] status)`. Returns `{:ref :kind :label
    :origin :exists :types :views}` plus `:status` for anchors, `:generated`
-   for a document (true when a recipe declares its path) and `:doc` for a
-   view; raises `:ref/unknown` when the reference names nothing (a `view:`
+   for a document (true when a recipe declares its path), `:doc` for a
+   view and `:how`/`:by` (who said it and how it is known) for a proposition; raises `:ref/unknown` when the reference names nothing (a `view:`
    names a view declared with `def-view`). A `rel:` names a declared relation
    by its full name or by the name after its namespace."
   [db {:keys [file? members generated-paths anchor-state]} r]
@@ -467,7 +481,9 @@
              :views (get views-of k ["graph"])}
       (= :anchor k) (assoc :status (anchor-status (anchor-state (:path m) (:locator m))))
       (= :doc k) (assoc :generated (contains? (set (generated-paths)) (:path m)))
-      (= :view k) (assoc :doc (get-in db [:views (:name m) :doc])))))
+      (= :view k) (assoc :doc (get-in db [:views (:name m) :doc]))
+      (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
+                                             [:how :by])))))
 
 (defn make-sdk-fns
   "Constructs the symbol -> function map injected as `:extra-fns` into

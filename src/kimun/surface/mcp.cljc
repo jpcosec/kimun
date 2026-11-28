@@ -113,13 +113,15 @@
     :inputSchema (obj {})
     :argv (fn [_] ["declare" "generate"])}
    {:name "kimun_declare_add" :read-only false
-    :description "WRITES: append one form to a declaration file if the set still evaluates and the form is new; `context` creates the file with (ns CONTEXT)."
+    :description "WRITES: append one form to a declaration file if the set still evaluates and the form is new, signed ^{:by AUTHOR :at NOW}; `context` creates the file with (ns CONTEXT); `by` names the author."
     :inputSchema (obj {:to {:type "string" :description "Declaration file (relative to the working directory)"}
                        :form {:type "string" :description "One Clojure form, e.g. (isa x Y)"}
-                       :context {:type "string" :description "Context name, to create the file when it does not exist"}}
+                       :context {:type "string" :description "Context name, to create the file when it does not exist"}
+                       :by {:type "string" :description "Author the form is signed with; default $KIMUN_AUTHOR, else git user.name, else kimun-mcp"}}
                       ["to" "form"])
-    :argv (fn [a] (cond-> ["declare" "add" "--to" (get a "to") (get a "form")]
-                    (get a "context") (into ["--context" (get a "context")])))}
+    :argv (fn [a] (cond-> ["declare" "add" "--to" (get a "to") (get a "form") "--entry" "mcp"]
+                    (get a "context") (into ["--context" (get a "context")])
+                    (get a "by") (into ["--by" (get a "by")])))}
    {:name "kimun_eval" :read-only true :raw true
     :description "Evaluate read-only Clojure S-expressions, Datomic Datalog queries, and SDK read primitives (`sdk-catalog`, `graph-data`, `decompose-doc`, `anchors`, `check-types`, `compact-ast`) against the live kernel DB session (`--read-only`)."
     :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}

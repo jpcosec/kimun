@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from http import HTTPStatus
@@ -95,6 +96,27 @@ def _write_opts(body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(expected, str) or expected.strip() == "":
         raise ValueError("Field `expected_hash` must be a non-empty string when present")
     return {"expected-hash": expected.strip()}
+
+
+def resolve_author(project_root: Path) -> str:
+    """The author of what the bridge writes (principle 6: every entry says who
+    wrote it): env `KIMUN_AUTHOR`, else `git config user.name` of the project
+    root, else `"kimun-web"`."""
+    env_author = (os.environ.get("KIMUN_AUTHOR") or "").strip()
+    if env_author:
+        return env_author
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(project_root), "config", "user.name"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        name = out.stdout.strip() if out.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        name = ""
+    return name or "kimun-web"
 
 
 def _anchor_matches_path(item: Any, target_rel: str) -> bool:
@@ -542,6 +564,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         opts = _write_opts(body)
         if isinstance(context, str) and context.strip():
             opts["context"] = context.strip()
+        opts["by"] = self.server.author
         expr = f"(declare-add! {_edn_str(norm_to)} {_edn_str(form)} {_to_edn(opts)})"
         envelope = self.server.get_repl_client().eval(expr)
         self._send_envelope(envelope)
@@ -658,6 +681,7 @@ class KimunBridgeServer(ThreadingHTTPServer):
         self._owns_client = owns_client
         self.writable = writable
         self.quiet = quiet
+        self.author = resolve_author(project_root)
         self._repl_lock = threading.Lock()
         self._repl_client: KimunReplClient | None = None
         super().__init__(server_address, BridgeHandler)

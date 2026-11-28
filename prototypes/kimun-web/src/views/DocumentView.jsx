@@ -15,6 +15,7 @@ import { RecipeOrigins } from '../components/RecipeOrigins.jsx'
 import { clojureLanguage } from '../code/clojureLanguage.js'
 import { normalizePreviews } from '../projections/blockProvenance.js'
 import { useShell } from '../shell/ShellContext.js'
+import { provenanceLabel } from '../graph/provenance.js'
 import { refKind, refPath } from '../shell/refs.js'
 import {
   codeHighlightLines,
@@ -92,6 +93,9 @@ function AnchorPropositions({ rows }) {
           <End end={p.a} />
           <Badge label={p.relation} variant="neutral" />
           <End end={p.b} />
+          {provenanceLabel(p) && (
+            <Text type="supporting" color="secondary" data-testid="anchor-provenance">{provenanceLabel(p)}</Text>
+          )}
         </HStack>
       ))}
     </VStack>

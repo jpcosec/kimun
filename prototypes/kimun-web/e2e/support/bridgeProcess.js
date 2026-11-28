@@ -13,7 +13,9 @@ export function startBridge(root, options = {}) {
     'python3', script, '--root', root, '--port', '0',
     ...(options.readOnly ? ['--read-only'] : []),
   ]
-  const process = spawn('flock', args, { stdio: ['ignore', 'pipe', 'pipe'] })
+  // `options.author` is the KIMUN_AUTHOR the bridge signs its writes with.
+  const env = options.author ? { ...globalThis.process.env, KIMUN_AUTHOR: options.author } : globalThis.process.env
+  const process = spawn('flock', args, { stdio: ['ignore', 'pipe', 'pipe'], env })
   const ready = new Promise((resolve, reject) => {
     let output = ''
     const timer = setTimeout(() => fail(new Error('Bridge did not start: ' + output)), 55_000)

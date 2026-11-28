@@ -1,0 +1,16 @@
+== mutation (follow-up): src/ reverted to HEAD, src/kimun/host/author.cljc moved aside
+--- kimun.cli.declare-fixes-test/add-signs-the-form-with-its-author
+      6 FAIL in (add-signs-the-form-with-its-author) (/home/jp/proyectos/kimun-principios/test/kimun/cli/declare_fixes_test.cljc:54)
+      1 RESULT fail 6 error 0
+--- kimun.cli.mcp-test/tools-map-their-arguments-to-argv
+      1 RESULT no such var
+--- kimun.cli.mcp-test/the-process-speaks-json-rpc-over-stdio
+      3 FAIL in (the-process-speaks-json-rpc-over-stdio) (/home/jp/proyectos/kimun-principios/test/kimun/cli/mcp_test.cljc:163)
+      1 RESULT fail 3 error 0
+--- kimun.plugins.sexpr-sdk-test/http-and-mcp-expose-unified-sexpr-and-authoring-endpoints
+      1 FAIL in (http-and-mcp-expose-unified-sexpr-and-authoring-endpoints) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:93)
+      1 RESULT fail 1 error 0
+RESTORED-IDENTICAL
+--- kimun.cli.mcp-test/each-tool-builds-its-argv (only src/kimun/surface/mcp.cljc reverted to HEAD)
+RESULT fail 6 error 0
+RESTORED-IDENTICAL-2

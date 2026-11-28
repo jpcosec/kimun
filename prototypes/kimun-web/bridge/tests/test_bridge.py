@@ -25,7 +25,7 @@ try:
         classify_file_kind,
         resolve_safe_path,
     )
-    from bridge.server import BridgeHandler, create_server
+    from bridge.server import BridgeHandler, create_server, resolve_author
 except ImportError:  # pragma: no cover
     import sys
 
@@ -36,7 +36,7 @@ except ImportError:  # pragma: no cover
         classify_file_kind,
         resolve_safe_path,
     )
-    from bridge.server import BridgeHandler, create_server
+    from bridge.server import BridgeHandler, create_server, resolve_author
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -128,6 +128,25 @@ class TestPathGuard(unittest.TestCase):
         self.assertEqual(classify_file_kind("kimun/a.clj"), "clojure")
         self.assertEqual(classify_file_kind("src/x.cljc"), "clojure")
         self.assertEqual(classify_file_kind("notes.txt"), "text")
+
+
+class TestResolveAuthor(unittest.TestCase):
+    def test_env_wins_over_git_user_name(self) -> None:
+        root = Path(tempfile.mkdtemp(prefix="kimun-author-"))
+        try:
+            _git(root, "init", "-q")
+            _git(root, "config", "user.name", "Repo Name")
+            old = os.environ.pop("KIMUN_AUTHOR", None)
+            try:
+                self.assertEqual(resolve_author(root), "Repo Name")
+                os.environ["KIMUN_AUTHOR"] = "  Env Name "
+                self.assertEqual(resolve_author(root), "Env Name")
+            finally:
+                os.environ.pop("KIMUN_AUTHOR", None)
+                if old is not None:
+                    os.environ["KIMUN_AUTHOR"] = old
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
 
 
 class TestBridgeIntegration(unittest.TestCase):
@@ -545,7 +564,17 @@ class TestBridgeWritableAndSexpr(unittest.TestCase):
         )
         self.assertEqual(st_dec, 200)
         self.assertTrue(dec["data"]["value"]["added"])
-        self.assertIn("{:ns \"sample.app\"}", (self.repo / "kimun" / "rules.clj").read_text(encoding="utf-8"))
+        rules_text = (self.repo / "kimun" / "rules.clj").read_text(encoding="utf-8")
+        self.assertIn("{:ns \"sample.app\"}", rules_text)
+        # Principle 6: what the bridge writes says who wrote it (git user.name of the root here).
+        self.assertRegex(
+            rules_text,
+            r'\n\^\{:by "Test" :at "\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"\} \(type-of \(at "src/app\.clj"',
+        )
+        self.assertEqual(
+            {(p["how"], p["by"]) for p in dec["data"]["value"]["propositions"]},
+            {("declared", "Test")},
+        )
 
         # Check path escape rejection
         st_esc, _ = self._req("/api/author/save", {"path": "../evil.md", "content": "x"})

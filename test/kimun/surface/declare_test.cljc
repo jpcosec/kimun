@@ -41,15 +41,15 @@
         at (fn [n] {:file "d.clj" :line n})
         r (ev example)]
     (is (= "proyecto.decisiones" (:context r)))
-    (is (= {"anchors" {:doc "A está en B."} "isa" {:doc "A es de la clase B."}
-            "summarizes" {:doc "A resume B."} "supports" {:doc "A respalda B."}}
+    (is (= {"anchors" {:doc "A está en B." :how :declared :by nil} "isa" {:doc "A es de la clase B." :how :declared :by nil}
+            "summarizes" {:doc "A resume B." :how :declared :by nil} "supports" {:doc "A respalda B." :how :declared :by nil}}
            (:relations r)))
-    (is (= [{:r "proyecto.decisiones/isa" :a {:files "src/ui/**/*.py"} :b (t 'UI.component) :context "proyecto.decisiones" :at (at 6) :id id1}
-            {:r "proyecto.decisiones/anchors" :a (t 'cache-decision) :b anchor :context "proyecto.decisiones" :at (at 7) :id id2}
-            {:r "proyecto.decisiones/summarizes" :a (t 'cache-is-not-a-source) :b (t 'cache-decision) :context "proyecto.decisiones" :at (at 8) :id id3
+    (is (= [{:r "proyecto.decisiones/isa" :a {:files "src/ui/**/*.py"} :b (t 'UI.component) :context "proyecto.decisiones" :at (at 6) :id id1 :how :declared :by nil}
+            {:r "proyecto.decisiones/anchors" :a (t 'cache-decision) :b anchor :context "proyecto.decisiones" :at (at 7) :id id2 :how :declared :by nil}
+            {:r "proyecto.decisiones/summarizes" :a (t 'cache-is-not-a-source) :b (t 'cache-decision) :context "proyecto.decisiones" :at (at 8) :id id3 :how :declared :by nil
              ;; the nested use at line 9 is the same proposition written again
-             :also-at [(at 9)]}
-            {:r "proyecto.decisiones/supports" :a {:proposition id3} :b (t 'owner-2026-11-15) :context "proyecto.decisiones" :at (at 9) :id id4}]
+             :also-at [(assoc (at 9) :how :declared :by nil)]}
+            {:r "proyecto.decisiones/supports" :a {:proposition id3} :b (t 'owner-2026-11-15) :context "proyecto.decisiones" :at (at 9) :id id4 :how :declared :by nil}]
            (:propositions r)))
     (is (= "44d0eb639f107ca71587f6a896dbb4973003721f9b67743a83ccf50e5064bbce" id1) "the id is frozen: stable across runs and machines")))
 
@@ -88,8 +88,39 @@
 (isa c D)
 (isa a B)")]
     (is (= [(t 'a) (t 'c)] (mapv :a (:propositions r))))
-    (is (= [{:file "d.clj" :line 5}] (:also-at (first (:propositions r)))))
+    (is (= [{:file "d.clj" :line 5 :how :declared :by nil}] (:also-at (first (:propositions r)))))
     (is (nil? (:also-at (second (:propositions r)))))))
+
+(deftest who-said-it-comes-from-the-metadata-of-the-form
+  ;; docs/v2/principios.md, principle 6: every proposition says who said it and how.
+  (let [r (ev "(ns t)
+^{:by \"jp\" :at \"2026-11-28T10:00:00Z\"} (relation isa \"d\")
+^{:by \"jp\" :at \"2026-11-28T10:00:00Z\"}
+(isa a B)
+(isa c D)
+^{:by \"ana\"} (isa a B)
+^{:by \"ana\"} (type-of e T)
+^{:by \"ana\"} (def-view v \"doc\" {:focus \"a\"})")
+        [ab cd isa-e] (:propositions r)]
+    (is (= [:declared "jp"] ((juxt :how :by) ab)) "metadata on its own line before the form")
+    (is (= [:declared nil] ((juxt :how :by) cd)) "without metadata: declared, no author")
+    (is (= [{:file "d.clj" :line 6 :how :declared :by "ana"}] (:also-at ab))
+        "the second appearance keeps its own author")
+    (is (= [:declared "ana"] ((juxt :how :by) isa-e)))
+    (is (= "ana" (:by (first (:type-bindings r)))))
+    (is (= {:doc "d" :how :declared :by "jp"} (get-in r [:relations "isa"])))
+    (is (= [:declared "ana"] ((juxt :how :by) (get-in r [:views "v"]))))
+    (is (= :declare/bad-arg (:type (failure "(ns t)\n(relation r \"d\")\n^{:by :jp} (r a b)")))
+        "an author is a string")))
+
+(deftest what-a-reader-emits-is-observed-by-its-reading
+  (let [rs (declare/read-project [{:file "kimun/c.clj"
+                                   :text "(ns c)\n(relation isa \"d\")\n\n(reading (files \"d/*.md\")\n  (fn [doc] ^{:by \"ignored\"} (isa (symbol (:path doc)) Doc)))"}])
+        r (first (declare/readers rs))
+        [p] (declare/collect "kimun/c.clj" 1000 (fn [] ((:fn r) {:path "d/a.md"})) (declare/reading-by r))]
+    (is (= "reading kimun/c.clj:4" (declare/reading-by r)) "the position of the (reading …) declaration")
+    (is (= [:observed "reading kimun/c.clj:4"] ((juxt :how :by) p))
+        "the author of what a rule produces is whoever declared the rule, not a :by inside the reader")))
 
 (deftest id-is-stable-independent-of-position-and-sensitive-to-context
   (let [one (fn [ns-sym pad] (first (:propositions (ev (str "(ns " ns-sym ")\n(relation isa \"d\")\n" pad "(isa a B)")))))
@@ -132,7 +163,7 @@
   (testing "redefining a relation with another docstring is an error; with the same one it is not"
     (let [f (failure "(ns t)\n(relation r \"one\")\n(relation r \"two\")")]
       (is (= [:declare/relation-redefined "d.clj" 3] ((juxt :type :file :line) f))))
-    (is (= {"r" {:doc "one"}} (:relations (ev "(ns t)\n(relation r \"one\")\n(relation r \"one\")")))))
+    (is (= {"r" {:doc "one" :how :declared :by nil}} (:relations (ev "(ns t)\n(relation r \"one\")\n(relation r \"one\")")))))
   (testing "the message names the file and the line"
     (is (re-find #"^d\.clj:3: " (:message (failure "(ns t)\n\n(nope a b)"))))))
 

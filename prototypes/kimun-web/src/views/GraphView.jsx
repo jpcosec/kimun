@@ -17,6 +17,7 @@ import { GraphCanvas } from '../components/GraphCanvas.jsx'
 import { RelationDialog } from '../components/RelationDialog.jsx'
 import { RefLink } from '../components/RefLink.jsx'
 import { useShell } from '../shell/ShellContext.js'
+import { provenanceLabel } from '../graph/provenance.js'
 import {
   KIND_META,
   filterOptions,
@@ -97,6 +98,9 @@ function EdgeList({ title, edges, otherEnd, open }) {
           <span className="kimun-graph-legend-swatch" style={{ background: e.data.color }} />
           <Text type="supporting">{relationName(e.data.relation)}</Text>
           <RefLink refId={e[otherEnd]} open={open} />
+          {provenanceLabel(e.data) && (
+            <Text type="supporting" color="secondary" data-testid="graph-edge-provenance">{provenanceLabel(e.data)}</Text>
+          )}
         </HStack>
       ))}
     </VStack>

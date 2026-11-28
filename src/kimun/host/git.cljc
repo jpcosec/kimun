@@ -1,6 +1,7 @@
 (ns kimun.host.git
   "Host adapter that asks git what changed (docs/v2/drafts/diseno-declaraciones.md §3, level
-   \"up to the file\"). Read-only: it runs only `rev-parse`, `diff`, `ls-files` and `show`,
+   \"up to the file\"). Read-only: it runs only `rev-parse`, `diff`, `ls-files`, `show` and
+   `config user.name`,
    with `GIT_OPTIONAL_LOCKS=0` so not even the index is refreshed. It never opens or hashes a
    project file itself. Paths are relative to the project directory handed in."
   (:require [babashka.process :as process]
@@ -110,3 +111,11 @@
   [dir]
   (let [r (git dir "rev-parse" "--show-toplevel")]
     (when (zero? (:exit r)) (let [s (str/trim (:out r))] (when (seq s) s)))))
+
+(defn user-name
+  "`git config user.name` as git sees it from `dir` (the repository's, else the global one),
+   trimmed; nil when it is unset, blank or git cannot run."
+  [dir]
+  (let [{:keys [exit out]} (git dir "config" "user.name")
+        n (some-> out str/trim)]
+    (when (and (zero? exit) (seq n)) n)))

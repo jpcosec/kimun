@@ -93,7 +93,7 @@
 (deftest http-and-mcp-expose-unified-sexpr-and-authoring-endpoints
   (let [dir (setup-sample-project)]
     (try
-      (let [h (http/handler http/routes {:cwd (str dir) :run main/run :env {}})
+      (let [h (http/handler http/routes {:cwd (str dir) :run main/run :env {"KIMUN_AUTHOR" "Http Autor"}})
             get-json (fn [uri]
                        (let [[path qs] (str/split uri #"\?" 2)
                              r (h (cond-> {:request-method :get :uri path :headers {"host" "127.0.0.1"}}
@@ -129,6 +129,8 @@
         (is (str/includes? (slurp (str (fs/path dir "guide.md"))) "Cierre."))
         (is (= 200 (:status dec-res)))
         (is (true? (get-in dec-res [:body :data :value :added])))
+        (is (re-find #"\n\^\{:by \"Http Autor\" :at \"[^\"]+\"\} \(type-of \(at \"guide.md\"" (slurp (str (fs/path dir "kimun" "model.clj"))))
+            "the HTTP entry signs what it writes with its author")
         (is (false? (get-in mcp-cat ["result" "isError"]))))
       (finally
         (fs/delete-tree dir)))))
@@ -223,6 +225,41 @@
           (is (= [{:r "kimun.notas/explica" :a {:term "guia.intro"} :b {:term "demo.core"}}]
                  (mapv #(select-keys % [:r :a :b]) (get-in r2 [:data :value :propositions]))))
           (is (= (sha256-of-file notas) (get-in r2 [:data :value :content-hash])))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest declare-add-with-an-author-says-who-wrote-it
+  ;; docs/v2/principios.md, principle 6: what an entry writes carries its author;
+  ;; what a reading produces is observed by that reading.
+  (let [dir (setup-sample-project)
+        notas (str (fs/path dir "kimun" "notas.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (spit (str (fs/path dir "kimun" "leer.clj"))
+            "(ns demo.leer)\n(relation menciona \"A menciona B.\")\n(reading (files \"*.md\") (fn [doc] (menciona guia.intro (symbol (:path doc)))))\n")
+      (let [r1 (run-eval "(declare-add! \"kimun/notas.clj\" \"(relation explica \\\"A explica B.\\\")\" {:by \"jp\"})")
+            r2 (run-eval "(declare-add! \"kimun/notas.clj\" \"(explica guia.intro demo.core)\" {:by \"jp\"})")
+            r3 (run-eval "(declare-add! \"kimun/notas.clj\" \"(explica demo.core guia.intro)\")")
+            text (slurp notas)]
+        (is (every? #(true? (:ok %)) [r1 r2 r3]) (pr-str (map :error [r1 r2 r3])))
+        (is (re-matches #"\(ns kimun\.notas\)\n\^\{:by \"jp\" :at \"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\"\} \(relation explica \"A explica B\.\"\)\n\^\{:by \"jp\" :at \"[^\"]+\"\} \(explica guia\.intro demo\.core\)\n\(explica demo\.core guia\.intro\)\n" text)
+            (pr-str text))
+        (is (= [["declared" "jp"]] (mapv (juxt (comp name :how) :by) (get-in r2 [:data :value :propositions]))))
+        (is (= [["declared" nil]] (mapv (juxt (comp name :how) :by) (get-in r3 [:data :value :propositions])))
+            "without :by nothing is written: declared, no author")
+        (let [id (:id (first (get-in r2 [:data :value :propositions])))
+              env (run-eval (str "[(view-data {:focus \"guia.intro\" :edges \"all\"}) (resolve-ref \"prop:" id "\") (relations) (decompose-doc \"src/core.clj\")]"))
+              [vd prop rels doc] (get-in env [:data :value])
+              by-edge (into {} (map (juxt (juxt :relation :source :target) (juxt :how :by))) (:edges vd))]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= ["declared" "jp"] (get by-edge ["kimun.notas/explica" "guia.intro" "demo.core"])) "the live session carries it too")
+          (is (= ["declared" nil] (get by-edge ["kimun.notas/explica" "demo.core" "guia.intro"])))
+          (is (= ["observed" "reading kimun/leer.clj:3"] (get by-edge ["demo.leer/menciona" "guia.intro" "guide.md"]))
+              "a reading's proposition is observed by that reading")
+          (is (= {:how :declared :by "jp"} (select-keys prop [:how :by])) "resolve-ref of prop: says who said it")
+          (is (= "jp" (get-in rels ["kimun.notas/explica" :by])))
+          (is (= #{[:declared nil]} (set (map (juxt :how :by) (mapcat :anchors (:blocks doc)))))
+              "the anchor rows the document hover shows say who said them")))
       (finally
         (fs/delete-tree dir)))))
 

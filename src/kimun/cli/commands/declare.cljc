@@ -13,6 +13,7 @@
             [kimun.cli.args :as args]
             [kimun.cli.out :as out]
             [kimun.cli.store :as cli-store]
+            [kimun.host.author :as author]
             [kimun.host.default :as host]
             [kimun.host.git :as git]
             [kimun.host.seen :as seen]
@@ -25,10 +26,12 @@
 
 (def spec
   "Options of the `declare` group (merged by `kimun.cli.main`): `--context` (of `add`),
-   `--exact` and `--proposition` (of `about`), `--check` (of `generate`),
+   `--by` and `--entry` (of `add`), `--exact` and `--proposition` (of `about`), `--check` (of `generate`),
    `--declared-only` (of `read`); `--to` is the shared option of `edges` and
    `--path` that of `docs create`."
   {:context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
+   :by {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
+   :entry {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
@@ -251,8 +254,11 @@
    project folder, else FILE alone): if it does not evaluate the `declare/*` error is the
    answer and nothing is written; if the form adds no proposition and no relation the answer
    is `:added false` with a `:reason` and nothing is written. The write is atomic and is the
-   only one of the group. Data `{:root :file :added :propositions [new] :relations [new names]}`."
-  [args opts {:keys [cwd] :as ctx}]
+   only one of the group. The form is signed `^{:by AUTHOR :at NOW} FORM` (principle 6: what an
+   entry writes carries an explicit author): AUTHOR is `--by`, else $KIMUN_AUTHOR, else
+   `git config user.name`, else `kimun-<--entry>` (`kimun-cli` by default). Data `{:root
+   :file :added :propositions [new] :relations [new names] :by}`."
+  [args opts {:keys [cwd env] :as ctx}]
   (let [[form & more] args
         to (:to opts)
         context (:context opts)]
@@ -275,7 +281,9 @@
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
                   (args/usage! "declare" "add" (str "--context " context " does not match the `ns` of " rel " (" actual ")") {:file rel :context context :actual actual}))))
-          appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") (str/trim form) "\n")
+          by (author/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
+          appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
+                        (declare/authored (str/trim form) by (author/now-iso)) "\n")
           others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
           other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
           after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) (timeout-opts ctx)))
@@ -286,7 +294,7 @@
         (fs/create-dirs (fs/parent abs))
         (write-atomic! abs appended))
       (out/ok "declare add"
-              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)}
+              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news) :by by}
                        (not added?) (assoc :reason "the form adds no proposition and no relation: it was already declared"))}))))
 
 ;; --- cut 3b: asking (docs/v2/drafts/diseno-evaluar.md §9, §11) ----------------------------

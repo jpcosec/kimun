@@ -25,7 +25,7 @@ function viewAnswer() {
       { id: 'huerfano', kind: 'term', label: 'huerfano', types: ['Modulo.x'], parent: 'group:no-such' },
     ],
     edges: [
-      { id: 'e1', source: 'app.ui.web', target: 'app.core', relation: 'ctx/usa' },
+      { id: 'e1', source: 'app.ui.web', target: 'app.core', relation: 'ctx/usa', how: 'declared', by: 'jp' },
       { id: 'e2', source: 'app.core', target: 'DocGuia', relation: 'ctx/usa.lectura' },
       { id: 'e3', source: 'at:docs/guia.md', target: 'DocGuia', relation: 'isa' },
       { id: 'e4', source: 'app.core', target: 'missing', relation: 'ctx/usa' },
@@ -78,6 +78,7 @@ describe('toFlowElements over a view answer', () => {
     expect(isa.style.stroke).toBe(relationColor('isa'))
     // isa points at the anchor's own container: nesting shows it, the line is hidden.
     expect(edges.map(e => e.hidden)).toEqual([false, false, true])
+    expect([usa.data.how, usa.data.by, lectura.data.how]).toEqual(['declared', 'jp', null])
   })
 
   it('builds the ELK hierarchy with edges in their lowest common container', () => {

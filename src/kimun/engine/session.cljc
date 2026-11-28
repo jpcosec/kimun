@@ -157,6 +157,16 @@
                          (= (:context %) ctx))
                    (:propositions db)))))
 
+(defn- form-by
+  "The author `:by` in the metadata of `form` (`^{:by \"jp\"} (r a b)`): a string or
+   nil; anything else raises `:session/invalid-arg`."
+  [form]
+  (let [by (:by (meta form))]
+    (when-not (or (nil? by) (string? by))
+      (err/raise :session/invalid-arg (str "the :by of a declaration must be a string, got " (pr-str by))
+                 {:by (pr-str by) :line (:line (meta form))}))
+    by))
+
 (defn- session-impl-fns
   "Builds the `kimun.session.impl` runtime functions bound to `state`, `host`,
    and dynamic `*ctx*` / `*at*` atoms."
@@ -175,7 +185,7 @@
                      base base
                      :else nil)))
         assert-fn
-        (fn [line r a b]
+        (fn [line r a b & [by]]
           (ensure-writable!)
           (let [r-raw (name-str r "relation")
                 ctx-str (ctx-now)
@@ -188,11 +198,11 @@
                 prev-n (count (:propositions (:db @state)))
                 db' (transact-one! state host
                                    {:op :assert :r r-str :a a' :b b'
-                                    :context ctx-str :at (at-now line)})
+                                    :context ctx-str :at (at-now line) :how :declared :by by})
                 p (last-prop-of db' prev-n r-str a' b' ctx-str)]
             (with-meta p {::proposition true})))
         def-rel-fn
-        (fn [line r doc]
+        (fn [line r doc & [by]]
           (ensure-writable!)
           (let [r-str (name-str r "relation")
                 ctx-str (ctx-now)
@@ -202,18 +212,18 @@
                         r-str)
                 db' (transact-one! state host
                                    {:op :def-relation :relation r-str :doc doc
-                                    :context rel-ctx :at (at-now line)})]
+                                    :context rel-ctx :at (at-now line) :how :declared :by by})]
             (get-in db' [:relations qname])))
         def-type-fn
-        (fn [line nm spec]
+        (fn [line nm spec & [by]]
           (ensure-writable!)
           (let [k (name-str nm "type name")
                 db' (transact-one! state host
                                    {:op :def-type :name k :spec spec
-                                    :context (ctx-now) :at (at-now line)})]
+                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
             (get-in db' [:types k])))
         type-of-fn
-        (fn [line target type-nm]
+        (fn [line target type-nm & [by]]
           (ensure-writable!)
           (let [t-node (node-of target)
                 type-str (name-str type-nm "type name")
@@ -221,27 +231,27 @@
                 prev-n (count (:propositions (:db @state)))
                 db' (transact-one! state host
                                    {:op :bind-type :target t-node :type type-str
-                                    :context ctx-str :at (at-now line)})
+                                    :context ctx-str :at (at-now line) :how :declared :by by})
                 p (last-prop-of db' prev-n "isa" t-node {:term type-str} ctx-str)]
             (with-meta p {::proposition true})))
         def-view-fn
-        (fn [line nm doc spec]
+        (fn [line nm doc spec & [by]]
           (ensure-writable!)
           (let [k (name-str nm "view name")
                 db' (transact-one! state host
                                    {:op :def-view :name k :doc doc :spec spec
-                                    :context (ctx-now) :at (at-now line)})]
+                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
             (get-in db' [:views k])))
         def-plugin-fn
-        (fn [line nm spec]
+        (fn [line nm spec & [by]]
           (ensure-writable!)
           (let [k (name-str nm "plugin name")
                 db' (transact-one! state host
                                    {:op :def-plugin :name k :spec spec
-                                    :context (ctx-now) :at (at-now line)})]
+                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
             (get-in db' [:plugins k])))
         def-cmd-fn
-        (fn [line args]
+        (fn [line args & [by]]
           (ensure-writable!)
           (let [ctx-str (or (ctx-now) "default")
                 [p-str c-str spec handler]
@@ -273,7 +283,7 @@
                          {:plugin p-str :name c-str}))
             (let [db' (transact-one! state host
                                      {:op :def-command :plugin p-str :name c-str
-                                      :spec spec :context (ctx-now) :at (at-now line)})
+                                      :spec spec :context (ctx-now) :at (at-now line) :how :declared :by by})
                   cmd-key (str p-str "/" c-str)]
               (when handler
                 (swap! state assoc-in [:handlers cmd-key] handler))
@@ -286,7 +296,7 @@
                          (str "relation `" r "` takes 2 arguments, got " (count args))
                          {:relation (str r) :arity (count args) :line line}))
             (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms env resolver %) args)]
-              (list 'kimun.session.impl/assert line (list 'quote r) a b))))
+              (list 'kimun.session.impl/assert line (list 'quote r) a b (form-by form)))))
         expand-def-rel
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -298,14 +308,15 @@
               (if (and (symbol? r) (nil? (namespace r)) (not (contains? env r)))
                 (let [qname (if qualify-rel? (symbol (str ns-sym) (str r)) r)]
                   (list 'do
-                        (list 'let ['res (list 'kimun.session.impl/def-relation line (list 'quote r) doc)]
+                        (list 'let ['res (list 'kimun.session.impl/def-relation line (list 'quote r) doc (form-by form))]
                               (list 'defmacro r '[& args]
                                     (list 'kimun.session.impl/expand-rel (list 'quote ns-sym) (list 'quote referred-helpers) (list 'quote qname) '&form '&env 'args 'resolve))
                               'res)))
                 (list 'kimun.session.impl/def-relation
                       line
                       (arg-form ns-sym referred-helpers reserved-syms env resolver r)
-                      doc)))))
+                      doc
+                      (form-by form))))))
         expand-assert
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -324,7 +335,8 @@
                     line
                     r'
                     (arg-form ns-sym referred-helpers reserved-syms env resolver a)
-                    (arg-form ns-sym referred-helpers reserved-syms env resolver b)))))
+                    (arg-form ns-sym referred-helpers reserved-syms env resolver b)
+                    (form-by form)))))
         expand-def-type
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -333,7 +345,8 @@
             (list 'kimun.session.impl/def-type
                   line
                   (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
-                  (second args))))
+                  (second args)
+                  (form-by form))))
         expand-type-of
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -342,7 +355,8 @@
             (list 'kimun.session.impl/type-of
                   line
                   (arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
-                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args)))))
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args))
+                  (form-by form))))
         expand-def-view
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -352,7 +366,8 @@
                   line
                   (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
                   (second args)
-                  (nth args 2))))
+                  (nth args 2)
+                  (form-by form))))
         expand-def-plugin
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -361,7 +376,8 @@
             (list 'kimun.session.impl/def-plugin
                   line
                   (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
-                  (second args))))
+                  (second args)
+                  (form-by form))))
         expand-def-cmd
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
@@ -377,7 +393,7 @@
                              (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args))
                              (nth args 2)
                              (nth args 3)])]
-              (list 'kimun.session.impl/def-command line qargs))))
+              (list 'kimun.session.impl/def-command line qargs (form-by form)))))
         quote-datalog-arg
         (fn [a]
           (cond

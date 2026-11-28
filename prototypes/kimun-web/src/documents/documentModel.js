@@ -80,6 +80,8 @@ export function propositionsOf(rows = []) {
     seen.set(row.proposition, {
       id: row.proposition,
       relation: row.r,
+      how: row.how ?? null,
+      by: row.by ?? null,
       a: row.role === 'b' ? other : self,
       b: row.role === 'b' ? self : other,
     })

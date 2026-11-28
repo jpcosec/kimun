@@ -1,0 +1,38 @@
+== mutation: src/ reverted to HEAD (git checkout -- src/), new/changed tests run against the old code
+--- kimun.kernel.db-test/every-proposition-says-how-it-is-known-and-by-whom
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+FAIL in (every-proposition-says-how-it-is-known-and-by-whom) (/home/jp/proyectos/kimun-principios/test/kimun/kernel/db_test.cljc:88)
+--- kimun.plugins.views-test/edges-say-who-said-them-and-dotted-ancestors-are-calculated
+FAIL in (edges-say-who-said-them-and-dotted-ancestors-are-calculated) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:175)
+FAIL in (edges-say-who-said-them-and-dotted-ancestors-are-calculated) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:175)
+FAIL in (edges-say-who-said-them-and-dotted-ancestors-are-calculated) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:175)
+FAIL in (edges-say-who-said-them-and-dotted-ancestors-are-calculated) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:175)
+RESULT fail 4 error 0
+--- kimun.plugins.views-test/hierarchy-and-dotted-parents-with-groups
+FAIL in (hierarchy-and-dotted-parents-with-groups) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:147)
+FAIL in (hierarchy-and-dotted-parents-with-groups) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:147)
+FAIL in (hierarchy-and-dotted-parents-with-groups) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:147)
+FAIL in (hierarchy-and-dotted-parents-with-groups) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/views_test.cljc:147)
+RESULT fail 4 error 0
+--- kimun.plugins.sexpr-sdk-test/declare-add-with-an-author-says-who-wrote-it
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+ERROR in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+ERROR in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+FAIL in (declare-add-with-an-author-says-who-wrote-it) (/home/jp/proyectos/kimun-principios/test/kimun/plugins/sexpr_sdk_test.cljc:229)
+--- kimun.surface.reading-test/the-id-is-the-one-of-a-proposition-written-by-hand
+FAIL in (the-id-is-the-one-of-a-proposition-written-by-hand) (/home/jp/proyectos/kimun-principios/test/kimun/surface/reading_test.cljc:76)
+FAIL in (the-id-is-the-one-of-a-proposition-written-by-hand) (/home/jp/proyectos/kimun-principios/test/kimun/surface/reading_test.cljc:76)
+RESULT fail 2 error 0
+--- kimun.surface.declare-test/who-said-it-comes-from-the-metadata-of-the-form
+RESULT namespace does not load: Unable to resolve symbol: declare/reading-by
+RESTORED-IDENTICAL

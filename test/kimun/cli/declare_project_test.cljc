@@ -73,12 +73,15 @@
 (deftest add-appends-a-form-and-reports-what-is-new
   (let [dir (project)
         before (listing dir)
-        e (run dir "declare" "add" "--to" "kimun/sub/b.clj" "(isa new Thing)")]
+        e (run dir "declare" "add" "--to" "kimun/sub/b.clj" "--by" "t" "(isa new Thing)")]
     (is (true? (:ok e)) (pr-str (:error e)))
     (is (= {:file "kimun/sub/b.clj" :added true :relations []} (select-keys (:data e) [:file :added :relations])))
     (is (= ["a/isa"] (mapv :r (get-in e [:data :propositions]))))
     (is (= {:file "kimun/sub/b.clj" :line 3} (get-in e [:data :propositions 0 :at])))
-    (is (= (str (get before "kimun/sub/b.clj") "(isa new Thing)\n") (slurp (str (fs/path dir "kimun/sub/b.clj")))) "one form on a new last line")
+    (is (re-matches (re-pattern (str (java.util.regex.Pattern/quote (get before "kimun/sub/b.clj"))
+                                     "\\^\\{:by \"t\" :at \"[^\"]+\"\\} \\(isa new Thing\\)\n"))
+                    (slurp (str (fs/path dir "kimun/sub/b.clj"))))
+        "one signed form on a new last line")
     (is (= (dissoc before "kimun/sub/b.clj") (dissoc (listing dir) "kimun/sub/b.clj")) "no other file touched, no temporary left")
     (testing "a new relation counts as new"
       (let [e2 (run dir "declare" "add" "--to" "kimun/a.clj" "(relation summarizes \"d\")")]
@@ -112,9 +115,9 @@
       (is (= 6 (:exit (run dir "declare" "add" "--to" "kimun/new.clj" "(isa q r)"))))
       (is (not (fs/exists? (fs/path dir "kimun/new.clj")))))
     (testing "--context creates it with its ns, requiring what it needs"
-      (let [e (run dir "declare" "add" "--to" "kimun/deep/new.clj" "--context" "n" "(relation r \"d\")")]
+      (let [e (run dir "declare" "add" "--to" "kimun/deep/new.clj" "--context" "n" "--by" "t" "(relation r \"d\")")]
         (is (true? (:ok e)) (pr-str (:error e)))
-        (is (= "(ns n)\n(relation r \"d\")\n" (slurp (str (fs/path dir "kimun/deep/new.clj")))))
+        (is (re-matches #"\(ns n\)\n\^\{:by \"t\" :at \"[^\"]+\"\} \(relation r \"d\"\)\n" (slurp (str (fs/path dir "kimun/deep/new.clj")))))
         (is (= ["r"] (get-in e [:data :relations])))))
     (testing "no --to is usage"
       (is (= 6 (:exit (run dir "declare" "add" "(isa q r)")))))))

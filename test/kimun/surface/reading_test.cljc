@@ -85,6 +85,9 @@
     (is (= {:path "desk/tasks/task-0.md"} (:source (first merged))))
     (is (some #{{:file "kimun/tareas.clj" :line 11}} (map #(select-keys % [:file :line]) (:also-at (first merged))))
         "the position of the reader goes to :also-at")
+    (is (= :declared (:how (first merged))) "the declared one wins, and so does its :how")
+    (is (every? #(= :observed (:how %)) (filter #(= 11 (:line %)) (:also-at (first merged))))
+        "the position the reader adds says it was observed")
     (is (nil? (:source (first declared))) "the declared one alone has no source")))
 
 (deftest two-files-saying-the-same-are-one-proposition-with-two-sources

@@ -24,7 +24,14 @@
    its `:parent` in the dotted hierarchy of its own name (a term) or of its
    first bound type in alphabetical order; edges with the dotted ancestors of
    their relation name; and the groups that stand for hierarchy levels that
-   are not nodes of the result."
+   are not nodes of the result.
+
+   Who said it (docs/v2/principios.md, principle 6 and «Nombres con puntos»):
+   an edge carries the `:how` (a string) and `:by` of its proposition; what
+   comes from dotted names is calculated, never declared, so a node whose
+   `:parent` is the dotted ancestor of its name has `:parent-how
+   \"calculated\"`, every group has `:how \"calculated\"` and an edge with
+   `:relation-ancestors` has `:ancestors-how \"calculated\"`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.graph.model :as m]
@@ -151,7 +158,7 @@
         [(str "group:" pname) pname]))))
 
 (defn- groups-for
-  "The groups `{:id :label :parent}` for the prefixes `pending` and every
+  "The groups `{:id :label :parent :how}` for the prefixes `pending` and every
    ancestor group they need, sorted by id."
   [kept pending]
   (loop [pending (set pending) done {}]
@@ -161,13 +168,23 @@
                  (and gp (not (contains? done gp))) (conj gp))
                (assoc done p {:id (str "group:" p)
                               :label (last (str/split p #"\."))
-                              :parent pid})))
+                              :parent pid
+                              :how "calculated"})))
       (vec (sort-by :id (vals done))))))
 
+(defn- dotted-parent?
+  "True when the parent of graph node `attrs` comes from the dots of its own
+   name (a term with a dotted ancestor), not from a bound type."
+  [attrs]
+  (boolean (and (= "term" (:type attrs))
+                (seq (types/ancestors-of (get-in attrs [:semantics :term]))))))
+
 (defn- node-entry
-  "The JSON-friendly node of `id` with graph `attrs` and parent `pid`."
+  "The JSON-friendly node of `id` with graph `attrs` and parent `pid`; a parent
+   taken from the dots of the name is marked `:parent-how \"calculated\"`."
   [id attrs pid]
   {:id id
+   :parent-how (when (and pid (dotted-parent? attrs)) "calculated")
    :kind (:type attrs)
    :label (if (= "literal" (:type attrs))
             (str (get-in attrs [:semantics :value]))
@@ -177,14 +194,21 @@
    :origin (get origin-of (:type attrs) :own)})
 
 (defn- edge-entry
-  "The JSON-friendly edge of graph edge `e`."
+  "The JSON-friendly edge of graph edge `e`, with the `:how` (as a string) and
+   `:by` of its proposition and, when its relation name is dotted,
+   `:ancestors-how \"calculated\"`."
   [e]
-  {:id (get-in e [:metadata :id])
-   :source (:from e)
-   :target (:to e)
-   :relation (:type e)
-   :relation-ancestors (relation-ancestors (:type e))
-   :context (get-in e [:metadata :context])})
+  (let [ancestors (relation-ancestors (:type e))
+        how (get-in e [:metadata :how])]
+    (cond-> {:id (get-in e [:metadata :id])
+             :source (:from e)
+             :target (:to e)
+             :relation (:type e)
+             :relation-ancestors ancestors
+             :context (get-in e [:metadata :context])
+             :how (some-> how name)
+             :by (get-in e [:metadata :by])}
+      (seq ancestors) (assoc :ancestors-how "calculated"))))
 
 (defn- anchored-in
   "The sorted ids of the anchor nodes among `nodes` whose path is exactly `path`."
@@ -243,8 +267,9 @@
   "The subgraph a view chooses over `db`: `x` is a spec map, a declared view
    name or `{:view name}`. Returns `{:spec :nodes [{:id :kind :label :types
    :parent :origin}] :edges [{:id :source :target :relation
-   :relation-ancestors :context}] :groups [{:id :label :parent}] :truncated
-   bool}`, plus `:view` for a declared view, `:rows` for a query and, around a
+   :relation-ancestors :context}] :groups [{:id :label :parent :how}] :truncated
+   bool}` (nodes also carry `:parent-how`, edges `:how`, `:by` and, with
+   ancestors, `:ancestors-how`, groups `:how`), plus `:view` for a declared view, `:rows` for a query and, around a
    focus, `:hidden-edges` (how many edges between kept nodes `:edges \"tree\"`
    left out) and `:focus-nodes`, the kept nodes at distance 0 (the focus, or
    the anchors of a `doc:` focus). Raises

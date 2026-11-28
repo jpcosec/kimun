@@ -184,7 +184,9 @@
                            :a (:a p)
                            :b (:b p)
                            :context (:context p)
-                           :at (:at p)})
+                           :at (:at p)
+                           :how (:how p)
+                           :by (:by p)})
                         emitted)]
           {:ops ops :reading-errors errors})))))
 

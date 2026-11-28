@@ -1,7 +1,19 @@
 (ns kimun.kernel.db
   "Pure immutable Ring 0 knowledge database: stores relations, content-addressed
    propositions (with deduplication into `:also-at`), universal type definitions
-   and bindings, plugin descriptors, and command descriptors."
+   and bindings, plugin descriptors, and command descriptors.
+
+   Who said it and how it is known (docs/v2/principios.md, principle 6): every
+   proposition carries `:how`, one of `hows`, and `:by`, a string or nil.
+   `:declared` is written in a declaration (`:by` from the metadata of the form,
+   nil when it has none: «sin autor»); `:observed` was emitted by the reader of a
+   `(reading ...)` (`:by` is `\"reading <file>:<line>\"`); `:proposed` is RESERVED
+   for what a party suggests and nobody has accepted yet (nothing produces it
+   today); `:calculated` is derived by kimun (e.g. the dotted hierarchy of a name).
+   An op without `:how` is `:declared`. The same proposition written again keeps
+   its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
+   Relations, types, type bindings, views, plugins and commands carry `:how` and
+   `:by` next to their `:at` too."
   (:require [clojure.string :as str]
             [kimun.kernel.canon :as canon]
             [kimun.kernel.datalog :as datalog]
@@ -43,6 +55,23 @@
     (let [s (name-str ctx "context")]
       s)))
 
+(def hows
+  "The ways a proposition is known (principle 6): `:declared`, `:observed`,
+   `:proposed` (reserved: produced by nothing yet) and `:calculated`."
+  #{:declared :observed :proposed :calculated})
+
+(defn- provenance
+  "`{:how k :by s-or-nil}` of op `op`: `:how` defaults to `:declared`; raises
+   `:db/invalid-op` when `:how` is not one of `hows` or `:by` is neither a
+   string nor nil."
+  [{:keys [how by] :as op}]
+  (let [how (or how :declared)]
+    (when-not (contains? hows how)
+      (err/raise :db/invalid-op (str ":how must be one of " (pr-str (sort hows)) ", got " (pr-str how)) {:op op}))
+    (when-not (or (nil? by) (string? by))
+      (err/raise :db/invalid-op (str ":by must be a string or nil, got " (pr-str by)) {:op op}))
+    {:how how :by by}))
+
 (defn- normalize-node
   "Normalizes and validates a proposition node under `host`; symbols become
    `{:term (str sym)}`."
@@ -64,8 +93,9 @@
 
 (defn- apply-def-relation
   "Registers a relation in `db`."
-  [db {:keys [relation doc context at]}]
+  [db {:keys [relation doc context at] :as op}]
   (let [r-str (name-str relation "relation")
+        prov (provenance op)
         ctx-str (opt-context context)
         _ (when-not (and (string? doc) (not (str/blank? doc)))
             (err/raise :db/invalid-relation
@@ -83,25 +113,29 @@
     (if existing
       db
       (assoc-in db [:relations qname]
-                {:relation qname
-                 :name local-name
-                 :context ctx-str
-                 :doc doc
-                 :at at}))))
+                (merge {:relation qname
+                        :name local-name
+                        :context ctx-str
+                        :doc doc
+                        :at at}
+                       prov)))))
 
 (defn- apply-assert
-  "Asserts a proposition into `db`, deduplicating by canonical `:id`."
-  [db host {:keys [r a b context at]}]
+  "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
+   one keeps its first `:at`, `:how` and `:by`, and appends the new position,
+   with its own `:how` and `:by`, to `:also-at`."
+  [db host {:keys [r a b context at] :as op}]
   (let [r-str (name-str r "relation")
+        {:keys [how by] :as prov} (provenance op)
         ctx-str (opt-context context)
         a' (normalize-node host a)
         b' (normalize-node host b)
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
       (if (some? at)
-        (update-in db [:propositions idx :also-at] (fnil conj []) at)
+        (update-in db [:propositions idx :also-at] (fnil conj []) (assoc at :how how :by by))
         db)
-      (let [prop {:r r-str :a a' :b b' :context ctx-str :at at :id id}
+      (let [prop {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
             idx (count (:propositions db))]
         (-> db
             (update :propositions conj prop)
@@ -109,8 +143,9 @@
 
 (defn- apply-def-type
   "Registers a universal type definition in `db`."
-  [db {:keys [name spec context at]}]
+  [db {:keys [name spec context at] :as op}]
   (let [type-name (name-str name "type name")
+        prov (provenance op)
         ctx-str (opt-context context)
         check (types/valid-type-def? spec)]
     (when-not (:ok? check)
@@ -118,33 +153,39 @@
                  (str "invalid type `" type-name "`: " (:error check))
                  {:name type-name :spec spec :error (:error check) :at at}))
     (assoc-in db [:types type-name]
-              {:name type-name
-               :spec spec
-               :context ctx-str
-               :at at})))
+              (merge {:name type-name
+                      :spec spec
+                      :context ctx-str
+                      :at at}
+                     prov))))
 
 (defn- apply-bind-type
   "Binds `target` to `type` in `:type-bindings` and asserts an `\"isa\"` proposition."
-  [db host {:keys [target type context at]}]
+  [db host {:keys [target type context at] :as op}]
   (let [target' (normalize-node host target)
+        {:keys [how by] :as prov} (provenance op)
         type-str (name-str type "type name")
         ctx-str (opt-context context)
-        binding-entry {:target target'
-                       :type type-str
-                       :kind (types/node-kind target')
-                       :context ctx-str
-                       :at at}
+        binding-entry (merge {:target target'
+                              :type type-str
+                              :kind (types/node-kind target')
+                              :context ctx-str
+                              :at at}
+                             prov)
         db' (assoc-in db [:type-bindings [target' type-str]] binding-entry)]
     (apply-assert db' host {:r "isa"
                             :a target'
                             :b {:term type-str}
                             :context ctx-str
-                            :at at})))
+                            :at at
+                            :how how
+                            :by by})))
 
 (defn- apply-def-plugin
   "Registers a governed plugin descriptor in `db`."
-  [db {:keys [name spec context at]}]
+  [db {:keys [name spec context at] :as op}]
   (let [plugin-name (name-str name "plugin name")
+        prov (provenance op)
         ctx-str (opt-context context)
         check (types/valid-plugin-def? spec)]
     (when-not (:ok? check)
@@ -152,15 +193,17 @@
                  (str "invalid plugin `" plugin-name "`: " (:error check))
                  {:name plugin-name :spec spec :error (:error check) :at at}))
     (assoc-in db [:plugins plugin-name]
-              {:name plugin-name
-               :spec (dissoc spec :handler)
-               :context ctx-str
-               :at at})))
+              (merge {:name plugin-name
+                      :spec (dissoc spec :handler)
+                      :context ctx-str
+                      :at at}
+                     prov))))
 
 (defn- apply-def-command
   "Registers a governed command descriptor under `plugin` in `db`."
-  [db {:keys [plugin name spec context at]}]
+  [db {:keys [plugin name spec context at] :as op}]
   (let [plugin-str (name-str plugin "plugin name")
+        prov (provenance op)
         cmd-str (name-str name "command name")
         ctx-str (opt-context context)
         check (types/valid-command-def? spec)
@@ -170,11 +213,12 @@
                  (str "invalid command `" cmd-key "`: " (:error check))
                  {:plugin plugin-str :name cmd-str :spec spec :error (:error check) :at at}))
     (assoc-in db [:commands cmd-key]
-              {:plugin plugin-str
-               :name cmd-str
-               :spec (dissoc spec :handler)
-               :context ctx-str
-               :at at})))
+              (merge {:plugin plugin-str
+                      :name cmd-str
+                      :spec (dissoc spec :handler)
+                      :context ctx-str
+                      :at at}
+                     prov))))
 
 (def view-selectors
   "The keys of a view spec that choose its nodes; a spec has exactly one
@@ -227,16 +271,18 @@
     spec))
 
 (defn- apply-def-view
-  "Registers a declared view `{:name :doc :spec :context :at}` under `:views`;
-   raises `:view/invalid` on a blank docstring or an invalid spec."
-  [db {:keys [name doc spec context at]}]
-  (let [view-name (name-str name "view name")]
+  "Registers a declared view `{:name :doc :spec :context :at :how :by}` under
+   `:views`; raises `:view/invalid` on a blank docstring or an invalid spec."
+  [db {:keys [name doc spec context at] :as op}]
+  (let [view-name (name-str name "view name")
+        prov (provenance op)]
     (when-not (and (string? doc) (not (str/blank? doc)))
       (err/raise :view/invalid (str "view `" view-name "` requires a non-empty docstring")
                  {:name view-name :at at}))
     (check-view-spec spec)
     (assoc-in db [:views view-name]
-              {:name view-name :doc doc :spec spec :context (opt-context context) :at at})))
+              (merge {:name view-name :doc doc :spec spec :context (opt-context context) :at at}
+                     prov))))
 
 (defn- apply-op
   "Applies one transaction operation map to `db`."

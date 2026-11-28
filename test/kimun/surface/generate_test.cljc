@@ -47,7 +47,7 @@
     (is (= {"docs/decisiones.md" "# Decisiones\n\n- uno\n- dos\n"} (run-all rs)))
     (testing "the file is a node of a proposition like any other"
       (is (= [{:r "proyecto.base/isa" :a {:generated {:path "docs/decisiones.md"}} :b {:term "doc.indice"}
-               :context "proyecto.vistas" :at {:file "kimun/vistas.clj" :line 12}}]
+               :context "proyecto.vistas" :at {:file "kimun/vistas.clj" :line 12} :how :declared :by nil}]
              (map #(dissoc % :id) (filter #(:generated (:a %)) (:propositions (second rs)))))))
     (testing "the data of evaluating carries the path and the position, never the function"
       (is (= [] (:generated (first rs))))

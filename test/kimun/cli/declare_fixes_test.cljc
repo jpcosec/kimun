@@ -3,6 +3,8 @@
    options after `--to F FORM`, exactly one form, `--context` against an existing file,
    dependencies outside the FILEs named, and the time limit from the environment."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.args :as args]
             [kimun.cli.main :as main]
@@ -41,12 +43,38 @@
           r (run* {"USER" "t"} dir "declare" "add" "--to" "kimun/decisiones.clj" "(isa w \"b c\")" "--format" "edn")]
       (is (true? (:ok (:envelope r))) (pr-str (:error (:envelope r))))
       (is (= "edn" (:fmt r)))
-      (is (= "(isa w \"b c\")\n" (subs (slurp (str (fs/path dir "kimun/decisiones.clj"))) (count "(ns decisiones (:require [base :refer [isa]]))\n(relation own \"d\")\n(isa z Y)\n")))))
+      (is (re-matches #"\^\{:by \"[^\"]+\" :at \"[^\"]+\"\} \(isa w \"b c\"\)\n"
+                      (subs (slurp (str (fs/path dir "kimun/decisiones.clj"))) (count "(ns decisiones (:require [base :refer [isa]]))\n(relation own \"d\")\n(isa z Y)\n")))))
     (let [dir (project)
           r (run* {"USER" "t"} dir "declare" "about" "Y" "--format" "edn")
           m (run* {"USER" "t"} dir "declare" "members" "kimun/*.clj" "--format" "edn")]
       (is (= ["edn" "edn"] [(:fmt r) (:fmt m)]))
       (is (true? (:ok (:envelope m)))))))
+
+(deftest add-signs-the-form-with-its-author
+  ;; docs/v2/principios.md, principle 6: what kimun writes for an entry carries an explicit author.
+  (let [tail (fn [dir] (last (str/split-lines (slurp (str (fs/path dir "kimun/decisiones.clj"))))))
+        signed #(re-pattern (str "\\^\\{:by \"" % "\" :at \"\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ\"\\} \\(isa q r\\)"))]
+    (testing "--by wins over the environment"
+      (let [dir (project)
+            e (:envelope (run* {"KIMUN_AUTHOR" "Env Autor"} dir "declare" "add" "--to" "kimun/decisiones.clj" "--by" "Ana" "(isa q r)"))]
+        (is (true? (:ok e)) (pr-str (:error e)))
+        (is (re-matches (signed "Ana") (tail dir)))
+        (is (= "Ana" (get-in e [:data :by])))
+        (is (= [["declared" "Ana"]] (mapv (juxt (comp name :how) :by) (get-in e [:data :propositions]))))))
+    (testing "without --by, $KIMUN_AUTHOR"
+      (let [dir (project)
+            e (:envelope (run* {"KIMUN_AUTHOR" "Env Autor"} dir "declare" "add" "--to" "kimun/decisiones.clj" "(isa q r)"))]
+        (is (true? (:ok e)) (pr-str (:error e)))
+        (is (re-matches (signed "Env Autor") (tail dir)))))
+    (testing "without both, git config user.name of the project"
+      (let [dir (project)
+            git (fn [& a] (apply process/shell {:dir (str dir) :out :string :err :string} "git" a))]
+        (git "init" "-q")
+        (git "config" "user.name" "Repo Autor")
+        (let [e (run dir "declare" "add" "--to" "kimun/decisiones.clj" "(isa q r)")]
+          (is (true? (:ok e)) (pr-str (:error e)))
+          (is (re-matches (signed "Repo Autor") (tail dir))))))))
 
 (deftest add-takes-exactly-one-form
   (let [dir (project)

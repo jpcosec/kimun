@@ -1,0 +1,13 @@
+
+Testing kimun.surface.declare-test
+
+Testing kimun.kernel.db-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.graph-db-test
+
+Ran 39 tests containing 360 assertions.
+0 failures, 0 errors.

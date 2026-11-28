@@ -74,8 +74,8 @@
     (is (= expected-id (:id p)))
     (is (= "44d0eb639f107ca71587f6a896dbb4973003721f9b67743a83ccf50e5064bbce" (:id p)))
     (is (= {:file "d.clj" :line 6} (:at p)))
-    (is (= [{:file "d.clj" :line 9}] (:also-at p)))
-    (is (= {:doc "A is B" :relation "proyecto.decisiones/isa" :name "isa" :context "proyecto.decisiones" :at {:file "d.clj" :line 2}}
+    (is (= [{:file "d.clj" :line 9 :how :declared :by nil}] (:also-at p)))
+    (is (= {:doc "A is B" :relation "proyecto.decisiones/isa" :name "isa" :context "proyecto.decisiones" :at {:file "d.clj" :line 2} :how :declared :by nil}
            (get (db/relations d1) "proyecto.decisiones/isa")))
     (testing "same doc is idempotent, different doc raises :db/relation-redefined"
       (is (= d1 (db/transact d1 h [{:op :def-relation :relation "isa" :doc "A is B" :context "proyecto.decisiones"}])))
@@ -84,6 +84,25 @@
     (testing "invalid ops and non-canonical nodes raise :db/*"
       (is (thrown? clojure.lang.ExceptionInfo (db/transact d1 h [{:op :nope}])))
       (is (thrown? clojure.lang.ExceptionInfo (db/transact d1 h [{:op :assert :r "isa" :a 1.5 :b 'X}]))))))
+
+(deftest every-proposition-says-how-it-is-known-and-by-whom
+  ;; docs/v2/principios.md, principle 6
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :assert :r "r" :a 'A :b 'B :at {:file "k.clj" :line 2} :by "jp"}
+                        {:op :assert :r "r" :a 'A :b 'B :at {:file "k.clj" :line 7}
+                         :how :observed :by "reading kimun/k.clj:5"}
+                        {:op :bind-type :target 'A :type "T" :at {:file "k.clj" :line 3} :by "ana"}])
+        [p isa] (:propositions d)]
+    (is (= [:declared "jp"] ((juxt :how :by) p)) "an op without :how is declared")
+    (is (= [{:file "k.clj" :line 7 :how :observed :by "reading kimun/k.clj:5"}] (:also-at p)))
+    (is (= [:declared "ana"] ((juxt :how :by) isa)) "type-of asserts its isa with the binding's author")
+    (is (= "ana" (:by (first (db/typed-nodes d)))))
+    (is (= [:declared "jp"] ((juxt :how :by) (get-in (db/about d {:proposition (:id p)}) [:proposition-record]))))
+    (is (= :proposed (:how (first (:propositions (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :how :proposed}]))))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #":how must be one of"
+                          (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :how :guessed}])))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #":by must be a string"
+                          (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :by :jp}])))))
 
 (deftest types-bindings-plugins-and-commands
   (let [d (-> (db/empty-db)

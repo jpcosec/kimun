@@ -24,7 +24,7 @@ test.describe('Creating a relation from the graph', () => {
 
   test.beforeEach(async () => {
     fixture = createTempKimunProject()
-    const started = startBridge(fixture.root)
+    const started = startBridge(fixture.root, { author: 'Ana E2E' })
     bridgeProcess = started.process
     bridgeUrl = await started.ready
   })
@@ -34,7 +34,7 @@ test.describe('Creating a relation from the graph', () => {
     fixture?.cleanup()
   })
 
-  test('connects two terms with a new relation into kimun/notas.clj, then survives a conflict', async ({ page }) => {
+  test('connects two terms with a new relation into kimun/notas.clj, signed by its author, then survives a conflict', async ({ page }) => {
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     page.on('console', msg => {
@@ -62,10 +62,18 @@ test.describe('Creating a relation from the graph', () => {
     await dialog.getByRole('button', { name: 'Declarar' }).click()
     await expect(dialog).toHaveCount(0, { timeout: 15000 })
 
-    expect(readFileSync(notas, 'utf8'))
-      .toBe('(ns kimun.notas)\n(relation explica "A explica B.")\n(explica app.api app.web)\n')
+    // Principle 6: what the bridge writes carries its author (KIMUN_AUTHOR) and when.
+    const signed = '\\^\\{:by "Ana E2E" :at "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ"\\} '
+    expect(readFileSync(notas, 'utf8')).toMatch(new RegExp(
+      '^\\(ns kimun\\.notas\\)\\n' + signed + '\\(relation explica "A explica B\\."\\)\\n'
+      + signed + '\\(explica app\\.api app\\.web\\)\\n$'))
     await expect(panel.getByText('2 nodos · 2 aristas')).toBeVisible({ timeout: 15000 })
     await expect(canvas.locator('.react-flow__edge-text').getByText('explica', { exact: true })).toBeVisible()
+
+    // The inspector of the focus (app.web, selected) says who declared each of its relations.
+    const inspector = panel.getByTestId('graph-inspector')
+    await expect(inspector.getByTestId('graph-edge-provenance').getByText('declarada por Ana E2E', { exact: true })).toBeVisible()
+    await expect(inspector.getByTestId('graph-edge-provenance').getByText('declarada (sin autor)', { exact: true })).toBeVisible()
 
     // Now it exists (completed from a prefix); the file changes on disk after
     // the dialog read its hash: 409, nothing written, Recargar, retry.
@@ -87,7 +95,8 @@ test.describe('Creating a relation from the graph', () => {
     await expect(conflict).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Declarar' }).click()
     await expect(dialog).toHaveCount(0, { timeout: 15000 })
-    expect(readFileSync(notas, 'utf8')).toBe(external + '(explica app.web app.api)\n')
+    expect(readFileSync(notas, 'utf8').slice(external.length)).toMatch(new RegExp('^' + signed + '\\(explica app\\.web app\\.api\\)\\n$'))
+    expect(readFileSync(notas, 'utf8').startsWith(external)).toBe(true)
     await expect(panel.getByText('2 nodos · 3 aristas')).toBeVisible({ timeout: 15000 })
 
     // The browser logs the two expected answers: the missing destination

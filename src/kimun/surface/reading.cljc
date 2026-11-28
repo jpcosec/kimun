@@ -171,7 +171,8 @@
                                         :message (str "the file could not be read: " path)}}
                                (try {:emitted (mapv #(assoc % :source {:path path})
                                                     (declare/collect (:file (:at r)) timeout-ms
-                                                                     (let [d (doc-for path text)] (fn [] ((:fn r) d)))))}
+                                                                     (let [d (doc-for path text)] (fn [] ((:fn r) d)))
+                                                                     (declare/reading-by r)))}
                                     (catch #?(:clj Throwable :cljs :default) e
                                       {:error (error-row r path e timeout-ms)})))))]
                  {:reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
@@ -187,18 +188,20 @@
   "The propositions `declared` (as the evaluator gives them) and the `emitted` ones of `run`
    merged by `:id`, in order: the declared ones first, then the new read ones. Of the same
    `:id` there is ONE proposition: it keeps the `:at` of the first one written (a declared one
-   wins over a read one), the other positions go to `:also-at`, and every file it was read from
+   wins over a read one, and so do its `:how` and `:by`), the other positions go to `:also-at`,
+   each with the `:how` and `:by` of who wrote it there, and every file it was read from
    is in `:sources [{:path p}…]` (distinct, in order; `:source` is the first of them). A
    proposition nobody read has neither key."
   [declared emitted]
   (let [step (fn [{:keys [out index]} p]
                (let [src (:source p)
-                     extra-at (distinct (remove nil? (cons (:at p) (:also-at p))))]
+                     said (fn [q] (when-let [at (:at q)] (assoc at :how (:how q) :by (:by q))))
+                     extra-at (distinct (remove nil? (cons (said p) (:also-at p))))]
                  (if-let [i (get index (:id p))]
                    {:out (update out i
                                  (fn [q]
                                    (let [srcs (let [s (or (:sources q) [])] (if (some #(= (:path src) (:path %)) s) s (conj s src)))
-                                         known (set (cons (:at q) (:also-at q)))
+                                         known (set (cons (said q) (:also-at q)))
                                          more (remove known extra-at)]
                                      (cond-> (assoc q :sources srcs :source (first srcs))
                                        (seq more) (update :also-at (fnil into []) more)))))

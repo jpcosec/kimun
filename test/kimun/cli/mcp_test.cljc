@@ -88,9 +88,11 @@
                ["kimun_code_eval" {"code" "(->> [1 2 3] (map inc))"} ["code" "eval" "--" "(->> [1 2 3] (map inc))"]]
                ["kimun_declare_generate_check" {} ["declare" "generate" "--check"]]
                ["kimun_declare_generate" {} ["declare" "generate"]]
-               ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)"} ["declare" "add" "--to" "k/a.clj" "(isa x Y)"]]
+               ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)"} ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--entry" "mcp"]]
                ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)" "context" "p.a"}
-                ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--context" "p.a"]]
+                ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--entry" "mcp" "--context" "p.a"]]
+               ["kimun_declare_add" {"to" "k/a.clj" "form" "(isa x Y)" "by" "Ana"}
+                ["declare" "add" "--to" "k/a.clj" "(isa x Y)" "--entry" "mcp" "--by" "Ana"]]
                ["kimun_eval" {"code" "(summary)"} ["eval" "--read-only" "--" "(summary)"]]
                ["kimun_eval_write" {"code" "(assert-prop r a b)"} ["eval" "--" "(assert-prop r a b)"]]
                ["kimun_sexpr_catalog" {} ["eval" "--read-only" "--" "(sdk-catalog)"]]
@@ -195,9 +197,10 @@
       (is (= "declare/unknown-generated" (get-in env ["error" "type"]))))
     (is (not (fs/exists? (fs/path dir "docs" "out.md"))) "preview wrote nothing to disk")
     (is (= before (slurp file)) "reading changed nothing")
-    (let [added (exchange dir [(call 7 "kimun_declare_add" {"to" "kimun/a.clj" "form" "(isa z Y)"})])
+    (let [added (exchange dir [(call 7 "kimun_declare_add" {"to" "kimun/a.clj" "form" "(isa z Y)" "by" "Mcp Autor"})])
           r (json/parse-string (first (str/split-lines (:out added))))]
       (is (= 0 (:exit added)))
       (is (= 1 (count (str/split-lines (:out added)))))
       (is (false? (get-in r ["result" "isError"])))
-      (is (str/includes? (slurp file) "(isa z Y)") "add wrote"))))
+      (is (str/includes? (slurp file) "(isa z Y)") "add wrote")
+      (is (re-find #"\^\{:by \"Mcp Autor\" :at \"[^\"]+\"\} \(isa z Y\)" (slurp file)) "signed by the author it was given"))))

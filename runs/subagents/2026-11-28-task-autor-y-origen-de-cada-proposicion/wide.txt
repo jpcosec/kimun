@@ -1,0 +1,81 @@
+
+Testing kimun.surface.declare-test
+
+Testing kimun.kernel.db-test
+
+Testing kimun.plugins.views-test
+
+Testing kimun.plugins.sexpr-sdk-test
+
+Testing kimun.plugins.graph-db-test
+
+Testing kimun.surface.reading-test
+
+Testing kimun.engine.session-test
+
+Testing kimun.kernel.repl-test
+
+Testing kimun.kernel.datalog-test
+
+Testing kimun.plugins.notation-test
+
+Testing kimun.plugins.spec-export-test
+
+Testing kimun.plugins.typing-test
+
+Testing kimun.plugins.generate-orphans-test
+
+Testing kimun.surface.declared-anchors-test
+
+Testing kimun.surface.declare-fixes-test
+
+Testing kimun.surface.declare-helpers-test
+
+Testing kimun.surface.declare-project-test
+
+Testing kimun.surface.generate-test
+
+Testing kimun.surface.propositions-test
+
+Testing kimun.surface.code-mode-test
+
+Testing kimun.surface.http-test
+
+Testing kimun.cli.declare-test
+
+Testing kimun.cli.declare-project-test
+
+Testing kimun.cli.declare-anchors-test
+
+Testing kimun.cli.declare-ask-test
+
+Testing kimun.cli.declare-fixes-test
+
+Testing kimun.cli.declare-root-test
+
+Testing kimun.cli.reading-test
+
+Testing kimun.cli.generate-test
+
+Testing kimun.cli.mcp-test
+
+Testing kimun.cli.repl-plugins-test
+
+Testing kimun.cli.graph-test
+
+Testing kimun.cli.routes-test
+
+Testing kimun.cli.golden-test
+
+Testing kimun.cli.contract-test
+
+Testing kimun.cli.code-mode-mcp-test
+
+Testing kimun.cli.main-test
+
+Testing kimun.kernel.canon-test
+
+Testing kimun.kernel.ref-test
+
+Ran 275 tests containing 2625 assertions.
+0 failures, 0 errors.

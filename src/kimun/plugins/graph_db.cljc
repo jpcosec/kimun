@@ -50,7 +50,9 @@
 (defn propositions->graph
   "Projects a sequence of evaluated/read `propositions` onto a canonical
    `kimun.graph.model` graph. Optional `opts` map accepts `:type-bindings`
-   (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`."
+   (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`.
+   Each edge's `:metadata` carries the proposition's `:id`, `:context`, `:at`,
+   `:how` and `:by` (the ones it has)."
   ([propositions] (propositions->graph propositions {}))
   ([propositions {:keys [type-bindings]}]
    (let [by-id (reduce (fn [acc {:keys [target type]}]
@@ -76,7 +78,9 @@
                         :type (:r p)
                         :metadata (cond-> {:id (:id p)}
                                     (:context p) (assoc :context (:context p))
-                                    (:at p) (assoc :at (:at p)))})
+                                    (:at p) (assoc :at (:at p))
+                                    (:how p) (assoc :how (:how p))
+                                    (:by p) (assoc :by (:by p)))})
                      propositions)]
      (gs/canonical (m/graph nodes edges)))))
 

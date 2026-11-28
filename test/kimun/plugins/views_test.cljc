@@ -149,23 +149,42 @@
     (is (= ["UI" "UI.view.button" "UI.view.dashboard"] (ids res)))
     (is (= {"UI" nil "UI.view.button" "group:UI.view" "UI.view.dashboard" "group:UI.view"}
            (into {} (map (juxt :id :parent)) (:nodes res))))
-    (is (= [{:id "group:UI.view" :label "view" :parent "UI"}] (:groups res))))
+    (is (= [{:id "group:UI.view" :label "view" :parent "UI" :how "calculated"}] (:groups res))
+        "a group stands for a dotted name: calculated (principle 6, «Nombres con puntos»)")
+    (is (= {"UI" nil "UI.view.button" "calculated" "UI.view.dashboard" "calculated"}
+           (into {} (map (juxt :id :parent-how)) (:nodes res)))
+        "a parent taken from the dots of the name is calculated"))
   (testing "a non-term hangs from its first bound type in alphabetical order"
     (let [a (vd {:focus "at:src/a.clj" :depth 0})
           b (vd {:focus "at:src/b.clj" :depth 0})]
       (is (= ["group:UI.view.dashboard"] (map :parent (:nodes a))))
-      (is (= [{:id "group:UI" :label "UI" :parent nil}
-              {:id "group:UI.view" :label "view" :parent "group:UI"}
-              {:id "group:UI.view.dashboard" :label "dashboard" :parent "group:UI.view"}]
+      (is (= [{:id "group:UI" :label "UI" :parent nil :how "calculated"}
+              {:id "group:UI.view" :label "view" :parent "group:UI" :how "calculated"}
+              {:id "group:UI.view.dashboard" :label "dashboard" :parent "group:UI.view" :how "calculated"}]
              (:groups a)))
       (is (= [{:id "at:src/b.clj" :kind "anchor" :label "src/b.clj" :types ["Beta.x" "Zeta"]
-               :parent "group:Beta.x" :origin :source}]
-             (:nodes b)))
+               :parent "group:Beta.x" :parent-how nil :origin :source}]
+             (:nodes b))
+          "a parent taken from a bound type does not come from the dots of the node's own name")
       (is (= ["group:Beta" "group:Beta.x"] (mapv :id (:groups b))))))
   (testing "the parent is the node itself when the type is in the result"
     (is (= "UI.view.dashboard"
            (:parent (first (filter #(= "at:src/a.clj" (:id %))
                                    (:nodes (vd {:focus "at:src/a.clj" :depth 1})))))))))
+
+(deftest edges-say-who-said-them-and-dotted-ancestors-are-calculated
+  (let [db (db/transact fixture host/host
+                        [{:op :assert :r "documents" :a 'C :b 'A :by "jp" :at {:file "t.clj" :line 9}}
+                         {:op :assert :r "documents" :a 'C :b 'D :how :observed :by "reading kimun/t.clj:4"}])
+        by-pair (into {} (map (juxt (juxt :source :target) identity))
+                      (:edges (views/view-data db {:focus "A" :depth 1 :edges "all"})))
+        obs (first (:edges (views/view-data db {:focus "D" :depth 1 :relations ["documents"] :direction :in})))]
+    (is (= {:how "declared" :by "jp"} (select-keys (get by-pair ["C" "A"]) [:how :by])))
+    (is (= {:how "declared" :by nil} (select-keys (get by-pair ["D" "A"]) [:how :by])) "declared without author")
+    (is (= {:how "observed" :by "reading kimun/t.clj:4"} (select-keys obs [:how :by])))
+    (is (= {:relation-ancestors ["dep.code" "dep"] :ancestors-how "calculated"}
+           (select-keys (get by-pair ["A" "B"]) [:relation-ancestors :ancestors-how])))
+    (is (not (contains? (get by-pair ["D" "A"]) :ancestors-how)) "a name without dots has no calculated ancestors")))
 
 (deftest invalid-specs-raise-view-invalid
   (doseq [spec [{} {:focus "A" :query "[:find ?x]"} {:focus ""} {:hierarchy "UI" :depth -1}

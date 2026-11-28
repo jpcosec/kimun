@@ -236,7 +236,7 @@ export function toFlowElements({ nodes: answerNodes = [], edges: answerEdges = [
         label: relationName(e.relation),
         style: { stroke: color },
         markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color },
-        data: { relation: e.relation, root: rootRelation(e.relation), color, context: e.context },
+        data: { relation: e.relation, root: rootRelation(e.relation), color, context: e.context, how: e.how ?? null, by: e.by ?? null },
         className: 'kimun-graph-edge',
         zIndex: Math.max(depthOf(e.source), depthOf(e.target)),
         hidden: isAncestor(e.target, e.source) || isAncestor(e.source, e.target),

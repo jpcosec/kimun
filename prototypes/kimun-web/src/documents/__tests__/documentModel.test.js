@@ -46,10 +46,10 @@ describe('document marking', () => {
   it('prefers the canonical ref of the backend and orders each proposition by role', () => {
     expect(rowRef({ ...para, ref: 'at:x#[{:k :v}]' })).toBe('at:x#[{:k :v}]')
     expect(rowRef({ ...para, ref: undefined })).toBe('at:docs/guia.md#[["Guía"] {:type :paragraph, :n 1}]')
-    const literal = { ...para, proposition: 'p3', role: 'a', other: 42, 'other-ref': null }
+    const literal = { ...para, proposition: 'p3', role: 'a', other: 42, 'other-ref': null, how: 'declared', by: 'jp' }
     expect(propositionsOf([para, para, literal])).toEqual([
-      { id: 'p1', relation: 'sample.rules/anchors', a: { ref: 'intro_p1' }, b: { ref: para.ref } },
-      { id: 'p3', relation: 'sample.rules/anchors', a: { ref: para.ref }, b: { label: '42' } },
+      { id: 'p1', relation: 'sample.rules/anchors', how: null, by: null, a: { ref: 'intro_p1' }, b: { ref: para.ref } },
+      { id: 'p3', relation: 'sample.rules/anchors', how: 'declared', by: 'jp', a: { ref: para.ref }, b: { label: '42' } },
     ])
   })
 

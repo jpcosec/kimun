@@ -5,6 +5,7 @@
    Status overrides (where v1 answered another code than the command's exit
    maps to) are declared per route with `views/override`."
   (:require [clojure.string :as str]
+            [kimun.host.author :as author]
             [kimun.kernel.envelope :as env]
             [kimun.surface.http.views :as v :refer [command-route run-command fail param]]))
 
@@ -211,14 +212,17 @@
       (fail :serve/bad-body "Expected {path, blocks} or {path, content}" {} 6))))
 
 (defn- author-declare
-  "`POST /api/author/declare` `{to, form, context?}`: validate and append one declaration form."
+  "`POST /api/author/declare` `{to, form, context?}`: validate and append one declaration form,
+   signed by the author of this server (principle 6): $KIMUN_AUTHOR of its environment, else
+   `git config user.name` of its directory, else `kimun-http`."
   [request ctx]
   (let [{:keys [to form context]} (:json request)]
     (cond
       (or (not (string? to)) (str/blank? to)) (v/missing-parameter :to)
       (or (not (string? form)) (str/blank? form)) (v/missing-parameter :form)
       :else
-      (let [opts (cond-> {} (and (string? context) (seq context)) (assoc :context context))]
+      (let [opts (cond-> {:by (author/resolve-author nil (:env ctx) (:cwd ctx) "kimun-http")}
+                   (and (string? context) (seq context)) (assoc :context context))]
         (run-command ctx ["eval" "--" (str "(declare-add! " (pr-str to) " " (pr-str form) " " (pr-str opts) ")")])))))
 
 (defn- health

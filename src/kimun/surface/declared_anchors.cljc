@@ -298,7 +298,7 @@
    :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`
    (now), `:before`, `:reason` or `:why` when they apply. `:ref` is the canonical reference of
    the anchor and `:other-ref` that of the other endpoint (nil for a literal), both as
-   `endpoint-ref`. The shape of every locator is validated first (any bad one
+   `endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them. The shape of every locator is validated first (any bad one
    raises before a file is read).
 
    `opts`: `:read-now` and `:read-then` `(fn [path] text-or-nil)`; `:changed` the set of
@@ -332,9 +332,10 @@
              :now-anchors (an-of now) :then-anchors (an-of then)
              :now-definitions (defs-of now) :then-definitions (defs-of then)}]
     (mapv (fn [{:keys [p role other t anchor]}]
-            (merge {:proposition (:id p) :role role :r (:r p) :other other
-                    :anchor anchor :kind (:kind t)
-                    :ref (endpoint-ref {:anchor anchor}) :other-ref (endpoint-ref other)
-                    :declared-at (:at p)}
+            (merge (cond-> {:proposition (:id p) :role role :r (:r p) :other other
+                            :anchor anchor :kind (:kind t)
+                            :ref (endpoint-ref {:anchor anchor}) :other-ref (endpoint-ref other)
+                            :declared-at (:at p)}
+                     (:how p) (assoc :how (:how p) :by (:by p)))
                    (state host ctx t)))
           items)))

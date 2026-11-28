@@ -64,6 +64,15 @@
    twice is returned once (first `:at`; later ones in `:also-at`), in order of
    evaluation.
 
+   WHO SAID IT (docs/v2/principios.md, principle 6). Every proposition has `:how` and `:by`.
+   A top-level form is `:how :declared`; its `:by` is the `:by` string of the Clojure
+   metadata of the form, `^{:by \"jp\" :at \"2026-11-28T10:00:00Z\"} (explica a b)`, and nil
+   without it (shown as «sin autor»). What a reader of `(reading …)` emits is
+   `:how :observed` with `:by \"reading <file>:<line>\"`, the position of that `reading`. Each
+   `:also-at` entry is its position plus its own `:how` and `:by`. Relations, types, type
+   bindings, views, plugins and commands carry `:how :declared` and `:by` the same way. A
+   `:by` that is not a string is `:declare/bad-arg`.
+
    Errors are `kimun.kernel.err/raise` with `:declare/*` types, always carrying
    `:file` and `:line`: `syntax`, `relation-redefined`, `no-context`, `reserved-context`,
    `ns-clauses`, `unresolved`, `arity`, `bad-relation`, `bad-node`, `bad-arg`, `bad-generated`, `bad-reading`,
@@ -105,6 +114,19 @@
                 (str "`" r "`: an argument must be a term, a scalar literal (string, number, keyword, boolean), a proposition, (at …) or (files …); got " (pr-str v))
                 line {:relation r})))
 
+(def ^:dynamic *observer*
+  "Inside `collect`, the `:by` of what a reader emits: `\"reading <file>:<line>\"`."
+  nil)
+
+(defn- form-by
+  "The author `:by` of the metadata of top-level `form` (line `line`): a string or nil;
+   anything else is `:declare/bad-arg`."
+  [form line]
+  (let [by (:by (meta form))]
+    (when-not (or (nil? by) (string? by))
+      (fail :declare/bad-arg (str "the :by of a declaration must be a string (its author), got " (pr-str by)) line {:by (pr-str by)}))
+    by))
+
 (def ^:dynamic *sink*
   "When bound to an atom `{:props [] :index {}}`, the propositions a relation use emits go there
    and not to the state of the file (readers run AFTER the file finished evaluating:
@@ -113,18 +135,20 @@
 
 (defn- emit-nodes!
   "Registers and returns a proposition `(r a' b')` whose node arguments `a'` and
-   `b'` are already in tagged canonical node form."
-  [st r line a' b']
+   `b'` are already in tagged canonical node form, said by `by`: `:declared`, or
+   `:observed` by `*observer*` when it goes to a `collect` sink."
+  [st r line a' b' by]
   (let [{:keys [context file host]} @st
         tgt (or *sink* st)
+        [how by] (if *sink* [:observed *observer*] [:declared by])
         id (try (canon/digest host {:r (str r) :a a' :b b' :context (str context)})
                 (catch clojure.lang.ExceptionInfo e
                   (fail :declare/bad-node (str "`" r "`: cannot be hashed: " (ex-message e)) line {:relation r})))
         at {:file file :line line}]
     (if-let [i (get-in @tgt [:index id])]
-      (do (swap! tgt update-in [:props i :also-at] (fnil conj []) at)
+      (do (swap! tgt update-in [:props i :also-at] (fnil conj []) (assoc at :how how :by by))
           (nth (:props @tgt) i))
-      (let [p (with-meta {:r (str r) :a a' :b b' :context (str context) :at at :id id} {::proposition true})]
+      (let [p (with-meta {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by} {::proposition true})]
         (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
         p))))
 
@@ -132,8 +156,8 @@
   "Builds, registers and returns the proposition `(r a b)` (values already
    evaluated). The context, file and hasher come from the atom `st` of this
    evaluation; the proposition is registered in `st` or, inside `collect`, in its sink."
-  [st r line a b]
-  (emit-nodes! st r line (node-of r line a) (node-of r line b)))
+  [st r line a b by]
+  (emit-nodes! st r line (node-of r line a) (node-of r line b) by))
 
 (def ^:private vocabulary-symbols
   "Symbols bound in every context by the evaluator itself; never exported as user helpers
@@ -165,11 +189,11 @@
         {:keys [context referred-helpers]} @st]
     (when (not= 2 (count args))
       (fail :declare/arity (str "relation `" r "` takes exactly two arguments (A and B), got " (count args)) line {:relation r :arity (count args)}))
-    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers env resolver %) args) st)))
+    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers env resolver %) args) st (form-by form line))))
 
 (defn- define!
   "Registers relation `r` with `doc` (checked at evaluation time)."
-  [st r doc line]
+  [st r doc line by]
   (when-not (and (string? doc) (not (str/blank? doc)))
     (fail :declare/bad-relation (str "relation `" r "` needs a non-empty docstring") line {:relation r}))
   (when-let [from (get-in @st [:referred (str r)])]
@@ -179,7 +203,8 @@
   (when-let [old (get-in @st [:relations (str r) :doc])]
     (when (not= old doc)
       (fail :declare/relation-redefined (str "relation `" r "` is already defined with another docstring") line {:relation r})))
-  (swap! st assoc-in [:relations (str r)] {:doc doc})
+  (when-not (get-in @st [:relations (str r)])
+    (swap! st assoc-in [:relations (str r)] {:doc doc :how :declared :by by}))
   nil)
 
 (defn- relation-macro
@@ -194,7 +219,7 @@
         (when-not (and (symbol? r) (nil? (namespace r)))
           (fail :declare/bad-relation "the name of a relation must be a plain symbol" line {:name (pr-str r)}))
         (list 'do
-              (list 'kimun.declare.impl/define (list 'quote r) doc line st)
+              (list 'kimun.declare.impl/define (list 'quote r) doc line st (form-by form line))
               (list 'defmacro r '[& args]
                     (list 'kimun.declare.impl/expand st (list 'quote (symbol (str (:context @st)) (str r))) '&form '&env 'args 'resolve)))))
     {:sci/macro true}))
@@ -295,7 +320,7 @@
 
 (defn- def-type!
   "Validates and registers a governed `(def-type name spec)` on `st`."
-  [st nm spec line]
+  [st nm spec line by]
   (let [file (:file @st)
         type-str (ext-name :declare/bad-type file line "type name" nm)
         check (types/valid-type-def? spec)]
@@ -303,7 +328,7 @@
       (fail :declare/bad-type
             (str file ":" line ": invalid `def-type` `" type-str "`: " (:error check))
             line {:file file :name type-str :error (:error check)}))
-    (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st))}]
+    (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
       (swap! st assoc-in [:types type-str] entry)
       entry)))
 
@@ -335,11 +360,12 @@
     (list 'kimun.declare.impl/def-type st
           (name-arg-form context referred-helpers env resolver (first args))
           (second args)
-          line)))
+          line
+          (form-by form line))))
 
 (defn- type-of!
   "Records a type binding on `st` and emits an `\"isa\"` proposition `(target -> {:term type-str})`."
-  [st target type-nm line]
+  [st target type-nm line by]
   (let [file (:file @st)
         type-str (ext-name :declare/bad-type file line "type name" type-nm)
         target-node (node-of "type-of" line target)
@@ -347,10 +373,12 @@
                :type type-str
                :kind (types/node-kind target-node)
                :at {:file file :line line}
-               :context (str (:context @st))}]
+               :context (str (:context @st))
+               :how :declared
+               :by by}]
     (when-not *sink*
       (swap! st update :type-bindings (fnil conj []) entry))
-    (emit-nodes! st "isa" line target-node {:term type-str})))
+    (emit-nodes! st "isa" line target-node {:term type-str} by)))
 
 (defn- expand-type-of
   "Macro body of `(type-of target type-name)`."
@@ -363,11 +391,12 @@
     (list 'kimun.declare.impl/type-of st
           (arg-form context referred-helpers env resolver (first args))
           (name-arg-form context referred-helpers env resolver (second args))
-          line)))
+          line
+          (form-by form line))))
 
 (defn- def-plugin!
   "Validates and registers a governed `(def-plugin name spec)` on `st`."
-  [st nm spec line]
+  [st nm spec line by]
   (let [file (:file @st)
         plugin-str (ext-name :declare/bad-plugin file line "plugin name" nm)
         check (types/valid-plugin-def? spec)]
@@ -375,7 +404,7 @@
       (fail :declare/bad-plugin
             (str file ":" line ": invalid `def-plugin` `" plugin-str "`: " (:error check))
             line {:file file :name plugin-str :error (:error check)}))
-    (let [entry {:name plugin-str :spec (dissoc spec :handler) :at {:file file :line line} :context (str (:context @st))}]
+    (let [entry {:name plugin-str :spec (dissoc spec :handler) :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
       (swap! st assoc-in [:plugins plugin-str] entry)
       entry)))
 
@@ -390,13 +419,14 @@
     (list 'kimun.declare.impl/def-plugin st
           (name-arg-form context referred-helpers env resolver (first args))
           (second args)
-          line)))
+          line
+          (form-by form line))))
 
 (defn- def-view!
   "Validates and registers a declared `(def-view name \"doc\" spec)` on `st`;
    raises `:view/invalid` (with `:file` and `:line`) on a blank docstring or
    an invalid spec (`kimun.kernel.db/check-view-spec`)."
-  [st nm doc spec line]
+  [st nm doc spec line by]
   (let [file (:file @st)
         view-str (ext-name :view/invalid file line "view name" nm)
         bad (fn [msg] (fail :view/invalid (str file ":" line ": `def-view` `" view-str "`: " msg)
@@ -404,7 +434,7 @@
     (when-not (and (string? doc) (not (str/blank? doc)))
       (bad "needs a non-empty docstring: (def-view name \"doc\" {:focus ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-view-spec spec))
-    (let [entry {:name view-str :doc doc :spec spec :at {:file file :line line} :context (str (:context @st))}]
+    (let [entry {:name view-str :doc doc :spec spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
       (swap! st assoc-in [:views view-str] entry)
       entry)))
 
@@ -420,7 +450,8 @@
           (name-arg-form context referred-helpers env resolver (first args))
           (second args)
           (nth args 2)
-          line)))
+          line
+          (form-by form line))))
 
 (defn- split-cmd-name
   "Splits `plugin/cmd` string, defaulting plugin to `ctx` when unqualified."
@@ -432,7 +463,7 @@
 (defn- def-command!
   "Validates and registers a governed `(def-command ...)` descriptor and optional
    handler function on `st`."
-  [st line args]
+  [st line args by]
   (let [file (:file @st)
         ctx (str (:context @st))
         [plugin-str cmd-str spec handler]
@@ -472,7 +503,9 @@
                  :name cmd-str
                  :spec (dissoc spec :handler)
                  :at {:file file :line line}
-                 :context ctx}]
+                 :context ctx
+                 :how :declared
+                 :by by}]
       (swap! st assoc-in [:commands cmd-key] entry)
       (when handler
         (swap! st assoc-in [:command-handlers cmd-key] handler))
@@ -497,7 +530,7 @@
                            (name-arg-form context referred-helpers env resolver (second args))
                            (nth args 2)
                            (nth args 3)])]
-      (list 'kimun.declare.impl/def-command st line quoted-args))))
+      (list 'kimun.declare.impl/def-command st line quoted-args (form-by form line)))))
 
 (defn- vocab-macros-src
   "Sci source defining `def-type`, `type-of`, `def-plugin`, `def-command`, `q`,
@@ -548,15 +581,15 @@
                                           'files     files-fn
                                           'generated (generated-macro st)
                                           'reading   (reading-macro st)})
-                          'kimun.declare.impl {'emit              (fn [r line args st'] (emit! st' r line (first args) (second args)))
-                                               'define            (fn [r doc line st'] (define! st' r doc line))
+                          'kimun.declare.impl {'emit              (fn [r line args st' by] (emit! st' r line (first args) (second args) by))
+                                               'define            (fn [r doc line st' by] (define! st' r doc line by))
                                                'generated         (fn [st' path recipe line] (generate! st' path recipe line))
                                                'reading           (fn [st' conjunto f line] (reading! st' conjunto f line))
-                                               'def-type          (fn [st' nm spec line] (def-type! st' nm spec line))
-                                               'type-of           (fn [st' target type-nm line] (type-of! st' target type-nm line))
-                                               'def-plugin        (fn [st' nm spec line] (def-plugin! st' nm spec line))
-                                               'def-command       (fn [st' line args] (def-command! st' line args))
-                                               'def-view          (fn [st' nm doc spec line] (def-view! st' nm doc spec line))
+                                               'def-type          (fn [st' nm spec line by] (def-type! st' nm spec line by))
+                                               'type-of           (fn [st' target type-nm line by] (type-of! st' target type-nm line by))
+                                               'def-plugin        (fn [st' nm spec line by] (def-plugin! st' nm spec line by))
+                                               'def-command       (fn [st' line args by] (def-command! st' line args by))
+                                               'def-view          (fn [st' nm doc spec line by] (def-view! st' nm doc spec line by))
                                                'ro-q              (fn [& _] (:props @st))
                                                'ro-dq             (fn [& _] #{})
                                                'ro-dpull          (fn [_ _] nil)
@@ -826,14 +859,24 @@
    returns is dropped. Emissions do not go to the (closed) state of the file but to a sink of
    this call: the dynamic `*sink*`, which `run-limited` conveys to its thread, so a reader
    abandoned after a timeout can only write into a sink nobody reads. The shape of every
-   `(at …)` it emitted is checked (`declare/bad-locator`). Raises what `f` raises."
-  [file timeout-ms f]
+   `(at …)` it emitted is checked (`declare/bad-locator`). Raises what `f` raises. Every
+   proposition emitted is `:how :observed` with `:by` `by` (`reading-by` of the reader,
+   nil in the 3-arity)."
+  ([file timeout-ms f] (collect file timeout-ms f nil))
+  ([file timeout-ms f by]
   (let [sink (atom {:props [] :index {}})]
-    (binding [*sink* sink]
+    (binding [*sink* sink *observer* by]
       (run-limited file timeout-ms f))
     (let [ps (:props @sink)]
       (check-locators! ps)
-      (mapv #(vary-meta % dissoc ::proposition) ps))))
+      (mapv #(vary-meta % dissoc ::proposition) ps)))))
+
+(defn reading-by
+  "The `:by` of what the reader `r` (an entry of `readers`) emits: `\"reading <file>:<line>\"`,
+   the position of its `(reading …)` declaration (principle 4: the author of an action is
+   whoever declared the rule)."
+  [r]
+  (str "reading " (:file (:at r)) ":" (:line (:at r))))
 
 (defn- order
   "The files of `scanned` (`[{:file :text :info}]`) in dependency order (each
@@ -937,6 +980,13 @@
                      (let [line (or (:line (ex-data e)) 1)]
                        (err/raise :declare/syntax (str file ":" line ": " (ex-message e)) {:file file :line line}))))]
         (if (identical? f eof) n (recur (inc n)))))))
+
+(defn authored
+  "The text of the declaration form `form-str` signed by `by` at the instant text `at`:
+   `^{:by \"by\" :at \"at\"} form` on one line, the metadata the evaluator reads as the author
+   (principle 6). Every entry that writes a declaration for someone signs it this way."
+  [form-str by at]
+  (str "^{:by " (pr-str by) " :at " (pr-str at) "} " form-str))
 
 (defn read-declarations
   "Evaluates the declaration file whose text is `text` (named `file` in
