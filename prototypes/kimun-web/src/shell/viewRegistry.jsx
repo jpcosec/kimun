@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { IdeWorkspace } from '../views/IdeWorkspace.jsx'
-import { GraphWorkspace } from '../views/GraphWorkspace.jsx'
+import { GraphView } from '../views/GraphView.jsx'
 import { AuthorWorkspace } from '../views/AuthorWorkspace.jsx'
 import { CatalogWorkspace } from '../views/CatalogWorkspace.jsx'
 import { RefLink } from '../components/RefLink.jsx'
@@ -33,22 +33,6 @@ function IdeView({ ref, open }) {
       onOpenAuthor={p => open('author', 'doc:' + p, { where: 'here' })}
       onOpenGraph={() => open('graph', path ? 'doc:' + path : '', { where: 'side' })}
       fileLink={path ? <RefLink refId={'doc:' + path} open={open} /> : null}
-    />
-  )
-}
-
-function GraphView({ ref, open }) {
-  const { client, sendToRepl } = useShell()
-  const kind = refKind(ref)
-  const focusId = kind === 'doc' ? 'at:' + refPath(ref) : (ref || undefined)
-  return (
-    <GraphWorkspace
-      client={client}
-      focusId={focusId}
-      onOpenIde={p => open('ide', 'doc:' + p, { where: 'here' })}
-      onOpenAuthor={p => open('author', 'doc:' + p, { where: 'here' })}
-      onSendToRepl={sendToRepl}
-      renderRef={id => <RefLink refId={id} open={open} />}
     />
   )
 }
@@ -90,7 +74,8 @@ export const VIEWS = [
   },
   {
     id: 'graph',
-    title: 'Grafo BD',
+    title: 'Grafo por foco',
+    // Any reference is a focus (or a declared view); none shows the start.
     accepts: () => true,
     Component: GraphView,
   },

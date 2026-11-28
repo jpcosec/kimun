@@ -1,8 +1,12 @@
+import { mkdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { startBridge, stopBridge } from './support/bridgeProcess.js'
 import { createTempKimunProject } from './support/tempProject.js'
 
-test.describe('Kernel DB Graph & Catalog Workspaces', () => {
+// Optional: where to save the screenshots of the graph at depth 1 and 2.
+const shotDir = process.env.KIMUN_E2E_SHOTS
+
+test.describe('Graph by focus & Catalog Workspaces', () => {
   let fixture
   let bridgeProcess
   let bridgeUrl
@@ -19,7 +23,7 @@ test.describe('Kernel DB Graph & Catalog Workspaces', () => {
     fixture?.cleanup()
   })
 
-  test('renders real proposition graph and traverses catalog types, plugins and compositions', async ({ page }) => {
+  test('opens the graph start panel and traverses catalog types, plugins and compositions', async ({ page }) => {
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     page.on('console', msg => {
@@ -29,19 +33,12 @@ test.describe('Kernel DB Graph & Catalog Workspaces', () => {
     await page.goto(`/?bridge=${encodeURIComponent(bridgeUrl)}`)
     await expect(page.getByText('Escritura activa')).toBeVisible({ timeout: 15000 })
 
-    // Grafo BD workspace
-    // The side nav became the views menu (task-web-navegacion-por-referencias).
+    // The views menu opens the graph by focus with no reference: the start
+    // panel, never the whole graph.
     await page.getByRole('button', { name: 'Vistas' }).click()
-    await page.getByRole('menuitem', { name: 'Grafo BD' }).click()
-    const canvas = page.getByTestId('kimun-graph-canvas')
-    await expect(canvas).toBeVisible()
-    const graphNodes = canvas.locator('.kimun-graph-node')
-    await expect(graphNodes.first()).toBeVisible({ timeout: 15000 })
-    expect(await graphNodes.count()).toBeGreaterThan(2)
-
-    await expect(page.getByText(/\d+ nodos · \d+ aristas/)).toBeVisible()
-    await page.getByRole('button', { name: 'Vecindad' }).click()
-    await expect(page.getByText('Nodo del Kernel DB')).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Grafo por foco' }).click()
+    await expect(page.getByTestId('graph-start')).toBeVisible()
+    await expect(page.getByTestId('kimun-graph-canvas')).toHaveCount(0)
 
     // Tipos, Plugins & Recetas workspace
     await page.getByRole('button', { name: 'Vistas' }).click()
@@ -70,6 +67,91 @@ test.describe('Kernel DB Graph & Catalog Workspaces', () => {
     // Back in IDE highlighted on Línea 3
     await expect(page.getByTestId('ide-code-viewer')).toContainText('Primer párrafo de prueba.')
     await expect(page.getByText('Línea 3')).toBeVisible()
+
+    expect(errors).toEqual([])
+  })
+  test('focuses the graph on a term, widens the depth, inspects and re-focuses by double click', async ({ page }) => {
+    const errors = []
+    page.on('pageerror', err => errors.push(err.message))
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+    await page.setViewportSize({ width: 1600, height: 900 })
+    const base = `/?bridge=${encodeURIComponent(bridgeUrl)}`
+    await page.goto(`${base}#/graph/app.web`)
+    const panel = page.getByTestId('panel-0')
+    await expect(panel).toHaveAttribute('data-view', 'graph')
+    const canvas = panel.getByTestId('kimun-graph-canvas')
+    const node = id => canvas.locator(`[data-node="${id}"]`)
+
+    // Depth 1: the focus and its direct neighbour, grouped under `app`.
+    await expect(node('app.web')).toBeVisible({ timeout: 15000 })
+    await expect(node('app.api')).toBeVisible()
+    await expect(node('app.db')).toHaveCount(0)
+    await expect(canvas.locator('[data-group="group:app"]')).toBeVisible()
+    await expect(node('app.api')).toBeVisible()
+    await expect(panel.getByText('2 nodos · 1 aristas')).toBeVisible()
+    await expect(canvas.locator('.kimun-graph-node.is-focus')).toHaveAttribute('data-node', 'app.web')
+    await expect(canvas.locator('.react-flow__edge-text').getByText('usa', { exact: true })).toBeVisible()
+    // The focus starts selected: the inspector shows it and its outgoing edge.
+    const inspector = panel.getByTestId('graph-inspector')
+    await expect(inspector.getByTestId('ref-link').first()).toHaveAttribute('data-ref', 'app.web')
+    await expect(inspector.getByTestId('graph-edge-item').filter({ hasText: 'app.api' })).toContainText('usa')
+    if (shotDir) {
+      mkdirSync(shotDir, { recursive: true })
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${shotDir}/graph-focus-depth1.png` })
+    }
+
+    // Depth 2 reaches app.db through usa.lectura.
+    await panel.getByRole('radiogroup', { name: 'Profundidad' }).getByRole('radio', { name: '2' }).click()
+    await expect(node('app.db')).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText('3 nodos · 2 aristas')).toBeVisible()
+    await expect(canvas.locator('.react-flow__edge-text').getByText('usa.lectura', { exact: true })).toBeVisible()
+    if (shotDir) {
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: `${shotDir}/graph-focus-depth2.png` })
+    }
+
+    // Outgoing only, from app.web: still the chain; incoming only: just the focus.
+    await panel.getByRole('radio', { name: 'Entrantes' }).click()
+    await expect(panel.getByText('1 nodos · 0 aristas')).toBeVisible({ timeout: 15000 })
+    await panel.getByRole('radio', { name: 'Ambas' }).click()
+    await expect(node('app.db')).toBeVisible({ timeout: 15000 })
+
+    // Click selects: the inspector follows the node.
+    await node('app.api').click()
+    await expect(inspector.getByTestId('ref-link').first()).toHaveAttribute('data-ref', 'app.api')
+    await expect(inspector.getByTestId('graph-edge-item')).toHaveCount(2)
+
+    // Double click re-focuses: the URL changes and the depth stays.
+    await node('app.db').dblclick()
+    await expect(page).toHaveURL(/#\/graph\/app\.db$/)
+    await expect(canvas.locator('.kimun-graph-node.is-focus')).toHaveAttribute('data-node', 'app.db', { timeout: 15000 })
+    await expect(node('app.web')).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/#\/graph\/app\.web$/)
+    await expect(canvas.locator('.kimun-graph-node.is-focus')).toHaveAttribute('data-node', 'app.web', { timeout: 15000 })
+
+    // A Datalog query replaces the focus until it is cleared.
+    await panel.getByRole('textbox', { name: 'Query Datalog' })
+      .fill('[:find ?n :where [?p :prop/a ?e] [?e :term/name ?n]]')
+    await panel.getByRole('button', { name: 'Ejecutar query' }).click()
+    await expect(node('intro_p1')).toBeVisible({ timeout: 15000 })
+    await expect(panel.getByText('query activa')).toBeVisible()
+    await panel.getByRole('button', { name: 'Limpiar query' }).click()
+    await expect(node('intro_p1')).toHaveCount(0, { timeout: 15000 })
+    await expect(node('app.web')).toBeVisible()
+
+    // With no reference: the declared views; one opens in the graph.
+    await page.goto(`${base}#/graph`)
+    const start = page.getByTestId('graph-start')
+    await expect(start).toBeVisible({ timeout: 15000 })
+    await start.getByRole('button', { name: 'vecindad-web' }).click()
+    await expect(page).toHaveURL(/#\/graph\/view%3Avecindad-web$/)
+    await expect(page.getByTestId('panel-0').getByTestId('kimun-graph-canvas').locator('[data-node="app.db"]'))
+      .toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('panel-0').getByText('vista vecindad-web')).toBeVisible()
 
     expect(errors).toEqual([])
   })

@@ -37,4 +37,14 @@ describe('readingViewport', () => {
       zoom: 0.9,
     })
   })
+
+  it('centres a graph too large to read on its focus', () => {
+    const nodes = [node(0, 0), node(5000, 3000)]
+    const focus = { x: 4000, y: 2000, width: 200, height: 50 }
+    const viewport = readingViewport(nodes, 1000, 800, { focus })
+    expect(viewport.zoom).toBe(0.9)
+    expect(viewport.x + 4100 * viewport.zoom).toBeCloseTo(500)
+    expect(viewport.y + 2025 * viewport.zoom).toBeCloseTo(400)
+    expect(readingViewport(nodes, 1000, 800).x).not.toBeCloseTo(viewport.x)
+  })
 })

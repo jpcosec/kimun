@@ -545,7 +545,7 @@ export function IdeWorkspace({
                       onClick={() => onOpenAuthor(fileData.path)}
                     />
                     <Button
-                      label="Ver nodos en Grafo BD"
+                      label="Ver en el grafo"
                       variant="secondary"
                       size="sm"
                       onClick={onOpenGraph}

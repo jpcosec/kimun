@@ -1,0 +1,25 @@
+## 1. HEAD toFlowElements.js (before the task) with the new tests
+ FAIL  src/graph/__tests__/toFlowElements.test.js [ src/graph/__tests__/toFlowElements.test.js ]
+      Tests  no tests
+## 2. no parentId/extent on children
+     × turns groups and nodes with children into parent nodes, parents first 6ms
+     × builds the ELK hierarchy with edges in their lowest common container 1ms
+     × lays nested groups out with elkjs so every child fits inside its parent 89ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 7 passed (10)
+## 3. every edge at the ELK root (no lowest common container)
+     × builds the ELK hierarchy with edges in their lowest common container 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 9 passed (10)
+## 4. colour by full relation name instead of root
+     × labels edges with the relation name and colours them by root relation 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 9 passed (10)
+## 5. children sorted before their parents
+     × turns groups and nodes with children into parent nodes, parents first 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 9 passed (10)
+## 6. edges to an own container not hidden
+     × labels edges with the relation name and colours them by root relation 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 9 passed (10)

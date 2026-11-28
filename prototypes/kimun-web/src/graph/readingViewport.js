@@ -3,8 +3,8 @@
  * completely and keep large ones at a readable scale near their origin.
  *
  * Differences from the source: node bounds honour React Flow's `origin` (the demo graph
- * positions documents by their centre) and measured dimensions, and a configurable maximum
- * keeps the prototype's previous 1.12 ceiling.
+ * positions documents by their centre) and measured dimensions, a configurable maximum
+ * keeps the prototype's previous 1.12 ceiling, and a large graph can be centred on a focus.
  */
 const DEFAULT_NODE_WIDTH = 176
 const DEFAULT_NODE_HEIGHT = 48
@@ -30,7 +30,9 @@ function boundsOf(node) {
   }
 }
 
-export function readingViewport(nodes, width, height, { maxScale = 1.12 } = {}) {
+// `focus` ({x, y, width, height} in flow coordinates): a graph too large to
+// read whole is centred on it instead of on its origin.
+export function readingViewport(nodes, width, height, { maxScale = 1.12, focus } = {}) {
   if (!nodes?.length || !width || !height) return { x: 24, y: 40, zoom: 1 }
 
   const boxes = nodes.map(boundsOf)
@@ -55,5 +57,12 @@ export function readingViewport(nodes, width, height, { maxScale = 1.12 } = {}) 
   }
 
   const zoom = width < 500 ? 0.8 : 0.9
+  if (focus && [focus.x, focus.y, focus.width, focus.height].every(Number.isFinite)) {
+    return {
+      x: width / 2 - (focus.x + focus.width / 2) * zoom,
+      y: height / 2 - (focus.y + focus.height / 2) * zoom,
+      zoom,
+    }
+  }
   return { x: 32 - left * zoom, y: 48 - top * zoom, zoom }
 }

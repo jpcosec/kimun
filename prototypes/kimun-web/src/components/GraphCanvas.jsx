@@ -6,7 +6,6 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
-  useNodesInitialized,
   useReactFlow,
 } from '@xyflow/react'
 import { Badge } from '@astryxdesign/core/Badge'
@@ -21,18 +20,28 @@ import { readingViewport } from '../graph/readingViewport.js'
 import { KIND_META } from '../graph/toFlowElements.js'
 import { FloatingEdge } from './FloatingEdge.jsx'
 
-function KimunGraphNode({ data }) {
-  const meta = KIND_META[data.kind] ?? { label: data.kind, badge: 'neutral' }
+function Handles() {
   return (
     <>
       <Handle type="target" position={Position.Left} className="kimun-graph-handle" isConnectable={false} />
+      <Handle type="source" position={Position.Right} className="kimun-graph-handle" isConnectable={false} />
+    </>
+  )
+}
+
+function KimunGraphNode({ data }) {
+  const meta = KIND_META[data.kind] ?? { label: data.kind, badge: 'neutral' }
+  const classes = ['kimun-graph-node', data.isFocus && 'is-focus'].filter(Boolean).join(' ')
+  return (
+    <>
+      <Handles />
       <button
         type="button"
-        className={'kimun-graph-node' + (data.isNeighbor ? ' is-neighbor' : '')}
+        className={classes}
         data-node={data.id}
         data-kind={data.kind}
-        title={data.label}
-        aria-current={data.isCurrent ? 'true' : 'false'}
+        title={data.id}
+        aria-current={data.isSelected ? 'true' : 'false'}
       >
         <span className="kimun-graph-node-title">{data.label}</span>
         <span className="kimun-graph-node-meta">
@@ -40,12 +49,36 @@ function KimunGraphNode({ data }) {
           {data.types?.length > 0 && <Badge label={data.types[0]} variant="purple" />}
         </span>
       </button>
-      <Handle type="source" position={Position.Right} className="kimun-graph-handle" isConnectable={false} />
     </>
   )
 }
 
-const nodeTypes = { kimun: KimunGraphNode }
+// A parent node: a hierarchy group (`group:<prefix>`), or a graph node other
+// nodes hang from, which stays selectable and re-focusable.
+function KimunGroupNode({ data }) {
+  const meta = KIND_META[data.kind]
+  const classes = [
+    'kimun-graph-group',
+    data.isGroup ? 'is-hierarchy' : 'is-node',
+    data.isFocus && 'is-focus',
+  ].filter(Boolean).join(' ')
+  return (
+    <div
+      className={classes}
+      data-group={data.id}
+      {...(data.isGroup ? {} : { 'data-node': data.id, 'aria-current': data.isSelected ? 'true' : 'false' })}
+      title={data.id}
+    >
+      <Handles />
+      <div className="kimun-graph-group-header">
+        <span className="kimun-graph-node-title">{data.label}</span>
+        {meta && <Badge label={meta.label} variant={meta.badge} />}
+      </div>
+    </div>
+  )
+}
+
+const nodeTypes = { kimun: KimunGraphNode, kimunGroup: KimunGroupNode }
 const edgeTypes = { floating: FloatingEdge }
 
 function GraphControls({ onFit }) {
@@ -80,21 +113,57 @@ function GraphControls({ onFit }) {
   )
 }
 
-function Flow({ nodes, edges, onSelectNode }) {
-  const { getNodes, setViewport } = useReactFlow()
-  const nodesInitialized = useNodesInitialized()
-  const flowRef = useRef(undefined)
-  const nodeKey = nodes.map(node => node.id).join('|')
+// The colour of every root relation drawn, from the edges' data.
+function RelationLegend({ edges }) {
+  const roots = new Map()
+  for (const e of edges) if (!roots.has(e.data.root)) roots.set(e.data.root, e.data.color)
+  if (!roots.size) return null
+  return (
+    <div className="kimun-graph-legend" aria-label="Relaciones">
+      {[...roots].sort().map(([root, color]) => (
+        <span key={root} className="kimun-graph-legend-item">
+          <span className="kimun-graph-legend-swatch" style={{ background: color }} />
+          {root}
+        </span>
+      ))}
+    </div>
+  )
+}
 
+// The box of `node` in flow coordinates: its position plus its parents'.
+function absoluteBox(nodes, node) {
+  if (!node) return undefined
+  const byId = new Map(nodes.map(n => [n.id, n]))
+  let x = 0
+  let y = 0
+  for (let n = node; n; n = n.parentId ? byId.get(n.parentId) : undefined) {
+    x += n.position.x
+    y += n.position.y
+  }
+  return { x, y, width: node.width, height: node.height }
+}
+
+function Flow({ nodes, edges, onSelectNode, onOpenNode }) {
+  const { setViewport } = useReactFlow()
+  const flowRef = useRef(undefined)
+  const nodesRef = useRef(nodes)
+  nodesRef.current = nodes
+  const layoutKey = nodes.map(node => `${node.id}@${node.position.x},${node.position.y}`).join('|')
+
+  // The layout gives every node its size, so the fit needs no measuring;
+  // only the root nodes count: children sit inside them.
   const fit = useCallback(() => requestAnimationFrame(() => {
     const element = flowRef.current
     if (!element) return
-    setViewport(readingViewport(getNodes(), element.clientWidth, element.clientHeight), { duration: 220 })
-  }), [getNodes, setViewport])
+    const all = nodesRef.current
+    const roots = all.filter(n => !n.parentId)
+    const focus = absoluteBox(all, all.find(n => n.data.isFocus))
+    setViewport(readingViewport(roots, element.clientWidth, element.clientHeight, { focus }), { duration: 220 })
+  }), [setViewport])
 
   useEffect(() => {
-    if (nodesInitialized) fit()
-  }, [nodesInitialized, nodeKey, fit])
+    fit()
+  }, [layoutKey, fit])
 
   useEffect(() => {
     const element = flowRef.current
@@ -118,8 +187,9 @@ function Flow({ nodes, edges, onSelectNode }) {
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodeClick={(_, node) => onSelectNode?.(node.id)}
-        minZoom={0.25}
+        onNodeClick={(_, node) => { if (!node.data.isGroup) onSelectNode?.(node.id) }}
+        onNodeDoubleClick={(_, node) => { if (!node.data.isGroup) onOpenNode?.(node.id) }}
+        minZoom={0.2}
         maxZoom={2.5}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -127,25 +197,22 @@ function Flow({ nodes, edges, onSelectNode }) {
         zoomOnDoubleClick={false}
         preventScrolling
         proOptions={{ hideAttribution: true }}
-        aria-label="Grafo del Kernel DB de Kimun"
+        aria-label="Grafo por foco de Kimun"
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
       </ReactFlow>
-      <div className="kimun-graph-legend" aria-label="Tipos de nodo">
-        {Object.entries(KIND_META).map(([kind, meta]) => (
-          <Badge key={kind} label={meta.label} variant={meta.badge} />
-        ))}
-      </div>
+      <RelationLegend edges={edges} />
       <GraphControls onFit={fit} />
     </div>
   )
 }
 
-export function GraphCanvas({ nodes, edges, onSelectNode }) {
+// A laid-out graph: click selects a node, double click opens (re-focuses) it.
+export function GraphCanvas({ nodes, edges, onSelectNode, onOpenNode }) {
   return (
     <ReactFlowProvider>
       <div className="kimun-graph-canvas" data-testid="kimun-graph-canvas">
-        <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} />
+        <Flow nodes={nodes} edges={edges} onSelectNode={onSelectNode} onOpenNode={onOpenNode} />
       </div>
     </ReactFlowProvider>
   )

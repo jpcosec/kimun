@@ -1,83 +1,162 @@
 import { describe, expect, it } from 'vitest'
-import { KIND_META, NODE_ORIGIN, toFlowElements } from '../toFlowElements.js'
+import ELK from 'elkjs/lib/elk.bundled.js'
+import {
+  applyLayout,
+  elkGraph,
+  filterOptions,
+  layoutFlow,
+  markSelection,
+  relationColor,
+  toFlowElements,
+  viewRequest,
+} from '../toFlowElements.js'
 
-function kernelFixture() {
+// A view answer with nested groups (app ⊃ app.ui), a term node that is the
+// parent of an anchor (DocGuia ⊃ at:docs/guia.md, its isa edge pointing at
+// its own container), a node whose parent is absent, and invalid edges.
+function viewAnswer() {
   return {
     nodes: [
-      { id: 'anchor:docs/a.md#0', label: 'docs/a.md', kind: 'anchor', types: ['markdown-doc'] },
-      { id: 'prop:1', label: 'about · block', kind: 'proposition', semantics: { r: 'about' } },
-      { id: 'term:kimun/core', label: 'kimun/core', kind: 'term', types: ['module'] },
-      { id: 'gen:out/summary.md', label: 'out/summary.md', kind: 'generated' },
-      { id: 'dangling', label: 'Aislado', kind: 'files', x: 40, y: 55 },
+      { id: 'app.core', kind: 'term', label: 'app.core', types: [], parent: 'group:app' },
+      { id: 'app.ui.web', kind: 'term', label: 'app.ui.web', types: [], parent: 'group:app.ui' },
+      { id: 'DocGuia', kind: 'term', label: 'DocGuia', types: [], parent: null },
+      { id: 'at:docs/guia.md', kind: 'anchor', label: 'docs/guia.md', types: ['DocGuia'], parent: 'DocGuia' },
+      { id: 'huerfano', kind: 'term', label: 'huerfano', types: ['Modulo.x'], parent: 'group:no-such' },
     ],
     edges: [
-      { source: 'anchor:docs/a.md#0', target: 'prop:1', relation: 'subject-of', context: 'c1' },
-      { source: 'prop:1', target: 'term:kimun/core', relation: 'about' },
-      { source: 'prop:1', target: 'gen:out/summary.md', relation: 'generates' },
-      { source: 'prop:1', target: 'prop:1', relation: 'self-loop' },
-      { source: 'prop:1', target: 'missing-node', relation: 'dangling' },
+      { id: 'e1', source: 'app.ui.web', target: 'app.core', relation: 'ctx/usa' },
+      { id: 'e2', source: 'app.core', target: 'DocGuia', relation: 'ctx/usa.lectura' },
+      { id: 'e3', source: 'at:docs/guia.md', target: 'DocGuia', relation: 'isa' },
+      { id: 'e4', source: 'app.core', target: 'missing', relation: 'ctx/usa' },
+      { id: 'e5', source: 'app.core', target: 'app.core', relation: 'ctx/usa' },
+    ],
+    groups: [
+      { id: 'group:app', label: 'app', parent: null },
+      { id: 'group:app.ui', label: 'ui', parent: 'group:app' },
+      { id: 'group:vacio', label: 'vacio', parent: null },
     ],
   }
 }
 
-describe('toFlowElements over Kernel DB graph', () => {
-  it('lays out nodes by semantic lane, preserves explicit coordinates, and filters invalid edges', () => {
-    const fixture = kernelFixture()
-    const { nodes, edges } = toFlowElements({
-      nodes: fixture.nodes,
-      edges: fixture.edges,
-      selectedId: 'prop:1',
-    })
-
-    expect(nodes).toHaveLength(5)
-    expect(nodes.every(n => n.type === 'kimun')).toBe(true)
-    expect(nodes.every(n => n.origin === NODE_ORIGIN)).toBe(true)
-
+describe('toFlowElements over a view answer', () => {
+  it('turns groups and nodes with children into parent nodes, parents first', () => {
+    const { nodes } = toFlowElements({ ...viewAnswer(), focusId: 'app.core' })
     const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
-    expect(byId.dangling.position).toEqual({ x: 40, y: 55 })
-    expect(byId['anchor:docs/a.md#0'].position.x).toBeLessThan(byId['prop:1'].position.x)
-    expect(byId['prop:1'].position.x).toBeLessThan(byId['term:kimun/core'].position.x)
-    expect(byId['term:kimun/core'].position.x).toBeLessThan(byId['gen:out/summary.md'].position.x)
-    expect(KIND_META[byId['term:kimun/core'].data.kind].label).toBe('Término / Tipo')
 
-    expect(edges.map(e => `${e.source}->${e.label}->${e.target}`)).toEqual([
-      'anchor:docs/a.md#0->subject-of->prop:1',
-      'prop:1->about->term:kimun/core',
-      'prop:1->generates->gen:out/summary.md',
-    ])
-    expect(edges[0].type).toBe('floating')
-    expect(edges[0].label).toBe('subject-of')
-    expect(edges[0].data.relation).toBe('subject-of')
+    // A group nothing hangs from is not drawn; an absent parent leaves the node at the root.
+    expect(byId['group:vacio']).toBeUndefined()
+    expect(byId.huerfano.parentId).toBeUndefined()
+
+    expect(byId['group:app'].type).toBe('kimunGroup')
+    expect(byId['group:app.ui'].type).toBe('kimunGroup')
+    expect(byId['group:app.ui'].parentId).toBe('group:app')
+    expect(byId['app.ui.web']).toMatchObject({ type: 'kimun', parentId: 'group:app.ui', extent: 'parent' })
+    expect(byId['app.core']).toMatchObject({ parentId: 'group:app', extent: 'parent' })
+    expect(byId.DocGuia.type).toBe('kimunGroup')
+    expect(byId.DocGuia.data.isGroup).toBe(false)
+    expect(byId['at:docs/guia.md'].parentId).toBe('DocGuia')
+    expect(byId['app.core'].data.isFocus).toBe(true)
+    expect(byId['group:app.ui'].data.label).toBe('ui')
+
+    const index = Object.fromEntries(nodes.map((n, i) => [n.id, i]))
+    for (const n of nodes) {
+      if (n.parentId) expect(index[n.parentId]).toBeLessThan(index[n.id])
+    }
   })
 
-  it('marks the selected node, neighbors, and active vs inactive edges', () => {
-    const fixture = kernelFixture()
-    const { nodes, edges } = toFlowElements({
-      nodes: fixture.nodes,
-      edges: fixture.edges,
-      selectedId: 'anchor:docs/a.md#0',
-    })
-
-    const byId = Object.fromEntries(nodes.map(n => [n.id, n]))
-    expect(byId['anchor:docs/a.md#0'].selected).toBe(true)
-    expect(byId['anchor:docs/a.md#0'].className).toBe('is-current')
-    expect(byId['prop:1'].className).toBe('is-neighbor')
-    expect(byId['term:kimun/core'].className).toBeUndefined()
-
-    expect(edges.filter(e => e.className === 'kimun-graph-edge active').map(e => e.data.relation)).toEqual(['subject-of'])
-    expect(edges.filter(e => e.className === 'kimun-graph-edge').map(e => e.data.relation)).toEqual(['about', 'generates'])
+  it('labels edges with the relation name and colours them by root relation', () => {
+    const { edges } = toFlowElements(viewAnswer())
+    expect(edges.map(e => e.id)).toEqual(['e1', 'e2', 'e3'])
+    const [usa, lectura, isa] = edges
+    expect(usa.label).toBe('usa')
+    expect(lectura.label).toBe('usa.lectura')
+    expect(lectura.data.root).toBe('usa')
+    expect(lectura.style.stroke).toBe(usa.style.stroke)
+    expect(lectura.markerEnd.color).toBe(usa.style.stroke)
+    expect(relationColor('isa')).not.toBe(relationColor('ctx/usa'))
+    expect(isa.style.stroke).toBe(relationColor('isa'))
+    // isa points at the anchor's own container: nesting shows it, the line is hidden.
+    expect(edges.map(e => e.hidden)).toEqual([false, false, true])
   })
 
-  it('keeps only the selected node and direct neighbors in neighborhood mode', () => {
-    const fixture = kernelFixture()
-    const { nodes, edges } = toFlowElements({
-      nodes: fixture.nodes,
-      edges: fixture.edges,
-      selectedId: 'term:kimun/core',
-      neighborhood: true,
-    })
+  it('builds the ELK hierarchy with edges in their lowest common container', () => {
+    const graph = elkGraph(toFlowElements(viewAnswer()))
+    expect(graph.layoutOptions['elk.hierarchyHandling']).toBe('INCLUDE_CHILDREN')
+    expect(graph.layoutOptions['elk.algorithm']).toBe('layered')
+    const app = graph.children.find(c => c.id === 'group:app')
+    const ui = app.children.find(c => c.id === 'group:app.ui')
+    expect(ui.children.map(c => c.id)).toEqual(['app.ui.web'])
+    expect(app.edges.map(e => e.id)).toEqual(['e1'])
+    // e2 crosses to the root; e3 points at its own container and stays out.
+    expect(graph.edges.map(e => e.id)).toEqual(['e2'])
+  })
 
-    expect(nodes.map(n => n.id)).toEqual(['prop:1', 'term:kimun/core'])
-    expect(edges.map(e => e.data.relation)).toEqual(['about'])
+  it('lays nested groups out with elkjs so every child fits inside its parent', async () => {
+    const laid = await layoutFlow(toFlowElements(viewAnswer()), new ELK())
+    const byId = Object.fromEntries(laid.nodes.map(n => [n.id, n]))
+    for (const n of laid.nodes) {
+      expect(n.width).toBeGreaterThan(0)
+      expect(n.height).toBeGreaterThan(0)
+      if (!n.parentId) continue
+      const p = byId[n.parentId]
+      expect(n.position.x).toBeGreaterThanOrEqual(0)
+      expect(n.position.y).toBeGreaterThanOrEqual(0)
+      expect(n.position.x + n.width).toBeLessThanOrEqual(p.width)
+      expect(n.position.y + n.height).toBeLessThanOrEqual(p.height)
+    }
+    expect(byId['group:app'].style).toEqual({ width: byId['group:app'].width, height: byId['group:app'].height })
+    // Layered left to right: the source of `usa` sits left of its target at the root.
+    const abs = id => {
+      let x = 0
+      for (let n = byId[id]; n; n = byId[n.parentId]) x += n.position.x
+      return x
+    }
+    expect(abs('app.core')).toBeLessThan(abs('DocGuia'))
+  })
+
+  it('applyLayout keeps a node the layout does not know untouched', () => {
+    const flow = toFlowElements(viewAnswer())
+    const out = applyLayout(flow, { children: [{ id: 'huerfano', x: 5, y: 7, width: 200, height: 60 }] })
+    const byId = Object.fromEntries(out.nodes.map(n => [n.id, n]))
+    expect(byId.huerfano.position).toEqual({ x: 5, y: 7 })
+    expect(byId['app.core'].position).toEqual({ x: 0, y: 0 })
+  })
+
+  it('marks the selected node and activates its edges only', () => {
+    const marked = markSelection(toFlowElements(viewAnswer()), 'DocGuia')
+    expect(marked.nodes.filter(n => n.data.isSelected).map(n => n.id)).toEqual(['DocGuia'])
+    expect(marked.edges.filter(e => e.className.includes('active')).map(e => e.id)).toEqual(['e2', 'e3'])
+  })
+})
+
+describe('graph view requests', () => {
+  const controls = { depth: 2, direction: 'out', relations: [], types: [] }
+
+  it('focuses on the reference, a doc on its file anchor, with depth and direction', () => {
+    expect(viewRequest({ ref: 'app.web', controls })).toEqual({ focus: 'app.web', depth: 2, direction: 'out' })
+    expect(viewRequest({ ref: 'doc:docs/guia.md', controls }).focus).toBe('at:docs/guia.md')
+    expect(viewRequest({ ref: '', controls })).toBeNull()
+  })
+
+  it('asks a declared view by name until a control changes, then merges its spec', () => {
+    expect(viewRequest({ ref: 'view:v', controls, touched: false, baseSpec: { focus: 'x' } })).toBe('v')
+    expect(viewRequest({
+      ref: 'view:v', touched: true, baseSpec: { focus: 'x', depth: 1, relations: ['old'] },
+      controls: { ...controls, types: ['T'] },
+    })).toEqual({ focus: 'x', depth: 2, direction: 'out', types: ['T'] })
+    expect(viewRequest({ ref: 'view:h', touched: true, baseSpec: { hierarchy: 'UI' }, controls }))
+      .toEqual({ hierarchy: 'UI' })
+  })
+
+  it('a submitted query replaces the focus and keeps the filters', () => {
+    expect(viewRequest({ ref: 'app.web', controls: { ...controls, relations: ['ctx/usa'] }, query: '[:find ?e]' }))
+      .toEqual({ query: '[:find ?e]', relations: ['ctx/usa'] })
+  })
+
+  it('collects the relations and bound types present in an answer', () => {
+    expect(filterOptions(viewAnswer())).toEqual({
+      relations: ['ctx/usa', 'ctx/usa.lectura', 'isa'],
+      types: ['DocGuia', 'Modulo.x'],
+    })
   })
 })

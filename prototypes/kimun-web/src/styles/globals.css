@@ -39,9 +39,10 @@
 .kimun-graph-node {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
-  min-width: 168px;
-  max-width: 240px;
+  width: 100%;
+  height: 100%;
   padding: 8px 12px;
   border-radius: var(--radius-element);
   border: 1px solid var(--color-border);
@@ -62,8 +63,63 @@
   box-shadow: var(--shadow-inset-selected);
 }
 
-.kimun-graph-node.is-neighbor {
-  border-color: var(--color-border-emphasized);
+.kimun-graph-node.is-focus {
+  border-width: 2px;
+  border-color: var(--color-accent);
+}
+
+.kimun-graph-group {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-container);
+  border: 1px dashed var(--color-border-emphasized);
+  background: color-mix(in srgb, var(--color-background-surface) 70%, transparent);
+  cursor: default;
+}
+
+.kimun-graph-group.is-node {
+  border-style: solid;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--color-background-card) 75%, transparent);
+}
+
+.kimun-graph-group.is-node[aria-current="true"] {
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-inset-selected);
+}
+
+.kimun-graph-group.is-focus {
+  border-width: 2px;
+  border-color: var(--color-accent);
+}
+
+.kimun-graph-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: var(--font-size-2xs);
+  color: var(--color-text-secondary);
+}
+
+.kimun-graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kimun-graph-legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.kimun-graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .kimun-graph-node-title {
@@ -109,13 +165,11 @@
 }
 
 .kimun-graph-edge {
-  stroke: var(--color-border-emphasized);
   stroke-width: 1.5;
 }
 
 .kimun-graph-edge.active {
-  stroke: var(--color-accent);
-  stroke-width: 2.2;
+  stroke-width: 3;
 }
 
 .kimun-mono-textarea textarea {

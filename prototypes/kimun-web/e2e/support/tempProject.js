@@ -37,6 +37,14 @@ export function createTempKimunProject() {
       '(anchors intro_p1 (at "docs/guia.md" ["Guía"] {:type :paragraph :n 1}))',
       '(anchors fn_saludar (at "src/app.clj" {:defn "saludar"}))',
       '(anchors bloque_faltante (at "docs/guia.md" ["Guía"] {:type :paragraph :n 9}))',
+      // A chain of terms for the focus graph: app.web -> app.api -> app.db,
+      // so depth 1 and depth 2 around app.web differ; dotted names give the
+      // groups and a dotted relation gives a root relation.
+      '(relation usa "A usa B.")',
+      '(relation usa.lectura "A lee de B.")',
+      '(usa app.web app.api)',
+      '(usa.lectura app.api app.db)',
+      '(def-view vecindad-web "La vecindad de app.web." {:focus "app.web" :depth 2})',
       '(generated "out/resumen.md"',
       '  (fn [ask]',
       '    [{:id "cabecera" :text "# Resumen compuesto"}',
