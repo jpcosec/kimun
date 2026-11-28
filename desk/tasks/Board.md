@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T09:56:06Z'
+  at: '2026-11-28T10:15:44Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-editar-conserva-lo-ajeno.md
 - desk/tasks/task-proyecciones-que-dicen-sus-reglas.md
 # List of pill-xxx paths
 pills: []
@@ -48,5 +47,4 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Editar conserva lo ajeno [draft] - Con :expected-hash viejo y la version base que se vio, save-blocks!, write-file! y declare-add! fusionan en tres vias por lineas: si los cambios propios y ajenos no se solapan se escribe la fusion (conservando lo ajeno) y la respuesta lo dice; si se solapan falla con authoring/conflict y data con cada choque; la web muestra los choques.
 - Proyecciones que dicen sus reglas [draft] - render-view, export-spec y preview devuelven una declaracion de proyeccion {:rules :conserves :check} y lo que se perdio medido; export-spec se comprueba volviendo (relee el YAML y compara nodos y relaciones con la vista); view-data dice en :looked que miro y por que una respuesta esta vacia; la web lo muestra.
