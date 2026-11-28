@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-28T03:03:18Z'
+  at: '2026-11-28T03:03:30Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-web-vista-de-grafo-por-foco.md
 - desk/tasks/task-web-notaciones-migradas-de-graph-ui.md
 - desk/tasks/task-web-navegador-de-documentos.md
 - desk/tasks/task-web-crear-relacion-desde-el-grafo.md
@@ -50,7 +49,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Web vista de grafo por foco [draft] - Una vista 'graph' que recibe una ref (foco) o una vista declarada, pide /api/view y dibuja con React Flow los nodos agrupados por :parent (nodos compuestos), con controles de profundidad, direccion, filtro de relaciones y tipos, y un campo de query Datalog; clic en nodo selecciona y muestra RefLink con acciones abrir aqui/al lado; doble clic re-centra el foco.
 - Web notaciones migradas de graph_ui [draft] - kimun-web incorpora los modulos de dibujo de notaciones de graph_ui (notation.mjs, notation-layout.mjs, notation-svg.mjs, notation-style.mjs, notation-draw.mjs, notation-swimlanes.mjs, notation-deployment.mjs y notation.css) y una vista 'notation' que dibuja la salida de /api/view con la notacion elegida (selector con las diez de /api/notations), con descarga del spec YAML de specIR (/api/view/export) y del SVG.
 - Web navegador de documentos [draft] - Una vista 'document' que lista y busca documentos del proyecto (filtro por ruta y tipo, Markdown y codigo), los lee renderizados con los tramos anclados resaltados (color por estado vigente/cambiado/roto), muestra al pasar el cursor que proposiciones salen de cada tramo, y ofrece 'Nodos del marcado' (abre al lado el grafo con foco en doc:<ruta>) y, para un archivo generado, 'Que lo genero' (abre al lado la receta y los origenes por bloque de (preview)).
 - Web crear relacion desde el grafo [draft] - En la vista de grafo se seleccionan dos nodos (o se arrastra de uno a otro) y se declara una proposicion (R A B) con un nombre de relacion libre (autocompleta las existentes; si es nueva pide su docstring y se declara con relation); se escribe con declare-add! en el archivo kimun/*.clj elegido (por defecto kimun/notas.clj), con el hash esperado de ese archivo, y el grafo se refresca.

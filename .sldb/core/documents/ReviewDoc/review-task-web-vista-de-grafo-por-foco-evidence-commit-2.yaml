@@ -1,0 +1,36 @@
+name: review-task-web-vista-de-grafo-por-foco-evidence-commit-2
+path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-commit-2.md
+source_hash: 2380bc800867562e90fb0336b019ef3bcfdba890e2f11ff582652a62bd139c84
+content_hash: 78fd079a4f4890fec2319731295cde5ba5fe93a92c8b04128d3d69d9e7ec649a
+field_hashes:
+  id: 1d54b2b5277d13fc66d1ee22a69c6a333a2530c2915ebea75ae5af13db6a681f
+  title: b058ca80b6c24da73f358892e71b026eb36af1154d3f22abedb6558921e61bce
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: 916bb6654d1a35565cb51d1ba809918960ddb8078b27bf6835a1be842d7526a6
+  subject: a596b530da74e9dd9347ed735ec4eb151d405a7ca55f8ffdfa33a00e21568434
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 490f927d52f423f346c2c97d154bc0db76c941c71c6b67aaba05bdec0977fb6f
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 92ae28394c6bec8bfe73a360cf664502f9cbb151330907dfa6d00b121715ecc9
+  created_at: 7defff44036cdd0ea2de8e9e0a210b40d48e68ff23c41e9593d471241d2fcddc
+  disposed_at: 7defff44036cdd0ea2de8e9e0a210b40d48e68ff23c41e9593d471241d2fcddc
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: a821f6baa71448c013308b803497ff5a8e1ca1ad78bd41480dd19e0693657953
+  disposition: 05447a8c53f1d0766425c5e125015df1041f220ae5455594e25a45e8cc2721e2
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-28T03:03:27Z'
+  authority: generated
+  via: create_document
