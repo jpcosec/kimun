@@ -53,4 +53,9 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - Markdown y Clojure se registran desde `lib.languages`.
   - Las anclas dan idéntico byte a byte antes y después.
   - Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista. Se resuelve en la decisión 11.
-- **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: activa, en ejecución.
+- **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: integrada en `d43265a4` y cerrada.
+  - `def-hook` en `kimun/*.clj` y `kimun.kernel.action.hooks`, con condición Datalog, efectos calcular y rechazar, y las cuatro compuertas.
+  - El puerto `ports.exec`, con la implementación en `ops` y sin sci en el kernel.
+  - El guardia antes de escribir en todas las escrituras del SDK.
+  - Las operaciones `(hooks)` y `(run-hook …)`.
+  - Suite: 1243/0.
