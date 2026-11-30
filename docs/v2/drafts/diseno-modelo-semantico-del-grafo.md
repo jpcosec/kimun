@@ -1,0 +1,347 @@
+# El modelo semántico del grafo en kimun: ontologías con nombres estándar y gramática Clojure
+
+> **Diseño de kimun para la comparación que pidió el dueño.** Es independiente del diseño del
+> agente de sldb, que no se leyó antes de escribir este.
+>
+> Borrador del coordinador (2026-11-30). Lo pidió el dueño a partir de onto-explorer
+> (https://onto-explorer.codesupreme.ai/). Primero van sus palabras, textuales; el resto es diseño
+> del coordinador. La evidencia está en `runs/research/2026-11-30-vocabularios/`:
+> - los scripts;
+> - `analysis.txt`;
+> - las huellas sha256 de las fuentes, bajadas el 2026-11-30 de las URLs oficiales.
+
+## 1. Palabras del dueño (2026-11-30)
+
+Sobre cómo hacer conversar los vocabularios con lo que ya hay:
+
+> «más que cuáles vocabularios, lo importante es cómo (¿entra a datalevin? ¿cómo se declaran? ¿son
+> paquetes que se cargan? ¿se importan a clojure? ¿se declaran al vuelo o son parte de lo que está
+> compilado?)»
+
+Sobre literales, nombres y compilación:
+
+> «1- si [literales tipados en el kernel], me sorprende que no lo hayamos tenido antes
+> 2- si, pero creo que es más provechoso aprovechar el vocabulario estándar que ya existe (además de
+> las "pseudo-estructuras_de_datos" como el subclass y properties). La consecuencia es que "los
+> nombres" van a ser compatibles pero "la gramática" va a ser clojure. Revisa en profundidad todos
+> los vocabularios que existen ahí y veamos cómo armar un "ecosistema" que funcione bien y permita
+> aprovechar esos namespaces. recuerda igual que el vocabulario "generador" es y debe seguir siendo
+> (RAB)
+> 3- creo que si la conversión a clojure se va a hacer cada vez, me hace mucho más sentido dejarlo
+> compilado desde antes. Igual, esto nos abre la puerta a introducir la lógica de "compilar
+> ontologías" en kimun»
+
+Sobre la herencia por puntos, el coordinador había dicho que no heredaba. El dueño preguntó:
+
+> «¿por qué no hereda? ¿hay alguna parte que diga que tiene que ser así? ¿en qué dirección se
+> hereda?»
+
+**Transmitido por el agente de sldb**, por encargo del dueño. No son palabras textuales del dueño;
+el registro está en `~/proyectos/SLDB_1/sala/2026-11-25-planificacion/sldb.md`, entradas del
+2026-11-30:
+
+- sldb y kimun son documentos y grafos: los documentos tienen modelo (plantilla y campos) y el
+  grafo no.
+- El modelo del grafo es una ontología con lenguaje estándar: clases y propiedades
+  (RDFS/OWL/SKOS), comprobación con SHACL, consulta con SPARQL y procedencia con PROV-O.
+- «Va en el kernel, no en una librería, y tiene que ser parte de los plugins y previo a ellos»:
+  un plugin declara primero su ontología, y sus modelos de documento son proyección de esas
+  clases.
+- Se diseña por separado en kimun y en sldb, y después se comparan. Como tarea va después del
+  refactor y antes del rediseño de comandos.
+
+**Sobre la herencia por puntos.** No había fuente para lo que dijo el coordinador. El dueño había
+dicho el 2026-11-15:
+
+> «`UI.view.dashboard` también aparece bajo `UI.view`»
+
+y `kimun.kernel.graph.types/matches-term?` ya hace que la pertenencia suba. La herencia por puntos
+es `rdfs:subClassOf`.
+
+## 2. Lo que hay en los vocabularios (medido)
+
+| Vocabulario | Tripletas | Clases | Propiedades | Lo que pide además de `(R A B)` entre términos |
+|---|---|---|---|---|
+| RDF | 127 | 7 | 9 | listas (`rdf:List`) |
+| RDFS | 87 | 6 | 9 | nada |
+| OWL | 450 | 26 | 49 | expresiones de clase, restricciones, listas |
+| SKOS | 252 | 4 | 28 | textos con idioma; transitivas y simétricas |
+| Dublin Core Terms | 700 | 22 | 55 | fechas; `rangeIncludes` (26) |
+| FOAF | 631 | 15 | 68 | textos; 12 propiedades inverso-funcionales |
+| PROV-O | 1146 | 31 | 70 | `dateTime` (5 propiedades); patrón calificado (14 `qualified*`); 13 cadenas de propiedades; 8 axiomas anotados |
+| OWL-Time | 1296 | 20 | 58 | 22 propiedades de dato (decimal, date, dateTime, duration, gYear…); 54 restricciones |
+| ORG | 748 | 9 | 35 | inversas (16); `hasKey`; una cadena |
+| DCAT 3 | 1695 | 9 | 39 | textos en varios idiomas (1350); 1 cadena |
+| ODRL 2.2 | 2157 | 29 | 73 | 214 conceptos SKOS; 58 individuos; uniones (16); 41 disjunciones |
+| QUDT | 2150 | 67 | 172 | 239 restricciones; 54 propiedades de dato; valor con unidad mediante un nodo intermedio (`QuantityValue`) |
+| SIOC | 669 | 14 | 91 | 43 inversas; 13 propiedades obsoletas |
+| GeoSPARQL 1.0 | 518 | 3 | 34 | literales de geometría (WKT, GML) |
+| schema.org | 17 515 | 1016 | 1694 | 836 de 1537 propiedades admiten un literal; `domainIncludes`/`rangeIncludes` (no `rdfs:domain`); 95 `supersededBy` |
+
+**Quién usa a quién.** SKOS y Dublin Core son el centro. OWL-Time, DCAT, ODRL, GeoSPARQL y
+schema.org usan SKOS cientos de veces, y casi todos usan Dublin Core. Les siguen FOAF y PROV. Hay
+tres dependencias que no estaban en la lista:
+- Dublin Core Elements 1.1, que usan GeoSPARQL (162 veces) y Dublin Core Terms (46);
+- vCard, que usan DCAT, ODRL y schema.org;
+- VANN.
+
+## 3. La idea central: RDF ya es `(R A B)`
+
+Una tripleta RDF `(sujeto predicado objeto)` es una proposición `(R A B)` con R = predicado,
+A = sujeto y B = objeto. Las «pseudo-estructuras de datos» (`rdfs:subClassOf`, `rdfs:domain`,
+`owl:inverseOf`, …) no son una gramática aparte: son tripletas cuyo predicado es un término de RDFS
+u OWL.
+
+En kimun son proposiciones de relaciones que vienen de contextos llamados `rdfs` y `owl`:
+
+```clojure
+(rdfs/subClassOf foaf/Person foaf/Agent)
+(rdfs/range dcterms/creator dcterms/Agent)
+(owl/inverseOf org/hasMember org/memberOf)
+```
+
+El generador sigue siendo `(R A B)`. No hace falta ninguna forma de aridad mayor. Todo lo n-ario de
+los vocabularios ya está reducido a tripletas mediante nodos intermedios: las restricciones de OWL,
+el `QuantityValue` de QUDT y el patrón calificado de PROV. kimun ya tiene esos nodos intermedios:
+- **una proposición puede ser término de otra:** `{:proposition id}` en
+  `kimun.kernel.graph.types/node-kind`;
+- **la identidad por contenido:** `kimun.kernel.base.canon`.
+
+**Nombres compatibles, gramática Clojure.** Cada término conserva su IRI y su prefijo
+convencional. Las formas propias de kimun pasan a ser azúcar que se expande a proposiciones con
+nombres estándar:
+
+| Forma de kimun hoy | Se expande a |
+|---|---|
+| `(relation r "doc")` | `(rdf/type ctx/r rdf/Property)` y `(rdfs/comment ctx/r "doc")` |
+| `(type-of x T)` | `(rdf/type x T)` |
+| `(def-type T {…})` | `(rdf/type T rdfs/Class)` y la forma (la restricción sobre lo anclado) como datos; es de la familia de SHACL |
+| jerarquía por puntos | `(rdfs/subClassOf UI.view.dashboard UI.view)`, calculada |
+| `^{:by …}` y `:how` | PROV: `prov/wasAttributedTo`; observada = generada por una lectura (`prov/wasGeneratedBy`) |
+| `^{:replaces …}` | `prov/wasRevisionOf`; en vocabularios, `owl:deprecated` y `schema:supersededBy` |
+| contexto (`ns`) | grafo con nombre |
+
+## 4. Qué le falta a kimun (kernel)
+
+1. **Literales tipados.** Ya decidido por el dueño.
+   - Hoy un literal es string, número, keyword o booleano, sin tipo.
+   - Hace falta valor más tipo XSD: `date`, `dateTime`, `duration`, `decimal`, `gYear`,
+     `nonNegativeInteger`, `anyURI`, entre otros. También textos con idioma (`"…"@es`).
+   - En la gramática van como literales de Clojure: `#inst` para `dateTime`, números y strings
+     nativos. El resto va como literales con tag: `#xsd/duration "P3D"`, `#xsd/date "2026-11-30"`,
+     `#lang/es "creador"`.
+   - Toca `kernel.graph.db`, `kernel.base.canon` (bytes canónicos, `bb oracle`) y el esquema de
+     Datalevin (`:prop/b` hoy es ref).
+2. **Términos anónimos con identidad por contenido.** Son los blank nodes de RDF: 717 en QUDT,
+   193 en OWL-Time, 165 en PROV. Una expresión como `(owl/Restriction {:onProperty p
+   :allValuesFrom C})` se compila a un término cuyo id es la huella canónica de su forma. Así la
+   compilación es determinista y dos ontologías que dicen lo mismo producen el mismo nodo.
+3. **Colecciones como valor de B.** Los `unionOf` y `oneOf` usan `rdf:List`. En la gramática van
+   como vector (`(owl/unionOf X [A B C])`), y el export lo despliega en `rdf:first`/`rdf:rest`.
+4. **IRI por contexto.** Va en la metadata del `ns`: `(ns vocab.prov {:iri "http://www.w3.org/ns/prov#"})`.
+   El IRI de un término se calcula con el contexto y el nombre local, que ya están en Datalevin
+   (`:rel/context`, `:rel/local`).
+
+## 5. El ecosistema
+
+### 5.1 Capas
+
+**Dónde vive el código, según lo que pidió el dueño («va en el kernel»):**
+
+- **Grafo** (`kimun.kernel.graph`) guarda la ontología como lo que es, proposiciones. Gana los
+  literales tipados, los términos anónimos y las colecciones de §4, y además
+  `kimun.kernel.graph.ontology`. Ese namespace trae la gramática semántica compilada: `rdf`,
+  `rdfs`, `owl`, `xsd`, `sh` (SHACL), `prov` y `kimun`, que es el vocabulario propio con sus
+  equivalencias. El kernel deja de ser un grafo sin modelo: su modelo es RDFS/OWL. Sigue sin saber
+  de qué trata el proyecto, porque eso lo declaran las ontologías de la capa de dominio.
+- **Consulta** (`kimun.kernel.query`) gana las reglas de RDFS y OWL RL (las consecuencias
+  calculadas de §5.5) y la evaluación de formas SHACL (§5.6).
+- **Acción** usa SHACL como condición para rechazar escrituras, cuando un proyecto lo adopta.
+- **Los paquetes** (`resources/kimun/vocab/*.clj`) son datos que se cargan, no código del kernel.
+  Pero el mecanismo que los resuelve y carga sí es del kernel, en Grafo, porque un plugin lo
+  necesita antes de existir (§5.8).
+
+Consecuencia para `check_rings`: ningún cruce nuevo. Las librerías y los plugins requieren
+`kernel.graph.ontology` como cualquier otro módulo del kernel.
+
+| Capa | Contextos | Cuándo se carga |
+|---|---|---|
+| **Gramática semántica** (kernel, compilada dentro de kimun) | `rdf`, `rdfs`, `owl`, `xsd`, `sh`, `prov`, y `kimun` (el vocabulario propio de kimun, con sus equivalencias a PROV y RDFS) | siempre |
+| **Centro** | `skos`, `dcterms`, `dc` (elementos 1.1), `foaf` | cuando alguien los requiere |
+| **Dominio** | `time`, `org`, `dcat`, `odrl`, `qudt`, `sioc`, `geo`, `vcard`, `vann`, `schema` | cuando alguien los requiere |
+| **Del proyecto** | ontologías que trae un proyecto, compiladas a `kimun/vocab/*.clj` | al cargar la sesión del proyecto |
+
+Las capas siguen el grafo de dependencias medido en §2. `schema` carga `skos`, `dcterms`, `dcat`,
+`prov`, `foaf` y `vcard` porque los requiere, igual que hoy entre archivos de `kimun/*.clj`.
+
+### 5.2 Cómo se declara y se usa
+
+Cada vocabulario es un contexto Clojure compilado: `resources/kimun/vocab/<prefijo>.clj`. Su `ns`
+lleva el IRI, la fuente, la huella de la fuente y la versión del compilador. Un proyecto lo usa con
+el mecanismo de importación que ya existe (`load-sources!`,
+`src/kimun/lib/session/session.cljc`):
+
+```clojure
+(ns mi-proyecto.clinica
+  (:require [vocab.prov :as prov]
+            [vocab.schema :as schema]
+            [vocab.time :as time]))
+
+(rdfs/subClassOf Paciente schema/Patient)
+(prov/wasAttributedTo (at "fichas/2026-11-30.md" {:heading "Visita"}) enfermera-kim)
+(prov/generatedAtTime (at "fichas/2026-11-30.md" {:heading "Visita"}) #inst "2026-11-30T10:12:00Z")
+```
+
+### 5.3 Entra a Datalevin como todo lo demás
+
+Va de la declaración a `kernel.graph.db` y de ahí a la sincronización. El esquema de Datalevin
+sigue siendo fijo y genérico: una propiedad de schema.org es una fila de `:rel/*`, no un atributo
+nuevo.
+
+Para que cargar `schema` (17 500 tripletas) no cueste cada vez, la compilación deja dos salidas:
+- el `.clj`, que es la fuente que se lee, se revisa y se versiona;
+- un `.edn` con las proposiciones ya expandidas, que es una caché derivada que se carga directo y
+  se rehace si cambia la huella del `.clj`.
+
+### 5.4 Compilar ontologías
+
+`kimun vocab compile <fuente.ttl|.rdf|.owl> --prefix <p>` hace cuatro cosas:
+
+1. **Lee la fuente.** Es un adaptador periférico en Python con rdflib, como permitió el dueño el
+   2026-11-16 para lo periférico.
+2. **Escribe el contexto `.clj`.** Es determinista: términos ordenados, nodos anónimos por huella,
+   y cada forma con su origen.
+3. **Comprueba volviendo** (principio 2): compila, carga, exporta a Turtle y compara contra la
+   fuente por isomorfismo de grafos. Lo que no vuelve se informa como pérdida, igual que el export
+   a specIR.
+4. **Ancla el `.clj` a su fuente por huella.** Si la fuente cambia, Sostén lo marca y se
+   recompila.
+
+Los vocabularios del anillo base y del centro vienen ya compilados con kimun. Las ontologías de un
+proyecto se compilan una vez y se versionan en el proyecto. Nadie convierte en cada carga.
+
+### 5.5 Qué significa cada axioma
+
+Esta parte es la que más importa para no romper los principios.
+
+| Axioma | Efecto en kimun |
+|---|---|
+| `subClassOf`, `subPropertyOf`, `equivalentClass`/`Property`, `inverseOf`, `TransitiveProperty`, `SymmetricProperty`, `propertyChainAxiom`, `rdfs:domain`, `rdfs:range` | **Consecuencias calculadas** (principio 6): reglas Datalog del perfil OWL RL en Consulta. Sin autoridad, se rehacen, y Sostén las baja si cae lo que las sostiene. |
+| `schema:domainIncludes`, `rangeIncludes` | **Propuestas**, no consecuencias: schema.org dice «puede», no «es». Un hook de Acción con efecto «proponer» las ofrece. |
+| restricciones, cardinalidad, `disjointWith`, `hasKey`, inverso-funcional | **Comprobaciones**: dan hallazgos. Solo rechazan una escritura si el proyecto adopta un hook con ese efecto (principio 4). |
+| `owl:deprecated`, `supersededBy` | `:replaces`: lo viejo queda dicho, con el reemplazo encima (principio 7). |
+| `rdfs:label`, `comment`, `skos:prefLabel` | Textos con idioma; los usan las vistas y la paleta. |
+
+**Herencia por puntos.** `UI.view.dashboard` bajo `UI.view` es `rdfs:subClassOf`, calculada:
+- la pertenencia sube: lo que es `dashboard` aparece como `view`;
+- lo que vale para el padre baja, por `rdfs:domain` y `range` y por las comprobaciones.
+
+### 5.6 Comprobar: SHACL escrito en Clojure
+
+`def-type` ya es una forma con restricciones: patrón, no vacío, largo mínimo
+(`kimun/architecture.clj`). Pasa a escribirse con los nombres de SHACL, y la gramática sigue
+siendo Clojure:
+
+```clojure
+(sh/NodeShape TareaShape
+  {sh/targetClass desk/Tarea
+   sh/property [{sh/path dcterms/title   sh/minCount 1 sh/datatype xsd/string}
+                {sh/path prov/wasAttributedTo sh/minCount 1 sh/class prov/Agent}
+                {sh/path desk/estado sh/in [desk/abierta desk/activa desk/cerrada]}]})
+```
+
+- Una forma es un término anónimo por huella (§4.2) con sus proposiciones.
+- Evaluarla es una consulta, en Consulta.
+- Un resultado es un hallazgo, con `sh:ValidationResult` como nombre.
+- Solo rechaza una escritura si un hook de Acción la usa como condición.
+- Las restricciones que kimun ya tiene sobre lo anclado (`:pattern`, `:min-length`) se mapean a
+  `sh:pattern` y `sh:minLength`.
+
+### 5.7 Consultar: SPARQL en la entrada, Datalog adentro
+
+- Consulta sigue con un solo lenguaje: el Datalog de `kimun.kernel.query.datalog`, en gramática
+  Clojure.
+- SPARQL entra como cara, no como segundo lenguaje: un traductor recibe SPARQL (SELECT, ASK y
+  CONSTRUCT, con patrones básicos, OPTIONAL, FILTER y UNION) y lo compila a Datalog.
+  - Sirve para que las herramientas de RDF consulten kimun.
+  - La respuesta dice hasta dónde miró, igual que toda consulta (principio 8).
+- Las rutas de propiedades de SPARQL (`p+`, `p*`) se compilan a reglas recursivas de Datalog.
+
+Así se cumplen las dos cosas: nombres estándar, gramática Clojure, y un solo lenguaje interno.
+
+### 5.8 Plugins: primero la ontología, los modelos de documento son su proyección
+
+Es lo que pidió el dueño, y resuelve la pieza que bloquea retirar `kimun.legacy`: hoy los
+descriptores de modelo viven en el store viejo.
+
+1. **Un plugin declara su ontología antes que nada.** `def-plugin` gana `:ontology`, que nombra
+   un contexto de vocabulario: uno de los paquetes de kimun o uno del propio plugin, en
+   `kimun/vocab/`. La sesión carga y comprueba esa ontología antes de evaluar el plugin. Un plugin
+   sin ontología declara la suya vacía, pero la declara. La regla «previo a los plugins» queda así
+   escrita en el orden de carga.
+2. **Un modelo de documento es una proyección de una clase.** La plantilla y los campos de un
+   modelo de documento se derivan de:
+   - una clase (`rdfs:Class`);
+   - su forma SHACL, que da los campos: cada `sh:property` es un campo, con `sh:path` como
+     nombre, `minCount` como obligatorio y `datatype` o `in` como tipo o valores;
+   - reglas de proyección declaradas: orden, títulos y dónde va cada campo en el Markdown.
+
+   Esa proyección dice sus reglas, qué conserva y cómo se comprueba volviendo (principio 2),
+   igual que las vistas y el export. Leer un documento con modelo produce proposiciones
+   observadas con las propiedades de la clase. Escribirlo usa `kernel.projection.write`.
+3. **Consecuencia para `kimun.legacy`.** El registro archivo → documento → modelo es
+   `(rdf/type (at "…") desk/Tarea)` o `(isa (files "desk/tasks/*.md") desk/Tarea)`. El descriptor
+   es la clase con su forma. `fields set` es escribir la proyección. Con esto el §5 de
+   `diseno-kernel-en-modulos.md` tiene reemplazo para las tres piezas que faltaban.
+4. **Para deskops**, el criterio de listo del dueño: TaskDoc, ReviewDoc y los demás modelos de
+   sldb se compilan a clases con formas SHACL (`desk/Tarea` y las otras), con nombres estándar
+   donde calzan:
+   - el autor de una revisión es `prov/wasAttributedTo`;
+   - las fechas son `dcterms/created`;
+   - las dependencias son `dcterms/requires`;
+   - el estado es un `skos/Concept` de un esquema.
+
+## 6. Qué no se hace
+
+- Exigir un vocabulario para entrar (principio 5).
+- Un razonador OWL DL completo. Basta el perfil RL como reglas Datalog, porque es el que da
+  consecuencias calculables y explicables.
+- Copiar curadurías de terceros, como los textos de onto-explorer. Los vocabularios se compilan
+  desde sus specs oficiales.
+
+## 7. Decisiones abiertas para el dueño
+
+1. **Nombre de los contextos.** La propuesta es `vocab.<prefijo>`, con el prefijo convencional
+   (`vocab.prov` con alias `prov`), o el IRI al revés.
+2. **Autor de lo compilado.** La propuesta es firmar con el autor del vocabulario (`:by "W3C
+   PROV-O 2013"`), `:how :observed` y el origen «compilado por kimun desde <fuente> <sha256>».
+3. **Qué parte de OWL entra a las reglas.** La propuesta es RDFS más OWL RL. Las cadenas de
+   propiedades (13 en PROV) entran, porque son Datalog directo.
+4. **Lector de RDF.** La propuesta es Python con rdflib como adaptador periférico. La alternativa
+   es la gramática de Turtle en el pod de tree-sitter, que no cubre RDF/XML (FOAF, SKOS, SIOC y
+   GeoSPARQL vienen en RDF/XML).
+5. **SPARQL.** La propuesta es que entre como cara traducida a Datalog, sin un segundo lenguaje
+   interno. La alternativa es que Consulta adopte SPARQL como su lenguaje y Datalog quede como
+   motor.
+6. **Contra qué se proyecta un modelo de documento.** La propuesta es la clase más su forma SHACL.
+   La alternativa es solo la clase, con dominio y rango: alcanza para nombrar campos, pero no para
+   decir cuáles son obligatorios.
+
+## 8. Cortes posibles, si el dueño los aprueba
+
+1. **Kernel.** Literales tipados y textos con idioma, términos anónimos por huella, colecciones
+   como B y el IRI por contexto. Va con el ajuste de `canon` y de `bb oracle`.
+2. **Compilador.** `kimun vocab compile` con la comprobación de ida y vuelta, y los quince
+   vocabularios compilados en `resources/kimun/vocab/`, más `dc`, `vcard` y `vann`.
+3. **Reglas.** RDFS y OWL RL como consecuencias calculadas en Consulta. Las formas propias de
+   kimun se expanden a nombres estándar, y la jerarquía por puntos pasa a ser `rdfs:subClassOf`.
+4. **SHACL.** Las formas en Clojure y su evaluación en Consulta, con `def-type` expresado como
+   forma.
+5. **Plugins con ontología.** `def-plugin` con `:ontology`, el orden de carga y los modelos de
+   documento como proyección de clase y forma. El primer caso son los modelos de deskops, y esto
+   desbloquea retirar `kimun.legacy`.
+6. **Salida y entrada.** El export a Turtle con PROV, SPARQL traducido a Datalog, y las
+   propuestas de `domainIncludes` por un hook. Las propuestas dependen del módulo Acción.
+
+Orden: 1 y 2 en paralelo, porque no se tocan; después 3, 4 y 5; al final 6. En el orden del
+dueño, todo esto va después de cerrar el refactor y antes del rediseño de comandos.

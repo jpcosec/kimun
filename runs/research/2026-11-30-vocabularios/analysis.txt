@@ -1,0 +1,105 @@
+== dcat.ttl: triples=1695 classes=9 props=39 (obj=30 data=9 annot=0 rdfprop=37) individuals=0 concepts=0 bnodes=68 restrictions=2
+   main ns: http://www.w3.org/ns/dcat#(46), http://xmlns.com/foaf/0.1/(2)
+   axioms: subClassOf=8, subPropertyOf=18, domain=22, range=27, inverseOf=6, equivalentProperty=4, unionOf=1, allValuesFrom=1, onProperty=2, cardinality=1, propertyChainAxiom=1, rangeIncludes=3, first=4, rest=4
+   literal types: {'lang': 1350, 'plain': 21, 'date': 9, 'nonNegativeInteger': 1}
+   top rdf:types: {'Property': 37, 'ObjectProperty': 30, 'Class': 19, 'Person': 12, 'DatatypeProperty': 9, 'Restriction': 2, 'Ontology': 1, 'Organization': 1}
+== dcterms.ttl: triples=700 classes=22 props=55 (obj=0 data=0 annot=0 rdfprop=55) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://purl.org/dc/terms/(77)
+   axioms: subClassOf=9, subPropertyOf=81, domain=3, range=13, equivalentProperty=1, domainIncludes=1, rangeIncludes=26
+   literal types: {'lang': 249, 'date': 99}
+   top rdf:types: {'Property': 55, 'Class': 22, 'Datatype': 12, 'VocabularyEncodingScheme': 9, 'AgentClass': 1}
+== foaf.rdf: triples=631 classes=15 props=68 (obj=33 data=27 annot=7 rdfprop=62) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://xmlns.com/foaf/0.1/(75), http://purl.org/dc/elements/1.1/(3), http://xmlns.com/wot/0.1/(2)
+   axioms: subClassOf=10, subPropertyOf=13, domain=55, range=55, inverseOf=8, equivalentClass=5, equivalentProperty=1, disjointWith=8, FunctionalProperty=4
+   literal types: {'plain': 230}
+   top rdf:types: {'Property': 62, 'ObjectProperty': 33, 'Class': 28, 'DatatypeProperty': 27, 'InverseFunctionalProperty': 12, 'AnnotationProperty': 7, 'FunctionalProperty': 4, 'Ontology': 1}
+== geo.ttl: triples=305 classes=0 props=0 (obj=0 data=0 annot=0 rdfprop=0) individuals=0 concepts=0 bnodes=1 restrictions=0
+   main ns: 
+   axioms: 
+   literal types: {'lang': 143, 'plain': 76, 'date': 3, 'anyURI': 3}
+   top rdf:types: {'Ontology': 1}
+== odrl.ttl: triples=2157 classes=29 props=73 (obj=46 data=4 annot=15 rdfprop=58) individuals=58 concepts=214 bnodes=120 restrictions=0
+   main ns: http://www.w3.org/ns/odrl/2/(84), http://www.w3.org/2004/02/skos/core#(10), http://purl.org/dc/terms/(8)
+   axioms: subClassOf=14, subPropertyOf=22, domain=35, range=30, unionOf=16, disjointWith=41, TransitiveProperty=1, broader=5, exactMatch=18, first=44, rest=44
+   literal types: {'lang': 728, 'boolean': 41, 'plain': 15}
+   top rdf:types: {'Concept': 214, 'Action': 72, 'Class': 71, 'Property': 58, 'NamedIndividual': 58, 'ObjectProperty': 46, 'LeftOperand': 34, 'Collection': 25, 'AnnotationProperty': 15, 'Operator': 12}
+== org.ttl: triples=748 classes=9 props=35 (obj=31 data=2 annot=1 rdfprop=35) individuals=0 concepts=0 bnodes=51 restrictions=1
+   main ns: http://www.w3.org/ns/org#(44)
+   axioms: subClassOf=8, subPropertyOf=9, domain=35, range=30, inverseOf=16, equivalentClass=2, equivalentProperty=1, unionOf=3, intersectionOf=1, allValuesFrom=1, onProperty=1, disjointWith=10, propertyChainAxiom=1, FunctionalProperty=2, TransitiveProperty=1, first=11, rest=11, hasKey=1
+   literal types: {'lang': 423, 'plain': 18, 'date': 11}
+   top rdf:types: {'Property': 35, 'ObjectProperty': 31, 'Class': 22, 'DatatypeProperty': 2, 'FunctionalProperty': 2, 'Ontology': 1, 'TransitiveProperty': 1, 'AnnotationProperty': 1, 'Role': 1, 'Restriction': 1}
+== owl.ttl: triples=450 classes=26 props=49 (obj=2 data=2 annot=5 rdfprop=40) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://www.w3.org/2002/07/owl#(75)
+   axioms: subClassOf=25, domain=51, range=51
+   literal types: {'plain': 157}
+   top rdf:types: {'Property': 40, 'Class': 26, 'AnnotationProperty': 5, 'OntologyProperty': 5, 'DatatypeProperty': 2, 'ObjectProperty': 2, 'Ontology': 1}
+== prov.ttl: triples=1146 classes=31 props=70 (obj=44 data=6 annot=22 rdfprop=0) individuals=1 concepts=0 bnodes=165 restrictions=1
+   main ns: http://www.w3.org/ns/prov#(95), http://www.w3.org/2000/01/rdf-schema#(4), http://www.w3.org/2002/07/owl#(2)
+   axioms: subClassOf=29, subPropertyOf=41, domain=51, range=48, inverseOf=3, unionOf=8, onProperty=1, maxCardinality=1, disjointWith=4, propertyChainAxiom=13, first=51, rest=51
+   literal types: {'plain': 297, 'lang': 130, 'anyURI': 68, 'nonNegativeInteger': 1}
+   top rdf:types: {'ObjectProperty': 44, 'Class': 39, 'AnnotationProperty': 22, 'Axiom': 8, 'DatatypeProperty': 6, 'Ontology': 2, 'Restriction': 1, 'NamedIndividual': 1}
+== qudt.ttl: triples=2150 classes=67 props=172 (obj=59 data=54 annot=58 rdfprop=1) individuals=0 concepts=0 bnodes=717 restrictions=239
+   main ns: http://qudt.org/schema/qudt/(223), http://purl.org/dc/terms/(11), http://www.linkedmodel.org/schema/dtype#(2)
+   axioms: subClassOf=316, subPropertyOf=32, domain=1, range=99, inverseOf=12, allValuesFrom=124, onProperty=239, cardinality=10, maxCardinality=70, minCardinality=35, FunctionalProperty=41, SymmetricProperty=1, exactMatch=1
+   literal types: {'plain': 292, 'nonNegativeInteger': 115, 'HTML': 64, 'anyURI': 38, 'lang': 7, 'http://qudt.org/schema/qudt/LatexString': 7, 'date': 1, 'dateTime': 1}
+   top rdf:types: {'Restriction': 239, 'Class': 67, 'ObjectProperty': 59, 'AnnotationProperty': 58, 'DatatypeProperty': 54, 'FunctionalProperty': 41, 'AspectClass': 2, 'Datatype': 2, 'Ontology': 1, 'Property': 1}
+== rdf.ttl: triples=127 classes=7 props=9 (obj=0 data=0 annot=0 rdfprop=9) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://www.w3.org/1999/02/22-rdf-syntax-ns#(16)
+   axioms: subClassOf=12, domain=9, range=7
+   literal types: {'plain': 47}
+   top rdf:types: {'Property': 9, 'Class': 7, 'Datatype': 5, 'Ontology': 1, 'List': 1}
+== rdfs.ttl: triples=87 classes=6 props=9 (obj=0 data=0 annot=0 rdfprop=9) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://www.w3.org/2000/01/rdf-schema#(15)
+   axioms: subClassOf=5, subPropertyOf=1, domain=9, range=9
+   literal types: {'plain': 31}
+   top rdf:types: {'Property': 9, 'Class': 6, 'Ontology': 1}
+== schema.ttl: triples=17515 classes=1016 props=1694 (obj=0 data=0 annot=0 rdfprop=1694) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: https://schema.org/(2477), http://unece.org/vocab#(61), https://ref.gs1.org/voc/(27)
+   axioms: subClassOf=1015, subPropertyOf=212, inverseOf=58, equivalentClass=71, equivalentProperty=134, disjointWith=1, exactMatch=44, closeMatch=6, domainIncludes=2335, rangeIncludes=2155, supersededBy=95
+   literal types: {'plain': 6032, 'lang': 14}
+   top rdf:types: {'Property': 1694, 'Class': 1016, 'MedicalSpecialty': 44, 'USNonprofitType': 36, 'HealthAspectEnumeration': 29, 'IPTCDigitalSourceEnumeration': 17, 'WearableSizeGroupEnumeration': 17, 'PhysicalExam': 14, 'WearableSizeSystemEnumeration': 14, 'BodyMeasurementTypeEnumeration': 13}
+== sioc.rdf: triples=669 classes=14 props=91 (obj=66 data=27 annot=0 rdfprop=0) individuals=0 concepts=0 bnodes=0 restrictions=0
+   main ns: http://rdfs.org/sioc/ns#(95), http://xmlns.com/foaf/0.1/(5), http://purl.org/dc/terms/(5)
+   axioms: subClassOf=7, subPropertyOf=18, domain=61, range=62, inverseOf=43, equivalentClass=1, disjointWith=36, TransitiveProperty=2, SymmetricProperty=1
+   literal types: {'lang': 198, 'plain': 16}
+   top rdf:types: {'ObjectProperty': 66, 'DatatypeProperty': 27, 'Class': 14, 'DeprecatedProperty': 13, 'TransitiveProperty': 2, 'Ontology': 1, 'Thing': 1, 'SymmetricProperty': 1, 'DeprecatedClass': 1}
+== skos.rdf: triples=252 classes=4 props=28 (obj=17 data=1 annot=10 rdfprop=28) individuals=0 concepts=0 bnodes=6 restrictions=0
+   main ns: http://www.w3.org/2004/02/skos/core#(32)
+   axioms: subClassOf=1, subPropertyOf=24, domain=5, range=6, inverseOf=8, unionOf=1, disjointWith=3, FunctionalProperty=1, TransitiveProperty=3, SymmetricProperty=4, first=2, rest=2
+   literal types: {'lang': 90, 'plain': 7}
+   top rdf:types: {'Property': 28, 'ObjectProperty': 17, 'AnnotationProperty': 10, 'Class': 5, 'SymmetricProperty': 4, 'TransitiveProperty': 3, 'Ontology': 1, 'DatatypeProperty': 1, 'FunctionalProperty': 1}
+== time.ttl: triples=1296 classes=20 props=58 (obj=33 data=25 annot=0 rdfprop=0) individuals=0 concepts=0 bnodes=193 restrictions=54
+   main ns: http://www.w3.org/2006/time#(78)
+   axioms: subClassOf=69, subPropertyOf=13, domain=55, range=55, inverseOf=14, unionOf=4, allValuesFrom=10, onProperty=54, cardinality=21, maxCardinality=18, disjointWith=1, FunctionalProperty=1, TransitiveProperty=1, first=11, rest=11
+   literal types: {'lang': 696, 'decimal': 49, 'nonNegativeInteger': 32, 'plain': 25, 'integer': 7, 'boolean': 4, 'date': 2}
+   top rdf:types: {'Restriction': 54, 'ObjectProperty': 33, 'DatatypeProperty': 25, 'Class': 23, 'DayOfWeek': 7, 'TemporalUnit': 7, 'Datatype': 3, 'DeprecatedClass': 2, 'DeprecatedProperty': 2, 'Ontology': 1}
+PROV qualified: 14 ['prov:qualifiedAssociation', 'prov:qualifiedAttribution', 'prov:qualifiedCommunication', 'prov:qualifiedDelegation', 'prov:qualifiedDerivation', 'prov:qualifiedEnd']
+PROV Influence subclasses: 3 ['prov:ActivityInfluence', 'prov:AgentInfluence', 'prov:EntityInfluence']
+PROV datatype props: [('prov:atTime', 'dateTime'), ('prov:endedAtTime', 'dateTime'), ('prov:generatedAtTime', 'dateTime'), ('prov:invalidatedAtTime', 'dateTime'), ('prov:startedAtTime', 'dateTime')]
+TIME datatype props: [('time:dayOfYear', 'nonNegativeInteger'), ('time:days', 'decimal'), ('time:hasXSDDuration', 'duration'), ('time:hour', 'nonNegativeInteger'), ('time:hours', 'decimal'), ('time:inXSDDate', 'date'), ('time:inXSDDateTime', 'dateTime'), ('time:inXSDDateTimeStamp', 'dateTimeStamp'), ('time:inXSDgYear', 'gYear'), ('time:inXSDgYearMonth', 'gYearMonth'), ('time:minute', 'nonNegativeInteger'), ('time:minutes', 'decimal'), ('time:months', 'decimal'), ('time:nominalPosition', 'string'), ('time:numericDuration', 'decimal'), ('time:numericPosition', 'decimal'), ('time:second', 'decimal'), ('time:seconds', 'decimal'), ('time:week', 'nonNegativeInteger'), ('time:weeks', 'decimal'), ('time:xsdDateTime', 'dateTime'), ('time:years', 'decimal')]
+QUDT value ['Property'] []
+QUDT numericValue ['AnnotationProperty'] []
+QUDT unit [] []
+QUDT hasUnit ['ObjectProperty'] ['Unit']
+QUDT quantityValue ['ObjectProperty'] ['QuantityValue']
+QUDT hasQuantityKind ['ObjectProperty'] ['QuantityKind']
+QUDT QuantityValue ['Class'] []
+QUDT Quantity ['Class'] []
+schema.org props: 1537 with a literal in rangeIncludes: 836
+schema.org direct Thing subclasses: 11 ['Action', 'BioChemEntity', 'CreativeWork', 'Event', 'Intangible', 'MedicalEntity', 'Organization', 'Person', 'Place', 'Product', 'Taxon']
+ODRL classes: ['Action', 'Agreement', 'Assertion', 'Asset', 'AssetCollection', 'AssetScope', 'ConflictTerm', 'Constraint', 'Duty', 'LeftOperand', 'LogicalConstraint', 'Offer', 'Operator', 'Party', 'PartyCollection', 'PartyScope', 'Permission', 'Policy', 'Privacy', 'Prohibition', 'Request', 'RightOperand', 'Rule', 'Set', 'Ticket', 'UndefinedTerm']
+rdf      uses: dc(3) | meta: rdfs(133), owl(1)
+rdfs     uses: dc(1) | meta: rdf(30), owl(1)
+owl      uses: dc(1) | meta: rdf(143), rdfs(427), xsd(6)
+skos     uses: dcterms(7) | meta: rdf(104), rdfs(117), owl(54)
+dcterms  uses: dc(46), foaf(1) | meta: rdf(154), rdfs(468), owl(1)
+foaf     uses: dc(5), dcterms(2), skos(2) | meta: rdf(236), rdfs(395), owl(144)
+prov     uses:  | meta: rdf(246), rdfs(468), owl(182), xsd(5)
+time     uses: skos(382), dcterms(10) | meta: rdf(188), rdfs(533), owl(285), xsd(39)
+org      uses: foaf(33), dcterms(25), skos(6), prov(4) | meta: rdf(161), rdfs(553), owl(90), xsd(1)
+dcat     uses: skos(769), foaf(51), dcterms(47), org(5), prov(3), vann(2), vcard(1) | meta: rdf(158), rdfs(714), owl(77), xsd(2)
+odrl     uses: skos(1005), dcterms(15), foaf(3), vcard(3) | meta: rdf(786), rdfs(562), owl(271), xsd(1)
+qudt     uses: dcterms(160), skos(10), prov(3) | meta: rdf(538), rdfs(937), owl(1018), xsd(101)
+sioc     uses: dcterms(18), foaf(11) | meta: rdf(126), rdfs(465), owl(221), xsd(5)
+geo      uses: dc(162), skos(78) | meta: rdf(40), rdfs(235), owl(45), xsd(5)
+schema   uses: skos(52), dcterms(23), dcat(6), prov(4), foaf(2), vcard(2) | meta: rdf(4961), rdfs(8295), owl(206)

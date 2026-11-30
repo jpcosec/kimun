@@ -1,0 +1,18 @@
+ 
+4096 .
+1810432 ..
+200345 dcat.ttl
+47834 dcterms.ttl
+44209 foaf.rdf
+46372 geo.rdf
+91012 odrl.ttl
+84162 org.ttl
+24545 owl.ttl
+68795 prov.ttl
+115578 qudt.ttl
+3790 rdfs.ttl
+6004 rdf.ttl
+1088235 schema.ttl
+54624 sioc.rdf
+28966 skos.rdf
+101486 time.ttl
