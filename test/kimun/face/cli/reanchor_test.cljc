@@ -16,7 +16,7 @@
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [kimun.kernel.trees.ast/*parser* "native"]
+  (binding [kimun.lib.markdown.ast/*parser* "native"]
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- data [& argv] (:data (apply run argv)))
@@ -111,14 +111,14 @@
                  " :documents [{:glob \"docs/**/*.md\" :model \"TicketDoc\"}]}\n"))
       (git! "add" "-A") (git! "commit" "-qm" "init")
       (letfn [(inc-build [& argv]
-                (:envelope (binding [kimun.kernel.trees.ast/*parser* "native"]
+                (:envelope (binding [kimun.lib.markdown.ast/*parser* "native"]
                              (main/run (into ["include" "build"] argv) env p))))]
         (let [b (inc-build)] (is (true? (:ok b)) (pr-str b)))
         (let [t0 (:tree (first (tdocs/documents (:store (cli-store/open! (file p ".kimun"))))))]
           (fs/move (file p "docs" "a.md") (file p "b.md"))
-          (is (true? (:ok (:envelope (binding [kimun.kernel.trees.ast/*parser* "native"]
+          (is (true? (:ok (:envelope (binding [kimun.lib.markdown.ast/*parser* "native"]
                                         (main/run ["docs" "reanchor" "a" "b.md" "--reason" "moved"] env p))))))
-          (is (:ok (:envelope (binding [kimun.kernel.trees.ast/*parser* "native"]
+          (is (:ok (:envelope (binding [kimun.lib.markdown.ast/*parser* "native"]
                                 (main/run ["docs" "show" "a"] env p)))))
           (spit (file p "kimun.include.edn")
                 (str "{:include/version 1 :store {:path \".kimun\" :git :ignore}\n"

@@ -1,6 +1,6 @@
 (ns kimun.lib.models.capture
   "C6 of docs/v2/16 §3.3: every capture of a selector carries the coordinates
-   of where it was read, in the vocabulary of `kimun.kernel.anchoring.marks`
+   of where it was read, in the vocabulary of `kimun.lib.markdown.anchors`
    (S2a): block locators, line/byte ranges and block hashes. This is evidence
    of where the value came from under one reading of the document, not an
    identity: no capture has an `:id` and nothing is minted (docs/v2/14 §21;
@@ -22,8 +22,8 @@
   (:require [clojure.string :as str]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.selector :as selector]))
 
 (defn- overlaps? [[ls le] {[bs be] :lines}]
@@ -42,7 +42,7 @@
   "The captures of selector `steps` over Markdown `text` (as `selector/extract-selector`): `{:captures {field {:value … :path … :spans …
    :leaf-hashes …}} :aligned? bool}` (see the namespace docstring). The values
    are those of `extract-selector`; the coordinates come from
-   `kimun.kernel.anchoring.marks` over spans the block layer shares with the
+   `kimun.lib.markdown.anchors` over spans the block layer shares with the
    neutral AST. Needs the tree-sitter pod exactly when a step does."
   [steps text]
   (let [text (str text)

@@ -6,8 +6,8 @@
             [kimun.kernel.base.err :as err]
             [kimun.legacy.kernel.revision :as revision]
             [kimun.legacy.kernel.tree :as tree]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.render :as render]))
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.render :as render]))
 
 (def ^:private text-bearing #{:heading :paragraph :code})
 

@@ -1,6 +1,6 @@
 (ns kimun.lib.models.capture-test
   "C6 of docs/v2/16 §3.3 (M1j): every capture carries the coordinates of where
-   it was read, in the vocabulary of `kimun.kernel.anchoring.marks` (S2a),
+   it was read, in the vocabulary of `kimun.lib.markdown.anchors` (S2a),
    and no identity. Block-view steps only: no pod needed for these."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.anchoring.marks :as anchors]
+            [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.models.capture :as capture]
             [kimun.lib.models.recipe :as recipe]
             [kimun.lib.models.selector :as selector]))

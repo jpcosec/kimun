@@ -91,6 +91,7 @@
   (:require [clojure.string :as str]
             [sci.core :as sci]
             [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.lib.languages :as languages]
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.graph.db :as kdb]
@@ -772,7 +773,7 @@
   [props]
   (doseq [p props, node [(:a p) (:b p)]
           :when (and (map? node) (:anchor node))]
-    (declared-anchors/translate (:at p) (:anchor node))))
+    (declared-anchors/translate (:at p) (:anchor node) {:languages languages/default})))
 
 (defn- evaluate-file
   "Evaluates one file whose `info` (from `scan`) is known; `imports` are the

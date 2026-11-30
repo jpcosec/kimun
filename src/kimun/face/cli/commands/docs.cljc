@@ -28,7 +28,7 @@
             [kimun.legacy.kernel.route :as route]
             [kimun.legacy.kernel.store :as store]
             [kimun.legacy.kernel.tree :as tree]
-            [kimun.kernel.anchoring.marks :as anchors]
+            [kimun.lib.markdown.anchors :as anchors]
             [kimun.legacy.surface.markdown.plan :as md]
             [kimun.lib.models.parse-contract :as parse-contract]))
 
@@ -545,7 +545,7 @@
    EVIDENCE (S2a, docs/v2/12 §1): its sections and blocks with a locator, a
    hash and, when the block layer aligns with the neutral AST, line and byte
    ranges, plus the reading contract they were computed under
-   (`kimun.kernel.anchoring.marks`). Typed or generic document. Read-only:
+   (`kimun.lib.markdown.anchors`). Typed or generic document. Read-only:
    it writes nothing to the store or to `<store>/cache/`, and it mints no id:
    a locator is evidence of where something was read, not an identity. `--sections`
    omits `:blocks`. Data: `{:name :tree :path :parse-contract :sections

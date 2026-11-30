@@ -14,7 +14,7 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.legacy.surface.heartbeat :as heartbeat]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

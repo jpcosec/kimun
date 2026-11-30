@@ -8,7 +8,7 @@
   (:require [babashka.fs :as fs]
             [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.kernel.trees.ast-compact :as ast-compact]
+            [kimun.lib.analysis.ast-compact :as ast-compact]
             [kimun.lib.session.session :as session]
             [kimun.lib.analysis.analysis :as analysis]
             [kimun.lib.views.traversal :as traversal]
@@ -30,6 +30,7 @@
             [kimun.kernel.projection.write :as write-seen]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.lib.languages :as languages]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
@@ -323,11 +324,12 @@
   "The anchor rows of `propositions` as Sostén measures them (`support/compared-rows`):
    resolved now and compared with `seen-baseline`."
   [root read-now propositions]
-  (let [now (declared-anchors/states host/host propositions {:read-now read-now})
+  (let [now (declared-anchors/states host/host propositions {:read-now read-now :languages languages/default})
         sha (seen-baseline root)
         cmp (when sha
               (declared-anchors/states host/host propositions
                                        {:read-now read-now
+                                        :languages languages/default
                                         :read-then #(git/show root sha %)
                                         :changed (-> (into #{} (mapcat (juxt :path :from))
                                                            (remove nil? (git/changed-since root sha [".kimun"])))
@@ -581,7 +583,7 @@
                           (mapv #(cond-> % (contains? gone (:proposition %)) (assoc :replaced true)) rows)))
         anchors-fn (fn
                      ([] (let [{:keys [propositions]} (read-all-propositions root)]
-                           (mark-replaced propositions (declared-anchors/states host/host propositions {:read-now read-now}))))
+                           (mark-replaced propositions (declared-anchors/states host/host propositions {:read-now read-now :languages languages/default}))))
                      ([opts]
                       (let [{:keys [path since]} opts
                             {:keys [propositions]} (read-all-propositions root)
@@ -594,6 +596,7 @@
                             rows (mark-replaced propositions
                                                 (declared-anchors/states host/host propositions
                                                                          {:read-now read-now
+                                                                          :languages languages/default
                                                                           :read-then (when sha #(git/show root sha %))
                                                                           :changed changed}))]
                         (if (and (string? path) (not (str/blank? path)))
@@ -652,7 +655,7 @@
                                                   host/host
                                                   [{:id "resolve-ref" :r "resolve-ref" :at {:file "resolve-ref" :line 0}
                                                     :a {:anchor {:path path :locator locator}} :b {:term "resolve-ref"}}]
-                                                  {:read-now read-now}))))}]
+                                                  {:read-now read-now :languages languages/default}))))}]
     {'sdk-catalog
      (fn []
        {:repl repl/help-entries

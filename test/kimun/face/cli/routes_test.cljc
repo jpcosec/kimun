@@ -16,7 +16,7 @@
             [kimun.legacy.kernel.route-tree :as route-tree]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

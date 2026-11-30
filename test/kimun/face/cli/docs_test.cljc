@@ -8,8 +8,8 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.out :as out]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.render :as render]))
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.render :as render]))
 
 (def env {"USER" "tester"})
 

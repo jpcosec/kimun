@@ -68,8 +68,9 @@
             [kimun.legacy.kernel.route :as route]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.kernel.tree :as tree]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.kernel.anchoring.marks :as mark-table]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.legacy.surface.markdown.plan :as md]))
 
 (def source-format "Format of the opaque sign holding a document's source text." "markdown/source")
@@ -907,7 +908,7 @@
         field-marks (if (contains? opts-map :marks)
                       marks
                       (when (seq (:marks doc))
-                        (anchors/advance-marks (merge (anchors/anchors host text {:leaves true}) (anchors/field-anchors host payload))
+                        (anchors/advance-marks (merge (anchors/anchors host text {:leaves true}) (mark-table/field-anchors host payload))
                                                (:marks doc))))
         ;; with by-reference content the tracked text is the file: "unchanged" is the fingerprint
         ;; matching what the doc was written with, not the text read back from the file
@@ -1151,7 +1152,7 @@
    as `:missing`."
   ([host text doc contract] (marks-of host text doc contract nil))
   ([host text doc contract payload]
-   (let [as (merge (anchors/anchors host text {:leaves true}) (when payload (anchors/field-anchors host payload)))]
+   (let [as (merge (anchors/anchors host text {:leaves true}) (when payload (mark-table/field-anchors host payload)))]
      {:parse-contract contract
       :marks (anchors/mark-states as (:marks doc))})))
 
@@ -1165,7 +1166,7 @@
   (merge (anchors/anchors host text {:leaves true})
          (when (and (not (:generic doc)) (:model doc))
            (when-let [p (:payload (payload-of store (assoc doc :source text)))]
-             (anchors/field-anchors host p)))))
+             (mark-table/field-anchors host p)))))
 
 (defn mark-plan
   "Plan that DECLARES structural mark `id` on document `token` (`mark`) or

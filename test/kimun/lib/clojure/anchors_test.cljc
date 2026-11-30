@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.clojure-anchors-test
+(ns kimun.lib.clojure.anchors-test
   "Structural Clojure anchors: selection from the tree-sitter CST, exact hashes
    and half-open lines, and the states a declaration sees when a definition
    moves, changes, disappears or is duplicated."
@@ -6,9 +6,10 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.trees.clojure-anchors :as ca]
+            [kimun.lib.clojure.anchors :as ca]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as da]
+            [kimun.lib.languages :as languages]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.reading :as reading]))
 
@@ -76,9 +77,11 @@
     (is (nil? (ca/selector bad)) (pr-str bad)))
   (testing "translate accepts the selector only on .clj/.cljc"
     (is (= :definition (:kind (da/translate {:file "d.clj" :line 1}
-                                            {:path "src/a.cljc" :locator [{:defn "alpha"}]}))))
+                                            {:path "src/a.cljc" :locator [{:defn "alpha"}]}
+                                            {:languages languages/default}))))
     (is (= :file (:kind (da/translate {:file "d.clj" :line 1}
-                                      {:path "src/a.clj" :locator []})))))
+                                      {:path "src/a.clj" :locator []}
+                                      {:languages languages/default})))))
   (testing "bad selectors are declare/bad-locator"
     (doseq [[path locator] [["a.clj" [{}]]
                             ["a.clj" [{:defn ""}]]
@@ -86,7 +89,7 @@
                             ["a.clj" [{:defn "x"} nil]]
                             ["a.clj" [1]]]]
       (is (= :declare/bad-locator
-             (try (da/translate {:file "d.clj" :line 3} {:path path :locator locator}) :returned
+             (try (da/translate {:file "d.clj" :line 3} {:path path :locator locator} {:languages languages/default}) :returned
                   (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
           (pr-str locator)))))
 
@@ -101,7 +104,7 @@
 
 (defn- one [at now then changed]
   (first (da/states host/host (props at)
-                    {:read-now now :read-then then :changed changed})))
+                    {:languages languages/default :read-now now :read-then then :changed changed})))
 
 (defn- m [path text]
   (fn [p] (when (= p path) text)))
@@ -167,7 +170,7 @@
                                     (swap! parses inc)
                                     (original text language))]
         (let [rows (da/states host/host (apply props ats)
-                              {:read-now now :changed nil})]
+                              {:languages languages/default :read-now now :changed nil})]
           (is (= [:resolved :resolved] (mapv :status rows)))
           (is (= 1 @reads) "the text is read once per path")
           (is (= 1 @parses) "the definitions are parsed once per path, not per anchor"))))))
@@ -266,7 +269,7 @@
                                      "(at \"src/demo/core.cljc\" {:ns-docstring \"demo.core\"})"
                                      "(at \"src/demo/core.cljc\" {:def \"Store\"})"
                                      "(at \"src/demo/core.cljc\" {:docstring \"helper\"})")
-                              {:read-now (m "src/demo/core.cljc" rich-sample) :changed nil})]
+                              {:languages languages/default :read-now (m "src/demo/core.cljc" rich-sample) :changed nil})]
           (is (= [:ns :docstring :definition :docstring] (mapv :kind rows)))
           (is (= [:resolved :resolved :resolved :resolved] (mapv :status rows)))
           (is (= [[0 6] [1 2] [9 10] [13 14]] (mapv :lines rows)))))

@@ -30,10 +30,10 @@
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.trees.clojure-anchors :as clojure-anchors]
+            [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
-            [kimun.kernel.trees.cst :as cst]
+            [kimun.lib.markdown.cst :as cst]
             [kimun.lib.declare.propositions :as props]))
 
 ;; --- doc -----------------------------------------------------------------------------------

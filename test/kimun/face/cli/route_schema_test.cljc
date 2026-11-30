@@ -10,7 +10,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.legacy.kernel.route :as route]
             [kimun.legacy.kernel.route-tree :as route-tree]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

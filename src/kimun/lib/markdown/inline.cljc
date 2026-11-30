@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.inline
+(ns kimun.lib.markdown.inline
   "Inline parser of the SLDB-MD profile (docs/v2/04 §4, §5): one pass with a
    delimiter stack over a logical line, producing {:text Text :marks Marks}
    with grapheme offsets, or :unparsed when the line is outside the profile."

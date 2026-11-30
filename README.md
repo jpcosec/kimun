@@ -140,7 +140,7 @@ bb desk                           # build this repo's desk store (.kimun) from k
 ## Layout
 
 - `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support}/` — the kernel in its eight-module partition (`bb lint` enforces the module rules)
-- `src/kimun/lib/` — libraries over the kernel: `declare` (declarations, `declare.cljc`, `propositions.cljc`), `session`, `models`, `links`, `analysis` (the graph package), `notation`, `typing`, `views`
+- `src/kimun/lib/` — libraries over the kernel: `declare` (declarations, `declare.cljc`, `propositions.cljc`), `session`, `models`, `links`, `analysis` (the graph package, `ast-compact`), `notation`, `typing`, `views`, and the languages `markdown` and `clojure`, registered in `languages.cljc` (the kernel's `trees` holds only the language contract, and `anchoring` anchors over the languages it is given)
 - `src/kimun/legacy/` — the previous store, in quarantine (nothing outside `ops` and `face` may require it)
 - `src/kimun/ops/` — what composes the rest (the SDK, `plugins.cljc`)
 - `src/kimun/face/` — the faces: `cli/`, `mcp.cljc`, `http/`, `errors.cljc`, `code_mode.cljc`

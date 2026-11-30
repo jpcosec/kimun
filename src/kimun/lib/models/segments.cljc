@@ -10,7 +10,7 @@
    keys; `:type` is the string \"field\" or \"literal\"."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.trees.blocks :as blocks]
+            [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.marker :as marker]
             [kimun.lib.models.render :as render]))

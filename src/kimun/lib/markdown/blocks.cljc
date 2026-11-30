@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.blocks
+(ns kimun.lib.markdown.blocks
   "Top-level block view of a Markdown text for the models surface: the same
    segmentation sldb v1 took from markdown-it (`front_matter`, `heading`,
    `paragraph`, `fence`, `bullet_list`, `ordered_list`, `table`,

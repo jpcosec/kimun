@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.marks-test
+(ns kimun.lib.markdown.anchors-test
   "S2a: structural anchors as evidence, without identity
    (docs/v2/12 §1 S2, docs/v2/14 §13). A locator is where something was read
    under a reading contract, and its ordinals move when something is inserted;
@@ -8,9 +8,9 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.blocks :as blocks]))
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.blocks :as blocks]))
 
 (def doc
   (str "---\ntitle: fixture\n---\n\n"

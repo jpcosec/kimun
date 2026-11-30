@@ -19,6 +19,7 @@
             [kimun.kernel.base.err :as err]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.lib.languages :as languages]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]))
@@ -215,6 +216,7 @@
         changed (when changed (disj changed nil))
         rows (declared-anchors/states host/host props
                                       {:read-now (project-reader root)
+                                       :languages languages/default
                                        :read-then (when cmp #(git/show root (:since cmp) %))
                                        :changed changed})]
     (out/ok "declare anchors"

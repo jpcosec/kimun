@@ -32,7 +32,7 @@
    :fixture :F-W01
    :negative-control :N-F12
    :expected-outcome "Mapeo verificable crudo->NFC->hoja que conserva spans multipunto y digest del source."
-   :current-evidence ["docs/v2/04-superficie-markdown.md" "test/kimun/kernel/anchoring/"]
+   :current-evidence ["docs/v2/04-superficie-markdown.md" "test/kimun/lib/markdown/"]
    :intentional-deviation "Verifica citas contra bytes/grafemas NFC por hoja, no offsets planos sobre texto mutado (F12)."}
   {:id "C02"
    :line :W1

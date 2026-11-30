@@ -12,7 +12,7 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.legacy.surface.markdown.plan :as md]))
 
 (def ^:dynamic *p* nil)

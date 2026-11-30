@@ -28,7 +28,7 @@
    "kimun.kernel.ports."      #{"clojure." "babashka."}
    "kimun.kernel.graph."      #{"clojure."}
    "kimun.kernel.query."      #{"clojure."}
-   "kimun.kernel.trees."      #{"clojure."}
+   "kimun.kernel.trees."      #{}
    "kimun.kernel.anchoring."  #{"clojure."}
    "kimun.kernel.projection." #{"clojure." "babashka."}
    "kimun.kernel.support."    #{"clojure."}
@@ -40,13 +40,17 @@
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}
    "kimun.lib.views."         #{"clojure."}
+   "kimun.lib.markdown."      #{"clojure."}
+   "kimun.lib.clojure."       #{"clojure."}
+   "kimun.lib.languages."     #{}
    "kimun.legacy."            #{"clojure." "babashka."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
-  #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"})
+  #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
+    "markdown" "clojure" "languages"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
@@ -185,8 +189,7 @@
         stale-crossings (sort (remove used pending))
         kernel? (= :kernel (first module))
         ports? (= module [:kernel "ports"])
-        cond-in-kernel (when (and kernel? (not ports?) (not= module [:kernel "trees"])
-                                  (not= ns-name "kimun.kernel.base.err"))
+        cond-in-kernel (when (and kernel? (not ports?) (not= ns-name "kimun.kernel.base.err"))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
         mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))]
     (concat

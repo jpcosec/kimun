@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.clojure-anchors
+(ns kimun.lib.clojure.anchors
   "Structural anchors of Clojure source (`.clj` and `.cljc`) as EVIDENCE, with
    no identity: a definition selected by name, its exact text and its half-open
    line range. The namespace is pure over the CST: it reads no file and writes
@@ -16,7 +16,7 @@
 
    The hash is `kimun.kernel.base.canon/digest` of the exact source text of the
    definition (the whole direct form, metadata wrapper included); the lines are
-   `[start end)` counted from 0 exactly as `kimun.kernel.anchoring.marks`
+   `[start end)` counted from 0 exactly as `kimun.lib.markdown.anchors`
    does. A name may occur more than once: `resolve` returns every definition
    and never chooses one.
 
@@ -26,7 +26,8 @@
             [clojure.string :as str]
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.canon :as canon]))
+            [kimun.kernel.base.canon :as canon]
+            [kimun.kernel.trees.language :as language]))
 
 (def ^:private defn-forms #{"defn" "defn-" "defmacro"})
 (def ^:private def-forms #{"def" "defonce" "defprotocol" "defrecord" "deftype" "defmulti"})
@@ -327,3 +328,41 @@
       (empty? found) {:status :unresolved}
       (= 1 (count found)) {:status :resolved :definition (first found)}
       :else {:status :ambiguous :candidates found})))
+
+(defn read-locator
+  "The inner `locator` of `(at path & locator)` declared at `at`, when it is a Clojure
+   element selector, as `{:kind :definition|:ns|:docstring :locator selector}`; nil when
+   its first element is a vector (a form this language does not read); raises
+   `declare/bad-locator` for any other form."
+  [at path locator]
+  (let [[v] locator
+        malformed (fn [why] (language/malformed at path locator why))]
+    (cond
+      (map? v)
+      (do (when-not (= 1 (count locator)) (malformed "a Clojure selector is the whole locator"))
+          (let [sel (element-selector v)]
+            (when-not sel
+              (malformed "the Clojure selector must be {:defn \"name\"}, {:def \"name\"}, {:ns \"name\"}, {:docstring \"name\"}, or {:ns-docstring \"name\"} with a non-blank name"))
+            {:kind (case (:key sel)
+                     (:defn :def) :definition
+                     :ns :ns
+                     (:docstring :ns-docstring) :docstring)
+             :locator v}))
+
+      (not (vector? v))
+      (malformed "a Clojure file anchors whole or by {:defn \"name\"}, {:def \"name\"}, {:ns \"name\"}, {:docstring \"name\"}, or {:ns-docstring \"name\"}")
+
+      :else nil)))
+
+(defn- clojure-path? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" path)))
+
+(def language
+  "Clojure (`.clj`, `.cljc`) as a `kimun.kernel.trees.language` map: the top-level
+   elements of `elements` selected by `{:defn :def :ns :docstring :ns-docstring}`,
+   none when the tree-sitter pod is not there; duplicates are ambiguous."
+  {:id :clojure
+   :accepts? clojure-path?
+   :locator read-locator
+   :parts (fn [host text] (when (ts/available?) (elements host text)))
+   :find matching-elements
+   :unsupported "a Clojure file anchors whole or by {:defn :def :ns :docstring :ns-docstring}; this locator is not a structural Clojure anchor"})

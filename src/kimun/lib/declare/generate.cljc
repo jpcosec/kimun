@@ -26,10 +26,11 @@
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.trees.clojure-anchors :as clojure-anchors]
+            [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as declared-anchors]
-            [kimun.kernel.anchoring.marks :as anchors]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.languages :as languages]
             [kimun.lib.declare.propositions :as props]))
 
 (defn- memoize-fn
@@ -51,19 +52,19 @@
   (let [anchor (when (map? node) (:anchor node))
         _ (when-not (and (map? anchor) (string? (:path anchor)))
             (err/raise :declare/recipe "`:text` takes an (at …) node: {:anchor {:path … :locator …}}" {:got (pr-str node)}))
-        t (declared-anchors/translate {:file "ask :text" :line 0} anchor)
+        t (declared-anchors/translate {:file "ask :text" :line 0} anchor {:languages languages/default})
         text (read-now (:path t))]
     (when text
       (cond
         (= :file (:kind t)) text
 
-        (and (:clojure? t) (contains? #{:definition :ns :docstring} (:kind t)))
+        (and (= :clojure (:language t)) (contains? #{:definition :ns :docstring} (:kind t)))
         (when (ts/available?)
           (let [matches (clojure-anchors/matching-elements (elements-of (:path t) text) (:locator t))]
             (when (= 1 (count matches))
               (:text (first matches)))))
 
-        (not (:markdown? t)) nil
+        (not (= :markdown (:language t))) nil
 
         :else
         (let [{:keys [an lines]} (anchors-of (:path t) text)
@@ -129,7 +130,7 @@
                    (str "block " idx " (" (pr-str id) ") has an invalid :anchor; expected an (at …) node {:anchor {:path … :locator …}}, got " (pr-str anchor-node))
                    {:block-index idx :block-id id}))
     (let [at (or (:at e) {:file (:path e) :line 0})
-          t (try (declared-anchors/translate at anchor)
+          t (try (declared-anchors/translate at anchor {:languages languages/default})
                  (catch clojure.lang.ExceptionInfo ex
                    (fail-recipe :declare/bad-recipe e
                                 (str "block " idx " (" (pr-str id) ") has a malformed :anchor: " (ex-message ex))
@@ -192,7 +193,7 @@
         (= :file kind)
         {:path path :locator locator :kind :file :status :resolved}
 
-        (and (:clojure? translated) (contains? #{:definition :ns :docstring} kind))
+        (and (= :clojure (:language translated)) (contains? #{:definition :ns :docstring} kind))
         (if-not (ts/available?)
           {:path path :locator locator :kind kind :status :unresolved}
           (let [matches (clojure-anchors/matching-elements (elements-of path text) (:locator translated))]
@@ -202,7 +203,7 @@
                                       (:lines (first matches)) (assoc :lines (:lines (first matches))))
               :else {:path path :locator locator :kind kind :status :ambiguous})))
 
-        (not (:markdown? translated))
+        (not (= :markdown (:language translated)))
         {:path path :locator locator :kind kind :status :unsupported}
 
         :else

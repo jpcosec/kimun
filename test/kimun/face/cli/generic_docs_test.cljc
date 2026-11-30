@@ -12,7 +12,7 @@
             [kimun.legacy.host.store-cache :as store-cache]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

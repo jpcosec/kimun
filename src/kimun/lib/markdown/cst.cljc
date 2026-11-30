@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.cst
+(ns kimun.lib.markdown.cst
   "Lossless block segmentation of Markdown text (docs/v2/04 §3, §3.1): total,
    never interprets inlines, and `(text (parse s)) == s` for every string
    (invariant 8). Lines keep a trailing \\r if they had one, so CRLF input

@@ -1,9 +1,9 @@
-(ns kimun.kernel.trees.cst-test
+(ns kimun.lib.markdown.cst-test
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.base.test-util :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
-            [kimun.kernel.trees.cst :as cst]))
+            [kimun.lib.markdown.cst :as cst]))
 
 (defn- kinds [s] (mapv :kind (:blocks (cst/parse s))))
 

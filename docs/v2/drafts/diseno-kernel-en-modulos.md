@@ -66,8 +66,8 @@ El prefijo de cada namespace dice su módulo, para que `check_rings` lo haga cum
 | **ports** (Puertos) | `kernel.ports` → `ports.core`; `host.{hash, lazy, text, ulid, default, git, seen, author, treesitter, datalevin}` |
 | **graph** (Grafo) | `kernel.db`, `kernel.types` |
 | **query** (Consulta) | `kernel.datalog` (el resto salió a `lib.views`; ver la nota de abajo) |
-| **trees** (Árboles) | `surface.markdown.{cst, cst-ast, ast, profile, inline, render}`; `engine.ast-compact`; `surface.clojure-anchors` (la dirección de una parte de un árbol Clojure) |
-| **anchoring** (Anclaje) | `surface.declared-anchors`; `surface.markdown.anchors` (estados de marcas, avanzar, candidatos) |
+| **trees** (Árboles) | `trees.language`: solo el contrato genérico de un lenguaje (lo de Markdown y Clojure salió a `lib.markdown` y `lib.clojure`; ver la nota de abajo) |
+| **anchoring** (Anclaje) | `surface.declared-anchors` → `anchoring.declared`; la tabla genérica de estados de marcas y avanzar → `anchoring.marks` (lo de Markdown salió a `lib.markdown.anchors`) |
 | **projection** (Proyección) | `kernel.merge`; de `plugins.authoring`, la escritura sobre la versión vista (hash esperado, fusión en tres vías) → `projection.write` |
 | **support** (Sostén) | `plugins.support` |
 | **action** (Acción) | vacío por ahora. El dueño pidió el 2026-11-30 que exista, con hooks y un lugar para código ejecutable, según la definición de `abiertos/hooks.md` del spec de sldb: drawer `task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co` |
@@ -89,15 +89,31 @@ Pueden requerir el kernel y otras librerías, nunca `legacy`, `ops` ni `face`.
 | `lib.session` (evaluar en sesión) | `engine.session`, `kernel.repl` |
 | `lib.models` (documentos con forma) | `surface.models.*` menos `store`; `surface.parse-contract` |
 | `lib.links` | `surface.links.*` |
-| `lib.analysis` (caminos, ciclos, centralidad) | `graph.{analysis, query, io}` |
+| `lib.analysis` (caminos, ciclos, centralidad) | `graph.{analysis, query, io}`; `ast-compact` |
 | `lib.notation` | `plugins.notation`, `plugins.spec-export`, `surface.spec-read` |
 | `lib.typing` | `plugins.typing` |
 | `lib.views` (vistas y la forma de grafo que entrega una consulta) | `plugins.views` → `views.views`; `plugins.graph-db` → `views.graph`; `graph.model` → `views.model`; `graph.traversal` → `views.traversal` |
+| `lib.markdown` (el lenguaje Markdown) | `{cst, cst-ast, ast, profile, inline, render, blocks}`; `anchors` (secciones, bloques, spans, candidatos por hash, y su mapa de lenguaje) |
+| `lib.clojure` (el lenguaje Clojure) | `anchors` (elementos de nivel superior y su mapa de lenguaje) |
+| `lib.languages` (registro) | `kimun.lib.languages/default`: Markdown y Clojure, en ese orden |
 
 > Nota (2026-11-30): se sacó del kernel lo que usan pocos y cambia (criterio de
 > `mecanismos/modulos.md` del spec de sldb): `kernel.base.envelope` → `ops.envelope` (el sobre es la forma del resultado que produce Operación y que las caras muestran; las caras pueden requerir `ops`, y `ops` no puede requerir `face`);
 > `kernel.ports.author` → `ops.author`; `kernel.query.{views, graph, model, traversal}` →
 > `lib.views.{views, graph, model, traversal}`. `node-id` pasó de `query.graph` a `kernel.base.ref`.
+
+> Nota (2026-11-30, Árboles y Anclaje genéricos): Árboles vale para todo tipo de fuente, así que
+> agregar un lenguaje ya no toca el kernel. `kernel.trees` queda solo con `language`, el contrato
+> de un lenguaje como mapa de funciones (`:id :accepts? :locator :parts :find`; `:states` cuando
+> el lenguaje propone candidatos propios; `:unsupported`, el motivo en sus palabras).
+> `kernel.anchoring.declared` ancla, comprueba y re-ancla con los `:languages` que recibe, y la
+> máquina de estados genérica sigue en el kernel (`anchoring.marks/mark-states` y `advance-marks`
+> leen a través de dos funciones de búsqueda). Movimientos: `kernel.trees.{cst, cst-ast, profile,
+> ast, inline, render, blocks}` → `lib.markdown.*`; `kernel.trees.clojure-anchors` →
+> `lib.clojure.anchors`; `kernel.trees.ast-compact` → `lib.analysis.ast-compact`; lo de Markdown
+> de `kernel.anchoring.marks` (secciones, bloques, spans, candidatos) → `lib.markdown.anchors`.
+> Quien llama a `declared` pasa `kimun.lib.languages/default`. Las salidas de `declare anchors`,
+> `certainty` y `consequences` no cambian.
 > Consulta queda con un solo lenguaje, Datalog.
 
 ### Store viejo en cuarentena (`kimun.legacy.*`)

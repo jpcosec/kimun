@@ -25,7 +25,7 @@
   "Maps a Kimun namespace string to its module term symbol: `kernel.<module>`,
    `lib.<name>`, `legacy`, `ops` or `face` (the module rules of check_rings)."
   [ns-name]
-  (if-let [[_ kind sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)\." ns-name)]
+  (if-let [[_ kind sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (symbol (str kind "." sub))
     (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face)\." ns-name)]
       (symbol kind)

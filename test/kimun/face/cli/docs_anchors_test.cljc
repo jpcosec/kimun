@@ -1,6 +1,6 @@
 (ns kimun.face.cli.docs-anchors-test
   "S2a from the CLI: `docs anchors NAME` is read-only and gives the same
-   locators as `kimun.kernel.anchoring.marks/anchors`, for a typed and for a
+   locators as `kimun.lib.markdown.anchors/anchors`, for a typed and for a
    generic document, with the cache present or gone: nothing is written to the
    store (same head, same sha256 of every file) and no id is minted."
   (:require [babashka.fs :as fs]
@@ -8,10 +8,10 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.anchoring.marks :as anchors]
+            [kimun.lib.markdown.anchors :as anchors]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.blocks :as blocks]
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.blocks :as blocks]
             [kimun.kernel.base.canon :as canon]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.test-util :as ktu]))

@@ -7,11 +7,12 @@
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]
-            [kimun.kernel.trees.clojure-anchors :as clojure-anchors]
+            [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.kernel.anchoring.declared :as declared-anchors]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.render :as render]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.languages :as languages]
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.render :as render]
             [kimun.lib.declare.reading :as reading]))
 
 (defn- memoize-fn
@@ -111,7 +112,7 @@
    returning `{:ok? bool :error s :target-kind k :text s :front m :sections v ...}`."
   [host ctx anchor]
   (let [{:keys [read-cached doc-cached md-anchors-cached clj-elements-cached]} ctx
-        t (try (declared-anchors/translate {:file "typing/validate" :line 0} anchor)
+        t (try (declared-anchors/translate {:file "typing/validate" :line 0} anchor {:languages languages/default})
                (catch clojure.lang.ExceptionInfo e
                  {:error (ex-message e)}))]
     (if (:error t)
@@ -125,7 +126,7 @@
 
           (= :file kind)
           (cond
-            (:markdown? t)
+            (= :markdown (:language t))
             (let [doc (doc-cached path text)]
               {:ok? true
                :target-kind :markdown
@@ -133,7 +134,7 @@
                :front (:front doc)
                :sections (:sections doc)})
 
-            (:clojure? t)
+            (= :clojure (:language t))
             (let [doc (doc-cached path text)]
               {:ok? true
                :target-kind :code
@@ -145,7 +146,7 @@
              :target-kind :file
              :text text})
 
-          (and (:clojure? t) (contains? #{:definition :ns :docstring} kind))
+          (and (= :clojure (:language t)) (contains? #{:definition :ns :docstring} kind))
           (if-not (ts/available?)
             {:ok? false :error "tree-sitter pod is not available to resolve Clojure anchor"}
             (let [elems (clj-elements-cached path text)
@@ -175,7 +176,7 @@
                    :lines (:lines el)
                    :has-docstring? (if (= :docstring (:kind el)) true has-doc?)}))))
 
-          (not (:markdown? t))
+          (not (= :markdown (:language t)))
           {:ok? false :error (str "inner Markdown locator requires a Markdown file: " path)}
 
           :else

@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.mark-states-test
+(ns kimun.lib.markdown.mark-states-test
   "K1e, pure part: the state of a structural mark against the anchors of the
    text read now, and what a normal write does with it. A mark has identity of
    its own (minted when declared); its anchor (locator + contract) is evidence.
@@ -7,7 +7,8 @@
    rules are the team's inferences)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.anchoring.marks :as anchors]))
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.kernel.anchoring.marks :as mark-table]))
 
 (def doc
   (str "# A\n\nUno.\n\nDos.\n\n## B\n\nTres.\n\nCuatro.\n\n# C\n\nCinco.\n"))
@@ -120,7 +121,7 @@
 
 ;; ---------------------------------------------------------------- K1h: items and nested keys
 
-(defn- fa [payload] (anchors/field-anchors host/host payload))
+(defn- fa [payload] (mark-table/field-anchors host/host payload))
 (defn- ilocs [payload] (mapv :locator (:items (fa payload))))
 
 (deftest item-and-nested-marks-read-with-the-same-table

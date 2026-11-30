@@ -5,7 +5,7 @@
    existing `mark-states` table applied to the text git keeps at X (what the locator held
    then) against the text now. A changed file without marks is not opened."
   (:require [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.anchoring.marks :as anchors]))
+            [kimun.lib.markdown.anchors :as anchors]))
 
 (defn- docs-by-path
   "Every tracked document (typed or generic) with a file, as `{path [doc …]}`."

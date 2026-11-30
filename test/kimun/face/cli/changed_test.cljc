@@ -9,8 +9,8 @@
             [kimun.face.cli.main :as main]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.hash :as hash]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)

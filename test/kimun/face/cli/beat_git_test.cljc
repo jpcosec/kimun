@@ -14,7 +14,7 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.legacy.surface.diagnostics :as diag]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)

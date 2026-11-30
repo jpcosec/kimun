@@ -1,15 +1,15 @@
-(ns kimun.kernel.trees.cst-ast
+(ns kimun.lib.markdown.cst-ast
   "SLDB-MD as a view over the tree-sitter CST (docs/v2/14 §13 etapa S.2, decision
    29): the pod's **block** CST (`parse-block`, no inline) is segmented into
-   blocks and the closed-profile rules of `kimun.kernel.trees.profile` are
+   blocks and the closed-profile rules of `kimun.lib.markdown.profile` are
    applied *after* the parse — `_` never emphasis, out-of-profile → `:opaque`
    byte for byte, lazy continuation per docs/v2/04 §3.1. The canonical render
-   stays a function of the neutral AST (`kimun.kernel.trees.render`), so
+   stays a function of the neutral AST (`kimun.lib.markdown.render`), so
    the round trip is preserved."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.trees.profile :as profile]
-            [kimun.kernel.trees.cst :as cst]))
+            [kimun.lib.markdown.profile :as profile]
+            [kimun.lib.markdown.cst :as cst]))
 
 (defn- expand
   "Top-level named block nodes of a block CST root, `section` wrappers flattened

@@ -6,7 +6,7 @@
    `SLDBRenderer` for templates without `py•` or Jinja expressions."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.kernel.trees.blocks :as blocks]
+            [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.descriptor :as descriptor]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.marker :as marker]))

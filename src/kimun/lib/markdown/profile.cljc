@@ -1,12 +1,12 @@
-(ns kimun.kernel.trees.profile
+(ns kimun.lib.markdown.profile
   "CST → neutral structural AST of the SLDB-MD profile (docs/v2/04 §3.2, §4,
    §7). Total: anything outside the profile becomes an :opaque block. Both
    parsers, the in-process one (`parse`) and the pod view
-   (`kimun.kernel.trees.cst-ast`), apply these rules; the dispatch between
-   them is `kimun.kernel.trees.ast/parse`."
+   (`kimun.lib.markdown.cst-ast`), apply these rules; the dispatch between
+   them is `kimun.lib.markdown.ast/parse`."
   (:require [clojure.string :as str]
-            [kimun.kernel.trees.cst :as cst]
-            [kimun.kernel.trees.inline :as inline]))
+            [kimun.lib.markdown.cst :as cst]
+            [kimun.lib.markdown.inline :as inline]))
 
 (declare blocks)
 
@@ -94,7 +94,7 @@
 (defn from-blocks
   "Neutral AST children of a CST block list `{:blocks [...]}`, applying the
    SLDB-MD profile rules (docs/v2/04 §3.2, §4). The pod view
-   (`kimun.kernel.trees.cst-ast`) shares these rules over blocks segmented
+   (`kimun.lib.markdown.cst-ast`) shares these rules over blocks segmented
    from the tree-sitter CST."
   [host cst]
   (blocks host cst))

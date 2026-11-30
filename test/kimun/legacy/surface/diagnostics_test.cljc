@@ -14,7 +14,7 @@
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.diagnostics :as diag]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.parse-contract :as pc]))
 
 (def env {"USER" "tester"})

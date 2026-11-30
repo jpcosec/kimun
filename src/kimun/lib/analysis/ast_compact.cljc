@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.ast-compact
+(ns kimun.lib.analysis.ast-compact
   "Ring 2 AST compaction and structural inference (`docs/v2/drafts/arquitectura-anillos-plugins.md`):
    prunes raw body lines from ungoverned blocks while keeping line spans, byte
    counts, and canonical digests, collapses homogeneous sibling runs, and infers
@@ -7,7 +7,7 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.trees.cst :as cst]))
+            [kimun.lib.markdown.cst :as cst]))
 
 (def ^:private re-yaml-key
   #"^([A-Za-z0-9_\"'][A-Za-z0-9_.\"'-]*)[ \t]*:(?:[ \t].*|$)")

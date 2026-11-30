@@ -6,14 +6,14 @@
    atomically saves edited blocks back to disk."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.trees.ast-compact :as ast-compact]
+            [kimun.lib.analysis.ast-compact :as ast-compact]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.trees.clojure-anchors :as clojure-anchors]
+            [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.projection.write :as write-seen]
-            [kimun.kernel.trees.cst :as cst]))
+            [kimun.lib.markdown.cst :as cst]))
 
 (def ^:private protected-dirs #{".git" ".kimun"})
 

@@ -4,7 +4,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.parse-contract :as pc]))
 
 (def h host/host)

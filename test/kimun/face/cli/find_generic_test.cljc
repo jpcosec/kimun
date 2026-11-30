@@ -11,7 +11,7 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.legacy.surface.index.build :as build]
             [kimun.legacy.surface.index.cache :as cache]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

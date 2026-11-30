@@ -1,15 +1,15 @@
-(ns kimun.kernel.trees.ast
+(ns kimun.lib.markdown.ast
   "Markdown text → neutral structural AST of the SLDB-MD profile (docs/v2/04
    §3.2, §4, §7): the choice between the in-process parser
-   (`kimun.kernel.trees.profile/parse`) and the pod view
-   (`kimun.kernel.trees.cst-ast`). Total: anything outside the profile
+   (`kimun.lib.markdown.profile/parse`) and the pod view
+   (`kimun.lib.markdown.cst-ast`). Total: anything outside the profile
    becomes an :opaque block."
   (:require [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.trees.profile :as profile]
-            #?(:clj [kimun.kernel.trees.cst-ast :as cst-ast])))
+            [kimun.lib.markdown.profile :as profile]
+            #?(:clj [kimun.lib.markdown.cst-ast :as cst-ast])))
 
 (defn parse-native
-  "The in-process parser of SLDB-MD (`kimun.kernel.trees.profile/parse`): the
+  "The in-process parser of SLDB-MD (`kimun.lib.markdown.profile/parse`): the
    oracle of the pod view (R2 §5 fase 2) and the fallback when the pod is
    absent."
   [host s]
@@ -40,7 +40,7 @@
 (defn parse
   "Markdown text → neutral AST `{:type :document :attrs {} :children [...]}`.
    Defaults to the in-process parser (`parse-native`). `KIMUN_PARSER=treesitter`
-   selects the pod view (`kimun.kernel.trees.cst-ast`): it matches the
+   selects the pod view (`kimun.lib.markdown.cst-ast`): it matches the
    in-process parser on the desk (1099/1099) and on the
    free-form samples of `runs/subagents/2026-11-15-S1/` (0 divergences), because
    it adopts a pod block only where the profile segments it the same way. It

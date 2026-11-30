@@ -10,7 +10,7 @@
    Version 1 records the components that really take part today:
    - `:parser`        the parser in force, `[name version]`: the in-process one
                       or the tree-sitter view (`KIMUN_PARSER`,
-                      `kimun.kernel.trees.ast/effective-parser`), with
+                      `kimun.lib.markdown.ast/effective-parser`), with
                       `ts/parser-version`;
    - `:grammar`       `\"builtin\"` for the in-process parser; for tree-sitter,
                       the pod and tree-sitter versions the pod reports. A pod
@@ -36,7 +36,7 @@
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.ports.core :as ports]
-            [kimun.kernel.trees.ast :as ast]))
+            [kimun.lib.markdown.ast :as ast]))
 
 (def version
   "Version of the shape of the contract map itself."

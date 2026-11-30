@@ -15,13 +15,16 @@ kimun.kernel.<módulo>.*   ← el kernel, en ocho módulos del spec de sldb:
   ports       puertos (`core`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
   graph       grafo (`db`, `types`)
   query       consulta (`datalog`)
-  trees       árboles (Markdown `cst`/`ast`/`inline`…, `blocks`, `clojure-anchors`)
-  anchoring   anclaje (`marks`, `declared`)
+  trees       árboles: solo el contrato genérico de un lenguaje (`language`)
+  anchoring   anclaje sobre los lenguajes que recibe por argumento (`marks`, `declared`)
   projection  proyección (`merge`, `write`)
   support     sostén (`support`)
-kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`,
-                            `notation`, `typing`, `views` (`views`, `graph`,
-                            `model`, `traversal`)
+kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`
+                            (también `ast-compact`), `notation`, `typing`, `views` (`views`,
+                            `graph`, `model`, `traversal`), `markdown` (`cst`, `cst-ast`,
+                            `profile`, `ast`, `inline`, `render`, `blocks`, `anchors`) y
+                            `clojure` (`anchors`); `kimun.lib.languages` es el registro de
+                            lenguajes por defecto
 kimun.legacy.*            ← el store viejo, en cuarentena (conserva su estructura interna)
 kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`)
 kimun.face.*              ← las caras: `cli`, `mcp`, `http`, `errors`, `code-mode`
@@ -41,7 +44,13 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
   las necesita.
 - Ningún `def` global mutable (`atom`/`ref`/`agent`/`volatile!`) en el kernel, salvo en
-  `ports`. Sin `#?` en el kernel, salvo en `ports`, `trees` y `base.err`.
+  `ports`. Sin `#?` en el kernel, salvo en `ports` y `base.err`.
+- **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.kernel.trees.language`
+  define el contrato (un mapa `:id :accepts? :locator :parts :find`, `:states` y
+  `:unsupported` opcionales) y `kimun.kernel.anchoring.declared` ancla con los `:languages`
+  que recibe. Markdown y Clojure son librerías (`kimun.lib.markdown.anchors/language`,
+  `kimun.lib.clojure.anchors/language`) y quien llama pasa `kimun.lib.languages/default`.
+  Agregar un lenguaje no toca el kernel.
 - **La deuda** se escribe en `pending-crossings` de `scripts/check_rings.clj`: namespace →
   requires que hoy violan una regla. Un cruce fuera del mapa falla, y también una entrada
   que ya no hace falta: el mapa solo puede achicarse. Hoy: `kimun.kernel.base.canon` requiere
@@ -83,7 +92,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - Kebab-case; predicados terminan en `?`; efectos en `!`; conversiones `a->b`.
 - Datos antes que macros; `defrecord` solo para implementar protocolos.
 - Nada de `declare` cruzado entre namespaces; los ciclos se resuelven con puertos.
-- Reader conditionals solo en `kimun.kernel.ports.*` (y en `trees` y `base.err`); `#?(:clj …)` sin rama `:cljs` es una deuda
+- Reader conditionals solo en `kimun.kernel.ports.*` (y en `base.err`) dentro del kernel; `#?(:clj …)` sin rama `:cljs` es una deuda
   registrada en el drawer de paridad Node, no un permiso.
 
 ## 5. Tests

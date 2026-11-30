@@ -4,7 +4,7 @@
    order, saying how the matching block of a document yields its fields.
    Semantics are those of sldb v1's `TemplateExtractor`."
   (:require [clojure.string :as str]
-            [kimun.kernel.trees.blocks :as blocks]
+            [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.marker :as marker]
             [kimun.kernel.base.err :as err]))
 

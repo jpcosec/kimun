@@ -4,8 +4,8 @@
             [kimun.kernel.ports.default :as host]
             [kimun.legacy.kernel.revision :as rev]
             [kimun.legacy.kernel.node :as node]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.render :as render]
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.render :as render]
             [kimun.legacy.surface.markdown.plan :as plan]
             #?(:clj [clojure.java.io :as io])))
 

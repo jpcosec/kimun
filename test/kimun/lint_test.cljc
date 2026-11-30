@@ -66,10 +66,13 @@
 (deftest kernel-modules-require-only-what-the-spec-gives-them
   (doseq [[from to] [["kimun.kernel.ports.bad" "kimun.kernel.graph.db"]
                      ["kimun.kernel.graph.bad" "kimun.kernel.query.datalog"]
-                     ["kimun.kernel.query.bad" "kimun.kernel.trees.ast"]
+                     ["kimun.kernel.query.bad" "kimun.kernel.trees.language"]
                      ["kimun.kernel.trees.bad" "kimun.kernel.anchoring.marks"]
                      ["kimun.kernel.anchoring.bad" "kimun.kernel.projection.write"]
-                     ["kimun.kernel.support.bad" "kimun.kernel.trees.ast"]
+                     ["kimun.kernel.support.bad" "kimun.kernel.trees.language"]
+                     ["kimun.kernel.trees.bad" "kimun.lib.markdown.ast"]
+                     ["kimun.kernel.anchoring.bad" "kimun.lib.markdown.anchors"]
+                     ["kimun.kernel.anchoring.bad" "kimun.lib.languages"]
                      ["kimun.kernel.base.bad" "kimun.kernel.graph.db"]
                      ["kimun.kernel.graph.bad" "kimun.lib.models.capture"]
                      ["kimun.kernel.base.bad" "kimun.legacy.kernel.store"]
@@ -82,11 +85,11 @@
                      ["kimun.kernel.graph.good" "kimun.kernel.ports.core"]
                      ["kimun.kernel.query.good" "kimun.kernel.graph.db"]
                      ["kimun.kernel.trees.good" "kimun.kernel.ports.core"]
-                     ["kimun.kernel.anchoring.good" "kimun.kernel.trees.blocks"]
+                     ["kimun.kernel.anchoring.good" "kimun.kernel.trees.language"]
                      ["kimun.kernel.projection.good" "kimun.kernel.anchoring.marks"]
                      ["kimun.kernel.support.good" "kimun.kernel.query.datalog"]
-                     ["kimun.kernel.trees.good" "kimun.kernel.trees.ast"]
-                     ["kimun.kernel.trees.good" "clojure.string"]]]
+                     ["kimun.kernel.trees.good" "kimun.kernel.trees.language"]
+                     ["kimun.kernel.anchoring.good" "clojure.string"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to))))
 
 (deftest the-other-layers-sit-over-the-kernel
@@ -99,7 +102,7 @@
     (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
       (is (= 1 exit) (str from " -> " to))
       (is (str/includes? out (str from ": forbidden require " to)) out)))
-  (doseq [[from to] [["kimun.lib.models.good" "kimun.kernel.trees.ast"]
+  (doseq [[from to] [["kimun.lib.models.good" "kimun.lib.markdown.ast"]
                      ["kimun.lib.models.good" "kimun.lib.session.session"]
                      ["kimun.legacy.surface.good" "kimun.lib.models.capture"]
                      ["kimun.legacy.surface.good" "kimun.legacy.kernel.store"]
@@ -120,6 +123,12 @@
   (is (= 0 (exit-of "kimun.kernel.ports.good" "babashka.fs")))
   (is (= 1 (exit-of "kimun.kernel.trees.bad" "babashka.fs")))
   (is (= 0 (exit-of "kimun.face.http.good" "org.httpkit.server"))))
+
+(deftest trees-is-generic-and-has-no-reader-conditional
+  (let [src "(ns kimun.kernel.trees.cond\n  \"A host branch in Trees.\")\n\n(def x\n  \"Doc.\"\n  #?(:clj 1 :cljs 2))\n"
+        {:keys [exit out]} (lint-of {(file-of "kimun.kernel.trees.cond") src})]
+    (is (= 1 exit))
+    (is (str/includes? out "kimun.kernel.trees.cond: reader conditional in kernel") out)))
 
 (deftest a-pending-crossing-is-stale-once-the-require-is-gone
   (let [{:keys [exit out]} (lint-of {(file-of "kimun.kernel.base.canon") (ns-source "kimun.kernel.base.canon" "clojure.string")})]

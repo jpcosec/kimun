@@ -6,11 +6,11 @@
    re-render; both are silent losses, so the write paths refuse them.
 
    Pure: descriptor and Markdown in, a plain map out. Headings are read with
-   the block segmentation of `kimun.kernel.trees.blocks`, so a `#` inside a
+   the block segmentation of `kimun.lib.markdown.blocks`, so a `#` inside a
    code fence, a list or a quote is not a heading."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.kernel.trees.blocks :as blocks]
+            [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.marker :as marker]))
 
 (defn- heading-of

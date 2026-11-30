@@ -7,7 +7,7 @@
             [kimun.legacy.kernel.edge]
             [kimun.legacy.kernel.tree]
             [kimun.kernel.ports.core]
-            [kimun.kernel.trees.inline]
+            [kimun.lib.markdown.inline]
             [clojure.string]))
 
 (def hasher host/host)
@@ -192,7 +192,7 @@
                                                    (not (and (= ik :code) (or (= "`" (nth gs is)) (= "`" (nth gs (dec ie)))))))
                                           (mk ik is ie))]
                               (recur (rest items) (inc e) (cond-> (conj acc outer) inner (conj inner))))))))]
-          (gen/return (vec (sort-by kimun.kernel.trees.inline/mark-key marks))))))))
+          (gen/return (vec (sort-by kimun.lib.markdown.inline/mark-key marks))))))))
 
 (def gen-md-inline
   (gen/let [text gen-md-text

@@ -1,12 +1,12 @@
-(ns kimun.kernel.trees.roundtrip-test
+(ns kimun.lib.markdown.roundtrip-test
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.base.test-util :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [clojure.edn :as edn]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.trees.ast :as ast]
-            [kimun.kernel.trees.render :as render]
+            [kimun.lib.markdown.ast :as ast]
+            [kimun.lib.markdown.render :as render]
             [kimun.legacy.kernel.generators :as g]
             #?(:clj [clojure.java.io :as io])))
 

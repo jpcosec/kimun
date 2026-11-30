@@ -7,7 +7,10 @@
             [kimun.kernel.base.canon :as canon]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as da]
-            [kimun.kernel.trees.ast :as ast]))
+            [kimun.lib.languages :as languages]
+            [kimun.kernel.trees.language]
+            [clojure.string]
+            [kimun.lib.markdown.ast :as ast]))
 
 (def t0 "# Note\n\nUno.\n\nDos.\n\n## Sub\n\nTres.\n\n## Sub\n\nCuatro.\n")
 
@@ -24,7 +27,7 @@
   "Rows for `ats` with `now`/`then` maps path→text; `changed` nil = no comparison."
   [ats now then changed]
   (binding [ast/*parser* "native"]
-    (da/states host/host (apply props ats) {:read-now now :read-then then :changed changed})))
+    (da/states host/host (apply props ats) {:languages languages/default :read-now now :read-then then :changed changed})))
 
 (defn- one [at now then changed] (first (states [at] now then changed)))
 
@@ -81,7 +84,13 @@
            (select-keys (one "(at \"a.txt\")" rd nil nil) [:status :hash])))
     (let [x (one "(at \"a.txt\" [\"T\"])" rd nil nil)]
       (is (= :unsupported (:status x)))
-      (is (string? (:reason x))))
+      (is (= :section (:kind x)) "the form is read by Markdown, as before")
+      (is (= "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")"
+             (:reason x))))
+    (let [x (one "(at \"a.clj\" [\"T\"])" (constantly "(ns a)\n") nil nil)]
+      (is (= [:unsupported :section] ((juxt :status :kind) x)))
+      (is (= "a Clojure file anchors whole or by {:defn :def :ns :docstring :ns-docstring}; this locator is not a structural Clojure anchor"
+             (:reason x))))
     (testing "unsupported also with a comparison, even for an unchanged file"
       (is (= :unsupported (:status (one "(at \"a.txt\" [\"T\"])" rd rd #{})))))
     (testing "a file anchored whole mutates with any byte of it"
@@ -156,7 +165,7 @@
         rd (fn [p] (swap! reads conj p) (when (= p "n.md") t0))
         rows (binding [ast/*parser* "native"]
                (da/states host/host (props sec "(at \"quiet.md\" [\"A\"])" "(at \"quiet.md\")")
-                          {:read-now rd :read-then rd :changed #{"n.md"}}))]
+                          {:languages languages/default :read-now rd :read-then rd :changed #{"n.md"}}))]
     (is (= [:anchored :anchored :anchored] (mapv :status rows)))
     (is (= [true false false] (mapv :opened rows)))
     (is (not-any? #{"quiet.md"} @reads) "neither the text now nor the text then of an unreported file")
@@ -164,7 +173,7 @@
     (testing "without comparison everything is opened"
       (reset! reads [])
       (binding [ast/*parser* "native"]
-        (da/states host/host (props "(at \"quiet.md\")") {:read-now rd :changed nil}))
+        (da/states host/host (props "(at \"quiet.md\")") {:languages languages/default :read-now rd :changed nil}))
       (is (= ["quiet.md"] @reads)))))
 
 (deftest badly-formed-locators-are-declared-with-file-and-line
@@ -192,3 +201,80 @@
       (is (= ["at:n.md#[[\"Note\"] {:type :paragraph, :n 1}]" "at:n.md" "at:code.clj#[{:defn \"f\"}]"]
              (mapv :ref rows)))
       (is (= ["x0" "x1" "x2"] (mapv :other-ref rows))))))
+
+;; ---------------------------------------------------------------- any language
+
+(def ^:private lines-language
+  "A toy language with no `:states`: a `.txt` file read as lines, a line selected by
+   `{:line N}` (1-based). Nothing in the kernel knows it."
+  {:id :lines
+   :accepts? #(boolean (re-find #"\.txt$" %))
+   :locator (fn [at path locator]
+              (let [[v] locator]
+                (if (and (map? v) (pos-int? (:line v)) (= 1 (count locator)))
+                  {:kind :line :locator v}
+                  (kimun.kernel.trees.language/malformed at path locator "a line is {:line N}"))))
+   :parts (fn [h text]
+            (vec (map-indexed (fn [i l] {:locator {:line (inc i)} :kind :line :lines [i (inc i)]
+                                         :hash (canon/digest h l)})
+                              (clojure.string/split-lines text))))
+   :find (fn [parts locator] (filterv #(= locator (:locator %)) parts))})
+
+(defn- anchored
+  "A proposition anchoring `[path locator]` (built by hand: the declaration reader checks
+   locators with the default registry, which does not know the toy language)."
+  [i [path locator]]
+  {:id (str "p" i) :r "anchors" :at {:file "d.clj" :line (+ 3 i)}
+   :a {:term (str "x" i)} :b {:anchor {:path path :locator locator}}})
+
+(defn- toy
+  "Rows of `anchors` (`[path locator]` pairs) read with `languages`."
+  [languages anchors now then changed]
+  (da/states host/host (vec (map-indexed anchored anchors))
+             {:languages languages :read-now now :read-then then :changed changed}))
+
+(deftest the-kernel-anchors-any-language-it-is-given
+  (let [txt (fn [s] (fn [p] (when (= p "a.txt") s)))
+        at ["a.txt" [{:line 2}]]
+        one-toy (fn [now then changed] (first (toy [lines-language] [at] now then changed)))]
+    (testing "resolved with the language's kind, hash and lines"
+      (let [r (one-toy (txt "uno\ndos\n") nil nil)]
+        (is (= [:line :resolved [1 2]] ((juxt :kind :status :lines) r)))
+        (is (= (canon/digest host/host "dos") (:hash r)))))
+    (testing "compared: anchored, mutated, missing, unknown"
+      (is (= :anchored (:status (one-toy (txt "uno\ndos\n") (txt "cero\ndos\n") #{"a.txt"}))))
+      (is (= :mutated (:status (one-toy (txt "uno\nDOS\n") (txt "uno\ndos\n") #{"a.txt"}))))
+      (is (= :missing (:status (one-toy (txt "uno\n") (txt "uno\ndos\n") #{"a.txt"}))))
+      (is (= [:unknown :unresolved-at-since]
+             ((juxt :status :reason) (one-toy (txt "uno\ndos\n") (txt "uno\n") #{"a.txt"})))))
+    (testing "a malformed locator of the language is declare/bad-locator"
+      (is (= :declare/bad-locator
+             (try (toy [lines-language] [["a.txt" [{:line 0}]]] (txt "x\n") nil nil) nil
+                  (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))))
+    (testing "without the language the same anchor is unsupported, and Markdown reads its own"
+      (let [r (first (toy [] [at] (txt "uno\ndos\n") nil nil))]
+        (is (= :unsupported (:status r)))
+        (is (string? (:reason r))))
+      (is (= :resolved (:status (first (toy languages/default [["n.md" [["Note"]]]] (m t0) nil nil))))))
+    (testing "the whole file needs no language"
+      (is (= :resolved (:status (first (toy [] [["a.txt" []]] (txt "x\n") nil nil))))))
+    (testing ":languages is required and checked"
+      (is (= :trees/bad-language
+             (try (da/states host/host [(anchored 0 at)] {:read-now (txt "x\n")}) nil
+                  (catch clojure.lang.ExceptionInfo e (:type (ex-data e))))))
+      (is (= :trees/bad-language
+             (try (toy [(dissoc lines-language :find)] [at] (txt "x\n") nil nil) nil
+                  (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))))))
+
+(deftest a-language-with-states-proposes-its-own-candidates
+  (let [with-states (assoc lines-language
+                           :states (fn [_before now target]
+                                     {:status :ambiguous
+                                      :candidates [{:locator {:line 1} :reason :hash}]
+                                      :seen-target target :now-count (count now)}))
+        txt (fn [s] (fn [p] (when (= p "a.txt") s)))
+        r (first (toy [with-states] [["a.txt" [{:line 2}]]] (txt "dos\nuno\n") (txt "uno\ndos\n") #{"a.txt"}))]
+    (is (= :ambiguous (:status r)))
+    (is (= [{:locator {:line 1} :reason :hash}] (:candidates r)))
+    (is (= (canon/digest host/host "dos") (:before r)))
+    (is (= (canon/digest host/host "uno") (:hash r)) "the hash now is the part the locator finds")))

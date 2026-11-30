@@ -21,7 +21,7 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)

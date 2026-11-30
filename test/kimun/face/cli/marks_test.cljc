@@ -14,8 +14,8 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.anchoring.marks :as anchors]
-            [kimun.kernel.trees.ast :as ast]
+            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.lib.markdown.ast :as ast]
             [kimun.legacy.surface.markdown.plan :as md]
             [kimun.legacy.surface.docs :as tdocs]
             [kimun.test-util :as ktu]))
