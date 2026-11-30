@@ -1,0 +1,36 @@
+name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-evidence-tests-1
+path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/evidence-tests-1.md
+source_hash: f84f8884951498504d9012f315f2db57b6393e27902577b4b5df184afd779edc
+content_hash: e56e820c20e562da135bcb2310e012397b01cb326ad00b0eadb252b8687de2d1
+field_hashes:
+  id: db9ac6aa7d0aebd2b3ec3a61847d2052a46685831f25f4fcfee1d7239ff1451a
+  title: 94681fc400527ffb4c89df453855c0ce51d0fae6011d93d175f6e110c91f4cdd
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: 771731ab6ce26109ce618e1f22b41a20fad2c34cc7725e8c779e1ccb6f1838f3
+  subject: 2dd913c2ec17c1f7ac2c8aa895e19ccf9b75f2eb58ce221b069ec2f972c5ff13
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 89d2e47cf8ac7aafba02dfc7cee873e96bba99fa3e9821c51c5d0416c79d3841
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 0fac3f4811fb75d9b101ace6f46b9f48a07c8a19de33b6061bcaf051cb9779b9
+  created_at: e0c6374d1c0b3704e2589dae8fc5ebd7ca6e3f853b5fb1375574bf55d5e1d469
+  disposed_at: e0c6374d1c0b3704e2589dae8fc5ebd7ca6e3f853b5fb1375574bf55d5e1d469
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: ebdada3bff20abb9cb70039a79500c52e856f3c41ac11b5907a8b1d151f983c1
+  disposition: eebd7677e6d8dfa9f108627b23aeb089903193a3dd388af113e5f7b4c3f44bae
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T03:50:53Z'
+  authority: generated
+  via: create_document

@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T02:39:36Z'
+  at: '2026-11-30T03:51:13Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-cortar-los-cruces-de-modulo-antes-de-mover.md
 - desk/tasks/task-namespaces-por-modulo-y-regla-en-check-rings.md
 # List of pill-xxx paths
 pills: []
@@ -48,5 +47,4 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Cortar los cruces de modulo antes de mover [draft] - Los seis cruces de §1 no existen y authoring queda partido, sin mover ni renombrar archivos y sin cambiar el comportamiento de CLI, MCP, HTTP ni bridge.
 - Namespaces por modulo y regla en check-rings [draft] - Cada namespace de src/ vive bajo el prefijo de su modulo segun §3 (kimun.kernel.{base, ports, graph, query, trees, anchoring, projection, support}, kimun.lib.*, kimun.legacy.*, kimun.ops.*, kimun.face.*) y scripts/check_rings.clj hace cumplir las reglas de dependencia de §3, con la deuda de legacy escrita como lista que solo puede achicarse.
