@@ -65,4 +65,21 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - Operaciones `(proposals)`, `(accept-proposal …)` y `(dismiss-proposal …)`. Descartar no borra nada.
   - `:when` puede recibir el sujeto.
   - Suite: 1248/0.
-- **E.** Literales tipados y textos con idioma en el kernel: decidido por el dueño el 2026-11-30. Tarea creada; preflight en curso.
+- **E.** `task-literales-tipados-y-textos-con-idioma-en-el-kernel`: integrada en `0ad63d54` y cerrada.
+  - `#xsd/<tipo> "forma"`, `#lang/<etiqueta> "texto"` y `#inst` en las declaraciones.
+  - Validación léxica XSD 1.1 en `kimun.kernel.graph.literal`.
+  - Datalevin con `:literal/lexical`, `:literal/datatype` y `:literal/lang`.
+  - Los 774 ids existentes no cambiaron, y el oráculo comprueba los nodos nuevos.
+  - Suite: 1261/0.
+
+**Lo que sigue depende de las decisiones de arriba:**
+- el resto del modelo semántico: decisiones 1 a 9;
+- `graph.types`: decisión 10;
+- los caminos de Markdown: decisión 11;
+- el retiro de `kimun.legacy`: decisión 12, que depende del modelo semántico.
+
+Quedan en el drawer, con diseño abierto: documentos reversibles, propagar ediciones, editor estructural y editar diagramas.
+
+Deuda menor anotada:
+- las propuestas pendientes viven solo en la sesión viva y no se persisten (tarea D, decisión a);
+- un localizador que ningún lenguaje ubica lo lee el primero de la lista (tarea B).
