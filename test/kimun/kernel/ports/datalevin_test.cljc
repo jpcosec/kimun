@@ -106,3 +106,23 @@
                  (:value (session/eval! s "(q [:find ?t :where [?e :entity/types \"EphemeralDoc\"] [?e :term/name ?t]])"))))
           (finally
             (session/close! s)))))))
+
+(deftest typed-literals-in-datalevin
+  (with-datalevin "typed-literals-in-datalevin"
+    (let [s (session/open {:backend :datalevin})]
+      (try
+        (session/eval! s "(def-relation nace \"A nace en B.\")")
+        (session/eval! s "(def-relation nombre \"A se llama B.\")")
+        (session/eval! s "(nace ana #xsd/date \"2026-11-30\")")
+        (session/eval! s "(nace bea #inst \"2026-11-30T10:00:00Z\")")
+        (session/eval! s "(nombre ana #lang/es \"creadora\")")
+        (session/eval! s "(nombre luz \"plain\")")
+        (is (= :datalevin (:value (session/eval! s "(d-backend)"))))
+        (is (= #{["ana" "2026-11-30"]}
+               (:value (session/eval! s "(q [:find ?a ?v :where [?p :prop/b ?b] [?b :literal/datatype \"xsd:date\"] [?b :literal/lexical ?v] [?p :prop/a ?ae] [?ae :term/name ?a]])"))))
+        (is (= #{["ana" "creadora"]}
+               (:value (session/eval! s "(q [:find ?a ?v :where [?b :literal/lang \"es\"] [?b :literal/lexical ?v] [?p :prop/b ?b] [?p :prop/a ?ae] [?ae :term/name ?a]])"))))
+        (is (= {:literal/lexical "2026-11-30T10:00:00Z" :literal/datatype "xsd:dateTime" :entity/label "2026-11-30T10:00:00Z"}
+               (:value (session/eval! s "(d-pull [:literal/lexical :literal/datatype :entity/label] [:entity/id \"lit:\\\"2026-11-30T10:00:00Z\\\"^^xsd:dateTime\"])"))))
+        (finally
+          (session/close! s))))))

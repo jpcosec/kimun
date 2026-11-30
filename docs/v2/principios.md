@@ -21,7 +21,11 @@ fuente.
 contexto. Un término no vale por su nombre sino por las proposiciones en que entra. Que dos cosas
 sean la misma es una proposición declarada, nunca una coincidencia de nombres.
 En kimun: las relaciones se declaran con `relation` y son nodos que se pueden consultar
-(`rel:`); un enlace del texto es una relación más.
+(`rel:`); un enlace del texto es una relación más. A y B son términos, anclas, conjuntos de archivos,
+proposiciones o literales; un literal es un escalar sin tipo (string, número, keyword, booleano)
+o, desde el 2026-11-30, un literal con tipo XSD (`#xsd/date "2026-11-30"`, `#inst "…"`) o un
+texto con idioma (`#lang/es "creador"`), guardado con su tipo
+(`kimun.kernel.graph.literal`).
 
 **2. Entre signo y símbolo no hay un paso natural: lo fijan reglas.** El archivo es signo; el
 grafo de proposiciones es símbolo; los dos proyectan los mismos hechos con reglas distintas.

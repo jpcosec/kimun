@@ -1,0 +1,7 @@
+{:test 1261, :pass 12268, :fail 0, :error 0, :namespaces 160}
+11 rows, 0 mismatches
+0
+20 passed in 23.65s
+      Tests  168 passed (168)
+✓ built in 13.30s
+  13 passed (48.9s)

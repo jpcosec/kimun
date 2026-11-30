@@ -1,0 +1,13 @@
+
+ RUN  v5.1.1 /home/jp/proyectos/kimun-literales/prototypes/kimun-web
+
+
+ Test Files  22 passed (22)
+      Tests  168 passed (168)
+   Start at  04:51:00
+   Duration  3.88s (environment 52%, tests 26%, import 15%, transform 7%)
+
+Environment  jsdom was created 22 times · 13.10s total, 52% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

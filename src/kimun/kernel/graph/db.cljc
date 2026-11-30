@@ -18,6 +18,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]))
 
 (defn empty-db
@@ -74,7 +75,8 @@
 
 (defn- normalize-node
   "Normalizes and validates a proposition node under `host`; symbols become
-   `{:term (str sym)}`."
+   `{:term (str sym)}`. A typed literal or text with a language must have a valid
+   form (`kimun.kernel.graph.literal/check`), else `:graph/bad-literal`."
   [host node]
   (let [tagged (if (symbol? node) {:term (str node)} node)
         kind (types/node-kind tagged)]
@@ -82,6 +84,7 @@
       (err/raise :db/invalid-node
                  (str "invalid node in proposition: " (pr-str node))
                  {:node node}))
+    (when (literal/typed? tagged) (literal/check tagged))
     (err/rescue
      (fn [e]
        (err/raise :db/invalid-node

@@ -87,7 +87,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   uno nuevo. Las únicas funciones con efectos viven en `kimun.kernel.ports.*` y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
-  `:store/error`, `:store/stale`) y datos suficientes para reproducir el fallo. Nunca
+  `:store/error`, `:store/stale`, `:graph/bad-literal`) y datos suficientes para reproducir el fallo. Nunca
   `throw` de strings ni excepciones de plataforma desde el kernel.
 
 ## 3. Docstrings

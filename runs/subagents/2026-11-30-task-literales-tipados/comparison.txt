@@ -1,0 +1,27 @@
+DECISION (a): before/after on this repo (worktree feat/literales)
+
+Proposition ids, (vec (sort (map :id (q {})))):
+  before 774 ids, after (uncommitted tree) 781 ids; removed: none; changed: none.
+  The 7 added are what the repo's own code reading observes about the new code
+  (added-propositions.txt): in-ring of kimun.kernel.graph.literal and six requires-ns
+  edges (hooks, db, declare, session -> literal; literal -> base.err; datalog -> base.ref).
+  Every one of the 774 existing ids is present unchanged.
+
+(summary): before propositions 774, after 781 (the 7 above); relations 2, types 2,
+  type-bindings 5, plugins 21, commands 16 identical.
+
+(certainty): before {KernelDocstring firm, RingZeroNamespace firm}.
+  Uncommitted tree: RingZeroNamespace loose, because the anchored ns forms of
+  src/kimun/kernel/graph/db.cljc and src/kimun/kernel/query/datalog.cljc gained a require
+  and certainty compares with HEAD (no seen pointer). After the commit: see
+  after-commit-repl.jsonl.
+
+bin/kimun declare anchors: 0 broken before and after; same propositions and refs. Only
+  the fingerprint "hash" and "lines" of the anchored ns forms of db.cljc and datalog.cljc
+  (one more require line each) and the shifted line ranges of two anchors in db.cljc
+  (docstring "empty-db" 23-24 -> 24-25, "q" 609-613 -> 612-616) differ: the code they
+  point at moved, the propositions did not.
+
+After the commit (after-commit-repl.jsonl): (certainty) value = {KernelDocstring firm,
+  RingZeroNamespace firm}, identical to before. declare anchors after the commit is
+  byte-identical to the pre-commit after capture (0 broken).

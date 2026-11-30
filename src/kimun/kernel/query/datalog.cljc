@@ -6,10 +6,14 @@
    `kimun.kernel.ports.datalevin`."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.base.ref :as ref]
             [kimun.kernel.graph.types :as types]))
 
 (def kimun-schema
-  "Canonical Datomic/Datalevin schema for Kimun governed knowledge graphs."
+  "Canonical Datomic/Datalevin schema for Kimun governed knowledge graphs. A
+   typed literal's entity carries `:literal/lexical` and `:literal/datatype`, a
+   text with a language `:literal/lexical` and `:literal/lang`
+   (`kimun.kernel.graph.literal`); an untyped scalar carries neither."
   {:entity/id          {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :entity/kind        {:db/valueType :db.type/keyword}
    :entity/label       {:db/valueType :db.type/string}
@@ -20,6 +24,9 @@
    :anchor/locator-edn {:db/valueType :db.type/string}
    :files/pattern      {:db/valueType :db.type/string}
    :generated/path     {:db/valueType :db.type/string}
+   :literal/lexical    {:db/valueType :db.type/string}
+   :literal/datatype   {:db/valueType :db.type/string}
+   :literal/lang       {:db/valueType :db.type/string}
    :prop/id            {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :prop/r             {:db/valueType :db.type/string}
    :prop/a             {:db/valueType :db.type/ref}
@@ -56,8 +63,9 @@
               k)))
 
 (defn node-entity-id
-  "Returns the deterministic Datomic `:entity/id` string for normalized `node`.
-   Accepts optional `host` argument (ignored when node is already canonical)."
+  "Returns the deterministic Datomic `:entity/id` string for normalized `node`;
+   a literal's is `kimun.kernel.base.ref/node-id` (`lit:…`). Accepts optional
+   `host` argument (ignored when node is already canonical)."
   ([node]
    (cond
      (and (map? node) (contains? node :term))
@@ -79,7 +87,7 @@
      (str "prop:" (:proposition node))
 
      :else
-     (str "lit:" (pr-str node))))
+     (ref/node-id node)))
   ([_host node]
    (node-entity-id node)))
 
@@ -129,7 +137,12 @@
                  :prop/id (:proposition node)}
 
                 :literal
-                {:entity/label (str node)}
+                (if (map? node)
+                  {:entity/label (:literal node)
+                   :literal/lexical (:literal node)
+                   :literal/datatype (:datatype node)
+                   :literal/lang (:lang node)}
+                  {:entity/label (str node)})
 
                 {:entity/label (pr-str node)})]
     (clean-map (merge base extra))))

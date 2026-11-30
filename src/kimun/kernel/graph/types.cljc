@@ -10,7 +10,10 @@
 
 (defn node-kind
   "Returns the keyword kind of `node`: `:term`, `:anchor`, `:files`,
-   `:generated`, `:proposition`, `:literal`, or `:unknown`."
+   `:generated`, `:proposition`, `:literal`, or `:unknown`. A literal is an
+   untyped scalar (string, number, keyword, boolean) or a map with `:literal`, a
+   typed literal or a text with a language (`kimun.kernel.graph.literal`, which
+   checks its form)."
   [node]
   (cond
     (map? node)
@@ -20,6 +23,7 @@
       (contains? node :files)       :files
       (contains? node :generated)   :generated
       (contains? node :proposition) :proposition
+      (contains? node :literal)     :literal
       :else                         :unknown)
 
     (or (string? node) (number? node) (keyword? node) (boolean? node))

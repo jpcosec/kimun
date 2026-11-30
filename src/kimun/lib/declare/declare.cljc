@@ -55,7 +55,11 @@
    Every argument is stored as a TAGGED node, identical in EDN and JSON:
    `{:term \"UI.component\"}` (a string, not a symbol), `{:proposition id}`,
    `{:anchor …}`, `{:files …}`, or the bare scalar literal. `:r` and `:context`
-   are strings.
+   are strings. A typed literal is written with a tag and stored as a map
+   (`kimun.kernel.graph.literal`): `#xsd/date \"2026-11-30\"` is `{:literal
+   \"2026-11-30\" :datatype \"xsd:date\"}`, `#lang/es \"creador\"` is `{:literal
+   \"creador\" :lang \"es\"}` and `#inst \"…\"` an `xsd:dateTime`; a bad form is
+   `:graph/bad-literal` with `:file` and `:line`.
 
    A proposition used as an argument is stored inside the other as
    `{:proposition id}` and still appears in the list as its own proposition.
@@ -99,6 +103,7 @@
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.graph.db :as kdb]
+            [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.graph.types :as types]))
 
@@ -119,8 +124,9 @@
     (proposition? v) {:proposition (:id v)}
     (node? v) (with-meta v nil)
     (or (string? v) (number? v) (keyword? v) (boolean? v)) v
+    (literal/typed? v) (literal/check (with-meta v nil))
     :else (fail :declare/bad-node
-                (str "`" r "`: an argument must be a term, a scalar literal (string, number, keyword, boolean), a proposition, (at …) or (files …); got " (pr-str v))
+                (str "`" r "`: an argument must be a term, a scalar literal (string, number, keyword, boolean), a typed literal (#xsd/<type> \"form\", #lang/<tag> \"text\", #inst \"…\"), a proposition, (at …) or (files …); got " (pr-str v))
                 line {:relation r})))
 
 (def ^:dynamic *observer*
@@ -640,7 +646,8 @@
                             :commands      (count (:commands @st))})
          'help      (fn [] [])}]
     (sci/init
-     {:namespaces (merge extra-namespaces
+     {:readers literal/tag-reader
+      :namespaces (merge extra-namespaces
                          {context (merge ro-query-fns
                                          {'relation  (relation-macro st)
                                           'at        at-fn
@@ -675,7 +682,7 @@
   [e]
   (loop [x e]
     (cond (nil? x) nil
-          (some-> (ex-data x) :type namespace #{"declare" "view"}) (ex-data x)
+          (some-> (ex-data x) :type namespace #{"declare" "view" "graph"}) (ex-data x)
           :else (recur (ex-cause x)))))
 
 (defn- rethrow
@@ -684,7 +691,7 @@
   [e file form-line]
   (let [d (declared-in e)
         sci-d (ex-data e)
-        msg (or (ex-message (some #(when (some-> (ex-data %) :type namespace #{"declare" "view"}) %)
+        msg (or (ex-message (some #(when (some-> (ex-data %) :type namespace #{"declare" "view" "graph"}) %)
                                   (take-while some? (iterate ex-cause e))))
                 (ex-message e))]
     (if d
@@ -746,18 +753,29 @@
     {:context nm :line line
      :requires (vec (mapcat (fn [c] (map #(libspec file line %) (rest c))) (filter require? more)))}))
 
+(defn- syntax-error
+  "Raises the error of a text of `file` that does not read (`e`, from the reader):
+   `:graph/bad-literal` when a tagged literal has a bad form (its data plus `:file`
+   and `:line`, the reader `rdr`'s line when the error has none), else `declare/syntax`."
+  [e file rdr]
+  (let [line (or (:line (ex-data e)) 1)
+        lit (some #(when (= :graph/bad-literal (:type (ex-data %))) %) (take-while some? (iterate ex-cause e)))]
+    (if lit
+      (let [line (or (:line (ex-data e)) (sci/get-line-number rdr) 1)]
+        (err/raise :graph/bad-literal (str file ":" line ": " (ex-message lit)) (assoc (dissoc (ex-data lit) :type) :file file :line line)))
+      (err/raise :declare/syntax (str file ":" line ": " (ex-message e)) {:file file :line line}))))
+
 (defn- scan
   "First pass over `text` (file `file`): syntax, and the `ns` form, which must
    be the first and only one. Returns `ns-info`."
   [text file]
-  (let [scan-ctx (sci/init {})
+  (let [scan-ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
         eof (Object.)
         next-form (fn []
                     (try (sci/parse-next scan-ctx rdr {:eof eof :location? (fn [_] true)})
                          (catch Exception e
-                           (let [line (or (:line (ex-data e)) 1)]
-                             (err/raise :declare/syntax (str file ":" line ": " (ex-message e)) {:file file :line line})))))]
+                           (syntax-error e file rdr))))]
     (loop [first? true info nil]
       (let [form (next-form)]
         (if (identical? form eof)
@@ -1040,14 +1058,13 @@
   "How many top-level forms the Clojure `text` has, read with the reader of the evaluator; a
    text that does not read is `declare/syntax` (`file` and the line in the data)."
   [text file]
-  (let [ctx (sci/init {})
+  (let [ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
         eof (Object.)]
     (loop [n 0]
       (let [f (try (sci/parse-next ctx rdr {:eof eof})
                    (catch Exception e
-                     (let [line (or (:line (ex-data e)) 1)]
-                       (err/raise :declare/syntax (str file ":" line ": " (ex-message e)) {:file file :line line}))))]
+                     (syntax-error e file rdr)))]
         (if (identical? f eof) n (recur (inc n)))))))
 
 (defn authored

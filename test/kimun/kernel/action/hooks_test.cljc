@@ -235,6 +235,10 @@
       (is (= "(explica x \"texto\")" (hooks/proposal-form p2)))
       (is (= "(otra/r (at \"doc.md\" [\"Doc\"]) 3)"
              (hooks/proposal-form {:r "otra/r" :a {:anchor {:path "doc.md" :locator [["Doc"]]}} :b 3 :context "demo"})))
+      (is (= "(nace #lang/es \"creadora\" #xsd/date \"2026-11-30\")"
+             (hooks/proposal-form {:r "demo/nace" :a {:literal "creadora" :lang "es"}
+                                   :b {:literal "2026-11-30" :datatype "xsd:date"} :context "demo"}))
+          "a typed literal is written back with its tag")
       (testing "dismissing leaves the fact on top; nothing is deleted"
         (let [d2 (db/transact d' host/host [(hooks/dismissal (:id p1) "no se parecen" "ana")])
               fact (last (:propositions d2))]

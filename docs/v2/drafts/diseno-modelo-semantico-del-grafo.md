@@ -132,6 +132,18 @@ nombres estándar:
      `#lang/es "creador"`.
    - Toca `kernel.graph.db`, `kernel.base.canon` (bytes canónicos, `bb oracle`) y el esquema de
      Datalevin (`:prop/b` hoy es ref).
+   - **Ya existe (2026-11-30, tarea `task-literales-tipados-y-textos-con-idioma-en-el-kernel`).**
+     Un literal tipado es `{:literal "<forma léxica>" :datatype "xsd:<tipo>"}` y un texto con
+     idioma `{:literal "<texto>" :lang "<etiqueta BCP 47>"}`; los valida
+     `kimun.kernel.graph.literal` con las expresiones regulares de XSD 1.1 (sin calendario), y una
+     forma inválida es `:graph/bad-literal`. Tipos: `string`, `boolean`, `integer`,
+     `nonNegativeInteger`, `decimal`, `double`, `date`, `dateTime`, `dateTimeStamp`, `time`,
+     `duration`, `gYear`, `gYearMonth`, `anyURI`. Los lectores de la sesión y de las
+     declaraciones leen `#xsd/<tipo>`, `#lang/<etiqueta>` e `#inst` (este como `xsd:dateTime`,
+     con el texto tal como se escribió). `canon` no cambió: el mapa ya cabía en su subconjunto y
+     `bb oracle` lo comprueba sin cambios. Datalevin no necesitó cambiar `:prop/b`: la entidad
+     del literal lleva `:literal/lexical`, `:literal/datatype` y `:literal/lang`. Un número de
+     Clojure sigue siendo un escalar sin tipo, y los ids existentes no cambiaron.
 2. **Términos anónimos con identidad por contenido.** Son los blank nodes de RDF: 717 en QUDT,
    193 en OWL-Time, 165 en PROV. Una expresión como `(owl/Restriction {:onProperty p
    :allValuesFrom C})` se compila a un término cuyo id es la huella canónica de su forma. Así la

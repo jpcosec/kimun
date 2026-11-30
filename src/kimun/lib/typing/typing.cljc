@@ -212,7 +212,7 @@
     :files (:files target)
     :generated (get-in target [:generated :path])
     :proposition (:proposition target)
-    :literal (str target)
+    :literal (if (map? target) (str (:literal target)) (str target))
     (pr-str target)))
 
 (defn- resolve-target

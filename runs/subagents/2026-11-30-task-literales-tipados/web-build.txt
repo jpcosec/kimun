@@ -1,0 +1,463 @@
+
+> kimun-grafo@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+node_modules/@astryxdesign/core/dist/theme/MediaTheme.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/theme/MediaTheme.js" was ignored.
+node_modules/@astryxdesign/core/dist/theme/Theme.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/theme/Theme.js" was ignored.
+node_modules/@astryxdesign/core/dist/theme/useTheme.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/theme/useTheme.js" was ignored.
+node_modules/@astryxdesign/core/dist/Dialog/useImperativeDialog.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Dialog/useImperativeDialog.js" was ignored.
+node_modules/@astryxdesign/core/dist/Dialog/DialogHeader.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Dialog/DialogHeader.js" was ignored.
+node_modules/@astryxdesign/core/dist/Dialog/Dialog.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Dialog/Dialog.js" was ignored.
+node_modules/@astryxdesign/core/dist/Button/Button.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Button/Button.js" was ignored.
+node_modules/@astryxdesign/core/dist/Icon/useIcon.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Icon/useIcon.js" was ignored.
+node_modules/@astryxdesign/core/dist/Icon/Icon.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Icon/Icon.js" was ignored.
+node_modules/@astryxdesign/core/dist/Text/Text.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Text/Text.js" was ignored.
+node_modules/@astryxdesign/core/dist/Text/useTruncation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Text/useTruncation.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/Layout.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/Layout.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutHeader.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutHeader.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutFooter.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutFooter.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutAreaContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutAreaContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutDividerContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutDividerContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutPanel.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutPanel.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/LayerDepthContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/LayerDepthContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/useLayerDismissal.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/useLayerDismissal.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/useTouchTrigger.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/useTouchTrigger.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/LayerProvider.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/LayerProvider.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/useLayer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/useLayer.js" was ignored.
+node_modules/@astryxdesign/core/dist/AppShell/AppShellMobileContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/AppShell/AppShellMobileContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/LayerContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/LayerContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/AppShell/AppShell.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/AppShell/AppShell.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNav.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNav.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenu.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavHeading.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavHeading.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenuItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenuItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavRenderContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavRenderContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenuFeaturedCard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavMegaMenuFeaturedCard.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutContent.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutContent.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuDivider.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuDivider.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuGroup.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuGroup.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuCheckboxItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuCheckboxItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuRadioGroup.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuRadioGroup.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuRadioItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuRadioItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuSubMenu.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenuSubMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/Kbd/Kbd.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Kbd/Kbd.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavMenu.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenu.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/DropdownMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/theme/MediaDarkPage.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/theme/MediaDarkPage.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useIsomorphicLayoutEffect.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useIsomorphicLayoutEffect.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAutoMediaMode.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAutoMediaMode.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/sharedContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/sharedContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useMediaQuery.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useMediaQuery.js" was ignored.
+node_modules/@astryxdesign/core/dist/Heading/Heading.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Heading/Heading.js" was ignored.
+node_modules/@astryxdesign/core/dist/Dialog/DialogContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Dialog/DialogContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useMergedRefs.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useMergedRefs.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useComponentTranslator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useComponentTranslator.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useIsHydrating.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useIsHydrating.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useSettledOpen.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useSettledOpen.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useScrollLock.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useScrollLock.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/layerScopedContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/layerScopedContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/layerClickBoundary.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/layerClickBoundary.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/holdEntranceInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/holdEntranceInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/useBackdropPress.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/useBackdropPress.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutContainerContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutContainerContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/modalOutlet.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/modalOutlet.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useFocusTrap.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useFocusTrap.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/interactionModality.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/interactionModality.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/ModalAnnounceProvider.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/ModalAnnounceProvider.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/AnnounceRenderedText.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/AnnounceRenderedText.js" was ignored.
+node_modules/@astryxdesign/core/dist/Icon/IconDefaultSizeContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Icon/IconDefaultSizeContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Spinner/Spinner.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Spinner/Spinner.js" was ignored.
+node_modules/@astryxdesign/core/dist/ButtonGroup/ButtonGroupContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/ButtonGroup/ButtonGroupContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/SizeContext/SizeContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SizeContext/SizeContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/pressGroupContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/pressGroupContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/InputGroup/InputGroupInternalContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InputGroup/InputGroupInternalContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/InputGroup/InputGroupContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InputGroup/InputGroupContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Button/buttonHitArea.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Button/buttonHitArea.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/touchHitArea.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/touchHitArea.js" was ignored.
+node_modules/@astryxdesign/core/dist/Link/useLinkComponent.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Link/useLinkComponent.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useDevWarning.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useDevWarning.js" was ignored.
+node_modules/@astryxdesign/core/dist/Text/textClampContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Text/textClampContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/usePressFeedback.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/usePressFeedback.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/sharedResizeObserver.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/sharedResizeObserver.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/sharedMutationObserver.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/sharedMutationObserver.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutSlotsContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutSlotsContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useScrollRegionProps.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useScrollRegionProps.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/useFocusLeavingChange.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/useFocusLeavingChange.js" was ignored.
+node_modules/@astryxdesign/core/dist/Resizable/useResizable.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Resizable/useResizable.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tooltip/useTooltip.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tooltip/useTooltip.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/layerStack.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/layerStack.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useCommittedRef.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useCommittedRef.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/gestureCounter.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/gestureCounter.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/outsidePress.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/outsidePress.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useClickableContainer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useClickableContainer.js" was ignored.
+node_modules/@astryxdesign/core/dist/keyboard/keyboardHeight.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/keyboard/keyboardHeight.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/LayerTouch.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/LayerTouch.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/toastHost.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/toastHost.js" was ignored.
+node_modules/@astryxdesign/core/dist/HoverCard/HoverCard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/HoverCard/HoverCard.js" was ignored.
+node_modules/@astryxdesign/core/dist/HoverCard/useHoverCard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/HoverCard/useHoverCard.js" was ignored.
+node_modules/@astryxdesign/core/dist/Popover/usePopover.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Popover/usePopover.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tooltip/Tooltip.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tooltip/Tooltip.js" was ignored.
+node_modules/@astryxdesign/core/dist/MobileNav/MobileNavToggle.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MobileNav/MobileNavToggle.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAnimatedLayout.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAnimatedLayout.js" was ignored.
+node_modules/@astryxdesign/core/dist/Popover/Popover.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Popover/Popover.js" was ignored.
+node_modules/@astryxdesign/core/dist/SideNav/SideNavRenderContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SideNav/SideNavRenderContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavMobileContentContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavMobileContentContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/MobileNav/MobileNav.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MobileNav/MobileNav.js" was ignored.
+node_modules/@astryxdesign/core/dist/SideNav/railMotion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SideNav/railMotion.js" was ignored.
+node_modules/@astryxdesign/core/dist/Divider/Divider.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Divider/Divider.js" was ignored.
+node_modules/@astryxdesign/core/dist/AppShell/observeMainOverflow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/AppShell/observeMainOverflow.js" was ignored.
+node_modules/@astryxdesign/core/dist/AppShell/useAppShellMainId.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/AppShell/useAppShellMainId.js" was ignored.
+node_modules/@astryxdesign/core/dist/TopNav/TopNavContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TopNav/TopNavContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useMenuHover.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useMenuHover.js" was ignored.
+node_modules/@astryxdesign/core/dist/AppShell/useCloseMobileDrawerOnActivate.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/AppShell/useCloseMobileDrawerOnActivate.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useMenuPress.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useMenuPress.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/useMenuOverflow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/useMenuOverflow.js" was ignored.
+node_modules/@astryxdesign/core/dist/NavMenu/NavMenuContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/NavMenu/NavMenuContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/menuItemHover.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/menuItemHover.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/menuRegionStops.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/menuRegionStops.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useBusyAnnouncement.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useBusyAnnouncement.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useTypeahead.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useTypeahead.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useListFocus.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useListFocus.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useFocusReturnVisibility.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useFocusReturnVisibility.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAdaptivePresentation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAdaptivePresentation.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/useMenuDrillIn.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/useMenuDrillIn.js" was ignored.
+node_modules/@astryxdesign/core/dist/theme/syntax/SyntaxTheme.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/theme/syntax/SyntaxTheme.js" was ignored.
+node_modules/lucide-react/dist/esm/context.mjs (2:0): Module level directives cause errors when bundled, "use client" in "node_modules/lucide-react/dist/esm/context.mjs" was ignored.
+node_modules/lucide-react/dist/esm/Icon.mjs (2:0): Module level directives cause errors when bundled, "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteList.js (14:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteList.js" was ignored.
+node_modules/@astryxdesign/core/dist/Resizable/ResizeHandle.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Resizable/ResizeHandle.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPalette.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPalette.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteGroup.js (13:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteGroup.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteFooter.js (13:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteFooter.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteEmpty.js (13:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteEmpty.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/CommandPaletteContext.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/index.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/index.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/translatingContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/translatingContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/rootScrollStyles.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/rootScrollStyles.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/scrollLockTouchGuard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/scrollLockTouchGuard.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/inputHold.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/inputHold.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/modalAnnounce.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/modalAnnounce.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAnnounce.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAnnounce.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAnnounceRenderedText.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAnnounceRenderedText.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tooltip/tooltipPresentInterest.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tooltip/tooltipPresentInterest.js" was ignored.
+node_modules/@astryxdesign/core/dist/Spinner/SpinnerOwnerContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Spinner/SpinnerOwnerContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Spinner/spinnerRotor.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Spinner/spinnerRotor.js" was ignored.
+node_modules/@astryxdesign/core/dist/Indicator/useThemeIndicator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Indicator/useThemeIndicator.js" was ignored.
+node_modules/@astryxdesign/core/dist/Link/LinkContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Link/LinkContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/hitArea.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/hitArea.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/StackItemScrollRegion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/StackItemScrollRegion.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layout/LayoutContainerScope.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layout/LayoutContainerScope.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/useLayerKeyboardClearance.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/useLayerKeyboardClearance.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/outsidePanClaim.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/outsidePanClaim.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/presentationHold.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/presentationHold.js" was ignored.
+node_modules/@astryxdesign/core/dist/Popover/PopoverTouch.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Popover/PopoverTouch.js" was ignored.
+node_modules/@astryxdesign/core/dist/InteractiveRoleContext/InteractiveRoleContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InteractiveRoleContext/InteractiveRoleContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/bottomSheetEscape.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/bottomSheetEscape.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/isRtlElement.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/isRtlElement.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useLongPress.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useLongPress.js" was ignored.
+node_modules/@astryxdesign/core/dist/Indicator/useIndicator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Indicator/useIndicator.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/touchPresentation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/touchPresentation.js" was ignored.
+node_modules/@astryxdesign/core/dist/Link/LinkProvider.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Link/LinkProvider.js" was ignored.
+node_modules/@astryxdesign/core/dist/Link/useLinkify.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Link/useLinkify.js" was ignored.
+node_modules/@astryxdesign/core/dist/Link/Link.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Link/Link.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/MenuBottomSheetActionList.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/MenuBottomSheetActionList.js" was ignored.
+node_modules/@astryxdesign/core/dist/DropdownMenu/MenuBottomSheet.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DropdownMenu/MenuBottomSheet.js" was ignored.
+node_modules/@astryxdesign/core/dist/CommandPalette/busyStartSettle.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CommandPalette/busyStartSettle.js" was ignored.
+node_modules/@astryxdesign/core/dist/List/List.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/List/List.js" was ignored.
+node_modules/@astryxdesign/core/dist/MetadataList/MetadataList.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MetadataList/MetadataList.js" was ignored.
+node_modules/@astryxdesign/core/dist/MetadataList/MetadataListItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MetadataList/MetadataListItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/List/ListItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/List/ListItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/TabList/Tab.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TabList/Tab.js" was ignored.
+node_modules/@astryxdesign/core/dist/TabList/TabListContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TabList/TabListContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/TabList/TabMenu.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TabList/TabMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/Table.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/Table.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableRow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableRow.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableCell.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableCell.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableHeader.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableHeader.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableHeaderCell.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableHeaderCell.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableBody.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableBody.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableFooter.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableFooter.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/tableContextMenu.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/tableContextMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/useBaseTablePlugins.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/useBaseTablePlugins.js" was ignored.
+node_modules/@astryxdesign/core/dist/Banner/Banner.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Banner/Banner.js" was ignored.
+node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControl.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControl.js" was ignored.
+node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControlItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControlItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/Selector/SelectorOption.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Selector/SelectorOption.js" was ignored.
+node_modules/@astryxdesign/core/dist/Selector/hooks.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Selector/hooks.js" was ignored.
+node_modules/@astryxdesign/core/dist/TextInput/TextInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TextInput/TextInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/Switch/Switch.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Switch/Switch.js" was ignored.
+node_modules/@astryxdesign/core/dist/TextArea/TextArea.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TextArea/TextArea.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toast/useToast.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toast/useToast.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toast/ToastViewport.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toast/ToastViewport.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toast/Toast.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toast/Toast.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toolbar/Toolbar.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toolbar/Toolbar.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/RichTextEditor.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/RichTextEditor.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/RichTextView.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/RichTextView.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/RichTextEditorToolbar.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/RichTextEditorToolbar.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/RichTextEditorAutoLinkPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/RichTextEditorAutoLinkPlugin.js" was ignored.
+node_modules/@astryxdesign/core/dist/MultiSelector/hooks.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MultiSelector/hooks.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/InternationalizationContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/InternationalizationContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/defaultTranslator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/defaultTranslator.js" was ignored.
+node_modules/@astryxdesign/core/dist/Popover/usePopoverSurfaceMotion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Popover/usePopoverSurfaceMotion.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheet.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheet.js" was ignored.
+node_modules/@astryxdesign/core/dist/utils/useFocusAcrossSwap.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/utils/useFocusAcrossSwap.js" was ignored.
+node_modules/@astryxdesign/core/dist/Item/ItemLabelContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Item/ItemLabelContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Item/ItemListRowContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Item/ItemListRowContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Item/ItemMarkerColumnsContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Item/ItemMarkerColumnsContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Item/ItemDescriptionContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Item/ItemDescriptionContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Item/ItemTrailingContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Item/ItemTrailingContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useInteractiveRole.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useInteractiveRole.js" was ignored.
+node_modules/@astryxdesign/core/dist/Swipe/SwipeActionsLayer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Swipe/SwipeActionsLayer.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableSelectionToolbar.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableSelectionToolbar.js" was ignored.
+node_modules/@astryxdesign/core/dist/CodeBlock/CodeBlock.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CodeBlock/CodeBlock.js" was ignored.
+node_modules/@astryxdesign/core/dist/TabList/TabList.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TabList/TabList.js" was ignored.
+node_modules/@astryxdesign/core/dist/TreeList/TreeList.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TreeList/TreeList.js" was ignored.
+node_modules/@astryxdesign/core/dist/Selector/Selector.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Selector/Selector.js" was ignored.
+node_modules/@astryxdesign/core/dist/MultiSelector/MultiSelector.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MultiSelector/MultiSelector.js" was ignored.
+node_modules/@astryxdesign/core/dist/List/ListContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/List/ListContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/List/listReorderContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/List/listReorderContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/MetadataList/MetadataListContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/MetadataList/MetadataListContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/List/listLayoutUpdates.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/List/listLayoutUpdates.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableRowsVirtualization.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableRowsVirtualization.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableColumnsVirtualization.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableColumnsVirtualization.js" was ignored.
+node_modules/@astryxdesign/core/dist/CheckboxInput/CheckboxInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CheckboxInput/CheckboxInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/tableRuntime.js (2:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/tableRuntime.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/TableRowPlacementContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/TableRowPlacementContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useScrollableArea.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useScrollableArea.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/useTableCellStyles.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/useTableCellStyles.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/BaseTable.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/BaseTable.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/selection/useTableSelectionState.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/selection/useTableSelectionState.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/selection/useTableSelection.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/selection/useTableSelection.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/sortable/useTableSortableState.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/sortable/useTableSortableState.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/sortable/useTableSortable.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/sortable/useTableSortable.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/pagination/useTablePagination.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/pagination/useTablePagination.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/columnSettings/useTableColumnSettings.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/columnSettings/useTableColumnSettings.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/columnSettings/useTableColumnSettingsState.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/columnSettings/useTableColumnSettingsState.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/columnResize/useTableColumnResize.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/columnResize/useTableColumnResize.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/groupedRows/useTableGroupedRows.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/groupedRows/useTableGroupedRows.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/stickyColumns/useTableStickyColumns.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/stickyColumns/useTableStickyColumns.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/rowIndex/useTableRowIndex.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/rowIndex/useTableRowIndex.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/infiniteScroll/useTableInfiniteScroll.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/infiniteScroll/useTableInfiniteScroll.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/rowExpansion/useTableRowExpansion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/rowExpansion/useTableRowExpansion.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/tree/useTableTreeData.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/tree/useTableTreeData.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/tree/useTableTreeState.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/tree/useTableTreeState.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/filtering/useTableFilterState.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/filtering/useTableFilterState.js" was ignored.
+node_modules/@astryxdesign/core/dist/Collapsible/useCollapsible.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Collapsible/useCollapsible.js" was ignored.
+node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControlContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SegmentedControl/SegmentedControlContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useKeyboardHint.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useKeyboardHint.js" was ignored.
+node_modules/@astryxdesign/core/dist/Selector/SelectorRowLayoutContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Selector/SelectorRowLayoutContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/filtering/useTableFiltering.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/filtering/useTableFiltering.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useHighlightedOptionScroll.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useHighlightedOptionScroll.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/Field.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/Field.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/InputClearButton.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/InputClearButton.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useInputContainer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useInputContainer.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useInputStatusIcon.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useInputStatusIcon.js" was ignored.
+node_modules/@astryxdesign/core/dist/SegmentedControl/useSegmentedSelectionMotion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SegmentedControl/useSegmentedSelectionMotion.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useResolvedRequired.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useResolvedRequired.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/fieldParts.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/fieldParts.js" was ignored.
+node_modules/@astryxdesign/core/dist/keyboard/useMobileKeyboard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/keyboard/useMobileKeyboard.js" was ignored.
+node_modules/@astryxdesign/core/dist/FieldStatus/FieldStatus.js (18:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/FieldStatus/FieldStatus.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/FieldLabel.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/FieldLabel.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toast/ToastContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toast/ToastContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Switch/useSwitchTouch.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Switch/useSwitchTouch.js" was ignored.
+node_modules/@astryxdesign/core/dist/Toast/useToastGesture.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Toast/useToastGesture.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAttachment.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAttachment.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/TablePastePlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/TablePastePlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/TableColumnFloorPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/TableColumnFloorPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/CodeBackspacePlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/CodeBackspacePlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/CodeBlockHeaderPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/CodeBlockHeaderPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/CodePastePlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/CodePastePlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/BlockDirectionPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/BlockDirectionPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/CodeSyntaxPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/CodeSyntaxPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/CodeTabPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/CodeTabPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/MarkdownExtensionsPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/MarkdownExtensionsPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/TaskCheckboxPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/TaskCheckboxPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/DisabledLinkGuardPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/DisabledLinkGuardPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/SelectAllScopePlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/SelectAllScopePlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/ImageSourceCaretPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/ImageSourceCaretPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/ListItemShortcutsPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/ListItemShortcutsPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/TableScrollRegionPlugin.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/TableScrollRegionPlugin.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/internal/ToolbarLinkPopover.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/internal/ToolbarLinkPopover.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetHostContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetHostContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Popover/popoverSurfaceMotion.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Popover/popoverSurfaceMotion.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetEdgeTint.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetEdgeTint.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetSwitcherContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetSwitcherContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetPanel.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetPanel.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/bottomSheetStack.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/bottomSheetStack.js" was ignored.
+node_modules/@astryxdesign/core/dist/Swipe/useSwipeAction.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Swipe/useSwipeAction.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/rowStatus/useTableRowStatus.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/rowStatus/useTableRowStatus.js" was ignored.
+node_modules/@xyflow/react/dist/esm/index.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@xyflow/react/dist/esm/index.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useClipboard.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useClipboard.js" was ignored.
+node_modules/@astryxdesign/core/dist/Icon/ComponentIcon.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Icon/ComponentIcon.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useScrollOverflow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useScrollOverflow.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useTreeFocus.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useTreeFocus.js" was ignored.
+node_modules/@astryxdesign/core/dist/TreeList/TreeListItem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TreeList/TreeListItem.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useKeyboardHighlight.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useKeyboardHighlight.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/PanelSearchInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/PanelSearchInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/Selector/useSelectorPresentation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Selector/useSelectorPresentation.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/TableColumnWindow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/TableColumnWindow.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useIndicatorFocusRing.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useIndicatorFocusRing.js" was ignored.
+node_modules/@astryxdesign/core/dist/CheckboxInput/CheckboxRowPressContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/CheckboxInput/CheckboxRowPressContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableWindow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableWindow.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useCollator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useCollator.js" was ignored.
+node_modules/@astryxdesign/core/dist/Collapsible/CollapsibleGroupContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Collapsible/CollapsibleGroupContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/anchoredHint.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/anchoredHint.js" was ignored.
+node_modules/@astryxdesign/core/dist/ContextMenu/ContextMenu.js (2:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/ContextMenu/ContextMenu.js" was ignored.
+node_modules/@astryxdesign/core/dist/FieldStatus/useFieldStatusAnnouncement.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/FieldStatus/useFieldStatusAnnouncement.js" was ignored.
+node_modules/@astryxdesign/core/dist/FormLayout/FormLayoutContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/FormLayout/FormLayoutContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/SegmentedControl/useSegmentedTouchTracking.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/SegmentedControl/useSegmentedTouchTracking.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useEntryAnimation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useEntryAnimation.js" was ignored.
+node_modules/@astryxdesign/core/dist/InfoTip/InfoTip.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InfoTip/InfoTip.js" was ignored.
+node_modules/@astryxdesign/core/dist/gestures/useGestureRecognizer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/gestures/useGestureRecognizer.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useGridFocus.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useGridFocus.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useHotkeys.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useHotkeys.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useImageMode.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useImageMode.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useOverflow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useOverflow.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useStreamingText.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useStreamingText.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useAnimator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useAnimator.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useDragToSnapPoints.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useDragToSnapPoints.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useContainerReveal.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useContainerReveal.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/usePanGesture.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/usePanGesture.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/publicContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/publicContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useTranslator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useTranslator.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useLocale.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useLocale.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useDirection.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useDirection.js" was ignored.
+node_modules/@astryxdesign/core/dist/Markdown/plugin-renderer/index.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Markdown/plugin-renderer/index.js" was ignored.
+node_modules/@astryxdesign/core/dist/IconButton/IconButton.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/IconButton/IconButton.js" was ignored.
+node_modules/@astryxdesign/core/dist/ToggleButton/ToggleButtonGroup.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/ToggleButton/ToggleButtonGroup.js" was ignored.
+node_modules/@astryxdesign/core/dist/ToggleButton/ToggleButton.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/ToggleButton/ToggleButton.js" was ignored.
+node_modules/@astryxdesign/richtext/dist/linkForm.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/richtext/dist/linkForm.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/useSheetGestures.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/useSheetGestures.js" was ignored.
+node_modules/@astryxdesign/core/dist/dragToSnapPoints/createDragToSnapPoints.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/dragToSnapPoints/createDragToSnapPoints.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/InternationalizationProvider.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/InternationalizationProvider.js" was ignored.
+node_modules/@astryxdesign/core/dist/TreeList/TreeListBranches.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TreeList/TreeListBranches.js" was ignored.
+node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableColumnWindow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Table/plugins/virtualization/useTableColumnWindow.js" was ignored.
+node_modules/@astryxdesign/core/dist/virtualization/useListWindow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/virtualization/useListWindow.js" was ignored.
+node_modules/@astryxdesign/core/dist/Pagination/Pagination.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Pagination/Pagination.js" was ignored.
+node_modules/@astryxdesign/core/dist/NumberInput/NumberInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/NumberInput/NumberInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/DateInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/DateInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/TimeInput/TimeInput.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TimeInput/TimeInput.js" was ignored.
+node_modules/@astryxdesign/core/dist/gestures/usePressTracker.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/gestures/usePressTracker.js" was ignored.
+node_modules/@astryxdesign/core/dist/gestures/gestureSync.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/gestures/gestureSync.js" was ignored.
+node_modules/@astryxdesign/core/dist/animator/createAnimator.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/animator/createAnimator.js" was ignored.
+node_modules/@astryxdesign/core/dist/Markdown/plugin-renderer/MarkdownPluginNodeRenderer.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Markdown/plugin-renderer/MarkdownPluginNodeRenderer.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useGroupPressTracking.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useGroupPressTracking.js" was ignored.
+node_modules/@astryxdesign/core/dist/Layer/layerExitCopy.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Layer/layerExitCopy.js" was ignored.
+node_modules/@astryxdesign/core/dist/i18n/useCalendarSystem.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/i18n/useCalendarSystem.js" was ignored.
+node_modules/@astryxdesign/core/dist/virtualization/useInlineListWindow.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/virtualization/useInlineListWindow.js" was ignored.
+node_modules/@astryxdesign/core/dist/virtualization/useListFocusIsland.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/virtualization/useListFocusIsland.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/useValueReplacesEntry.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/useValueReplacesEntry.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/useEntryErrorReport.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/useEntryErrorReport.js" was ignored.
+node_modules/@astryxdesign/core/dist/Field/useEntryErrorBehavior.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Field/useEntryErrorBehavior.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/NativeDateField.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/NativeDateField.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/useTypedDate.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/useTypedDate.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/useCalendarPresentation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/useCalendarPresentation.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/TouchDateField.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/TouchDateField.js" was ignored.
+node_modules/@astryxdesign/core/dist/TimeInput/useTypedTime.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TimeInput/useTypedTime.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateTimeInput/NativeTimeSegment.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateTimeInput/NativeTimeSegment.js" was ignored.
+node_modules/@astryxdesign/core/dist/TimeInput/TouchTimeField.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TimeInput/TouchTimeField.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useActionGroupTracking.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useActionGroupTracking.js" was ignored.
+node_modules/@astryxdesign/core/dist/Typeahead/BaseTypeaheadFocusContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Typeahead/BaseTypeaheadFocusContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Typeahead/trailingKeyDown.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Typeahead/trailingKeyDown.js" was ignored.
+node_modules/@astryxdesign/core/dist/Typeahead/busyIndicatorLane.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Typeahead/busyIndicatorLane.js" was ignored.
+node_modules/@astryxdesign/core/dist/Typeahead/committedChoicesKey.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Typeahead/committedChoicesKey.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerClearAllMessageContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerClearAllMessageContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerItemRemovableContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerItemRemovableContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tokenizer/useEndLaneReserve.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tokenizer/useEndLaneReserve.js" was ignored.
+node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerBottomSheet.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Tokenizer/TokenizerBottomSheet.js" was ignored.
+node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarConstraints.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarConstraints.js" was ignored.
+node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarDays.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarDays.js" was ignored.
+node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarNavigation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Calendar/hooks/useCalendarNavigation.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/nativeDateSegments.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/nativeDateSegments.js" was ignored.
+node_modules/@astryxdesign/core/dist/Calendar/Calendar.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Calendar/Calendar.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/useToday.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/useToday.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/MonthYearWheels.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/MonthYearWheels.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/MonthScroller.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/MonthScroller.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/Wheel.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/Wheel.js" was ignored.
+node_modules/@astryxdesign/core/dist/Typeahead/BaseTypeahead.js (1:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Typeahead/BaseTypeahead.js" was ignored.
+node_modules/@astryxdesign/core/dist/Token/Token.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Token/Token.js" was ignored.
+node_modules/@astryxdesign/core/dist/OverflowList/OverflowList.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/OverflowList/OverflowList.js" was ignored.
+node_modules/@astryxdesign/core/dist/internal/SheetConfirmation.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/internal/SheetConfirmation.js" was ignored.
+node_modules/@astryxdesign/core/dist/internal/useDismissSearchOnTouchDrag.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/internal/useDismissSearchOnTouchDrag.js" was ignored.
+node_modules/@astryxdesign/core/dist/InputGroup/InputGroup.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InputGroup/InputGroup.js" was ignored.
+node_modules/@astryxdesign/core/dist/InputGroup/InputGroupText.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/InputGroup/InputGroupText.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/useOwnScrollGesture.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/useOwnScrollGesture.js" was ignored.
+node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetSwitcher.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/BottomSheet/BottomSheetSwitcher.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/useScrollSettle.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/useScrollSettle.js" was ignored.
+node_modules/@astryxdesign/core/dist/TimeInput/TimeWheels.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/TimeInput/TimeWheels.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/useWheelListbox.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/useWheelListbox.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/usePointerDragScroll.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/usePointerDragScroll.js" was ignored.
+node_modules/@astryxdesign/core/dist/DateInput/PickerWheel.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/DateInput/PickerWheel.js" was ignored.
+node_modules/@astryxdesign/core/dist/Token/TokenNamingContext.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Token/TokenNamingContext.js" was ignored.
+node_modules/@astryxdesign/core/dist/Token/TokenLink.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/Token/TokenLink.js" was ignored.
+node_modules/@astryxdesign/core/dist/hooks/usePager.js (3:0): Module level directives cause errors when bundled, "use client" in "node_modules/@astryxdesign/core/dist/hooks/usePager.js" was ignored.
+✓ 3636 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     0.66 kB │ gzip:     0.40 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2          4.23 kB
+dist/assets/jetbrains-mono-greek-500-normal-JpySY46c.woff2          4.28 kB
+dist/assets/jetbrains-mono-greek-700-normal-C6CZE3T8.woff2          4.30 kB
+dist/assets/jetbrains-mono-greek-600-normal-H7WoG9Et.woff2          4.31 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2       5.33 kB
+dist/assets/jetbrains-mono-cyrillic-700-normal-BWTpRfYl.woff2       5.34 kB
+dist/assets/jetbrains-mono-cyrillic-500-normal-DmUKJPL_.woff2       5.36 kB
+dist/assets/jetbrains-mono-cyrillic-600-normal-EVf6-Yzo.woff2       5.38 kB
+dist/assets/figtree-latin-ext-500-normal-Du0rIuHj.woff2             6.16 kB
+dist/assets/figtree-latin-ext-700-normal-CS4sQkGV.woff2             6.17 kB
+dist/assets/figtree-latin-ext-400-normal-CXAzuTZb.woff2             6.19 kB
+dist/assets/figtree-latin-ext-600-normal-DJlfifZj.woff2             6.24 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2      7.34 kB
+dist/assets/jetbrains-mono-latin-ext-700-normal-CZipNAKV.woff2      7.47 kB
+dist/assets/jetbrains-mono-latin-ext-600-normal-BfB_LPfz.woff2      7.51 kB
+dist/assets/jetbrains-mono-latin-ext-500-normal-Cut-4mMH.woff2      7.53 kB
+dist/assets/montserrat-vietnamese-500-normal-NT-t8RG1.woff2         7.87 kB
+dist/assets/montserrat-vietnamese-400-normal-D4oHqQTd.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-600-normal-DKe6qT_E.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-700-normal-C0x1De3p.woff2         7.90 kB
+dist/assets/montserrat-cyrillic-400-normal-BPq32Q8K.woff2          10.98 kB
+dist/assets/montserrat-cyrillic-600-normal-CQEPC0hM.woff2          11.12 kB
+dist/assets/montserrat-cyrillic-500-normal-T0SG181k.woff2          11.13 kB
+dist/assets/montserrat-cyrillic-700-normal-D-Pqjtdp.woff2          11.16 kB
+dist/assets/figtree-latin-700-normal-th6qEP7c.woff2                11.38 kB
+dist/assets/figtree-latin-400-normal-g7Dtegnw.woff2                11.38 kB
+dist/assets/figtree-latin-500-normal-BWnGEVsr.woff2                11.43 kB
+dist/assets/figtree-latin-600-normal-Cv_xCTDl.woff2                11.54 kB
+dist/assets/montserrat-cyrillic-ext-400-normal-Xqov12YL.woff2      11.94 kB
+dist/assets/montserrat-cyrillic-ext-500-normal-11xBT7e1.woff2      11.96 kB
+dist/assets/montserrat-cyrillic-ext-600-normal-BtBW-rpm.woff2      12.06 kB
+dist/assets/montserrat-cyrillic-ext-700-normal-MyDreaeu.woff2      12.06 kB
+dist/assets/montserrat-latin-600-normal-UVxSCcoG.woff2             18.69 kB
+dist/assets/montserrat-latin-500-normal-DRFEGfly.woff2             18.75 kB
+dist/assets/montserrat-latin-400-normal-BLhwKU8k.woff2             18.78 kB
+dist/assets/montserrat-latin-700-normal-BdjcYUrC.woff2             18.82 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2         21.17 kB
+dist/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2         21.83 kB
+dist/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2         21.86 kB
+dist/assets/jetbrains-mono-latin-700-normal-BYuf6tUa.woff2         21.91 kB
+dist/assets/montserrat-latin-ext-400-normal-B8bwfy6Y.woff2         32.27 kB
+dist/assets/montserrat-latin-ext-500-normal-BKtbrd6n.woff2         32.29 kB
+dist/assets/montserrat-latin-ext-600-normal-DSkTqI9L.woff2         33.19 kB
+dist/assets/montserrat-latin-ext-700-normal-BOP2Nhf0.woff2         33.53 kB
+dist/assets/index-Coi2x1DT.css                                    457.66 kB │ gzip:    87.23 kB
+dist/assets/MenuBottomSheet-CTec8Egt.js                             0.67 kB │ gzip:     0.42 kB
+dist/assets/resolveSnapPoint-BK6fmz6Z.js                            1.11 kB │ gzip:     0.65 kB
+dist/assets/MenuBottomSheetActionList-f0yvNh-q.js                   2.16 kB │ gzip:     1.16 kB
+dist/assets/Tooltip-DBZpBZ5B.js                                     2.21 kB │ gzip:     1.00 kB
+dist/assets/SwipeActionsLayer-W3r9pvIE.js                          23.27 kB │ gzip:     9.12 kB
+dist/assets/BottomSheet-B56NTlw9.js                                55.54 kB │ gzip:    19.30 kB
+dist/assets/index-BHDXJAHZ.js                                   3,924.31 kB │ gzip: 1,265.10 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 13.46s

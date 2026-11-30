@@ -1,0 +1,18 @@
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (4.7s)
+  ✓   2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row, keeps a change made elsewhere on disk and shows a clash on the same paragraph (3.7s)
+  ✓   3 [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside (3.2s)
+  ✓   4 [chromium] › e2e/document.spec.js:106:3 › Document view › says whether a document has no marking or does not exist, in the reader and in the graph (2.9s)
+  ✓   5 [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions (2.8s)
+  ✓   6 [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click (4.1s)
+  ✓   7 [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all (2.9s)
+  ✓   8 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (3.0s)
+  ✓   9 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (4.0s)
+  ✓  10 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (3.8s)
+  ✓  11 [chromium] › e2e/notation.spec.js:84:3 › Notation view (drawing migrated from graph_ui) › draws a declared hierarchy with the hierarchy notation, which has no spec YAML (2.7s)
+  ✓  12 [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere (5.1s)
+  ✓  13 [chromium] › e2e/support.spec.js:46:3 › Sostén: certainty and re-anchoring › an edited anchor leaves the node loose; re-anchored it is pending until committed, then firm (4.7s)
+
+  13 passed (49.2s)

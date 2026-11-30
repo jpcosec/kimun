@@ -145,3 +145,39 @@
     (is (= ["svc"] (:term/ancestor pulled)))
     (is (= {:anchor/path "docs/arch.md"}
            (datalog/db-pull sample-db '[:anchor/path] "anchor:docs/arch.md:[[\"API\"]]")))))
+
+(deftest typed-literals-carry-their-datatype-and-language
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :def-relation :relation "nace" :doc "A nace en B."}
+                        {:op :def-relation :relation "nombre" :doc "A se llama B."}
+                        {:op :assert :r "nace" :a 'ana :b {:literal "2026-11-30" :datatype "xsd:date"}}
+                        {:op :assert :r "nace" :a 'bea :b {:literal "2026-11-30T10:00:00Z" :datatype "xsd:dateTime"}}
+                        {:op :assert :r "nombre" :a 'ana :b {:literal "creadora" :lang "es"}}
+                        {:op :assert :r "nombre" :a 'bea :b {:literal "maker" :lang "en"}}
+                        {:op :assert :r "nombre" :a 'luz :b "plain"}])
+        tx (datalog/db->tx-data d)
+        by-id (into {} (map (juxt :entity/id identity)) tx)]
+    (testing "schema: three string attributes"
+      (doseq [a [:literal/lexical :literal/datatype :literal/lang]]
+        (is (= :db.type/string (get-in datalog/kimun-schema [a :db/valueType])))))
+    (testing "the entity of a typed literal: its form is the label"
+      (is (= {:entity/id "lit:\"2026-11-30\"^^xsd:date" :entity/kind :literal :entity/label "2026-11-30"
+              :literal/lexical "2026-11-30" :literal/datatype "xsd:date"}
+             (by-id "lit:\"2026-11-30\"^^xsd:date")))
+      (is (= {:entity/id "lit:\"creadora\"@es" :entity/kind :literal :entity/label "creadora"
+              :literal/lexical "creadora" :literal/lang "es"}
+             (by-id "lit:\"creadora\"@es"))))
+    (testing "an untyped scalar keeps its entity as before"
+      (is (= {:entity/id "lit:\"plain\"" :entity/kind :literal :entity/label "plain"} (by-id "lit:\"plain\""))))
+    (testing "Datalog by datatype and by language"
+      (is (= #{["ana" "2026-11-30"]}
+             (datalog/datalog-q d '[:find ?a ?v :where
+                                    [?p :prop/b ?b] [?b :literal/datatype "xsd:date"]
+                                    [?b :literal/lexical ?v] [?p :prop/a ?ae] [?ae :term/name ?a]])))
+      (is (= #{["ana" "creadora"]}
+             (datalog/datalog-q d '[:find ?a ?v :in $ ?lang :where
+                                    [?b :literal/lang ?lang] [?b :literal/lexical ?v]
+                                    [?p :prop/b ?b] [?p :prop/a ?ae] [?ae :term/name ?a]]
+                                "es")))
+      (is (= #{["xsd:date"] ["xsd:dateTime"]}
+             (datalog/datalog-q d '[:find ?t :where [_ :literal/datatype ?t]]))))))

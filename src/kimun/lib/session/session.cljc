@@ -14,6 +14,7 @@
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.base.err :as err]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]
@@ -590,6 +591,7 @@
         impl (session-impl-fns state host active-ctx active-at false (set (keys extra-m)) allow-writes?)
         q-fns (merge extra-m (query-fns state) {'d-transact! (get impl 'd-transact!)})
         ctx (sci/init {:classes {:allow []}
+                       :readers literal/tag-reader
                        :deny denied-symbols
                        :namespaces {ns-sym q-fns
                                     'kimun.session.impl impl}})
@@ -713,7 +715,7 @@
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
-   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*` or `:action/*` ex-info if present in cause chain, otherwise
+   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*`, `:action/*` or `:graph/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
@@ -723,7 +725,7 @@
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
                               "cli" "types" "plugins" "ref" "view" "notation" "export" "support"
-                              "action"})) x
+                              "action" "graph"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)
@@ -759,7 +761,7 @@
 (defn- parse-ns-header
   "Parses `(ns ctx (:require ...))` from source `text` for dependency ordering."
   [file text]
-  (let [scan-ctx (sci/init {})
+  (let [scan-ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
         eof (Object.)
         first-form (try (sci/parse-next scan-ctx rdr {:eof eof :location? (fn [_] true)})
@@ -868,6 +870,7 @@
                                                     (contains? hs r))]
                                      r))
             sci-ctx (sci/init {:classes {:allow []}
+                               :readers literal/tag-reader
                                :deny denied-symbols
                                :namespaces (merge extra-ns
                                                   {c-sym q-fns

@@ -1,0 +1,7 @@
+['kimun.architecture/requires-ns', {'term': 'kimun.kernel.action.hooks'}, {'term': 'kimun.kernel.graph.literal'}]
+['kimun.architecture/requires-ns', {'term': 'kimun.kernel.graph.db'}, {'term': 'kimun.kernel.graph.literal'}]
+['kimun.architecture/in-ring', {'term': 'kimun.kernel.graph.literal'}, {'term': 'kernel.graph'}]
+['kimun.architecture/requires-ns', {'term': 'kimun.kernel.graph.literal'}, {'term': 'kimun.kernel.base.err'}]
+['kimun.architecture/requires-ns', {'term': 'kimun.kernel.query.datalog'}, {'term': 'kimun.kernel.base.ref'}]
+['kimun.architecture/requires-ns', {'term': 'kimun.lib.declare.declare'}, {'term': 'kimun.kernel.graph.literal'}]
+['kimun.architecture/requires-ns', {'term': 'kimun.lib.session.session'}, {'term': 'kimun.kernel.graph.literal'}]

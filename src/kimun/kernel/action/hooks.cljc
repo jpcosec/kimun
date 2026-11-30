@@ -32,6 +32,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]
             [kimun.kernel.ports.default :as default-host]
             [kimun.kernel.ports.exec :as exec]
@@ -364,7 +365,7 @@
   [n]
   (case (types/node-kind n)
     :term (:term n)
-    :literal (pr-str n)
+    :literal (if (literal/typed? n) (literal/form n) (pr-str n))
     :anchor (let [{:keys [path locator]} (:anchor n)]
               (str "(at " (pr-str path) (apply str (map #(str " " (pr-str %)) locator)) ")"))
     :files (str "(files " (pr-str (:files n)) ")")

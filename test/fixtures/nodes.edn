@@ -1,5 +1,7 @@
 ;; Golden ids for docs/v2/02 §2.1 — one entry per class/kind row.
 ;; Computed once with kimun.kernel.base.canon + SHA-256 on 2026-08-29, reviewed, frozen.
+;; The last two :fact/:triple rows (2026-11-30) freeze a typed literal and a text with a
+;; language as :object (kimun.kernel.graph.literal): same class/kind row, new map shape.
 [{:class :sign,
   :kind :text,
   :content {:text "El cielo es azul."},
@@ -62,4 +64,28 @@
   :kind :context,
   :content {:name "colores"},
   :expected-id
-  "146e6ca533092558d4a54a4d7e311e5f37fe08bf3e90380ed41bc4609097ac3d"}]
+  "146e6ca533092558d4a54a4d7e311e5f37fe08bf3e90380ed41bc4609097ac3d"}
+ {:class :fact,
+  :kind :triple,
+  :content
+  {:subject
+   "3333333333333333333333333333333333333333333333333333333333333333",
+   :predicate
+   "4444444444444444444444444444444444444444444444444444444444444444",
+   :object {:literal "2026-11-30", :datatype "xsd:date"},
+   :context
+   "5555555555555555555555555555555555555555555555555555555555555555"},
+  :expected-id
+  "60bc086a55cbef27be7087cf59652caa8b1cb3729a7fecf726b06e4fee94a582"}
+ {:class :fact,
+  :kind :triple,
+  :content
+  {:subject
+   "3333333333333333333333333333333333333333333333333333333333333333",
+   :predicate
+   "4444444444444444444444444444444444444444444444444444444444444444",
+   :object {:literal "creador", :lang "es"},
+   :context
+   "5555555555555555555555555555555555555555555555555555555555555555"},
+  :expected-id
+  "27b3cbea441a34d00f554f281fc24555981aa3c9a5b576ebdaa1334a838b8025"}]

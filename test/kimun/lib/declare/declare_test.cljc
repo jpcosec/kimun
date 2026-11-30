@@ -202,3 +202,51 @@
     (is (= 'otro.ns (:caller r)) "the namespace of the caller did not change")
     (is (= before (ns-name other)))
     (is (nil? (ns-resolve other 'v)) "nothing leaked into the caller's namespace")))
+
+(deftest typed-literals-are-read-with-tags
+  (let [r (declare/read-declarations
+           "(ns demo)
+(relation nace \"A nace en B.\")
+(relation nombre \"A se llama B.\")
+(nace ana #xsd/date \"2026-11-30\")
+(nace bea #inst \"2026-11-30T10:00:00Z\")
+(nace eva #xsd/decimal \"37.5\")
+(nombre ana #lang/es \"creadora\")
+(nace luz \"plain\")
+(def cuando #xsd/gYearMonth \"2026-11\")
+(nace sol cuando)
+(type-of #xsd/anyURI \"http://www.w3.org/ns/prov#\" Vocabulario)"
+           "demo.clj")
+        props (:propositions r)]
+    (is (= [{:literal "2026-11-30" :datatype "xsd:date"}
+            {:literal "2026-11-30T10:00:00Z" :datatype "xsd:dateTime"}
+            {:literal "37.5" :datatype "xsd:decimal"}
+            {:literal "creadora" :lang "es"}
+            "plain"
+            {:literal "2026-11" :datatype "xsd:gYearMonth"}
+            {:term "Vocabulario"}]
+           (mapv :b props)))
+    (is (= {:literal "http://www.w3.org/ns/prov#" :datatype "xsd:anyURI"} (:a (last props))))
+    (testing "ids are the canonical digest of the map, as for any node"
+      (is (= "cb5f9c4b87c4090b66ae416f13014fc2b808b13f8cc1c5b6a985d20050c2bd71" (:id (first props))))
+      (is (= "0bd2f18591cc3ac6868db38a923b3e11b8a2a7770ff759934171b29646c73c09" (:id (nth props 4))) "an untyped scalar keeps its id"))))
+
+(deftest a-bad-typed-literal-is-graph-bad-literal-with-file-and-line
+  (doseq [[text data] [["(ns demo)\n(relation nace \"d\")\n\n(nace ana #xsd/date \"2026-1-30\")"
+                        {:datatype "xsd:date" :lexical "2026-1-30"}]
+                       ["(ns demo)\n(relation nace \"d\")\n(nace ana #xsd/foo \"x\")"
+                        {:datatype "xsd:foo" :lexical "x"}]
+                       ["(ns demo)\n(relation nombre \"d\")\n(nombre ana #lang/e_s \"x\")"
+                        {:datatype "rdf:langString" :lexical "x" :lang "e_s"}]
+                       ["(ns demo)\n(relation nace \"d\")\n(nace ana {:literal \"37,5\" :datatype \"xsd:decimal\"})"
+                        {:datatype "xsd:decimal" :lexical "37,5"}]]]
+    (let [e (try (declare/read-declarations text "demo.clj") nil (catch clojure.lang.ExceptionInfo e e))
+          d (ex-data e)]
+      (is (= :graph/bad-literal (:type d)) text)
+      (is (= data (select-keys d [:datatype :lexical :lang])) text)
+      (is (= "demo.clj" (:file d)))
+      (is (pos-int? (:line d)))
+      (is (re-find (re-pattern (str (:datatype data) ".*" (java.util.regex.Pattern/quote (:lexical data)))) (ex-message e)))))
+  (testing "the line of a tag the reader rejects is the line of the form"
+    (is (= 4 (:line (ex-data (try (declare/read-declarations "(ns demo)\n(relation nace \"d\")\n\n(nace ana #xsd/date \"x\")" "demo.clj") nil
+                                  (catch clojure.lang.ExceptionInfo e e))))))))
