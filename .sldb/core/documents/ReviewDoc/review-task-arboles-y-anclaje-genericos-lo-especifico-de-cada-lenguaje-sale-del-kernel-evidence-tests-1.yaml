@@ -1,0 +1,36 @@
+name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-evidence-tests-1
+path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/evidence-tests-1.md
+source_hash: 52ea789af5b4e4d9843dd4ec7ca1d085cf04b3ba33a4bc9288ad42b8a8611569
+content_hash: f83a46067bd9f076f03791a279c3bc0a3b7e51ed497cc8cabea32bc9fd3b11cf
+field_hashes:
+  id: 220ba0d8765ff82f973edaf80bc533d467abbb6cb708775ef5521e89952010c7
+  title: d8647630b953a32f6985ec4061209d8adfc51afd8b691234abfa34fe52eccda6
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: 04296fdc00af24267f44355af90c16c2a55fbb24cf3b61cdd7d96efec28ca529
+  subject: 4196e7c5fae4ba4f685211043339a6f0ee80cd0b02d8453bf481dd6dbd557b3b
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: d7900383baf178ef1b68f83af7ec7c131a4552c1ea0af6ad3c146f36f3274bb4
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: b76857d825ec9eeb83300a00a47b1eca48d2a2efe8394168ead478065b0a6929
+  created_at: 53ac2125609d57199f2ba3c7becb99e8f025ad7d472d1d911f523e0a1a247619
+  disposed_at: 53ac2125609d57199f2ba3c7becb99e8f025ad7d472d1d911f523e0a1a247619
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 5c02fd349f6456d8f823d91e249f496e8eaeb87984d505604edcad5047d4f2e5
+  disposition: 88c734859579258c58c0c90be1f6c16d54234a8c2df881bc3c4237729047a6e6
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T06:23:56Z'
+  authority: generated
+  via: create_document
