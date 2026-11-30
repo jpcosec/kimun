@@ -108,7 +108,7 @@ borrar el parser propio ni cambiar código. La evidencia está en
 |---|---|---|
 | 13 | Qué hacer con las vallas que tree-sitter empareja distinto | (a) Aceptar el AST de tree-sitter: cambia el AST de esos dos documentos. (b) Dejar las reglas de valla del perfil como corrección explícita después de parsear: queda un resto del parser propio. (c) Corregir la gramática en el pod, en Rust. |
 
-**Propuesta del coordinador:** (a). Lo establecido es tree-sitter (principio 2 del dueño: no
+**Decidido por el dueño el 2026-12-01: (a), «usemos treesitter en todo lo que se pueda».** Propuesta del coordinador, igual: (a). Lo establecido es tree-sitter (principio 2 del dueño: no
 reimplementar), y los dos casos son raros, uno de ellos un fixture hecho para mostrar divergencias.
 
 Mientras se decide, la tarea queda activa y sin ejecutar. La deuda del localizador de respaldo
