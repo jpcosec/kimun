@@ -12,7 +12,6 @@
             [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.cli.out :as out]
-            [kimun.cli.store :as cli-store]
             [kimun.host.author :as author]
             [kimun.host.default :as host]
             [kimun.host.git :as git]
@@ -181,11 +180,11 @@
 
 (defn- comparison
   "`{:since sha :pointer sha-or-nil}` for `anchors`, or nil when there is nothing to compare
-   with: `--since` (any commit git knows) or, without it, the pointer of the store found
-   in `root` (`.kimun/seen.edn`; a damaged one is `git/bad-pointer`, never ignored)."
+   with: `--since` (any commit git knows) or, without it, the pointer in
+   `root` (`.kimun/seen.edn`, with or without a `store.edn`; a damaged one is `git/bad-pointer`, never ignored)."
   [root since]
   (let [store-dir (str (fs/path root ".kimun"))
-        has-pointer? (and (nil? since) (cli-store/store? store-dir) (fs/regular-file? (fs/path store-dir "seen.edn")))
+        has-pointer? (and (nil? since) (fs/regular-file? (fs/path store-dir "seen.edn")))
         head (when (or since has-pointer?) (git/repo-head root))
         pointer (when has-pointer? (seen/read-pointer store-dir root))]
     (when (or since pointer)

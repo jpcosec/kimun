@@ -9,6 +9,7 @@
             [clojure.walk :as walk]
             [kimun.host.default :as host]
             [kimun.surface.markdown.anchors :as anchors]
+            [kimun.surface.models.blocks :as blocks]
             [kimun.surface.models.capture :as capture]
             [kimun.surface.models.recipe :as recipe]
             [kimun.surface.models.selector :as selector]))
@@ -70,7 +71,7 @@
         "the values are exactly those of extract-selector")))
 
 (deftest the-leaves-move-as-the-s2a-blocks-do
-  (let [anchored (fn [text] (anchors/anchors host/host text {:spans (capture/aligned-spans text)}))
+  (let [anchored (fn [text] (anchors/anchors host/host text {:spans (anchors/aligned-spans text blocks/parse)}))
         by-loc (fn [text] (into {} (map (juxt :locator :hash)) (:blocks (anchored text))))
         edited (atom-text "T" "First paragraph." "Second changed.")
         before (by-loc base) after (by-loc edited)

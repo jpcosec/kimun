@@ -11,7 +11,7 @@
    - `:parser`        the parser in force, `[name version]`: the in-process one
                       or the tree-sitter view (`KIMUN_PARSER`,
                       `kimun.surface.markdown.ast/effective-parser`), with
-                      `store-cache/parser-version`;
+                      `ts/parser-version`;
    - `:grammar`       `\"builtin\"` for the in-process parser; for tree-sitter,
                       the pod and tree-sitter versions the pod reports. A pod
                       that does not answer is never recorded as a grammar: the
@@ -33,7 +33,6 @@
 
    Everything here is derived: nothing reads or writes a store."
   (:require [clojure.string :as str]
-            [kimun.host.store-cache :as store-cache]
             [kimun.host.treesitter :as ts]
             [kimun.kernel.err :as err]
             [kimun.kernel.ports :as ports]
@@ -113,7 +112,7 @@
   ([env class-id rd]
    (when (known? env)
      (cond-> {:contract/version (if rd 2 version)
-              :parser [(parser-id (:parser env)) store-cache/parser-version]
+              :parser [(parser-id (:parser env)) ts/parser-version]
               :grammar (:grammar env)
               :normalization "nfc"
               :extractor extractor

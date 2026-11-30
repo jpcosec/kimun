@@ -27,13 +27,13 @@
             [kimun.plugins.support :as support]
             [kimun.plugins.typing :as typing]
             [kimun.plugins.views :as views]
+            [kimun.plugins.write-seen :as write-seen]
             [kimun.surface.declare :as declare]
             [kimun.surface.declared-anchors :as declared-anchors]
             [kimun.surface.generate :as generate]
             [kimun.surface.propositions :as props]
             [kimun.surface.reading :as reading]
-            [kimun.surface.spec-read :as spec-read]
-            [kimun.surface.store-io :as store-io]))
+            [kimun.surface.spec-read :as spec-read]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -295,6 +295,18 @@
              :reading-errors errors
              :paths (vec (remove gen-paths all-ps))}))))))
 
+(defn- with-certainty
+  "Annotates the answer `vd` of `views/view-data` with the certainty map `cert`
+   (`support/certainty`): every node with supports carries `:certainty` and
+   `:looked` the certainty of the zone over the nodes, `{:firm n :moved n :loose
+   n :none n}` (principle 7)."
+  [vd cert]
+  (-> vd
+      (update :looked assoc :certainty (support/zone cert (map :id (:nodes vd))))
+      (update :nodes (fn [nodes]
+                       (mapv (fn [n] (cond-> n (get cert (:id n)) (assoc :certainty (get cert (:id n)))))
+                             nodes)))))
+
 (defn- seen-baseline
   "The commit Sostén compares the anchors with, the same one `declare anchors` uses
    without `--since`: the pointer of `stores seen` (`<root>/.kimun/seen.edn` of a
@@ -302,8 +314,7 @@
    `root` is not a git repository or has no commits (then nothing is compared)."
   [root]
   (let [store-dir (str (fs/path root ".kimun"))]
-    (or (when (and (store-io/store? store-dir) (fs/regular-file? (fs/path store-dir "seen.edn")))
-          (seen/read-pointer store-dir root))
+    (or (seen/read-pointer store-dir root)
         (try (git/repo-head root)
              (catch clojure.lang.ExceptionInfo e
                (if (#{:git/not-a-repository :git/no-commits} (:type (ex-data e))) nil (throw e)))))))
@@ -440,7 +451,7 @@
   [root session reload-fn to-file form {:keys [context expected-hash by reason replaces]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
-                             (not= (str expected-hash) (authoring/file-hash abs))))
+                             (not= (str expected-hash) (write-seen/file-hash abs))))
         _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
             (err/raise :declare/bad-target
                        "declaration target must be a *.clj file under kimun/"
@@ -476,7 +487,7 @@
      :form form-str
      :propositions new-props
      :relations new-rels
-     :content-hash (authoring/file-hash abs)
+     :content-hash (write-seen/file-hash abs)
      :summary (db/summary (:db (session/snapshot session)))}))
 
 (def ^:private origin-of
@@ -718,8 +729,8 @@
 
      'view-data
      (fn [x]
-       (views/view-data (current-db) x {:exists? file-exists?
-                                        :certainty (support/certainty (second (support-input)))}))
+       (with-certainty (views/view-data (current-db) x {:exists? file-exists?})
+         (support/certainty (second (support-input)))))
 
      'certainty
      (fn

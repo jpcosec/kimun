@@ -30,7 +30,9 @@
    of this namespace does not let it ask that layer itself). The reading
    contract is likewise supplied by the caller (`:parse-contract`): it is not
    computed here, so nothing about the environment is assumed."
-  (:require [kimun.kernel.canon :as canon]
+  (:require [clojure.string :as str]
+            [kimun.host.default :as host-default]
+            [kimun.kernel.canon :as canon]
             [kimun.kernel.ports :as ports]
             [kimun.surface.markdown.ast :as ast]))
 
@@ -125,6 +127,31 @@
     (vec (for [[b loc] (map vector blocks locators)
                :when (and (#{:paragraph :heading} (:type b)) (seq (:text b)))]
            {:locator loc :graphemes (vec (ports/graphemes seg (:text b)))}))))
+
+(defn aligned-spans
+  "Line spans `[[start end) …]` of the top-level blocks of `text` when the block
+   layer (`parse-blocks`, which callers give as `kimun.surface.models.blocks/parse`,
+   the pod when it is there; this ring cannot require it) matches
+   the neutral AST one to one: same count, in order, and each slice parsed
+   alone yields exactly one block with the digest of its AST child. Nil when
+   that does not hold, so no range is invented from a misaligned layer. The
+   one check of that alignment: `docs anchors` and the captures share it."
+  [text parse-blocks]
+  (let [children (:children (ast/parse host-default/host text))]
+    (try
+      (let [bs (parse-blocks text)
+            spans (mapv :map bs)
+            lines (vec (str/split-lines text))
+            slice (fn [[ls le]] (str/join "\n" (subvec lines (long ls) (long (min le (count lines))))))]
+        (when (and (every? some? spans) (= (count bs) (count children))
+                   (every? true? (map (fn [blk b]
+                                        (let [kids (:children (ast/parse host-default/host (slice (:map blk))))]
+                                          (and (= 1 (count kids))
+                                               (= (canon/digest host-default/host (first kids))
+                                                  (canon/digest host-default/host b)))))
+                                      bs children)))
+          spans))
+      (catch Exception _ nil))))
 
 (defn anchors
   "Structural anchors of Markdown `text` under `host` (see the namespace

@@ -35,12 +35,12 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.graph.model :as m]
+            [kimun.kernel.datalog :as datalog]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
             [kimun.kernel.ref :as ref]
             [kimun.kernel.types :as types]
-            [kimun.plugins.graph-db :as graph-db]
-            [kimun.plugins.support :as support]))
+            [kimun.plugins.graph-db :as graph-db]))
 
 (def default-limit
   "How many nodes a view returns when its spec has no `:limit`."
@@ -243,7 +243,7 @@
         {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist :seeds seeds})
 
       (contains? spec :query)
-      (let [rows (db/datalog-q db (read-query spec))
+      (let [rows (datalog/datalog-q db (read-query spec))
             ids (->> (scalars rows)
                      (filter #(and (string? %) (contains? nodes %)))
                      (filter node-ok?)
@@ -300,19 +300,16 @@
    `\"tree\"`, while drawing a notation asks for `\"all\"` because a diagram
    must not lose relations between nodes at the same distance. `opts` may
    also carry `:exists?`, a function of a project path that tells whether
-   the file is there, and `:certainty`, the `{node-ref state}` of
-   `kimun.plugins.support/certainty` (calculated by the caller, who reads
-   the files): then every kept node with supports carries `:certainty`
-   (`:firm`, `:moved` or `:loose`) and `:looked` the certainty of the zone,
-   `:certainty {:firm n :moved n :loose n :none n}` over the kept nodes
-   (principle 7).
+   the file is there. It does not annotate certainty: the operation that
+   answers a view (`kimun.plugins.sexpr-sdk`, `view-data`) adds `:certainty` to
+   the nodes and to `:looked` (principle 7).
 
    Every answer says what it looked at in `:looked` (`looked`): the mode,
    the limit and whether it truncated; around a focus the depth, the
    direction and the hidden edges; for a `doc:` focus without nodes, with
    `:exists?`, the `:empty-reason`."
   ([db x] (view-data db x {}))
-  ([db x {:keys [default-edges exists? certainty] :or {default-edges "tree"}}]
+  ([db x {:keys [default-edges exists?] :or {default-edges "tree"}}]
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
@@ -330,14 +327,11 @@
         shown (if tree? (filter #(traversal-edge? dist %) between) between)
         hidden (when dist (- (count between) (count shown)))]
     (cond-> {:spec spec
-             :looked (cond-> (looked spec {:limit limit :truncated (> (count ordered) limit)
-                                           :hidden-edges hidden :nodes kept-ids}
-                                     exists?)
-                       certainty (assoc :certainty (support/zone certainty kept-ids)))
-             :nodes (vec (for [id (sort kept-ids)
-                               :let [c (get certainty id)]]
-                           (cond-> (node-entry id (get-in g [:nodes id]) (first (get placed id)))
-                             c (assoc :certainty c))))
+             :looked (looked spec {:limit limit :truncated (> (count ordered) limit)
+                                   :hidden-edges hidden :nodes kept-ids}
+                             exists?)
+             :nodes (vec (for [id (sort kept-ids)]
+                           (node-entry id (get-in g [:nodes id]) (first (get placed id)))))
              :edges (->> shown
                          (map edge-entry)
                          (sort-by (juxt :id :source :target))

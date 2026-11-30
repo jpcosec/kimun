@@ -1,12 +1,10 @@
 (ns kimun.host.datalevin
   "Ring 1 host adapter for the Datalevin Babashka pod (`huahaiy/datalevin`):
    discovers a bundled/cached `dtlv` executable offline (never spawning the pod
-   at namespace load time), opens durable LMDB connections with Kimun's
-   Datomic schema (`kimun.kernel.datalog/kimun-schema`), and executes
-   transactions, Datalog queries, and `pull` lookups."
+   at namespace load time), opens durable LMDB connections with a schema it
+   receives already translated, and executes transactions, Datalog queries, and `pull` lookups."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.datalog :as datalog]
             [kimun.kernel.err :as err]
             #?(:clj [babashka.pods :as pods])))
 
@@ -128,20 +126,18 @@
   (apply (pod-var sym opts) args))
 
 (defn open-conn
-  "Opens (or creates) a Datalevin connection merged with
-   `kimun.kernel.datalog/kimun-schema` and optional `extra-schema`. When `dir` is
-   nil/blank, opens an ephemeral in-memory pod connection (`create-conn`); when
-   `dir` is given, opens a durable LMDB store at `dir` (`get-conn`)."
-  ([] (open-conn nil nil {}))
-  ([dir] (open-conn dir nil {}))
-  ([dir extra-schema] (open-conn dir extra-schema {}))
-  ([dir extra-schema opts]
-   (let [schema (cond-> datalog/kimun-schema
-                  (map? extra-schema) (merge extra-schema))]
-     (if (and dir (not (str/blank? (str dir))))
-       (do (fs/create-dirs dir)
-           (call 'get-conn [(str dir) schema] opts))
-       (call 'create-conn [nil schema] opts)))))
+  "Opens (or creates) a Datalevin connection with the already-translated Datomic
+   `schema` map (the caller builds it, e.g. from `kimun.kernel.datalog/kimun-schema`).
+   When `dir` is nil/blank, opens an ephemeral in-memory pod connection
+   (`create-conn`); when `dir` is given, opens a durable LMDB store at `dir`
+   (`get-conn`)."
+  ([schema] (open-conn nil schema {}))
+  ([dir schema] (open-conn dir schema {}))
+  ([dir schema opts]
+   (if (and dir (not (str/blank? (str dir))))
+     (do (fs/create-dirs dir)
+         (call 'get-conn [(str dir) schema] opts))
+     (call 'create-conn [nil schema] opts))))
 
 (defn close-conn
   "Closes Datalevin connection `conn` when non-nil and still open."
@@ -164,15 +160,6 @@
   [conn tx-data]
   (when (seq tx-data)
     (call 'transact! [conn (vec tx-data)])))
-
-(defn sync-kernel-db!
-  "Projects immutable `kdb` (`kimun.kernel.db`) into Datomic tx-data via
-   `kimun.kernel.datalog/db->tx-data` and transacts it into Datalevin `conn`."
-  ([conn kdb] (sync-kernel-db! nil conn kdb))
-  ([host conn kdb]
-   (let [tx (datalog/db->tx-data host kdb)]
-     (transact! conn tx)
-     (count tx))))
 
 (defn q
   "Runs a Datomic Datalog query `query` against Datalevin `conn-or-db` (unwrapping

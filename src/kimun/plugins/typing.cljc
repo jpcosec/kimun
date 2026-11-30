@@ -12,7 +12,7 @@
             [kimun.surface.markdown.anchors :as anchors]
             [kimun.surface.markdown.ast :as ast]
             [kimun.surface.markdown.render :as render]
-            [kimun.surface.models.capture :as capture]
+            [kimun.surface.models.blocks :as blocks]
             [kimun.surface.reading :as reading]))
 
 (defn- memoize-fn
@@ -295,7 +295,7 @@
          md-memo (atom {})
          md-anchors-cached (fn [path text]
                              (or (get @md-memo path)
-                                 (let [v {:an (anchors/anchors host text {:spans (capture/aligned-spans text) :leaves true})
+                                 (let [v {:an (anchors/anchors host text {:spans (anchors/aligned-spans text blocks/parse) :leaves true})
                                           :lines (vec (str/split-lines text))}]
                                    (swap! md-memo assoc path v)
                                    v)))

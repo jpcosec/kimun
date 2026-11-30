@@ -30,7 +30,7 @@
             [kimun.kernel.tree :as tree]
             [kimun.surface.markdown.anchors :as anchors]
             [kimun.surface.markdown.plan :as md]
-            [kimun.surface.models.capture :as capture]
+            [kimun.surface.models.blocks :as blocks]
             [kimun.surface.parse-contract :as parse-contract]))
 
 
@@ -567,7 +567,7 @@
                        (str "`" (:name d) "` has no readable source: its file is not there and it stores no text")
                        {:document (:name d) :path (:path d)}))
         contract (parse-contract/record host/host (parse-contract/environment) (or (:class d) "generic/md"))
-        a (anchors/anchors host/host (str text) {:spans (capture/aligned-spans (str text))
+        a (anchors/anchors host/host (str text) {:spans (anchors/aligned-spans (str text) blocks/parse)
                                                  :parse-contract contract})]
     (out/ok "docs anchors"
             {:store (cli-store/store-ref descriptor store-path)

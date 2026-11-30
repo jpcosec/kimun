@@ -3,7 +3,6 @@
    and that a comparison names exactly the component that moved."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.default :as host]
-            [kimun.host.store-cache :as store-cache]
             [kimun.host.treesitter :as ts]
             [kimun.surface.markdown.ast :as ast]
             [kimun.surface.parse-contract :as pc]))
@@ -25,7 +24,7 @@
 (deftest the-contract-names-the-components-in-force
   (binding [ast/*parser* "native"]
     (is (= {:contract/version 1
-            :parser ["kimun.surface.markdown/native" store-cache/parser-version]
+            :parser ["kimun.surface.markdown/native" ts/parser-version]
             :grammar "builtin"
             :normalization "nfc"
             :extractor ["kimun.surface.models" "1"]
@@ -44,7 +43,7 @@
       "the pod view is not in force when the pod is absent: the contract says what really parses")
   (with-treesitter
     (is (= "treesitter" (ast/effective-parser)))
-    (is (= [["kimun.surface.markdown/treesitter" store-cache/parser-version]
+    (is (= [["kimun.surface.markdown/treesitter" ts/parser-version]
             "pod-kimun-treesitter/9.9.9 tree-sitter/0.25"]
            ((juxt :parser :grammar) (contract "class-a"))))))
 
@@ -68,13 +67,13 @@
         (with-redefs [pc/extractor ["kimun.surface.models" "2"]]
           (is (= {:status :changed :changed [:extractor]} (compared recorded "class-a")))))
       (testing "only the parser version"
-        (with-redefs [store-cache/parser-version "2"]
+        (with-redefs [ts/parser-version "2"]
           (is (= {:status :changed :changed [:parser]} (compared recorded "class-a")))))
       (testing "the alternate parser: parser and grammar, nothing else"
         (with-treesitter
           (is (= {:status :changed :changed [:parser :grammar]} (compared recorded "class-a")))))
       (testing "the class and the parser together"
-        (with-redefs [store-cache/parser-version "2"]
+        (with-redefs [ts/parser-version "2"]
           (is (= [:parser :class] (:changed (compared recorded "class-b"))))))
       (testing "the digests of both sides are reported"
         (let [r (pc/compare-recorded h (pc/environment) recorded "class-b")]

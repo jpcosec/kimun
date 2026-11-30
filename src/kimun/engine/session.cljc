@@ -137,13 +137,21 @@
     [(subs s 0 idx) (subs s (inc idx))]
     [(str default-plugin) s]))
 
+(defn- sync-datalevin!
+  "Translates kernel `db` into Datomic tx-data under `host` and transacts it into
+   Datalevin `conn`; returns the number of tx items."
+  [host conn db]
+  (let [tx (datalog/db->tx-data host db)]
+    (datalevin/transact! conn tx)
+    (count tx)))
+
 (defn- transact-one!
   "Applies `op` to `:db` inside `state` atom under `host`, syncing attached
    Datalevin connection when present."
   [state host op]
   (let [{:keys [db datalevin-conn]} (swap! state update :db #(db/transact % host [op]))]
     (when datalevin-conn
-      (datalevin/sync-kernel-db! host datalevin-conn db))
+      (sync-datalevin! host datalevin-conn db))
     db))
 
 (defn- last-prop-of
@@ -427,20 +435,20 @@
              (if (and (vector? pattern) (some #{:find} pattern))
                (if datalevin-conn
                  (apply datalevin/q pattern datalevin-conn inputs)
-                 (apply db/datalog-q db pattern inputs))
+                 (apply datalog/datalog-q db pattern inputs))
                (db/q db pattern)))))
         d-q-fn
         (fn [query & inputs]
           (let [{:keys [db datalevin-conn]} @state]
             (if datalevin-conn
               (apply datalevin/q query datalevin-conn inputs)
-              (apply db/datalog-q db query inputs))))
+              (apply datalog/datalog-q db query inputs))))
         d-pull-fn
         (fn [pattern eid]
           (let [{:keys [db datalevin-conn]} @state]
             (if datalevin-conn
               (datalevin/pull datalevin-conn pattern eid)
-              (db/pull db pattern eid))))
+              (datalog/db-pull db pattern eid))))
         d-schema-fn
         (fn []
           (if-let [conn (:datalevin-conn @state)]
@@ -457,7 +465,7 @@
             (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
               (let [{:keys [db]} (swap! state update :db #(db/transact % host items))]
                 (when datalevin-conn
-                  (datalevin/sync-kernel-db! host datalevin-conn db))
+                  (sync-datalevin! host datalevin-conn db))
                 {:backend (if datalevin-conn :datalevin :memory)
                  :propositions (count (:propositions db))})
               (if datalevin-conn
@@ -634,9 +642,9 @@
                        :include-files include-files
                        :post-source-ops post-source-ops})
      (when use-dtlv?
-       (let [conn (datalevin/open-conn datalevin-dir)]
+       (let [conn (datalevin/open-conn datalevin-dir datalog/kimun-schema)]
          (swap! state assoc :datalevin-conn conn :datalevin-dir (when datalevin-dir (str datalevin-dir)))
-         (datalevin/sync-kernel-db! h conn (:db @state))))
+         (sync-datalevin! h conn (:db @state))))
      session)))
 
 (defn reload!
@@ -651,7 +659,7 @@
      (let [{:keys [db datalevin-conn]}
            (swap! state assoc :db (:db @staging) :handlers (:handlers @staging))]
        (when datalevin-conn
-         (datalevin/sync-kernel-db! host datalevin-conn db))
+         (sync-datalevin! host datalevin-conn db))
        (db/summary db)))))
 
 (defn close!
@@ -859,7 +867,7 @@
             (reset! active-at nil)))))
     (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging))]
       (when datalevin-conn
-        (datalevin/sync-kernel-db! host datalevin-conn db)))
+        (sync-datalevin! host datalevin-conn db)))
     {:files (mapv :file entries)
      :summary (db/summary (:db @state))}))
 

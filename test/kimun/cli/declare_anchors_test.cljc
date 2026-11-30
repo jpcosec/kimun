@@ -127,6 +127,12 @@
     (testing "a store without pointer: no comparison"
       (fs/delete (file ".kimun" "seen.edn"))
       (is (= :resolved (get (status (anchors-since)) "p1"))))
+    (testing "the pointer is read without a store.edn (decision of the module cut)"
+      (is (true? (:ok (run "stores" "seen" "--set" "HEAD"))))
+      (fs/delete (file ".kimun" "store.edn"))
+      (let [r (anchors-since)]
+        (is (true? (:ok r)) (pr-str r))
+        (is (= [x x] [(get-in r [:data :since]) (get-in r [:data :pointer])]))))
     (testing "a damaged pointer is declared, never ignored"
       (spit (file ".kimun" "seen.edn") "{:commit \"deadbeef\"}")
       (is (= "git/bad-pointer" (get-in (anchors-since) [:error :type])))

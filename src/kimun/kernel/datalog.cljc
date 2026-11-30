@@ -611,3 +611,15 @@
                                 (vec (sort vs))
                                 (first vs))])))
               wanted)))))
+
+(defn datalog-q
+  "Runs a Datomic-style Datalog `query` against the pure Ring 0 projection of the
+   kernel database `db` (`db->datoms`) with optional `:in` `inputs`."
+  [db query & inputs]
+  (apply q query (db->datoms db) inputs))
+
+(defn db-pull
+  "Runs Datomic-style `pull` for `pattern` and `eid-or-ref` over the kernel
+   database `db` (`db->datoms`)."
+  [db pattern eid-or-ref]
+  (pull (db->datoms db) pattern eid-or-ref))

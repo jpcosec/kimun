@@ -50,6 +50,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.store-cache :as store-cache]
+            [kimun.host.treesitter :as treesitter]
             [kimun.surface.parse-contract :as parse-contract]
             [kimun.surface.models.descriptor :as descriptor]
             [kimun.surface.models.extract :as extract]
@@ -624,8 +625,8 @@
       (doseq [[id obj] (merge (:objects reg) (:nodes reg))]
         (store-cache/write-object! dir id (serialize-object host obj)))
       (when (and fingerprint class)
-        (store-cache/write-entry! dir (store-cache/cache-key fingerprint class store-cache/parser-version)
-                                  {:fingerprint fingerprint :class class :parser store-cache/parser-version
+        (store-cache/write-entry! dir (store-cache/cache-key fingerprint class treesitter/parser-version)
+                                  {:fingerprint fingerprint :class class :parser treesitter/parser-version
                                    :tree (:tree-id reg) :root-hash (:merkle-root reg)}))))
   reg)
 

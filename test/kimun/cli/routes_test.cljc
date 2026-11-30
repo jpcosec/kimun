@@ -11,7 +11,7 @@
             [kimun.cli.main :as main]
             [kimun.cli.store :as cli-store]
             [kimun.host.default :as host]
-            [kimun.host.store-cache :as store-cache]
+            [kimun.host.treesitter :as ts]
             [kimun.kernel.ports :as ports]
             [kimun.kernel.route-tree :as route-tree]
             [kimun.kernel.store :as kstore]
@@ -147,7 +147,7 @@
         root-before (root p)
         recorded #(:parse-contract (tdocs/generic-document (opened p) "plain"))
         before (recorded)]
-    (with-redefs [store-cache/parser-version "2"]
+    (with-redefs [ts/parser-version "2"]
       (is (= [:contract/changed :contract/changed]
              (mapv :type (get-in (run p "stores" "sense") [:data :signals]))))
       (is (= ["login" "plain"] (sort (get-in (run p "stores" "update") [:data :updated]))))

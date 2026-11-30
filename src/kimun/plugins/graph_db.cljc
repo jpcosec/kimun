@@ -4,16 +4,24 @@
    `components`, `central`, `isolated`, `order`, `similar`, `export`) operate
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.graph.model :as m]
-            [kimun.graph.store :as gs]
-            [kimun.kernel.types :as types]
-            [kimun.surface.declared-anchors :as declared-anchors]))
+            [kimun.kernel.ref :as ref]
+            [kimun.kernel.types :as types]))
+
+(defn- canonical
+  "Graph `g` with every node carrying `:type`, `:semantics` and `:facets`
+   (maps, possibly empty) and every edge exactly `:from :to :type :metadata`."
+  [g]
+  (m/graph (map (fn [[id a]] [id {:type (:type a) :semantics (or (:semantics a) {}) :facets (or (:facets a) {})}])
+                (:nodes g))
+           (map (fn [e] {:from (:from e) :to (:to e) :type (:type e) :metadata (or (:metadata e) {})})
+                (:edges g))))
 
 (defn node->ref
   "The canonical reference string of a normalized proposition endpoint
    `node`, or nil for a literal (which has no reference class). Delegates to
-   `kimun.surface.declared-anchors/endpoint-ref`, the one implementation."
+   `kimun.kernel.ref/endpoint-ref`, the one implementation."
   [node]
-  (declared-anchors/endpoint-ref node))
+  (ref/endpoint-ref node))
 
 (defn node-id
   "Maps a normalized proposition endpoint node to a stable graph node ID: its
@@ -74,7 +82,7 @@
                                     (:how p) (assoc :how (:how p))
                                     (:by p) (assoc :by (:by p)))})
                      propositions)]
-     (gs/canonical (m/graph nodes edges)))))
+     (canonical (m/graph nodes edges)))))
 
 (defn db->graph
   "Projects a `kimun.kernel.db` database value (its `:propositions` and

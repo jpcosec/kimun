@@ -73,7 +73,7 @@
   (binding [ast/*parser* "native"]
     (let [p (project) r (recorded p)]
       (is (= (pc/record (:host (:store (cli-store/open! (file p ".kimun")))) (pc/environment) (:class r)) r))
-      (is (= ["kimun.surface.markdown/native" store-cache/parser-version] (:parser r)))
+      (is (= ["kimun.surface.markdown/native" ts/parser-version] (:parser r)))
       (is (= [] (signals p)))
       (is (= [{:status :same :changed []} true true]
              (let [d (first (get-in (run p "stores" "check") [:data :documents :documents]))]
@@ -121,7 +121,7 @@
         text (slurp (file p "login.md"))
         before (recorded p)]
     (binding [ast/*parser* "native"]
-      (with-redefs [store-cache/parser-version "2"]
+      (with-redefs [ts/parser-version "2"]
         (is (= [[:contract/changed true false [:parser]]] (signals p)))
         (is (= ["login"] (get-in (run p "stores" "update") [:data :updated])))
         (is (= text (slurp (file p "login.md"))) "a parser change never rewrites the source")
@@ -160,7 +160,7 @@
       (is (= [] (signals p)))
       (is (= {:status :unrecorded :changed []}
              (:contract (first (get-in (run p "stores" "check") [:data :documents :documents])))))
-      (with-redefs [store-cache/parser-version "2"]
+      (with-redefs [ts/parser-version "2"]
         (is (= [] (signals p)) "without a recorded contract a parser change is not claimed"))
       (is (true? (:ok (run p "docs" "show" "login"))) "it is still read")
       (testing "an edit is still an edit"
@@ -175,7 +175,7 @@
 (deftest a-document-recorded-under-an-absent-parser-is-parser-unavailable-not-a-change
   (let [p (project)]
     (as-treesitter
-      (with-redefs [store-cache/parser-version store-cache/parser-version]
+      (with-redefs [ts/parser-version ts/parser-version]
         ;; record `login` as written under tree-sitter, without parsing with a pod
         (rewrite-parse-contract! p (fn [r] (pc/record (:host (:store (cli-store/open! (file p ".kimun"))))
                                                       (pc/environment) (:class r))))))

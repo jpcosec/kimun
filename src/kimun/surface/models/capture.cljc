@@ -27,30 +27,6 @@
             [kimun.surface.models.blocks :as blocks]
             [kimun.surface.models.selector :as selector]))
 
-(defn aligned-spans
-  "Line spans `[[start end) …]` of the top-level blocks of `text` when the block
-   layer (`kimun.surface.models.blocks/parse`, the pod when it is there) matches
-   the neutral AST one to one: same count, in order, and each slice parsed
-   alone yields exactly one block with the digest of its AST child. Nil when
-   that does not hold, so no range is invented from a misaligned layer. The
-   one check of that alignment: `docs anchors` and the captures share it."
-  [text]
-  (let [children (:children (ast/parse host/host text))]
-    (try
-      (let [bs (blocks/parse text)
-            spans (mapv :map bs)
-            lines (vec (str/split-lines text))
-            slice (fn [[ls le]] (str/join "\n" (subvec lines (long ls) (long (min le (count lines))))))]
-        (when (and (every? some? spans) (= (count bs) (count children))
-                   (every? true? (map (fn [blk b]
-                                        (let [kids (:children (ast/parse host/host (slice (:map blk))))]
-                                          (and (= 1 (count kids))
-                                               (= (canon/digest host/host (first kids))
-                                                  (canon/digest host/host b)))))
-                                      bs children)))
-          spans))
-      (catch Exception _ nil))))
-
 (defn- overlaps? [[ls le] {[bs be] :lines}]
   (and (< ls be) (< bs le)))
 
@@ -72,7 +48,7 @@
   [steps text]
   (let [text (str text)
         located (selector/extract-located steps text)
-        spans (aligned-spans text)
+        spans (anchors/aligned-spans text blocks/parse)
         anchored (when spans (anchors/anchors host/host text {:spans spans}))]
     {:aligned? (boolean spans)
      :captures (into {}

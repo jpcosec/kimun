@@ -1,0 +1,56 @@
+### bb test
+{:test 1227, :pass 11862, :fail 0, :error 0, :namespaces 157}
+### bb oracle
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+9 rows, 0 mismatches
+### include check
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+### pytest
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....................                                                     [100%]
+20 passed in 24.60s
+### vitest
+      Tests  168 passed (168)
+   Start at  00:39:04
+   Duration  4.99s (environment 55%, tests 26%, import 17%, transform 1%)
+
+Environment  jsdom was created 22 times · 18.84s total, 55% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+### build
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 15.26s
+### playwright
+  ✓   8 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (3.1s)
+  ✓   9 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (4.1s)
+  ✓  10 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (3.9s)
+  ✓  11 [chromium] › e2e/notation.spec.js:84:3 › Notation view (drawing migrated from graph_ui) › draws a declared hierarchy with the hierarchy notation, which has no spec YAML (2.8s)
+  ✓  12 [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere (4.9s)
+  ✓  13 [chromium] › e2e/support.spec.js:46:3 › Sostén: certainty and re-anchoring › an edited anchor leaves the node loose; re-anchored it is pending until committed, then firm (5.1s)
+
+  13 passed (49.6s)
+DONE

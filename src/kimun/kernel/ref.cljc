@@ -119,3 +119,20 @@
               (:path m))
     :proposition (let [id (str (:id m))] (subs id 0 (min 10 (count id))))
     (str (get m (field-of (:kind m))))))
+
+(defn endpoint-ref
+  "The canonical reference string (`render`) of the normalized proposition
+   endpoint `node`, nil for a literal. It is the only implementation:
+   `kimun.plugins.graph-db/node-id` and `kimun.surface.declared-anchors` use it,
+   so a view never rebuilds it from JSON."
+  [node]
+  (when (map? node)
+    (some-> (cond
+              (contains? node :term) {:kind :term :name (:term node)}
+              (contains? node :anchor) {:kind :anchor :path (get-in node [:anchor :path])
+                                        :locator (vec (get-in node [:anchor :locator]))}
+              (contains? node :files) {:kind :files :pattern (:files node)}
+              (contains? node :generated) {:kind :generated :path (get-in node [:generated :path])}
+              (contains? node :proposition) {:kind :proposition :id (:proposition node)}
+              :else nil)
+            render)))

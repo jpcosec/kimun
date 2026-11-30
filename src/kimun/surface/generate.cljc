@@ -15,7 +15,7 @@
    - `(:text ask) node`: the current text of the region an `(at …)` node (or `{:anchor …}`)
      names (the whole file, a section, a block or a span), or nil when it does not resolve.
      A section or a block is its source lines, which need the block layer to align with the
-     AST (`capture/aligned-spans`); when it does not, nil.
+     AST (`anchors/aligned-spans`); when it does not, nil.
 
    The recipe sees nothing else: it runs in the sci context of its file, where the vocabulary
    is the only thing beyond `clojure.core`. Errors are `kimun.kernel.err/raise` with
@@ -25,11 +25,12 @@
   (:require [clojure.string :as str]
             [kimun.host.treesitter :as ts]
             [kimun.kernel.err :as err]
+            [kimun.kernel.ref :as ref]
             [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.declare :as declare]
             [kimun.surface.declared-anchors :as declared-anchors]
             [kimun.surface.markdown.anchors :as anchors]
-            [kimun.surface.models.capture :as capture]
+            [kimun.surface.models.blocks :as blocks]
             [kimun.surface.propositions :as props]))
 
 (defn- memoize-fn
@@ -83,7 +84,7 @@
         memo (atom {})
         anchors-of (fn [path text]
                      (or (get @memo path)
-                         (let [v {:an (anchors/anchors host text {:spans (capture/aligned-spans text) :leaves true})
+                         (let [v {:an (anchors/anchors host text {:spans (anchors/aligned-spans text blocks/parse) :leaves true})
                                   :lines (vec (str/split-lines text))}]
                            (swap! memo assoc path v)
                            v)))
@@ -220,7 +221,7 @@
   [read-now anchors-of elements-of {:keys [anchor] :as entry}]
   (when anchor
     (assoc (resolve-origin* read-now anchors-of elements-of entry)
-           :ref (declared-anchors/endpoint-ref {:anchor anchor}))))
+           :ref (ref/endpoint-ref {:anchor anchor}))))
 
 (defn run-one
   "Runs the recipe `e` (`{:path :at :fn}`) with `ask` under the time limit `timeout-ms` and

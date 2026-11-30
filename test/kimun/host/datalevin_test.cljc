@@ -57,15 +57,15 @@
                       :where
                       [?e :term/name ?n]
                       (not [?e :entity/types _])]
-          conn1 (datalevin/open-conn dir)]
+          conn1 (datalevin/open-conn dir datalog/kimun-schema)]
       (try
-        (datalevin/sync-kernel-db! host/host conn1 kdb)
+        (datalevin/transact! conn1 (datalog/db->tx-data host/host kdb))
         (is (= (datalog/q join-query (datalog/db->datoms host/host kdb))
                (datalevin/q join-query conn1)))
         (is (= #{["api" "auth"] ["api" "db"]}
                (datalevin/q rule-query conn1 rules)
-               (db/datalog-q kdb rule-query rules)))
-        (is (= (db/datalog-q kdb not-query)
+               (datalog/datalog-q kdb rule-query rules)))
+        (is (= (datalog/datalog-q kdb not-query)
                (datalevin/q not-query conn1)))
         (let [pulled (datalevin/pull conn1 '[*] [:entity/id "term:api"])]
           (is (= "term:api" (:entity/id pulled)))
@@ -74,7 +74,7 @@
         (finally
           (datalevin/close-conn conn1)))
       (testing "LMDB persists across reopen"
-        (let [conn2 (datalevin/open-conn dir)]
+        (let [conn2 (datalevin/open-conn dir datalog/kimun-schema)]
           (try
             (is (= #{["api" "auth"] ["api" "db"]}
                    (datalevin/q rule-query conn2 rules)))

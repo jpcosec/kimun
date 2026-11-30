@@ -132,9 +132,9 @@
                             [?a :term/name ?from]
                             [?b :term/name ?to]]
                           datoms rules)))
-        (testing "db/q accepts both map patterns and Datalog vectors"
+        (testing "db/q takes map patterns; datalog/datalog-q takes Datalog queries"
           (is (= 3 (count (db/q sample-db {:r "depends-on"}))))
-          (is (= #{["svc.api"]} (db/q sample-db '[:find ?n :where [?e :entity/types "Service"] [?e :term/name ?n]]))))))))
+          (is (= #{["svc.api"]} (datalog/datalog-q sample-db '[:find ?n :where [?e :entity/types "Service"] [?e :term/name ?n]]))))))))
 
 (deftest pull-by-eid-and-lookup-ref
   (let [datoms (datalog/db->datoms h sample-db)
@@ -144,4 +144,4 @@
     (is (= ["Service"] (:entity/types pulled)))
     (is (= ["svc"] (:term/ancestor pulled)))
     (is (= {:anchor/path "docs/arch.md"}
-           (db/pull sample-db '[:anchor/path] "anchor:docs/arch.md:[[\"API\"]]")))))
+           (datalog/db-pull sample-db '[:anchor/path] "anchor:docs/arch.md:[[\"API\"]]")))))

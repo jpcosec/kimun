@@ -16,12 +16,6 @@
   "Name of the cache directory inside a store."
   "cache")
 
-(def parser-version
-  "Version of the parser/extractor whose output the cache holds. Bump it to
-   invalidate every entry when the structure produced for the same file+class
-   changes (docs/v2/14 §18.6: the cache key)."
-  "1")
-
 (defn cache-dir
   "Path of the cache directory of store `store-dir`."
   [store-dir] (str (fs/path store-dir dirname)))

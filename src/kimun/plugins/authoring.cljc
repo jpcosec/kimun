@@ -7,13 +7,12 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.engine.ast-compact :as ast-compact]
-            [kimun.host.hash :as hash]
             [kimun.host.treesitter :as ts]
             [kimun.kernel.db :as db]
             [kimun.kernel.err :as err]
-            [kimun.kernel.merge :as merge]
             [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.declare :as declare]
+            [kimun.plugins.write-seen :as write-seen]
             [kimun.surface.markdown.cst :as cst]))
 
 (def ^:private protected-dirs #{".git" ".kimun"})
@@ -339,7 +338,7 @@
         raw-bytes (try (fs/read-all-bytes abs)
                        (catch Exception e
                          (err/raise :author/unreadable (str "cannot read UTF-8 file: " rel) {:path rel :cause (ex-message e)})))
-        content-hash (hash/sha256-hex raw-bytes)
+        content-hash (write-seen/content-hash raw-bytes)
         text (String. ^bytes raw-bytes "UTF-8")
         raw-lines (str/split (str/replace text "\r\n" "\n") #"\n" -1)
         line-count (if (and (seq raw-lines) (= "" (peek raw-lines)))
@@ -390,39 +389,6 @@
       ""
       (str (str/join "\n\n" parts) "\n"))))
 
-(defn- write-atomic!
-  "Atomically writes UTF-8 `text` to `abs-path` creating parent directories."
-  [abs-path text]
-  (fs/create-dirs (fs/parent abs-path))
-  (let [tmp (fs/path (fs/parent abs-path) (str "." (fs/file-name abs-path) ".tmp-" (System/nanoTime)))]
-    (try
-      (spit (str tmp) text)
-      (try
-        (fs/move tmp abs-path {:replace-existing true :atomic-move true})
-        (catch Exception _
-          (fs/move tmp abs-path {:replace-existing true})))
-      (finally
-        (fs/delete-if-exists tmp)))))
-
-(defn file-hash
-  "Lower-case hex SHA-256 of the exact bytes of `abs-path`, or nil when no
-   regular file exists there."
-  [abs-path]
-  (when (fs/regular-file? abs-path)
-    (hash/sha256-hex (fs/read-all-bytes abs-path))))
-
-(defn check-expected-hash!
-  "Raises `:authoring/conflict` with `{:path :expected :actual}` when
-   `expected-hash` is given and differs from the current hash of `abs-path`
-   (nil when the file does not exist). Without `expected-hash` it does nothing."
-  [abs-path rel expected-hash]
-  (when (some? expected-hash)
-    (let [actual (file-hash abs-path)]
-      (when-not (= (str expected-hash) actual)
-        (err/raise :authoring/conflict
-                   (str "file changed on disk since it was read: " rel)
-                   {:path rel :expected (str expected-hash) :actual actual})))))
-
 (defn declaration-files
   "Sorted relative paths of every `*.clj` under `<root>/kimun/` (any depth),
    the set a project session loads its declarations from."
@@ -455,39 +421,12 @@
                     others)]
     (declare/read-project files)))
 
-(defn- over-seen-version
-  "The text to write for `text`, edited over the version `base` that was seen
-   (docs/v2/principios.md, \"Editar\"), as `{:text t :merged? bool}`. Without
-   `expected-hash`, or when the file still has that hash, `text` as is. When it
-   changed and `base` is a string, the three-way merge of `base`, `text` and
-   the file as it is now: changes elsewhere are kept (`:merged? true`); a clash
-   raises `:authoring/conflict` with `{:path :expected :actual :conflicts}` and
-   writes nothing. Without `base`, or with the file gone, `:authoring/conflict`
-   with `{:path :expected :actual}`."
-  [abs rel expected-hash base text]
-  (let [raw (when (and (some? expected-hash) (fs/regular-file? abs)) (fs/read-all-bytes abs))
-        actual (when raw (hash/sha256-hex raw))]
-    (cond
-      (or (nil? expected-hash) (= (str expected-hash) actual))
-      {:text text :merged? false}
-
-      (or (not (string? base)) (nil? raw))
-      (check-expected-hash! abs rel expected-hash)
-
-      :else
-      (let [{:keys [merged conflicts]} (merge/merge3 base text (String. ^bytes raw "UTF-8"))]
-        (when (seq conflicts)
-          (err/raise :authoring/conflict
-                     (str "file changed on disk on the same lines since it was read: " rel)
-                     {:path rel :expected (str expected-hash) :actual actual :conflicts conflicts}))
-        {:text merged :merged? true}))))
-
 (defn save-document!
   "Safely saves `:content` or `:blocks` to `rel-path` under `root`. Rejects path
    escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
    (the `:content-hash` read earlier) and the file no longer having that hash:
    with `:base` (the text read earlier) the edit is merged by lines over the
-   current file (`over-seen-version`), keeping changes made elsewhere, and
+   current file (`kimun.plugins.write-seen/over-seen-version`), keeping changes made elsewhere, and
    overlapping changes raise `:authoring/conflict` with `:conflicts`; without
    `:base` it raises `:authoring/conflict`. Either way nothing is written on a
    conflict. A `kimun/**/*.clj` target is checked first, on the text to be
@@ -504,14 +443,15 @@
                    :else (err/raise :author/invalid-body
                                     "save-document! requires string :content or sequential :blocks"
                                     {:path rel}))
-        {final-text :text merged? :merged?} (over-seen-version abs rel expected-hash base own-text)
-        _ (when (and (declaration-target? rel) (or merged? (not declarations-checked)))
-            (check-declarations! root rel final-text))
-        bytes-len (alength (.getBytes ^String final-text "UTF-8"))
-        lines (str/split-lines final-text)]
-    (write-atomic! abs final-text)
+        {merged? :merged? bytes-len :bytes line-count :line-count}
+        (write-seen/save! abs rel own-text
+                          {:expected-hash expected-hash
+                           :base base
+                           :before-write (fn [final-text merged?]
+                                           (when (and (declaration-target? rel) (or merged? (not declarations-checked)))
+                                             (check-declarations! root rel final-text)))})]
     {:path rel
      :kind kind
      :bytes bytes-len
-     :line-count (if (empty? final-text) 0 (count lines))
+     :line-count line-count
      :merged merged?}))

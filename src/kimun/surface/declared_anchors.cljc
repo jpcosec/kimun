@@ -34,24 +34,7 @@
             [kimun.kernel.ref :as ref]
             [kimun.surface.clojure-anchors :as clojure-anchors]
             [kimun.surface.markdown.anchors :as anchors]
-            [kimun.surface.models.capture :as capture]))
-
-(defn endpoint-ref
-  "The canonical reference string (`kimun.kernel.ref/render`) of the normalized
-   proposition endpoint `node`, nil for a literal. It is the only
-   implementation: `kimun.plugins.graph-db/node-id` delegates here for the id
-   of the graph node, so a view never rebuilds it from JSON."
-  [node]
-  (when (map? node)
-    (some-> (cond
-              (contains? node :term) {:kind :term :name (:term node)}
-              (contains? node :anchor) {:kind :anchor :path (get-in node [:anchor :path])
-                                        :locator (vec (get-in node [:anchor :locator]))}
-              (contains? node :files) {:kind :files :pattern (:files node)}
-              (contains? node :generated) {:kind :generated :path (get-in node [:generated :path])}
-              (contains? node :proposition) {:kind :proposition :id (:proposition node)}
-              :else nil)
-            ref/render)))
+            [kimun.surface.models.blocks :as blocks]))
 
 (def ^:private block-types #{:heading :paragraph :list :code :quote :opaque})
 
@@ -298,7 +281,7 @@
    :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`
    (now), `:before`, `:reason` or `:why` when they apply. `:ref` is the canonical reference of
    the anchor and `:other-ref` that of the other endpoint (nil for a literal), both as
-   `endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them. The shape of every locator is validated first (any bad one
+   `kimun.kernel.ref/endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them. The shape of every locator is validated first (any bad one
    raises before a file is read).
 
    `opts`: `:read-now` and `:read-then` `(fn [path] text-or-nil)`; `:changed` the set of
@@ -323,7 +306,7 @@
         an-of (fn [read]
                 (memo (fn [path]
                         (when-let [t (read path)]
-                          (anchors/anchors host t {:spans (capture/aligned-spans t) :leaves true})))))
+                          (anchors/anchors host t {:spans (anchors/aligned-spans t blocks/parse) :leaves true})))))
         defs-of (fn [read]
                   (memo (fn [path]
                           (when-let [t (read path)]
@@ -334,7 +317,7 @@
     (mapv (fn [{:keys [p role other t anchor]}]
             (merge (cond-> {:proposition (:id p) :role role :r (:r p) :other other
                             :anchor anchor :kind (:kind t)
-                            :ref (endpoint-ref {:anchor anchor}) :other-ref (endpoint-ref other)
+                            :ref (ref/endpoint-ref {:anchor anchor}) :other-ref (ref/endpoint-ref other)
                             :declared-at (:at p)}
                      (:how p) (assoc :how (:how p) :by (:by p)))
                    (state host ctx t)))

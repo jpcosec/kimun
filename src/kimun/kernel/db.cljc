@@ -16,7 +16,6 @@
    `:by` next to their `:at` too."
   (:require [clojure.string :as str]
             [kimun.kernel.canon :as canon]
-            [kimun.kernel.datalog :as datalog]
             [kimun.kernel.err :as err]
             [kimun.kernel.types :as types]))
 
@@ -518,30 +517,18 @@
     :else
     (= node pat)))
 
-(defn datalog-q
-  "Runs a Datomic-style Datalog `query` against the pure Ring 0 projection of
-   `db` (`datalog/db->datoms`) with optional `:in` `inputs`."
-  [db query & inputs]
-  (apply datalog/q query (datalog/db->datoms db) inputs))
-
-(defn pull
-  "Runs Datomic-style `pull` for `pattern` and `eid-or-ref` over `db`."
-  [db pattern eid-or-ref]
-  (datalog/pull (datalog/db->datoms db) pattern eid-or-ref))
-
 (defn q
-  "Queries `db`. Accepts either a pattern map `{:r :a :b :context :exact}` (with
-   `nil` or `:_` wildcards and dotted term hierarchy matching unless `:exact true`),
-   or a Datomic-style Datalog vector/map query (with optional extra `:in` `inputs`)."
-  ([db pattern & inputs]
-   (if (and (vector? pattern) (some #{:find} pattern))
-     (apply datalog/q pattern (datalog/db->datoms db) inputs)
-     (let [{:keys [r a b context exact]} (or pattern {})
-           r-pat (when-not (wildcard? r) (name-str r "relation"))
-           ctx-pat (when-not (wildcard? context) (name-str context "context"))]
-       (vec (for [p (:propositions db)
-                  :when (and (or (nil? r-pat) (= (:r p) r-pat))
-                             (or (nil? ctx-pat) (= (:context p) ctx-pat))
-                             (match-node? a exact (:a p))
-                             (match-node? b exact (:b p)))]
-              p))))))
+  "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
+   wildcards and dotted term hierarchy matching unless `:exact true`). Extra
+   `inputs` are ignored; Datalog queries go through
+   `kimun.kernel.datalog/datalog-q`."
+  [db pattern & _inputs]
+  (let [{:keys [r a b context exact]} (or pattern {})
+        r-pat (when-not (wildcard? r) (name-str r "relation"))
+        ctx-pat (when-not (wildcard? context) (name-str context "context"))]
+    (vec (for [p (:propositions db)
+               :when (and (or (nil? r-pat) (= (:r p) r-pat))
+                          (or (nil? ctx-pat) (= (:context p) ctx-pat))
+                          (match-node? a exact (:a p))
+                          (match-node? b exact (:b p)))]
+           p))))

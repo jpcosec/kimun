@@ -7,6 +7,13 @@
             [clojure.string :as str]
             #?(:clj [babashka.pods :as pods])))
 
+(def parser-version
+  "Version of the parser/extractor whose output the cache holds. Bump it to
+   invalidate every cached entry (`kimun.host.store-cache`) and change every parse
+   contract (`kimun.surface.parse-contract`) when the structure produced for the
+   same file+class changes (docs/v2/14 §18.6: the cache key)."
+  "1")
+
 (def ^:private exe-name
   (if (str/includes? (str (System/getProperty "os.name")) "Windows")
     "pod-kimun-treesitter.exe"
