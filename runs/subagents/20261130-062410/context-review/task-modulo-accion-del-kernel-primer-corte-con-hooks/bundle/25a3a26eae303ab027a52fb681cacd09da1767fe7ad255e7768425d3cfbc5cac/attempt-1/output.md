@@ -1,0 +1,14 @@
+## REFORMULACION
+El nodo debe implementar el primer corte del módulo Acción del kernel: `kimun.kernel.action`, con hooks declarados mediante `def-hook`, disparo manual y antes de escritura, efectos `:calculate`/`:reject`, cuatro compuertas, registro del resultado como proposición calculada, puerto `Executor`, integración en `save-document!`/`projection.write/save!`, operaciones SDK `hooks` y `run-hook`, `check_rings`, documentación y pruebas. Resultado observable: hooks declarables/listables; un `:reject` bloquea escritura sin tocar archivo; un `:calculate` manual agrega proposiciones `:calculated` con origen del hook; `:when` vacío no ejecuta; lint, suite e invariantes verdes. Repo: worktree `/home/jp/proyectos/kimun-kernel2`, rama `feat/kernel-fuera`, tras integrar y rebasar la dependencia. Límites: fuera disparo por ancla/estado, efectos observar/proponer, comandos externos, bridge/web y endpoints nuevos.
+
+## AMBIGUEDADES
+1. “con el TaskDoc, los rituales enrutados por el Board, las pills ligadas, los átomos ligados y los archivos que el TaskDoc nombra”: el input solo incluye el TaskDoc y la validación; faltan rituales, pills, átomos y archivos. Obligaría a inventar su contenido o rutas.
+2. “se expone como operacion del SDK y por las entradas que ya exponen ops”: no enumera qué entradas son. Obligaría a decidir cuáles inspeccionar o modificar.
+3. “check_rings: modulo kimun.kernel.action. que puede requerir base, ports, graph, query y support ... nadie del kernel lo requiere salvo ese orden”: “ese orden” no está definido. Obligaría a inventar la regla exacta de dependencias permitidas.
+4. “def-hook ... en el vocabulario de declaraciones (lib.session/lib.declare...)”: no precisa archivo ni mecanismo de registro frente a “nueva op :def-hook”. Obligaría a elegir la ruta de declaración.
+
+## DRY-RUN
+Lecturas: TaskDoc, `sldb/docs/spec/abiertos/hooks.md` sección Definición, `lib.session`/`lib.declare`, `def-plugin`, ops de `kernel.graph.db`, esquema Datalevin, `kernel.query.datalog`, ports, `projection.write/save!`, `ops.sdk`, tests y docs citados. Cambios previstos: vocabulario `def-hook`; atributos `:hook/name` y `:hook/spec-edn`; namespace `action.hooks` con `select`/`run!`; protocolo `Executor` e implementación sci; composición `:before-write`; ops SDK; `check_rings`; docs y tests. Dependencias: tarea de árboles/anclaje integrada, rebase sobre `main`, sci aislado, comandos con `flock`/`memcap`, evidencia en el directorio indicado. Validaciones futuras: `bb test`, `bb oracle`, `bin/kimun include check`, pytest/vitest/build/playwright y casos de aceptación. Sin ejecutar nada.
+
+## FUTURO
+Otro nodo integra la dependencia y rebasa la rama; el Board o los rituales enrutados, si existen, aportan artefactos no incluidos aquí; el coordinador escribe `REPORT.md`; un humano valida evidencia y cierre.

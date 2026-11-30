@@ -1,15 +1,15 @@
 name: task-modulo-accion-del-kernel-primer-corte-con-hooks
 path: desk/tasks/task-modulo-accion-del-kernel-primer-corte-con-hooks.md
-source_hash: 2964371a05a08d3ca1b198e6c3119609506f680b169b18a02ff1ca5b8a9298e8
-content_hash: 21111c10ce3171757e316701bf14da4bb7ff2db725dc1ebb422ad16f96b6407b
+source_hash: ad188d499761d9bd8c4c25ff903c60cd4beff73651156f240ff2f5df6f70ae53
+content_hash: 23d977cb2a0ac363f981db0f3095929c5417c3988603a5a62047d5e1374cc37b
 field_hashes:
   title: 963cca3503c3318f7c56ab6221299827944c0752ff12eb65776c89202efa7751
   id: 28723c29337be304ad616f5b439d2c1c4473e15a6fb9881c6a2292404608b816
-  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
   summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
-  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
   why: cd5b84a4721032536775dd40545e9ad67a4dbfd872980e131ef12fb39ddf21ba
   goal: 916b2f718057327608954c4837210b90144785b715043adc34c2f7e0372e3c42
   scope: d787e5666c617121fd10727269e4303c5cb7bffa937f20cbc7697e40417ec108
@@ -34,6 +34,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-30T05:06:12Z'
+  at: '2026-11-30T06:24:39Z'
   authority: generated
-  via: create_document
+  via: save_document_payload

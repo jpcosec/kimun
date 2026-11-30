@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T05:06:12Z'
+  at: '2026-11-30T06:24:39Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-modulo-accion-del-kernel-primer-corte-con-hooks
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_activates
 references: []
 depends_on:
 - task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel
