@@ -1,0 +1,49 @@
+# Decisiones pendientes para el dueño
+
+> Lista del coordinador, abierta el 2026-11-30 por pedido del dueño («me dejas las decisiones
+> pendientes para mañana»). Cada fila dice qué hay que decidir, qué propone el coordinador y dónde
+> está el detalle. Mientras no se decida, nada de esto se implementa.
+
+## Modelo semántico del grafo
+
+Detalle en:
+- el diseño de kimun: `docs/v2/drafts/diseno-modelo-semantico-del-grafo.md` §7;
+- el diseño de sldb: `~/proyectos/SLDB_1/sldb/docs/spec/mecanismos/modelo-semantico.md`;
+- la comparación entre los dos: `~/proyectos/SLDB_1/sldb/docs/spec/mecanismos/modelo-semantico-comparacion.md`.
+
+El agente de sldb propone tomar el diseño de kimun como base.
+
+| # | Qué decidir | Propuesta de kimun | Lo que dice sldb |
+|---|---|---|---|
+| 1 | Cómo se nombran los contextos de vocabulario | `vocab.<prefijo>`, con el prefijo convencional (`vocab.prov`, alias `prov`) | — |
+| 2 | Autor de un vocabulario compilado | El autor del vocabulario (`"W3C PROV-O 2013"`), `:how :observed`, con origen «compilado por kimun desde <fuente> <sha256>» | — |
+| 3 | Cuánto de OWL entra | RDFS y OWL RL como reglas Datalog (las cadenas de propiedades incluidas); sin razonador DL | Distingue cuánto *entiende* el kernel de cuánto solo *guarda* |
+| 4 | `rdfs:domain` y `rdfs:range` | Deducen: dan un tipo calculado, sin autoridad | Comprueban y no deducen |
+| 5 | `def-type` y la forma SHACL | Se funden: `def-type` pasa a ser una forma SHACL escrita en Clojure | Dos clases de forma con nombres distintos |
+| 6 | Lector de RDF para compilar | Adaptador periférico en Python con rdflib (cubre Turtle y RDF/XML) | — |
+| 7 | SPARQL | Cara traducida a Datalog; un solo lenguaje interno | — |
+| 8 | Contra qué se proyecta un modelo de documento | Clase más forma SHACL (la forma dice qué campos son obligatorios) | — |
+| 9 | Jev (TypeSafe) para proponer | Adaptador periférico detrás de un puerto; todo entra `:proposed`; requiere permiso por proyecto para mandar contenido afuera | Lo pone como primer productor de `:proposed`, en el paso de texto a término |
+
+Ya decidido el 2026-11-30:
+- **Literales tipados:** entran al kernel.
+- **Nombres:** estándar, con la gramática en Clojure.
+- **Vocabularios:** se dejan compilados de antemano.
+- **Herencia por puntos:** es `rdfs:subClassOf`.
+- **Ubicación:** el modelo va en el kernel y antes de los plugins.
+
+## Kernel
+
+| # | Qué decidir | Propuesta |
+|---|---|---|
+| 10 | `kimun.kernel.graph.types` mezcla el tipado con la convención de jerarquía por puntos | Con el modelo semántico, la jerarquía por puntos pasa a ser `rdfs:subClassOf` calculado y sale de `types`. Se decide junto con el punto 3. |
+| 11 | Markdown tiene dos caminos de lectura (el parser propio `cst` y tree-sitter `cst_ast`), y además `blocks` | Unificar en tree-sitter. Va después de la tarea de Árboles genéricos (en curso), en una tarea propia. |
+| 12 | Retirar `kimun.legacy` (el store viejo) | Depende del modelo semántico: el registro, los descriptores y `fields set` se reemplazan por clase, forma y proyección (§5.8 del diseño). No antes. |
+
+## Estado del trabajo en curso
+
+Lo actualiza el coordinador en cada vuelta del loop.
+
+- **A.** `task-sacar-del-kernel-lo-que-no-es-kernel`: en ejecución.
+- **B.** `task-arboles-y-anclaje-genericos-…`: preflight aceptado; va después de A.
+- **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: preflight aceptado; va después de B.
