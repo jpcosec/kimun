@@ -1,0 +1,36 @@
+name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-bundle-1
+path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/bundle-1.md
+source_hash: 246c63e01ea0bee57db814e11ab07ca80479ef96986afbc089e8e4fc06c204eb
+content_hash: cccce195ef8570805d8da9cd096ceaa27fee24e31c341610e53aa12b06365c32
+field_hashes:
+  id: d08fa487b08aa78eb9bad283248f4a8d56e2e673dcd41c9ee9d6f0186a125338
+  title: 549e72ed6918cd26e175e23d305c2365f5732fa114266bc1f2242ca29888a6dd
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 72cb95506d2109260abad992db319cc3c5826cc250ff0117b36b45aac5fc33ac
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 84c8d68e84dda0f8e3e9db7a773c0311bd04573dbe95ad965596479eb9a8322d
+  input_sha256: ca6b5792128ffedd9abcd04d00b21599443122155112b0ed4255bd82d5df7d58
+  contract_sha256: 78251b1b4a0eeba31ea22aac835f6c075e298bd68b214b06e2faef1b006cb878
+  output_sha256: 31f3e198060cb01e894b2d488a5c30b176178fa3138488bdb68f49c06841feae
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: b587ed8997271044d76be16f1104bd34ba2eb2837aa967bc277319db34ebdb0d
+  created_at: 2db452dce9017fff7fad4a7996adb973f75bbbfb5718c00ff90a61f06b17b348
+  disposed_at: 756e35a6eec927577c164800234eb1fb0c39e065a7b46ad6cd90e9b77d2935f6
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 326315a3918201917b12c87daf7945e01b993f92bf34b0c8ce584a358a9fdc36
+  disposition: c0c066e613ec30f0a2b28a1700438e1400810a7dfdc8feac0028d1864f2a8c98
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T06:57:11Z'
+  authority: generated
+  via: save_document_payload

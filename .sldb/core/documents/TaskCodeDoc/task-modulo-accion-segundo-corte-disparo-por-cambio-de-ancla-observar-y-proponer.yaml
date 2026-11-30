@@ -1,0 +1,38 @@
+name: task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer
+path: desk/tasks/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer.md
+source_hash: 519376e3f3df26b75e468d0b324ecfd5a1bb3aaaed0ed24ebcf238020a701c45
+content_hash: b6bd5205103668d42abac61079610a05052677a32fb7a90a9ca94a05cb19f013
+field_hashes:
+  title: 9b794c3664e1e4d381cdfc087e1e0700a330424973755b0de0ff06b887e84f1b
+  id: 682d17b63e31c08e66eae5de16cacbdf3c498cbb9f5dfd3d6f5d75a49b84aca3
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
+  why: f8e57a2e4019db675e8e09861f3b6a0ff160310eb1689189d52358733285add9
+  goal: 8e95c8316ef2c142422aaad247d4a2a7287bed5f1129f56f7295478192881924
+  scope: abac1cbc06c4aaccb05553bf93d2032bce3b460d848fce02ee8243c9e522b7ff
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 9cbe068f1e0f3102916244cc3d708e2271ee6838372b6694c1ef12903da9b343
+  validation: 74d72e39b7bf2de18690d6a1b0ae14841647cdd9411ab069558d8257b12a6d0a
+  done_when: 1acec47f275b6d87dce822c2d7312b9497e41de2d9a13ecab2893ec11c6775a7
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-30T06:57:13Z'
+  authority: generated
+  via: save_document_payload

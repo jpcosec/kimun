@@ -1,0 +1,9 @@
+{
+  "key": "task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "2210705cae052f166f2bb6564d8fe43099ba14c4371c6ffaab10301ae79c264a",
+  "output_sha256": "a0f7a9b97ddeac961ea8a729502e99903b460f4d47f9bb19531686d2cc659ed9",
+  "start": "2026-11-30T06:56:11.272089+00:00",
+  "end": "2026-11-30T06:56:24.667151+00:00"
+}
