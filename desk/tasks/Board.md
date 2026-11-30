@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T06:24:01Z'
+  at: '2026-11-30T06:55:22Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-modulo-accion-del-kernel-primer-corte-con-hooks.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Modulo Accion del kernel, primer corte con hooks [draft] - Existe kimun.kernel.action con hooks declarados en kimun/*.clj (def-hook), disparo a mano y antes de escribir, efectos calcular y rechazar, las cuatro compuertas y el registro del resultado como proposicion calculada; se expone como operacion del SDK y por las entradas que ya exponen ops.

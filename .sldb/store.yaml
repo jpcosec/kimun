@@ -632,12 +632,15 @@ include:
     name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-evidence-atom-1
   - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/bundle-1.md
     name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-bundle-1
+  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-tests-1.md
+    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-tests-1
+  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-commit-1.md
+    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-commit-1
+  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-atom-1.md
+    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-modulo-accion-del-kernel-primer-corte-con-hooks.md
 graph_backend: networkx
 policy: {}
 tag_models:

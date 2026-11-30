@@ -52,3 +52,4 @@
 {"task_id": "task-namespaces-por-modulo-y-regla-en-check-rings", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-sacar-del-kernel-lo-que-no-es-kernel", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-modulo-accion-del-kernel-primer-corte-con-hooks", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
