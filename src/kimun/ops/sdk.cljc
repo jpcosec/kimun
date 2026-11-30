@@ -17,6 +17,8 @@
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.action.hooks :as hooks]
+            [kimun.kernel.ports.exec :as exec]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
             [kimun.lib.session.repl :as repl]
@@ -225,12 +227,63 @@
     :read-only false
     :doc "Review a node: declare (as declare-add!) a new proposition joining it to the new anchor :at with the relation of its old anchor relation (the first standing proposition, by :id, joining the node to an anchor, or to the anchor :old when given; same side), written as ^{:by author :at <now> :reason s :replaces <old id>} form. The old declaration stays written; a proposition another one :replaces no longer supports anything, so certainty counts the new anchor instead. :to defaults to the file that declares the old proposition; :by to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Fails with support/no-reason (missing or blank :reason), support/bad-anchor, support/no-anchor (the node has no anchor relation), support/bad-node or support/unsupported-node. Returns the declare-add! answer plus :replaces (the id of the old proposition)."
     :example "(reanchor! {:node \"Decision\" :at \"at:docs/a.md#[[\\\"Doc\\\"] {:type :paragraph :n 1}]\" :reason \"the paragraph moved\"})"}
+   {:name "hooks"
+    :signature "(hooks)"
+    :category "action"
+    :read-only true
+    :doc "List the hooks declared with (def-hook name \"doc\" {:on #{:manual :before-write} :when datalog :effect :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)}) in kimun/*.clj: [{:name :doc :on :when :effect :scope :by :context :at}] sorted by name (:by nil is «sin autor»)."
+    :example "(hooks)"}
+   {:name "run-hook"
+    :signature "(run-hook name) | (run-hook name subject)"
+    :category "action"
+    :read-only false
+    :doc "Fire a hook by hand (its :on must contain :manual). With a :when that answers nothing it does not run: {:status :skipped :reason :condition-false}. Its code gets {:event :manual :subject :db-summary}. A :calculate hook answers {:status :calculated :propositions [...]}: those propositions are added to the live session only (never to kimun/*.clj; reload! drops them) with :how :calculated and :by \"hook <name> (declared by <author>)\"; adding is blocked in --read-only mode. A :reject hook answers {:status :rejected :reason s} or {:status :passed}. Fails with action/unknown-hook, action/not-triggered, action/bad-result, action/out-of-scope or action/failed. A :before-write hook runs on every write (write-file!, save-blocks!, declare-add!, generate!) after the declarations check, in name order, its code getting {:event :before-write :subject path :text final-text :db-summary}: if one rejects, the write fails with action/rejected (data :hook :reason :subject) and the file is left as it was; what a :calculate one calculates is added to the session after the write."
+    :example "(run-hook \"cuenta-explica\" \"guide.md\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
     :read-only false
     :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
     :example "(reload!)"}])
+
+(defn session-executor
+  "The `kimun.kernel.ports.exec/Executor` of `session`: runs a hook's `:run`
+   function, evaluated by the session's isolated sci when its `def-hook` was
+   read (`kimun.lib.session.session/hook-fn`), on the ctx it is given. Raises
+   `:action/no-code` when the session holds no code for the hook."
+  [session]
+  (reify exec/Executor
+    (execute [_ hook ctx]
+      (let [f (session/hook-fn session (:name hook))]
+        (when-not (fn? f)
+          (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
+        (f ctx)))))
+
+(defn- calculated-ops
+  "The `:assert` ops of the `:calculated` propositions of hook `results`."
+  [results]
+  (vec (for [r results
+             :when (= :calculated (:status r))
+             p (:propositions r)]
+         (assoc p :op :assert :at nil))))
+
+(defn- guarded-save!
+  "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
+   `:before-write` hooks of `session` as its `:guard` (after the declarations
+   check; a rejection raises `:action/rejected` and nothing is written), then
+   `reload-fn` (when given), then the `:calculated` propositions of those hooks
+   added to the session."
+  [session reload-fn root rel body]
+  (let [sink (atom [])
+        guard (fn [rel' text]
+                (let [db (:db (session/snapshot session))]
+                  (when (seq (hooks/select db :before-write))
+                    (swap! sink into (hooks/guard-write! db rel' text {:execute (session-executor session)})))))
+        res (authoring/save-document! root rel (cond-> body session (assoc :guard guard)))]
+    (when reload-fn (reload-fn))
+    (when-let [ops (seq (calculated-ops @sink))]
+      (session/transact! session ops))
+    res))
 
 (defn- kimun-files
   "Sorted relative `*.clj` paths under `<root>/kimun/`."
@@ -480,8 +533,7 @@
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
         added? (boolean (or (seq new-props) (seq new-rels)))]
     (when added?
-      (authoring/save-document! root rel {:content appended :declarations-checked true})
-      (reload-fn))
+      (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}))
     {:root (str root)
      :file rel
      :added added?
@@ -618,7 +670,7 @@
                                        :status (cond (nil? old) :missing (= old text) :same :else :differs)}))
                                   texts)
                             (mapv (fn [{:keys [path text]}]
-                                    (authoring/save-document! root path {:content text}))
+                                    (guarded-save! @session-box nil root path {:content text}))
                                   texts))))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
@@ -636,16 +688,27 @@
                           [ps (support/standing ps (support-rows root read-now ps))]))
         save! (fn [op rel-path body opts]
                 (ensure-writable! op)
-                (let [res (authoring/save-document! root rel-path
-                                                    (assoc body
-                                                           :expected-hash (:expected-hash opts)
-                                                           :base (:base opts)))]
-                  (when reload-fn (reload-fn))
+                (let [res (guarded-save! @session-box reload-fn root rel-path
+                                         (assoc body
+                                                :expected-hash (:expected-hash opts)
+                                                :base (:base opts)))]
                   (assoc res :written true :document (decompose-fn (:path res)))))
         write-file! (fn [rel-path content opts]
                       (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
                        (save! "save-blocks!" rel-path {:blocks blocks} opts))
+        run-hook (fn [hook-name subject]
+                   (let [s @session-box
+                         db (current-db)
+                         k (if (string? hook-name) hook-name (str hook-name))
+                         hook (get-in db [:hooks k])
+                         _ (when-not hook
+                             (err/raise :action/unknown-hook (str "no hook named `" k "` is declared") {:hook k}))
+                         res (hooks/run! db hook {:type :manual :subject subject} {:execute (session-executor s)})]
+                     (when-let [ops (seq (calculated-ops [res]))]
+                       (ensure-writable! "run-hook")
+                       (session/transact! s ops))
+                     res))
         ref-ctx {:file? (fn [rel]
                           (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
                  :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
@@ -842,6 +905,18 @@
      'resolve-ref
      (fn [x]
        (resolve-reference (current-db) ref-ctx x))
+
+     'hooks
+     (fn []
+       (mapv (fn [{:keys [name doc spec by context at]}]
+               (merge {:name name :doc doc :by by :context context :at at}
+                      (select-keys spec [:on :when :effect :scope])))
+             (db/hooks (current-db))))
+
+     'run-hook
+     (fn
+       ([hook-name] (run-hook hook-name nil))
+       ([hook-name subject] (run-hook hook-name subject)))
 
      'reload!
      (fn []

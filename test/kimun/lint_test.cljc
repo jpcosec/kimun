@@ -58,7 +58,7 @@
 (deftest a-global-atom-is-fine-in-ports-only
   (let [src (fn [ns-name] (str "(ns " ns-name "\n  \"Doc.\")\n\n(def cache \"Memo.\" (atom {}))\n"))]
     (is (= 0 (:exit (lint-of {(file-of "kimun.kernel.ports.cache") (src "kimun.kernel.ports.cache")}))))
-    (doseq [m ["base" "graph" "query" "trees" "anchoring" "projection" "support"]
+    (doseq [m ["base" "graph" "query" "trees" "anchoring" "projection" "support" "action"]
             :let [n (str "kimun.kernel." m ".cache")]]
       (is (= 1 (:exit (lint-of {(file-of n) (src n)}))) n))
     (is (= 0 (:exit (lint-of {(file-of "kimun.lib.models.cache") (src "kimun.lib.models.cache")}))))))
@@ -111,6 +111,29 @@
                      ["kimun.face.good" "kimun.legacy.surface.docs"]
                      ["kimun.face.good" "kimun.face.errors"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to))))
+
+(deftest action-sits-over-query-and-support-and-nobody-in-the-kernel-requires-it
+  ;; docs/v2/03-estandares-de-codigo.md §1: kimun.kernel.action. may require base,
+  ;; ports, graph, query, support and anchoring; no other kernel module requires it.
+  (doseq [to ["kimun.kernel.ports.exec" "kimun.kernel.graph.db" "kimun.kernel.query.datalog"
+              "kimun.kernel.support.support" "kimun.kernel.anchoring.declared" "kimun.kernel.base.err"
+              "clojure.string"]]
+    (is (= 0 (exit-of "kimun.kernel.action.good" to)) to))
+  (doseq [[from to] [["kimun.kernel.action.bad" "kimun.kernel.projection.write"]
+                     ["kimun.kernel.action.bad" "kimun.kernel.trees.language"]
+                     ["kimun.kernel.action.bad" "kimun.lib.session.session"]
+                     ["kimun.kernel.support.bad" "kimun.kernel.action.hooks"]
+                     ["kimun.kernel.query.bad" "kimun.kernel.action.hooks"]
+                     ["kimun.kernel.graph.bad" "kimun.kernel.action.hooks"]
+                     ["kimun.kernel.projection.bad" "kimun.kernel.action.hooks"]
+                     ["kimun.kernel.ports.bad" "kimun.kernel.action.hooks"]]]
+    (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
+      (is (= 1 exit) (str from " -> " to))
+      (is (str/includes? out (str from ": forbidden require " to)) out)))
+  (is (= 1 (exit-of "kimun.kernel.action.bad" "sci.core")) "the kernel never requires sci")
+  (is (= 1 (exit-of "kimun.kernel.action.bad" "babashka.fs")))
+  (doseq [from ["kimun.lib.models.good" "kimun.ops.good" "kimun.face.good"]]
+    (is (= 0 (exit-of from "kimun.kernel.action.hooks")) from)))
 
 (deftest a-namespace-outside-every-module-fails
   (let [{:keys [exit out]} (lint-of {"kimun/surface/bad.cljc" (ns-source "kimun.surface.bad" "clojure.string")})]

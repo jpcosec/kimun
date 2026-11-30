@@ -432,10 +432,13 @@
    conflict. A `kimun/**/*.clj` target is checked first, on the text to be
    written, with `check-declarations!` (unless the caller already did,
    `:declarations-checked true`): if the project would no longer read, the
-   `declare/*` error propagates and nothing is written. Returns
+   `declare/*` error propagates and nothing is written. Then, when given,
+   `:guard` `(fn [rel final-text])` runs on the same text (the `:before-write`
+   hooks of `kimun.kernel.action.hooks/guard-write!`): what it raises
+   propagates and nothing is written. Returns
    `{:path :kind :bytes :line-count :merged}`, `:merged` true when the written
    text is such a merge."
-  [root rel-path {:keys [content blocks expected-hash base declarations-checked]}]
+  [root rel-path {:keys [content blocks expected-hash base declarations-checked guard]}]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
         own-text (cond
                    (string? content) content
@@ -449,7 +452,9 @@
                            :base base
                            :before-write (fn [final-text merged?]
                                            (when (and (declaration-target? rel) (or merged? (not declarations-checked)))
-                                             (check-declarations! root rel final-text)))})]
+                                             (check-declarations! root rel final-text))
+                                           (when guard
+                                             (guard rel final-text)))})]
     {:path rel
      :kind kind
      :bytes bytes-len

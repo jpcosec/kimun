@@ -12,8 +12,8 @@
    today); `:calculated` is derived by kimun (e.g. the dotted hierarchy of a name).
    An op without `:how` is `:declared`. The same proposition written again keeps
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
-   Relations, types, type bindings, views, plugins and commands carry `:how` and
-   `:by` next to their `:at` too."
+   Relations, types, type bindings, views, plugins, commands and hooks carry
+   `:how` and `:by` next to their `:at` too."
   (:require [clojure.string :as str]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.err :as err]
@@ -283,6 +283,60 @@
               (merge {:name view-name :doc doc :spec spec :context (opt-context context) :at at}
                      prov))))
 
+(def hook-triggers
+  "What can fire a hook in this cut (docs/v2/principios.md, Acción): `:manual`
+   (someone asked, `run-hook`) and `:before-write` (someone asked to write)."
+  #{:manual :before-write})
+
+(def hook-effects
+  "What a hook may do in this cut, lowest consequence first: `:calculate` and
+   `:reject` (a write that was asked for)."
+  #{:calculate :reject})
+
+(def hook-scopes
+  "What a hook may touch: `:calculate` (only calculate) or `:write-inside`."
+  #{:calculate :write-inside})
+
+(defn check-hook-spec
+  "Returns the hook `spec` when it is valid, else raises `:action/invalid-hook`.
+   A spec is a map with `:on`, a non-empty set of `hook-triggers`; `:effect`,
+   one of `hook-effects`; `:scope`, one of `hook-scopes`; `:run`, a function
+   of one argument (kept out of the database); and optionally `:when`, a
+   Datalog query as a vector or a map. No other key is accepted."
+  [spec]
+  (let [bad (fn [msg] (err/raise :action/invalid-hook (str "invalid hook spec: " msg) {:spec (pr-str (dissoc spec :run))}))]
+    (when-not (map? spec)
+      (err/raise :action/invalid-hook (str "a hook spec is a map, got " (pr-str spec)) {:spec (pr-str spec)}))
+    (when-let [extra (seq (remove #{:on :when :effect :scope :run} (keys spec)))]
+      (bad (str "unknown keys " (pr-str (vec (sort extra))))))
+    (let [on (:on spec)]
+      (when-not (and (set? on) (seq on) (every? hook-triggers on))
+        (bad (str ":on must be a non-empty set of " (pr-str (sort hook-triggers)) ", got " (pr-str on)))))
+    (when-not (contains? hook-effects (:effect spec))
+      (bad (str ":effect must be one of " (pr-str (sort hook-effects)) ", got " (pr-str (:effect spec)))))
+    (when-not (contains? hook-scopes (:scope spec))
+      (bad (str ":scope must be one of " (pr-str (sort hook-scopes)) ", got " (pr-str (:scope spec)))))
+    (when (and (contains? spec :when) (not (or (vector? (:when spec)) (map? (:when spec)))))
+      (bad (str ":when must be a Datalog query, a vector or a map, got " (pr-str (:when spec)))))
+    (when-not (fn? (:run spec))
+      (bad (str ":run must be a function (fn [ctx] ...), got " (pr-str (:run spec)))))
+    spec))
+
+(defn- apply-def-hook
+  "Registers a declared hook `{:name :doc :spec :context :at :how :by}` under
+   `:hooks`, its spec without the `:run` function (the session keeps it);
+   raises `:action/invalid-hook` on a blank docstring or an invalid spec."
+  [db {:keys [name doc spec context at] :as op}]
+  (let [hook-name (name-str name "hook name")
+        prov (provenance op)]
+    (when-not (and (string? doc) (not (str/blank? doc)))
+      (err/raise :action/invalid-hook (str "hook `" hook-name "` requires a non-empty docstring")
+                 {:name hook-name :at at}))
+    (check-hook-spec spec)
+    (assoc-in db [:hooks hook-name]
+              (merge {:name hook-name :doc doc :spec (dissoc spec :run) :context (opt-context context) :at at}
+                     prov))))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -298,6 +352,7 @@
     :def-plugin   (apply-def-plugin db op)
     :def-command  (apply-def-command db op)
     :def-view     (apply-def-view db op)
+    :def-hook     (apply-def-hook db op)
     (err/raise :db/invalid-op
                (str "unknown transaction op: " (pr-str (:op op)))
                {:op op})))
@@ -328,6 +383,12 @@
   "Returns the registered plugin descriptors map of `db`."
   [db]
   (:plugins db))
+
+(defn hooks
+  "Returns the declared hooks of `db` as a vector of `{:name :doc :spec
+   :context :at :how :by}` sorted by name (the spec has no `:run`)."
+  [db]
+  (vec (sort-by :name (vals (:hooks db)))))
 
 (defn commands
   "Returns the registered command descriptors map of `db`, optionally filtered

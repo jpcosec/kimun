@@ -19,7 +19,8 @@
    "trees"      #{"graph" "ports"}
    "anchoring"  #{"trees" "graph" "ports"}
    "projection" #{"trees" "graph" "anchoring" "ports"}
-   "support"    #{"graph" "query" "anchoring"}})
+   "support"    #{"graph" "query" "anchoring"}
+   "action"     #{"ports" "graph" "query" "support" "anchoring"}})
 
 (def external-libs
   "module prefix → external library prefixes its namespaces may require: the ones the
@@ -32,6 +33,7 @@
    "kimun.kernel.anchoring."  #{"clojure."}
    "kimun.kernel.projection." #{"clojure." "babashka."}
    "kimun.kernel.support."    #{"clojure."}
+   "kimun.kernel.action."     #{"clojure."}
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}

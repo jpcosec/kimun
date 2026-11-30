@@ -3,7 +3,8 @@
    `kimun.kernel.graph.db`. Evaluates S-expressions inside a namespace-pinned,
    sandboxed `sci` context with full Clojure (`defn`, `def`, `let`, `for`,
    `map`, `filter`) plus live DB/REPL forms (`def-relation`, `relation`,
-   `assert-prop`, `def-type`, `type-of`, `def-plugin`, `def-command`, `at`,
+   `assert-prop`, `def-type`, `type-of`, `def-plugin`, `def-command`,
+   `def-hook`, `at`,
    `files`, `q`, `about`, `about-path`, `terms`, `typed`, `types`, `plugins`,
    `commands`, `relations`, `summary`, `help`), loads governed sources, and
    dispatches dynamic plugin commands."
@@ -25,7 +26,7 @@
 (def ^:private vocab-symbols
   "Session DSL symbols excluded when exporting helper functions between sources."
   #{'def-relation 'relation 'assert-prop 'at 'files 'generated 'reading
-    'def-type 'type-of 'def-plugin 'def-command 'def-view 'views
+    'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook 'views
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands
     'relations 'summary 'help})
@@ -175,6 +176,15 @@
                  {:by (pr-str by) :line (:line (meta form))}))
     by))
 
+(defn- quote-hook-when
+  "The spec form of a `def-hook` with its `:when` quoted when it is a literal
+   Datalog vector or map, so `?vars` are not evaluated; any other form as is."
+  [spec-form]
+  (if (and (map? spec-form)
+           (or (vector? (:when spec-form)) (map? (:when spec-form))))
+    (assoc spec-form :when (list 'quote (:when spec-form)))
+    spec-form))
+
 (defn- session-impl-fns
   "Builds the `kimun.session.impl` runtime functions bound to `state`, `host`,
    and dynamic `*ctx*` / `*at*` atoms."
@@ -258,6 +268,15 @@
                                    {:op :def-plugin :name k :spec spec
                                     :context (ctx-now) :at (at-now line) :how :declared :by by})]
             (get-in db' [:plugins k])))
+        def-hook-fn
+        (fn [line nm doc spec & [by]]
+          (ensure-writable!)
+          (let [k (name-str nm "hook name")
+                db' (transact-one! state host
+                                   {:op :def-hook :name k :doc doc :spec spec
+                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
+            (swap! state assoc-in [:hook-fns k] (:run spec))
+            (get-in db' [:hooks k])))
         def-cmd-fn
         (fn [line args & [by]]
           (ensure-writable!)
@@ -386,6 +405,17 @@
                   (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
                   (second args)
                   (form-by form))))
+        expand-def-hook
+        (fn [ns-sym referred-helpers form env args resolver]
+          (let [line (or (:line (meta form)) 0)]
+            (when-not (= 3 (count args))
+              (err/raise :session/arity "`def-hook` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
+            (list 'kimun.session.impl/def-hook
+                  line
+                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
+                  (second args)
+                  (quote-hook-when (nth args 2))
+                  (form-by form))))
         expand-def-cmd
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
@@ -480,6 +510,7 @@
      'type-of           type-of-fn
      'def-plugin        def-plugin-fn
      'def-view          def-view-fn
+     'def-hook          def-hook-fn
      'def-command       def-cmd-fn
      'q                 q-dispatch
      'd-q               d-q-fn
@@ -494,6 +525,7 @@
      'expand-type-of    expand-type-of
      'expand-def-plugin expand-def-plugin
      'expand-def-view   expand-def-view
+     'expand-def-hook   expand-def-hook
      'expand-def-cmd    expand-def-cmd
      'expand-q          expand-q
      'expand-d-q        expand-d-q
@@ -545,6 +577,7 @@
     (str "(defmacro def-plugin [& args] (kimun.session.impl/expand-def-plugin '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-view [& args] (kimun.session.impl/expand-def-view '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-command [& args] (kimun.session.impl/expand-def-cmd '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
+    (str "(defmacro def-hook [& args] (kimun.session.impl/expand-def-hook '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     "(defmacro q [& args] (kimun.session.impl/expand-q args))"
     "(defmacro d-q [& args] (kimun.session.impl/expand-d-q args))"
     "(defmacro d-pull [& args] (kimun.session.impl/expand-d-pull args))"]))
@@ -619,7 +652,7 @@
      :or {allow-writes? true}}]
    (let [h (or host host-default/host)
          extra-m (or extra-fns {})
-         state (atom {:db (db/empty-db) :handlers {} :datalevin-conn nil})
+         state (atom {:db (db/empty-db) :handlers {} :hook-fns {} :datalevin-conn nil})
          active-ctx (atom "kimun.session")
          active-at (atom nil)
          {:keys [ctx eval-ns ns-sym]} (make-sci-session state h active-ctx active-at extra-m (boolean allow-writes?))
@@ -653,11 +686,11 @@
    syncing Datalevin if attached and keeping interactive session vars intact."
   ([session] (reload! session {}))
   ([{:keys [state host root base-plugins extra-fns]} opts]
-   (let [staging (atom {:db (db/empty-db) :handlers {} :datalevin-conn nil})]
+   (let [staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :datalevin-conn nil})]
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins))
      (let [{:keys [db datalevin-conn]}
-           (swap! state assoc :db (:db @staging) :handlers (:handlers @staging))]
+           (swap! state assoc :db (:db @staging) :handlers (:handlers @staging) :hook-fns (:hook-fns @staging))]
        (when datalevin-conn
          (sync-datalevin! host datalevin-conn db))
        (db/summary db)))))
@@ -680,7 +713,7 @@
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
-   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*` or `:support/*` ex-info if present in cause chain, otherwise
+   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*` or `:action/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
@@ -689,7 +722,8 @@
                    (some-> (ex-data x) :type namespace
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
-                              "cli" "types" "plugins" "ref" "view" "notation" "export" "support"})) x
+                              "cli" "types" "plugins" "ref" "view" "notation" "export" "support"
+                              "action"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)
@@ -865,11 +899,30 @@
           (finally
             (reset! active-ctx nil)
             (reset! active-at nil)))))
-    (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging))]
+    (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
+                                             :hook-fns (:hook-fns @staging))]
       (when datalevin-conn
         (sync-datalevin! host datalevin-conn db)))
     {:files (mapv :file entries)
      :summary (db/summary (:db @state))}))
+
+(defn hook-fn
+  "The `:run` function of the hook named `hook-name` declared in `session`, or
+   nil (the database keeps the hook without it, as it keeps commands without
+   their handlers)."
+  [session hook-name]
+  (get-in @(:state session) [:hook-fns hook-name]))
+
+(defn transact!
+  "Applies kernel `ops` (`{:op :assert ...}` maps, e.g. the `:calculated`
+   propositions of a hook) to the live db of `session`, syncing an attached
+   Datalevin connection; returns the new db. Nothing is written to disk and a
+   `reload!` drops them."
+  [{:keys [state host]} ops]
+  (let [{:keys [db datalevin-conn]} (swap! state update :db #(db/transact % host ops))]
+    (when datalevin-conn
+      (sync-datalevin! host datalevin-conn db))
+    db))
 
 (defn dispatch!
   "Invokes a registered dynamic command handler for `plugin-or-group` and `sub`,

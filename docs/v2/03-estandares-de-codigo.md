@@ -10,15 +10,16 @@ Cada namespace de `src/` vive bajo el prefijo de su módulo
 (`docs/v2/drafts/diseno-kernel-en-modulos.md` §3); `scripts/check_rings.clj` lo hace cumplir.
 
 ```
-kimun.kernel.<módulo>.*   ← el kernel, en ocho módulos del spec de sldb:
+kimun.kernel.<módulo>.*   ← el kernel, en los módulos del spec de sldb:
   base        errores y hallazgos compartidos (`err`, `canon`, `ref`)
-  ports       puertos (`core`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
+  ports       puertos (`core`, `exec`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
   graph       grafo (`db`, `types`)
   query       consulta (`datalog`)
   trees       árboles: solo el contrato genérico de un lenguaje (`language`)
   anchoring   anclaje sobre los lenguajes que recibe por argumento (`marks`, `declared`)
   projection  proyección (`merge`, `write`)
   support     sostén (`support`)
+  action      acción (`hooks`)
 kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`
                             (también `ast-compact`), `notation`, `typing`, `views` (`views`,
                             `graph`, `model`, `traversal`), `markdown` (`cst`, `cst-ast`,
@@ -36,7 +37,16 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - Todo módulo del kernel puede requerir `base`. Además: `ports` no requiere otro módulo;
   `graph` requiere `ports`; `query` requiere `graph`; `trees` requiere `graph` y `ports`;
   `anchoring` requiere `trees`, `graph` y `ports`; `projection` requiere `trees`, `graph`,
-  `anchoring` y `ports`; `support` requiere `graph`, `query` y `anchoring`.
+  `anchoring` y `ports`; `support` requiere `graph`, `query` y `anchoring`; `action` requiere
+  `ports`, `graph`, `query`, `support` y `anchoring` (Sostén se apoya en Anclaje), y ningún
+  otro módulo del kernel requiere `action` (`lib`, `ops` y `face` sí pueden, como a todo el
+  kernel). De fuera, `action` solo usa `clojure.*`.
+- **Acción no evalúa código** (2026-11-30): `kimun.kernel.action.hooks` evalúa la condición
+  `:when` de un hook con `kimun.kernel.query.datalog`, corre su código por el puerto
+  `kimun.kernel.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
+  devuelve lo que produce con su origen (`:how :calculated`, `:by "hook <nombre> (declared by
+  <autor>)"`). La implementación que corre el `:run` en el sci aislado de las declaraciones
+  vive en `ops` (`kimun.ops.sdk/session-executor`); el kernel nunca requiere `sci`.
 - Ningún módulo del kernel requiere `lib`, `legacy`, `ops` ni `face`.
 - `lib` requiere el kernel y `lib`. `legacy` requiere kernel, `lib` y `legacy`. `ops`
   requiere todo menos `face`. `face` requiere todo.

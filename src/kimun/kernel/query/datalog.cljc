@@ -1,8 +1,8 @@
 (ns kimun.kernel.query.datalog
   "Pure Ring 0 Datomic-style schema, transaction/datom projection, Datalog query
    evaluator, and entity pull engine over `kimun.kernel.graph.db`. Maps normalized
-   Kimun entities, propositions, relations, universal types, plugins, and
-   commands onto a canonical Datomic attribute model compatible with
+   Kimun entities, propositions, relations, universal types, plugins,
+   commands and hooks onto a canonical Datomic attribute model compatible with
    `kimun.kernel.ports.datalevin`."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
@@ -45,7 +45,9 @@
    :command/plugin     {:db/valueType :db.type/string}
    :command/name       {:db/valueType :db.type/string}
    :command/doc        {:db/valueType :db.type/string}
-   :command/spec-edn   {:db/valueType :db.type/string}})
+   :command/spec-edn   {:db/valueType :db.type/string}
+   :hook/name          {:db/valueType :db.type/string :db/unique :db.unique/identity}
+   :hook/spec-edn      {:db/valueType :db.type/string}})
 
 (def ^:private many-attrs
   "Schema attributes with `:db.cardinality/many`."
@@ -197,6 +199,11 @@
                                       :command/doc (get-in c [:spec :doc])
                                       :command/spec-edn (pr-str (:spec c))})))
                       (sort (keys (:commands db))))
+         hook-tx (mapv (fn [hname]
+                         (let [h (get-in db [:hooks hname])]
+                           {:hook/name hname
+                            :hook/spec-edn (pr-str (assoc (:spec h) :doc (:doc h)))}))
+                       (sort (keys (:hooks db))))
          prop-tx (mapv (fn [{:keys [id r a b context at how by]}]
                          (let [eid (str "prop:" id)
                                aid (node-entity-id a)
@@ -217,7 +224,7 @@
                                        :proposition/how how
                                        :proposition/by by})))
                        (:propositions db))]
-     (vec (concat entity-tx rel-tx type-tx plugin-tx cmd-tx prop-tx)))))
+     (vec (concat entity-tx rel-tx type-tx plugin-tx cmd-tx hook-tx prop-tx)))))
 
 (defn- tx-map->datoms
   "Flattens a single `tx-data` map into `[eid attr val]` datom triples."
@@ -226,7 +233,8 @@
                 (some-> (:rel/name m) #(str "rel:" %))
                 (some-> (:type/name m) #(str "type:" %))
                 (some-> (:plugin/name m) #(str "plugin:" %))
-                (some-> (:command/key m) #(str "cmd:" %)))]
+                (some-> (:command/key m) #(str "cmd:" %))
+                (some-> (:hook/name m) #(str "hook:" %)))]
     (for [[k v] m
           val (if (contains? many-attrs k) v [v])
           :let [resolved (if (and (contains? #{:prop/a :prop/b} k)

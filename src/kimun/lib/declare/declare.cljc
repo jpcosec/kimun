@@ -87,7 +87,11 @@
    `unknown-context`, `require-cycle`, `unknown-relation`, `relation-conflict`,
    `generated-conflict` (one path, two different recipes). `(def-view name \"doc\" spec)`
    declares a view (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3), returned under `:views`;
-   a blank docstring or an invalid spec raises `:view/invalid` with `:file` and `:line`."
+   a blank docstring or an invalid spec raises `:view/invalid` with `:file` and `:line`.
+   `(def-hook name \"doc\" {:on #{:manual :before-write} :when [datalog] :effect
+   :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)})` declares a
+   hook (docs/v2/principios.md, Acción), returned under `:hooks` without its `:run`; a
+   blank docstring or an invalid spec raises `:declare/bad-hook`."
   (:require [clojure.string :as str]
             [sci.core :as sci]
             [kimun.kernel.anchoring.declared :as declared-anchors]
@@ -184,7 +188,7 @@
   "Symbols bound in every context by the evaluator itself; never exported as user helpers
    nor resolved as user vars in bare term position."
   #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
-    'def-type 'type-of 'def-plugin 'def-command 'def-view
+    'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook
     'q 'd-q 'd-pull 'd-schema 'd-backend
     'about 'about-path 'terms 'typed 'types 'plugins 'commands 'relations 'views 'summary 'help})
 
@@ -478,6 +482,42 @@
           line
           (form-by form line))))
 
+(defn- def-hook!
+  "Validates and registers a declared `(def-hook name \"doc\" spec)` on `st`
+   (spec without its `:run` function); raises `:declare/bad-hook` (with `:file`
+   and `:line`) on a blank docstring or an invalid spec
+   (`kimun.kernel.graph.db/check-hook-spec`)."
+  [st nm doc spec line by]
+  (let [file (:file @st)
+        hook-str (ext-name :declare/bad-hook file line "hook name" nm)
+        bad (fn [msg] (fail :declare/bad-hook (str file ":" line ": `def-hook` `" hook-str "`: " msg)
+                            line {:file file :name hook-str}))]
+    (when-not (and (string? doc) (not (str/blank? doc)))
+      (bad "needs a non-empty docstring: (def-hook name \"doc\" {:on #{:manual} ...})"))
+    (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-hook-spec spec))
+    (let [entry {:name hook-str :doc doc :spec (dissoc spec :run) :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+      (swap! st assoc-in [:hooks hook-str] entry)
+      entry)))
+
+(defn- expand-def-hook
+  "Macro body of `(def-hook name \"doc\" spec)`; a literal Datalog `:when` of the
+   spec is quoted so its `?vars` are not evaluated."
+  [st form env args resolver]
+  (let [line (or (:line (meta form)) 0)
+        {:keys [context referred-helpers]} @st
+        spec (nth args 2 nil)]
+    (when (not= 3 (count args))
+      (fail :declare/bad-hook (str (:file @st) ":" line ": `def-hook` takes a name, a docstring and a spec map")
+            line {:file (:file @st) :arity (count args)}))
+    (list 'kimun.declare.impl/def-hook st
+          (name-arg-form context referred-helpers env resolver (first args))
+          (second args)
+          (if (and (map? spec) (or (vector? (:when spec)) (map? (:when spec))))
+            (assoc spec :when (list 'quote (:when spec)))
+            spec)
+          line
+          (form-by form line))))
+
 (defn- split-cmd-name
   "Splits `plugin/cmd` string, defaulting plugin to `ctx` when unqualified."
   [ctx s]
@@ -569,6 +609,7 @@
     "(defmacro def-plugin [& args] (kimun.declare.impl/expand-def-plugin &form &env args resolve))"
     "(defmacro def-command [& args] (kimun.declare.impl/expand-def-command &form &env args resolve))"
     "(defmacro def-view [& args] (kimun.declare.impl/expand-def-view &form &env args resolve))"
+    "(defmacro def-hook [& args] (kimun.declare.impl/expand-def-hook &form &env args resolve))"
     "(defmacro q [& args] (list* 'kimun.declare.impl/ro-q (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
     "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
     "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
@@ -615,6 +656,7 @@
                                                'def-plugin        (fn [st' nm spec line by] (def-plugin! st' nm spec line by))
                                                'def-command       (fn [st' line args by] (def-command! st' line args by))
                                                'def-view          (fn [st' nm doc spec line by] (def-view! st' nm doc spec line by))
+                                               'def-hook          (fn [st' nm doc spec line by] (def-hook! st' nm doc spec line by))
                                                'ro-q              (fn [& _] (:props @st))
                                                'ro-dq             (fn [& _] #{})
                                                'ro-dpull          (fn [_ _] nil)
@@ -623,6 +665,7 @@
                                                'expand-def-plugin (fn [form env args resolver] (expand-def-plugin st form env args resolver))
                                                'expand-def-command (fn [form env args resolver] (expand-def-command st form env args resolver))
                                                'expand-def-view   (fn [form env args resolver] (expand-def-view st form env args resolver))
+                                               'expand-def-hook   (fn [form env args resolver] (expand-def-hook st form env args resolver))
                                                'expand            expand
                                                'expand-as         (fn [r form env args resolver] (expand st r form env args resolver))}})
       :deny '[slurp spit load-file load-string require use import]})))
@@ -796,7 +839,7 @@
                                                     (contains? hs r))]
                                      r))
         st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
-                  :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {}
+                  :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :hooks {}
                   :commands {} :command-handlers {} :referred referred :referred-helpers referred-helpers})
         context (:context info)
         ctx (make-ctx st context extra-ns)
@@ -820,7 +863,7 @@
                                            [sym @v])))
                                  pubs))))
           (catch Throwable e (rethrow e file 1)))]
-    (let [{:keys [relations props generated readings types type-bindings plugins commands command-handlers views]} @st
+    (let [{:keys [relations props generated readings types type-bindings plugins commands command-handlers views hooks]} @st
           recipes (reduce (fn [acc e] (if (some #(and (= (:path e) (:path %)) (identical? (:fn e) (:fn %))) acc) acc (conj acc e)))
                           [] generated)]
       (check-locators! props)
@@ -834,7 +877,8 @@
           (seq type-bindings) (assoc :type-bindings type-bindings)
           (seq plugins)       (assoc :plugins plugins)
           (seq commands)      (assoc :commands commands)
-          (seq views)         (assoc :views views))
+          (seq views)         (assoc :views views)
+          (seq hooks)         (assoc :hooks hooks))
         {::recipes recipes
          ::readers readings
          ::helpers helpers

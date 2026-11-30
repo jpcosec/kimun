@@ -76,8 +76,17 @@ operación de kimun, y cada entrada solo la expone.
 - **El kernel en módulos.** La partición de `mecanismos/modulos.md` del spec de sldb (Puertos,
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
   kimun. El kernel ya está repartido en esos módulos (`kimun.kernel.{base, ports, graph, query,
-  trees, anchoring, projection, support}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
-  y Acción todavía no existe: el dueño pidió el 2026-11-30 que entre, con hooks y un lugar para código ejecutable (drawer `task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co`). `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
+  trees, anchoring, projection, support, action}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
+  y Acción en su primer corte (2026-11-30, pedido del dueño: hooks y un lugar para código
+  ejecutable): `(def-hook nombre "doc" {:on #{:manual :before-write} :when <Datalog> :effect
+  :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] …)})` en `kimun/*.clj`;
+  `kimun.kernel.action.hooks` evalúa la condición con Consulta, corre el código por el puerto
+  `kimun.kernel.ports.exec` y aplica las cuatro compuertas de la definición (condición, autor,
+  alcance, origen). Un hook corre a mano (`(run-hook nombre sujeto)`, y lo que calcula entra a
+  la sesión como `:calculated`, nunca a `kimun/*.clj`) o antes de una escritura, que rechaza
+  con `action/rejected`; nunca por una consulta. Fuera de este corte: el disparo por cambio de
+  ancla o de estado, los efectos observar y proponer, y los comandos externos.
+  `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
   módulos (`bb lint`), y el store viejo vive en `kimun.legacy`, en cuarentena.
 
 ## Criterios para revisar una pieza de kimun
@@ -93,7 +102,7 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | 2 | Que el código y los documentos entren con reglas tan distintas que no se puedan relacionar | en parte: tree-sitter para los dos, dos caminos de lectura |
 | 3 | Tener que reescribir un documento para seguirlo | se cumple: se ancla desde `kimun/*.clj` |
 | 3 | Reconectar solo un ancla cuyo destino se renombró | se cumple: el ancla queda rota y se ve |
-| 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; el export a specIR tiene código por tipo de diagrama |
+| 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; una regla que calcula o que rechaza una escritura se declara como hook en `kimun/*.clj` (Acción, primer corte); el export a specIR tiene código por tipo de diagrama |
 | 5 | Exigir un tipo para entrar | se cumple |
 | 6 | Una proposición sin autor ni forma de saberse | se cumple: `:how` y `:by` en cada proposición; las entradas firman lo que escriben (ba870151) |
 | 7 | Mostrar lo sabido como vigente o caído sin bajar la consecuencia | se cumple en su mínimo: firme/movido/suelto contra la huella de git, consecuencias por caminos, re-anclar con motivo (8a5b4cd7) |

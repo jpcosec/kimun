@@ -370,3 +370,79 @@
         (is (= "UI.view" (get-in (run-eval "(ref {:kind :term :name \"UI.view\"})") [:data :value]))))
       (finally
         (fs/delete-tree dir)))))
+
+(def ^:private hooks-source
+  (str "(ns demo.hooks)\n"
+       "(relation cuenta-de \"A cuenta B.\")\n"
+       "(cuenta-de guia uno)\n"
+       "^{:by \"jp\"} (def-hook cuenta \"Calcula a mano.\"\n"
+       "  {:on #{:manual} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p :where [?p :prop/r \"demo.hooks/cuenta-de\"]]\n"
+       "   :run (fn [ctx] {:propositions [['cuenta-de 'calculado (:subject ctx)]]})})\n"
+       "(def-hook nunca \"Su condicion no se cumple.\"\n"
+       "  {:on #{:manual} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p :where [?p :prop/r \"no-existe\"]]\n"
+       "   :run (fn [ctx] {:propositions [['cuenta-de 'nunca 'corre]]})})\n"
+       "(def-hook guarda-guia \"Rechaza una guia con la palabra prohibida.\"\n"
+       "  {:on #{:before-write} :effect :reject :scope :calculate\n"
+       "   :run (fn [ctx] (when (and (= \"guide.md\" (:subject ctx))\n"
+       "                             (clojure.string/includes? (:text ctx) \"PROHIBIDO\"))\n"
+       "                    {:reject \"la guia no lleva PROHIBIDO\"}))})\n"))
+
+(deftest hooks-are-declared-listed-run-by-hand-and-guard-writes
+  ;; docs/v2/principios.md, Acción (first cut): a :reject hook blocks a write and
+  ;; the file stays as it was; a :calculate hook fired by hand adds :calculated
+  ;; propositions with its origin to the session only; a false :when skips it.
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        hooks-file (str (fs/path dir "kimun" "hooks.clj"))
+        _ (spit hooks-file hooks-source)
+        before (slurp guide)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (testing "(hooks) lists them with trigger, effect, scope and author"
+        (let [res (run-eval "(mapv (juxt :name :on :effect :scope :by) (hooks))")]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= [["cuenta" #{:manual} :calculate :calculate "jp"]
+                  ["guarda-guia" #{:before-write} :reject :calculate nil]
+                  ["nunca" #{:manual} :calculate :calculate nil]]
+                 (get-in res [:data :value])))))
+      (testing "a :reject hook blocks the write: action/rejected and the file is unchanged"
+        (let [res (run-eval "(write-file! \"guide.md\" \"# Guia\\n\\nPROHIBIDO.\\n\")")]
+          (is (= "action/rejected" (get-in res [:error :type])) (pr-str res))
+          (is (= {:hook "guarda-guia" :reason "la guia no lleva PROHIBIDO" :subject "guide.md"}
+                 (get-in res [:error :data])))
+          (is (= before (slurp guide))))
+        (let [res (run-eval "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"PROHIBIDO\"}])")]
+          (is (= "action/rejected" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp guide)))))
+      (testing "a write the hook lets pass is written"
+        (let [res (run-eval "(:written (write-file! \"guide.md\" \"# Guia\\n\\nPermitido.\\n\"))")]
+          (is (true? (get-in res [:data :value])) (pr-str res))
+          (is (= "# Guia\n\nPermitido.\n" (slurp guide)))))
+      (testing "(run-hook) of a :calculate hook adds :calculated propositions with its origin"
+        (let [res (run-eval (str "(let [r (run-hook \"cuenta\" \"guide.md\")]"
+                                 " [r (mapv (juxt :a :b :how :by) (q {:r \"demo.hooks/cuenta-de\"}))])"))
+              [r in-session] (get-in res [:data :value])
+              by "hook cuenta (declared by jp)"]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= :calculated (:status r)))
+          (is (= [{:r "demo.hooks/cuenta-de" :a {:term "calculado"} :b "guide.md" :context "demo.hooks"
+                   :how :calculated :by by}]
+                 (:propositions r)))
+          (is (= [[{:term "guia"} {:term "uno"} :declared nil]
+                  [{:term "calculado"} "guide.md" :calculated by]]
+                 in-session))
+          (is (= hooks-source (slurp hooks-file)) "nothing is written to kimun/*.clj")))
+      (testing "a hook whose :when answers nothing does not run"
+        (let [res (run-eval "(run-hook \"nunca\")")]
+          (is (= {:status :skipped :reason :condition-false :hook "nunca" :effect :calculate
+                  :by "hook nunca (declared by sin autor)"}
+                 (get-in res [:data :value])))))
+      (testing "the declarations reader reads def-hook: a declare-add! beside it passes the check"
+        (let [res (run-eval "(:added (declare-add! \"kimun/notas.clj\" \"(relation nota \\\"A anota B.\\\")\"))")]
+          (is (true? (get-in res [:data :value])) (pr-str res))))
+      (testing "an unknown hook is action/unknown-hook"
+        (is (= "action/unknown-hook" (get-in (run-eval "(run-hook \"nadie\")") [:error :type]))))
+      (finally
+        (fs/delete-tree dir)))))
