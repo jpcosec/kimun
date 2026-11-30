@@ -44,6 +44,9 @@ Ya decidido el 2026-11-30:
 
 Lo actualiza el coordinador en cada vuelta del loop.
 
-- **A.** `task-sacar-del-kernel-lo-que-no-es-kernel`: en ejecución.
-- **B.** `task-arboles-y-anclaje-genericos-…`: preflight aceptado; va después de A.
+- **A.** `task-sacar-del-kernel-lo-que-no-es-kernel`: integrada en `0f8243db` y cerrada.
+  - `envelope` y `author` pasaron a `ops`; las vistas, al grafo en memoria y el recorrido a `lib.views`.
+  - `node-id` pasó a `base.ref`.
+  - Consulta queda solo con Datalog.
+- **B.** `task-arboles-y-anclaje-genericos-…`: activa, en ejecución.
 - **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: preflight aceptado; va después de B.
