@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T07:25:34Z'
+  at: '2026-11-30T08:05:46Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-literales-tipados-y-textos-con-idioma-en-el-kernel.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Literales tipados y textos con idioma en el kernel [draft] - Una proposicion puede tener como B (y como A cuando hoy se admite un literal) un literal con tipo XSD o un texto con idioma, escrito en la gramatica Clojure de las declaraciones, guardado con su tipo en kernel.graph.db y en Datalevin, consultable por Datalog y mostrado con su tipo por las operaciones que hoy muestran literales, sin cambiar el id de ninguna proposicion existente.

@@ -1,0 +1,36 @@
+name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-commit-1
+path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-commit-1.md
+source_hash: b08b0188478e09c0f2e47a56c7d12301705cc69929edd5866425f17cfd4afbf7
+content_hash: e3ab33c1a2ce29f28c880c52b9b0d828916274a75d217cff053df27db7a9ac96
+field_hashes:
+  id: d984ec96b0d8de2a8311d76b12508872fcce60fd8a15a5166a33c3f1b5030b14
+  title: 2db05c793f1149b066eb0869af08b4ed21496313d97a7b7c1fe408bf006fe93b
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: 7305d90d62685403461fd1b4b3a6415a048f7f2104cb725d6faf3596d1f78df1
+  subject: f75b164f77e70f59513accc97f4e9eb9fd8d2df274fe6f9bf28cabc12da75771
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: f144d20da18d7db2f579eedcf5dddcf3ce038d43604211e93d017d4cae34c731
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: ced1d20a463dfdb249a4fd19b57770cb446167dcec76692ac2b36fb4c71aa10b
+  created_at: f951f7ef68914eadada4d90d831fe1236ac74cb0cc5d3ebfcd40b9904bb85375
+  disposed_at: f951f7ef68914eadada4d90d831fe1236ac74cb0cc5d3ebfcd40b9904bb85375
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: b2978d7abac3d91eba9b134957a8c106a59d92505150815a63717ecf58bcea9d
+  disposition: f019d2f03094c678991490ebfea1c70e114925b11a8738e54a6dddebe95974b1
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T08:05:42Z'
+  authority: generated
+  via: create_document

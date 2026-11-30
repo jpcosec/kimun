@@ -654,12 +654,15 @@ include:
     name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-preflight-2
   - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/bundle-1.md
     name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-bundle-1
+  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-tests-1.md
+    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-tests-1
+  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-commit-1.md
+    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-commit-1
+  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-atom-1.md
+    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-literales-tipados-y-textos-con-idioma-en-el-kernel.md
 graph_backend: networkx
 policy: {}
 tag_models:
