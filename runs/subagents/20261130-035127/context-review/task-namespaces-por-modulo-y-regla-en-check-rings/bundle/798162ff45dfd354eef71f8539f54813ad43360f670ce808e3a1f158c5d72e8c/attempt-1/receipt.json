@@ -1,0 +1,9 @@
+{
+  "key": "task-namespaces-por-modulo-y-regla-en-check-rings/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "798162ff45dfd354eef71f8539f54813ad43360f670ce808e3a1f158c5d72e8c",
+  "output_sha256": "eaf702edd701607717cfa0f41203231a92cb72785e9f6e7209d293e9148ba91d",
+  "start": "2026-11-30T03:51:27.595567+00:00",
+  "end": "2026-11-30T03:51:43.415001+00:00"
+}

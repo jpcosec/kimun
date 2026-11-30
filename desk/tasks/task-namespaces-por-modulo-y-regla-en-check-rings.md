@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T03:11:00Z'
+  at: '2026-11-30T03:52:00Z'
   authority: generated
   via: save_document_payload
 id: task-namespaces-por-modulo-y-regla-en-check-rings
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_activates
 references: []
 depends_on:
 - task-cortar-los-cruces-de-modulo-antes-de-mover
