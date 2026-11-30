@@ -560,9 +560,27 @@ include:
     name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-commit-1
   - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/evidence-atom-1.md
     name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-atom-1
+  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-1.md
+    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-1
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-1.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-1
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-2.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-2
+  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-2.md
+    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-2
+  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-3.md
+    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-3
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-3.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-3
+  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/bundle-1.md
+    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskRefactorDoc
+  paths:
+  - desk/tasks/task-cortar-los-cruces-de-modulo-antes-de-mover.md
+  - desk/tasks/task-namespaces-por-modulo-y-regla-en-check-rings.md
 graph_backend: networkx
 policy: {}
 tag_models:

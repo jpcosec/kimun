@@ -1,0 +1,36 @@
+name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-1
+path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-1.md
+source_hash: 0fd9c18c37981ea41a3bf07a80d202b909f7c70fc4dcf9b7f30c94eae0223acb
+content_hash: 4d853be6aab108f0ea0f3e32f8945e704d3724724ebe74f5f548723b3b680c15
+field_hashes:
+  id: 3560c0bcedf253ea8aabf620809b38f4ecc5d52c43285b54c2479a7c8a08b63a
+  title: 36ffa6232725a1b599486f218e6cf56379a34bb5fd554f3313c7d1396a4494aa
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 48c607465830f730e0c040f100b40c27475e624719f74867a6b2e998f50ae863
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 1621af34b4a9a1928e49b8fefb5c2d38ab97e5e9d10cb2f7ce3c298e48cb74be
+  input_sha256: 9ab6c665865552e35bf278f50c705d34fe309048b0b5761d1693ae92a008e879
+  contract_sha256: 20dfb5223c68b133c042f16183a6403400a1ea7302329546920c1991639951fe
+  output_sha256: b4b16dad390bac4c7ce42014c594fa668910b49ec1b7771a17891c187d71e0ab
+  verdict: b93e167bbe964a29c927882c2bc868922a912d6e74592730258b222da98b8c6c
+  reason: 99949703a4cd3798543f647bacc9d068375b8e83c02f1a5c088abaa65fe5f63a
+  created_at: 3b67dfd3dfeef219a709c7bfe508b34969cde464e2895b7621c2a3ecab597b6b
+  disposed_at: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  disposed_by: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  summary: d5b1c2c752be6ed8e5246823775dd90dc75bcba84caa81b5b1fc710a7d3a03d7
+  disposition: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T03:09:40Z'
+  authority: generated
+  via: create_document

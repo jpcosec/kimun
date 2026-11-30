@@ -1,0 +1,39 @@
+name: task-cortar-los-cruces-de-modulo-antes-de-mover
+path: desk/tasks/task-cortar-los-cruces-de-modulo-antes-de-mover.md
+source_hash: 495eacf2d732fb2fc979267b5ab4fc7d084898811d1b78c605ed0330069b5a71
+content_hash: b4a37b33596851d5e64787395f65997f998354592e450fa8f5b048eea22a1188
+field_hashes:
+  title: c51da0bb576ee4dfc7eacf1765b33142f6e4cad05a19c16fcfa4c39c94a8a5d9
+  id: d8da1a01d2a8302fe866c44a581ff80ee9b087d1efffc27e7daca1c51f1ccdcf
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: cf07a4936e97aeb941f348ea5bfc398030a5ffeb7bbf9050500a2099afa7cea6
+  goal: d08ce24a43339f84b6259d2c8145e9a56ac8b9c44ca5214b2d2d17804571d2a3
+  scope: 0e0f9598d14321ae364bfac8444f7885a765c067599fead0e62719d78ba7ff32
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 28b85200c25272316c492061539014533e12acacc5db8110a6393674e765b17d
+  validation: f28dc0c8f32fea618fb1aac9137caf20bfb8d818c87a2462e30d20105eda2f5e
+  done_when: 5b926642cb16ecd7bf31cd97a54769611468bab541af9d250c6fa26a2dc9b52e
+  task_type: d0b4cbfeadc448bca1492079dfd36948fd84b4ae366c521b0e71add2bea3fa86
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  from_drawer: d5835e81e4139e47744cc047da965266cc7570fb579a4d5315ed0636ed17d458
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-30T03:10:37Z'
+  authority: generated
+  via: save_document_payload
