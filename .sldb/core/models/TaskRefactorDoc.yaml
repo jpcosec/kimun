@@ -3,8 +3,8 @@ model_ref: deskops.models:TaskRefactorDoc
 path: ''
 documents_index: .sldb/core/documents/TaskRefactorDoc.yaml
 sections_index: .sldb/runtime/sections/TaskRefactorDoc.yaml
-model_hash: 55a1365494b864ea91f767c26de02c49c6d67e4a398117d181c63f9b3d083bfe
-roster_hash: f85fd33b7b266494a732ff2b94430951a34bad9d23f903642af90755789ef42c
+model_hash: bc59f6948f33eb314d843427493174c3befc9cad782be492bae8433f33f0b59e
+roster_hash: 523d58712854dcb107cc592e203fc4cf571956d2690fbe28179eba9ff8300922
 contract_hash: 64418ee0270b8b2ac35e2801f113a1e3b59f3682bbd1af1de2ee5cf981bad909
 documents_count: 1
 version: 1

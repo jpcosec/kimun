@@ -620,6 +620,8 @@ include:
     name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-bundle-1
   - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/goldens-1.md
     name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-goldens-1
+  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/bundle-2.md
+    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-bundle-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

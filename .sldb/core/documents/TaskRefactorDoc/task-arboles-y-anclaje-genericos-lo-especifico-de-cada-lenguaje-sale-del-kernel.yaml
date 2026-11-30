@@ -1,15 +1,15 @@
 name: task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel
 path: desk/tasks/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel.md
-source_hash: 9d72b07c0f8c655cafb648556de6d543d66a6bbfe49e449f2ba967a757e67887
-content_hash: b8387be5431b3975f92505ba44d8fcdf0402b0d66dff0ef2dbbcb21bfdaf90ad
+source_hash: 41f6725b0b6394af57f6b54393c4eda9d2d28f26997897d2b42450f81636ef6a
+content_hash: a7ed46d6d2bd535c9b7e46d4fe41de84fd5dd58dd1e3ad526d6eaddcfd2169a4
 field_hashes:
   title: fcacb119f1eb8b79ac2d831aca671bfe4ed788b90833d7bb3247208f110943b3
   id: bdcf9af42f6a2db7769ad89b00602092645e6732983f0fbac399bd9f30db5595
-  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
   summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
-  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
   why: f65f3630ebdf56bd4444297a455d1728832bd5a8aef5f97d0e0dbb5209db7a3a
   goal: ddd994c6248852d0c80b4074f1161b7de953b046287b1fdc81cd72741f23c46e
   scope: 263d2c98e312aeddaffe13d80a7ead9eba4df671131d7c78400b4914a220679e
@@ -34,6 +34,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-30T05:04:30Z'
+  at: '2026-11-30T05:51:24Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
