@@ -40,6 +40,52 @@ Ya decidido el 2026-11-30:
 | 11 | Markdown tiene dos caminos de lectura (el parser propio `cst` y tree-sitter `cst_ast`), y además `blocks` | Unificar en tree-sitter. Va después de la tarea de Árboles genéricos (en curso), en una tarea propia. |
 | 12 | Retirar `kimun.legacy` (el store viejo) | Depende del modelo semántico: el registro, los descriptores y `fields set` se reemplazan por clase, forma y proyección (§5.8 del diseño). No antes. |
 
+## Respuestas con los principios del dueño (2026-12-01)
+
+Son tres principios que el dueño dio para contestar la tabla de arriba:
+1. **Los modelos son actores.** Los System One (Jev, Clef, Clairic) y los LLM (large y small) serán actores principales. Eso pide flexibilidad, transparencia y automatizar lo más posible. El sistema aprende de las correcciones y no necesita a una persona para cada cosa pequeña.
+2. **No reimplementar lo que ya existe.** Lo nuevo es solo la capa Clojure: homoiconicidad, y s-expressions como datos y programas que ya son grafos.
+3. **Dos nombres para los solapamientos.** Cuando dos vocabularios se solapan, se declaran un nombre canónico, que se usa directo, y la versión `{namespace}:{nombre}`, unidos al estilo SKOS.
+
+Después agregó:
+- **Compiladores deterministas** de Clojure a código, a Markdown y a Turtle, o al formato que usen los motores.
+- **Lean** para probar invariantes, al drawer y al final de todo.
+- **Cada store declara su namespace.** Así los stores se distinguen y se mapean con `{namespace}:{símbolo}`.
+- **Qué es R y qué es A o B en `(R A B)`**, que tienen que distinguir los vocabularios.
+
+Aprobó también:
+- la dependencia de Python en el camino central, con un adaptador de larga vida;
+- que los nombres canónicos salgan de los solapamientos ya medidos y que después los proponga Jev con una política.
+
+| # | Respuesta revisada |
+|---|---|
+| 1 | Dos niveles de nombres. Un nombre canónico sin prefijo (`creador`, `Persona`), unido con `skos:exactMatch` o `skos:closeMatch` a cada `{namespace}:{nombre}`. Los contextos se llaman `vocab.<prefijo>`. Cada store declara su propio namespace (`desk:`, `kimun:`, …), y los mapeos entre stores usan la misma forma. |
+| 2 | El autor del vocabulario, como `:observed`, con origen «compilado desde <fuente> <sha256>». |
+| 3 | OWL RL completo, razonado por una herramienta existente (owlrl) mediante un adaptador. Lo que deduce entra como `:calculated`, con autor y versión. |
+| 4 | Deducen, como calculado. Una corrección lo tumba y queda registrada. |
+| 5 | Se funden: `def-type` es azúcar para `sh:NodeShape`, y valida pySHACL. |
+| 6 | rdflib. |
+| 7 | Un motor existente (Oxigraph o rdflib) sobre la proyección a Turtle. No hay traductor propio. |
+| 8 | Clase más forma SHACL. |
+| 9 | Los modelos son autores con versión, `:why` y probabilidad. Una política declarada como hook decide si un aporte se acepta solo, queda como propuesta o se descarta. Aceptar, descartar y reemplazar quedan como datos de aprendizaje. |
+| 10 | La jerarquía por puntos pasa a ser `rdfs:subClassOf` calculado; el resto lo razona owlrl. |
+| 11 | Solo tree-sitter; el parser propio se borra. |
+| 12 | Sin cambio: el store viejo sale cuando exista la proyección clase más forma. |
+
+**R frente a A y B.**
+- En la gramática Clojure, R es la cabeza de la forma. Esa posición es sintáctica.
+- Un término solo puede ir en esa posición si está declarado como propiedad: `relation`, o un `rdf:Property` u `owl:ObjectProperty`, `DatatypeProperty` o `AnnotationProperty` compilado.
+- Ser propiedad es un tipo del término y no lo saca del grafo: una relación puede ser A o B de otra proposición, como en `(rdfs/subPropertyOf r1 r2)` o `(rdfs/domain r C)`.
+- `DatatypeProperty` y `AnnotationProperty` exigen un literal en B, con los literales tipados de la tarea E. `ObjectProperty` exige un nodo.
+- El compilador de vocabularios hace esta separación desde el `rdf:type` de cada término.
+
+**Compiladores deterministas.** Clojure se compila a Turtle (para los motores), a Markdown (los documentos y `declare generate`) y a código. Cada compilador cumple tres cosas:
+- produce los mismos bytes con la misma entrada;
+- dice sus reglas;
+- comprueba de vuelta cuando la proyección es reversible (principio 2 de `docs/v2/principios.md`).
+
+Ya existen dos casos de esta familia: el export a specIR y `declare generate`.
+
 ## Estado del trabajo en curso
 
 Lo actualiza el coordinador en cada vuelta del loop.
