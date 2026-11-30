@@ -48,5 +48,9 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - `envelope` y `author` pasaron a `ops`; las vistas, al grafo en memoria y el recorrido a `lib.views`.
   - `node-id` pasó a `base.ref`.
   - Consulta queda solo con Datalog.
-- **B.** `task-arboles-y-anclaje-genericos-…`: activa, en ejecución.
-- **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: preflight aceptado; va después de B.
+- **B.** `task-arboles-y-anclaje-genericos-…`: integrada en `93702a36` y cerrada.
+  - `kernel.trees` solo tiene el contrato de un lenguaje.
+  - Markdown y Clojure se registran desde `lib.languages`.
+  - Las anclas dan idéntico byte a byte antes y después.
+  - Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista. Se resuelve en la decisión 11.
+- **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: activa, en ejecución.
