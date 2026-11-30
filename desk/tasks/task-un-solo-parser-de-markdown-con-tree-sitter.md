@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T15:16:04Z'
+  at: '2026-11-30T16:27:22Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-un-solo-parser-de-markdown-con-tree-sitter
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_activates
 references: []
 depends_on: []
 pills: []
@@ -45,7 +46,7 @@ DENTRO. (A) Se borra el camino propio de bloques: src/kimun/lib/markdown/cst.clj
 
 _Outline the expected implementation route or affected surface._
 
-Worktree nuevo /home/jp/proyectos/kimun-markdown, rama refactor/one-markdown-parser, desde main. Comandos: todo bb y bin/kimun como `flock /tmp/kimun-bb.lock env KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter $HOME/bin/memcap 3 bb …`; Playwright sin flock. Antes de tocar nada se guarda en la evidencia la salida de bin/kimun declare anchors, la de (anchors) y el AST neutral (kimun.lib.markdown.ast/parse) de cada *.md del repo leído con el parser nativo y con el pod, con su sha256, y la lista de archivos donde difieren. Orden: (1) igualar cst-ast donde difiera; (2) deuda del orden de lenguajes; (3) borrar el camino nativo y recablear los usos de cst; (4) comparar de nuevo: declare anchors y (anchors) idénticos byte a byte a lo guardado, y el AST de cada *.md igual al nativo guardado. Nunca git stash (AGENTS.md). Ejecutar las pruebas cambiadas junto con unos veinte namespaces más antes de reportar. Evidencia en runs/subagents/2026-11-30-task-un-solo-parser-markdown/: before/after de anchors y AST con sha256, la lista de diferencias corregidas y las salidas de las validaciones. REPORT.md lo escribe el coordinador.
+Worktree: el que crea `deskops dispatch start executor` desde main, con su rama . Comandos: todo bb y bin/kimun como `flock /tmp/kimun-bb.lock env KIMUN_POD=<checkout principal>/pods/treesitter/target/release/pod-kimun-treesitter $HOME/bin/memcap 3 bb …`; Playwright sin flock. Antes de tocar nada se guarda en la evidencia la salida de bin/kimun declare anchors, la de (anchors) y el AST neutral (kimun.lib.markdown.ast/parse) de cada *.md del repo leído con el parser nativo y con el pod, con su sha256, y la lista de archivos donde difieren. Orden: (1) igualar cst-ast donde difiera; (2) deuda del orden de lenguajes; (3) borrar el camino nativo y recablear los usos de cst; (4) comparar de nuevo: declare anchors y (anchors) idénticos byte a byte a lo guardado, y el AST de cada *.md igual al nativo guardado. Nunca git stash (AGENTS.md). Ejecutar las pruebas cambiadas junto con unos veinte namespaces más antes de reportar. Evidencia en runs/subagents/2026-11-30-task-un-solo-parser-de-markdown-con-tree-sitter/: before/after de anchors y AST con sha256, la lista de diferencias corregidas y las salidas de las validaciones. REPORT.md lo escribe el coordinador. NOTA DE HOST (2026-12-01): <checkout principal> es el checkout de main del repo en la maquina donde corre la tarea; ninguna ruta depende de una maquina. memcap esta en $HOME/bin/memcap en ambas maquinas. Despacho: la tarea se ejecuta con `deskops dispatch start executor`, que crea el worktree y la rama; no se crea otro a mano. Aislamiento de namespaces de sci: basta con que la suite completa corra en un solo proceso (bb test), que ya mezcla todos los namespaces. ACLARACIONES (2026-12-01): (1) Equivalencia: el AST de cst-ast debe ser igual (=) al del parser propio en todo el corpus de pruebas y fixtures existentes; si un caso no se puede representar con el CST del pod, la tarea se detiene sin borrar el parser propio y lo reporta con el caso (no se inventa una equivalencia). (2) Las utilidades puras sobre texto van a kimun.lib.markdown.lines. (3) El documento a poner al dia es el que se encuentre con grep -rl KIMUN_PARSER docs/ (solo docs/v2, no archivos ni runs). (4) Precedencia del respaldo: si el lenguaje que acepta la ruta no ubica el localizador, o ninguno la acepta, se prueba el lenguaje que tenga :reads-unaccepted true. (5) Evidencia en runs/subagents/2026-11-30-task-un-solo-parser-de-markdown-con-tree-sitter/. (6) Corpus de equivalencia: todos los *.md bajo git del repo mas los fixtures de test/; los dos deben dar AST igual. (7) Como el registro admite a lo sumo un lenguaje con :reads-unaccepted (dos es :trees/bad-language), no hay orden entre varios. Donde las ACLARACIONES contradigan otra parte de la tarea, mandan las ACLARACIONES.
 
 ## Validation
 

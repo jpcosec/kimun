@@ -1,0 +1,9 @@
+{
+  "key": "task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "9e2256a00cda28a96712aa76d0bff5debfb913aca89456ff0059c2793f32754f",
+  "output_sha256": "714f1eb01b9d3aee6f626409852a61fc89cd5f4e4b2043c7f32c111768a146b2",
+  "start": "2026-11-30T16:26:14.891161+00:00",
+  "end": "2026-11-30T16:26:33.286679+00:00"
+}

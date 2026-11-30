@@ -4,6 +4,15 @@
     "desk_format": "1.0.0",
     "model_version": "1.0.0"
   },
+  "dispatch": {
+    "runtime": "paseo",
+    "roles_root": "../SLDB_1/deskops",
+    "quick_gates": ["bb", "lint"],
+    "roles": {
+      "executor": {"role": "deskops-executor", "provider": "claude", "mode": "bypass"},
+      "tester": {"role": "deskops-tester", "provider": "pi"}
+    }
+  },
   "sandbox": {
     "enabled": false,
     "sandbox_root": ".tmp/deskops-sandbox"

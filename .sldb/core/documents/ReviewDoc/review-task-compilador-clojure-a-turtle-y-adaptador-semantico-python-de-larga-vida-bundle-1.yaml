@@ -1,0 +1,36 @@
+name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-bundle-1
+path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/bundle-1.md
+source_hash: 8a22934e508c1252b161526041f78e39f74931c30c6a911631e50238226f80a3
+content_hash: d7fc3bddf41fb34b56f554364205a52342220460b710ba20918b2b61a774d31d
+field_hashes:
+  id: f6f1f6990cbc3da7af38f2149e39ebfb70b0b26fa674cf0623b9626afbe5495d
+  title: b4e96553958cfcba80f74e325b505c349af628d253bc572305c3a12138d45418
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 78ce83c4a9ffe0b3fdcb71185e0efb307e4edb396507642b0593f3ef032b4fbe
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 0b0648a8f7b026e32c43b40421d37b284bf1fd30b6d7132d4d2d86b284930085
+  input_sha256: 3829706d699533171694fa6d8344236720744df5fda5287a6ed34ff56403cb28
+  contract_sha256: 94cdbae59319502800ec16b484e584e558c8bd03841f45c9e2b948bdfdb744c4
+  output_sha256: d8b1c403458fc9996b67f92c18be92dd2112eeed74dcbafc1392de4475188788
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: dda8aa1b6218e2a82e7aa07f0fd041ff0d3d1f1564dfa031e24d176dae7d9243
+  created_at: 203d60034dc13d098d5ccdc8c1b9464b8b61383fe36b37c12d5a5e82420d54d2
+  disposed_at: b6e4a9a7a22965d71f6ad738c724f3ae1b1aacf3cc5061143de11622ebc4a721
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: e617012a0911a816cc9be9dda1711b26f05e25a2df51369c191274a3f245a091
+  disposition: 2d7dd332699aca0e539df73ff8a6503063a56d7e38a212866ea03253941a73c6
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T16:26:55Z'
+  authority: generated
+  via: save_document_payload

@@ -682,6 +682,32 @@ include:
     name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-1
   - path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-2.md
     name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-2
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-2.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-2
+  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-2.md
+    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-2
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-2.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-2
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-3.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-3
+  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-3.md
+    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-3
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-3.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-3
+  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-4.md
+    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-4
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-4.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-4
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-4.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-4
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/bundle-1.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-bundle-1
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/bundle-1.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-bundle-1
+  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/bundle-1.md
+    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-bundle-1
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/goldens-1.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-goldens-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

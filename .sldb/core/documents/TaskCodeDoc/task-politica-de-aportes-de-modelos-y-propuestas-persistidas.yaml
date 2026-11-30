@@ -1,15 +1,15 @@
 name: task-politica-de-aportes-de-modelos-y-propuestas-persistidas
 path: desk/tasks/task-politica-de-aportes-de-modelos-y-propuestas-persistidas.md
-source_hash: 489d62e4ae8b8432551961401f9cc5d93f39f56ada256873d917bc61d75f02ee
-content_hash: ef3ba5382ff42d8cda98b45c02e9d851576e2f43c6692bd5b00f3a6cb5e2fc8a
+source_hash: 48109f2a1184029049ed0aa1a8d0168c4a7834b50361f286ae9ad4c0bc3b0ea9
+content_hash: 08617a87cbcaa0e38c5137e8fb1f63a895149467a20786b052f9a68c61caeedb
 field_hashes:
   title: 16a951b4d447e74a7d59d71572a4859a042696d2838e57276ccc29c38435b872
   id: be0551849f800558e22202f231f89b64976c9a250b4b4f9b27ca3470a3de7b72
-  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
   summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
-  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
   why: bea52fcafd2af92415fe527482b7b84f48ba72cb2b4e662b7bbcd98bb21b982d
   goal: bb75de10002bfc843f86d692cf70e2dcb21cc5749f3e47754b50b5a8268d9a0c
   scope: f65befb23a43e391d701590439d8cd7eeed0f73e03c5020dba8f8b6ded8f4f86
@@ -18,7 +18,7 @@ field_hashes:
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  implementation_path: 4ac676552081ea03a285aa6efe1f0bce441bd219769bc087a92fe35cf1fdc7e9
+  implementation_path: 81a1e5570076be999ac7f7955d494dd26cd34c234a693796e8cedb0236c21326
   validation: c039935867877197ae736f81eb2ac2e340bb5938156ad12ccc35230ec1c8ab32
   done_when: f9fad03648437b431dbc60af97ac870a8b37519508dcd62e32329186f7d84991
   task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
@@ -33,6 +33,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-30T15:15:24Z'
+  at: '2026-11-30T16:27:03Z'
   authority: generated
-  via: create_document
+  via: save_document_payload

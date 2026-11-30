@@ -1,0 +1,36 @@
+name: review-task-un-solo-parser-de-markdown-con-tree-sitter-bundle-1
+path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/bundle-1.md
+source_hash: 7eafc033c4c44d67be31054e0507173bdbbe26efa3f2bbb81b9666fd07030e72
+content_hash: d951e4e898d9e2d703a18fe159d4cdc7ffee3918d1887ae42d4a9de138e80a61
+field_hashes:
+  id: 545b2e7efbf7fabce39cbb0ccc74b357295bddb0e09435123a02a9c64d0f41d5
+  title: cf2ebb8f6cc92f78a341fcaceb2920fb164dbf393812a88eab884a154a9b8421
+  kind: 4c522949265daa3973b2389b594a235b5c6e47c70d2af6e23bd14f8173f56280
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 21dbed3165de3ab276791a4da1be7218ccc194a183c74545e5c36f089acbeff8
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: fcf8e2f9abaf8f66b27477aca5cb4312756778be8d0d30b48f97130445780402
+  input_sha256: 782e5e9788fe2c1f7844dd6dcb395b09ed3cd10734ba1e0f48abdbe83c039550
+  contract_sha256: 9ed7fce084ea737802ed5ba4de776a3d9dd435604498467214477500f5065b3f
+  output_sha256: d119bdf5b27a57783c8165a12e916b7d08be1d454a25b987c78e0d057f337969
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: dda8aa1b6218e2a82e7aa07f0fd041ff0d3d1f1564dfa031e24d176dae7d9243
+  created_at: e39b8dec6823ba9799ba568cbeccb0c3d44fbdf67ea9ebb21c0f978b0a891fe9
+  disposed_at: 2d38cbd0a4fc8eb261736b4dfecabc0331681ebe1022fef49fb975876e77596b
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: aa775ba43a0b82f77cd581386cc2d79784a32ade53bfcd431bd7cb0fa0ae2348
+  disposition: 2d7dd332699aca0e539df73ff8a6503063a56d7e38a212866ea03253941a73c6
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T16:27:05Z'
+  authority: generated
+  via: save_document_payload

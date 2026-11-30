@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T15:15:24Z'
+  at: '2026-11-30T16:27:03Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-politica-de-aportes-de-modelos-y-propuestas-persistidas
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_activates
 references: []
 depends_on: []
 pills: []
@@ -45,7 +46,7 @@ DENTRO. (A) Aporte: mapa {:r :a :b :by :why :probability} con :by = "<nombre del
 
 _Outline the expected implementation route or affected surface._
 
-Worktree nuevo /home/jp/proyectos/kimun-contrib, rama feat/model-contributions, desde main. Comandos: todo bb y bin/kimun como `flock /tmp/kimun-bb.lock env KIMUN_POD=/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter $HOME/bin/memcap 3 bb …`; Playwright sin flock. Orden: (1) evento :contribution y efecto :decide en kimun.kernel.action.hooks con pruebas (test/kimun/kernel/action/); (2) registro kimun/contributions.edn y migración de proposals/accept/dismiss a él, con prueba de que sobreviven a reload!; (3) contribute!, replace-proposal, contribution-log; (4) puerto y stub con una política de umbrales de ejemplo en un proyecto temporal (p ≥ 0.9 :accept, p ≥ 0.5 :propose, si no :discard) y prueba de los tres caminos. Ejecutar los namespaces nuevos junto con unos veinte más antes de reportar (AGENTS.md: sci evalúa en el ns actual). Evidencia en runs/subagents/2026-11-30-task-aportes-de-modelos/: el contribution-log de la prueba de umbrales, prueba de reload! y las salidas de las validaciones. REPORT.md lo escribe el coordinador.
+Worktree: el que crea `deskops dispatch start executor` desde main, con su rama . Comandos: todo bb y bin/kimun como `flock /tmp/kimun-bb.lock env KIMUN_POD=<checkout principal>/pods/treesitter/target/release/pod-kimun-treesitter $HOME/bin/memcap 3 bb …`; Playwright sin flock. Orden: (1) evento :contribution y efecto :decide en kimun.kernel.action.hooks con pruebas (test/kimun/kernel/action/); (2) registro kimun/contributions.edn y migración de proposals/accept/dismiss a él, con prueba de que sobreviven a reload!; (3) contribute!, replace-proposal, contribution-log; (4) puerto y stub con una política de umbrales de ejemplo en un proyecto temporal (p ≥ 0.9 :accept, p ≥ 0.5 :propose, si no :discard) y prueba de los tres caminos. Ejecutar los namespaces nuevos junto con unos veinte más antes de reportar (AGENTS.md: sci evalúa en el ns actual). Evidencia en runs/subagents/2026-11-30-task-aportes-de-modelos/: el contribution-log de la prueba de umbrales, prueba de reload! y las salidas de las validaciones. REPORT.md lo escribe el coordinador. NOTA DE HOST (2026-12-01): <checkout principal> es el checkout de main del repo en la maquina donde corre la tarea; ninguna ruta depende de una maquina. memcap esta en $HOME/bin/memcap en ambas maquinas. Despacho: la tarea se ejecuta con `deskops dispatch start executor`, que crea el worktree y la rama; no se crea otro a mano. Aislamiento de namespaces de sci: basta con que la suite completa corra en un solo proceso (bb test), que ya mezcla todos los namespaces. ACLARACIONES (2026-12-01): (1) Una relacion esta declarada si aparece en kimun.kernel.graph.db/relations de la sesion (incluye las de vocabularios cargados); si no, el aporte es action/bad-result. (2) La politica ambigua se detecta al evaluar las declaraciones en lib.session/load-sources! (carga y recarga de sesion). (3) :context de un evento es el contexto (ns) de la proposicion afectada. (4) Firma: (replace-proposal id {:r :a :b} reason) y (replace-proposal id {:r :a :b} reason {:by a :to file}); el cuarto argumento es opcional y combina :by y :to. (5) Si se propone dos veces el mismo (r a b) en el mismo contexto, el id es el mismo y no se duplica: el segundo aporte se agrega como evento en kimun/contributions.edn y la propuesta conserva su primer autor. (6) La fecha de la NOTA DE HOST no cambia nada del encargo; rige el resto del texto. (7) Un aporte sin probabilidad omite la clave :probability (nunca nil ni un valor inventado). (8) :when es la condicion Datalog del hook de politica, la misma forma y semantica que :when de def-hook (kimun.kernel.action.hooks); si la consulta falla o no responde, el aporte queda :propose. (9) El evento :replaced lleva :replacement = el id de la proposicion nueva, y la nueva queda con :by, :why y :probability de quien reemplaza. Donde las ACLARACIONES contradigan otra parte de la tarea, mandan las ACLARACIONES.
 
 ## Validation
 
