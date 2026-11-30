@@ -1,9 +1,9 @@
-(ns kimun.kernel.query.traversal-test
+(ns kimun.lib.views.traversal-test
   "Ports of v1 tests/store/test_graph_neighborhood.py (4 tests) plus checks of
    the one-relation walks of v1 traversal.py and the relation-type filter."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.query.model :as m]
-            [kimun.kernel.query.traversal :as t]))
+            [kimun.lib.views.model :as m]
+            [kimun.lib.views.traversal :as t]))
 
 (def a "sldb://document/a")
 (def b "sldb://document/b")

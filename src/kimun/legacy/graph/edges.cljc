@@ -2,7 +2,7 @@
   "The graph of a store as a derived view (v1's edge index), pure.
 
    `(index store)` rebuilds, from an opened store value (the `:store` of
-   `kimun.face.cli.store/open!`), a `kimun.kernel.query.model` graph with v1's
+   `kimun.face.cli.store/open!`), a `kimun.lib.views.model` graph with v1's
    node ids (`sldb://document/Model:name` …), node types and relation names;
    nothing is persisted as a side index. Readers (`edges-from`, `edges-to`,
    `node`, `nodes-of-type`) take that graph; `check` takes the index.
@@ -16,7 +16,7 @@
    `kimun.legacy.kernel.store/commit!` as the semantic commands do."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.legacy.surface.docs :as docs]
             [kimun.lib.links.core :as links]
             [kimun.lib.models.segments :as segments]

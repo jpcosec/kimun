@@ -1,6 +1,6 @@
 import { MarkerType } from '@xyflow/react'
 
-// The answer of POST /api/view (kimun.kernel.query.views/view-data) turned into
+// The answer of POST /api/view (kimun.lib.views.views/view-data) turned into
 // React Flow elements: the nodes grouped by `parent` (groups and nodes with
 // children become parent nodes), a hierarchical layout by elkjs (layered,
 // INCLUDE_CHILDREN) and edges labelled with their relation and coloured by

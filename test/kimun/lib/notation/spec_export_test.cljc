@@ -16,7 +16,7 @@
             [kimun.lib.session.repl :as repl]
             [kimun.lib.notation.notation :as n]
             [kimun.lib.notation.spec-export :as se]
-            [kimun.kernel.query.views :as views]
+            [kimun.lib.views.views :as views]
             [kimun.lib.notation.spec-read :as spec-read]))
 
 (def ^:private fixture

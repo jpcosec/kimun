@@ -6,7 +6,7 @@
             [clojure.java.io :as io]
             [kimun.lib.analysis.analysis :as a]
             [kimun.lib.analysis.io :as gio]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.kernel.base.err :as err]))
 
 (defn- index-of

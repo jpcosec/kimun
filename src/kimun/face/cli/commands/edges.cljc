@@ -13,7 +13,7 @@
             [kimun.face.cli.out :as out]
             [kimun.face.cli.store :as cli-store]
             [kimun.legacy.graph.edges :as edges]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.kernel.base.err :as err]
             [kimun.legacy.kernel.revision :as revision]))
 

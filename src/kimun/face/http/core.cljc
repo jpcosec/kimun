@@ -14,12 +14,12 @@
    `:query-params` (keyword keys, string values) and `:json` (the parsed body
    object of a POST with a body, keyword keys), and the ctx
    `{:store :token :cwd :env :cors? :run :lock}`. It returns either an
-   *envelope* (`kimun.kernel.base.envelope`), which the server serialises as JSON
+   *envelope* (`kimun.ops.envelope`), which the server serialises as JSON
    under the status given by `status-of`, or a Ring response map (it has
    `:status`), passed through. Anything that escapes is a failure envelope."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.kernel.base.envelope :as env]
+            [kimun.ops.envelope :as env]
             [kimun.face.errors :as errors]
             [kimun.face.http.guard :as guard]
             [kimun.face.http.routes :as routes]

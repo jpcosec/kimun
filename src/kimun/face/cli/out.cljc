@@ -1,6 +1,6 @@
 (ns kimun.face.cli.out
   "Result envelopes of the `kimun` CLI and their rendering (docs/v2/06 §1):
-   envelope constructors live in `kimun.kernel.base.envelope` (re-exported here),
+   envelope constructors live in `kimun.ops.envelope` (re-exported here),
    and `emit` renders one envelope value as json, edn, text, md, yaml or ast
    (the `:markdown` projection of the data when the command provides one, else
    the text form). Building or rendering an envelope never performs I/O;
@@ -8,31 +8,31 @@
   (:require [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.kernel.base.envelope :as env]))
+            [kimun.ops.envelope :as env]))
 
 (defn type-name
-  "The wire form of an error type (`kimun.kernel.base.envelope/type-name`): a
+  "The wire form of an error type (`kimun.ops.envelope/type-name`): a
    keyword `:store/error` becomes the string \"store/error\"; strings pass
    through."
   [t]
   (env/type-name t))
 
 (defn ok
-  "A success envelope (`kimun.kernel.base.envelope/ok`) for `command` (a string
+  "A success envelope (`kimun.ops.envelope/ok`) for `command` (a string
    such as \"stores check\"). `extra` may carry `:store {:name :path}`,
    `:revision` (head or nil), `:data` and `:warnings` (default [])."
   [command extra]
   (env/ok command extra))
 
 (defn failure
-  "A failure envelope (`kimun.kernel.base.envelope/failure`): `type` (keyword or
+  "A failure envelope (`kimun.ops.envelope/failure`): `type` (keyword or
    string), a human `message`, the reproducing `data` (never a stacktrace) and
    the process `exit` code."
   [type message data exit]
   (env/failure type message data exit))
 
 (defn exit-code
-  "Process exit code of an envelope (`kimun.kernel.base.envelope/exit-code`): 0 for
+  "Process exit code of an envelope (`kimun.ops.envelope/exit-code`): 0 for
    success, its `:exit` otherwise."
   [envelope]
   (env/exit-code envelope))

@@ -1,9 +1,9 @@
-(ns kimun.kernel.base.envelope-test
-  "Pure result envelopes in Ring 0 (`kimun.kernel.base.envelope`, docs/v2/06 §1)
+(ns kimun.ops.envelope-test
+  "Pure result envelopes in Ring 0 (`kimun.ops.envelope`, docs/v2/06 §1)
    and delegation from `kimun.face.cli.out`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.out :as out]
-            [kimun.kernel.base.envelope :as env]))
+            [kimun.ops.envelope :as env]))
 
 (deftest type-name-normalizes-keywords-and-strings
   (is (= "store/error" (env/type-name :store/error)))

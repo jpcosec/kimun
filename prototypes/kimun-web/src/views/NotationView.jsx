@@ -22,7 +22,7 @@ function elk() {
 }
 
 // The notations /api/view/export can turn into a specIR spec (export-spec in
-// kimun.kernel.query.views); the others answer export/unsupported.
+// kimun.lib.views.views); the others answer export/unsupported.
 export const EXPORTABLE = ['statechart', 'uml-class', 'component', 'activity']
 
 // What enters the drawing for reference `ref`: a declared view by name, the

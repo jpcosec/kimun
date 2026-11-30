@@ -9,7 +9,7 @@
    keyword keys; `execute` returns node views sorted by id."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.query.model :as m]))
+            [kimun.lib.views.model :as m]))
 
 (def operators
   "The eight comparison operators of a field condition."

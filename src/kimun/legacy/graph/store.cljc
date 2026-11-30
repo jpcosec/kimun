@@ -8,7 +8,7 @@
    snapshot saved from it. Pure: no I/O."
   (:require [kimun.legacy.graph.edges :as edges]
             [kimun.lib.analysis.io :as io]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.legacy.graph.export :as sexport]
             [kimun.kernel.base.err :as err]))
 

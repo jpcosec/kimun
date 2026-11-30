@@ -16,7 +16,7 @@
 
    An anchor renders as `at:<path>` when its locator is empty and as
    `at:<path>#<pr-str of the locator vector>` otherwise, the same IDs
-   `kimun.kernel.query.graph/node-id` has always produced. A term renders
+   `node-id` (formerly of the graph adapter) has always produced. A term renders
    without prefix, unless its bare name would parse as another kind."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
@@ -123,7 +123,7 @@
 (defn endpoint-ref
   "The canonical reference string (`render`) of the normalized proposition
    endpoint `node`, nil for a literal. It is the only implementation:
-   `kimun.kernel.query.graph/node-id` and `kimun.kernel.anchoring.declared` use it,
+   `node-id` and `kimun.kernel.anchoring.declared` use it,
    so a view never rebuilds it from JSON."
   [node]
   (when (map? node)
@@ -136,3 +136,10 @@
               (contains? node :proposition) {:kind :proposition :id (:proposition node)}
               :else nil)
             render)))
+
+(defn node-id
+  "Maps a normalized proposition endpoint node to a stable graph node ID: its
+   canonical reference string (`endpoint-ref`), or `lit:<edn>` for a literal."
+  [node]
+  (or (endpoint-ref node)
+      (str "lit:" (pr-str node))))

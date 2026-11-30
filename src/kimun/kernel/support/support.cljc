@@ -33,8 +33,7 @@
    (`standing`)."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.query.graph :as graph-db]))
+            [kimun.kernel.base.ref :as ref]))
 
 (defn anchor-status
   "Collapses a `kimun.kernel.anchoring.declared/states` status into `:resolved`,
@@ -134,8 +133,8 @@
    directions."
   [propositions]
   (reduce (fn [m p]
-            (let [a (graph-db/node-id (:a p))
-                  b (graph-db/node-id (:b p))]
+            (let [a (ref/node-id (:a p))
+                  b (ref/node-id (:b p))]
               (-> m (update a (fnil conj #{}) b) (update b (fnil conj #{}) a))))
           {}
           (remove anchor-relation? propositions)))
@@ -195,8 +194,8 @@
    replaces, or nil."
   [propositions node-ref old-ref]
   (let [gone (replaced-ids propositions)
-        joins? (fn [x y] (and (= node-ref (graph-db/node-id x)) (map? y) (contains? y :anchor)
-                              (or (nil? old-ref) (= old-ref (graph-db/node-id y)))))]
+        joins? (fn [x y] (and (= node-ref (ref/node-id x)) (map? y) (contains? y :anchor)
+                              (or (nil? old-ref) (= old-ref (ref/node-id y)))))]
     (->> propositions
          (remove #(contains? gone (:id %)))
          (filter (fn [p] (or (joins? (:a p) (:b p)) (joins? (:b p) (:a p)))))
@@ -234,7 +233,7 @@
         old (or (old-anchor-relation propositions node-ref old-ref)
                 (err/raise :support/no-anchor (str "no proposition joins " node-ref " to an anchor")
                            {:node node-ref}))
-        node-a? (= node-ref (graph-db/node-id (:a old)))
+        node-a? (= node-ref (ref/node-id (:a old)))
         nf (endpoint-form node-m)
         af (endpoint-form new-anchor)
         r (:r old)

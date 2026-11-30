@@ -39,13 +39,14 @@
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}
+   "kimun.lib.views."         #{"clojure."}
    "kimun.legacy."            #{"clojure." "babashka."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
-  #{"declare" "session" "models" "links" "analysis" "notation" "typing"})
+  #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt

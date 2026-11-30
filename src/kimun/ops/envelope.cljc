@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.envelope
+(ns kimun.ops.envelope
   "Pure result envelopes for kimun commands and surfaces (docs/v2/06 §1):
    every command returns one envelope value, `{:ok true …}` or `{:ok false …}`.
    Constructing and inspecting envelopes performs no I/O and depends on no

@@ -16,13 +16,13 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.lib.analysis.analysis :as a]
             [kimun.lib.analysis.io :as io]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.lib.analysis.query :as q]
             [kimun.legacy.graph.store :as gs]
-            [kimun.kernel.query.traversal :as t]
+            [kimun.lib.views.traversal :as t]
             [kimun.kernel.base.err :as err]
             [kimun.ops.plugins :as core-plugins]
-            [kimun.kernel.query.graph :as graph-db]))
+            [kimun.lib.views.graph :as graph-db]))
 
 ;; ---------------------------------------------------------------- options
 

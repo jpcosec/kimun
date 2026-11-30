@@ -3,7 +3,7 @@
    snapshot round trip is the identity and readers answer the same."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.lib.analysis.io :as gio]
-            [kimun.kernel.query.model :as m]
+            [kimun.lib.views.model :as m]
             [kimun.legacy.graph.store :as gs]))
 
 (def g

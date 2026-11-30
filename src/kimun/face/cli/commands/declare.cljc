@@ -12,7 +12,7 @@
             [clojure.string :as str]
             [kimun.face.cli.args :as args]
             [kimun.face.cli.out :as out]
-            [kimun.kernel.ports.author :as author]
+            [kimun.ops.author :as author]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]

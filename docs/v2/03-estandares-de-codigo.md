@@ -11,18 +11,19 @@ Cada namespace de `src/` vive bajo el prefijo de su módulo
 
 ```
 kimun.kernel.<módulo>.*   ← el kernel, en ocho módulos del spec de sldb:
-  base        errores y hallazgos compartidos (`err`, `envelope`, `canon`, `ref`)
+  base        errores y hallazgos compartidos (`err`, `canon`, `ref`)
   ports       puertos (`core`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
   graph       grafo (`db`, `types`)
-  query       consulta (`datalog`, `views`, `graph`, `model`, `traversal`)
+  query       consulta (`datalog`)
   trees       árboles (Markdown `cst`/`ast`/`inline`…, `blocks`, `clojure-anchors`)
   anchoring   anclaje (`marks`, `declared`)
   projection  proyección (`merge`, `write`)
   support     sostén (`support`)
 kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`,
-                            `notation`, `typing`
+                            `notation`, `typing`, `views` (`views`, `graph`,
+                            `model`, `traversal`)
 kimun.legacy.*            ← el store viejo, en cuarentena (conserva su estructura interna)
-kimun.ops.*               ← lo que compone (`sdk`, `plugins`)
+kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`)
 kimun.face.*              ← las caras: `cli`, `mcp`, `http`, `errors`, `code-mode`
 ```
 

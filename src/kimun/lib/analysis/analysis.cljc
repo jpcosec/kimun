@@ -1,5 +1,5 @@
 (ns kimun.lib.analysis.analysis
-  "Whole-graph questions on the `kimun.kernel.query.model` value: paths,
+  "Whole-graph questions on the `kimun.lib.views.model` value: paths,
    cycles, dependency order, components, centrality and similarity by shared
    targets. Every function takes the relations to walk and defaults to the
    authored ones (see `model/resolve-relations`). Reimplements, without
@@ -9,7 +9,7 @@
   (:require [clojure.set :as set]
             [clojure.string :as str]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.query.model :as m]))
+            [kimun.lib.views.model :as m]))
 
 ;; ---------------------------------------------------------------- paths
 

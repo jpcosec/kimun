@@ -1,5 +1,5 @@
-(ns kimun.kernel.query.views-test
-  "Tests for `kimun.kernel.query.views`: neighbourhoods by depth, direction and
+(ns kimun.lib.views.views-test
+  "Tests for `kimun.lib.views.views`: neighbourhoods by depth, direction and
    relation, Datalog and hierarchy views, the dotted `:parent` of every node,
    truncation, what every answer says it looked at (`:looked`, with the
    reason of an empty `doc:` focus), and `def-view` declared in a temporary project."
@@ -10,7 +10,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.session.repl :as repl]
-            [kimun.kernel.query.views :as views]
+            [kimun.lib.views.views :as views]
             [kimun.lib.declare.declare :as declare]))
 
 (def ^:private fixture

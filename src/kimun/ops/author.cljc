@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.author
+(ns kimun.ops.author
   "Who writes through an entry of kimun (docs/v2/principios.md, principle 6: what kimun writes
    for an entry carries an explicit author) and when: the author resolved from the environment
    and git, and the current instant as ISO-8601 text."

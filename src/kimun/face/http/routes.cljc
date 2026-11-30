@@ -5,8 +5,8 @@
    Status overrides (where v1 answered another code than the command's exit
    maps to) are declared per route with `views/override`."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.author :as author]
-            [kimun.kernel.base.envelope :as env]
+            [kimun.ops.author :as author]
+            [kimun.ops.envelope :as env]
             [kimun.face.http.views :as v :refer [command-route run-command fail param]]))
 
 (defn- truthy? [s] (contains? #{"1" "true" "yes" "on"} (str/lower-case (str s))))

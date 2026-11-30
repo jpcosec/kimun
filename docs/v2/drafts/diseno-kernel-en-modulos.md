@@ -62,10 +62,10 @@ El prefijo de cada namespace dice su módulo, para que `check_rings` lo haga cum
 
 | Módulo | Namespaces de hoy → nuevos |
 |---|---|
-| **base** (errores y hallazgos compartidos; el lenguaje común) | `kernel.err`, `kernel.envelope`, `kernel.canon`, `kernel.ref` |
+| **base** (errores y hallazgos compartidos; el lenguaje común) | `kernel.err`, `kernel.canon`, `kernel.ref` (el sobre `kernel.envelope` salió a `ops.envelope`; ver la nota de abajo) |
 | **ports** (Puertos) | `kernel.ports` → `ports.core`; `host.{hash, lazy, text, ulid, default, git, seen, author, treesitter, datalevin}` |
 | **graph** (Grafo) | `kernel.db`, `kernel.types` |
-| **query** (Consulta) | `kernel.datalog`; `plugins.views`; `plugins.graph-db` → `query.graph`; `graph.model` y `graph.traversal` (la forma de grafo que entrega una consulta) |
+| **query** (Consulta) | `kernel.datalog` (el resto salió a `lib.views`; ver la nota de abajo) |
 | **trees** (Árboles) | `surface.markdown.{cst, cst-ast, ast, profile, inline, render}`; `engine.ast-compact`; `surface.clojure-anchors` (la dirección de una parte de un árbol Clojure) |
 | **anchoring** (Anclaje) | `surface.declared-anchors`; `surface.markdown.anchors` (estados de marcas, avanzar, candidatos) |
 | **projection** (Proyección) | `kernel.merge`; de `plugins.authoring`, la escritura sobre la versión vista (hash esperado, fusión en tres vías) → `projection.write` |
@@ -92,6 +92,13 @@ Pueden requerir el kernel y otras librerías, nunca `legacy`, `ops` ni `face`.
 | `lib.analysis` (caminos, ciclos, centralidad) | `graph.{analysis, query, io}` |
 | `lib.notation` | `plugins.notation`, `plugins.spec-export`, `surface.spec-read` |
 | `lib.typing` | `plugins.typing` |
+| `lib.views` (vistas y la forma de grafo que entrega una consulta) | `plugins.views` → `views.views`; `plugins.graph-db` → `views.graph`; `graph.model` → `views.model`; `graph.traversal` → `views.traversal` |
+
+> Nota (2026-11-30): se sacó del kernel lo que usan pocos y cambia (criterio de
+> `mecanismos/modulos.md` del spec de sldb): `kernel.base.envelope` → `ops.envelope` (el sobre es la forma del resultado que produce Operación y que las caras muestran; las caras pueden requerir `ops`, y `ops` no puede requerir `face`);
+> `kernel.ports.author` → `ops.author`; `kernel.query.{views, graph, model, traversal}` →
+> `lib.views.{views, graph, model, traversal}`. `node-id` pasó de `query.graph` a `kernel.base.ref`.
+> Consulta queda con un solo lenguaje, Datalog.
 
 ### Store viejo en cuarentena (`kimun.legacy.*`)
 

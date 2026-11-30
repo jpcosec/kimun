@@ -11,8 +11,8 @@
             [kimun.kernel.trees.ast-compact :as ast-compact]
             [kimun.lib.session.session :as session]
             [kimun.lib.analysis.analysis :as analysis]
-            [kimun.kernel.query.traversal :as traversal]
-            [kimun.kernel.ports.author :as author]
+            [kimun.lib.views.traversal :as traversal]
+            [kimun.ops.author :as author]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
@@ -21,12 +21,12 @@
             [kimun.kernel.base.ref :as ref]
             [kimun.lib.session.repl :as repl]
             [kimun.lib.declare.authoring :as authoring]
-            [kimun.kernel.query.graph :as graph-db]
+            [kimun.lib.views.graph :as graph-db]
             [kimun.lib.notation.notation :as notation]
             [kimun.lib.notation.spec-export :as spec-export]
             [kimun.kernel.support.support :as support]
             [kimun.lib.typing.typing :as typing]
-            [kimun.kernel.query.views :as views]
+            [kimun.lib.views.views :as views]
             [kimun.kernel.projection.write :as write-seen]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as declared-anchors]
@@ -335,7 +335,7 @@
     (support/compared-rows propositions now cmp)))
 
 (defn- node-label
-  "Compact human-readable label for a `kimun.kernel.query.model` node entry."
+  "Compact human-readable label for a `kimun.lib.views.model` node entry."
   [id {:keys [type semantics]}]
   (case type
     "term" (or (:term semantics) id)
@@ -541,7 +541,7 @@
              :exists true
              :types (if (= :view k)
                       []
-                      (vec (sort (distinct (keep #(when (= node-key (graph-db/node-id (:target %))) (:type %))
+                      (vec (sort (distinct (keep #(when (= node-key (ref/node-id (:target %))) (:type %))
                                                  bindings)))))
              :views (get views-of k ["graph"])}
       (= :anchor k) (assoc :status (support/anchor-status (anchor-state (:path m) (:locator m))))

@@ -1,9 +1,9 @@
-(ns kimun.kernel.query.graph
+(ns kimun.lib.views.graph
   "Ring 3 adapter projecting governed propositions and `kimun.kernel.graph.db` values
-   onto `kimun.kernel.query.model` so graph analyses (`cycles`, `path`, `neighborhood`,
+   onto `kimun.lib.views.model` so graph analyses (`cycles`, `path`, `neighborhood`,
    `components`, `central`, `isolated`, `order`, `similar`, `export`) operate
    directly on governed knowledge graphs without requiring a `.kimun` store."
-  (:require [kimun.kernel.query.model :as m]
+  (:require [kimun.lib.views.model :as m]
             [kimun.kernel.base.ref :as ref]
             [kimun.kernel.graph.types :as types]))
 
@@ -15,20 +15,6 @@
                 (:nodes g))
            (map (fn [e] {:from (:from e) :to (:to e) :type (:type e) :metadata (or (:metadata e) {})})
                 (:edges g))))
-
-(defn node->ref
-  "The canonical reference string of a normalized proposition endpoint
-   `node`, or nil for a literal (which has no reference class). Delegates to
-   `kimun.kernel.base.ref/endpoint-ref`, the one implementation."
-  [node]
-  (ref/endpoint-ref node))
-
-(defn node-id
-  "Maps a normalized proposition endpoint node to a stable graph node ID: its
-   canonical reference string (`node->ref`), or `lit:<edn>` for a literal."
-  [node]
-  (or (node->ref node)
-      (str "lit:" (pr-str node))))
 
 (defn- node-attrs
   "Builds canonical `{:type :semantics :facets}` attributes for proposition `node`."
@@ -49,32 +35,32 @@
 
 (defn propositions->graph
   "Projects a sequence of evaluated/read `propositions` onto a canonical
-   `kimun.kernel.query.model` graph. Optional `opts` map accepts `:type-bindings`
+   `kimun.lib.views.model` graph. Optional `opts` map accepts `:type-bindings`
    (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`.
    Each edge's `:metadata` carries the proposition's `:id`, `:context`, `:at`,
    `:how` and `:by` (the ones it has)."
   ([propositions] (propositions->graph propositions {}))
   ([propositions {:keys [type-bindings]}]
    (let [by-id (reduce (fn [acc {:keys [target type]}]
-                         (update acc (node-id target) (fnil conj #{}) type))
+                         (update acc (ref/node-id target) (fnil conj #{}) type))
                        {}
                        type-bindings)
          nodes (reduce (fn [m p]
                          (let [a (:a p)
                                b (:b p)
-                               aid (node-id a)
-                               bid (node-id b)]
+                               aid (ref/node-id a)
+                               bid (ref/node-id b)]
                            (-> m
                                (assoc aid (node-attrs a (get by-id aid)))
                                (assoc bid (node-attrs b (get by-id bid))))))
                        (into {}
                              (for [{:keys [target]} type-bindings
-                                   :let [nid (node-id target)]]
+                                   :let [nid (ref/node-id target)]]
                                [nid (node-attrs target (get by-id nid))]))
                        propositions)
          edges (mapv (fn [p]
-                       {:from (node-id (:a p))
-                        :to (node-id (:b p))
+                       {:from (ref/node-id (:a p))
+                        :to (ref/node-id (:b p))
                         :type (:r p)
                         :metadata (cond-> {:id (:id p)}
                                     (:context p) (assoc :context (:context p))
@@ -86,7 +72,7 @@
 
 (defn db->graph
   "Projects a `kimun.kernel.graph.db` database value (its `:propositions` and
-   `:type-bindings`) onto a canonical `kimun.kernel.query.model` graph."
+   `:type-bindings`) onto a canonical `kimun.lib.views.model` graph."
   [db]
   (propositions->graph (:propositions db)
                        {:type-bindings (vals (:type-bindings db))}))

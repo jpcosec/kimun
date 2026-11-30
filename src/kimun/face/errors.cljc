@@ -1,9 +1,9 @@
 (ns kimun.face.errors
   "Error contract of kimun surfaces and CLI (docs/v2/06 §1): maps every kernel
    or surface error `:type` to a process exit code and turns any Throwable that
-   escapes a command into a failure envelope (`kimun.kernel.base.envelope/failure`),
+   escapes a command into a failure envelope (`kimun.ops.envelope/failure`),
    never a stacktrace."
-  (:require [kimun.kernel.base.envelope :as env]))
+  (:require [kimun.ops.envelope :as env]))
 
 (def ^:private exit-by-type
   {:eval/missing 1

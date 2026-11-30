@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.base.envelope :as env]
+            [kimun.ops.envelope :as env]
             [kimun.kernel.base.err :as err]
             [kimun.legacy.surface.docs :as docs]
             [kimun.legacy.surface.fields :as fields]

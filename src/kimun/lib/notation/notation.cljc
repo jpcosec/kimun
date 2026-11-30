@@ -2,7 +2,7 @@
   "Notations over views (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3): the
    resolver of spec2viz's notation contract
    (`spec2viz/docs/notation-contract.md` §4-§7, §11, §13) applied to the
-   output of `kimun.kernel.query.views/view-data`.
+   output of `kimun.lib.views.views/view-data`.
 
    A notation is EDN data: `{:name :title :diagram_type :level :layout
    :markers :glyphs :links :palette?}`. The builtin ones live under
@@ -26,7 +26,7 @@
             [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.query.views :as views]))
+            [kimun.lib.views.views :as views]))
 
 (def builtin-ids
   "Ids of the builtin notations, in catalog order (a resource directory
@@ -363,7 +363,7 @@
      :lost {:skipped-links (count skipped) :nodes-without-glyph 0}}))
 
 (defn resolve-view
-  "Draws `vd` (the output of `kimun.kernel.query.views/view-data`) with notation
+  "Draws `vd` (the output of `kimun.lib.views.views/view-data`) with notation
    `n` (as `notation` returns it). Returns the JSON of the contract's §11:
    `{:spec :title :diagram_type :notation :palette :level :layout :nodes
    :links :fragments :skipped :legend :projection}` (`projection`), plus
