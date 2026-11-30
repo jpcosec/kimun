@@ -1,0 +1,36 @@
+name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-1
+path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-1.md
+source_hash: 94a6a88ab42eb4dc2f9e965de082751d6487fb2b4a18566606da583cbcf78c02
+content_hash: 837c3bb1688fe5e8462c15acec0dfcf938921a87b6b8e8caf3e23036bd2480b4
+field_hashes:
+  id: 9b99a8969f6f66923a4f2fb231113248cf2aa06619a62cd7d9020b8bc9bf9406
+  title: 78483d66966f626ba0a43c2b5f820b6dd39103d4ae0feea264c402c9e9c2e9e4
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 1bfe7b61b83a107fbbfe29f6e0691059543bac512136200ea1f6573dc4c43f23
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: d45d58a8ad2321e4c4905e29be00a6be59b6442c2ef91381adc19b0c95df6dbe
+  input_sha256: e7df387d478f7b00040dca6d5b71289681e1dfeed76829f05aed72ef21a0473a
+  contract_sha256: b5512f4c9ed01a23c8ebffaf933fdec72ba7fe730c05a64cbadcdca65463d767
+  output_sha256: 187503cdaf9abc537aadb1f44e5a883ea0587a34e64c6fbd5ecb0f9298110849
+  verdict: b93e167bbe964a29c927882c2bc868922a912d6e74592730258b222da98b8c6c
+  reason: 7b42f3de1ff3211fa1afbf8edb39fbf9c30739722ca9ad6370a4ada434de1d1c
+  created_at: 6d399e1746c855b666677ec9ddd324402f68bc5a4219fa50ba80de48ad80f25a
+  disposed_at: 7a37e4215e4222869cd7440c82484258ac35abd1b543ecf73f5496fa27ef2edf
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 0d3cf3d5fe35112abea6520791ec2b32caf1c97ea1dcd1c33285cd98ad890efb
+  disposition: 7e52b4ec4306ac881729f2f79622c02224a7cd7427624ba2b4cba2e3953e9a8a
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T15:16:57Z'
+  authority: generated
+  via: save_document_payload

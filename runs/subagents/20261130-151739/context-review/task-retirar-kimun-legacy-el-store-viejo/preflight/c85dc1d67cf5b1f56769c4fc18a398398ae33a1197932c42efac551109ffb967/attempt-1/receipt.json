@@ -1,0 +1,9 @@
+{
+  "key": "task-retirar-kimun-legacy-el-store-viejo/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "c85dc1d67cf5b1f56769c4fc18a398398ae33a1197932c42efac551109ffb967",
+  "output_sha256": "74aacfb12225d64d60c8760867cb8f3780253c9b30a83f6fffb64fb9654418ca",
+  "start": "2026-11-30T15:17:39.460605+00:00",
+  "end": "2026-11-30T15:17:58.941232+00:00"
+}

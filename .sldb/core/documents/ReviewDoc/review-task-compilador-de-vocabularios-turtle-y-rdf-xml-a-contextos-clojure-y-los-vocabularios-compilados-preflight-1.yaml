@@ -1,0 +1,36 @@
+name: review-task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados-preflight-1
+path: desk/reviews/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados/preflight-1.md
+source_hash: c0db206a32abe1da1dfd2792275f933990abe290f609b30de1de1d33332c7dcb
+content_hash: d7e1a27732f5b38c1dab8249b0bcbe0dbdceea2b1764192de3374cab8d108101
+field_hashes:
+  id: 558fc5a7f7f3f08a108d319a85830f42ea9bc78c43ce96237f620d4cf3bf16f5
+  title: 7a2b0a7f72650ab65c2003bc4d9ff09978c5029d751cf4d3802bc8ef5224a2c3
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 2bd8ee7fee9241800647b71ccb228da4a7a25f7f1da41073a03ebd3200415d63
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 49705d0a6639530ab782ae92ebf8ef79aa564acc138102274dc5d607a8093abd
+  input_sha256: 608dafdd7657eb0df94837344005e8ef802dcb358e6489052b8a22393a5e00b3
+  contract_sha256: 674d3765e0566dff8c60f48f93fc4ecfcb837becbdca5d9fc7b656c6ca6d7bed
+  output_sha256: 91a354ddc611d8680ffd3c5e3b34e4b28495e28d4c0202b4d0a8eef86e8871aa
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 9b6da6b996a0b545cdde127bd528fe64fd0c4263901ddbaf893d19e0a444be10
+  created_at: bac56aa80ffb0907dd84ac900bd658025bd3c90ce69317b421eb5946c0e91fa2
+  disposed_at: 4bd63cea2a7638664323ad2c1025062205078452a40967d3a6a0020c4ba5aa26
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: b74721d8e759bc28a27c2fb32f921e52f1599072692e7d0df1c71d50bd7504e9
+  disposition: 616ad05390b3066c37d02972d49a9b32a00a640b191f3ec646aa3b659be73dc7
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T15:13:42Z'
+  authority: generated
+  via: save_document_payload

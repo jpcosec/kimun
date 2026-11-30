@@ -1,0 +1,38 @@
+name: task-un-solo-parser-de-markdown-con-tree-sitter
+path: desk/tasks/task-un-solo-parser-de-markdown-con-tree-sitter.md
+source_hash: b469d31cfb80410578df65a9fe5978158a9fe5cfe7ad7cafdd01bde05b9cfb0a
+content_hash: 2fe9f6e09b70541214baaf8dca40b1a0c2da997f1c799f4083e5cad8f206a21c
+field_hashes:
+  title: 186d47b60dbfff098fc3ec63abdaf55a0697945d91e85538cdfcc537f9f3b5ca
+  id: 1e1341f34e893fc9a5e1da6b0058e478ee95b87e6aedd56d8ed4d6f72afbf4b5
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 970399d6528375a52b1be3647fed306f46f95b6ce0b8f5320b49a97a612197fa
+  goal: 2a086962d5580d002607e418c55440a509f324822d075e474a8472c14a8e3a5e
+  scope: e5c04c8f708d1b4b121ce527027e191cd36883a119d7f7cbc16cd3fc88d9402e
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 54942656334dc9e09af0edf9d4fe9f583b59d02864240babdd9270a74ec9400b
+  validation: 96167e0a03c46b337b79f1e9f5f8d2f051d27ef68e111bf16916aed8cd20c7df
+  done_when: a63bc2f5ac122a961d4214b6bed048c36527cae4a3db6752a9d71d36b2c47fc9
+  task_type: d0b4cbfeadc448bca1492079dfd36948fd84b4ae366c521b0e71add2bea3fa86
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-30T15:16:04Z'
+  authority: generated
+  via: create_document

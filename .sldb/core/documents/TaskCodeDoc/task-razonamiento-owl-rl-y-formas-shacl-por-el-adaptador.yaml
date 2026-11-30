@@ -1,0 +1,38 @@
+name: task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador
+path: desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
+source_hash: 0aa8f6dd43cb7080dc18a60a05ded0700e4a4a05fe979c2f6178cecd1f2d8d3a
+content_hash: 6a9f3e9a4532cbc24a91cb10bd8f346bfb19d322be191537eddfecfcbbe8fafa
+field_hashes:
+  title: fce156a84419b3c94bb4d1652af24e4852c1d2e4e3e093f92e49edf8a08041a7
+  id: 6804e14ebb4db21505ad2e23833c21da46f282480271121ab985bc8fb70c9185
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: eaffe66178b0d56a3b6f42c3ca326b72b80fcce18ca5c7259eeea3a450ffc06a
+  goal: 5681ec978e04e150087e0058510109cd67f37c744f3dd3cb71fcaefea47fbf77
+  scope: 1872d1edc8e4eb6c814f2c40af2a831c9fb637cc2413100415f7cd964944a9f2
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 102fd7123e13b700a420372731e1679b11796ae7b877f165ea9db7039c2a7688
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: ce0b870a8e6c8b153f4e71fd6c4d5fe89f9abf8517cc66ee7423a5b2e60ebf90
+  validation: 89928f0d799398a6c24b347f6b8fef430b77b00b02a85bfe128b915aa8500ae3
+  done_when: 9943093a43c28afca4ee54747584d743e7aace0ebaccf7d0845a83eb8557d336
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-30T15:11:51Z'
+  authority: generated
+  via: create_document

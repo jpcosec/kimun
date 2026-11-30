@@ -1,0 +1,36 @@
+name: review-task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle-preflight-1
+path: desk/reviews/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle/preflight-1.md
+source_hash: 7e33abfffe16c60e89d7bc0371a18317241e18dc7353dfcccca7dd1487a6e3ac
+content_hash: 68b3b5f0f94c1c3ba87702c845862e7dc85e57a85413cb96e0353195f0623175
+field_hashes:
+  id: acf1a066175e32c0ad1868542eddb3fdb57245175f6e9c1d7167144c25dd3966
+  title: fe11753d13b8bfb0372396a410521d45f698cdde6d465bfb210219fe5c883737
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 733b6da8084f2651a768253a70b7ce5859dc0b7cb0a107e29c99eba748ba88a7
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 1046dd7aaec44b7f57ed9607b058116fc1ecd6b7bfa65b34a62d9bf2b050cdce
+  input_sha256: 790c6d52a179290b116dc4e5fc638bfff360762f6f408ae4b0e6740a3444d0e5
+  contract_sha256: dddd51e742cd38afe07864a89688f76e07bcb6894f6dd8f06d4d24acbfe3302d
+  output_sha256: 39fd59bc2277257354a1d9d5aa1e746fc50d0a1a0ffd1974354afc0f508e3fee
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: bee3f6dd6b394358b128df92ada3b706ff036563c01c3402fdb666262a0982ff
+  created_at: fa0aa365179ace77f5fb6c39f631e12d173bbbfc5179d97e4d7f68d08c009c51
+  disposed_at: 7197f8c74afb9f6bc2f8f35c790c00fbbbc6675404914399ec01e33b65030aee
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 511303a3cf4fb3c7154b4bcdd449486c433a41a282bd74ba360d25cec5cf89ba
+  disposition: 87fe1f040c6a5121ffc1549b940142998ac281d9b86df931576acea53222ca7d
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T15:16:37Z'
+  authority: generated
+  via: save_document_payload

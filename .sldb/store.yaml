@@ -660,9 +660,44 @@ include:
     name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-commit-1
   - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-atom-1.md
     name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-atom-1
+  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-1.md
+    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-1
+  - path: desk/reviews/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados/preflight-1.md
+    name: review-task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados-preflight-1
+  - path: desk/reviews/task-nombres-canonicos-con-skos-y-namespace-por-store/preflight-1.md
+    name: review-task-nombres-canonicos-con-skos-y-namespace-por-store-preflight-1
+  - path: desk/reviews/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador/preflight-1.md
+    name: review-task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador-preflight-1
+  - path: desk/reviews/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl/preflight-1.md
+    name: review-task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl-preflight-1
+  - path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-1.md
+    name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-1
+  - path: desk/reviews/task-nombres-canonicos-con-skos-y-namespace-por-store/preflight-2.md
+    name: review-task-nombres-canonicos-con-skos-y-namespace-por-store-preflight-2
+  - path: desk/reviews/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle/preflight-1.md
+    name: review-task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle-preflight-1
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-1.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-1
+  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-1.md
+    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-1
+  - path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-2.md
+    name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida.md
+  - desk/tasks/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados.md
+  - desk/tasks/task-nombres-canonicos-con-skos-y-namespace-por-store.md
+  - desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
+  - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
+  - desk/tasks/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle.md
+  - desk/tasks/task-politica-de-aportes-de-modelos-y-propuestas-persistidas.md
+- model: TaskRefactorDoc
+  paths:
+  - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
+  - desk/tasks/task-un-solo-parser-de-markdown-con-tree-sitter.md
 graph_backend: networkx
 policy: {}
 tag_models:

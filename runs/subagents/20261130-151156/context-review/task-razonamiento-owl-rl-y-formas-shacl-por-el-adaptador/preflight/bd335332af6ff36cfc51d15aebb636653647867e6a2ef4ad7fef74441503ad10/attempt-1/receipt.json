@@ -1,0 +1,9 @@
+{
+  "key": "task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "bd335332af6ff36cfc51d15aebb636653647867e6a2ef4ad7fef74441503ad10",
+  "output_sha256": "b317ed946becbd977c01ec705b8ad08d224c9f927741f83255051a5bf776348f",
+  "start": "2026-11-30T15:11:57.077224+00:00",
+  "end": "2026-11-30T15:12:13.193928+00:00"
+}

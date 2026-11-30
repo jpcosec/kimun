@@ -1,0 +1,9 @@
+{
+  "key": "task-nombres-canonicos-con-skos-y-namespace-por-store/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "c33ea32c2562b572fdf48fff31604119e8cb9b4ed2850a6ece761fe9cde11fd2",
+  "output_sha256": "fdff05cb343ca21fb55cb3d9e464703f1c45195cec85e90090353c2cf82fa2f2",
+  "start": "2026-11-30T15:11:11.927360+00:00",
+  "end": "2026-11-30T15:11:29.596100+00:00"
+}

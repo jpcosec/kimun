@@ -1,0 +1,36 @@
+name: review-task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador-preflight-1
+path: desk/reviews/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador/preflight-1.md
+source_hash: 07a5d0ccc45e81aee16e6bf286362b088faf1f0ab1b6bae40ccfdf09510a2851
+content_hash: 324e22a427aa19ba1409354a50ddea7a9dcc4782c4c393ba57efc67eba24b6a5
+field_hashes:
+  id: 7f0d6d29fb889197d5256fd3a76c46d3b4ea7822e6eb001b64cdebf687efb650
+  title: 2a8c534e718e04857f77150f62c1083ac7e5c3fa0f4ffa28876741d461a2339d
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: 0bb0ce2844cb0ddfaf43995f14379f83cf2859cd8e0903ccd6fa0e56a1645f8e
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: b380c9cdd0cd5aef33952f7af0797767066df266d595e9cbd68399c9589f8934
+  input_sha256: 27b57ac8c64100c184b94382eab26751862044eae62695ec861d7c703fd5fb12
+  contract_sha256: ae7a5b1beb7b016126501db2559e58538e23668c6e3427fa447772a1963295a4
+  output_sha256: 8f8fed40d3c362b452bdd705292ee59302431c9940c3261710c272a5ffb1e06b
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 62fbd1252d86259d4f3e61c436b35a839e6a1cc04dde498a56fb75744e5cb9c6
+  created_at: 7fa2379a72da0c04824c601201200d8389db76749f54a1f5b78aeab6e1100ab0
+  disposed_at: b30f73497465ced07d61bc82bc135194b4c181e259affbcffeda9400bfaa1e7c
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 37b1ac1499e757b18487836a4c89f95d8df4264033ae5e3e83957659ac467577
+  disposition: 2869c07e506584dce6b973863f9393be800d1ef8824aab08f4da8e8486d1239d
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T15:14:16Z'
+  authority: generated
+  via: save_document_payload

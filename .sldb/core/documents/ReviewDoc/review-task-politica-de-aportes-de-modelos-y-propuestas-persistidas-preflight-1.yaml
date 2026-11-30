@@ -1,0 +1,36 @@
+name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-1
+path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-1.md
+source_hash: f13f7b15005466d2c1f8ec9fdcb02b62a5351a43e41f0d5ec7d570b58868fc5b
+content_hash: 3d0495f11504e585e82fc42da8ff4ab0b46c2f9ae1f6a0f7b5c740274d2d76c2
+field_hashes:
+  id: ba0d0be1dcc950e66b84f937faa19683fe102a07c926c5bbe5824e958c860eb2
+  title: b1576cbd08da72d299664e0a509308e883fd8b6bedf27278a78a5d8c57847d2f
+  kind: b7aa467a101908787d614f7bfc1dadd75a976b85a3bf6022dd451c30158bbff2
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: d6a787f82e6bcabd82111c16bb4db727c51885befeda311b56d8927759a0d30a
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 6874c40de9971944b9706ccc769074b7f77cb595ed78bafba748db5266461238
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 375a62301975c35732ad2af5cfc477e157f303ee105d9d1fc248d8176b93f7f9
+  input_sha256: 1dc7ff19ed83371cccb4c5b3b1bac3e4aa0c7ee19eae7d694b289f80ce693717
+  contract_sha256: 291917f4c00d776a3759bf9cc783ba9c40eea6b943e58ef0246721779ea5f0f1
+  output_sha256: dffd303e91e04c293ae48e7e0aa98fe86f0684195c9c22d06f12e6505d82d394
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: f3548fce9e7364cf422351c33a4b2028ecd1c57680a7504af559060a6d360f44
+  created_at: e79e1ea36f708d08b808591813768dbf41ad0aee5119bafae68d22ae74ed3625
+  disposed_at: 4faf3efb6d4329ee49fbf0d1c1c8ddbd03fb4603ce90dbeeacd1389795c2498c
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 48e53e4343b94ba6c12843ba0805c3e451d20b804098890538b813d7f047d10d
+  disposition: 963391585b39851c694ddd37c134758c82ef857ec6614ea61b9772db46bd7183
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T15:16:39Z'
+  authority: generated
+  via: save_document_payload
