@@ -1,0 +1,36 @@
+name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-goldens-1
+path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/goldens-1.md
+source_hash: 5bca16d1b374f768924ecaf83ed455510df3e9d5e29cb9c58069b4e9670fc6c1
+content_hash: c4146f00653dc41061d7f4eaec75989212a16906f646a448cdbb2b60728bb84a
+field_hashes:
+  id: f1504f7a0c2cccbf2199ac6741225140f47df6212e5ba92022d87680f945b48f
+  title: ee65940c96d3c89a7578f895bd7b28ac87b131b27d99e93f155037b4994643ff
+  kind: 242973c34960c0d98ce7ff8c717ccbd85dc2f9eb11002ce0a87c7f6e1f517b7d
+  fact: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  value: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  subject: ceb34df1bfa7824687818430b5ae0b8c36744e79f970f3d0947005f131199fdb
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 11e25bab0df4bb9f63c6dde985fea5de0ef16abdb2ec640dc08e7e97ec6b1d15
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 1b5a8bf28cc83f4cdea97365a76ef8caf264ef30059218e27921281c1afb5fb7
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 5c6d20c18849d1378ded967c3fa261d928c216b2d956f68eacf3df2d1d36db42
+  created_at: 8e573facebb928c283523ca9c0cadf22b472cb6ffbb7d24433355cc508500454
+  disposed_at: b51e72aa9e6da12893e6b422fe301951d13883c603783f4a5a22913b12a73057
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 78936facb1c81afea0cf331b76a9c434be0632b8a67aad21be42b2b6dcbb33a4
+  disposition: 3b45fc30b451ca9341f1af8ddb5c89ba6ad02c70f70620cc746daa6dd03d2a09
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T05:50:34Z'
+  authority: generated
+  via: save_document_payload
