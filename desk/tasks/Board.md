@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T06:56:07Z'
+  at: '2026-11-30T07:24:38Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Modulo Accion, segundo corte - disparo por cambio de ancla, observar y proponer [draft] - Un hook puede dispararse cuando Sosten detecta que algo anclado cambio, puede observar (correr algo y anclar su resultado con huella, :how :observed) y proponer (dejar proposiciones :proposed que una persona declara o descarta), y su condicion :when recibe el sujeto como entrada.

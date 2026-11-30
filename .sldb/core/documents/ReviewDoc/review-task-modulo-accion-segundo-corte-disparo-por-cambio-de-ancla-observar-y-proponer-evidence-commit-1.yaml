@@ -1,0 +1,36 @@
+name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-evidence-commit-1
+path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/evidence-commit-1.md
+source_hash: e3a2996620de1718928736fb65a49d173a2309b6325b3e744e448c6c77a3311e
+content_hash: d01ca4c5efe5f4c694ec8aac9a1769e34b2f95d06d5ebffada50de14da5a9123
+field_hashes:
+  id: cd87961ae0bba2f3898ea0a4182da76a351fefdaf287890d39458e9c328709a2
+  title: a17431088959543c23dcb838834a40ecb025a19277ea1fb40f79bcf0401590ac
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: b57658835622ed39e7706316d787310ec2260d88891142b9bb3b0e1657ed78db
+  subject: b64960de98999ffa662ef89ce1cdb556fe1a49a168f85b30219b2f692b6a7d21
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 0a40259c6ce045a5d6f46cbbc9f0efd793616d5222a3a23c3a9fc8da342af4e6
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: d6b97f6df16a3e03a761fc52d082b6d488c82649b1f7d9784a972ce8257df1f7
+  created_at: 2cb9eca360bcdabba5055b6c7fee14e9d1a334c71c3c3d364dac240e5a20d6a8
+  disposed_at: 2cb9eca360bcdabba5055b6c7fee14e9d1a334c71c3c3d364dac240e5a20d6a8
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: fd6942a533e33b529ca115a83c3076e97ab4e157e405b88b0cdba10ec9ec41a4
+  disposition: 4e5b95edd866ae39d54132f30f8f0b4d78e31e7c29cb31ab8030ba4336bea775
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T07:24:29Z'
+  authority: generated
+  via: create_document
