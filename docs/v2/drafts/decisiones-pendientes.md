@@ -86,6 +86,34 @@ Aprobó también:
 
 Ya existen dos casos de esta familia: el export a specIR y `declare generate`.
 
+## Decisión nueva (2026-12-01): un solo parser de Markdown se detuvo
+
+La tarea `task-un-solo-parser-de-markdown-con-tree-sitter` se detuvo como pide su ACLARACIÓN 1, sin
+borrar el parser propio ni cambiar código. La evidencia está en
+`runs/subagents/2026-11-30-task-un-solo-parser-de-markdown-con-tree-sitter/`
+(`unrepresentable-cases.txt` y `coverage-before.txt`).
+
+**Qué se encontró:**
+- Hoy los dos parsers dan el mismo AST sobre los 1817 `*.md` del repo. Pero eso es por
+  construcción: cuando el pod no coincide con el parser propio, manda el parser propio.
+- Unos 470 bloques los resuelve el parser propio, de 27 000. Casi todos se pueden rehacer desde el
+  CST del pod: títulos setext, listas con `1)`, definiciones de enlace y líneas perezosas de cita.
+- En 2 documentos, tree-sitter-markdown empareja las vallas de código de otra forma, y el CST no
+  tiene nodo para bloques que el parser propio sí ve:
+  - `runs/research/2026-11-16/sldb-features/01-capa-de-texto.md`: una valla cerrada en la misma
+    línea, con 15 bloques afectados;
+  - `test/fixtures/markdown/freeform_divergences.md`: 9 bloques afectados.
+
+| # | Qué decidir | Opciones |
+|---|---|---|
+| 13 | Qué hacer con las vallas que tree-sitter empareja distinto | (a) Aceptar el AST de tree-sitter: cambia el AST de esos dos documentos. (b) Dejar las reglas de valla del perfil como corrección explícita después de parsear: queda un resto del parser propio. (c) Corregir la gramática en el pod, en Rust. |
+
+**Propuesta del coordinador:** (a). Lo establecido es tree-sitter (principio 2 del dueño: no
+reimplementar), y los dos casos son raros, uno de ellos un fixture hecho para mostrar divergencias.
+
+Mientras se decide, la tarea queda activa y sin ejecutar. La deuda del localizador de respaldo
+(parte D) es independiente y puede ir sola.
+
 ## Estado del trabajo en curso
 
 Lo actualiza el coordinador en cada vuelta del loop.

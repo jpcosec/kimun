@@ -1,0 +1,12 @@
+FILE runs/research/2026-11-16/sldb-features/01-capa-de-texto.md
+[:heading 176 "fenced_code_block" [174 187] "### 3.3 Receta de extraccion (diccionario interno)"]
+[:paragraph 178 "fenced_code_block" [174 187] "`{outer_index, outer_type, outer_tag, inner_path, handler: text|list|table|yaml, props, props_info (Marker[]), regex, anchor?, optional_block?, all_optional?, capture_mode: section_body?, marker?, markers?, col_markers?, table_columns?, item_template?}`. No es API publica pero `_recipes` la usa `template_anchors`. [V]"]
+[:heading 180 "fenced_code_block" [174 187] "### 3.4 Metadatos de span y segmentos"]
+[:paragraph 182 "fenced_code_block" [174 187] "Meta de campo: `{path, marker, traits}`; de pieza: `{piece: True, source: {doc,path,model,field}, ref_index, ref}`. Sentinelas: `U+E000 <id> U+E001 <texto> U+E002`. Ruta de campo: `titulo`, `steps/2`, `steps/2/title`. [V]"]
+  total 15 blocks inside a pod code/html node, 1 profile fences with no pod fence
+FILE test/fixtures/markdown/freeform_divergences.md
+[:list 16 "fenced_code_block" [10 23] "- <div class=\"w\">"]
+[:paragraph 27 "fenced_code_block" [23 46] "~~~ `not-fence`"]
+[:quote 30 "fenced_code_block" [23 46] "> cita inicial"]
+[:paragraph 31 "fenced_code_block" [23 46] "continuación perezosa de la cita"]
+  total 9 blocks inside a pod code/html node, 1 profile fences with no pod fence
