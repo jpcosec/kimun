@@ -116,7 +116,7 @@ Mantienen su estructura interna; no se reordenan por dentro.
 
 ## 4. Cómo se hace
 
-Son dos tareas en serie en un worktree:
+Son dos tareas en serie en un worktree. Las dos quedaron integradas el 2026-11-30 (`0c4db4d8` y `183fc7e9`):
 
 1. **`task-cortar-los-cruces-de-modulo-antes-de-mover`.** Se cortan los seis cruces y se parte
    `authoring` sin mover archivos, para que el renombre sea mecánico:
