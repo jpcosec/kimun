@@ -708,6 +708,12 @@ include:
     name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-bundle-1
   - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/goldens-1.md
     name: review-task-un-solo-parser-de-markdown-con-tree-sitter-goldens-1
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-tests-1.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-tests-1
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-commit-1.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-commit-1
+  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-atom-1.md
+    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -719,7 +725,6 @@ include:
   - desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
   - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
   - desk/tasks/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle.md
-  - desk/tasks/task-politica-de-aportes-de-modelos-y-propuestas-persistidas.md
 - model: TaskRefactorDoc
   paths:
   - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md

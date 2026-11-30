@@ -1,0 +1,36 @@
+name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-commit-1
+path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-commit-1.md
+source_hash: 920528b20c74baf17ca51aa2181688b29f16043e56d37b1f64b02b10d234781f
+content_hash: eeb1b0a7a733e7e47bb42a678263c2ce421a4385d26958ede5f94efd8ddc8ce6
+field_hashes:
+  id: f5d30768aaa6fe09bf0458ffde8157a05e23cfa65327ec103486ca5963d2cb75
+  title: 9752df55fbbacf1b4989995235532ad194a15ae1778f431605813a504d3d9707
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 5ea9c58673a69c87d0e5540a6f9978aad8f8e0a0b9ce3471cff139c730d97888
+  value: 81151173c6d67472277879346a561bf74824e55e79edcdfd0cc51794a6e7e5bb
+  subject: dae2e6ad901cec25d8c81fd748aba1f93f4969988096cb64af329042da4bbf55
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: 1d37804f7a1b86d110fc54eb8ba5b92339e47aaba22627f88f82a3f247e260f6
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: b8c1ce0844dc0d4b5e9d85040f31072d098e752b3b1e9aba60371115807ce1cc
+  created_at: 3f4ab2b6d92e199cb8bb2b632b6c380274c91d0b5e5de01636062451b63ac709
+  disposed_at: 3f4ab2b6d92e199cb8bb2b632b6c380274c91d0b5e5de01636062451b63ac709
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: b1029f5e51b1f11f25ab36000d4287d3fe8a9d8763485c57375456a904ebe12e
+  disposition: 3be6e1125eaab97a2c20aa6e67146775f4ec3bd8a6300cc8b294607d4fbb8288
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T17:06:11Z'
+  authority: generated
+  via: create_document
