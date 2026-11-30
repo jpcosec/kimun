@@ -1,0 +1,9 @@
+{
+  "key": "task-un-solo-parser-de-markdown-con-tree-sitter/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "b569ecd957b94d674cdb9a849fb3c525969d794a1d5e6e4bdfc74e3ab0d29d72",
+  "output_sha256": "b9b5b6af7688bfe1a5a9161c0e794bff845320dc6f34dc66d49e198769d3e001",
+  "start": "2026-11-30T17:20:04.410856+00:00",
+  "end": "2026-11-30T17:20:45.977162+00:00"
+}

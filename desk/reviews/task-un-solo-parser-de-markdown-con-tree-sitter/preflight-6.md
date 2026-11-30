@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T17:35:50Z'
+  at: '2026-11-30T17:48:09Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # review-<task>-<kind>-<n>
 id: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-6
 # preflight | bundle | reproduction | goldens | owner | node | evidence
@@ -26,13 +26,14 @@ input_sha256: b0efba248cde701f33bf26ab6ee32e5e5d12f874166fecb3bae7b1c720231476
 contract_sha256: 110907a27d3bfe283930273d6d6a4c92a5cb595938671c982896a3456d5175d2
 output_sha256: e58a59aef69e27ac015aafa516d80f4d6766769be9b058fde8e70d0358b3cb8d
 # pending | accepted | rejected | incomplete
-verdict: pending
-reason: done_when alineado con la decision 13
+verdict: accepted
+reason: lo que queda es juicio de implementacion derivable del codigo; la suite completa
+  cubre el aislamiento de sci
 # ISO 8601 timestamp
 created_at: '2026-11-30T17:35:49.258031+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: ''
-disposed_by: ''
+disposed_at: '2026-11-30T17:48:08.415111+00:00'
+disposed_by: kimun
 # e.g. system:deskops
 tags: []
 ---
@@ -48,3 +49,5 @@ preflight review; engine runtime-pi-deepseek-flash; evidence under runs/subagent
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
+
+Verdict accepted: lo que queda es juicio de implementacion derivable del codigo; la suite completa cubre el aislamiento de sci
