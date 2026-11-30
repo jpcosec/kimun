@@ -3,7 +3,11 @@
    db: `select` by trigger, the condition gate (no `:when` runs, an empty
    `:when` skips without running the code), the scope gate, bad results, the
    origin of what a hook calculates (`:calculated`, `:by` of the hook and its
-   author), the `Executor` port, `guard-write!` and the `:def-hook` op itself."
+   author), the `Executor` port, `guard-write!` and the `:def-hook` op itself;
+   second cut: `on-support` (`:anchor-changed` once per moved or loose node),
+   `:when` with `?subject`, `:observe` (anchored values with their fingerprint)
+   and `:propose` (proposals, `proposals`, `acceptance`, `dismissal`,
+   `proposal-form`)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.graph.db :as db]
@@ -41,7 +45,7 @@
     (is (= #{["h"]} (datalog/datalog-q d '[:find ?n :where [?e :hook/name ?n]]))
         "Datalevin gets :hook/name")
     (testing "an invalid spec or a blank doc is action/invalid-hook"
-      (doseq [bad [{:on #{:after}} {:on #{}} {:effect :observe} {:scope :write-outside}
+      (doseq [bad [{:on #{:after}} {:on #{}} {:effect :notify} {:scope :write-outside}
                    {:when "x"} {:run nil} {:extra 1}]]
         (is (= :action/invalid-hook
                (:type (ex-data (try (sample-db (hook-op "x" bad)) nil (catch Exception e e)))))
@@ -136,3 +140,115 @@
     (is (= {:hook "b-rechaza" :reason "no se escribe" :subject "doc.md"} (dissoc (ex-data e) :type)))
     (is (= [["a-pasa" "doc.md" "texto"] ["b-rechaza" "doc.md" "texto"]] @calls))
     (is (= [] (hooks/guard-write! (sample-db) "doc.md" "texto" {:execute exec-fn})) "no hooks: nothing runs")))
+
+(deftest on-support-fires-anchor-changed-hooks-once-per-moved-or-loose-node
+  (let [d (sample-db (hook-op "b-mira" {:on #{:anchor-changed}})
+                     (hook-op "a-mira" {:on #{:anchor-changed :manual}})
+                     (hook-op "manual" {}))
+        calls (atom [])
+        opts {:execute (fn [hook ctx]
+                         (swap! calls conj [(:name hook) (:event ctx) (:subject ctx) (:certainty ctx)])
+                         {:propositions [['explica (symbol (:subject ctx)) (name (:certainty ctx))]]})}
+        res (hooks/on-support d {"Z" :loose "A" :firm "M" :moved} opts)]
+    (is (= [["a-mira" :anchor-changed "M" :moved] ["b-mira" :anchor-changed "M" :moved]
+            ["a-mira" :anchor-changed "Z" :loose] ["b-mira" :anchor-changed "Z" :loose]]
+           @calls)
+        "a firm node fires nothing; nodes by reference, hooks by name; the manual one never")
+    (is (= [["M" :moved :calculated] ["M" :moved :calculated] ["Z" :loose :calculated] ["Z" :loose :calculated]]
+           (mapv (juxt :subject :certainty :status) res)))
+    (is (= {:r "demo/explica" :a {:term "M"} :b "moved" :context "demo" :how :calculated
+            :by "hook a-mira (declared by sin autor)"}
+           (first (:propositions (first res)))))
+    (is (= [] (hooks/on-support (sample-db (hook-op "manual" {})) {"M" :moved} opts)) "no :anchor-changed hooks")
+    (is (= [] (hooks/on-support d {"A" :firm} opts)) "nothing moved")
+    (is (= [] (hooks/on-support d {} opts)))))
+
+(deftest the-condition-receives-the-subject-when-it-declares-it
+  (let [d (sample-db (hook-op "sujeto" {:when '[:find ?p :in $ ?subject
+                                                 :where [?t :term/name ?subject] [?p :prop/a ?t]]})
+                     (hook-op "mapa" {:when '{:find [?p] :in [$ ?subject]
+                                              :where [[?t :term/name ?subject] [?p :prop/b ?t]]}})
+                     (hook-op "sin-in" {:when '[:find ?p :where [?p :prop/r "demo/explica"]]}))
+        run (fn [n subject] (:status (hooks/run! d (get-in d [:hooks n]) {:type :manual :subject subject}
+                                                 {:execute (fn [_ _] {})})))]
+    (is (hooks/takes-subject? '[:find ?p :in $ ?subject :where [?p :prop/r ?subject]]))
+    (is (not (hooks/takes-subject? '[:find ?p :where [?p :prop/r "x"]])))
+    (is (= :calculated (run "sujeto" "a")) "a is the :a of (explica a b)")
+    (is (= :skipped (run "sujeto" "b")))
+    (is (= :skipped (run "sujeto" nil)))
+    (is (= :calculated (run "mapa" "b")) "a map query with :in [$ ?subject] too")
+    (is (= :skipped (run "mapa" "a")))
+    (is (= :calculated (run "sin-in" "cualquiera")) "without :in, as in the first cut")))
+
+(deftest an-observe-hook-observes-and-anchors-with-the-fingerprint
+  (let [d (sample-db (hook-op "observa" {:effect :observe} "jp"))
+        h (get-in d [:hooks "observa"])
+        anchor {:anchor {:path "doc.md" :locator [["Doc"] {:type :paragraph :n 1}]}}
+        seen (atom [])
+        fp (fn [node] (swap! seen conj node) (when (= "doc.md" (get-in node [:anchor :path])) "h-parrafo"))
+        run (fn [result] (hooks/run! d h {:type :manual} {:execute (fn [_ _] result) :fingerprint fp}))
+        res (run {:observed [{:r 'explica :a 'cuenta :value anchor}
+                             {:r "otra/r" :a 'cuenta :value 3}]})
+        by "hook observa (declared by jp)"]
+    (is (= :observed (:status res)))
+    (is (= [{:r "demo/explica" :a {:term "cuenta"} :b anchor :context "demo" :how :observed :by by
+             :fingerprint "h-parrafo"}
+            {:r "otra/r" :a {:term "cuenta"} :b 3 :context "demo" :how :observed :by by}]
+           (:propositions res))
+        "an anchored value is the endpoint (at ...) with its fingerprint; a scalar has none")
+    (is (= [anchor] @seen) "only the anchored value is fingerprinted")
+    (testing "into the db the fingerprint stays beside the observed proposition"
+      (let [d' (db/transact d host/host (hooks/session-ops [res]))
+            p (first (filter #(= :observed (:how %)) (:propositions d')))]
+        (is (= ["h-parrafo" by nil] [(:fingerprint p) (:by p) (:at p)]))))
+    (let [err-of (fn [result] (:type (ex-data (try (run result) nil (catch Exception e e)))))]
+      (is (= :action/bad-result (err-of {:observed [{:r 'explica :a 'x :value {:anchor {:path "no.md" :locator []}}}]}))
+          "an anchor that does not resolve has no fingerprint")
+      (is (= :action/bad-result (err-of {:observed "x"})))
+      (is (= :action/bad-result (err-of {:observed [{:r 'explica :a 'x}]})))
+      (is (= :action/out-of-scope (err-of {:propositions [['explica 'a 'b]]})) "observing is not calculating")
+      (is (= :action/out-of-scope (err-of {:reject "no"}))))
+    (testing "observe and propose may only calculate: :write-inside is action/out-of-scope"
+      (doseq [e [:observe :propose]]
+        (is (= :action/out-of-scope
+               (:type (ex-data (try (sample-db (hook-op "x" {:effect e :scope :write-inside})) nil (catch Exception e e)))))
+            (pr-str e))))))
+
+(deftest a-propose-hook-leaves-proposals-a-person-accepts-or-dismisses
+  (let [d (sample-db (hook-op "propone" {:effect :propose} "jp"))
+        h (get-in d [:hooks "propone"])
+        run (fn [result] (hooks/run! d h {:type :manual} {:execute (fn [_ _] result) :host host/host}))
+        res (run {:propositions [['explica 'x 'y] ['explica 'x "texto"]] :why "x se parece a y"})
+        by "hook propone (declared by jp)"
+        [p1 p2] (:propositions res)]
+    (is (= [:proposed "x se parece a y"] [(:status res) (:why res)]))
+    (is (= {:r "demo/explica" :a {:term "x"} :b {:term "y"} :context "demo" :how :proposed :by by
+            :why "x se parece a y" :id (db/proposition-id host/host {:r "demo/explica" :a {:term "x"} :b {:term "y"} :context "demo"})}
+           p1)
+        "the proposal id is the one the db gives the proposition")
+    (let [d' (db/transact d host/host (hooks/session-ops [res]))]
+      (is (= [(:id p1) (:id p2)] (mapv :id (:propositions res))))
+      (is (= [{:id (:id p1) :r "demo/explica" :a {:term "x"} :b {:term "y"} :context "demo" :by by :why "x se parece a y"}
+              {:id (:id p2) :r "demo/explica" :a {:term "x"} :b "texto" :context "demo" :by by :why "x se parece a y"}]
+             (hooks/proposals d')))
+      (is (= "(explica x y)" (hooks/proposal-form p1)) "the relation by its name in the context")
+      (is (= "(explica x \"texto\")" (hooks/proposal-form p2)))
+      (is (= "(otra/r (at \"doc.md\" [\"Doc\"]) 3)"
+             (hooks/proposal-form {:r "otra/r" :a {:anchor {:path "doc.md" :locator [["Doc"]]}} :b 3 :context "demo"})))
+      (testing "dismissing leaves the fact on top; nothing is deleted"
+        (let [d2 (db/transact d' host/host [(hooks/dismissal (:id p1) "no se parecen" "ana")])
+              fact (last (:propositions d2))]
+          (is (= [(:id p2)] (mapv :id (hooks/proposals d2))))
+          (is (= {:r "action/dismissed" :a {:proposition (:id p1)} :b "no se parecen" :how :calculated :by "ana"}
+                 (select-keys fact [:r :a :b :how :by])))
+          (is (some #(= (:id p1) (:id %)) (:propositions d2)) "the dismissed proposal is still there, :proposed")
+          (testing "accepting closes the other"
+            (let [d3 (db/transact d2 host/host [(hooks/acceptance (:id p2) "ana")])]
+              (is (= [] (hooks/proposals d3)))
+              (is (= :action/unknown-proposal
+                     (:type (ex-data (try (hooks/proposal d3 (:id p2)) nil (catch Exception e e))))))))))
+      (is (= :action/no-reason (:type (ex-data (try (hooks/dismissal (:id p1) " " "ana") nil (catch Exception e e)))))))
+    (let [err-of (fn [result] (:type (ex-data (try (run result) nil (catch Exception e e)))))]
+      (is (= :action/bad-result (err-of {:propositions [['explica 'x 'y]]})) "a proposal says why")
+      (is (= :action/out-of-scope (err-of {:observed []})))
+      (is (= {:status :proposed :propositions [] :hook "propone" :effect :propose :by by} (run {}))))))

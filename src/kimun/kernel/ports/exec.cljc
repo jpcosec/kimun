@@ -11,4 +11,4 @@
   (execute [this hook ctx]
     "Runs `hook` (the descriptor `kimun.kernel.graph.db/hooks` returns, whose
      spec has no `:run`) on the map `ctx` (`:event`, `:subject`, `:db-summary`,
-     `:text`) and returns what its code returned, unchecked."))
+     `:text`, `:certainty`) and returns what its code returned, unchecked."))

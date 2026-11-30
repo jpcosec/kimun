@@ -231,7 +231,7 @@
     :signature "(hooks)"
     :category "action"
     :read-only true
-    :doc "List the hooks declared with (def-hook name \"doc\" {:on #{:manual :before-write} :when datalog :effect :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)}) in kimun/*.clj: [{:name :doc :on :when :effect :scope :by :context :at}] sorted by name (:by nil is «sin autor»)."
+    :doc "List the hooks declared with (def-hook name \"doc\" {:on #{:manual :before-write :anchor-changed} :when datalog :effect :calculate|:observe|:propose|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)}) in kimun/*.clj: [{:name :doc :on :when :effect :scope :by :context :at}] sorted by name (:by nil is «sin autor»). A :when that declares :in $ ?subject receives the subject of the event. :observe and :propose hooks must have :scope :calculate (else action/out-of-scope)."
     :example "(hooks)"}
    {:name "run-hook"
     :signature "(run-hook name) | (run-hook name subject)"
@@ -239,6 +239,30 @@
     :read-only false
     :doc "Fire a hook by hand (its :on must contain :manual). With a :when that answers nothing it does not run: {:status :skipped :reason :condition-false}. Its code gets {:event :manual :subject :db-summary}. A :calculate hook answers {:status :calculated :propositions [...]}: those propositions are added to the live session only (never to kimun/*.clj; reload! drops them) with :how :calculated and :by \"hook <name> (declared by <author>)\"; adding is blocked in --read-only mode. A :reject hook answers {:status :rejected :reason s} or {:status :passed}. Fails with action/unknown-hook, action/not-triggered, action/bad-result, action/out-of-scope or action/failed. A :before-write hook runs on every write (write-file!, save-blocks!, declare-add!, generate!) after the declarations check, in name order, its code getting {:event :before-write :subject path :text final-text :db-summary}: if one rejects, the write fails with action/rejected (data :hook :reason :subject) and the file is left as it was; what a :calculate one calculates is added to the session after the write."
     :example "(run-hook \"cuenta-explica\" \"guide.md\")"}
+   {:name "react"
+    :signature "(react)"
+    :category "action"
+    :read-only false
+    :doc "Compute certainty exactly as (certainty) does, then run the :anchor-changed hooks once per node whose state is :moved or :loose (nodes by reference, hooks by name), the node as the subject; their code gets {:event :anchor-changed :subject ref :certainty state :db-summary}. Returns {:certainty {ref state} :hooks [run-hook answers, each with :subject and :certainty]}. What they calculate (:calculated), observe (:observed) or propose (:proposed) is added to the live session only, blocked in --read-only mode. (certainty) and every query never fire a hook. An :observe hook answers {:observed [{:r :a :value}]}: a value that is (at ...) is the endpoint and carries :fingerprint, the hash anchoring gives of that part now (action/bad-result when it does not resolve). A :propose hook answers {:propositions [[r a b] ...] :why s}: proposals with :id, :how :proposed, :by the hook and :why."
+    :example "(react)"}
+   {:name "proposals"
+    :signature "(proposals)"
+    :category "action"
+    :read-only true
+    :doc "The pending proposals of the live session (what :propose hooks left; reload! drops them): [{:id :r :a :b :context :by :why}] in the order they were made. A proposal stops being pending when it is accepted or dismissed."
+    :example "(proposals)"}
+   {:name "accept-proposal"
+    :signature "(accept-proposal id) | (accept-proposal id {:to file :by author})"
+    :category "action"
+    :read-only false
+    :doc "Declare a pending proposal: declare-add! of its (r a b) into :to (default the kimun/*.clj file of the hook that proposed it), written as ^{:by author :at <now> :reason \"accepted proposal <id>\"} form, through the before-write hooks; :by defaults to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Adds (action/accepted prop:<id> author), :calculated by the author, to the session; what lived only in the session survives the reload. Fails with action/unknown-proposal or the declare-add! errors. Returns the declare-add! answer plus :accepted and :by."
+    :example "(accept-proposal (:id (first (proposals))))"}
+   {:name "dismiss-proposal"
+    :signature "(dismiss-proposal id reason) | (dismiss-proposal id reason {:by author})"
+    :category "action"
+    :read-only false
+    :doc "Dismiss a pending proposal without deleting it: adds (action/dismissed prop:<id> reason), :calculated by the author (as accept-proposal), to the live session. Fails with action/unknown-proposal or action/no-reason. Returns {:dismissed id :by :reason}."
+    :example "(dismiss-proposal (:id (first (proposals))) \"no aplica\")"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
@@ -258,32 +282,6 @@
         (when-not (fn? f)
           (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
         (f ctx)))))
-
-(defn- calculated-ops
-  "The `:assert` ops of the `:calculated` propositions of hook `results`."
-  [results]
-  (vec (for [r results
-             :when (= :calculated (:status r))
-             p (:propositions r)]
-         (assoc p :op :assert :at nil))))
-
-(defn- guarded-save!
-  "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
-   `:before-write` hooks of `session` as its `:guard` (after the declarations
-   check; a rejection raises `:action/rejected` and nothing is written), then
-   `reload-fn` (when given), then the `:calculated` propositions of those hooks
-   added to the session."
-  [session reload-fn root rel body]
-  (let [sink (atom [])
-        guard (fn [rel' text]
-                (let [db (:db (session/snapshot session))]
-                  (when (seq (hooks/select db :before-write))
-                    (swap! sink into (hooks/guard-write! db rel' text {:execute (session-executor session)})))))
-        res (authoring/save-document! root rel (cond-> body session (assoc :guard guard)))]
-    (when reload-fn (reload-fn))
-    (when-let [ops (seq (calculated-ops @sink))]
-      (session/transact! session ops))
-    res))
 
 (defn- kimun-files
   "Sorted relative `*.clj` paths under `<root>/kimun/`."
@@ -305,6 +303,48 @@
         (slurp (str abs)))
       (catch Exception _
         nil))))
+
+(defn- anchor-fingerprint
+  "`(fn [anchor-node] hash-or-nil)` over `read-now`: the hash anchoring gives
+   now of the part an `(at ...)` node names (`kimun.kernel.anchoring.declared/states`),
+   nil when it does not resolve. The fingerprint of what an `:observe` hook
+   observes."
+  [read-now]
+  (fn [node]
+    (let [row (first (declared-anchors/states
+                      host/host
+                      [{:id "observe" :r "observe" :at {:file "observe" :line 0}
+                        :a node :b {:term "observe"}}]
+                      {:read-now read-now :languages languages/default}))]
+      (when (#{:resolved :anchored} (:status row))
+        (:hash row)))))
+
+(defn- hook-opts
+  "The options `kimun.kernel.action.hooks/run!` gets from the SDK over `session`
+   and the project at `root`: its executor, the host and the fingerprint of an
+   observed anchor."
+  [session root]
+  {:execute (session-executor session)
+   :host host/host
+   :fingerprint (anchor-fingerprint (project-reader root))})
+
+(defn- guarded-save!
+  "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
+   `:before-write` hooks of `session` as its `:guard` (after the declarations
+   check; a rejection raises `:action/rejected` and nothing is written), then
+   `reload-fn` (when given), then what those hooks calculated, observed or
+   proposed added to the session."
+  [session reload-fn root rel body]
+  (let [sink (atom [])
+        guard (fn [rel' text]
+                (let [db (:db (session/snapshot session))]
+                  (when (seq (hooks/select db :before-write))
+                    (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root))))))
+        res (authoring/save-document! root rel (cond-> body session (assoc :guard guard)))]
+    (when reload-fn (reload-fn))
+    (when-let [ops (seq (hooks/session-ops @sink))]
+      (session/transact! session ops))
+    res))
 
 (defn- repo-file-list
   "Sorted regular files inside `root`, excluding `.git` and `.kimun`."
@@ -704,11 +744,45 @@
                          hook (get-in db [:hooks k])
                          _ (when-not hook
                              (err/raise :action/unknown-hook (str "no hook named `" k "` is declared") {:hook k}))
-                         res (hooks/run! db hook {:type :manual :subject subject} {:execute (session-executor s)})]
-                     (when-let [ops (seq (calculated-ops [res]))]
+                         res (hooks/run! db hook {:type :manual :subject subject} (hook-opts s root))]
+                     (when-let [ops (seq (hooks/session-ops [res]))]
                        (ensure-writable! "run-hook")
                        (session/transact! s ops))
                      res))
+        react (fn []
+                (let [s @session-box
+                      db (current-db)
+                      cert (support/certainty (second (support-input)))
+                      results (hooks/on-support db cert (hook-opts s root))]
+                  (when-let [ops (seq (hooks/session-ops results))]
+                    (ensure-writable! "react")
+                    (session/transact! s ops))
+                  {:certainty cert :hooks results}))
+        author-of (fn [by] (author/resolve-author by (into {} (System/getenv)) (str root) "kimun-sdk"))
+        accept-proposal (fn [id opts]
+                          (ensure-writable! "accept-proposal")
+                          (let [db (current-db)
+                                p (hooks/proposal db id)
+                                hook (first (filter #(= (:by p) (hooks/origin %)) (db/hooks db)))
+                                to (or (:to opts) (get-in hook [:at :file])
+                                       (err/raise :cli/usage (str "no file to declare proposal " id " in: give {:to \"kimun/….clj\"}")
+                                                  {:id id}))
+                                by (author-of (:by opts))
+                                ;; What lives only in the session (hooks' calculated, observed and
+                                ;; proposed propositions, closing facts) survives the reload.
+                                kept (vec (for [q (:propositions db) :when (nil? (:at q))]
+                                            (-> q (dissoc :id :also-at) (assoc :op :assert))))
+                                res (add-declaration! root @session-box reload-fn to (hooks/proposal-form p)
+                                                      {:by by :reason (str "accepted proposal " id)})]
+                            (session/transact! @session-box (conj kept (hooks/acceptance id by)))
+                            (assoc res :accepted id :by by)))
+        dismiss-proposal (fn [id reason opts]
+                           (ensure-writable! "dismiss-proposal")
+                           (let [db (current-db)
+                                 _ (hooks/proposal db id)
+                                 by (author-of (:by opts))]
+                             (session/transact! @session-box [(hooks/dismissal id reason by)])
+                             {:dismissed id :by by :reason reason}))
         ref-ctx {:file? (fn [rel]
                           (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
                  :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
@@ -917,6 +991,21 @@
      (fn
        ([hook-name] (run-hook hook-name nil))
        ([hook-name subject] (run-hook hook-name subject)))
+
+     'react react
+
+     'proposals
+     (fn [] (hooks/proposals (current-db)))
+
+     'accept-proposal
+     (fn
+       ([id] (accept-proposal id nil))
+       ([id opts] (accept-proposal id (or opts {}))))
+
+     'dismiss-proposal
+     (fn
+       ([id reason] (dismiss-proposal id reason nil))
+       ([id reason opts] (dismiss-proposal id reason (or opts {}))))
 
      'reload!
      (fn []

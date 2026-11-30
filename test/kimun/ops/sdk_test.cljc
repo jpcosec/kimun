@@ -2,6 +2,7 @@
   "Tests for Ring 3 S-expression SDK, authoring block decomposition/recomposition,
    CLI `eval --stdin`/`-f`, MCP tools, and HTTP `/api/*` endpoints."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -444,5 +445,124 @@
           (is (true? (get-in res [:data :value])) (pr-str res))))
       (testing "an unknown hook is action/unknown-hook"
         (is (= "action/unknown-hook" (get-in (run-eval "(run-hook \"nadie\")") [:error :type]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(def ^:private react-model
+  (str "(ns demo.m)\n"
+       "(relation apoya \"A apoya B.\")\n"
+       "(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 1}) Decision)\n"
+       "(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3}) Decision)\n"))
+
+(def ^:private react-hooks
+  (str "(ns demo.h)\n"
+       "(relation revisar \"A hay que revisarlo por B.\")\n"
+       "(relation visto \"A se vio en B.\")\n"
+       "^{:by \"jp\"} (def-hook vigila \"Anota el estado del nodo que se movio.\"\n"
+       "  {:on #{:anchor-changed} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?t . :in $ ?subject :where [?t :term/name ?subject]]\n"
+       "   :run (fn [ctx] {:propositions [['revisar (symbol (:subject ctx)) (name (:certainty ctx))]]})})\n"
+       "(def-hook nunca \"Su sujeto nunca es un ancla.\"\n"
+       "  {:on #{:anchor-changed} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p . :in $ ?subject :where [?p :prop/a-id ?subject]]\n"
+       "   :run (fn [ctx] {:propositions [['revisar 'nunca 'corre]]})})\n"
+       "^{:by \"jp\"} (def-hook observa \"Ancla lo que ve con su huella.\"\n"
+       "  {:on #{:anchor-changed} :effect :observe :scope :calculate\n"
+       "   :run (fn [ctx] {:observed [{:r 'visto :a (symbol (:subject ctx))\n"
+       "                               :value (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3})}]})})\n"
+       "^{:by \"jp\"} (def-hook propone \"Propone revisar.\"\n"
+       "  {:on #{:anchor-changed} :effect :propose :scope :calculate\n"
+       "   :run (fn [ctx] {:propositions [['revisar (symbol (:subject ctx)) \"el texto\"]\n"
+       "                                  ['revisar (symbol (:subject ctx)) \"la fuente\"]]\n"
+       "                   :why \"su ancla cambio\"})})\n"))
+
+(defn- git-in! [d & args]
+  (let [r (apply process/shell {:out :string :err :string :continue true :dir (str d)} "git" args)]
+    (when-not (zero? (:exit r)) (throw (ex-info (str "git failed: " (:err r)) {:args args})))
+    (str/trim (:out r))))
+
+(deftest react-fires-anchor-changed-hooks-that-observe-and-propose
+  ;; docs/v2/principios.md, Acción (second cut): (certainty) never fires a hook;
+  ;; (react) does, once per moved node; an :observe hook anchors what it sees with
+  ;; its fingerprint; a :propose hook leaves proposals a person accepts (declared in
+  ;; kimun/*.clj, by them, with a reason) or dismisses (a fact on top, nothing deleted).
+  (let [dir (fs/create-temp-dir {:prefix "kimun-react-"})
+        doc (str (fs/path dir "doc.md"))
+        hooks-file (str (fs/path dir "kimun" "h.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))
+        value (fn [expr] (let [env (run-eval expr)]
+                           (is (true? (:ok env)) (pr-str (:error env)))
+                           (get-in env [:data :value])))
+        p3 "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 3}]"]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit doc "# Doc\n\nUno.\n\nDos.\n\nTres.\n")
+      (spit (str (fs/path dir "kimun" "m.clj")) react-model)
+      (spit hooks-file react-hooks)
+      (git-in! dir "init" "-q") (git-in! dir "config" "user.email" "t@e") (git-in! dir "config" "user.name" "t")
+      (git-in! dir "add" "-A") (git-in! dir "commit" "-qm" "base")
+      (testing "nothing moved: react fires nothing"
+        (is (= {:certainty {"Decision" :firm} :hooks []} (value "(react)"))))
+      (spit doc "# Doc\n\nUno.\n\nDos.\n\nTres, editado.\n")
+      (testing "(certainty) answers as always and fires nothing"
+        (is (= [{"Decision" :moved} [] []]
+               (value "(let [c (certainty)] [c (q {:r \"demo.h/revisar\"}) (proposals)])"))))
+      (testing "(react) runs the :anchor-changed hooks on the moved node"
+        (let [[r revisar visto anchors]
+              (value (str "(let [r (react)] [r (mapv (juxt :a :b :how :by) (q {:r \"demo.h/revisar\"}))"
+                          " (q {:r \"demo.h/visto\"}) (anchors)])"))
+              by-hook (into {} (map (juxt :hook identity)) (:hooks r))
+              hash3 (:hash (first (filter #(= p3 (:ref %)) anchors)))]
+          (is (= {"Decision" :moved} (:certainty r)))
+          (is (= ["nunca" "observa" "propone" "vigila"] (mapv :hook (:hooks r))) "hooks by name, once for the one node")
+          (is (every? #(= ["Decision" :moved] ((juxt :subject :certainty) %)) (:hooks r)))
+          (is (= :skipped (:status (by-hook "nunca"))) "its :when got ?subject = Decision, never an anchor id")
+          (is (= :calculated (:status (by-hook "vigila"))) "its :when got ?subject = Decision")
+          (is (= [{:term "Decision"} "moved" :calculated "hook vigila (declared by jp)"]
+                 (first (filter #(= :calculated (nth % 2)) revisar))))
+          (testing "observe: the endpoint is the anchor, the fingerprint the hash anchoring gives"
+            (is (string? hash3))
+            (is (= [{:r "demo.h/visto" :a {:term "Decision"}
+                     :b {:anchor {:path "doc.md" :locator [["Doc"] {:type :paragraph :n 3}]}}
+                     :how :observed :by "hook observa (declared by jp)" :fingerprint hash3}]
+                   (mapv #(select-keys % [:r :a :b :how :by :fingerprint]) visto))))
+          (testing "propose: :proposed with the hook as author and the reason"
+            (is (= :proposed (:status (by-hook "propone"))))
+            (is (= [[{:term "Decision"} "el texto" :proposed "hook propone (declared by jp)"]
+                    [{:term "Decision"} "la fuente" :proposed "hook propone (declared by jp)"]]
+                   (filterv #(= :proposed (nth % 2)) revisar))))))
+      (testing "accept declares in kimun/*.clj by the person with a reason; dismiss leaves a fact"
+        (let [before (slurp hooks-file)
+              [ps accepted dismissed after rel-facts revisar]
+              (value (str "(let [_ (react) ps (proposals)"
+                          " a (accept-proposal (:id (first ps)) {:by \"ana\"})"
+                          " d (dismiss-proposal (:id (second ps)) \"no aplica\" {:by \"ana\"})]"
+                          " [ps a d (proposals)"
+                          "  (mapv (juxt :r :a :b :how :by) (concat (q {:r \"action/accepted\"}) (q {:r \"action/dismissed\"})))"
+                          "  (mapv (juxt :b :how :by) (q {:r \"demo.h/revisar\"}))])"))
+              [id1 id2] (mapv :id ps)]
+          (is (= [["el texto" "su ancla cambio" "hook propone (declared by jp)"]
+                  ["la fuente" "su ancla cambio" "hook propone (declared by jp)"]]
+                 (mapv (juxt :b :why :by) ps)))
+          (is (= [id1 "ana" true] ((juxt :accepted :by :added) accepted)))
+          (is (= {:dismissed id2 :by "ana" :reason "no aplica"} dismissed))
+          (is (= [] after) "neither is pending any more")
+          (is (= [["action/accepted" {:proposition id1} "ana" :calculated "ana"]
+                  ["action/dismissed" {:proposition id2} "no aplica" :calculated "ana"]]
+                 rel-facts))
+          (is (some #{["el texto" :declared "ana"]} revisar) "the accepted one is declared, by who accepted")
+          (is (some #{["la fuente" :proposed "hook propone (declared by jp)"]} revisar)
+              "the dismissed one is still there: nothing is deleted")
+          (is (some #{["moved" :calculated "hook vigila (declared by jp)"]} revisar)
+              "what lived only in the session survived the reload of accepting")
+          (let [added (subs (slurp hooks-file) (count before))]
+            (is (re-matches (re-pattern (str "\\^\\{:by \"ana\" :at \"[^\"]+\" :reason \"accepted proposal " id1
+                                             "\"\\} \\(revisar Decision \"el texto\"\\)\n"))
+                            added)
+                (pr-str added)))))
+      (testing "unknown proposals and a dismissal without reason fail"
+        (is (= "action/unknown-proposal" (get-in (run-eval "(accept-proposal \"nada\")") [:error :type])))
+        (is (= "action/no-reason"
+               (get-in (run-eval "(do (react) (dismiss-proposal (:id (first (proposals))) \"\"))") [:error :type]))))
       (finally
         (fs/delete-tree dir)))))

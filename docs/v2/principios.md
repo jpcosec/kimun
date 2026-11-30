@@ -77,15 +77,24 @@ operación de kimun, y cada entrada solo la expone.
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
   kimun. El kernel ya está repartido en esos módulos (`kimun.kernel.{base, ports, graph, query,
   trees, anchoring, projection, support, action}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
-  y Acción en su primer corte (2026-11-30, pedido del dueño: hooks y un lugar para código
-  ejecutable): `(def-hook nombre "doc" {:on #{:manual :before-write} :when <Datalog> :effect
-  :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] …)})` en `kimun/*.clj`;
-  `kimun.kernel.action.hooks` evalúa la condición con Consulta, corre el código por el puerto
-  `kimun.kernel.ports.exec` y aplica las cuatro compuertas de la definición (condición, autor,
-  alcance, origen). Un hook corre a mano (`(run-hook nombre sujeto)`, y lo que calcula entra a
-  la sesión como `:calculated`, nunca a `kimun/*.clj`) o antes de una escritura, que rechaza
-  con `action/rejected`; nunca por una consulta. Fuera de este corte: el disparo por cambio de
-  ancla o de estado, los efectos observar y proponer, y los comandos externos.
+  y Acción en su segundo corte (2026-11-30, pedido del dueño: hooks y un lugar para código
+  ejecutable): `(def-hook nombre "doc" {:on #{:manual :before-write :anchor-changed} :when
+  <Datalog> :effect :calculate|:observe|:propose|:reject :scope :calculate|:write-inside :run
+  (fn [ctx] …)})` en `kimun/*.clj`; `kimun.kernel.action.hooks` evalúa la condición con
+  Consulta (si declara `:in $ ?subject`, recibe el sujeto del hecho), corre el código por el
+  puerto `kimun.kernel.ports.exec` y aplica las cuatro compuertas de la definición (condición,
+  autor, alcance, origen). Un hook corre a mano (`(run-hook nombre sujeto)`), antes de una
+  escritura, que rechaza con `action/rejected`, o cuando se pide `(react)`: calcula la certeza
+  como `(certainty)` y corre los hooks `:anchor-changed` una vez por nodo movido o suelto, con
+  ese nodo como sujeto. Nunca por una consulta: `(certainty)` no dispara nada. Lo que un hook
+  calcula entra a la sesión como `:calculated`; lo que observa, como `:observed`, y si es un
+  ancla `(at …)` queda como extremo con la huella que Anclaje da de esa parte; lo que propone,
+  como `:proposed` con su motivo. Las propuestas viven en la sesión: `(proposals)` las lista,
+  `(accept-proposal id)` las declara en `kimun/*.clj` por `declare-add!` (con el autor que
+  acepta, un motivo y el guardia antes de escribir) y `(dismiss-proposal id motivo)` deja
+  encima el hecho del descarte, sin borrar nada. Observar y proponer solo calculan (`:scope
+  :calculate`). Fuera de este corte: el disparo por cambio de estado, persistir las propuestas
+  pendientes y los comandos externos.
   `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
   módulos (`bb lint`), y el store viejo vive en `kimun.legacy`, en cuarentena.
 
@@ -102,9 +111,9 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | 2 | Que el código y los documentos entren con reglas tan distintas que no se puedan relacionar | en parte: tree-sitter para los dos, dos caminos de lectura |
 | 3 | Tener que reescribir un documento para seguirlo | se cumple: se ancla desde `kimun/*.clj` |
 | 3 | Reconectar solo un ancla cuyo destino se renombró | se cumple: el ancla queda rota y se ve |
-| 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; una regla que calcula o que rechaza una escritura se declara como hook en `kimun/*.clj` (Acción, primer corte); el export a specIR tiene código por tipo de diagrama |
+| 4 | Reglas, vistas o notaciones que viven en el programa | en parte: notaciones y vistas son datos; una regla que calcula, observa, propone o rechaza una escritura se declara como hook en `kimun/*.clj`, y puede reaccionar a un ancla que cambió con `(react)` (Acción, segundo corte); el export a specIR tiene código por tipo de diagrama |
 | 5 | Exigir un tipo para entrar | se cumple |
-| 6 | Una proposición sin autor ni forma de saberse | se cumple: `:how` y `:by` en cada proposición; las entradas firman lo que escriben (ba870151) |
+| 6 | Una proposición sin autor ni forma de saberse | se cumple: `:how` y `:by` en cada proposición; las entradas firman lo que escriben (ba870151); las propuestas (`:proposed`) las producen los hooks `:propose`, con el hook como autor y su motivo, y una persona las declara o descarta (Acción, segundo corte) |
 | 7 | Mostrar lo sabido como vigente o caído sin bajar la consecuencia | se cumple en su mínimo: firme/movido/suelto contra la huella de git, consecuencias por caminos, re-anclar con motivo (8a5b4cd7) |
 | 7 | Borrar como forma de corregir | se cumple: no hay borrado de declaraciones |
 | 8 | Una respuesta vacía que no dice si miró | se cumple en las vistas: `:looked` y `:empty-reason` (d08c1a2b) |

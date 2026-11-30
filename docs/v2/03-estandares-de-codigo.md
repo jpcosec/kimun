@@ -44,9 +44,11 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - **Acción no evalúa código** (2026-11-30): `kimun.kernel.action.hooks` evalúa la condición
   `:when` de un hook con `kimun.kernel.query.datalog`, corre su código por el puerto
   `kimun.kernel.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
-  devuelve lo que produce con su origen (`:how :calculated`, `:by "hook <nombre> (declared by
-  <autor>)"`). La implementación que corre el `:run` en el sci aislado de las declaraciones
-  vive en `ops` (`kimun.ops.sdk/session-executor`); el kernel nunca requiere `sci`.
+  devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
+  "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci
+  aislado de las declaraciones vive en `ops` (`kimun.ops.sdk/session-executor`); el kernel nunca
+  requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
+  función `:fingerprint` que recibe `run!` (en `ops`, el hash de `kimun.kernel.anchoring.declared/states`).
 - Ningún módulo del kernel requiere `lib`, `legacy`, `ops` ni `face`.
 - `lib` requiere el kernel y `lib`. `legacy` requiere kernel, `lib` y `legacy`. `ops`
   requiere todo menos `face`. `face` requiere todo.

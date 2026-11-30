@@ -1,5 +1,5 @@
 (ns kimun.kernel.action.hooks
-  "Acción, first cut (docs/v2/principios.md; SLDB spec abiertos/hooks.md,
+  "Acción, second cut (docs/v2/principios.md; SLDB spec abiertos/hooks.md,
    Definición): a hook is a declared node with an author that carries
    something executable, what fires it (`:on`), its condition (`:when`) and its
    effect. This module does three things and nothing more: it evaluates the
@@ -15,16 +15,25 @@
    3. the scope: a hook answers only what its effect allows; rejecting from a
       `:calculate` hook, or writing from a `:calculate`-scoped one, is
       `:action/out-of-scope`;
-   4. the origin: what a hook calculates is `:how :calculated`, never
-      `:declared`.
+   4. the origin: what a hook calculates is `:how :calculated`, what it observes
+      `:how :observed` (an anchored value with the fingerprint of its part), what
+      it proposes `:how :proposed` with its `:why`; never `:declared`.
 
-   A hook never runs because of a query: only by `run!` (an explicit manual
-   call or a write that was asked for)."
+   What fires a hook: `:manual`, `:before-write` and, since the second cut,
+   `:anchor-changed` (`on-support`: once per node Sostén finds `:moved` or
+   `:loose`, that node as the subject). A hook never runs because of a query:
+   only by `run!` (an explicit manual call, a write that was asked for, or an
+   explicit `react`).
+
+   A person in the middle, without standing in the way: a proposal waits until
+   someone declares it (`accept-proposal` in `kimun.ops.sdk`) or dismisses it
+   (`dismissal`); `proposals` lists the pending ones. Nothing is deleted."
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]
+            [kimun.kernel.ports.default :as default-host]
             [kimun.kernel.ports.exec :as exec]
             [kimun.kernel.query.datalog :as datalog]))
 
@@ -48,13 +57,31 @@
   [hook]
   (str "hook " (:name hook) " (declared by " (or (:by hook) "sin autor") ")"))
 
+(defn- query-inputs
+  "The `:in` of Datalog query `q` (a vector or a map), nil when it has none."
+  [q]
+  (if (map? q)
+    (:in q)
+    (let [after (drop-while #(not= :in %) q)]
+      (when (seq after)
+        (vec (take-while (complement keyword?) (rest after)))))))
+
+(defn takes-subject?
+  "True when the Datalog query `q` declares `?subject` among its `:in` inputs
+   (`:in $ ?subject`): the condition then receives the event subject."
+  [q]
+  (boolean (some #{'?subject} (query-inputs q))))
+
 (defn- condition-holds?
   "True when `hook` has no `:when`, or its Datalog query over `db` answers
-   something non-empty."
-  [db hook]
+   something non-empty; a query that declares `:in $ ?subject` receives
+   `subject` as that input."
+  [db hook subject]
   (let [q (get-in hook [:spec :when])]
     (or (nil? q)
-        (let [res (datalog/datalog-q db q)]
+        (let [res (if (takes-subject? q)
+                    (datalog/datalog-q db q subject)
+                    (datalog/datalog-q db q))]
           (not (or (nil? res) (and (coll? res) (empty? res))))))))
 
 (defn- bad-result
@@ -113,25 +140,89 @@
                :by by}))
           ps)))
 
+(defn- observed
+  "The observations `{:observed [{:r r :a a :value v} ...]}` of `result` as maps
+   `{:r :a :b :context :how :observed :by}` with the origin of `hook`. A value
+   that is an anchor (`(at ...)`, a map with `:anchor`) is the endpoint itself
+   and carries `:fingerprint`, the hash `fingerprint` gives of its part now (the
+   one anchoring computes); an anchor it cannot resolve is `:action/bad-result`."
+  [db hook result fingerprint]
+  (let [os (:observed result)
+        by (origin hook)]
+    (when-not (sequential? os)
+      (bad-result hook (str ":observed must be a sequence of {:r :a :value}, got " (pr-str os)) result))
+    (mapv (fn [o]
+            (when-not (and (map? o) (contains? o :r) (contains? o :a) (contains? o :value))
+              (bad-result hook (str "an observation is {:r r :a a :value v}, got " (pr-str o)) result))
+            (when-let [extra (seq (remove #{:r :a :value} (keys o)))]
+              (bad-result hook (str "unknown keys in an observation " (pr-str (vec (sort extra)))) result))
+            (let [v (:value o)
+                  b (node-of hook v)
+                  anchored? (= :anchor (types/node-kind b))
+                  h (when anchored? (when fingerprint (fingerprint b)))]
+              (when (and anchored? (not (string? h)))
+                (bad-result hook (str "the anchored value " (pr-str v) " does not resolve: it has no fingerprint") result))
+              (cond-> {:r (relation-name db hook (:r o))
+                       :a (node-of hook (:a o))
+                       :b b
+                       :context (:context hook)
+                       :how :observed
+                       :by by}
+                anchored? (assoc :fingerprint h))))
+          os)))
+
+(defn- proposed
+  "The proposals `{:propositions [[r a b] ...] :why s}` of `result` as maps
+   `{:id :r :a :b :context :how :proposed :by :why}` with the origin of `hook`,
+   `:id` being the one `kimun.kernel.graph.db` gives them under `host`."
+  [db hook result host]
+  (let [why (:why result)]
+    (when-not (and (string? why) (not (str/blank? why)))
+      (bad-result hook (str "a proposal says why: :why must be a non-blank string, got " (pr-str why)) result))
+    (mapv (fn [p]
+            (let [p (assoc p :how :proposed :why why)]
+              (assoc p :id (db/proposition-id host p))))
+          (calculated db hook result))))
+
+(def ^:private effect-keys
+  "The keys of a hook's answer that belong to each effect."
+  {:calculate #{:propositions}
+   :observe #{:observed}
+   :propose #{:propositions :why}
+   :reject #{:reject :propositions}})
+
 (defn- judge
   "Applies the scope gate to the raw `result` of `hook` and turns it into the
    answer of `run!`."
-  [db hook result]
+  [db hook result {:keys [fingerprint host]}]
   (let [{:keys [effect scope]} (:spec hook)
         base {:hook (:name hook) :effect effect :by (origin hook)}]
     (when-not (or (nil? result) (map? result))
-      (bad-result hook (str "a hook returns a map ({:propositions [...]} or {:reject reason}), got " (pr-str result)) result))
-    (when-let [extra (seq (remove #{:propositions :reject :write} (keys result)))]
+      (bad-result hook (str "a hook returns a map ({:propositions [...]}, {:observed [...]}, {:propositions [...] :why s} or {:reject reason}), got " (pr-str result)) result))
+    (when-let [extra (seq (remove #{:propositions :observed :why :reject :write} (keys result)))]
       (bad-result hook (str "unknown keys in the result " (pr-str (vec (sort extra)))) result))
     (when (contains? result :write)
       (if (= :calculate scope)
         (out-of-scope hook "its scope is :calculate: it may not write" result)
         (bad-result hook "writing is not part of this cut of Acción" result)))
+    (when (#{:observe :propose} effect)
+      (when-not (= :calculate scope)
+        (out-of-scope hook (str "an " (name effect) " hook may only have :scope :calculate") result)))
+    (when (and (some? (:reject result)) (not= :reject effect))
+      (out-of-scope hook (str "its effect is " (pr-str effect) ": it may not reject a write") result))
+    (when-let [beyond (seq (remove (conj (effect-keys effect) :reject :write) (filter #(some? (get result %)) (keys result))))]
+      (out-of-scope hook (str "its effect is " (pr-str effect) ": it may not answer " (pr-str (vec (sort beyond)))) result))
     (case effect
       :calculate
-      (do (when (some? (:reject result))
-            (out-of-scope hook "its effect is :calculate: it may not reject a write" result))
-          (assoc base :status :calculated :propositions (calculated db hook result)))
+      (assoc base :status :calculated :propositions (calculated db hook result))
+      :observe
+      (assoc base :status :observed
+             :propositions (if (nil? (:observed result)) [] (observed db hook result fingerprint)))
+      :propose
+      (if (empty? (:propositions result))
+        (assoc base :status :proposed :propositions [])
+        (let [ps (proposed db hook result (or host default-host/host))]
+          (assoc base :status :proposed :why (:why result) :propositions ps)))
       :reject
       (let [reason (:reject result)]
         (when (seq (:propositions result))
@@ -159,33 +250,136 @@
 
 (defn run!
   "Runs `hook` (a descriptor of `kimun.kernel.graph.db/hooks`) for `event`
-   (`{:type :manual|:before-write :subject s :text final-text}`) over `db`,
-   running its code through `:execute`. Raises `:action/not-triggered` when
-   the hook's `:on` does not contain the event type. Returns:
+   (`{:type :manual|:before-write|:anchor-changed :subject s :text final-text
+   :certainty state}`) over `db`, running its code through `:execute`. Raises
+   `:action/not-triggered` when the hook's `:on` does not contain the event
+   type. Its `:when`, when it declares `:in $ ?subject`, receives the event
+   subject. Returns:
    - `{:status :skipped :reason :condition-false :hook :effect :by}` when its
      `:when` answers nothing (the code does not run);
    - for `:calculate`, `{:status :calculated :hook :effect :by :propositions
      [{:r :a :b :context :how :calculated :by}]}`;
+   - for `:observe`, `{:status :observed ... :propositions [{:r :a :b :context
+     :how :observed :by :fingerprint?}]}`, `:fingerprint` (the hash `opts`
+     `:fingerprint`, a function of an anchor node, gives of its part) on those
+     whose value is an anchor;
+   - for `:propose`, `{:status :proposed ... :why s :propositions [{:id :r :a :b
+     :context :how :proposed :by :why}]}`, `:id` the one `db` gives under `opts`
+     `:host` (default `kimun.kernel.ports.default/host`);
    - for `:reject`, `{:status :rejected :rejected true :reason s ...}` or
      `{:status :passed ...}`.
-   The code receives `{:event :subject :db-summary :text}` and returns
-   `{:propositions [[r a b] ...]}` or `{:reject reason}` (`{}` or nil: nothing);
+   The code receives `{:event :subject :db-summary :text? :certainty?}` and
+   returns `{:propositions [[r a b] ...]}`, `{:observed [{:r :a :value}]}`,
+   `{:propositions [...] :why s}` or `{:reject reason}` (`{}` or nil: nothing);
    any other answer is `:action/bad-result`, and one beyond the hook's effect or
    scope `:action/out-of-scope`."
-  [db hook event {:keys [execute]}]
+  [db hook event {:keys [execute] :as opts}]
   (let [t (event-type event)
+        subject (when (map? event) (:subject event))
         base {:hook (:name hook) :effect (get-in hook [:spec :effect]) :by (origin hook)}]
     (when-not (contains? (get-in hook [:spec :on]) t)
       (err/raise :action/not-triggered
                  (str "hook `" (:name hook) "` is not fired by " (pr-str t) "; its :on is " (pr-str (get-in hook [:spec :on])))
                  {:hook (:name hook) :event t}))
-    (if-not (condition-holds? db hook)
+    (if-not (condition-holds? db hook subject)
       (assoc base :status :skipped :reason :condition-false)
       (let [ctx (cond-> {:event t
-                         :subject (when (map? event) (:subject event))
+                         :subject subject
                          :db-summary (db/summary db)}
-                  (and (map? event) (contains? event :text)) (assoc :text (:text event)))]
-        (judge db hook (call-executor execute hook ctx))))))
+                  (and (map? event) (contains? event :text)) (assoc :text (:text event))
+                  (and (map? event) (contains? event :certainty)) (assoc :certainty (:certainty event)))]
+        (judge db hook (call-executor execute hook ctx) opts)))))
+
+(defn on-support
+  "Runs the `:anchor-changed` hooks of `db` over the certainty map `cert`
+   (`kimun.kernel.support.support/certainty`, `{node-ref state}`): once per node
+   whose state is `:moved` or `:loose` (by reference) and hook (by name), with
+   the event `{:type :anchor-changed :subject node-ref :certainty state}`.
+   Returns the answers of `run!`, each with `:subject` and `:certainty`; empty
+   when there are no such hooks or nothing moved."
+  [db cert opts]
+  (let [hs (select db :anchor-changed)]
+    (vec (for [[node st] (when (seq hs) (sort-by key cert))
+               :when (#{:moved :loose} st)
+               hook hs]
+           (assoc (run! db hook {:type :anchor-changed :subject node :certainty st} opts)
+                  :subject node :certainty st)))))
+
+(defn session-ops
+  "The `:assert` ops (`:at nil`, the live session only) of what the hook
+   `results` calculated, observed or proposed, with their origin and notes."
+  [results]
+  (vec (for [r results
+             :when (#{:calculated :observed :proposed} (:status r))
+             p (:propositions r)]
+         (-> p (dissoc :id) (assoc :op :assert :at nil)))))
+
+(def closing-relations
+  "The relations of the facts that close a proposal: `action/accepted` (someone
+   declared it) and `action/dismissed` (someone dismissed it). Both are
+   `:calculated` propositions about the proposal (`{:proposition id}`); nothing
+   is deleted."
+  #{"action/accepted" "action/dismissed"})
+
+(defn proposals
+  "The pending proposals of `db`: its `:proposed` propositions that no
+   `closing-relations` fact is about, in the order they were added, as
+   `{:id :r :a :b :context :by :why}`."
+  [db]
+  (let [closed (into #{} (keep #(when (contains? closing-relations (:r %)) (get-in % [:a :proposition])))
+                     (:propositions db))]
+    (vec (for [p (:propositions db)
+               :when (and (= :proposed (:how p)) (not (contains? closed (:id p))))]
+           (select-keys p [:id :r :a :b :context :by :why])))))
+
+(defn proposal
+  "The pending proposal `id` of `db`, else `:action/unknown-proposal`."
+  [db id]
+  (or (first (filter #(= id (:id %)) (proposals db)))
+      (err/raise :action/unknown-proposal (str "no pending proposal " (pr-str id)) {:id id})))
+
+(defn- closing
+  "The `:assert` op of the fact `relation` about proposal `id`: `b` the value,
+   `:calculated` by `by`."
+  [relation id b by]
+  {:op :assert :r relation :a {:proposition id} :b b :how :calculated :by by :at nil})
+
+(defn acceptance
+  "The fact that `by` accepted proposal `id`: `(action/accepted prop:id by)`."
+  [id by]
+  (closing "action/accepted" id by by))
+
+(defn dismissal
+  "The fact that `by` dismissed proposal `id` because of `reason` (a non-blank
+   string, else `:action/no-reason`): `(action/dismissed prop:id reason)`,
+   `:calculated` by `by`."
+  [id reason by]
+  (when-not (and (string? reason) (not (str/blank? reason)))
+    (err/raise :action/no-reason "dismissing a proposal needs a reason" {:id id}))
+  (closing "action/dismissed" id reason by))
+
+(defn- endpoint-form
+  "The Clojure argument text of node `n` in a declaration, or
+   `:action/unsupported-node`."
+  [n]
+  (case (types/node-kind n)
+    :term (:term n)
+    :literal (pr-str n)
+    :anchor (let [{:keys [path locator]} (:anchor n)]
+              (str "(at " (pr-str path) (apply str (map #(str " " (pr-str %)) locator)) ")"))
+    :files (str "(files " (pr-str (:files n)) ")")
+    (err/raise :action/unsupported-node
+               (str "a node like " (pr-str n) " cannot be written in a declaration")
+               {:node (pr-str n)})))
+
+(defn proposal-form
+  "The declaration text of proposal `p` (`{:r :a :b :context}`): `(r a b)`, the
+   relation by its name after the proposal's context when it lives in it."
+  [{:keys [r a b context]}]
+  (let [rel (if (and context (str/starts-with? r (str context "/")))
+              (subs r (inc (count context)))
+              r)]
+    (str "(" rel " " (endpoint-form a) " " (endpoint-form b) ")")))
 
 (defn guard-write!
   "Runs every `:before-write` hook of `db` (by name) for the write of `text` to

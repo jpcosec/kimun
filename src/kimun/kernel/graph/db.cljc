@@ -7,9 +7,10 @@
    proposition carries `:how`, one of `hows`, and `:by`, a string or nil.
    `:declared` is written in a declaration (`:by` from the metadata of the form,
    nil when it has none: «sin autor»); `:observed` was emitted by the reader of a
-   `(reading ...)` (`:by` is `\"reading <file>:<line>\"`); `:proposed` is RESERVED
-   for what a party suggests and nobody has accepted yet (nothing produces it
-   today); `:calculated` is derived by kimun (e.g. the dotted hierarchy of a name).
+   `(reading ...)` (`:by` is `\"reading <file>:<line>\"`) or by an `:observe` hook;
+   `:proposed` is what a party suggests and nobody has accepted yet (a `:propose`
+   hook, `kimun.kernel.action.hooks`); `:calculated` is derived by kimun (e.g. the
+   dotted hierarchy of a name).
    An op without `:how` is `:declared`. The same proposition written again keeps
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
    Relations, types, type bindings, views, plugins, commands and hooks carry
@@ -56,7 +57,7 @@
 
 (def hows
   "The ways a proposition is known (principle 6): `:declared`, `:observed`,
-   `:proposed` (reserved: produced by nothing yet) and `:calculated`."
+   `:proposed` (what a `:propose` hook suggests) and `:calculated`."
   #{:declared :observed :proposed :calculated})
 
 (defn- provenance
@@ -119,10 +120,27 @@
                         :at at}
                        prov)))))
 
+(defn proposition-id
+  "The canonical `:id` `db` gives the proposition `{:r :a :b :context}` under
+   `host` (its nodes normalized as `transact` normalizes them); raises as
+   `transact` would on a bad relation name or node."
+  [host {:keys [r a b context]}]
+  (canon/digest host {:r (name-str r "relation")
+                      :a (normalize-node host a)
+                      :b (normalize-node host b)
+                      :context (opt-context context)}))
+
+(def proposition-notes
+  "Keys an `:assert` op may carry onto its proposition, outside its `:id`: `:why`
+   (the reason of a `:proposed` one) and `:fingerprint` (the hash of the anchored
+   part an `:observed` one was read from)."
+  [:why :fingerprint])
+
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
    one keeps its first `:at`, `:how` and `:by`, and appends the new position,
-   with its own `:how` and `:by`, to `:also-at`."
+   with its own `:how` and `:by`, to `:also-at`. The `proposition-notes` of `op`
+   that are not nil go onto a new proposition as they are."
   [db host {:keys [r a b context at] :as op}]
   (let [r-str (name-str r "relation")
         {:keys [how by] :as prov} (provenance op)
@@ -134,7 +152,8 @@
       (if (some? at)
         (update-in db [:propositions idx :also-at] (fnil conj []) (assoc at :how how :by by))
         db)
-      (let [prop {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
+      (let [prop (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
+                        (into {} (filter (comp some? val)) (select-keys op proposition-notes)))
             idx (count (:propositions db))]
         (-> db
             (update :propositions conj prop)
@@ -285,13 +304,16 @@
 
 (def hook-triggers
   "What can fire a hook in this cut (docs/v2/principios.md, Acción): `:manual`
-   (someone asked, `run-hook`) and `:before-write` (someone asked to write)."
-  #{:manual :before-write})
+   (someone asked, `run-hook`), `:before-write` (someone asked to write) and
+   `:anchor-changed` (Sostén found a node `:moved` or `:loose`, `react`)."
+  #{:manual :before-write :anchor-changed})
 
 (def hook-effects
-  "What a hook may do in this cut, lowest consequence first: `:calculate` and
-   `:reject` (a write that was asked for)."
-  #{:calculate :reject})
+  "What a hook may do, lowest consequence first: `:calculate`, `:observe`
+   (observe something and anchor the result with its fingerprint), `:propose`
+   (leave propositions a person declares or dismisses) and `:reject` (a write
+   that was asked for)."
+  #{:calculate :observe :propose :reject})
 
 (def hook-scopes
   "What a hook may touch: `:calculate` (only calculate) or `:write-inside`."
@@ -302,7 +324,9 @@
    A spec is a map with `:on`, a non-empty set of `hook-triggers`; `:effect`,
    one of `hook-effects`; `:scope`, one of `hook-scopes`; `:run`, a function
    of one argument (kept out of the database); and optionally `:when`, a
-   Datalog query as a vector or a map. No other key is accepted."
+   Datalog query as a vector or a map. No other key is accepted. An `:observe`
+   or `:propose` hook must have `:scope :calculate` (in this cut neither writes
+   anywhere), else `:action/out-of-scope`."
   [spec]
   (let [bad (fn [msg] (err/raise :action/invalid-hook (str "invalid hook spec: " msg) {:spec (pr-str (dissoc spec :run))}))]
     (when-not (map? spec)
@@ -316,6 +340,10 @@
       (bad (str ":effect must be one of " (pr-str (sort hook-effects)) ", got " (pr-str (:effect spec)))))
     (when-not (contains? hook-scopes (:scope spec))
       (bad (str ":scope must be one of " (pr-str (sort hook-scopes)) ", got " (pr-str (:scope spec)))))
+    (when (and (#{:observe :propose} (:effect spec)) (not= :calculate (:scope spec)))
+      (err/raise :action/out-of-scope
+                 (str "an " (name (:effect spec)) " hook may only have :scope :calculate, got " (pr-str (:scope spec)))
+                 {:effect (:effect spec) :scope (:scope spec) :spec (pr-str (dissoc spec :run))}))
     (when (and (contains? spec :when) (not (or (vector? (:when spec)) (map? (:when spec)))))
       (bad (str ":when must be a Datalog query, a vector or a map, got " (pr-str (:when spec)))))
     (when-not (fn? (:run spec))
