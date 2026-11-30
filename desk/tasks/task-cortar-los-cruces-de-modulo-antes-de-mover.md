@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T03:10:37Z'
+  at: '2026-11-30T03:20:04Z'
   authority: generated
   via: save_document_payload
 id: task-cortar-los-cruces-de-modulo-antes-de-mover
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_activates
 references: []
 depends_on: []
 pills: []

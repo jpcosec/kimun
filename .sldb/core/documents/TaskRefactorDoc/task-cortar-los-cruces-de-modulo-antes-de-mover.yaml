@@ -1,15 +1,15 @@
 name: task-cortar-los-cruces-de-modulo-antes-de-mover
 path: desk/tasks/task-cortar-los-cruces-de-modulo-antes-de-mover.md
-source_hash: 495eacf2d732fb2fc979267b5ab4fc7d084898811d1b78c605ed0330069b5a71
-content_hash: b4a37b33596851d5e64787395f65997f998354592e450fa8f5b048eea22a1188
+source_hash: a3c5cfb5d43d3bae1105b9cdb81827ac8e12418cda3ef177f7e027ab29d490e4
+content_hash: 6f71c52ff65fdb97c652abf1d9338f69e8d98d9efcd2ce35c25794b5db1686a4
 field_hashes:
   title: c51da0bb576ee4dfc7eacf1765b33142f6e4cad05a19c16fcfa4c39c94a8a5d9
   id: d8da1a01d2a8302fe866c44a581ff80ee9b087d1efffc27e7daca1c51f1ccdcf
-  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
   summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
-  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
   why: cf07a4936e97aeb941f348ea5bfc398030a5ffeb7bbf9050500a2099afa7cea6
   goal: d08ce24a43339f84b6259d2c8145e9a56ac8b9c44ca5214b2d2d17804571d2a3
   scope: 0e0f9598d14321ae364bfac8444f7885a765c067599fead0e62719d78ba7ff32
@@ -34,6 +34,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-30T03:10:37Z'
+  at: '2026-11-30T03:20:04Z'
   authority: generated
   via: save_document_payload

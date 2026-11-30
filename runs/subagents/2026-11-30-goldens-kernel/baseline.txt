@@ -1,0 +1,17 @@
+dda803e1 docs,desk: principle 7 met in its minimum; the eight-module kernel goes to the drawer [skip ci]
+     3532 ms  kimun.cli.beat-git-test
+     3233 ms  kimun.cli.repl-plugins-test
+{:test 1226, :pass 11856, :fail 0, :error 0, :namespaces 157}
+9 rows, 0 mismatches
+  "warnings" : [ ]
+}
+20 passed in 26.59s
+      Tests  168 passed (168)
+✓ built in 14.58s
+  13 passed (56.5s)
+{:test 1226, :pass 11856, :fail 0, :error 0, :namespaces 157}
+9 rows, 0 mismatches
+20 passed in 23.69s
+      Tests  168 passed (168)
+✓ built in 13.39s
+  13 passed (48.0s)
