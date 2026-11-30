@@ -41,7 +41,10 @@
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
-            [kimun.lib.notation.spec-read :as spec-read]))
+            [kimun.lib.notation.spec-read :as spec-read]
+            [kimun.lib.rdf.engine :as rdf-engine]
+            [kimun.lib.rdf.process :as rdf-process]
+            [kimun.lib.rdf.turtle :as rdf]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -214,6 +217,24 @@
     :read-only true
     :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] of the view not in the spec]}}}. Nodes match by their spec id, relations by relation_type from source to target. Fails as export-spec."
     :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "export-rdf"
+    :signature "(export-rdf) | (export-rdf {:format :turtle|:trig :contexts [ctx ...]})"
+    :category "semantic"
+    :read-only true
+    :doc "Compile the session to Turtle (default) or TriG with the public, deterministic rules of kimun.lib.rdf.turtle/rules (same bytes for the same session): each proposition (R A B) a triple in the named graph urn:kimun:context:<context>; type-of rdf:type; relation rdf:Property with rdfs:comment; its provenance by reification in urn:kimun:context:kimun.provenance (kimun:how, prov:wasAttributedTo the author, prov:wasGeneratedBy a reading when :observed, prov:wasRevisionOf for :replaces); typed literals as XSD. :contexts keeps only those contexts. What has no rule is listed in :lost as {:what :id :reason}; Turtle joins the graphs and says so in :lost. Returns {:format :text :triples :lost}."
+    :example "(export-rdf {:format :trig})"}
+   {:name "export-rdf-check"
+    :signature "(export-rdf-check) | (export-rdf-check {:format :turtle|:trig :contexts [ctx ...]})"
+    :category "semantic"
+    :read-only true
+    :doc "Compile the session as export-rdf and as plain N-Quads (kimun.lib.rdf.turtle/compile-nquads), read both in the semantic adapter (rdflib) and compare them graph by graph by isomorphism. Returns {:isomorphic bool :triples n :only-turtle [N-Quads lines only in the Turtle/TriG] :only-reference [lines only in the N-Quads] :lost}. Fails with semantic/unavailable (run `bb semantic-env`), semantic/timeout, semantic/process-died or semantic/parse-error."
+    :example "(export-rdf-check {:format :trig})"}
+   {:name "semantic-health"
+    :signature "(semantic-health)"
+    :category "semantic"
+    :read-only true
+    :doc "Start (or reuse) the long-lived semantic adapter (adapters/semantic/, python -m kimun_semantic over stdio) and return its health: {:python :rdflib :owlrl :pyshacl :pyoxigraph :pid}. Fails with semantic/unavailable when its interpreter ($KIMUN_SEMANTIC_PYTHON, else adapters/semantic/.venv/bin/python) is missing."
+    :example "(semantic-health)"}
    {:name "certainty"
     :signature "(certainty) | (certainty ref)"
     :category "support"
@@ -721,6 +742,29 @@
       (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
                                              [:how :by])))))
 
+(defn- rdf-opts
+  "The options of `kimun.lib.rdf.turtle/compile-db` from SDK `opts`: `:format`
+   as a keyword (a string from JSON clients too), `:contexts` as a set."
+  [opts]
+  (cond-> {}
+    (:format opts) (assoc :format (keyword (name (:format opts))))
+    (some? (:contexts opts)) (assoc :contexts (set (map str (:contexts opts))))))
+
+(defn- rdf-check
+  "Compiles `db` with `opts` to Turtle/TriG and to N-Quads and compares both in
+   the semantic engine: `{:isomorphic :triples :only-turtle :only-reference :lost}`."
+  [db opts]
+  (let [out (rdf/compile-db db opts)
+        ref-out (rdf/compile-nquads db opts)
+        r (rdf-engine/isomorphic (rdf-process/engine)
+                                 {:text (:text out) :format (:format out)}
+                                 {:text (:text ref-out) :format :nquads})]
+    {:isomorphic (:isomorphic r)
+     :triples (:triples out)
+     :only-turtle (:only-a r)
+     :only-reference (:only-b r)
+     :lost (:lost out)}))
+
 (defn make-sdk-fns
   "Constructs the symbol -> function map injected as `:extra-fns` into
    `kimun.lib.session.session/open`. Enforces path confinement and blocks mutating
@@ -1077,6 +1121,19 @@
      (fn [x nid]
        (let [[r opts] (exportable x nid)]
          (spec-export/export-check r opts spec-read/read-spec)))
+
+     'export-rdf
+     (fn
+       ([] (select-keys (rdf/compile-db (current-db) {}) [:format :text :triples :lost]))
+       ([opts] (select-keys (rdf/compile-db (current-db) (rdf-opts opts)) [:format :text :triples :lost])))
+
+     'export-rdf-check
+     (fn
+       ([] (rdf-check (current-db) {}))
+       ([opts] (rdf-check (current-db) (rdf-opts opts))))
+
+     'semantic-health
+     (fn [] (rdf-engine/health (rdf-process/engine)))
 
      'graph-cycles
      (fn

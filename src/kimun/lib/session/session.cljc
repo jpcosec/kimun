@@ -716,7 +716,7 @@
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
-   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*`, `:action/*` or `:graph/*` ex-info if present in cause chain, otherwise
+   `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*`, `:action/*`, `:graph/*` or `:semantic/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
   [e]
   (let [domain (loop [x e]
@@ -726,7 +726,7 @@
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
                               "cli" "types" "plugins" "ref" "view" "notation" "export" "support"
-                              "action" "graph"})) x
+                              "action" "graph" "semantic"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)
@@ -760,7 +760,8 @@
          (reset! active-at prev-at))))))
 
 (defn- parse-ns-header
-  "Parses `(ns ctx (:require ...))` from source `text` for dependency ordering."
+  "Parses `(ns ctx (:require ...))` from source `text` for dependency ordering,
+   and the `:iri` of its attribute map (or of the metadata of its name), if any."
   [file text]
   (let [scan-ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
@@ -790,7 +791,12 @@
                    (err/raise :session/source-error
                               (str file ": unsupported :require spec " (pr-str spec))
                               {:file file})))]
-      {:context ctx-sym :requires (vec reqs)})))
+      {:context ctx-sym
+       :requires (vec reqs)
+       ;; the namespace IRI of the context: (ns vocab.prov {:iri "…"}) or ^{:iri "…"} on the name
+       :iri (let [after (drop 2 first-form)
+                  attr (first (drop-while string? (take 2 after)))]
+              (or (when (map? attr) (:iri attr)) (:iri (meta ctx-sym))))})))
 
 (defn- topo-order
   "Orders parsed source entries `[{:file :text :info}]` by `:requires`,
@@ -881,6 +887,9 @@
         (try
           (reset! active-ctx (str c-sym))
           (reset! active-at {:file file :line 1})
+          (when-some [iri (:iri info)]
+            (swap! staging update :db db/transact host
+                   [{:op :def-context :context (str c-sym) :iri iri :at {:file file :line 1}}]))
           (doseq [{req-c :context} (:requires info)
                   :let [rels (get rel-sets req-c)]
                   :when (seq rels)]

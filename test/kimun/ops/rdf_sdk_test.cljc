@@ -1,0 +1,71 @@
+(ns kimun.ops.rdf-sdk-test
+  "The SDK operations of the RDF projection over a sample project:
+   `export-rdf` (read-only, deterministic, `:contexts`), `export-rdf-check`
+   (isomorphism through the semantic adapter, with the keys the task fixes) and
+   `semantic-health`. The adapter-backed ones skip as
+   `kimun.lib.rdf.process-test/available?` says."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.lib.rdf.process-test :as pt]
+            [kimun.ops.plugins :as core-plugins]
+            [kimun.test-util :as tu]))
+
+(defn- sample-project
+  "A project with two declaration files, one of them a context with an `:iri`."
+  []
+  (let [dir (tu/temp-dir "kimun-rdf-sdk-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun" "ex.clj"))
+          (str "(ns vocab.ex {:iri \"http://example.org/ns#\"})\n"
+               "(relation knows \"A knows B.\")\n"
+               "^{:by \"jp\"} (knows vocab.ex/alice bob)\n"
+               "(knows bob #xsd/date \"2026-11-30\")\n"))
+    (spit (str (fs/path dir "kimun" "people.clj"))
+          (str "(ns people)\n"
+               "(relation likes \"A likes B.\")\n"
+               "(likes alice #lang/es \"té\")\n"))
+    dir))
+
+(defn- value
+  "The value of evaluating `code` in the project at `dir`."
+  [dir code]
+  (let [res (core-plugins/eval-command [code] {:memory true} {:cwd (str dir)})]
+    (is (true? (:ok res)) (pr-str res))
+    (get-in res [:data :value])))
+
+(deftest export-rdf-is-read-only-and-deterministic
+  (let [dir (sample-project)
+        a (value dir "(export-rdf {:format :trig})")
+        b (value dir "(export-rdf {:format :trig})")
+        ttl (value dir "(export-rdf)")
+        one (value dir "(export-rdf {:format \"trig\" :contexts [\"people\"]})")]
+    (is (= #{:format :text :triples :lost} (set (keys a))))
+    (is (= (:text a) (:text b)))
+    (is (= :trig (keyword (name (:format a)))))
+    (is (str/includes? (:text a) "<http://example.org/ns#alice>"))
+    (is (str/includes? (:text a) "GRAPH <urn:kimun:context:vocab.ex> {"))
+    (is (= :turtle (keyword (name (:format ttl)))))
+    (testing "what has no rule is explained: the base plugins and commands of the session, and the joined graphs"
+      (let [lost (mapv #(update % :what (comp keyword name)) (:lost ttl))]
+        (is (= #{:plugin :command :context-separation} (set (map :what lost))))
+        (is (some #{{:what :context-separation :id nil :reason "turtle no tiene grafos con nombre; usar TriG"}} lost))
+        (is (= (set (remove #(= :context-separation (:what %)) lost))
+               (set (map #(update % :what (comp keyword name)) (:lost a)))))))
+    (is (not (str/includes? (:text one) "vocab.ex> {")))
+    (is (str/includes? (:text one) "\"té\"@es"))))
+
+(deftest export-rdf-check-and-health
+  (when (pt/available?)
+    (let [dir (sample-project)
+          r (value dir "(export-rdf-check {:format :trig})")
+          r2 (value dir "(export-rdf-check)")
+          h (value dir "(semantic-health)")]
+      (is (= #{:isomorphic :triples :only-turtle :only-reference :lost} (set (keys r))))
+      (is (true? (:isomorphic r)))
+      (is (pos? (:triples r)))
+      (is (= [] (:only-turtle r) (:only-reference r)))
+      (is (every? #(#{"plugin" "command"} (name (:what %))) (:lost r)))
+      (is (true? (:isomorphic r2)))
+      (is (= 1 (- (count (:lost r2)) (count (:lost r)))) "Turtle says it joined the graphs")
+      (is (= "7.6.0" (:rdflib h))))))

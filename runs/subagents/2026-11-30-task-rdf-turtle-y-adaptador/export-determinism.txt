@@ -1,0 +1,3 @@
+4996d57e8c6dc6c55a93b092b53004a51ac6957baf8d3092e1c90de1130db148  /tmp/kimun-sem-t/export1.trig
+4996d57e8c6dc6c55a93b092b53004a51ac6957baf8d3092e1c90de1130db148  /tmp/kimun-sem-t/export2.trig
+identical bytes

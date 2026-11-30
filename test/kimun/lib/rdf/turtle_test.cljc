@@ -1,0 +1,167 @@
+(ns kimun.lib.rdf.turtle-test
+  "Tests for `kimun.lib.rdf.turtle`: a golden of bytes for a fixed session that
+   goes through every rule of `rules` (typed literals `#xsd`, `#lang`, `#inst`,
+   a proposition as a term, `:replaces`, the four `:how`, a context with an
+   `:iri`), determinism, `:lost`, the `:contexts` filter and the N-Quads
+   reference."
+  (:require [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.graph.db :as db]
+            [kimun.lib.rdf.turtle :as t]
+            [kimun.lib.session.session :as session]))
+
+(def golden-path
+  "The TriG the fixture session compiles to, byte for byte."
+  "test/kimun/lib/rdf/golden-session.trig")
+
+(def ^:private src-ex
+  "(ns vocab.ex {:iri \"http://example.org/ns#\"})
+
+(relation knows \"A knows B.\")
+
+(def-type Person {:kind :docstring :non-blank? true})
+
+^{:by \"jp\"} (knows vocab.ex/alice bob)
+(type-of vocab.ex/alice Person)
+(let [p (knows bob carol)]
+  (knows dave p))
+")
+
+(def ^:private src-people
+  "(ns people)
+
+(relation likes \"A likes B.\")
+
+(likes alice \"tea \\\"hot\\\"\\nand sweet\")
+(likes alice 3)
+(likes alice #xsd/double \"2.5E0\")
+(likes alice true)
+(likes alice :st/draft)
+(likes alice #xsd/date \"2026-11-30\")
+(likes alice #lang/es \"té\")
+(likes alice #inst \"2026-11-30T10:00:00Z\")
+(likes (files \"src/**/*.cljc\") alice)
+")
+
+(defn fixture-db
+  "The fixed session: two declared contexts (one with an `:iri`) plus the ops a
+   reader, a model, kimun and a re-anchoring would add."
+  []
+  (let [s (session/open {:sources [{:file "kimun/ex.clj" :text src-ex}
+                                   {:file "kimun/people.clj" :text src-people}]})
+        d0 (:db (session/snapshot s))
+        old-id (:id (first (db/q d0 {:r "people/likes" :b 3})))]
+    (session/transact!
+     s
+     [{:op :assert :r "people/likes" :a {:term "alice"} :b 4 :context "people" :by "jp"
+       :replaces old-id :reason "she counted again" :at {:file "kimun/people.clj" :line 20}}
+      {:op :assert :r "seen-in" :a {:term "bob"} :b {:anchor {:path "docs/a.md" :locator []}}
+       :how :observed :by "reading docs/a.md:1" :fingerprint "abc123"}
+      {:op :assert :r "suggests" :a {:term "carol"} :b {:term "dave"} :how :proposed
+       :by "jev 0.3" :why "they co-occur" :context "people"}
+      {:op :assert :r "parent" :a {:term "vocab.ex.child"} :b {:term "vocab.ex"} :how :calculated}
+      {:op :assert :r "odd" :a "a literal" :b {:term "bob"}}])))
+
+(deftest golden-bytes-of-the-fixture-session
+  (let [d (fixture-db)
+        out (t/compile-db d {:format :trig})]
+    (is (= (slurp golden-path) (:text out)))
+    (is (= :trig (:format out)))
+    (is (= t/rules (:rules out)))
+    (testing "every rule of the table is exercised by the golden"
+      (let [text (:text out)]
+        (doseq [needle ["rdf:type rdf:Property" "rdfs:comment" "rdf:type <urn:kimun:term:Person>"
+                        "rdf:type rdfs:Class" "rdf:type rdf:Statement" "kimun:how kimun:declared"
+                        "kimun:how kimun:observed" "kimun:how kimun:proposed" "kimun:how kimun:calculated"
+                        "prov:wasAttributedTo <urn:kimun:agent:jp>" "rdfs:label \"jp\""
+                        "prov:wasGeneratedBy <urn:kimun:activity:reading>" "prov:wasRevisionOf <urn:kimun:prop:"
+                        "kimun:at \"kimun/ex.clj:7\"" "kimun:why \"they co-occur\"" "kimun:fingerprint \"abc123\""
+                        "kimun:reason \"she counted again\"" "kimun:context <urn:kimun:context:people>"
+                        "\"2026-11-30\"^^xsd:date" "\"té\"@es" "\"2026-11-30T10:00:00Z\"^^xsd:dateTime"
+                        "\"2.5E0\"^^xsd:double" "\"3\"^^xsd:integer" "\"true\"^^xsd:boolean"
+                        "\"st/draft\"^^kimun:keyword" "\"tea \\\"hot\\\"\\nand sweet\""
+                        "<http://example.org/ns#knows> <urn:kimun:prop:" "GRAPH <urn:kimun:context:vocab.ex> {"
+                        "<http://example.org/ns#alice>" "<urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc>"]]
+          (is (str/includes? text needle) needle))))
+    (testing "what has no rule is in :lost, never dropped"
+      (is (= [{:what :proposition :id (:id (first (db/q d {:r "odd"})))
+               :reason "its A \"a literal\" is a literal; an RDF subject is an IRI"}
+              {:what :type-spec :id "Person"
+               :reason "the shape of a def-type is SHACL's (a later task); only <T> rdf:type rdfs:Class is projected"}]
+             (:lost out))))))
+
+(deftest same-bytes-for-the-same-session
+  (let [d (fixture-db)
+        shuffled (update d :propositions (comp vec reverse))]
+    (doseq [fmt [:trig :turtle]]
+      (let [a (t/compile-db d {:format fmt})]
+        (is (= (:text a) (:text (t/compile-db d {:format fmt}))))
+        (is (= (:text a) (:text (t/compile-db (fixture-db) {:format fmt}))) "a fresh session")
+        (is (= (:text a) (:text (t/compile-db shuffled {:format fmt}))) "the order of the propositions does not matter")))
+    (is (= (:text (t/compile-nquads d {:format :trig})) (:text (t/compile-nquads shuffled {:format :trig}))))))
+
+(deftest text-layout
+  (let [text (:text (t/compile-db (fixture-db) {:format :trig}))
+        lines (str/split-lines text)]
+    (is (= ["@prefix kimun: <urn:kimun:vocab:> ."
+            "@prefix prov: <http://www.w3.org/ns/prov#> ."
+            "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> ."
+            "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> ."
+            "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> ."]
+           (take 5 lines)))
+    (is (str/ends-with? text "}\n"))
+    (is (not (str/includes? text "\r")))
+    (testing "graphs in IRI order, the default graph first"
+      (let [gs (keep #(second (re-matches #"GRAPH <([^>]+)> \{" %)) lines)]
+        (is (= gs (sort gs)))
+        (is (= ["urn:kimun:context:kimun.provenance" "urn:kimun:context:people" "urn:kimun:context:vocab.ex"] gs))
+        (is (< (.indexOf ^String text "<urn:kimun:term:vocab.ex.child>")
+               (.indexOf ^String text "GRAPH <")))))))
+
+(deftest turtle-joins-the-graphs-and-says-so
+  (let [d (fixture-db)
+        ttl (t/compile-db d {:format :turtle})
+        trig (t/compile-db d {:format :trig})]
+    (is (not (str/includes? (:text ttl) "GRAPH")))
+    (is (some #{t/separation-lost} (:lost ttl)))
+    (is (= {:what :context-separation :id nil :reason "turtle no tiene grafos con nombre; usar TriG"} t/separation-lost))
+    (is (not (some #{t/separation-lost} (:lost trig))))
+    (is (= (:triples ttl) (:triples (t/compile-nquads d {:format :turtle}))))
+    (is (= (:triples trig) (:triples (t/compile-nquads d {:format :trig}))))
+    (testing "an empty session loses nothing"
+      (let [one (t/compile-db (db/empty-db) {:format :turtle})]
+        (is (= [] (:lost one)))
+        (is (= 0 (:triples one)))))))
+
+(deftest contexts-filter
+  (let [d (fixture-db)
+        out (t/compile-db d {:format :trig :contexts #{"people"}})]
+    (is (str/includes? (:text out) "GRAPH <urn:kimun:context:people> {"))
+    (is (not (str/includes? (:text out) "GRAPH <urn:kimun:context:vocab.ex> {")))
+    (is (not (str/includes? (:text out) "<urn:kimun:term:vocab.ex.child>")) "the default graph is not kept")
+    (is (= [] (:lost out)))))
+
+(deftest nquads-reference
+  (let [d (fixture-db)
+        nq (t/compile-nquads d {:format :trig})
+        lines (str/split-lines (:text nq))]
+    (is (= lines (sort lines)))
+    (is (= (count lines) (:triples nq) (count (distinct lines))))
+    (is (every? #(str/ends-with? % " .") lines))
+    (is (some #(= "<urn:kimun:term:vocab.ex.child> <urn:kimun:term:parent> <urn:kimun:term:vocab.ex> ." %) lines))
+    (is (some #(str/ends-with? % "<urn:kimun:context:people> .") lines))
+    (testing "with :turtle no line has a graph"
+      (is (not-any? #(str/ends-with? % "<urn:kimun:context:kimun.provenance> .")
+                    (str/split-lines (:text (t/compile-nquads d {:format :turtle})))))))
+  (is (= "" (:text (t/compile-nquads (db/empty-db))))))
+
+(deftest rules-are-data
+  (is (vector? t/rules))
+  (is (every? #(and (keyword? (:id %)) (contains? % :from) (vector? (:to %)) (boolean? (:reversible %))) t/rules))
+  (is (= #{:proposition :type-of :relation :def-type :reification :how :by :observed :replaces
+           :at :notes :proposition-as-term :literal}
+         (set (map :id t/rules)))))
+
+(deftest session-records-the-iri-of-a-context
+  (is (= "http://example.org/ns#" (get-in (db/contexts (fixture-db)) ["vocab.ex" :iri])))
+  (is (= {} (db/contexts (db/empty-db)))))

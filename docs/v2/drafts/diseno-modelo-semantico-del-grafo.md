@@ -121,6 +121,22 @@ nombres estándar:
 | `^{:replaces …}` | `prov/wasRevisionOf`; en vocabularios, `owl:deprecated` y `schema:supersededBy` |
 | contexto (`ns`) | grafo con nombre |
 
+**El compilador existe (2026-12-01, tarea `task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida`).**
+`kimun.lib.rdf.turtle/compile-db` proyecta una sesión (un valor de `kimun.kernel.graph.db`) a
+Turtle o TriG, y `compile-nquads` a N-Quads ordenados, la referencia simple con la que se
+compara. Sus reglas son datos públicos, `kimun.lib.rdf.turtle/rules`: cada proposición es una
+tripleta en el grafo con nombre `urn:kimun:context:<contexto>`; `type-of` es `rdf:type`;
+`relation` es `rdf:Property` con `rdfs:comment`; `def-type` es `rdfs:Class` (la forma queda en
+`:lost`, es de SHACL); la procedencia va por reificación en `urn:kimun:context:kimun.provenance`
+(`kimun:how`, `prov:wasAttributedTo`, `prov:wasGeneratedBy` para lo observado,
+`prov:wasRevisionOf` para `:replaces`); los literales tipados son XSD. Las reglas de IRI y su
+inversa `iri->ref` están en `kimun.lib.rdf.iri`; el IRI de un contexto sale de su `ns`
+(`(ns vocab.prov {:iri "…"})`, guardado con la operación `:def-context` de
+`kimun.kernel.graph.db`). Lo que no tiene regla va a `:lost` como `{:what :id :reason}`. La
+salida es determinista (mismos bytes con la misma sesión) y se comprueba de vuelta con
+`(export-rdf-check)`, que la lee con rdflib en el adaptador de larga vida `adapters/semantic/`
+(`kimun.lib.rdf.process`) y la compara por isomorfismo de grafos.
+
 ## 4. Qué le falta a kimun (kernel)
 
 1. **Literales tipados.** Ya decidido por el dueño.

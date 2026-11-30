@@ -135,9 +135,11 @@
 
 (def proposition-notes
   "Keys an `:assert` op may carry onto its proposition, outside its `:id`: `:why`
-   (the reason of a `:proposed` one) and `:fingerprint` (the hash of the anchored
-   part an `:observed` one was read from)."
-  [:why :fingerprint])
+   (the reason of a `:proposed` one), `:fingerprint` (the hash of the anchored
+   part an `:observed` one was read from), and `:reason` and `:replaces` (the id
+   of the proposition it revises, principle 7), as `kimun.lib.declare` reads them
+   from the metadata of a form."
+  [:why :fingerprint :reason :replaces])
 
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
@@ -377,6 +379,19 @@
               (merge {:name hook-name :doc doc :spec (dissoc spec :run) :context (opt-context context) :at at}
                      prov))))
 
+(defn- apply-def-context
+  "Registers the metadata of context `:context` under `:contexts`: today its
+   `:iri`, the namespace IRI its terms expand to (`(ns vocab.prov {:iri
+   \"http://www.w3.org/ns/prov#\"})`, docs/v2/drafts/diseno-modelo-semantico-del-grafo.md
+   §4.4). Raises `:db/invalid-op` when `:iri` is not a non-blank string."
+  [db {:keys [context iri at] :as op}]
+  (let [ctx-str (name-str context "context")
+        prov (provenance op)]
+    (when-not (and (string? iri) (not (str/blank? iri)))
+      (err/raise :db/invalid-op (str "the :iri of context `" ctx-str "` must be a non-blank string, got " (pr-str iri))
+                 {:op op}))
+    (assoc-in db [:contexts ctx-str] (merge {:context ctx-str :iri iri :at at} prov))))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -393,6 +408,7 @@
     :def-command  (apply-def-command db op)
     :def-view     (apply-def-view db op)
     :def-hook     (apply-def-hook db op)
+    :def-context  (apply-def-context db op)
     (err/raise :db/invalid-op
                (str "unknown transaction op: " (pr-str (:op op)))
                {:op op})))
@@ -413,6 +429,12 @@
    :context :at}` sorted by name."
   [db]
   (vec (sort-by :name (vals (:views db)))))
+
+(defn contexts
+  "Returns the context metadata of `db`, context name → `{:context :iri :at :how
+   :by}` (only the contexts whose `ns` declares an `:iri`)."
+  [db]
+  (or (:contexts db) {}))
 
 (defn types
   "Returns the registered universal types map of `db`."

@@ -17,8 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
       - name: Build the tree-sitter pod (the bundle below and the pod tests need it)
         run: bb pod
+      - name: Create the semantic adapter's environment (the kimun.lib.rdf tests need it under CI)
+        run: bb semantic-env
+      - name: Semantic adapter tests (pytest)
+        run: adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
       - run: bb lint
       - run: bb test
       - run: bb oracle

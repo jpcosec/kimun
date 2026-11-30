@@ -24,7 +24,8 @@ kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links
                             (también `ast-compact`), `notation`, `typing`, `views` (`views`,
                             `graph`, `model`, `traversal`), `markdown` (`cst`, `cst-ast`,
                             `profile`, `ast`, `inline`, `render`, `blocks`, `anchors`) y
-                            `clojure` (`anchors`); `kimun.lib.languages` es el registro de
+                            `clojure` (`anchors`), `rdf` (`iri`, `turtle`, `engine`,
+                            `process`); `kimun.lib.languages` es el registro de
                             lenguajes por defecto
 kimun.legacy.*            ← el store viejo, en cuarentena (conserva su estructura interna)
 kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`)
@@ -55,6 +56,11 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - Las bibliotecas externas (`clojure.*`, `babashka.*`, `sci.*`, `cheshire.*`, `clj-yaml.*`,
   `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
   las necesita.
+- **`kimun.lib.rdf` habla con los motores semánticos por un puerto** (2026-12-01):
+  `kimun.lib.rdf.engine/SemanticEngine` y su implementación `kimun.lib.rdf.process`, que
+  arranca una vez por proceso bb el adaptador Python de `adapters/semantic/` (stdio, una
+  línea JSON por petición; nada escucha en un puerto) y guarda su estado en un átomo de la
+  librería. De fuera usa `clojure.*`, `babashka.*` y `cheshire.*`.
 - Ningún `def` global mutable (`atom`/`ref`/`agent`/`volatile!`) en el kernel, salvo en
   `ports`. Sin `#?` en el kernel, salvo en `ports` y `base.err`.
 - **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.kernel.trees.language`

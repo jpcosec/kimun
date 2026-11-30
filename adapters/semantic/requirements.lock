@@ -1,0 +1,33 @@
+html5rdf==1.2.1
+    # via rdflib
+iniconfig==2.3.1
+    # via pytest
+owlrl==7.6.2
+    # via
+    #   -r requirements.txt
+    #   pyshacl
+packaging==26.4
+    # via
+    #   pyshacl
+    #   pytest
+pluggy==1.7.0
+    # via pytest
+prettytable==3.19.0
+    # via pyshacl
+pygments==2.21.0
+    # via pytest
+pyoxigraph==0.5.13
+    # via -r requirements.txt
+pyparsing==3.3.3
+    # via rdflib
+pyshacl==0.40.2
+    # via -r requirements.txt
+pytest==9.2.0
+    # via -r requirements.txt
+rdflib==7.6.0
+    # via
+    #   -r requirements.txt
+    #   owlrl
+    #   pyshacl
+wcwidth==0.9.5
+    # via prettytable

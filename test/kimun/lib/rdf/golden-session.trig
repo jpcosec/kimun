@@ -1,0 +1,190 @@
+@prefix kimun: <urn:kimun:vocab:> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:kimun:term:bob>
+    <urn:kimun:term:seen-in> <urn:kimun:ref:at%3Adocs%2Fa.md> .
+<urn:kimun:term:vocab.ex.child>
+    <urn:kimun:term:parent> <urn:kimun:term:vocab.ex> .
+
+GRAPH <urn:kimun:context:kimun.provenance> {
+  <http://example.org/ns#knows>
+      kimun:how kimun:declared .
+  <urn:kimun:agent:jev%200.3>
+      rdfs:label "jev 0.3" .
+  <urn:kimun:agent:jp>
+      rdfs:label "jp" .
+  <urn:kimun:agent:reading%20docs%2Fa.md%3A1>
+      rdfs:label "reading docs/a.md:1" .
+  <urn:kimun:prop:11b57c290bb9c3e84b61ba5a468311bfb8a7be427c22a652f0e30ad28b72e7a5>
+      rdf:object <urn:kimun:ref:at%3Adocs%2Fa.md> ;
+      rdf:predicate <urn:kimun:term:seen-in> ;
+      rdf:subject <urn:kimun:term:bob> ;
+      rdf:type rdf:Statement ;
+      prov:wasAttributedTo <urn:kimun:agent:reading%20docs%2Fa.md%3A1> ;
+      prov:wasGeneratedBy <urn:kimun:activity:reading> ;
+      kimun:fingerprint "abc123" ;
+      kimun:how kimun:observed .
+  <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98>
+      rdf:object <urn:kimun:term:carol> ;
+      rdf:predicate <http://example.org/ns#knows> ;
+      rdf:subject <urn:kimun:term:bob> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/ex.clj:9" ;
+      kimun:context <urn:kimun:context:vocab.ex> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:2073a4e76985b81c413029957fa8c6b7226c489c3165800e3e2eba29571950ff>
+      rdf:object <urn:kimun:term:alice> ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:13" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:212678efd32241e1582d85f7209d2110a334dff24508f13b1206a50d9017eafc>
+      rdf:object "4"^^xsd:integer ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      prov:wasAttributedTo <urn:kimun:agent:jp> ;
+      prov:wasRevisionOf <urn:kimun:prop:dad40dba2809c9e97f007e959b10dbd204cad50f0c43e51e2007220f85bf7a2d> ;
+      kimun:at "kimun/people.clj:20" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared ;
+      kimun:reason "she counted again" .
+  <urn:kimun:prop:40ea27d447d69a8b40c4b5cfc70e163951d6966b627711a6d293582daa48fd97>
+      rdf:object "2026-11-30"^^xsd:date ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:10" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:6ca6bcf96b8e13dbb779a6ada4a28ab352593ca8b59f2f02ffe7d817b71b5bb1>
+      rdf:object "tea \"hot\"\nand sweet" ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:5" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:79d440d256fbbcef7749557e8bb0f5b4f1a1f0ae60f9a6e405c01de011052f2e>
+      rdf:object <urn:kimun:term:Person> ;
+      rdf:predicate rdf:type ;
+      rdf:subject <http://example.org/ns#alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/ex.clj:8" ;
+      kimun:context <urn:kimun:context:vocab.ex> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:827b24a4f7c44f017d4cbe0750adf57b2d8a042e5fc1be743017b78cae0a3616>
+      rdf:object <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> ;
+      rdf:predicate <http://example.org/ns#knows> ;
+      rdf:subject <urn:kimun:term:dave> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/ex.clj:10" ;
+      kimun:context <urn:kimun:context:vocab.ex> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:8801c2db7c0d430196dac6c583e72b71bf2eef739911b7f12049c54b432ec928>
+      rdf:object <urn:kimun:term:vocab.ex> ;
+      rdf:predicate <urn:kimun:term:parent> ;
+      rdf:subject <urn:kimun:term:vocab.ex.child> ;
+      rdf:type rdf:Statement ;
+      kimun:how kimun:calculated .
+  <urn:kimun:prop:9da0df164693d222891d83a6a74ead547dd11b0e1af1d591d26280abb46141db>
+      rdf:object "2.5E0"^^xsd:double ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:7" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:a3ed2fb026dfde8b7cdbdde3af61ec21598252a35e7d6c16a73cb979503dd4ce>
+      rdf:object <urn:kimun:term:bob> ;
+      rdf:predicate <http://example.org/ns#knows> ;
+      rdf:subject <http://example.org/ns#alice> ;
+      rdf:type rdf:Statement ;
+      prov:wasAttributedTo <urn:kimun:agent:jp> ;
+      kimun:at "kimun/ex.clj:7" ;
+      kimun:context <urn:kimun:context:vocab.ex> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:a4d2a71b4f556d5789424ef36de17cf3e1a47669396c4f3994dc13bd43dd38e0>
+      rdf:object "2026-11-30T10:00:00Z"^^xsd:dateTime ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:12" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:b478d91b0bd00f037deaad5941c396d0c814bb2457e1c7f1a5f126d4cb297a27>
+      rdf:object "true"^^xsd:boolean ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:8" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:d409502b84aba5e7264a735b67c772d6f9ef689d44ec132888bf9704b6794aa0>
+      rdf:object "st/draft"^^kimun:keyword ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:9" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:da201ddc465ae0b371a6180f3972a927816f524a84ed6034276736ac0d3a48a5>
+      rdf:object "té"@es ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:11" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:dad40dba2809c9e97f007e959b10dbd204cad50f0c43e51e2007220f85bf7a2d>
+      rdf:object "3"^^xsd:integer ;
+      rdf:predicate <urn:kimun:term:people%2Flikes> ;
+      rdf:subject <urn:kimun:term:alice> ;
+      rdf:type rdf:Statement ;
+      kimun:at "kimun/people.clj:6" ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:declared .
+  <urn:kimun:prop:ddaae4dc7ba999c52348110a0a5a7776027d20e65e7c19df9ae76856a22c0b4b>
+      rdf:object <urn:kimun:term:dave> ;
+      rdf:predicate <urn:kimun:term:suggests> ;
+      rdf:subject <urn:kimun:term:carol> ;
+      rdf:type rdf:Statement ;
+      prov:wasAttributedTo <urn:kimun:agent:jev%200.3> ;
+      kimun:context <urn:kimun:context:people> ;
+      kimun:how kimun:proposed ;
+      kimun:why "they co-occur" .
+  <urn:kimun:term:people%2Flikes>
+      kimun:how kimun:declared .
+}
+
+GRAPH <urn:kimun:context:people> {
+  <urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc>
+      <urn:kimun:term:people%2Flikes> <urn:kimun:term:alice> .
+  <urn:kimun:term:alice>
+      <urn:kimun:term:people%2Flikes> "2.5E0"^^xsd:double , "2026-11-30"^^xsd:date , "2026-11-30T10:00:00Z"^^xsd:dateTime , "3"^^xsd:integer , "4"^^xsd:integer , "st/draft"^^kimun:keyword , "tea \"hot\"\nand sweet" , "true"^^xsd:boolean , "té"@es .
+  <urn:kimun:term:carol>
+      <urn:kimun:term:suggests> <urn:kimun:term:dave> .
+  <urn:kimun:term:people%2Flikes>
+      rdf:type rdf:Property ;
+      rdfs:comment "A likes B." .
+}
+
+GRAPH <urn:kimun:context:vocab.ex> {
+  <http://example.org/ns#alice>
+      <http://example.org/ns#knows> <urn:kimun:term:bob> ;
+      rdf:type <urn:kimun:term:Person> .
+  <http://example.org/ns#knows>
+      rdf:type rdf:Property ;
+      rdfs:comment "A knows B." .
+  <urn:kimun:term:Person>
+      rdf:type rdfs:Class .
+  <urn:kimun:term:bob>
+      <http://example.org/ns#knows> <urn:kimun:term:carol> .
+  <urn:kimun:term:dave>
+      <http://example.org/ns#knows> <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> .
+}

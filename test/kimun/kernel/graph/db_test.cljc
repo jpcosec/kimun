@@ -181,3 +181,19 @@
       (is (= 1 (count (db/q d2 {:a "UI.view" :exact true}))))
       (is (= 0 (count (db/q d2 {:b "UI.view" :exact true}))))
       (is (= [p4] (db/q d2 {:r "wug" :a {:proposition (:id p1)} :b 'owner}))))))
+
+(deftest def-context-records-the-iri-and-notes-keep-replaces
+  (let [d (db/transact (db/empty-db) h [{:op :def-context :context 'vocab.prov :iri "http://www.w3.org/ns/prov#"
+                                         :at {:file "kimun/prov.clj" :line 1}}])]
+    (is (= {"vocab.prov" {:context "vocab.prov" :iri "http://www.w3.org/ns/prov#"
+                          :at {:file "kimun/prov.clj" :line 1} :how :declared :by nil}}
+           (db/contexts d))))
+  (is (= :db/invalid-op
+         (try (db/transact (db/empty-db) h [{:op :def-context :context "x" :iri ""}]) nil
+              (catch clojure.lang.ExceptionInfo e (:type (ex-data e))))))
+  (testing ":replaces and :reason travel as notes, outside the id"
+    (let [op {:op :assert :r "r" :a 'a :b 'b}
+          plain (db/transact (db/empty-db) h [op])
+          noted (db/transact (db/empty-db) h [(assoc op :replaces "old" :reason "moved")])]
+      (is (= (:id (first (:propositions plain))) (:id (first (:propositions noted)))))
+      (is (= ["old" "moved"] ((juxt :replaces :reason) (first (:propositions noted))))))))
