@@ -1,0 +1,9 @@
+{
+  "key": "task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7aa9c16df3783e76c7febbb4941db1ad68bacc5a6a3d51a2b9a97d437308e3fe",
+  "output_sha256": "a54f6dba9b4159e762a8b05eff26b118d3d808dddc131be4993c7177620db0cf",
+  "start": "2026-11-30T05:06:18.574187+00:00",
+  "end": "2026-11-30T05:06:32.030880+00:00"
+}
