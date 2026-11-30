@@ -49,3 +49,4 @@
 {"task_id": "task-cierre-de-pendientes-de-vistas-y-proyecciones", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-sosten-minimo-certeza-y-consecuencia-de-un-cambio", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-cortar-los-cruces-de-modulo-antes-de-mover", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-namespaces-por-modulo-y-regla-en-check-rings", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}

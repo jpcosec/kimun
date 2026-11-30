@@ -590,12 +590,17 @@ include:
     name: review-task-namespaces-por-modulo-y-regla-en-check-rings-bundle-1
   - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/goldens-2.md
     name: review-task-namespaces-por-modulo-y-regla-en-check-rings-goldens-2
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/goldens-3.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-goldens-3
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-tests-1.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-tests-1
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-commit-1.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-commit-1
+  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-atom-1.md
+    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-- model: TaskRefactorDoc
-  paths:
-  - desk/tasks/task-namespaces-por-modulo-y-regla-en-check-rings.md
 graph_backend: networkx
 policy: {}
 tag_models:
