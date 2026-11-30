@@ -1,0 +1,9 @@
+{
+  "key": "task-literales-tipados-y-textos-con-idioma-en-el-kernel/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "740f4cf471a39432b65ccfffc68f67451c3440b456027de17357e5695c2f4b59",
+  "output_sha256": "24614b1faf515ecf6c6e83f9da2225756210434edaeaf0d26c1999fd36bcd304",
+  "start": "2026-11-30T07:41:27.495485+00:00",
+  "end": "2026-11-30T07:41:51.105063+00:00"
+}

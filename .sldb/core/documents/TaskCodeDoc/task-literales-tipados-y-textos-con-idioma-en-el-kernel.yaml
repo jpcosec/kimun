@@ -1,0 +1,38 @@
+name: task-literales-tipados-y-textos-con-idioma-en-el-kernel
+path: desk/tasks/task-literales-tipados-y-textos-con-idioma-en-el-kernel.md
+source_hash: cb71b441bf6181403306704bf3913fe269f68ff4a657d08b6d71c64333fd914d
+content_hash: e8eed6bb6d093bf3d90f8dbe7d90b3633a03c37ce52571ff3a15779bb7c2c080
+field_hashes:
+  title: a83e687641d11f133ec05d99b03c93ecc9c18e73dc7cd160c841d97fa3b02810
+  id: 19cbbbbd71e97f94e348f1025c6701dfa11986e8fdd1e742e8dbcd3bce11627b
+  status: db0fb2bf5ebc424454c3e11b5ee8bfb43af24a52e561aa49e94143831dc6fd93
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: d10f5286503cbf750af0584acaec732741c2d9cfbae2a6d5b8ce45b8bf83b79d
+  history: f89b8fd2ac9e43a24ba505d162381268ed901d0695f62c6ad8ec2c62718dfa1c
+  why: 72f1a98415c6ab2b3411546b3abe640f8a86655072acbd5f7edbd7722c1cecf2
+  goal: 317ab86518a92a95de7f9d4c8acc0f3c9db267f5de1606c34fb4b8275e3ae82c
+  scope: 7480b97cc3c70c5bd588ecc205a14390f8f48b77b4a602d8c1e714e0a16f30c5
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: d69cfbb6b8a6d7114f2ceee349ca1834894ce31d2ad4b1dbd09564aed28f7a89
+  validation: 6c312fec3ce98849a83df09cdbaa43d5cd3a57710972879af8a24dd0d5847697
+  done_when: b52db90e5567755101ef72fc201f4210491148881a8ada49ee1a47c9a9dac830
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-11-30T07:42:10Z'
+  authority: generated
+  via: save_document_payload
