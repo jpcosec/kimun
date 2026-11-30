@@ -1,0 +1,172 @@
+;; (ask-contributor! "stub" {:task :noul :question "Que revisar en Decision?"})
+{:ok true,
+ :command "eval",
+ :store nil,
+ :revision nil,
+ :data
+ {:root "/tmp/tmp.8BPME2NWrr/proj",
+  :backend :memory,
+  :value
+  [{:id
+    "2e739a636599e7f1cb1e125a79cc7882d1b12817e1a3ec918f54a70fa777246f",
+    :decision :accept,
+    :reason "p >= 0.9",
+    :decided-by "hook umbral (declared by jp)"}
+   {:id
+    "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f",
+    :decision :propose,
+    :reason "0.5 <= p < 0.9",
+    :decided-by "hook umbral (declared by jp)"}
+   {:id
+    "a05f490e34cc5fe2fadb06fa5f318a76532b5c49b99c336556597573f7adf8f2",
+    :decision :discard,
+    :reason "p < 0.5",
+    :decided-by "hook umbral (declared by jp)"}],
+  :summary
+  {:relations 1,
+   :propositions 2,
+   :types 0,
+   :type-bindings 0,
+   :plugins 21,
+   :commands 16}},
+ :warnings []}
+
+;; reload! proof: (let [a (proposals) _ (reload!) b (proposals)] {:before a :after-reload b :same (= a b)})
+{:ok true,
+ :command "eval",
+ :store nil,
+ :revision nil,
+ :data
+ {:root "/tmp/tmp.8BPME2NWrr/proj",
+  :backend :memory,
+  :value
+  {:before
+   [{:r "demo.m/revisa",
+     :author-kind :model,
+     :why "probable",
+     :probability 0.7,
+     :id
+     "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f",
+     :b "medio",
+     :context "kimun.contributions",
+     :by "jev 0.3",
+     :a {:term "Decision"}}],
+   :after-reload
+   [{:r "demo.m/revisa",
+     :author-kind :model,
+     :why "probable",
+     :probability 0.7,
+     :id
+     "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f",
+     :b "medio",
+     :context "kimun.contributions",
+     :by "jev 0.3",
+     :a {:term "Decision"}}],
+   :same true},
+  :summary
+  {:relations 1,
+   :propositions 2,
+   :types 0,
+   :type-bindings 0,
+   :plugins 21,
+   :commands 16}},
+ :warnings []}
+
+;; a new process-level session: (proposals)
+{:ok true,
+ :command "eval",
+ :store nil,
+ :revision nil,
+ :data
+ {:root "/tmp/tmp.8BPME2NWrr/proj",
+  :backend :memory,
+  :value
+  [{:r "demo.m/revisa",
+    :author-kind :model,
+    :why "probable",
+    :probability 0.7,
+    :id
+    "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f",
+    :b "medio",
+    :context "kimun.contributions",
+    :by "jev 0.3",
+    :a {:term "Decision"}}],
+  :summary
+  {:relations 1,
+   :propositions 2,
+   :types 0,
+   :type-bindings 0,
+   :plugins 21,
+   :commands 16}},
+ :warnings []}
+
+;; kimun/contributions.edn
+[
+{:a {:term "Decision"}, :at "2026-11-30T16:51:48Z", :author-kind :model, :b "alto", :by "jev 0.3", :context "kimun.contributions", :decided-by "hook umbral (declared by jp)", :event :auto-accepted, :id "2e739a636599e7f1cb1e125a79cc7882d1b12817e1a3ec918f54a70fa777246f", :probability 0.95, :r "demo.m/revisa", :reason "p >= 0.9", :why "muy probable"}
+{:a {:term "Decision"}, :at "2026-11-30T16:51:48Z", :author-kind :model, :b "medio", :by "jev 0.3", :context "kimun.contributions", :decided-by "hook umbral (declared by jp)", :event :proposed, :id "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f", :probability 0.7, :r "demo.m/revisa", :reason "0.5 <= p < 0.9", :why "probable"}
+{:a {:term "Decision"}, :at "2026-11-30T16:51:48Z", :author-kind :model, :b "bajo", :by "jev 0.3", :context "kimun.contributions", :decided-by "hook umbral (declared by jp)", :event :auto-discarded, :id "a05f490e34cc5fe2fadb06fa5f318a76532b5c49b99c336556597573f7adf8f2", :probability 0.2, :r "demo.m/revisa", :reason "p < 0.5", :why "poco probable"}
+]
+
+;; kimun/contributions.clj
+(ns kimun.contributions (:require [demo.m]))
+^{:by "jev 0.3" :at "2026-11-30T16:51:48Z" :reason "muy probable" :probability 0.95} (demo.m/revisa Decision "alto")
+
+;; (contribution-log {:by "jev 0.3"})
+{:ok true,
+ :command "eval",
+ :store nil,
+ :revision nil,
+ :data
+ {:root "/tmp/tmp.8BPME2NWrr/proj",
+  :backend :memory,
+  :value
+  [{:r "demo.m/revisa",
+    :author-kind :model,
+    :why "muy probable",
+    :decided-by "hook umbral (declared by jp)",
+    :probability 0.95,
+    :reason "p >= 0.9",
+    :event :auto-accepted,
+    :id
+    "2e739a636599e7f1cb1e125a79cc7882d1b12817e1a3ec918f54a70fa777246f",
+    :at "2026-11-30T16:51:48Z",
+    :b "alto",
+    :context "kimun.contributions",
+    :by "jev 0.3",
+    :a {:term "Decision"}}
+   {:r "demo.m/revisa",
+    :author-kind :model,
+    :why "probable",
+    :decided-by "hook umbral (declared by jp)",
+    :probability 0.7,
+    :reason "0.5 <= p < 0.9",
+    :event :proposed,
+    :id
+    "38fb74bbc30772f013b0ea45d2f295d71cbb5c49807213b37177d02ec148014f",
+    :at "2026-11-30T16:51:48Z",
+    :b "medio",
+    :context "kimun.contributions",
+    :by "jev 0.3",
+    :a {:term "Decision"}}
+   {:r "demo.m/revisa",
+    :author-kind :model,
+    :why "poco probable",
+    :decided-by "hook umbral (declared by jp)",
+    :probability 0.2,
+    :reason "p < 0.5",
+    :event :auto-discarded,
+    :id
+    "a05f490e34cc5fe2fadb06fa5f318a76532b5c49b99c336556597573f7adf8f2",
+    :at "2026-11-30T16:51:48Z",
+    :b "bajo",
+    :context "kimun.contributions",
+    :by "jev 0.3",
+    :a {:term "Decision"}}],
+  :summary
+  {:relations 1,
+   :propositions 2,
+   :types 0,
+   :type-bindings 0,
+   :plugins 21,
+   :commands 16}},
+ :warnings []}

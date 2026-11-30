@@ -18,6 +18,11 @@
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.action.hooks :as hooks]
+            [kimun.kernel.action.contributions :as contributions]
+            [kimun.kernel.ports.contributor :as contributor]
+            [kimun.ops.contrib :as contrib]
+            [clojure.tools.reader :as tools-reader]
+            [clojure.tools.reader.reader-types :as reader-types]
             [kimun.kernel.ports.exec :as exec]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
@@ -231,7 +236,7 @@
     :signature "(hooks)"
     :category "action"
     :read-only true
-    :doc "List the hooks declared with (def-hook name \"doc\" {:on #{:manual :before-write :anchor-changed} :when datalog :effect :calculate|:observe|:propose|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)}) in kimun/*.clj: [{:name :doc :on :when :effect :scope :by :context :at}] sorted by name (:by nil is «sin autor»). A :when that declares :in $ ?subject receives the subject of the event. :observe and :propose hooks must have :scope :calculate (else action/out-of-scope)."
+    :doc "List the hooks declared with (def-hook name \"doc\" {:on #{:manual :before-write :anchor-changed :contribution} :when datalog :effect :calculate|:observe|:propose|:reject|:decide :scope :calculate|:write-inside :run (fn [ctx] ...)}) in kimun/*.clj: [{:name :doc :on :when :effect :scope :by :context :at}] sorted by name (:by nil is «sin autor»). A :when that declares :in $ ?subject receives the subject of the event. :observe, :propose and :decide hooks must have :scope :calculate (else action/out-of-scope). A :decide hook is the contribution policy (see contribute!): its :on is #{:contribution}, and at most one is declared."
     :example "(hooks)"}
    {:name "run-hook"
     :signature "(run-hook name) | (run-hook name subject)"
@@ -243,32 +248,65 @@
     :signature "(react)"
     :category "action"
     :read-only false
-    :doc "Compute certainty exactly as (certainty) does, then run the :anchor-changed hooks once per node whose state is :moved or :loose (nodes by reference, hooks by name), the node as the subject; their code gets {:event :anchor-changed :subject ref :certainty state :db-summary}. Returns {:certainty {ref state} :hooks [run-hook answers, each with :subject and :certainty]}. What they calculate (:calculated), observe (:observed) or propose (:proposed) is added to the live session only, blocked in --read-only mode. (certainty) and every query never fire a hook. An :observe hook answers {:observed [{:r :a :value}]}: a value that is (at ...) is the endpoint and carries :fingerprint, the hash anchoring gives of that part now (action/bad-result when it does not resolve). A :propose hook answers {:propositions [[r a b] ...] :why s}: proposals with :id, :how :proposed, :by the hook and :why."
+    :doc "Compute certainty exactly as (certainty) does, then run the :anchor-changed hooks once per node whose state is :moved or :loose (nodes by reference, hooks by name), the node as the subject; their code gets {:event :anchor-changed :subject ref :certainty state :db-summary}. Returns {:certainty {ref state} :hooks [run-hook answers, each with :subject and :certainty]}. What they calculate (:calculated), observe (:observed) or propose (:proposed) is added to the live session only, blocked in --read-only mode. (certainty) and every query never fire a hook. An :observe hook answers {:observed [{:r :a :value}]}: a value that is (at ...) is the endpoint and carries :fingerprint, the hash anchoring gives of that part now (action/bad-result when it does not resolve). A :propose hook answers {:propositions [[r a b] ...] :why s}: proposals with :id, :how :proposed, :by the hook and :why, also appended as :proposed events (:author-kind :hook) to kimun/contributions.edn unless that hook's proposal is already pending."
     :example "(react)"}
    {:name "proposals"
     :signature "(proposals)"
     :category "action"
     :read-only true
-    :doc "The pending proposals of the live session (what :propose hooks left; reload! drops them): [{:id :r :a :b :context :by :why}] in the order they were made. A proposal stops being pending when it is accepted or dismissed."
+    :doc "The pending proposals, read from the contribution log kimun/contributions.edn (they survive reload!): [{:id :r :a :b :context :by :why :probability :author-kind}] in the order they were first proposed, :author-kind :hook (a :propose hook of react or run-hook) or :model (contribute!), :probability only when the author gave one. A proposal is pending while no :accepted, :dismissed or :replaced event of its :id follows its :proposed one; proposed twice, it keeps its first author. An unreadable log is action/bad-log with the :line."
     :example "(proposals)"}
    {:name "accept-proposal"
     :signature "(accept-proposal id) | (accept-proposal id {:to file :by author})"
     :category "action"
     :read-only false
-    :doc "Declare a pending proposal: declare-add! of its (r a b) into :to (default the kimun/*.clj file of the hook that proposed it), written as ^{:by author :at <now> :reason \"accepted proposal <id>\"} form, through the before-write hooks; :by defaults to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Adds (action/accepted prop:<id> author), :calculated by the author, to the session; what lived only in the session survives the reload. Fails with action/unknown-proposal or the declare-add! errors. Returns the declare-add! answer plus :accepted and :by."
+    :doc "Declare a pending proposal: declare-add! of its (r a b) into :to (default: the kimun/*.clj file of the hook that proposed it, or of the proposal's context, kimun/contributions.clj for a model's), written as ^{:by author :at <now> :reason \"accepted proposal <id>\"} form, through the before-write hooks; the target's ns gets (:require [ctx]) when the relation lives in another context. :by defaults to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Appends the event :accepted to kimun/contributions.edn and adds (action/accepted prop:<id> author) to the session; what lived only in the session survives the reload. Fails with action/unknown-proposal or the declare-add! errors. Returns the declare-add! answer plus :accepted and :by."
     :example "(accept-proposal (:id (first (proposals))))"}
    {:name "dismiss-proposal"
     :signature "(dismiss-proposal id reason) | (dismiss-proposal id reason {:by author})"
     :category "action"
     :read-only false
-    :doc "Dismiss a pending proposal without deleting it: adds (action/dismissed prop:<id> reason), :calculated by the author (as accept-proposal), to the live session. Fails with action/unknown-proposal or action/no-reason. Returns {:dismissed id :by :reason}."
+    :doc "Dismiss a pending proposal without deleting it: appends the event :dismissed (with the reason and the author, as accept-proposal) to kimun/contributions.edn and adds (action/dismissed prop:<id> reason) to the live session. Fails with action/unknown-proposal or action/no-reason. Returns {:dismissed id :by :reason}."
     :example "(dismiss-proposal (:id (first (proposals))) \"no aplica\")"}
+   {:name "replace-proposal"
+    :signature "(replace-proposal id {:r :a :b} reason) | (replace-proposal id {:r :a :b} reason {:by author :to file})"
+    :category "action"
+    :read-only false
+    :doc "A person corrects a pending proposal: declares the corrected (r a b) (r a declared relation) as accept-proposal would, written as ^{:by author :at <now> :reason reason} form, and appends the event :replaced with :replacement, the id of the new proposition. Fails with action/unknown-proposal, action/no-reason, action/bad-result (undeclared relation), action/bad-contribution or the declare-add! errors. Returns the declare-add! answer plus :replaced, :replacement and :by."
+    :example "(replace-proposal (:id (first (proposals))) {:r \"revisar\" :a 'Decision :b \"el resumen\"} \"era el resumen\")"}
+   {:name "contribute!"
+    :signature "(contribute! {:r :a :b :by \"<model> <version>\" :why s :probability p}) | (contribute! contribution {:to file})"
+    :category "action"
+    :read-only false
+    :doc "A model's contribution enters through the policy: the one hook declared with {:on #{:contribution} :effect :decide :scope :calculate :run (fn [ctx] {:decision :accept|:propose|:discard :reason s})} gets {:event :contribution :subject contribution :db-summary} (its :when, Datalog, may take the contribution as ?subject). No policy, or a :when that answers nothing or fails: :propose. :accept declares (r a b) into :to (default kimun/contributions.clj) as ^{:by <model> :at <now> :reason why :probability p} form, through the before-write hooks; :propose leaves it pending; :discard keeps it out of the graph. Every decision is an event of kimun/contributions.edn (:auto-accepted, :proposed, :auto-discarded) with :decided-by \"hook <name> (declared by <author>)\". :by is \"<model> <version>\" (a space), :why non-blank, :probability optional in [0, 1]; else action/bad-contribution with :field; a relation that is not declared is action/bad-result; two :decide hooks are action/ambiguous-policy when the session loads. Returns {:id :decision :reason :decided-by}."
+    :example "(contribute! {:r \"revisar\" :a 'Decision :b \"el texto\" :by \"jev 0.3\" :why \"su ancla cambio\" :probability 0.72})"}
+   {:name "contribution-log"
+    :signature "(contribution-log) | (contribution-log {:by \"<model> <version>\"})"
+    :category "action"
+    :read-only true
+    :doc "The events of kimun/contributions.edn in order, the learning data: [{:event :proposed|:auto-accepted|:auto-discarded|:accepted|:dismissed|:replaced :id :r :a :b :context :by :why :probability :author-kind :at :decided-by :reason :replacement}] without nil keys. With :by, the events of that author plus the decisions of a person about what it proposed."
+    :example "(contribution-log {:by \"jev 0.3\"})"}
+   {:name "ask-contributor!"
+    :signature "(ask-contributor! name {:task :choice|:noul|:score :question s :options [...] :state {...}})"
+    :category "action"
+    :read-only false
+    :doc "Ask the contributor registered under name (a kimun.kernel.ports.contributor/Contributor; today only the fixed kimun.ops.contrib/stub-contributor, no real model) and pass each contribution it answers through contribute!. Returns the contribute! answers in order. Fails with action/unknown-contributor, action/bad-request or action/bad-contributor."
+    :example "(ask-contributor! \"stub\" {:task :noul :question \"¿revisar Decision?\"})"}
    {:name "reload!"
     :signature "(reload!)"
     :category "meta"
     :read-only false
     :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
     :example "(reload!)"}])
+
+(def contributions-file
+  "The contribution log of a project: proposals and every decision about them, in
+   order (`kimun.kernel.action.contributions`); versioned with the project."
+  "kimun/contributions.edn")
+
+(def default-contributions-target
+  "Where an accepted model contribution is declared unless `:to` says otherwise."
+  "kimun/contributions.clj")
 
 (defn session-executor
   "The `kimun.kernel.ports.exec/Executor` of `session`: runs a hook's `:run`
@@ -529,6 +567,41 @@
      (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso) note)
      :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by}))))
 
+(defn- ns-form-span
+  "`[form end]` of the first form of the declaration `text` (of `rel`, for
+   messages), which must be `(ns name ...)`: the form read and the offset just
+   after its closing paren; else `:declare/ns-clauses`."
+  [rel text]
+  (let [rdr (reader-types/indexing-push-back-reader text)
+        form (err/rescue-any (fn [_] nil) (tools-reader/read {:eof nil :read-cond :allow} rdr))
+        line (reader-types/get-line-number rdr)
+        col (reader-types/get-column-number rdr)]
+    (when-not (and (seq? form) (= 'ns (first form)) (symbol? (second form)))
+      (err/raise :declare/ns-clauses (str rel ": the first form must be (ns context.name)") {:file rel :line 1}))
+    [form (+ (reduce + (map #(inc (count %)) (take (dec line) (str/split text #"\n" -1)))) (dec col))]))
+
+(defn- file-context
+  "The context (`ns` name) of the declaration file `rel` whose text is `text`,
+   or the one `default-decl-context` gives it when it does not exist yet (nil)."
+  [rel text]
+  (if (some? text)
+    (str (second (first (ns-form-span rel text))))
+    (default-decl-context rel)))
+
+(defn- with-require
+  "The declaration `text` of `rel` with `(:require [ctx])` added at the end of its
+   `ns` form, unless that context is the file's own or is already required."
+  [text rel ctx]
+  (let [[form end] (ns-form-span rel text)
+        own (str (second form))
+        required (into #{} (for [c (drop 2 form)
+                                 :when (and (seq? c) (= :require (first c)))
+                                 spec (rest c)]
+                             (str (if (vector? spec) (first spec) spec))))]
+    (if (or (= own (str ctx)) (contains? required (str ctx)))
+      text
+      (str (subs text 0 (dec end)) " (:require [" ctx "])" (subs text (dec end))))))
+
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
    `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
@@ -540,10 +613,13 @@
    `declare/*` error propagates and nothing is written. With `:by` the form is written after the metadata
    `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it),
    plus `:reason` and `:replaces` when given (principle 7, `reanchor!`);
-   without it, as given. The answer's `:content-hash` is the hash of `to-file`
+   without it, as given; a `:probability` (a model's) is written in that metadata
+   too. With `:require-context` (a context name) the `ns` form of `to-file` is
+   made to require it when it does not (`with-require`), so a relation of another
+   context can be used there. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
    on it."
-  [root session reload-fn to-file form {:keys [context expected-hash by reason replaces]}]
+  [root session reload-fn to-file form {:keys [context expected-hash by reason replaces probability require-context]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
                              (not= (str expected-hash) (write-seen/file-hash abs))))
@@ -554,14 +630,15 @@
         bare (str/trim (if (string? form) form (pr-str form)))
         _ (when (str/blank? bare)
             (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
-        form-str (authored bare by (not-empty (into {} (filter val) {:reason reason :replaces replaces})))
+        form-str (authored bare by (not-empty (into {} (filter (comp some? val)) {:reason reason :replaces replaces :probability probability})))
         n (declare/count-forms form-str "FORM")
         _ (when-not (= 1 n)
             (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
         exists? (fs/regular-file? abs)
         ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
                      (when-not exists? (default-decl-context rel)))
-        current (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
+        current (cond-> (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
+                  require-context (with-require rel require-context))
         appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
         others (remove #(= rel %) (kimun-files root))
         other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
@@ -648,7 +725,7 @@
   "Constructs the symbol -> function map injected as `:extra-fns` into
    `kimun.lib.session.session/open`. Enforces path confinement and blocks mutating
    calls when `allow-writes?` is false."
-  [{:keys [root session-box allow-writes? reload-fn]}]
+  [{:keys [root session-box allow-writes? reload-fn contributors]}]
   (let [ensure-writable! (fn [op]
                            (when-not allow-writes?
                              (err/raise :eval/read-only
@@ -737,6 +814,27 @@
                       (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
                        (save! "save-blocks!" rel-path {:blocks blocks} opts))
+        ;; The contribution log, kimun/contributions.edn: proposals and every
+        ;; decision, in order (kimun.kernel.action.contributions).
+        log-rel contributions-file
+        read-events (fn [] (contributions/read-log (read-now log-rel) log-rel))
+        log! (fn [events]
+               (when (seq events)
+                 (let [all (into (read-events) events)]
+                   (guarded-save! @session-box nil root log-rel {:content (contributions/render all)})))
+               events)
+        log-hook-proposals! (fn [results]
+                              ;; what :propose hooks proposed, unless that hook's
+                              ;; proposal is already pending (a react that fires
+                              ;; again does not repeat it)
+                              (let [open (into #{} (map (juxt :id :by)) (contributions/pending (read-events)))
+                                    at (author/now-iso)]
+                                (log! (vec (distinct
+                                            (for [r results
+                                                  :when (= :proposed (:status r))
+                                                  p (:propositions r)
+                                                  :when (not (contains? open [(:id p) (:by p)]))]
+                                              (contributions/event :proposed (assoc p :author-kind :hook :at at))))))))
         run-hook (fn [hook-name subject]
                    (let [s @session-box
                          db (current-db)
@@ -748,6 +846,7 @@
                      (when-let [ops (seq (hooks/session-ops [res]))]
                        (ensure-writable! "run-hook")
                        (session/transact! s ops))
+                     (log-hook-proposals! [res])
                      res))
         react (fn []
                 (let [s @session-box
@@ -757,32 +856,100 @@
                   (when-let [ops (seq (hooks/session-ops results))]
                     (ensure-writable! "react")
                     (session/transact! s ops))
+                  (log-hook-proposals! results)
                   {:certainty cert :hooks results}))
         author-of (fn [by] (author/resolve-author by (into {} (System/getenv)) (str root) "kimun-sdk"))
+        context-file (fn [ctx]
+                       ;; the kimun/*.clj file whose ns is ctx, else the path that ns names
+                       (or (first (filter #(= ctx (file-context % (read-now %))) (kimun-files root)))
+                           (str (str/replace (str/replace ctx "." "/") "-" "_") ".clj")))
+        target-context (fn [to]
+                         (let [{:keys [rel]} (authoring/safe-project-path root to {:must-exist? false})]
+                           (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
+                             (err/raise :declare/bad-target "declaration target must be a *.clj file under kimun/" {:to rel}))
+                           (file-context rel (read-now rel))))
+        ;; Declares (r a b) of `p` in `to` as add-declaration! does, keeping what
+        ;; lived only in the session (hooks' propositions, closing facts) across
+        ;; the reload, and requiring the relation's context when it is another.
+        declare-keeping! (fn [to p note extra-ops]
+                           (let [db (current-db)
+                                 tctx (target-context to)
+                                 rctx (get-in (db/relations db) [(:r p) :context])
+                                 kept (vec (for [q (:propositions db) :when (nil? (:at q))]
+                                             (-> q (dissoc :id :also-at) (assoc :op :assert))))
+                                 res (add-declaration! root @session-box reload-fn to
+                                                       (hooks/proposal-form (assoc p :context tctx))
+                                                       (cond-> note
+                                                         (and rctx (not= rctx tctx)) (assoc :require-context rctx)))]
+                             (session/transact! @session-box (into kept extra-ops))
+                             res))
+        proposal-target (fn [p opts]
+                          (or (:to opts)
+                              (when (= :hook (:author-kind p))
+                                (get-in (first (filter #(= (:by p) (hooks/origin %)) (db/hooks (current-db))))
+                                        [:at :file]))
+                              (when (:context p) (context-file (:context p)))
+                              (err/raise :cli/usage (str "no file to declare proposal " (:id p) " in: give {:to \"kimun/….clj\"}")
+                                         {:id (:id p)})))
         accept-proposal (fn [id opts]
                           (ensure-writable! "accept-proposal")
-                          (let [db (current-db)
-                                p (hooks/proposal db id)
-                                hook (first (filter #(= (:by p) (hooks/origin %)) (db/hooks db)))
-                                to (or (:to opts) (get-in hook [:at :file])
-                                       (err/raise :cli/usage (str "no file to declare proposal " id " in: give {:to \"kimun/….clj\"}")
-                                                  {:id id}))
+                          (let [p (contributions/proposal (read-events) id)
+                                to (proposal-target p opts)
                                 by (author-of (:by opts))
-                                ;; What lives only in the session (hooks' calculated, observed and
-                                ;; proposed propositions, closing facts) survives the reload.
-                                kept (vec (for [q (:propositions db) :when (nil? (:at q))]
-                                            (-> q (dissoc :id :also-at) (assoc :op :assert))))
-                                res (add-declaration! root @session-box reload-fn to (hooks/proposal-form p)
-                                                      {:by by :reason (str "accepted proposal " id)})]
-                            (session/transact! @session-box (conj kept (hooks/acceptance id by)))
+                                res (declare-keeping! to p {:by by :reason (str "accepted proposal " id)}
+                                                      [(hooks/acceptance id by)])]
+                            (log! [(contributions/event :accepted (assoc (select-keys p [:id :r :a :b :context])
+                                                                        :by by :at (author/now-iso)))])
                             (assoc res :accepted id :by by)))
         dismiss-proposal (fn [id reason opts]
                            (ensure-writable! "dismiss-proposal")
-                           (let [db (current-db)
-                                 _ (hooks/proposal db id)
-                                 by (author-of (:by opts))]
-                             (session/transact! @session-box [(hooks/dismissal id reason by)])
+                           (let [p (contributions/proposal (read-events) id)
+                                 by (author-of (:by opts))
+                                 fact (hooks/dismissal id reason by)]
+                             (session/transact! @session-box [fact])
+                             (log! [(contributions/event :dismissed (assoc (select-keys p [:id :r :a :b :context])
+                                                                         :by by :reason reason :at (author/now-iso)))])
                              {:dismissed id :by by :reason reason}))
+        replace-proposal (fn [id replacement reason opts]
+                           (ensure-writable! "replace-proposal")
+                           (when-not (and (string? reason) (not (str/blank? reason)))
+                             (err/raise :action/no-reason "replacing a proposal needs a reason" {:id id}))
+                           (let [p (contributions/proposal (read-events) id)
+                                 to (proposal-target p opts)
+                                 by (author-of (:by opts))
+                                 q (assoc (contributions/check-proposition (current-db) replacement)
+                                          :context (target-context to))
+                                 new-id (db/proposition-id host/host q)
+                                 res (declare-keeping! to q {:by by :reason reason} [])]
+                             (log! [(contributions/event :replaced (assoc (select-keys p [:id :r :a :b :context])
+                                                                        :by by :reason reason :replacement new-id
+                                                                        :at (author/now-iso)))])
+                             (assoc res :replaced id :replacement new-id :by by)))
+        contribute! (fn [c opts]
+                      (ensure-writable! "contribute!")
+                      (let [db (current-db)
+                            checked (contributions/check db c)
+                            to (or (:to opts) default-contributions-target)
+                            p (assoc checked :context (target-context to))
+                            id (db/proposition-id host/host p)
+                            {:keys [decision reason decided-by]} (hooks/decide db checked (hook-opts @session-box root))
+                            ev (assoc p :id id :author-kind :model :at (author/now-iso)
+                                      :decided-by decided-by :reason reason)]
+                        (case decision
+                          :accept (do (declare-keeping! to p {:by (:by p) :reason (:why p) :probability (:probability p)} [])
+                                      (log! [(contributions/event :auto-accepted ev)]))
+                          :propose (log! [(contributions/event :proposed ev)])
+                          :discard (log! [(contributions/event :auto-discarded ev)]))
+                        {:id id :decision decision :reason reason :decided-by decided-by}))
+        ask-contributor! (fn [nm request]
+                           (ensure-writable! "ask-contributor!")
+                           (let [c (contrib/lookup contributors nm)
+                                 answers (contributor/contribute c (contributor/check-request request))]
+                             (when-not (sequential? answers)
+                               (err/raise :action/bad-contributor
+                                          (str "contributor `" nm "` must answer a sequence of contributions, got " (pr-str answers))
+                                          {:name (str nm)}))
+                             (mapv #(contribute! % {}) answers)))
         ref-ctx {:file? (fn [rel]
                           (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
                  :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
@@ -995,7 +1162,7 @@
      'react react
 
      'proposals
-     (fn [] (hooks/proposals (current-db)))
+     (fn [] (contributions/pending (read-events)))
 
      'accept-proposal
      (fn
@@ -1006,6 +1173,23 @@
      (fn
        ([id reason] (dismiss-proposal id reason nil))
        ([id reason opts] (dismiss-proposal id reason (or opts {}))))
+
+     'replace-proposal
+     (fn
+       ([id replacement reason] (replace-proposal id replacement reason {}))
+       ([id replacement reason opts] (replace-proposal id replacement reason (or opts {}))))
+
+     'contribute!
+     (fn
+       ([c] (contribute! c {}))
+       ([c opts] (contribute! c (or opts {}))))
+
+     'contribution-log
+     (fn
+       ([] (read-events))
+       ([{:keys [by]}] (if (some? by) (contributions/for-author (read-events) by) (read-events))))
+
+     'ask-contributor! ask-contributor!
 
      'reload!
      (fn []

@@ -308,15 +308,18 @@
 (def hook-triggers
   "What can fire a hook in this cut (docs/v2/principios.md, Acción): `:manual`
    (someone asked, `run-hook`), `:before-write` (someone asked to write) and
-   `:anchor-changed` (Sostén found a node `:moved` or `:loose`, `react`)."
-  #{:manual :before-write :anchor-changed})
+   `:anchor-changed` (Sostén found a node `:moved` or `:loose`, `react`) and
+   `:contribution` (a model contributed a proposition, `contribute!`: the
+   policy decides what happens to it)."
+  #{:manual :before-write :anchor-changed :contribution})
 
 (def hook-effects
   "What a hook may do, lowest consequence first: `:calculate`, `:observe`
    (observe something and anchor the result with its fingerprint), `:propose`
    (leave propositions a person declares or dismisses) and `:reject` (a write
-   that was asked for)."
-  #{:calculate :observe :propose :reject})
+   that was asked for); `:decide` is the policy over a model's contribution
+   (accept it, leave it as a proposal or discard it)."
+  #{:calculate :observe :propose :reject :decide})
 
 (def hook-scopes
   "What a hook may touch: `:calculate` (only calculate) or `:write-inside`."
@@ -329,7 +332,9 @@
    of one argument (kept out of the database); and optionally `:when`, a
    Datalog query as a vector or a map. No other key is accepted. An `:observe`
    or `:propose` hook must have `:scope :calculate` (in this cut neither writes
-   anywhere), else `:action/out-of-scope`."
+   anywhere), else `:action/out-of-scope`. A `:decide` hook (a contribution
+   policy) must have `:scope :calculate` too and `:on #{:contribution}`, and the
+   `:contribution` trigger only fires `:decide` hooks."
   [spec]
   (let [bad (fn [msg] (err/raise :action/invalid-hook (str "invalid hook spec: " msg) {:spec (pr-str (dissoc spec :run))}))]
     (when-not (map? spec)
@@ -343,7 +348,11 @@
       (bad (str ":effect must be one of " (pr-str (sort hook-effects)) ", got " (pr-str (:effect spec)))))
     (when-not (contains? hook-scopes (:scope spec))
       (bad (str ":scope must be one of " (pr-str (sort hook-scopes)) ", got " (pr-str (:scope spec)))))
-    (when (and (#{:observe :propose} (:effect spec)) (not= :calculate (:scope spec)))
+    (when (and (= :decide (:effect spec)) (not= #{:contribution} (:on spec)))
+      (bad (str "a :decide hook (a contribution policy) has :on #{:contribution}, got " (pr-str (:on spec)))))
+    (when (and (contains? (:on spec) :contribution) (not= :decide (:effect spec)))
+      (bad (str ":contribution fires only a :decide hook, got :effect " (pr-str (:effect spec)))))
+    (when (and (#{:observe :propose :decide} (:effect spec)) (not= :calculate (:scope spec)))
       (err/raise :action/out-of-scope
                  (str "an " (name (:effect spec)) " hook may only have :scope :calculate, got " (pr-str (:scope spec)))
                  {:effect (:effect spec) :scope (:scope spec) :spec (pr-str (dissoc spec :run))}))

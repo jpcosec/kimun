@@ -1072,12 +1072,15 @@
    `^{:by \"by\" :at \"at\"} form` on one line, the metadata the evaluator reads as the author
    (principle 6). Every entry that writes a declaration for someone signs it this way. With
    `note` `{:reason s :replaces id}` (either key), `^{:by … :at … :reason \"s\" :replaces
-   \"id\"} form`: why it was written and what it stands in for (principle 7)."
+   \"id\"} form`: why it was written and what it stands in for (principle 7). A
+   `:probability` in `note` (a model's, when its contribution is accepted alone) is
+   written last, `:probability 0.93`."
   ([form-str by at] (authored form-str by at nil))
-  ([form-str by at {:keys [reason replaces]}]
+  ([form-str by at {:keys [reason replaces probability]}]
    (str "^{:by " (pr-str by) " :at " (pr-str at)
         (when reason (str " :reason " (pr-str reason)))
         (when replaces (str " :replaces " (pr-str replaces)))
+        (when (some? probability) (str " :probability " (pr-str probability)))
         "} " form-str)))
 
 (defn read-declarations

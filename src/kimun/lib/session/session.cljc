@@ -13,6 +13,7 @@
             [kimun.kernel.ports.datalevin :as datalevin]
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.query.datalog :as datalog]
+            [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.base.err :as err]
@@ -835,7 +836,8 @@
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
    into `session`, atomically committing new DB assertions, types, plugins,
-   commands, and handlers."
+   commands, and handlers. More than one contribution policy (`:decide` hook)
+   raises `:action/ambiguous-policy` and commits nothing."
   [{:keys [state host extra-fns]} sources]
   (let [entries (mapv (fn [{:keys [file text]}]
                         {:file file :text text :info (parse-ns-header file text)})
@@ -902,6 +904,9 @@
           (finally
             (reset! active-ctx nil)
             (reset! active-at nil)))))
+    ;; One contribution policy or none: two :decide hooks would leave nobody
+    ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
+    (hooks/check-policy! (:db @staging))
     (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
                                              :hook-fns (:hook-fns @staging))]
       (when datalevin-conn

@@ -346,6 +346,23 @@ Reglas:
   lado del servidor.
 - Depende del corte 2 (el compilador) y del módulo Acción.
 
+**Nota del 2026-11-30: el mecanismo está listo; el adaptador real queda pendiente.**
+Tarea `task-politica-de-aportes-de-modelos-y-propuestas-persistidas`. Lo que existe:
+
+- Un aporte es `{:r :a :b :by "<modelo> <versión>" :why :probability}` y entra por
+  `(contribute! aporte)`. Su relación tiene que estar declarada.
+- La política es un hook `:decide` sobre el evento `:contribution`, uno solo por proyecto. Decide
+  `:accept`, `:propose` o `:discard`. Sin política, o si su `:when` no responde, el aporte queda
+  propuesto.
+- Las propuestas y todas las decisiones (propuesto, aceptado solo, descartado solo, aceptado,
+  descartado, reemplazado) quedan en `kimun/contributions.edn`. Es un registro versionado,
+  sobrevive a `reload!` y `(contribution-log)` lo devuelve como datos de aprendizaje.
+- El puerto es `kimun.kernel.ports.contributor/Contributor`. Su único adaptador es
+  `kimun.ops.contrib/stub-contributor`, con aportes fijos leídos de un `.edn`.
+
+No hay ninguna llamada a Jev ni a un LLM. Falta el adaptador real, con el permiso por proyecto
+para mandar contenido afuera. Los umbrales todavía no se aprenden solos.
+
 ## 6. Qué no se hace
 
 - Exigir un vocabulario para entrar (principio 5).

@@ -27,7 +27,15 @@
 
    A person in the middle, without standing in the way: a proposal waits until
    someone declares it (`accept-proposal` in `kimun.ops.sdk`) or dismisses it
-   (`dismissal`); `proposals` lists the pending ones. Nothing is deleted."
+   (`dismissal`); `proposals` lists the pending ones of a db. Nothing is deleted.
+   The SDK keeps proposals and decisions in the contribution log
+   (`kimun.kernel.action.contributions`), which survives a reload.
+
+   A contribution policy is a `:decide` hook fired by `:contribution`
+   (`decide`): it answers `{:decision :accept|:propose|:discard :reason s}`
+   over a model's contribution; with none, or with a `:when` that answers
+   nothing or fails, the contribution is proposed. At most one is declared
+   (`check-policy!`)."
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
@@ -192,12 +200,41 @@
    :propose #{:propositions :why}
    :reject #{:reject :propositions}})
 
+(declare judge-effect)
+
+(def decisions
+  "What a contribution policy (a `:decide` hook) may answer: `:accept` (it is
+   declared by its model), `:propose` (it waits for a person) or `:discard` (it
+   does not enter the graph)."
+  #{:accept :propose :discard})
+
+(defn- judge-decision
+  "The answer of `run!` for the raw `result` of the `:decide` hook `hook`:
+   `{:status :decided :decision d :reason s ...}`; anything but `{:decision
+   :accept|:propose|:discard :reason s}` is `:action/bad-result`."
+  [hook result base]
+  (let [{:keys [decision reason]} (when (map? result) result)]
+    (when-not (and (map? result)
+                   (= #{:decision :reason} (set (keys result)))
+                   (contains? decisions decision)
+                   (string? reason) (not (str/blank? reason)))
+      (bad-result hook (str "a policy answers {:decision :accept|:propose|:discard :reason s}, got " (pr-str result)) result))
+    (assoc base :status :decided :decision decision :reason reason)))
+
 (defn- judge
   "Applies the scope gate to the raw `result` of `hook` and turns it into the
    answer of `run!`."
-  [db hook result {:keys [fingerprint host]}]
-  (let [{:keys [effect scope]} (:spec hook)
+  [db hook result opts]
+  (let [effect (get-in hook [:spec :effect])
         base {:hook (:name hook) :effect effect :by (origin hook)}]
+    (if (= :decide effect)
+      (judge-decision hook result base)
+      (judge-effect db hook result opts base))))
+
+(defn- judge-effect
+  "`judge` for every effect but `:decide`."
+  [db hook result {:keys [fingerprint host]} base]
+  (let [{:keys [effect scope]} (:spec hook)]
     (when-not (or (nil? result) (map? result))
       (bad-result hook (str "a hook returns a map ({:propositions [...]}, {:observed [...]}, {:propositions [...] :why s} or {:reject reason}), got " (pr-str result)) result))
     (when-let [extra (seq (remove #{:propositions :observed :why :reject :write} (keys result)))]
@@ -398,3 +435,57 @@
               (conj acc res)))
           []
           (select db :before-write)))
+
+(defn policies
+  "The contribution policies of `db`: its `:decide` hooks, by name."
+  [db]
+  (filterv #(= :decide (get-in % [:spec :effect])) (db/hooks db)))
+
+(defn check-policy!
+  "Returns the single contribution policy of `db`, or nil when none is declared;
+   more than one `:decide` hook raises `:action/ambiguous-policy` with their
+   names (one policy decides, or nobody knows who decided)."
+  [db]
+  (let [ps (policies db)]
+    (when (> (count ps) 1)
+      (err/raise :action/ambiguous-policy
+                 (str "more than one contribution policy (:decide hook) is declared: "
+                      (str/join ", " (map :name ps)) "; declare exactly one")
+                 {:hooks (mapv :name ps)}))
+    (first ps)))
+
+(def no-policy
+  "The `:decided-by` of a decision no policy made: with no `:decide` hook a
+   contribution waits for a person (nothing is accepted alone by default)."
+  "no policy (kimun default: propose)")
+
+(defn decide
+  "The decision over the model contribution `contribution` (already checked) of
+   the policy of `db` (`check-policy!`), run through `opts` `:execute` as `run!`
+   runs any hook, its code getting `{:event :contribution :subject contribution
+   :db-summary}`. Returns `{:decision :accept|:propose|:discard :reason s
+   :decided-by s}`, `:decided-by` being `\"hook <name> (declared by <by>)\"`.
+   With no policy, or when its `:when` (a Datalog condition that receives the
+   contribution as `?subject` when it declares `:in $ ?subject`) answers
+   nothing or fails, the decision is `:propose`: nobody accepts alone by
+   omission. An answer that is not `{:decision :reason}` is
+   `:action/bad-result`."
+  [db contribution opts]
+  (if-let [hook (check-policy! db)]
+    (let [by (origin hook)
+          cond-state (err/rescue-any (fn [e] {:failed (or (ex-message e) (str e))})
+                                     (if (condition-holds? db hook contribution) :holds :empty))]
+      (cond
+        (map? cond-state)
+        {:decision :propose :decided-by by
+         :reason (str "its condition failed (" (:failed cond-state) "): it waits for a person")}
+
+        (= :empty cond-state)
+        {:decision :propose :decided-by by
+         :reason "its condition answered nothing: it waits for a person"}
+
+        :else
+        (let [ctx {:event :contribution :subject contribution :db-summary (db/summary db)}
+              res (judge db hook (call-executor (:execute opts) hook ctx) opts)]
+          {:decision (:decision res) :reason (:reason res) :decided-by by})))
+    {:decision :propose :reason "no contribution policy is declared" :decided-by no-policy}))

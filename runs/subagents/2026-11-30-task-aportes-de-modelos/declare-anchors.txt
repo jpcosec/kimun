@@ -1,0 +1,267 @@
+{
+  "ok" : true,
+  "command" : "declare anchors",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun-sem",
+    "files" : [ {
+      "file" : "kimun/architecture.clj",
+      "context" : "kimun.architecture",
+      "propositions" : [ {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "RingZeroNamespace"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 18
+        },
+        "id" : "80669d3fb58adb5b93b86653a33ec291fd35903861448597f0ab6cb7e1a39269",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/query/datalog.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.query.datalog"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "RingZeroNamespace"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 19
+        },
+        "id" : "062fe8ead4ea296f310e180aa4651925acdfb586665213fc6134ce44c4b54459",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns-docstring" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 20
+        },
+        "id" : "0f050c24b406d916a243a0034837c2af3a744443b0bb48ea193a9066e9faed54",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "empty-db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 21
+        },
+        "id" : "a4846953a015224d1b8a7c67b286170ea744dfe15a22728583925a939289361d",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "q"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 22
+        },
+        "id" : "44175af6c87a97becd12189dbf7a3c8b90ae1490dfb33ff6fa27eb7eb6477ae3",
+        "how" : "declared",
+        "by" : null
+      } ]
+    } ],
+    "anchors" : [ {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "80669d3fb58adb5b93b86653a33ec291fd35903861448597f0ab6cb7e1a39269",
+      "hash" : "9ae7d404a54e13222331a408987791c0d0012520cfe25e3114d6746c62a64abd",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:ns \"kimun.kernel.graph.db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "RingZeroNamespace"
+      },
+      "other-ref" : "RingZeroNamespace",
+      "lines" : [ 0, 22 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 18
+      },
+      "status" : "resolved",
+      "kind" : "ns",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "ns" : "kimun.kernel.graph.db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "062fe8ead4ea296f310e180aa4651925acdfb586665213fc6134ce44c4b54459",
+      "hash" : "d8f88dff4a89ebbc5930c3799d7176eafbc31f439e0a2595396b34ba16e421d6",
+      "ref" : "at:src/kimun/kernel/query/datalog.cljc#[{:ns \"kimun.kernel.query.datalog\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "RingZeroNamespace"
+      },
+      "other-ref" : "RingZeroNamespace",
+      "lines" : [ 0, 10 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 19
+      },
+      "status" : "resolved",
+      "kind" : "ns",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/query/datalog.cljc",
+        "locator" : [ {
+          "ns" : "kimun.kernel.query.datalog"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "0f050c24b406d916a243a0034837c2af3a744443b0bb48ea193a9066e9faed54",
+      "hash" : "dd7137aea2d7230bbecb805eaece0fae5f2e03ea7c6ef963c075d1c4bebe005e",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:ns-docstring \"kimun.kernel.graph.db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 1, 17 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 20
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "ns-docstring" : "kimun.kernel.graph.db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "a4846953a015224d1b8a7c67b286170ea744dfe15a22728583925a939289361d",
+      "hash" : "5a28aca1a602e610ab9b92264ca9412f45f1fca283f673d18e09e4442df02999",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:docstring \"empty-db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 24, 25 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 21
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "docstring" : "empty-db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "44175af6c87a97becd12189dbf7a3c8b90ae1490dfb33ff6fa27eb7eb6477ae3",
+      "hash" : "2c7964dc3cb3ca782c13a4da2d9dd6908d3dbfc69e0b287ff27eb8da82a2c9b0",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:docstring \"q\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 621, 625 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 22
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "docstring" : "q"
+        } ]
+      }
+    } ],
+    "summary" : {
+      "files" : 1,
+      "anchors" : 5,
+      "opened" : 5,
+      "by-status" : {
+        "resolved" : 5
+      }
+    },
+    "since" : null,
+    "pointer" : null,
+    "head" : null
+  },
+  "warnings" : [ ]
+}

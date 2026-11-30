@@ -531,6 +531,9 @@
             (is (= [[{:term "Decision"} "el texto" :proposed "hook propone (declared by jp)"]
                     [{:term "Decision"} "la fuente" :proposed "hook propone (declared by jp)"]]
                    (filterv #(= :proposed (nth % 2)) revisar))))))
+      (testing "what react proposed is in kimun/contributions.edn: a new session lists it"
+        (is (= [[:hook "hook propone (declared by jp)"] [:hook "hook propone (declared by jp)"]]
+               (mapv (juxt :author-kind :by) (value "(proposals)")))))
       (testing "accept declares in kimun/*.clj by the person with a reason; dismiss leaves a fact"
         (let [before (slurp hooks-file)
               [ps accepted dismissed after rel-facts revisar]
