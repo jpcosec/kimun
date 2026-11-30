@@ -1,7 +1,7 @@
 name: task-un-solo-parser-de-markdown-con-tree-sitter
 path: desk/tasks/task-un-solo-parser-de-markdown-con-tree-sitter.md
-source_hash: 75b1fd1f257fe72a2cd5e51049a0277f3927a4ae5dbb346171ee41f3358ae169
-content_hash: 038d1e5bc5e283d202f40c5551e559044558d1e7efa34cad5b205de76ddd0482
+source_hash: d2f5ae19e245efa4a55f6dbe0a2a8289e052f7e96d23cf2d9df620644b5560ef
+content_hash: 93a13413bcdddf8e34e252549efac38013a2b8ea6a703de57ed28b27a049316d
 field_hashes:
   title: 186d47b60dbfff098fc3ec63abdaf55a0697945d91e85538cdfcc537f9f3b5ca
   id: 1e1341f34e893fc9a5e1da6b0058e478ee95b87e6aedd56d8ed4d6f72afbf4b5
@@ -18,9 +18,9 @@ field_hashes:
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
-  implementation_path: 0ed5e12827e1fc5d5a557ebca53a1d7d4cf240d2b2d85e2ce968ec37754dfe16
+  implementation_path: 707f658b597278a951b75a6841f63e471b5be1908830599eb192c8686d0d49c1
   validation: 96167e0a03c46b337b79f1e9f5f8d2f051d27ef68e111bf16916aed8cd20c7df
-  done_when: a63bc2f5ac122a961d4214b6bed048c36527cae4a3db6752a9d71d36b2c47fc9
+  done_when: 55b61edc2adb4b676f5c208f99baffc4164298a132eb49e5ac56ae629a3a33bf
   task_type: d0b4cbfeadc448bca1492079dfd36948fd84b4ae366c521b0e71add2bea3fa86
   inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
@@ -33,6 +33,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-11-30T17:20:03Z'
+  at: '2026-11-30T17:35:23Z'
   authority: generated
   via: save_document_payload

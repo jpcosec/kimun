@@ -1,0 +1,36 @@
+name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-evidence-tests-1
+path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/evidence-tests-1.md
+source_hash: 70ca3df2f71b3b6906e70d6cec3d3836de8e8cc4c1399eda024c6fb3fc698051
+content_hash: f70240be1dbf9e24211126217400faf8bd2f9d99236d223e8248e39a772d9d62
+field_hashes:
+  id: a3776895b632dc9282db02ae9f9b1e205735ef692d153133c37edce05ea38c6a
+  title: 2cda1ddabf0b4c542431464f7900f00337d90d123b67eafb9a8b1e5c2b40c271
+  kind: edecec53ab11f560816e75a17681eb83886beace01d7fb927d99707d3d031aac
+  fact: 68f05093bc600659c0aecd265fad80c71a658cc857e91cdfeeee782eb670c200
+  value: e5682b7503f6cdeaecb6938d8a3859b8553fdf7b2a4fbad7395e11f895e2a22a
+  subject: 092d326a301877d48a8922f5e05d632c46bc9f4981de4a4545660e816fd4e77a
+  subject_ref: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  engine: 9eeef991471c47a0f748cc581c93b036c7560af99f0fcdf1ed75357a5551f1ac
+  actor: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  run_dir: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  input_sha256: a3805900fd4ca70de240f161c6ffad4777cdff73c53c1ff55141688e480c8042
+  contract_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  output_sha256: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  verdict: d288c584af270151f7b7cd7977b94160ce1d7b501dee2d6308f2ac84ebaacc99
+  reason: 0f16aad07d1c87b7adc268e0aa21aed741394633084ccecc7ccf6555fe438cc1
+  created_at: 98618a6279c627d26cd7e03ab76882cc9b671a4cc8bc574c98c156b79acb927f
+  disposed_at: 98618a6279c627d26cd7e03ab76882cc9b671a4cc8bc574c98c156b79acb927f
+  disposed_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  summary: 44787440eacdb41a4d8f68a05bd48e38b7f7dc9a0a0bcae89ffd4f6f6a928e59
+  disposition: ea7ff5d8bdfe5367fcd91b58b19e8230653a6e923cfd545f4e7ede12db4bb29b
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- representation.markdown
+- source.document.markdown
+- type.workflow.review
+- workspace.desk.runs
+provenance:
+  by: agent
+  at: '2026-11-30T17:47:41Z'
+  authority: generated
+  via: create_document
