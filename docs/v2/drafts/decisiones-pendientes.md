@@ -59,3 +59,10 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - El guardia antes de escribir en todas las escrituras del SDK.
   - Las operaciones `(hooks)` y `(run-hook …)`.
   - Suite: 1243/0.
+- **D.** `task-modulo-accion-segundo-corte-…`: integrada en `406ed639` y cerrada.
+  - `(react)` dispara los hooks `:anchor-changed` sobre los nodos que Sostén ve movidos o sueltos. `(certainty)` no dispara nada.
+  - Efectos nuevos: observar (con la huella del ancla) y proponer (`:proposed`, por primera vez).
+  - Operaciones `(proposals)`, `(accept-proposal …)` y `(dismiss-proposal …)`. Descartar no borra nada.
+  - `:when` puede recibir el sujeto.
+  - Suite: 1248/0.
+- **E.** Literales tipados y textos con idioma en el kernel: decidido por el dueño el 2026-11-30. Tarea creada; preflight en curso.
