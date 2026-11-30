@@ -77,7 +77,7 @@ operación de kimun, y cada entrada solo la expone.
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
   kimun. El kernel ya está repartido en esos módulos (`kimun.kernel.{base, ports, graph, query,
   trees, anchoring, projection, support}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
-  y Acción no existe. `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
+  y Acción todavía no existe: el dueño pidió el 2026-11-30 que entre, con hooks y un lugar para código ejecutable (drawer `task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co`). `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
   módulos (`bb lint`), y el store viejo vive en `kimun.legacy`, en cuarentena.
 
 ## Criterios para revisar una pieza de kimun

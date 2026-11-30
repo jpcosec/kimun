@@ -70,7 +70,7 @@ El prefijo de cada namespace dice su módulo, para que `check_rings` lo haga cum
 | **anchoring** (Anclaje) | `surface.declared-anchors`; `surface.markdown.anchors` (estados de marcas, avanzar, candidatos) |
 | **projection** (Proyección) | `kernel.merge`; de `plugins.authoring`, la escritura sobre la versión vista (hash esperado, fusión en tres vías) → `projection.write` |
 | **support** (Sostén) | `plugins.support` |
-| **action** (Acción) | vacío: el spec no lo define (`abiertos/hooks.md`); no se crea |
+| **action** (Acción) | vacío por ahora. El dueño pidió el 2026-11-30 que exista, con hooks y un lugar para código ejecutable, según la definición de `abiertos/hooks.md` del spec de sldb: drawer `task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co` |
 
 **Reglas de dependencia.** Cada módulo puede requerir `base` y lo que dice el spec. Puertos no
 requiere a nadie más; Grafo, solo Puertos. Consulta y Árboles requieren Grafo, y Árboles también
