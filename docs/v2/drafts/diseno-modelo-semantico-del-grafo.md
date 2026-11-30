@@ -301,6 +301,39 @@ descriptores de modelo viven en el store viejo.
    - las dependencias son `dcterms/requires`;
    - el estado es un `skos/Concept` de un esquema.
 
+### 5.9 Proponer con juicios tipados (TypeSafe / Jev)
+
+Esta sección se agregó el 2026-11-30, después de escribir el diseño. El dueño invocó
+`/typesafe-ai` y aprobó sumarla. Se basa en las docs de https://docs.typesafe.ai, leídas ese día.
+
+- **El problema.** onto-explorer busca palabras clave («finds words, not meaning»). El paso de
+  proponer pide significado.
+- **Qué es Jev.** Devuelve juicios tipados con probabilidades: Choice entre opciones (máximo 255),
+  Noul (probabilidad de sí) y Score. Se llama por HTTP (`POST /v1/systemone`) y sirve desde
+  Babashka.
+
+Usos, en orden:
+
+1. **Equivalencias.** kimun arma los candidatos en código: etiquetas de los vocabularios
+   compilados, más compatibilidad de dominio y rango por Datalog. Jev hace un Noul por par:
+   «¿`autor-de` significa lo mismo que `dcterms:creator`?», con el docstring y los usos como
+   estado.
+2. **Clase de una parte anclada.** Se desciende por `rdfs:subClassOf` con un Choice por nivel y
+   búsqueda por haz. schema.org tiene 1016 clases, así que no cabe en un solo Choice.
+3. **Campos de un modelo de documento.** Árboles da las partes candidatas y Jev elige cuál es el
+   valor de cada `sh:path`. Elige, no genera.
+
+Reglas:
+
+- Todo lo que produce entra como `:proposed`, con la probabilidad como dato y autor «Jev
+  <versión>». Una persona lo declara o lo descarta: es el efecto «proponer» de Acción.
+- Los umbrales viven en código. Si cambia lo juzgado, Sostén marca la propuesta y se vuelve a
+  pedir.
+- Va como adaptador periférico detrás de un puerto, nunca en el kernel. Mandar contenido del
+  proyecto a un servicio externo exige permiso explícito por proyecto, y la credencial queda del
+  lado del servidor.
+- Depende del corte 2 (el compilador) y del módulo Acción.
+
 ## 6. Qué no se hace
 
 - Exigir un vocabulario para entrar (principio 5).
