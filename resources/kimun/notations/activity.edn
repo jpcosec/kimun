@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/activity.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/activity.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: diagrama de actividad sobre un spec `type: activity`.
 ;; `diagram sync` marca el paso inicial con `data.initial` y el final con `data.final`; `next`
 ;; es el flujo por defecto y `branch` una rama con su etiqueta en `notes`. `merge` es un rombo sin

@@ -1,4 +1,4 @@
-;; Ported from spec2viz/palettes/default.yml (kimun.plugins.notation).
+;; Ported from spec2viz/palettes/default.yml (kimun.lib.notation.notation).
 ;; Paleta builtin de spec2viz: colores, forma e icono por defecto para los kinds comunes de
 ;; infraestructura y arquitectura. Es un documento del store (`PaletteDoc:default`, escrito por
 ;; `spec2viz palette sync` o por `notation sync` de una notacion que la usa), no codigo.

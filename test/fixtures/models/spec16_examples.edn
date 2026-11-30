@@ -199,7 +199,7 @@
                               :fields ["id" "title" "summary"]}}}}]
 
  :r3-measured-summary
- {:baseline {:tool "kimun.surface.models.extract/extract"
+ {:baseline {:tool "kimun.lib.models.extract/extract"
              :total-docs 543
              :ok-docs 542
              :error-docs 1

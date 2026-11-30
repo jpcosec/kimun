@@ -22,7 +22,7 @@ function elk() {
 }
 
 // The notations /api/view/export can turn into a specIR spec (export-spec in
-// kimun.plugins.views); the others answer export/unsupported.
+// kimun.kernel.query.views); the others answer export/unsupported.
 export const EXPORTABLE = ['statechart', 'uml-class', 'component', 'activity']
 
 // What enters the drawing for reference `ref`: a declared view by name, the
@@ -39,7 +39,7 @@ export function notationRequest(ref, { scope = 'focus', depth = 1 } = {}) {
 
 // The notation a reference is drawn with until one is picked: `hierarchy` for
 // a hierarchy (a declared view whose spec is one, or the hierarchy scope),
-// `component` otherwise (kimun.plugins.notation/default-id).
+// `component` otherwise (kimun.lib.notation.notation/default-id).
 export function defaultNotation(request, views = []) {
   const spec = typeof request === 'string' ? views.find(v => v.name === request)?.spec : request
   return spec && 'hierarchy' in spec ? 'hierarchy' : 'component'

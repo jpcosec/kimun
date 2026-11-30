@@ -2,7 +2,7 @@
 ;; Usage (from the worktree root):  bb -cp src:resources scripts/bench/gen_store.clj <dir> <n-docs> [layout [route-schema]]
 ;; layout: flat (default; note-NNNNN.md in the root) | dirs20 (20 directories, round robin)
 ;;   | nested (three levels of 10-ary directories d0/d1/d2/note-NNNNN.md, N/1000 files per leaf)
-;; route-schema: 2 (default, Merkle tree by path) | 1 (legacy flat map; init through kimun.kernel.store)
+;; route-schema: 2 (default, Merkle tree by path) | 1 (legacy flat map; init through kimun.legacy.kernel.store)
 ;; (plain `bb scripts/bench/gen_store.clj ...` also works: bb.edn :paths carry the classpath.)
 ;; Creates a fresh store at <dir>/.kimun with ONE model (BenchNote) and N typed documents,
 ;; one commit per document, reusing the store value each commit returns (no reopen).
@@ -10,13 +10,13 @@
 (require '[babashka.fs :as fs]
          '[babashka.process]
          '[clojure.string :as str]
-         '[kimun.cli.commands.docs :as docs]
-         '[kimun.cli.store :as cli-store]
-         '[kimun.surface.docs :as tdocs]
-         '[kimun.surface.models.store :as mstore]
-         '[kimun.host.default :as host]
-         '[kimun.kernel.ports :as ports]
-         '[kimun.kernel.store :as store])
+         '[kimun.face.cli.commands.docs :as docs]
+         '[kimun.face.cli.store :as cli-store]
+         '[kimun.legacy.surface.docs :as tdocs]
+         '[kimun.legacy.surface.models.store :as mstore]
+         '[kimun.kernel.ports.default :as host]
+         '[kimun.kernel.ports.core :as ports]
+         '[kimun.legacy.kernel.store :as store])
 
 (def model
   {:model/name "BenchNote" :model/version 1 :base []

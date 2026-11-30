@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { anchorRef, parseAnchorRef, refKind, refPath, sameLocator } from '../refs.js'
 
 describe('references', () => {
-  it('classifies every prefix of kimun.kernel.ref and treats the rest as terms', () => {
+  it('classifies every prefix of kimun.kernel.base.ref and treats the rest as terms', () => {
     expect(['term:x', 'at:a.md', 'doc:a.md', 'files:src/**', 'generated:o.md', 'prop:ab', 'rel:r', 'view:v', 'Ring', ''].map(refKind))
       .toEqual(['term', 'anchor', 'doc', 'files', 'generated', 'proposition', 'relation', 'view', 'term', null])
     expect(refPath('at:docs/a.md#[{:defn "f"}]')).toBe('docs/a.md')

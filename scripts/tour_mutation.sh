@@ -25,7 +25,7 @@ say()  { printf '\n=== %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
 
 # TOUR_PARSER, si está puesto, es el parser con el que se lee (tramo K6)
-kimun() { ( cd "$P" && env ${TOUR_PARSER:+KIMUN_PARSER=$TOUR_PARSER} ~/bin/memcap 3 "$BB" -cp "$CP" -m kimun.cli.main "$@" ); }
+kimun() { ( cd "$P" && env ${TOUR_PARSER:+KIMUN_PARSER=$TOUR_PARSER} ~/bin/memcap 3 "$BB" -cp "$CP" -m kimun.face.cli.main "$@" ); }
 json()  { python3 -c "import json,sys;d=json.load(sys.stdin);print(json.dumps(eval(sys.argv[1])))" "$1"; }
 id8()   { local s="$1"; [ ${#s} -gt 8 ] && printf '%s…' "${s:0:8}" || printf '%s' "$s"; }
 
@@ -116,7 +116,7 @@ note "health: $(printf '%s' "$H" | json 'd["data"]["status"]')"
 # ---------------------------------------------------------------- paso 4: contrato de lectura (K6)
 
 say "paso 4 · cambio del contrato de lectura (K6): la misma fuente bajo tree-sitter"
-POD=$(cd "$ROOT" && ~/bin/memcap 3 "$BB" -cp "$CP" -e "(require '[kimun.host.treesitter :as ts]) (print (ts/available?))" 2>/dev/null || echo false)
+POD=$(cd "$ROOT" && ~/bin/memcap 3 "$BB" -cp "$CP" -e "(require '[kimun.kernel.ports.treesitter :as ts]) (print (ts/available?))" 2>/dev/null || echo false)
 if [ "$POD" = "true" ]; then
   TOUR_PARSER=treesitter
   S=$(observe "stores sense (KIMUN_PARSER=treesitter)" stores sense)

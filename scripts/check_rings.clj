@@ -1,6 +1,7 @@
 #!/usr/bin/env bb
-;; Enforces docs/v2/03-estandares-de-codigo.md §1 (dependency rings, no global
-;; mutable def in ring 0) and §3 (docstrings) over <root>/**/*.cljc for every
+;; Enforces docs/v2/03-estandares-de-codigo.md §1 (the module rules of
+;; docs/v2/drafts/diseno-kernel-en-modulos.md §3, no global mutable def in the
+;; kernel but ports) and §3 (docstrings) over <root>/**/*.cljc for every
 ;; root given on the command line (default: src). Exit 1 on any violation.
 (ns check-rings
   (:require [babashka.fs :as fs]
@@ -8,47 +9,102 @@
             [clojure.tools.reader :as r]
             [clojure.tools.reader.reader-types :as rt]))
 
-(def rings
-  "namespace prefix → set of prefixes it may require (besides itself)."
-  {"kimun.kernel."           #{"clojure." "kimun.kernel."}
-   "kimun.host."             #{"clojure." "kimun.kernel." "kimun.host." "babashka."}
-   "kimun.surface.markdown." #{"clojure." "kimun.kernel." "kimun.host." "kimun.surface.markdown." "babashka."}
-   "kimun.engine."           #{"clojure." "kimun.kernel." "kimun.host." "kimun.surface.markdown." "kimun.engine." "babashka." "sci."}
-   ;; the graph package (docs/v2/14 §19, decision 43): over the base, never the CLI
-   "kimun.graph."            #{"clojure." "kimun.kernel." "kimun.surface." "kimun.graph." "cheshire."}
-   "kimun.plugins."          #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "kimun.graph." "kimun.plugins." "babashka." "cheshire." "sci."}
-   "kimun.surface."          #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
-   "kimun.cli."              #{"clojure." "kimun.kernel." "kimun.host." "kimun.engine." "kimun.surface." "kimun.graph." "kimun.plugins." "kimun.cli." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
+(def kernel-modules
+  "kernel module → kimun prefixes it may require besides itself (docs/v2/drafts/diseno-kernel-en-modulos.md §3).
+   `base` is allowed to every kernel module, ports included."
+  {"base"       #{}
+   "ports"      #{}
+   "graph"      #{"ports"}
+   "query"      #{"graph"}
+   "trees"      #{"graph" "ports"}
+   "anchoring"  #{"trees" "graph" "ports"}
+   "projection" #{"trees" "graph" "anchoring" "ports"}
+   "support"    #{"graph" "query" "anchoring"}})
 
-(def graph-package
-  "Prefix of the graph package (docs/v2/14 §19 rule 3): the base does not
-   depend on it."
-  "kimun.graph.")
+(def external-libs
+  "module prefix → external library prefixes its namespaces may require: the ones the
+   ring each namespace came from allowed, no wider than the code needs today."
+  {"kimun.kernel.base."       #{"clojure."}
+   "kimun.kernel.ports."      #{"clojure." "babashka."}
+   "kimun.kernel.graph."      #{"clojure."}
+   "kimun.kernel.query."      #{"clojure."}
+   "kimun.kernel.trees."      #{"clojure."}
+   "kimun.kernel.anchoring."  #{"clojure."}
+   "kimun.kernel.projection." #{"clojure." "babashka."}
+   "kimun.kernel.support."    #{"clojure."}
+   "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
+   "kimun.lib.session."       #{"clojure." "babashka." "sci."}
+   "kimun.lib.models."        #{"clojure." "clj-yaml."}
+   "kimun.lib.links."         #{"clojure."}
+   "kimun.lib.analysis."      #{"clojure." "cheshire."}
+   "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
+   "kimun.lib.typing."        #{"clojure."}
+   "kimun.legacy."            #{"clojure." "babashka."}
+   "kimun.ops."               #{"clojure." "babashka."}
+   "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
-(def graph-clients
-  "Namespace prefixes that may require the graph package: the package itself,
-   plugins, and the CLI that composes it over the base."
-  #{"kimun.graph." "kimun.plugins." "kimun.cli."})
+(def libs
+  "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
+  #{"declare" "session" "models" "links" "analysis" "notation" "typing"})
 
-(def pending-graph-crossings
-  "namespace → graph namespaces it still requires against the rule: the debt
-   of P1 (docs/v2/12 §1), written down so that it can only shrink. A crossing
-   outside this map fails; so does an entry the namespace no longer needs."
-  {})
+(def pending-crossings
+  "namespace → kimun namespaces it still requires against a module rule: the debt
+   written down so that it can only shrink. A crossing outside this map fails; so
+   does an entry the namespace no longer needs."
+  {"kimun.kernel.base.canon" #{"kimun.kernel.ports.core"}})
 
 (def mutable-constructors
-  "Heads of a `def` value form that create mutable state; forbidden in ring 0
-   (docs/v2/03 §1: \"Ningún def global mutable\")."
+  "Heads of a `def` value form that create mutable state; forbidden in the kernel
+   but for the ports (docs/v2/03 §1: \"Ningún def global mutable\")."
   '#{atom ref agent volatile!})
 
-(defn- ring-of
-  "The most specific ring prefix for `ns-name`, so `kimun.surface.markdown.*`
-   keeps its own stricter ring instead of falling to the `kimun.` catch-all."
+(defn- module-of
+  "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`, `[:legacy]`,
+   `[:ops]`, `[:face]` — or nil when it lives under no module prefix."
   [ns-name]
-  (->> (keys rings)
-       (filter #(str/starts-with? ns-name %))
-       (sort-by count >)
-       first))
+  (let [[_ top second-seg] (re-find #"^kimun\.([a-z]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
+    (case top
+      "kernel" (when (contains? kernel-modules second-seg) [:kernel second-seg])
+      "lib" (when (contains? libs second-seg) [:lib second-seg])
+      "legacy" [:legacy]
+      "ops" [:ops]
+      "face" [:face]
+      nil)))
+
+(defn- module-prefix
+  "The `external-libs` key of `module`."
+  [[kind name]]
+  (case kind
+    :kernel (str "kimun.kernel." name ".")
+    :lib (str "kimun.lib." name ".")
+    :legacy "kimun.legacy."
+    :ops "kimun.ops."
+    :face "kimun.face."))
+
+(defn- kimun-violation?
+  "True when `module` may not require the kimun namespace `req`."
+  [module req]
+  (let [target (module-of req)
+        [kind name] module]
+    (cond
+      (not (str/starts-with? req "kimun.")) false
+      (nil? target) true
+      (= module target) false
+      :else
+      (case kind
+        :kernel (not (and (= :kernel (first target))
+                          (let [t (second target)]
+                            (or (= t "base") (contains? (kernel-modules name) t)))))
+        :lib (not (contains? #{:kernel :lib} (first target)))
+        :legacy (not (contains? #{:kernel :lib :legacy} (first target)))
+        :ops (= :face (first target))
+        :face false))))
+
+(defn- external-violation?
+  "True when `req` is a non-kimun library `module` may not use."
+  [module req]
+  (and (not (str/starts-with? req "kimun."))
+       (not (some #(str/starts-with? req %) (external-libs (module-prefix module))))))
 
 (defn- read-forms [file]
   (let [rdr (rt/indexing-push-back-reader (slurp (str file)))]
@@ -113,35 +169,30 @@
   (let [forms (read-forms file)
         ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
         ns-name (str (second ns-form))
-        ring (ring-of ns-name)
+        module (module-of ns-name)
         ns-doc? (string? (nth ns-form 2 nil))
-        allowed (when ring (conj (rings ring) ns-name))
         reqs-from-ns (requires-of ns-form)
         resolves (requiring-resolves-of forms)
-        bad-requires (when ring
-                       (for [req reqs-from-ns
-                             :when (not (some #(str/starts-with? req %) allowed))]
-                         req))
-        bad-resolves (when ring
-                       (for [req resolves
-                             :when (not (some #(str/starts-with? req %) allowed))]
-                         req))
-        reqs (set reqs-from-ns)
-        pending (get pending-graph-crossings ns-name #{})
-        graph-crossings (when-not (some #(str/starts-with? ns-name %) graph-clients)
-                          (for [req (sort (into reqs resolves))
-                                :when (and (str/starts-with? req graph-package) (not (pending req)))]
-                            req))
-        stale-crossings (sort (remove reqs pending))
-        cond-in-kernel (when (and ring (= ring "kimun.kernel.") (not= ns-name "kimun.kernel.err"))
+        pending (get pending-crossings ns-name #{})
+        used (set (concat reqs-from-ns resolves))
+        crossings (when module
+                    (for [req (sort used)
+                          :when (and (kimun-violation? module req) (not (pending req)))]
+                      req))
+        bad-externals (when module
+                        (for [req (sort used) :when (external-violation? module req)] req))
+        stale-crossings (sort (remove used pending))
+        kernel? (= :kernel (first module))
+        ports? (= module [:kernel "ports"])
+        cond-in-kernel (when (and kernel? (not ports?) (not= module [:kernel "trees"])
+                                  (not= ns-name "kimun.kernel.base.err"))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
-        mutable-in-kernel (when (= ring "kimun.kernel.") (global-mutable-defs forms))]
+        mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))]
     (concat
-     (when-not ring [(str ns-name ": namespace outside every ring")])
-     (map #(str ns-name ": forbidden require " %) bad-requires)
-     (map #(str ns-name ": forbidden requiring-resolve " %) bad-resolves)
-     (map #(str ns-name ": the base may not require the graph package: " %) graph-crossings)
-     (map #(str ns-name ": pending graph crossing no longer needed, remove it from the lint: " %) stale-crossings)
+     (when-not module [(str ns-name ": namespace outside every module")])
+     (map #(str ns-name ": forbidden require " %) crossings)
+     (map #(str ns-name ": forbidden library " %) bad-externals)
+     (map #(str ns-name ": pending crossing no longer needed, remove it from the lint: " %) stale-crossings)
      (map #(str ns-name ": " %) cond-in-kernel)
      (map #(str ns-name ": " %) mutable-in-kernel)
      (when-not ns-doc? [(str ns-name ": ns without docstring")])

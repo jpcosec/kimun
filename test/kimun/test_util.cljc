@@ -7,9 +7,9 @@
    process exits, so ad-hoc runs leave nothing behind; `KIMUN_TEST_TMP`
    overrides it (and is then the caller's to delete)."
   (:require [babashka.fs :as fs]
-            [kimun.cli.store :as cli-store]
-            [kimun.kernel.store :as kstore]
-            [kimun.surface.docs :as tdocs]))
+            [kimun.face.cli.store :as cli-store]
+            [kimun.legacy.kernel.store :as kstore]
+            [kimun.legacy.surface.docs :as tdocs]))
 
 (def ^:private process-root
   "A temp root owned by this process, created on first use and deleted when the

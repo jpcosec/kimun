@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/statechart.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/statechart.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: statechart sobre un spec `type: state`.
 ;;
 ;; Los estados son SpecNodeDoc; `contains` (aristas `contains` del store) dibuja el estado

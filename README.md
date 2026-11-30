@@ -139,10 +139,11 @@ bb desk                           # build this repo's desk store (.kimun) from k
 
 ## Layout
 
-- `src/kimun/{kernel,host,surface/markdown}/` — rings 0/1/2 of the kernel (`bb lint` enforces the rings)
-- `src/kimun/surface/` — the surfaces over them: declarations (`declare.cljc`, `declared_anchors.cljc`, `propositions.cljc`), `mcp.cljc`, `changes.cljc` (what git says changed), diagnostics, HTTP, models, index
-- `src/kimun/graph/` — the graph package (over the base, never the CLI)
-- `src/kimun/cli/` — the CLI (`kimun.*` may require the kernel rings, never the reverse)
+- `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support}/` — the kernel in its eight-module partition (`bb lint` enforces the module rules)
+- `src/kimun/lib/` — libraries over the kernel: `declare` (declarations, `declare.cljc`, `propositions.cljc`), `session`, `models`, `links`, `analysis` (the graph package), `notation`, `typing`
+- `src/kimun/legacy/` — the previous store, in quarantine (nothing outside `ops` and `face` may require it)
+- `src/kimun/ops/` — what composes the rest (the SDK, `plugins.cljc`)
+- `src/kimun/face/` — the faces: `cli/`, `mcp.cljc`, `http/`, `errors.cljc`, `code_mode.cljc`
 - `test/`, `test/fixtures/cli/` — suite and golden envelopes
 - `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles), `store_size.clj`, `tour_mutation.sh`, `bench/`
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)

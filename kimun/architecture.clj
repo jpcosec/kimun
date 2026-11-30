@@ -1,8 +1,8 @@
 (ns kimun.architecture
-  "Self-indexing declaration of Kimun namespaces, concentric ring membership,
+  "Self-indexing declaration of Kimun namespaces, module membership,
    internal namespace dependencies, and typed kernel docstrings.")
 
-(relation in-ring "Namespace A belongs to concentric architectural ring B.")
+(relation in-ring "Namespace A belongs to architectural module B (kernel.<module>, lib.<name>, legacy, ops, face).")
 (relation requires-ns "Namespace A depends on internal Kimun namespace B.")
 
 (def-type RingZeroNamespace
@@ -15,25 +15,21 @@
    :non-blank? true
    :min-length 15})
 
-(type-of (at "src/kimun/kernel/db.cljc" {:ns "kimun.kernel.db"}) RingZeroNamespace)
-(type-of (at "src/kimun/kernel/datalog.cljc" {:ns "kimun.kernel.datalog"}) RingZeroNamespace)
-(type-of (at "src/kimun/kernel/db.cljc" {:ns-docstring "kimun.kernel.db"}) KernelDocstring)
-(type-of (at "src/kimun/kernel/db.cljc" {:docstring "empty-db"}) KernelDocstring)
-(type-of (at "src/kimun/kernel/db.cljc" {:docstring "q"}) KernelDocstring)
+(type-of (at "src/kimun/kernel/graph/db.cljc" {:ns "kimun.kernel.graph.db"}) RingZeroNamespace)
+(type-of (at "src/kimun/kernel/query/datalog.cljc" {:ns "kimun.kernel.query.datalog"}) RingZeroNamespace)
+(type-of (at "src/kimun/kernel/graph/db.cljc" {:ns-docstring "kimun.kernel.graph.db"}) KernelDocstring)
+(type-of (at "src/kimun/kernel/graph/db.cljc" {:docstring "empty-db"}) KernelDocstring)
+(type-of (at "src/kimun/kernel/graph/db.cljc" {:docstring "q"}) KernelDocstring)
 
 (defn ring-of
-  "Maps a Kimun namespace string to its concentric ring term symbol."
+  "Maps a Kimun namespace string to its module term symbol: `kernel.<module>`,
+   `lib.<name>`, `legacy`, `ops` or `face` (the module rules of check_rings)."
   [ns-name]
-  (cond
-    (re-find #"^kimun\.kernel\." ns-name)           'ring.0
-    (re-find #"^kimun\.host\." ns-name)             'ring.1
-    (re-find #"^kimun\.surface\.markdown\." ns-name) 'ring.2
-    (re-find #"^kimun\.engine\." ns-name)           'ring.2
-    (re-find #"^kimun\.graph\." ns-name)            'ring.3
-    (re-find #"^kimun\.plugins\." ns-name)          'ring.3
-    (re-find #"^kimun\.surface\." ns-name)          'ring.3
-    (re-find #"^kimun\.cli\." ns-name)              'ring.4
-    :else                                            'ring.other))
+  (if-let [[_ kind sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)\." ns-name)]
+    (symbol (str kind "." sub))
+    (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face)\." ns-name)]
+      (symbol kind)
+      'module.other)))
 
 (reading (files "src/kimun/**/*.cljc")
   (fn [doc]

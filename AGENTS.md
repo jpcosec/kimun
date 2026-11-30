@@ -96,7 +96,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
 
 ## Validation
 
-- `bb lint` — dependency rings and docstrings.
+- `bb lint` — the module rules between `kimun.kernel.*`, `kimun.lib.*`, `kimun.legacy.*`, `kimun.ops.*` and `kimun.face.*` (`scripts/check_rings.clj`), and docstrings.
 - `bb test` — the suite (runs `lint` first).
 - `bb oracle` — independent Python check of canonical bytes (needs Python 3).
 - Implementation progress may only be claimed with test evidence under `runs/subagents/`

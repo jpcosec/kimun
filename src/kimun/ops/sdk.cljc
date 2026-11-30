@@ -1,0 +1,848 @@
+(ns kimun.ops.sdk
+  "Ring 3 S-expression SDK injected into `kimun.lib.session.session`: exposes
+   project files, declared/reading anchors, universal type checks, AST
+   compaction, Kernel DB graph queries/analytics, generated previews/writers,
+   block decomposition/recomposition authoring, and atomic declaration appends
+   so Clojure, Python, JS, MCP, and HTTP clients can compose every Kimun
+   capability via S-expressions."
+  (:require [babashka.fs :as fs]
+            [clojure.set :as set]
+            [clojure.string :as str]
+            [kimun.kernel.trees.ast-compact :as ast-compact]
+            [kimun.lib.session.session :as session]
+            [kimun.lib.analysis.analysis :as analysis]
+            [kimun.kernel.query.traversal :as traversal]
+            [kimun.kernel.ports.author :as author]
+            [kimun.kernel.ports.default :as host]
+            [kimun.kernel.ports.git :as git]
+            [kimun.kernel.ports.seen :as seen]
+            [kimun.kernel.graph.db :as db]
+            [kimun.kernel.base.err :as err]
+            [kimun.kernel.base.ref :as ref]
+            [kimun.lib.session.repl :as repl]
+            [kimun.lib.declare.authoring :as authoring]
+            [kimun.kernel.query.graph :as graph-db]
+            [kimun.lib.notation.notation :as notation]
+            [kimun.lib.notation.spec-export :as spec-export]
+            [kimun.kernel.support.support :as support]
+            [kimun.lib.typing.typing :as typing]
+            [kimun.kernel.query.views :as views]
+            [kimun.kernel.projection.write :as write-seen]
+            [kimun.lib.declare.declare :as declare]
+            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.lib.declare.generate :as generate]
+            [kimun.lib.declare.propositions :as props]
+            [kimun.lib.declare.reading :as reading]
+            [kimun.lib.notation.spec-read :as spec-read]))
+
+(def sdk-catalog-entries
+  "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
+  [{:name "sdk-catalog"
+    :signature "(sdk-catalog)"
+    :category "meta"
+    :read-only true
+    :doc "Return structured metadata for all Kernel REPL and SDK S-expression forms."
+    :example "(sdk-catalog)"}
+   {:name "list-files"
+    :signature "(list-files) | (list-files pattern)"
+    :category "files"
+    :read-only true
+    :doc "List project files relative to root (git-tracked + untracked), optionally filtered by glob pattern."
+    :example "(list-files \"src/**/*.cljc\")"}
+   {:name "read-file"
+    :signature "(read-file path)"
+    :category "files"
+    :read-only true
+    :doc "Safely read a project file as {:path :kind :content :line-count}."
+    :example "(read-file \"README.md\")"}
+   {:name "anchors"
+    :signature "(anchors) | (anchors {:path p :since commit})"
+    :category "anchors"
+    :read-only true
+    :doc "Resolve all declared and reader anchors against workspace files (optionally filtered by :path or diffed against :since). A row whose proposition another one :replaces (reanchor!) carries :replaced true."
+    :example "(anchors {:path \"src/kimun/kernel/graph/db.cljc\"})"}
+   {:name "check-types"
+    :signature "(check-types)"
+    :category "typing"
+    :read-only true
+    :doc "Validate all universal type bindings across Markdown docs, sections, spans, code defs, and docstrings."
+    :example "(check-types)"}
+   {:name "type-report"
+    :signature "(type-report)"
+    :category "types"
+    :read-only true
+    :doc "The universal types of the live session in one answer: {:types (registered types) :bindings (typed nodes) :validation (the check-types result)}."
+    :example "(type-report)"}
+   {:name "compact-ast"
+    :signature "(compact-ast path) | (compact-ast path {:min-run n})"
+    :category "ast"
+    :read-only true
+    :doc "Prune ungoverned body lines and collapse homogeneous runs for a project file."
+    :example "(compact-ast \"src/kimun/kernel/graph/db.cljc\")"}
+   {:name "infer-structure"
+    :signature "(infer-structure path)"
+    :category "ast"
+    :read-only true
+    :doc "Infer format, frontmatter keys, heading skeleton, and signature hash for path."
+    :example "(infer-structure \"README.md\")"}
+   {:name "cluster-structures"
+    :signature "(cluster-structures pattern)"
+    :category "ast"
+    :read-only true
+    :doc "Cluster files matching glob pattern by inferred structural signature hash."
+    :example "(cluster-structures \"docs/**/*.md\")"}
+   {:name "preview"
+    :signature "(preview) | (preview paths)"
+    :category "generate"
+    :read-only true
+    :doc "Render (generated ...) recipes in memory without touching disk."
+    :example "(preview)"}
+   {:name "graph-data"
+    :signature "(graph-data) | (graph-data {:relation r :kind k :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Project the live Kernel DB onto graph {:nodes :edges :stats} for visualization and analytics."
+    :example "(graph-data {:limit 100})"}
+   {:name "graph-cycles"
+    :signature "(graph-cycles) | (graph-cycles {:relation r :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Detect simple directed cycles in the Kernel DB graph."
+    :example "(graph-cycles)"}
+   {:name "graph-neighborhood"
+    :signature "(graph-neighborhood id) | (graph-neighborhood id {:depth n :direction \"both\"})"
+    :category "graph"
+    :read-only true
+    :doc "Return reachable node IDs around id within depth hops."
+    :example "(graph-neighborhood \"term:KernelDocstring\" {:depth 2})"}
+   {:name "graph-central"
+    :signature "(graph-central) | (graph-central {:metric \"pagerank\" :limit n})"
+    :category "graph"
+    :read-only true
+    :doc "Rank central nodes in the Kernel DB graph using pagerank, degree, in_degree, out_degree, or betweenness."
+    :example "(graph-central {:metric \"degree\" :limit 10})"}
+   {:name "decompose-doc"
+    :signature "(decompose-doc path)"
+    :category "authoring"
+    :read-only true
+    :doc "Decompose a Markdown, Clojure, or text file into ordered blocks with Kimun locators, AST outline, anchors, and types. The anchors are measured as certainty measures them: resolved now and compared with the commit of stores seen (else HEAD) in a git repository; a re-anchored row that differs from that commit carries :pending true."
+    :example "(decompose-doc \"README.md\")"}
+   {:name "recompose-doc"
+    :signature "(recompose-doc kind blocks)"
+    :category "authoring"
+    :read-only true
+    :doc "Recompose edited block maps back into canonical file text."
+    :example "(recompose-doc \"markdown\" [{:content \"# Hola\"} {:content \"Texto.\"}])"}
+   {:name "write-file!"
+    :signature "(write-file! path content) | (write-file! path content {:expected-hash h :base seen-text})"
+    :category "authoring"
+    :read-only false
+    :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) and the file changed on disk: with :base (the :content that was read) the edit is merged by lines over the current file, keeping changes made elsewhere, and fails with authoring/conflict (data :conflicts, each {:base-from :base-to :ours :theirs}) without writing when both touched the same lines; without :base it fails with authoring/conflict without writing. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
+    :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
+   {:name "save-blocks!"
+    :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h :base seen-text})"
+    :category "authoring"
+    :read-only false
+    :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash and :base it merges or fails as write-file! does. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
+    :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
+   {:name "declare-add!"
+    :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author :reason why})"
+    :category "authoring"
+    :read-only false
+    :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; with :reason (and :replaces, a proposition id) too, non-blank strings, the metadata also carries them, and so do its propositions as read; without :by no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
+    :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
+    }
+   {:name "generate!"
+    :signature "(generate!) | (generate! {:check true})"
+    :category "generate"
+    :read-only false
+    :doc "Run (generated ...) writers (or check diffs when {:check true})."
+    :example "(generate! {:check true})"}
+   {:name "ref"
+    :signature "(ref s) | (ref m)"
+    :category "refs"
+    :read-only true
+    :doc "Parse a canonical reference string (term, at:, doc:, files:, generated:, prop:, rel:, view:) into {:kind ...}, or render such a map back to its string."
+    :example "(ref \"at:src/kimun/kernel/graph/db.cljc#[{:ns \\\"kimun.kernel.graph.db\\\"}]\")"}
+   {:name "resolve-ref"
+    :signature "(resolve-ref s)"
+    :category "refs"
+    :read-only true
+    :doc "Resolve a reference against the live session: {:ref :kind :label :origin :exists :types :views} plus :status (:resolved|:changed|:missing) for anchors and :doc for a declared view; fails with ref/unknown when it names nothing."
+    :example "(resolve-ref \"RingZeroNamespace\")"}
+   {:name "view-data"
+    :signature "(view-data spec) | (view-data name)"
+    :category "views"
+    :read-only true
+    :doc "Subgraph of a view: spec {:focus ref :depth n :direction :out|:in|:both}, {:query datalog} or {:hierarchy prefix}, with optional :relations, :types and :limit (default 200); or the name of a (def-view ...). Returns {:spec :nodes :edges :groups :truncated} (+ :rows for a query); each node has its :parent in the dotted hierarchy and each edge its :relation-ancestors."
+    :example "(view-data {:focus \"RingZeroNamespace\" :depth 1})"}
+   {:name "views"
+    :signature "(views)"
+    :category "views"
+    :read-only true
+    :doc "List the views declared with (def-view name \"doc\" spec) in kimun/*.clj: [{:name :doc :spec :context :at}]."
+    :example "(views)"}
+   {:name "notations"
+    :signature "(notations)"
+    :category "views"
+    :read-only true
+    :doc "List the notations a view can be drawn with: the ten builtin (spec2viz's eight, mindmap, hierarchy) and kimun/notations/*.edn of the project, which replace a builtin of the same id: [{:id :title :diagram_type :level :layout :origin}]."
+    :example "(notations)"}
+   {:name "render-view"
+    :signature "(render-view spec-or-name) | (render-view spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "Draw a view with a notation (spec2viz notation contract §11): {:spec :title :diagram_type :notation :palette :level :layout :nodes :links :fragments :skipped :legend}. The view is a spec map or the name of a (def-view ...); the notation defaults to hierarchy for a :hierarchy spec and component otherwise. Fails with notation/unknown, notation/invalid or notation/no-glyph."
+    :example "(render-view {:hierarchy \"UI\"} \"hierarchy\")"}
+   {:name "export-spec"
+    :signature "(export-spec spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Fails with notation/unknown, export/unsupported (a notation without a spec type) or export/empty."
+    :example "(export-spec {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "export-check"
+    :signature "(export-check spec-or-name notation)"
+    :category "views"
+    :read-only true
+    :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] of the view not in the spec]}}}. Nodes match by their spec id, relations by relation_type from source to target. Fails as export-spec."
+    :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
+   {:name "certainty"
+    :signature "(certainty) | (certainty ref)"
+    :category "support"
+    :read-only true
+    :doc "How firmly each node stands on its anchors, calculated now and never stored (principle 7). The supports of a node are the at: anchors joined to it by a proposition in either direction, each :missing when it is not found now, else :changed or :resolved against the stored fingerprint: the commit of stores seen (.kimun/seen.edn), else HEAD (no comparison outside a git repository). A re-anchored support found now but different from that commit is :pending (mark it seen with stores seen, or commit). Without arguments {ref -> :firm|:moved|:loose} for every node with supports (:firm all resolved, :moved some resolved and some not, :loose none resolved); a node without supports is absent. With ref {:ref :state :supports [{:ref :status :pending?}]} plus :pending true when it is not firm only because of pending supports, or nil when it has no supports."
+    :example "(certainty \"Decision\")"}
+   {:name "consequences"
+    :signature "(consequences) | (consequences ref)"
+    :category "support"
+    :read-only true
+    :doc "Where a change goes: from every node whose certainty is not :firm, the nodes with a path from it over the propositions that are not anchor relations (both directions, breadth first, no repeats): [{:from ref :state :reaches [refs]}]. With ref, only from that node (empty when it is firm or has no supports)."
+    :example "(consequences)"}
+   {:name "reanchor!"
+    :signature "(reanchor! {:node ref :at \"at:...\" :reason s :to file :old \"at:...\" :by author})"
+    :category "support"
+    :read-only false
+    :doc "Review a node: declare (as declare-add!) a new proposition joining it to the new anchor :at with the relation of its old anchor relation (the first standing proposition, by :id, joining the node to an anchor, or to the anchor :old when given; same side), written as ^{:by author :at <now> :reason s :replaces <old id>} form. The old declaration stays written; a proposition another one :replaces no longer supports anything, so certainty counts the new anchor instead. :to defaults to the file that declares the old proposition; :by to KIMUN_AUTHOR, git user.name or \"kimun-sdk\". Fails with support/no-reason (missing or blank :reason), support/bad-anchor, support/no-anchor (the node has no anchor relation), support/bad-node or support/unsupported-node. Returns the declare-add! answer plus :replaces (the id of the old proposition)."
+    :example "(reanchor! {:node \"Decision\" :at \"at:docs/a.md#[[\\\"Doc\\\"] {:type :paragraph :n 1}]\" :reason \"the paragraph moved\"})"}
+   {:name "reload!"
+    :signature "(reload!)"
+    :category "meta"
+    :read-only false
+    :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
+    :example "(reload!)"}])
+
+(defn- kimun-files
+  "Sorted relative `*.clj` paths under `<root>/kimun/`."
+  [root]
+  (authoring/declaration-files root))
+
+(defn- project-sources
+  "Reads `{:file rel :text ...}` for every `*.clj` under `<root>/kimun/`."
+  [root]
+  (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+        (kimun-files root)))
+
+(defn- project-reader
+  "Safe file reader `(fn [rel] text-or-nil)` scoped under `root`."
+  [root]
+  (fn [rel]
+    (try
+      (let [{:keys [abs]} (authoring/safe-project-path root rel {:must-exist? true})]
+        (slurp (str abs)))
+      (catch Exception _
+        nil))))
+
+(defn- repo-file-list
+  "Sorted regular files inside `root`, excluding `.git` and `.kimun`."
+  [root]
+  (let [candidates (if-let [l (git/list-files root [".kimun"])]
+                     l
+                     (->> (fs/glob root "**" {:hidden true})
+                          (remove #(or (fs/directory? %)
+                                       (re-find #"(^|/)(\.git|\.kimun)(/|$)" (str (fs/relativize root %)))))
+                          (map #(str (fs/relativize root %)))))]
+    (->> candidates
+         (map authoring/normalize-rel-path)
+         (filter (fn [rel]
+                   (try
+                     (boolean (:abs (authoring/safe-project-path root rel {:must-exist? true})))
+                     (catch Exception _
+                       false))))
+         distinct
+         sort
+         vec)))
+
+(defn- read-all-propositions
+  "Evaluates project declarations and optional `(reading ...)` assertions for
+   `anchors`, `preview`, and `generate!`."
+  [root]
+  (let [sources (project-sources root)]
+    (if (empty? sources)
+      {:results [] :propositions [] :recipes [] :reading-errors [] :paths (repo-file-list root)}
+      (let [results (declare/read-project host/host sources {})
+            declared (vec (mapcat :propositions results))
+            rs (declare/readers results)
+            recs (declare/recipes results)
+            all-ps (repo-file-list root)]
+        (if (empty? rs)
+          {:results results :propositions declared :recipes recs :reading-errors [] :paths all-ps}
+          (let [gen-paths (into #{} (map :path) recs)
+                {:keys [emitted errors]} (reading/run rs all-ps {:read-now (project-reader root)
+                                                                 :exclude gen-paths})]
+            {:results results
+             :propositions (reading/combine declared emitted)
+             :recipes recs
+             :reading-errors errors
+             :paths (vec (remove gen-paths all-ps))}))))))
+
+(defn- with-certainty
+  "Annotates the answer `vd` of `views/view-data` with the certainty map `cert`
+   (`support/certainty`): every node with supports carries `:certainty` and
+   `:looked` the certainty of the zone over the nodes, `{:firm n :moved n :loose
+   n :none n}` (principle 7)."
+  [vd cert]
+  (-> vd
+      (update :looked assoc :certainty (support/zone cert (map :id (:nodes vd))))
+      (update :nodes (fn [nodes]
+                       (mapv (fn [n] (cond-> n (get cert (:id n)) (assoc :certainty (get cert (:id n)))))
+                             nodes)))))
+
+(defn- seen-baseline
+  "The commit Sostén compares the anchors with, the same one `declare anchors` uses
+   without `--since`: the pointer of `stores seen` (`<root>/.kimun/seen.edn` of a
+   store; a damaged one is `git/bad-pointer`, never ignored), else HEAD; nil when
+   `root` is not a git repository or has no commits (then nothing is compared)."
+  [root]
+  (let [store-dir (str (fs/path root ".kimun"))]
+    (or (seen/read-pointer store-dir root)
+        (try (git/repo-head root)
+             (catch clojure.lang.ExceptionInfo e
+               (if (#{:git/not-a-repository :git/no-commits} (:type (ex-data e))) nil (throw e)))))))
+
+(defn- support-rows
+  "The anchor rows of `propositions` as Sostén measures them (`support/compared-rows`):
+   resolved now and compared with `seen-baseline`."
+  [root read-now propositions]
+  (let [now (declared-anchors/states host/host propositions {:read-now read-now})
+        sha (seen-baseline root)
+        cmp (when sha
+              (declared-anchors/states host/host propositions
+                                       {:read-now read-now
+                                        :read-then #(git/show root sha %)
+                                        :changed (-> (into #{} (mapcat (juxt :path :from))
+                                                           (remove nil? (git/changed-since root sha [".kimun"])))
+                                                     (disj nil))}))]
+    (support/compared-rows propositions now cmp)))
+
+(defn- node-label
+  "Compact human-readable label for a `kimun.kernel.query.model` node entry."
+  [id {:keys [type semantics]}]
+  (case type
+    "term" (or (:term semantics) id)
+    "anchor" (let [p (:path semantics)
+                   loc (:locator semantics)]
+               (if (seq loc) (str p " " (pr-str loc)) p))
+    "files" (or (:pattern semantics) id)
+    "generated" (or (:path semantics) id)
+    "proposition" (subs (or (:id semantics) id) 0 (min 10 (count (or (:id semantics) id))))
+    (str (or (:value semantics) id))))
+
+(defn graph-from-db
+  "Projects `kimun.kernel.graph.db` into `{:nodes :edges :stats}` via `graph-db/db->graph`,
+   applying optional filters `{:relation str :kind str :limit n}`."
+  ([db] (graph-from-db db {}))
+  ([db {:keys [relation kind limit] :or {limit 300}}]
+   (let [g (graph-db/db->graph db)
+         all-nodes (:nodes g)
+         all-edges (:edges g)
+         rel-names (vec (sort (distinct (map :type all-edges))))
+         kind-counts (frequencies (map (comp :type val) all-nodes))
+         filtered-edges (cond->> all-edges
+                          (and (string? relation) (not (str/blank? relation)))
+                          (filter #(= relation (:type %)))
+
+                          (and (string? kind) (not (str/blank? kind)))
+                          (filter #(or (= kind (get-in all-nodes [(:from %) :type]))
+                                       (= kind (get-in all-nodes [(:to %) :type])))))
+         capped-edges (vec (take (max 1 (long (or limit 300))) filtered-edges))
+         edge-node-ids (into #{} (mapcat (juxt :from :to)) capped-edges)
+         filtered-nodes (cond
+                          (seq capped-edges)
+                          (select-keys all-nodes edge-node-ids)
+
+                          (and (string? kind) (not (str/blank? kind)))
+                          (into {} (filter #(= kind (:type (val %)))) all-nodes)
+
+                          :else
+                          (into {} (take (max 1 (long (or limit 300)))) all-nodes))
+         node-list (->> filtered-nodes
+                        (map (fn [[id {:keys [type semantics facets]}]]
+                               {:id id
+                                :label (node-label id {:type type :semantics semantics})
+                                :kind type
+                                :semantics semantics
+                                :types (vec (or (:types facets) []))}))
+                        (sort-by :id)
+                        vec)
+         edge-list (mapv (fn [e]
+                           {:id (or (get-in e [:metadata :id])
+                                    (str (:from e) "->" (:type e) "->" (:to e)))
+                            :source (:from e)
+                            :target (:to e)
+                            :relation (:type e)
+                            :context (get-in e [:metadata :context])
+                            :at (get-in e [:metadata :at])})
+                         capped-edges)]
+     {:nodes node-list
+      :edges edge-list
+      :stats {:nodes (count all-nodes)
+              :edges (count all-edges)
+              :returned-nodes (count node-list)
+              :returned-edges (count edge-list)
+              :relations rel-names
+              :kinds (into {} (map (fn [[k v]] [(str k) v])) kind-counts)}})))
+
+(defn- project-notations
+  "`{id notation}` of `<root>/kimun/notations/*.edn` (the id is the file
+   name), read with `notation/read-notation`."
+  [root]
+  (let [dir (fs/path root "kimun" "notations")]
+    (if (fs/directory? dir)
+      (into {} (for [f (sort (map str (fs/glob dir "*.edn")))
+                     :let [id (str/replace (str (fs/file-name f)) #"\.edn$" "")]]
+                 [id (notation/read-notation id (slurp f) (str "kimun/notations/" id ".edn"))]))
+      {})))
+
+(defn- default-decl-context
+  "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
+  [rel-path]
+  (let [stem (-> rel-path
+                 (str/replace #"^kimun/" "kimun.")
+                 (str/replace #"\.clj$" "")
+                 (str/replace "/" ".")
+                 (str/replace "_" "-"))]
+    (if (str/blank? stem) "kimun.declared" stem)))
+
+(defn- authored
+  "`form-str` preceded by the metadata `^{:by by :at <now-iso>}` (plus the
+   `:reason`/`:replaces` of `note` when given) when `by` is given (it must be a
+   non-blank string, else `:cli/usage`); `form-str` itself otherwise."
+  ([form-str by] (authored form-str by nil))
+  ([form-str by note]
+   (cond
+     (nil? by) form-str
+     (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso) note)
+     :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by}))))
+
+(defn- add-declaration!
+  "Validates and atomically appends Clojure form string/data to `to-file` under
+   `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
+   created with an `(ns ...)` named after its path (or `:context`). With
+   `:expected-hash` and `to-file` changed on disk since (docs/v2/principios.md,
+   \"Editar\"), adding is still only appending: the file is read again and the
+   form appended to what it holds now, keeping the other changes, and the
+   answer says `:merged true`; if the current file no longer reads, that
+   `declare/*` error propagates and nothing is written. With `:by` the form is written after the metadata
+   `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it),
+   plus `:reason` and `:replaces` when given (principle 7, `reanchor!`);
+   without it, as given. The answer's `:content-hash` is the hash of `to-file`
+   after the call (nil if it still does not exist), so a second write can chain
+   on it."
+  [root session reload-fn to-file form {:keys [context expected-hash by reason replaces]}]
+  (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
+        stale? (boolean (and (some? expected-hash)
+                             (not= (str expected-hash) (write-seen/file-hash abs))))
+        _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
+            (err/raise :declare/bad-target
+                       "declaration target must be a *.clj file under kimun/"
+                       {:to rel}))
+        bare (str/trim (if (string? form) form (pr-str form)))
+        _ (when (str/blank? bare)
+            (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+        form-str (authored bare by (not-empty (into {} (filter val) {:reason reason :replaces replaces})))
+        n (declare/count-forms form-str "FORM")
+        _ (when-not (= 1 n)
+            (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
+        exists? (fs/regular-file? abs)
+        ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
+                     (when-not exists? (default-decl-context rel)))
+        current (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
+        appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
+        others (remove #(= rel %) (kimun-files root))
+        other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
+        after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) {}))
+        before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) {})))
+        prev-ids (into #{} (map :id) (:propositions before))
+        prev-rels (set (keys (:relations before)))
+        new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
+        new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
+        added? (boolean (or (seq new-props) (seq new-rels)))]
+    (when added?
+      (authoring/save-document! root rel {:content appended :declarations-checked true})
+      (reload-fn))
+    {:root (str root)
+     :file rel
+     :added added?
+     :merged stale?
+     :form form-str
+     :propositions new-props
+     :relations new-rels
+     :content-hash (write-seen/file-hash abs)
+     :summary (db/summary (:db (session/snapshot session)))}))
+
+(def ^:private origin-of
+  "Where the thing a reference kind names lives (docs/v2/drafts/diseno-vistas-y-grafo.md §3.1)."
+  {:term :own :proposition :own :relation :own :view :own
+   :anchor :source :doc :source :files :source
+   :generated :generated})
+
+(def ^:private views-of
+  "The views where a reference kind can be opened."
+  {:doc ["graph" "document" "ide"]
+   :anchor ["graph" "document" "ide"]
+   :generated ["graph" "document"]})
+
+(defn resolve-reference
+  "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
+   `ctx` supplies the I/O: `:file?` `(fn [rel] bool)`, `:members`
+   `(fn [pattern] paths)`, `:generated-paths` `(fn [] paths)` and
+   `:anchor-state` `(fn [path locator] status)`. Returns `{:ref :kind :label
+   :origin :exists :types :views}` plus `:status` for anchors, `:generated`
+   for a document (true when a recipe declares its path), `:doc` for a
+   view and `:how`/`:by` (who said it and how it is known) for a proposition; raises `:ref/unknown` when the reference names nothing (a `view:`
+   names a view declared with `def-view`). A `rel:` names a declared relation
+   by its full name or by the name after its namespace."
+  [db {:keys [file? members generated-paths anchor-state]} r]
+  (let [m (ref/parse (if (string? r) r (ref/render r)))
+        k (:kind m)
+        s (ref/render m)
+        bindings (vals (:type-bindings db))
+        node-key (if (= :doc k) (str "at:" (:path m)) s)
+        exists? (case k
+                  :term (let [n (:name m)]
+                          (or (contains? (db/types db) n)
+                              (some #(= n (:type %)) bindings)
+                              (some #(and (= n (:term %)) (not (:implicit %))) (db/terms db))))
+                  (:anchor :doc) (file? (:path m))
+                  :files (boolean (seq (members (:pattern m))))
+                  :generated (contains? (set (generated-paths)) (:path m))
+                  :proposition (contains? (:prop-index db) (:id m))
+                  :relation (let [n (:name m)]
+                              (some #(or (= n %) (str/ends-with? % (str "/" n)))
+                                    (keys (db/relations db))))
+                  :view (contains? (:views db) (:name m)))]
+    (when-not exists?
+      (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
+                 {:ref s :kind k}))
+    (cond-> {:ref s
+             :kind k
+             :label (ref/label m)
+             :origin (origin-of k)
+             :exists true
+             :types (if (= :view k)
+                      []
+                      (vec (sort (distinct (keep #(when (= node-key (graph-db/node-id (:target %))) (:type %))
+                                                 bindings)))))
+             :views (get views-of k ["graph"])}
+      (= :anchor k) (assoc :status (support/anchor-status (anchor-state (:path m) (:locator m))))
+      (= :doc k) (assoc :generated (contains? (set (generated-paths)) (:path m)))
+      (= :view k) (assoc :doc (get-in db [:views (:name m) :doc]))
+      (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
+                                             [:how :by])))))
+
+(defn make-sdk-fns
+  "Constructs the symbol -> function map injected as `:extra-fns` into
+   `kimun.lib.session.session/open`. Enforces path confinement and blocks mutating
+   calls when `allow-writes?` is false."
+  [{:keys [root session-box allow-writes? reload-fn]}]
+  (let [ensure-writable! (fn [op]
+                           (when-not allow-writes?
+                             (err/raise :eval/read-only
+                                        (str "`" op "` is blocked in --read-only mode")
+                                        {:op op})))
+        read-now (project-reader root)
+        current-db #(:db (session/snapshot @session-box))
+        file-exists? (fn [p]
+                       (boolean (err/rescue-any (fn [_] false)
+                                            (:abs (authoring/safe-project-path root p {:must-exist? true})))))
+        exportable (fn [x nid]
+                     ;; [drawn-view export-opts] of view x drawn with notation nid
+                     (let [x (if (symbol? x) (str x) x)
+                           db (current-db)
+                           n (notation/notation (project-notations root) (str nid))
+                           _ (spec-export/spec-type (:id n))
+                           vd (views/view-data db x {:default-edges "all"})
+                           declared (when (:view vd) (get-in db [:views (:view vd)]))]
+                       [(notation/resolve-view vd n)
+                        {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))
+        ;; A row whose proposition another one :replaces (reanchor!) says so.
+        mark-replaced (fn [propositions rows]
+                        (let [gone (support/replaced-ids propositions)]
+                          (mapv #(cond-> % (contains? gone (:proposition %)) (assoc :replaced true)) rows)))
+        anchors-fn (fn
+                     ([] (let [{:keys [propositions]} (read-all-propositions root)]
+                           (mark-replaced propositions (declared-anchors/states host/host propositions {:read-now read-now}))))
+                     ([opts]
+                      (let [{:keys [path since]} opts
+                            {:keys [propositions]} (read-all-propositions root)
+                            sha (when (and (string? since) (not (str/blank? since)))
+                                  (git/resolve-commit root since))
+                            changed (when sha
+                                      (-> (into #{} (mapcat (juxt :path :from))
+                                                (remove nil? (git/changed-since root sha [".kimun"])))
+                                          (disj nil)))
+                            rows (mark-replaced propositions
+                                                (declared-anchors/states host/host propositions
+                                                                         {:read-now read-now
+                                                                          :read-then (when sha #(git/show root sha %))
+                                                                          :changed changed}))]
+                        (if (and (string? path) (not (str/blank? path)))
+                          (let [norm (authoring/normalize-rel-path path)]
+                            (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path]))) rows))
+                          rows))))
+        run-generate! (fn [check]
+                        (when-not check (ensure-writable! "generate!"))
+                        (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+                              ask-ctx {:propositions propositions :paths paths :read-now read-now}
+                              _ (doseq [r recipes]
+                                  (when-let [why (generate/forbidden (:path r))]
+                                    (err/raise :declare/bad-generated why {:path (:path r)})))
+                              texts (generate/run host/host recipes ask-ctx {})]
+                          (if check
+                            (mapv (fn [{:keys [path text]}]
+                                    (let [old (read-now path)]
+                                      {:path path
+                                       :status (cond (nil? old) :missing (= old text) :same :else :differs)}))
+                                  texts)
+                            (mapv (fn [{:keys [path text]}]
+                                    (authoring/save-document! root path {:content text}))
+                                  texts))))
+        decompose-fn (fn [rel-path]
+                       (let [db (current-db)
+                             norm (authoring/normalize-rel-path rel-path)
+                             ;; The reader shows the anchors as Sostén measures them.
+                             ps (:propositions (read-all-propositions root))
+                             ancs (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))
+                                           (mark-replaced ps (support-rows root read-now ps)))
+                             t-res (:results (typing/validate host/host db {:read-now read-now}))]
+                         (authoring/decompose-document host/host root db ancs t-res norm)))
+        ;; Sostén reads the declarations as written (with :reason/:replaces) and the
+        ;; anchors as they are now; nothing is kept between calls.
+        support-input (fn []
+                        (let [ps (:propositions (read-all-propositions root))]
+                          [ps (support/standing ps (support-rows root read-now ps))]))
+        save! (fn [op rel-path body opts]
+                (ensure-writable! op)
+                (let [res (authoring/save-document! root rel-path
+                                                    (assoc body
+                                                           :expected-hash (:expected-hash opts)
+                                                           :base (:base opts)))]
+                  (when reload-fn (reload-fn))
+                  (assoc res :written true :document (decompose-fn (:path res)))))
+        write-file! (fn [rel-path content opts]
+                      (save! "write-file!" rel-path {:content content} opts))
+        save-blocks! (fn [rel-path blocks opts]
+                       (save! "save-blocks!" rel-path {:blocks blocks} opts))
+        ref-ctx {:file? (fn [rel]
+                          (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
+                 :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
+                 :generated-paths (fn [] (map :path (:recipes (read-all-propositions root))))
+                 :anchor-state (fn [path locator]
+                                 (:status (first (declared-anchors/states
+                                                  host/host
+                                                  [{:id "resolve-ref" :r "resolve-ref" :at {:file "resolve-ref" :line 0}
+                                                    :a {:anchor {:path path :locator locator}} :b {:term "resolve-ref"}}]
+                                                  {:read-now read-now}))))}]
+    {'sdk-catalog
+     (fn []
+       {:repl repl/help-entries
+        :sdk sdk-catalog-entries})
+
+     'list-files
+     (fn
+       ([] (repo-file-list root))
+       ([pattern]
+        (props/members (str pattern) (repo-file-list root))))
+
+     'read-file
+     (fn [rel-path]
+       (let [{:keys [abs rel kind]} (authoring/safe-project-path root rel-path {:must-exist? true})
+             content (slurp (str abs))
+             lines (str/split-lines content)]
+         {:path rel
+          :kind kind
+          :content content
+          :line-count (if (empty? content) 0 (count lines))}))
+
+     'anchors anchors-fn
+
+     'check-types
+     (fn []
+       (typing/validate host/host (current-db) {:read-now read-now}))
+
+     'type-report
+     (fn []
+       (let [db (current-db)]
+         {:types (db/types db)
+          :bindings (db/typed-nodes db)
+          :validation (typing/validate host/host db {:read-now read-now})}))
+
+     'compact-ast
+     (fn
+       ([rel-path]
+        (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})]
+          (ast-compact/compact-ast host/host rel (slurp (str abs)))))
+       ([rel-path opts]
+        (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})
+              text (or (:text opts) (slurp (str abs)))]
+          (ast-compact/compact-ast host/host rel text opts))))
+
+     'infer-structure
+     (fn [rel-path]
+       (let [{:keys [abs rel]} (authoring/safe-project-path root rel-path {:must-exist? true})]
+         (ast-compact/infer-structure host/host rel (slurp (str abs)))))
+
+     'cluster-structures
+     (fn [pattern]
+       (let [paths (props/members (str pattern) (repo-file-list root))
+             items (keep (fn [rel]
+                           (when-let [t (read-now rel)]
+                             {:path rel :text t}))
+                         paths)]
+         (ast-compact/cluster-structures host/host items)))
+
+     'preview
+     (fn
+       ([] (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+                 ask-ctx {:propositions propositions :paths paths :read-now read-now}]
+             (generate/preview host/host recipes ask-ctx {})))
+       ([paths-arg]
+        (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+              req (if (string? paths-arg) [paths-arg] (vec paths-arg))
+              ask-ctx {:propositions propositions :paths paths :read-now read-now}]
+          (generate/preview host/host recipes ask-ctx {:paths req}))))
+
+     'graph-data
+     (fn
+       ([] (graph-from-db (current-db) {}))
+       ([opts] (graph-from-db (current-db) (or opts {}))))
+
+     'view-data
+     (fn [x]
+       (with-certainty (views/view-data (current-db) x {:exists? file-exists?})
+         (support/certainty (second (support-input)))))
+
+     'certainty
+     (fn
+       ([] (support/certainty (second (support-input))))
+       ([node] (support/certainty (second (support-input)) node)))
+
+     'consequences
+     (fn
+       ([] (apply support/consequences (support-input)))
+       ([node] (let [[ps rows] (support-input)] (support/consequences ps rows node))))
+
+     'reanchor!
+     (fn [opts]
+       (ensure-writable! "reanchor!")
+       (let [{:keys [to form replaces]} (support/reanchor-form (first (support-input)) opts)
+             by (author/resolve-author (:by opts) (into {} (System/getenv)) (str root) "kimun-sdk")]
+         (assoc (add-declaration! root @session-box reload-fn to form {:by by :reason (:reason opts) :replaces replaces})
+                :replaces replaces)))
+
+     'notations
+     (fn [] (notation/catalog (project-notations root)))
+
+     'render-view
+     (fn
+       ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
+              (notation/resolve-view vd (notation/notation (project-notations root)
+                                                           (notation/default-id (:spec vd))))))
+       ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
+                  (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
+
+     'export-spec
+     (fn [x nid]
+       (let [[r opts] (exportable x nid)]
+         (spec-export/view->yaml r opts)))
+
+     'export-check
+     (fn [x nid]
+       (let [[r opts] (exportable x nid)]
+         (spec-export/export-check r opts spec-read/read-spec)))
+
+     'graph-cycles
+     (fn
+       ([] (analysis/cycles (graph-db/db->graph (current-db))))
+       ([opts] (let [{:keys [relation limit]} opts
+                     rels (when relation [relation])]
+                 (analysis/cycles (graph-db/db->graph (current-db))
+                                  :relations rels
+                                  :limit (or limit 20)))))
+
+     'graph-neighborhood
+     (fn
+       ([id] (vec (sort (traversal/neighborhood-by-direction (graph-db/db->graph (current-db)) [(str id)] 1 "both"))))
+       ([id opts]
+        (let [{:keys [depth direction relations]} opts]
+          (vec (sort (traversal/neighborhood-by-direction
+                      (graph-db/db->graph (current-db))
+                      [(str id)]
+                      (or depth 1)
+                      (or direction "both")
+                      :types (when relations (set relations))))))))
+
+     'graph-central
+     (fn
+       ([] (analysis/central (graph-db/db->graph (current-db))))
+       ([opts]
+        (let [{:keys [metric limit relation]} opts]
+          (analysis/central (graph-db/db->graph (current-db))
+                            :kind (or metric "pagerank")
+                            :relations (when relation [relation])
+                            :limit (or limit 20)))))
+
+     'decompose-doc decompose-fn
+
+     'recompose-doc
+     (fn [kind blocks]
+       (authoring/recompose-document kind blocks))
+
+     'write-file!
+     (fn
+       ([rel-path content] (write-file! rel-path content nil))
+       ([rel-path content opts] (write-file! rel-path content opts)))
+
+     'save-blocks!
+     (fn
+       ([rel-path blocks] (save-blocks! rel-path blocks nil))
+       ([rel-path blocks opts] (save-blocks! rel-path blocks opts)))
+
+     'declare-add!
+     (fn
+       ([to-file form]
+        (ensure-writable! "declare-add!")
+        (add-declaration! root @session-box reload-fn to-file form {}))
+       ([to-file form opts]
+        (ensure-writable! "declare-add!")
+        (add-declaration! root @session-box reload-fn to-file form (or opts {}))))
+
+     'generate!
+     (fn
+       ([] (run-generate! false))
+       ([{:keys [check]}] (run-generate! check)))
+
+     'ref
+     (fn [x]
+       (if (string? x) (ref/parse x) (ref/render x)))
+
+     'resolve-ref
+     (fn [x]
+       (resolve-reference (current-db) ref-ctx x))
+
+     'reload!
+     (fn []
+       (ensure-writable! "reload!")
+       (if reload-fn
+         (reload-fn)
+         (db/summary (current-db))))}))

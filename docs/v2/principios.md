@@ -75,8 +75,10 @@ operación de kimun, y cada entrada solo la expone.
   escribe kimun por una entrada (web, CLI, MCP) lleva autor explícito.
 - **El kernel en módulos.** La partición de `mecanismos/modulos.md` del spec de sldb (Puertos,
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
-  kimun. Sostén existe en su mínimo (`kimun.plugins.support`); Acción no existe. Los anillos de
-  kimun todavía no son esos módulos: ver el drawer `task-kernel-en-ocho-modulos-y-retiro-del-store-viejo`.
+  kimun. El kernel ya está repartido en esos módulos (`kimun.kernel.{base, ports, graph, query,
+  trees, anchoring, projection, support}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
+  y Acción no existe. `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
+  módulos (`bb lint`), y el store viejo vive en `kimun.legacy`, en cuarentena.
 
 ## Criterios para revisar una pieza de kimun
 

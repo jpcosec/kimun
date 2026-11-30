@@ -1,0 +1,147 @@
+(ns kimun.kernel.query.datalog-test
+  "Unit tests for pure Ring 0 `kimun.kernel.query.datalog`: Datomic schema,
+   `db->tx-data` / `db->datoms` projections, Datalog queries (joins, `:in`,
+   predicates, `not`, fixpoint recursive rules, all `:find` shapes), and `pull`."
+  (:require [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.ports.default :as host]
+            [kimun.kernel.query.datalog :as datalog]
+            [kimun.kernel.graph.db :as db]))
+
+(def h host/host)
+
+(def sample-db
+  (db/transact (db/empty-db) h
+               [{:op :def-relation :relation "depends-on" :doc "A depends on B"}
+                {:op :def-type :name "Service" :spec {:kind :code :has-docstring? true}}
+                {:op :assert :r "depends-on" :a 'svc.api :b 'svc.auth :at {:file "deps.clj" :line 3}}
+                {:op :assert :r "depends-on" :a 'svc.auth :b 'db.users :at {:file "deps.clj" :line 4}}
+                {:op :assert :r "depends-on" :a 'svc.api :b {:anchor {:path "docs/arch.md" :locator [["API"]]}} :at {:file "deps.clj" :line 5}}
+                {:op :bind-type :target 'svc.api :type "Service" :at {:file "deps.clj" :line 6}}
+                {:op :def-plugin :name "graph" :spec {:doc "Graph queries"}}
+                {:op :def-command :plugin "graph" :name "cycles" :spec {:doc "Detect cycles"}}]))
+
+(deftest schema-and-tx-data-projection
+  (testing "schema defines identity keys, refs, and cardinalities without nils"
+    (is (= :db.unique/identity (get-in datalog/kimun-schema [:entity/id :db/unique])))
+    (is (= :db.type/ref (get-in datalog/kimun-schema [:prop/a :db/valueType])))
+    (is (= :db.cardinality/many (get-in datalog/kimun-schema [:entity/types :db/cardinality]))))
+  (testing "tx-data emits nodes before propositions and omits nil values"
+    (let [tx (datalog/db->tx-data h sample-db)
+          nil-vals (for [m tx [k v] m :when (nil? v)] [m k])
+          first-prop-idx (first (keep-indexed (fn [i m] (when (:prop/id m) i)) tx))
+          term-idxs (keep-indexed (fn [i m] (when (:term/name m) i)) tx)]
+      (is (empty? nil-vals))
+      (is (every? #(< % first-prop-idx) term-idxs))
+      (is (some #(= {:entity/id "term:svc.api"
+                     :entity/kind :term
+                     :entity/types ["Service"]
+                     :entity/label "svc.api"
+                     :term/name "svc.api"
+                     :term/ancestor ["svc"]}
+                    %)
+                tx)))))
+
+(deftest propositions-say-how-they-are-known-and-by-whom
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :assert :r "depends-on" :a 'svc.api :b 'svc.auth :at {:file "deps.clj" :line 3} :by "jp"}
+                        {:op :assert :r "depends-on" :a 'svc.auth :b 'db.users :at {:file "deps.clj" :line 4}
+                         :how :observed :by "reading deps.clj:4"}])
+        datoms (datalog/db->datoms h d)]
+    (testing "a Datalog query filters what was observed, and says who observed it"
+      (is (= #{["svc.auth" "reading deps.clj:4"]}
+             (datalog/q '[:find ?al ?by
+                          :where
+                          [?p :proposition/how :observed]
+                          [?p :proposition/by ?by]
+                          [?p :prop/a ?a]
+                          [?a :term/name ?al]]
+                        datoms))))
+    (testing "an op without :how is declared, by its author"
+      (is (= #{[:declared "jp"]}
+             (datalog/q '[:find ?how ?by
+                          :where
+                          [?p :prop/a-id "term:svc.api"]
+                          [?p :proposition/how ?how]
+                          [?p :proposition/by ?by]]
+                        datoms))))
+    (is (= :db.type/keyword (get-in datalog/kimun-schema [:proposition/how :db/valueType])))))
+
+(deftest datalog-joins-predicates-not-rules-and-find-modes
+  (let [datoms (datalog/db->datoms h sample-db)]
+    (testing "relation find + ref joins"
+      (is (= #{["svc.api" "svc.auth"] ["svc.auth" "db.users"]}
+             (datalog/q '[:find ?al ?bl
+                          :where
+                          [?p :prop/r "depends-on"]
+                          [?p :prop/a ?a]
+                          [?a :term/name ?al]
+                          [?p :prop/b ?b]
+                          [?b :term/name ?bl]]
+                        datoms))))
+    (testing "collection, tuple, and scalar find modes + :in binding"
+      (is (= #{"svc.api" "svc.auth"}
+             (set (datalog/q '[:find [?lbl ...]
+                               :in $ ?rel
+                               :where
+                               [?p :prop/r ?rel]
+                               [?p :prop/a ?a]
+                               [?a :entity/label ?lbl]]
+                             datoms "depends-on"))))
+      (is (= "svc.api"
+             (datalog/q '[:find ?name .
+                          :where
+                          [?e :entity/types "Service"]
+                          [?e :term/name ?name]]
+                        datoms)))
+      (is (= ["Graph queries"]
+             (datalog/q '[:find [?doc]
+                          :where
+                          [?e :plugin/name "graph"]
+                          [?e :plugin/doc ?doc]]
+                        datoms))))
+    (testing "predicates and (not ...) negation"
+      (is (= #{["svc.auth"] ["db.users"] ["Service"]}
+             (datalog/q '[:find ?t
+                          :where
+                          [?e :term/name ?t]
+                          (not [?e :entity/types _])]
+                        datoms)))
+      (is (= #{["svc.auth" 8]}
+             (datalog/q '[:find ?t ?len
+                          :where
+                          [?e :term/name ?t]
+                          [(str/includes? ?t "auth")]
+                          [(count ?t) ?len]]
+                        datoms))))
+    (testing "fixpoint recursive rules with seeded bound variables"
+      (let [rules '[[(reach ?x ?y)
+                     [?p :prop/r "depends-on"]
+                     [?p :prop/a ?x]
+                     [?p :prop/b ?y]]
+                    [(reach ?x ?y)
+                     [?p :prop/r "depends-on"]
+                     [?p :prop/a ?x]
+                     [?p :prop/b ?z]
+                     (reach ?z ?y)]]]
+        (is (= #{["svc.api" "svc.auth"] ["svc.api" "db.users"]}
+               (datalog/q '[:find ?from ?to
+                            :in $ %
+                            :where
+                            [?a :term/name "svc.api"]
+                            (reach ?a ?b)
+                            [?a :term/name ?from]
+                            [?b :term/name ?to]]
+                          datoms rules)))
+        (testing "db/q takes map patterns; datalog/datalog-q takes Datalog queries"
+          (is (= 3 (count (db/q sample-db {:r "depends-on"}))))
+          (is (= #{["svc.api"]} (datalog/datalog-q sample-db '[:find ?n :where [?e :entity/types "Service"] [?e :term/name ?n]]))))))))
+
+(deftest pull-by-eid-and-lookup-ref
+  (let [datoms (datalog/db->datoms h sample-db)
+        pulled (datalog/pull datoms '[*] [:entity/id "term:svc.api"])]
+    (is (= "term:svc.api" (:entity/id pulled)))
+    (is (= :term (:entity/kind pulled)))
+    (is (= ["Service"] (:entity/types pulled)))
+    (is (= ["svc"] (:term/ancestor pulled)))
+    (is (= {:anchor/path "docs/arch.md"}
+           (datalog/db-pull sample-db '[:anchor/path] "anchor:docs/arch.md:[[\"API\"]]")))))

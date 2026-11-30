@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/component-view-matrix.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/component-view-matrix.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: matriz componente x etapa sobre un spec `type: component_view_matrix`.
 ;; Las filas son componentes (anidados por `contains`), las columnas son etapas de una vista
 ;; (`collection = "stages"`, con `data.view` y `data.order`) y cada celda es una arista `occupies`.

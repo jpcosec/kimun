@@ -1,4 +1,4 @@
-// References in the browser: the kinds of kimun.kernel.ref, the labels the
+// References in the browser: the kinds of kimun.kernel.base.ref, the labels the
 // bridge's resolve-ref returns, and the anchor locator read back from EDN so a
 // view can find the anchor an `at:` reference names.
 
@@ -15,7 +15,7 @@ const PREFIXES = [
 
 export const REF_KINDS = ['term', 'anchor', 'doc', 'files', 'generated', 'proposition', 'relation', 'view']
 
-// The kind of reference string `ref`, as kimun.kernel.ref/parse; null for an
+// The kind of reference string `ref`, as kimun.kernel.base.ref/parse; null for an
 // empty reference (a view opened on nothing).
 export function refKind(ref) {
   if (typeof ref !== 'string' || ref.trim() === '') return null

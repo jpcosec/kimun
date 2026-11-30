@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/uml-sequence.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/uml-sequence.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: diagrama de secuencia sobre un spec `type: sequence`.
 ;; Los participantes son carriles (layout lanes); cada mensaje es una arista ordenada
 ;; (`order` en la vista) cuya relacion sale del `kind` del mensaje: sends, sends_async, returns.

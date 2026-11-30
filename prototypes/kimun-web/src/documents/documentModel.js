@@ -38,7 +38,7 @@ export function groupByFolder(files) {
 // ---- Anchors ----------------------------------------------------------------
 
 // The three states the reader colours, as the SDK's resolve-ref collapses a
-// kimun.surface.declared-anchors status: vigente, cambiado or roto.
+// kimun.kernel.anchoring.declared status: vigente, cambiado or roto.
 export function anchorStatus(status) {
   if (status === 'resolved' || status === 'anchored') return 'resolved'
   if (status === 'mutated' || status === 'ambiguous' || status === 'unknown') return 'changed'
@@ -58,7 +58,7 @@ export function worstStatus(rows = []) {
 }
 
 // The canonical reference of an anchor row: the backend's `ref` when present
-// (kimun.kernel.ref/render), else rebuilt from the JSON locator.
+// (kimun.kernel.base.ref/render), else rebuilt from the JSON locator.
 export function rowRef(row) {
   return row?.ref ?? anchorRef(row?.anchor?.path, row?.anchor?.locator)
 }

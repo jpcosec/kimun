@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/uml-class.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/uml-class.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: diagrama de clases UML sobre un spec `type: class`.
 ;;
 ;; Los elementos sincronizados son SpecNodeDoc con `kind` (class, interface, abstract, record,

@@ -66,7 +66,7 @@ function CatalogView({ open }) {
   )
 }
 
-// accepts(kind): kind is one of kimun.kernel.ref's kinds, or null for a view
+// accepts(kind): kind is one of kimun.kernel.base.ref's kinds, or null for a view
 // opened on no reference (the views that have their own picker). natural(kind),
 // when present, narrows the kinds the view is the natural view of (default:
 // every kind it accepts).

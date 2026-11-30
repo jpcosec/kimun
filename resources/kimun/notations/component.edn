@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/component.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/component.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: grafo de componentes sobre un spec `type: component`.
 ;; Las relaciones de las aristas son libres (`uses`, `loads_path`...), asi que el link comodin `*`
 ;; las dibuja todas con la relacion como rotulo; `contains` anida.

@@ -1,4 +1,4 @@
-;; Ported from spec2viz/notations/deployment.yml (kimun.plugins.notation).
+;; Ported from spec2viz/notations/deployment.yml (kimun.lib.notation.notation).
 ;; Notacion builtin de spec2viz: despliegue sobre un spec `type: deployment`.
 ;; Nodos y artefactos son SpecNodeDoc; `collection` los distingue. Un nodo contiene artefactos y otros
 ;; nodos (`contains`, anidamiento a cualquier profundidad). Una conexion es `connects` (communication

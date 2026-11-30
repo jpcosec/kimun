@@ -6,8 +6,8 @@
 ;; growth, mean over the k commits; heads.edn is replaced, not added) and heads_edn bytes.
 ;; Writes k documents into the store and their files into <dir> (bench-extra-<i>.md).
 (require '[babashka.fs :as fs] '[clojure.string :as str]
-         '[kimun.cli.store :as cli-store] '[kimun.surface.docs :as tdocs]
-         '[kimun.host.default :as host] '[kimun.kernel.ports :as ports] '[kimun.kernel.store :as store])
+         '[kimun.face.cli.store :as cli-store] '[kimun.legacy.surface.docs :as tdocs]
+         '[kimun.kernel.ports.default :as host] '[kimun.kernel.ports.core :as ports] '[kimun.legacy.kernel.store :as store])
 
 (defn- median [xs] (nth (sort xs) (quot (count xs) 2)))
 (defn- files [d] (into {} (map (fn [f] [(str (fs/file-name f)) (fs/size f)])) (fs/list-dir d)))

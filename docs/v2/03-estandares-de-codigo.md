@@ -4,62 +4,57 @@
 > comprobar mecánicamente se lista como norma de revisión. Autoridad: por debajo de
 > `01`, `14` y `02` (orden de `docs/v2/README.md`), por encima de cualquier atom de práctica.
 
-## 1. Anillos de dependencia
+## 1. Módulos y reglas de dependencia
 
-Cinco anillos concéntricos estrictos (`ring n` → solo `ring <= n`; nunca hacia afuera, incluyendo llamadas estáticas a `requiring-resolve`):
+Cada namespace de `src/` vive bajo el prefijo de su módulo
+(`docs/v2/drafts/diseno-kernel-en-modulos.md` §3); `scripts/check_rings.clj` lo hace cumplir.
 
 ```
-ring 0  kimun.kernel.*   ← puro: datos + funciones (`envelope`, `err`, `store`…);
-                          requiere SOLO clojure.* y kimun.kernel.*; sin `#?` (salvo `kimun.kernel.err`),
-                          sin `atom`/`ref`/`agent`/`volatile!` globales ni I/O
-ring 1  kimun.host.*     ← adaptadores: implementan los puertos del kernel; único lugar con
-                          reader conditionals (#?), imports de plataforma e I/O; + babashka.*
-ring 2  kimun.surface.markdown.*, kimun.engine.*
-                         ← Markdown base y motor de sesión/AST: requieren anillos <= 2, + babashka.*,
-                          y `kimun.engine.*` + `sci.*`; nunca `kimun.surface.*` (fuera de markdown),
-                          `kimun.graph.*`, `kimun.plugins.*` ni `kimun.cli.*`
-ring 3  kimun.surface.*, kimun.graph.*, kimun.plugins.*
-                         ← superficies (`models`, `index`, `http`, `mcp`, `errors`, `store-io`…),
-                          grafo (`14 §19`, decisión 43) y plugins: requieren anillos <= 3 (cada
-                          prefijo con sus bibliotecas permitidas: `cheshire.*`, `clj-yaml.*`,
-                          `org.httpkit.*`, `sci.*`, `babashka.*`); **nunca `kimun.cli.*`**
-ring 4  kimun.cli.*, tests
-                         ← CLI y pruebas: componen todo el sistema y pueden requerir cualquier anillo (0–4)
+kimun.kernel.<módulo>.*   ← el kernel, en ocho módulos del spec de sldb:
+  base        errores y hallazgos compartidos (`err`, `envelope`, `canon`, `ref`)
+  ports       puertos (`core`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
+  graph       grafo (`db`, `types`)
+  query       consulta (`datalog`, `views`, `graph`, `model`, `traversal`)
+  trees       árboles (Markdown `cst`/`ast`/`inline`…, `blocks`, `clojure-anchors`)
+  anchoring   anclaje (`marks`, `declared`)
+  projection  proyección (`merge`, `write`)
+  support     sostén (`support`)
+kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`,
+                            `notation`, `typing`
+kimun.legacy.*            ← el store viejo, en cuarentena (conserva su estructura interna)
+kimun.ops.*               ← lo que compone (`sdk`, `plugins`)
+kimun.face.*              ← las caras: `cli`, `mcp`, `http`, `errors`, `code-mode`
 ```
 
-- El lint resuelve cada namespace por el prefijo **más específico**
-  (`kimun.surface.markdown.*` antes que `kimun.surface.*`, y prefijos explícitos por anillo
-  sin catch-all), de modo que el kernel, el host, el Markdown base y el motor conservan sus
-  fronteras estrictas y ninguna superficie o plugin puede requerir o resolver `kimun.cli.*`.
+Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
+`(requiring-resolve (quote …))`):
 
-- **La base no depende del grafo** (`14 §19` regla 3): solo `kimun.graph.*`,
-  `kimun.plugins.*` y `kimun.cli.*` (`graph-clients`) pueden requerir `kimun.graph.*`;
-  `kimun.surface.*` y `kimun.engine.*` nunca lo requieren. El paquete se separa por cortes (P1,
-  `12 §1`). Primer corte (P1): `kimun.graph.{model,io,query,traversal,analysis,store}` (antes
-  `kimun.surface.graph.*`). Segundo corte (P1b): `kimun.graph.edges` (antes
-  `kimun.surface.edges`) y `kimun.graph.export` (la mitad de exportación de
-  `kimun.surface.semantic`: `export`, `export->snapshot`, `contract-version`). Los cruces
-  que queden se escriben uno por uno en `pending-graph-crossings` de
-  `scripts/check_rings.clj`; hoy está vacía. Un cruce fuera de esa lista falla, y también
-  una entrada que ya no hace falta: la lista solo se achica.
-  Quedan en la superficie, y por qué: `kimun.surface.models.*` y el DAG de etiquetas de
-  `kimun.surface.semantic` (`model-tags`, `tags-of`, `dag`, `reach`…), porque la base los
-  requiere (`surface.docs`, `fields`, `sections`, `index.*`, `http.views`); mover
-  `models.*` además choca con el anillo del grafo, que no admite `kimun.host.` (el selector
-  CST usa el parser), y depende de separar anclaje de generación (spec 16) y de K1
-  (implementación del contrato D0).
+- Todo módulo del kernel puede requerir `base`. Además: `ports` no requiere otro módulo;
+  `graph` requiere `ports`; `query` requiere `graph`; `trees` requiere `graph` y `ports`;
+  `anchoring` requiere `trees`, `graph` y `ports`; `projection` requiere `trees`, `graph`,
+  `anchoring` y `ports`; `support` requiere `graph`, `query` y `anchoring`.
+- Ningún módulo del kernel requiere `lib`, `legacy`, `ops` ni `face`.
+- `lib` requiere el kernel y `lib`. `legacy` requiere kernel, `lib` y `legacy`. `ops`
+  requiere todo menos `face`. `face` requiere todo.
+- Las bibliotecas externas (`clojure.*`, `babashka.*`, `sci.*`, `cheshire.*`, `clj-yaml.*`,
+  `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
+  las necesita.
+- Ningún `def` global mutable (`atom`/`ref`/`agent`/`volatile!`) en el kernel, salvo en
+  `ports`. Sin `#?` en el kernel, salvo en `ports`, `trees` y `base.err`.
+- **La deuda** se escribe en `pending-crossings` de `scripts/check_rings.clj`: namespace →
+  requires que hoy violan una regla. Un cruce fuera del mapa falla, y también una entrada
+  que ya no hace falta: el mapa solo puede achicarse. Hoy: `kimun.kernel.base.canon` requiere
+  `kimun.kernel.ports.core` (hashea y normaliza a través de los puertos).
+- Un namespace de `src/` fuera de todo módulo falla.
 
-- **El kernel no importa nada de fuera**: ni `kimun.host.*`, ni `babashka.*`, ni `java.*`
-  ni `js/*`. Lo que necesita de la plataforma (hash, normalización de texto, ids,
-  reloj, ficheros) lo define como **puerto** (un `defprotocol`) en `kimun.kernel.ports` y
-  lo recibe como argumento (`host`). Ningún `def` global mutable, ningún dynamic var
-  para inyectar el host.
+- **El kernel no importa nada de fuera**: fuera de `ports`, ni `babashka.*`, ni `java.*` ni
+  `js/*`. Lo que necesita de la plataforma (hash, normalización de texto, ids, reloj,
+  ficheros) lo define como **puerto** (un `defprotocol`) en `kimun.kernel.ports.core` y lo
+  recibe como argumento (`host`). Ningún `def` global mutable, ningún dynamic var para
+  inyectar el host.
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `Backend`);
-  `kimun.host.default` compone la implementación estándar del host Babashka/JVM.
-- `kimun.kernel.store` define el puerto `Backend`; `kimun.host.fs-store` lo implementa.
-- Dirección de las flechas: `ring n` → `ring <= n` siempre; nunca lateral hacia otro
-  adaptador ni hacia fuera. El script `scripts/check_rings.clj` falla ante cualquier
-  `:require` o `(requiring-resolve (quote …))` que rompa esto.
+  `kimun.kernel.ports.default` compone la implementación estándar del host Babashka/JVM.
+- `kimun.legacy.kernel.store` define el puerto `Backend`; `kimun.legacy.host.fs-store` lo implementa.
 
 ## 2. Compartimentación
 
@@ -67,7 +62,7 @@ ring 4  kimun.cli.*, tests
   docstring del `ns`). Si hace falta un "y", son dos namespaces.
 - Tamaño orientativo: ≤ 300 líneas por namespace del kernel; ≤ 40 líneas por función.
 - El kernel expone funciones sobre **valores**: reciben el store/árbol/nodo y devuelven
-  uno nuevo. Las únicas funciones con efectos viven en `kimun.host.*` y terminan en `!`.
+  uno nuevo. Las únicas funciones con efectos viven en `kimun.kernel.ports.*` y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
   `:store/error`, `:store/stale`) y datos suficientes para reproducir el fallo. Nunca
@@ -79,15 +74,15 @@ ring 4  kimun.cli.*, tests
   `defrecord` público lleva docstring. `defn-` puede omitirla si el nombre basta.
 - El docstring dice **qué** garantiza y cita la sección de `docs/v2/02` que implementa
   (`"(§3.1)"`), no cómo está escrito.
-- `bb lint` falla si un var público de cualquier anillo de `src/` no tiene docstring
-  (`scripts/check_rings.clj` recorre todos los namespaces, no solo kernel y host).
+- `bb lint` falla si un var público de cualquier módulo de `src/` no tiene docstring
+  (`scripts/check_rings.clj` recorre todos los namespaces).
 
 ## 4. Nombres y forma
 
 - Kebab-case; predicados terminan en `?`; efectos en `!`; conversiones `a->b`.
 - Datos antes que macros; `defrecord` solo para implementar protocolos.
 - Nada de `declare` cruzado entre namespaces; los ciclos se resuelven con puertos.
-- Reader conditionals solo en `kimun.host.*`; `#?(:clj …)` sin rama `:cljs` es una deuda
+- Reader conditionals solo en `kimun.kernel.ports.*` (y en `trees` y `base.err`); `#?(:clj …)` sin rama `:cljs` es una deuda
   registrada en el drawer de paridad Node, no un permiso.
 
 ## 5. Tests
@@ -99,7 +94,7 @@ ring 4  kimun.cli.*, tests
   `docs/v2/tests/promises.md` lo registra. Un test que compara la función consigo misma
   no cuenta.
 - Tres capas por hito: fixture dorado congelado (`test/fixtures/*.edn`), propiedades
-  test.check con generadores compartidos (`test/kimun/kernel/generators.cljc`) y casos
+  test.check con generadores compartidos (`test/kimun/legacy/kernel/generators.cljc`) y casos
   negativos (cada `reject`/`fail` del código tiene al menos un test que lo dispara).
 - Los fixtures se generan **una vez** con la implementación, se revisan a mano y se
   congelan; regenerarlos exige una nota en el propio fichero con el motivo (norma de
@@ -108,7 +103,7 @@ ring 4  kimun.cli.*, tests
 
 ## 6. Aplicación
 
-- `bb lint` (anillos + docstrings) corre antes de `bb test`; ambos deben estar en
+- `bb lint` (módulos + docstrings) corre antes de `bb test`; ambos deben estar en
   verde para cerrar una task.
 - Las revisiones de código citan este documento; una desviación se registra como nota
   en `desk/inbox/`, nunca en un comentario.

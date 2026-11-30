@@ -210,12 +210,12 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
          ". Pass --without-pod to build a bundle with no pod on purpose.")))
 
 (defn- smoke-pod!
-  "Runs the bundled pod through `kimun.host.treesitter` (KIMUN_POD pointed at it)
+  "Runs the bundled pod through `kimun.kernel.ports.treesitter` (KIMUN_POD pointed at it)
    and checks that it answers `version`; exits 3 when it does not."
   [pod]
   (let [r (shell {:dir root :continue true :out :string :err :string :env {"KIMUN_POD" (str pod)}}
                  "bb" "-e"
-                 "(require '[kimun.host.treesitter :as ts]) (prn (ts/version))")
+                 "(require '[kimun.kernel.ports.treesitter :as ts]) (prn (ts/version))")
         out (str/trim (:out r))]
     (when-not (and (zero? (:exit r)) (str/includes? out "pod-kimun-treesitter"))
       (fail 3 "pod smoke test failed for" (str pod) "—" (or (not-empty (str/trim (:err r))) (not-empty out) (str "exit " (:exit r)))))
