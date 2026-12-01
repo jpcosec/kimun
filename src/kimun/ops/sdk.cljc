@@ -44,7 +44,8 @@
             [kimun.lib.notation.spec-read :as spec-read]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.process :as rdf-process]
-            [kimun.lib.rdf.turtle :as rdf]))
+            [kimun.lib.rdf.turtle :as rdf]
+            [kimun.lib.pkg.resolver :as pkg-resolver]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -235,6 +236,12 @@
     :read-only true
     :doc "Start (or reuse) the long-lived semantic adapter (adapters/semantic/, python -m kimun_semantic over stdio) and return its health: {:python :rdflib :owlrl :pyshacl :pyoxigraph :pid}. Fails with semantic/unavailable when its interpreter ($KIMUN_SEMANTIC_PYTHON, else adapters/semantic/.venv/bin/python) is missing."
     :example "(semantic-health)"}
+   {:name "pkg-check"
+    :signature "(pkg-check) | (pkg-check {:ring N})"
+    :category "packages"
+    :read-only true
+    :doc "Discover, validate, and topologically resolve bundled (`resources/kimun/vocab/packages`), project (`kimun/packages`), and locked (`kimun.lock.edn`) packages strictly by ring (1 -> 2 -> 3 -> 4), checking ring monotonicity, allowed capabilities, quarantine rules, cycles outside Ring 1, and entry SHA-256 hashes. Optional `:ring` filters the returned `:packages` and `:order`."
+    :example "(pkg-check)"}
    {:name "certainty"
     :signature "(certainty) | (certainty ref)"
     :category "support"
@@ -1134,6 +1141,11 @@
 
      'semantic-health
      (fn [] (rdf-engine/health (rdf-process/engine)))
+
+     'pkg-check
+     (fn
+       ([] (pkg-resolver/check-project root {}))
+       ([opts] (pkg-resolver/check-project root (or opts {}))))
 
      'graph-cycles
      (fn

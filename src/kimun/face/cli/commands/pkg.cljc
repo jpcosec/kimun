@@ -1,0 +1,73 @@
+(ns kimun.face.cli.commands.pkg
+  "The `kimun pkg` command group: `check` (validate `pkg.edn` manifests,
+   ring monotonicity, topological order `1 -> 2 -> 3 -> 4`, and entry hashes)
+   and `list` (list resolved packages, optionally filtered by `--ring N`)."
+  (:require [clojure.string :as str]
+            [kimun.face.cli.args :as cli-args]
+            [kimun.face.cli.out :as out]
+            [kimun.lib.pkg.manifest :as manifest]
+            [kimun.lib.pkg.resolver :as resolver]))
+
+(defn- parse-ring-opt
+  "Validates optional `--ring` option as an integer in `{1 2 3 4}`."
+  [sub opts]
+  (when (some? (:ring opts))
+    (let [raw (:ring opts)
+          r (cond
+              (integer? raw) (long raw)
+              (string? raw) (try (Long/parseLong (str/trim raw)) (catch Exception _ nil))
+              :else nil)]
+      (when-not (contains? manifest/valid-rings r)
+        (cli-args/usage! "pkg" sub (str "invalid --ring " (pr-str raw) "; expected 1, 2, 3, or 4") {:ring raw}))
+      r)))
+
+(defn check-cmd
+  "`pkg check [--ring N]`: discovers, validates, and resolves all packages
+   under `cwd` across bundled, project, and locked origins."
+  [_args opts {:keys [cwd]}]
+  (let [r (parse-ring-opt "check" opts)
+        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))]
+    (if (:ok res)
+      (out/ok "pkg check" {:data res})
+      (out/failure :pkg/check-failed
+                   (str (count (:findings res)) " package violation(s) found")
+                   res
+                   1))))
+
+(defn list-cmd
+  "`pkg list [--ring N]`: lists discovered packages in topological ring order."
+  [_args opts {:keys [cwd]}]
+  (let [r (parse-ring-opt "list" opts)
+        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))]
+    (if (:ok res)
+      (out/ok "pkg list"
+              {:data {:count (count (:packages res))
+                      :ring-filter r
+                      :by-ring (:by-ring res)
+                      :by-origin (:by-origin res)
+                      :order (:order res)
+                      :packages (:packages res)}})
+      (out/failure :pkg/check-failed
+                   (str (count (:findings res)) " package violation(s) found")
+                   res
+                   1))))
+
+(def spec
+  "Options of the `pkg` command group."
+  {:ring {:ref "N" :desc "Filter packages by ring (1-4)"}})
+
+(def commands
+  "Subcommand name -> command fn `(fn [args opts ctx] envelope)`."
+  {"check" check-cmd
+   "list" list-cmd})
+
+(defn dispatch
+  "Runs subcommand `sub` of `pkg` (`check` or `list`)."
+  [sub args opts ctx]
+  (if-let [f (get commands sub)]
+    (f (vec args) opts ctx)
+    (out/failure :cli/usage
+                 (str (if sub (str "unknown subcommand `pkg " sub "`") "missing subcommand for `pkg`")
+                      "; expected one of: " (str/join ", " (sort (keys commands))))
+                 {:group "pkg" :subcommand sub :known (vec (sort (keys commands)))}
+                 6)))

@@ -18,6 +18,7 @@
             [kimun.face.cli.commands.include :as include]
             [kimun.face.cli.commands.index :as index]
             [kimun.face.cli.commands.models :as models]
+            [kimun.face.cli.commands.pkg :as pkg]
             [kimun.face.cli.commands.predicates :as predicates]
             [kimun.face.cli.commands.sections :as sections]
             [kimun.face.cli.commands.semantic :as semantic]
@@ -66,6 +67,7 @@
    ;; `run` and the version are injected: the command cannot require this namespace
    "mcp" (fn [sub args opts ctx] (mcp/dispatch run (:version (version-data)) sub args opts ctx))
    "models" models/dispatch
+   "pkg" pkg/dispatch
    "include" include/dispatch
    "extract" (direct/dispatcher "extract")
    "render" (direct/dispatcher "render")
@@ -75,7 +77,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.face.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec vocab/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
+  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec pkg/spec include/spec direct/spec links/spec semantic/spec vocab/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -91,6 +93,7 @@
              "  repl [--datalevin|--memory]   stateful interactive Clojure S-expression REPL on stdin/stdout"
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
+             "  pkg check [--ring N] | list [--ring N]   validate pkg.edn manifests and list packages in ring order (1 -> 2 -> 3 -> 4)"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
              ""
              "groups:"

@@ -5,6 +5,7 @@
 ;; root given on the command line (default: src). Exit 1 on any violation.
 (ns check-rings
   (:require [babashka.fs :as fs]
+            [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.tools.reader :as r]
             [clojure.tools.reader.reader-types :as rt]))
@@ -46,6 +47,7 @@
    "kimun.lib.clojure."       #{"clojure."}
    "kimun.lib.languages."     #{}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
+   "kimun.lib.pkg."           #{"clojure." "babashka."}
    "kimun.legacy."            #{"clojure." "babashka."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
@@ -53,7 +55,7 @@
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
   #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
-    "markdown" "clojure" "languages" "rdf"})
+    "markdown" "clojure" "languages" "rdf" "pkg"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
@@ -206,14 +208,83 @@
      (map #(str ns-name ": missing docstring on " %) (public-vars-without-doc forms))
      (map #(str ns-name ": missing docstring on " %) (protocol-methods-without-doc forms)))))
 
+(def ^:private pkg-ring-capabilities
+  "Permitted `:provides` keys per ring (1-4)."
+  {1 #{:ontologies :shapes :hooks}
+   2 #{:engines :indexes}
+   3 #{:projections :languages :models :views :hooks}
+   4 #{:faces :commands :migrators}})
+
+(defn- read-pkg-manifest
+  "Reads `pkg.edn` at `file` returning `{:path :manifest}` or `{:error msg}`."
+  [file]
+  (try
+    (let [m (edn/read-string (slurp (str file)))]
+      (if (map? m)
+        {:path (str file) :manifest m}
+        {:error (str file ": pkg.edn must be a map")}))
+    (catch Exception ex
+      {:error (str file ": failed to parse pkg.edn (" (.getMessage ex) ")")})))
+
+(defn check-packages
+  "Statically checks `pkg.edn` manifests found under `pkg-roots` for valid rings
+   (#{1 2 3 4}), allowed `:provides`, `:quarantine?` rules, and ring monotonicity
+   (`requires` only `ring <= :ring`). Returns problem strings."
+  [pkg-roots]
+  (let [files (->> pkg-roots
+                   (filter fs/exists?)
+                   (mapcat #(map str (fs/glob % "**/pkg.edn")))
+                   distinct
+                   sort)
+        loaded (mapv read-pkg-manifest files)
+        read-errors (keep :error loaded)
+        manifests (keep :manifest loaded)
+        by-id (into {} (keep (fn [{:keys [manifest]}]
+                               (when (symbol? (:id manifest))
+                                 [(:id manifest) manifest])))
+                    loaded)
+        manifest-problems
+        (for [{:keys [path manifest]} loaded
+              :when manifest
+              :let [id (:id manifest)
+                    ring (:ring manifest)
+                    allowed (get pkg-ring-capabilities ring #{})]
+              prob
+              (concat
+               (when-not (contains? #{1 2 3 4} ring)
+                 [(str path " (" id "): invalid :ring " (pr-str ring) " (expected 1-4)")])
+               (when (and (true? (:quarantine? manifest)) (not= 4 ring))
+                 [(str path " (" id "): :quarantine? true only allowed in Ring 4")])
+               (when (and (true? (:quarantine? manifest)) (str/blank? (str (:retire-when manifest))))
+                 [(str path " (" id "): :quarantine? true requires :retire-when")])
+               (for [[cap items] (:provides manifest)
+                     :when (and (seq items) (contains? #{1 2 3 4} ring) (not (contains? allowed cap)))]
+                 (str path " (" id "): capability " cap " disallowed in Ring " ring))
+               (for [[dep _] (:requires manifest)
+                     :let [dep-m (get by-id dep)]
+                     :when (and dep-m
+                                (contains? #{1 2 3 4} ring)
+                                (contains? #{1 2 3 4} (:ring dep-m))
+                                (> (:ring dep-m) ring))]
+                 (str path " (" id "): ring violation: Ring " ring " cannot require " dep " (Ring " (:ring dep-m) ")")))]
+          prob)]
+    {:files files
+     :problems (concat read-errors manifest-problems)}))
+
 (defn -main [& roots]
-  (let [roots (if (seq roots) roots ["src"])
-        files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) roots))
-        problems (mapcat check-file files)]
-    (if (seq problems)
-      (do (doseq [p problems] (println "RING/DOC:" p))
-          (println (count problems) "violation(s) in" (count files) "files")
+  (let [cljc-roots (if (seq roots) roots ["src"])
+        pkg-roots (if (seq roots)
+                    roots
+                    ["resources/kimun/vocab/packages" "kimun/packages"])
+        files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
+        cljc-problems (mapcat check-file files)
+        {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
+    (if (or (seq cljc-problems) (seq pkg-problems))
+      (do (doseq [p cljc-problems] (println "RING/DOC:" p))
+          (doseq [p pkg-problems] (println "RING/PKG:" p))
+          (println (+ (count cljc-problems) (count pkg-problems))
+                   "violation(s) in" (count files) "files and" (count pkg-files) "packages")
           (System/exit 1))
-      (println "rings and docstrings ok:" (count files) "files"))))
+      (println "rings and docstrings ok:" (count files) "files," (count pkg-files) "packages"))))
 
 (when (= *file* (System/getProperty "babashka.file")) (apply -main *command-line-args*))

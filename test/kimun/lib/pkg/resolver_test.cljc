@@ -1,0 +1,156 @@
+(ns kimun.lib.pkg.resolver-test
+  "Unit and integration tests for `kimun.lib.pkg.resolver`: strict `1 -> 2 -> 3 -> 4`
+   topological ordering, ring monotonicity violations, Ring 2-4 cycle rejection,
+   mutual Ring 1 vocabulary SCCs, 3-origin discovery, `kimun.lock.edn`, entry hash
+   verification, and live repository verification."
+  (:require [babashka.fs :as fs]
+            [babashka.process :as p]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.lib.pkg.manifest :as manifest]
+            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.test-util :as ktu]))
+
+(def ^:private repo (System/getProperty "user.dir"))
+
+(defn- pkg-r1 [sym deps]
+  {:id sym
+   :ring 1
+   :version "1.0.0"
+   :default-prefix (name sym)
+   :iri (str "https://example.org/" (namespace sym) "/" (name sym) "#")
+   :requires (into {} (map (fn [d] [d "1.0.0"]) deps))
+   :provides {:ontologies [sym]}})
+
+(defn- pkg-r [ring sym deps]
+  {:id sym
+   :ring ring
+   :version "1.0.0"
+   :requires (into {} (map (fn [d] [d "1.0.0"]) deps))})
+
+(deftest strict-ring-topological-load-order
+  (testing "Loads Ring 1 -> Ring 2 -> Ring 3 -> Ring 4 respecting intra-ring deps"
+    (let [manifests [(pkg-r 4 'app/cli ['app/views])
+                     (pkg-r 3 'app/views ['app/docs 'app/index])
+                     (pkg-r 3 'app/docs ['app/onto])
+                     (pkg-r 2 'app/index ['app/onto])
+                     (pkg-r1 'app/onto ['app/base])
+                     (pkg-r1 'app/base [])]
+          res (resolver/resolve-packages manifests)]
+      (is (true? (:ok res)) (pr-str (:findings res)))
+      (is (= ['app/base 'app/onto 'app/index 'app/docs 'app/views 'app/cli]
+             (mapv :id (:order res))))
+      (is (= ['app/base 'app/onto] (mapv :id (get-in res [:by-ring 1]))))
+      (is (= ['app/index] (mapv :id (get-in res [:by-ring 2]))))
+      (is (= ['app/docs 'app/views] (mapv :id (get-in res [:by-ring 3]))))
+      (is (= ['app/cli] (mapv :id (get-in res [:by-ring 4])))))))
+
+(deftest ring-monotonicity-violations
+  (testing "Lower ring depending on higher ring fails with :pkg/ring-violation"
+    (let [res1 (resolver/resolve-packages [(pkg-r1 'a/onto ['a/proj])
+                                           (pkg-r 3 'a/proj [])])
+          res2 (resolver/resolve-packages [(pkg-r 2 'a/eng ['a/cli])
+                                           (pkg-r 4 'a/cli [])])]
+      (is (false? (:ok res1)))
+      (is (= :pkg/ring-violation (:code (first (:findings res1)))))
+      (is (false? (:ok res2)))
+      (is (= :pkg/ring-violation (:code (first (:findings res2))))))))
+
+(deftest cycles-vs-mutual-ring1
+  (testing "Cycles in Ring 2..4 and self-loops fail with :pkg/cycle"
+    (let [r3-cycle (resolver/resolve-packages [(pkg-r 3 'c/a ['c/b])
+                                               (pkg-r 3 'c/b ['c/a])])
+          self-loop (resolver/resolve-packages [(pkg-r1 'c/self ['c/self])])]
+      (is (false? (:ok r3-cycle)))
+      (is (some #(= :pkg/cycle (:code %)) (:findings r3-cycle)))
+      (is (false? (:ok self-loop)))
+      (is (some #(= :pkg/cycle (:code %)) (:findings self-loop)))))
+
+  (testing "Mutual Ring 1 vocab SCC (dc <-> dcterms) is permitted and recorded"
+    (let [res (resolver/resolve-packages [(pkg-r1 'vocab/dc ['vocab/dcterms])
+                                          (pkg-r1 'vocab/dcterms ['vocab/dc])
+                                          (pkg-r 3 'app/docs ['vocab/dcterms])])]
+      (is (true? (:ok res)) (pr-str (:findings res)))
+      (is (= [['vocab/dc 'vocab/dcterms]] (:mutual-ring1 res)))
+      (is (= ['vocab/dc 'vocab/dcterms 'app/docs] (mapv :id (:order res)))))))
+
+(deftest duplicate-and-missing-dependency-detected
+  (let [dup (resolver/resolve-packages [(pkg-r1 'a/x []) (pkg-r1 'a/x [])])
+        miss (resolver/resolve-packages [(pkg-r 3 'a/y ['a/nonexistent])])]
+    (is (some #(= :pkg/duplicate-id (:code %)) (:findings dup)))
+    (is (some #(= :pkg/missing-dependency (:code %)) (:findings miss)))))
+
+(deftest project-discovery-lock-and-entry-hashes
+  (let [root (ktu/temp-dir "kimun-pkg-proj-")
+        ext (ktu/temp-dir "kimun-pkg-ext-")
+        onto-dir (fs/path root "kimun" "packages" "demo-onto")
+        docs-dir (fs/path root "kimun" "packages" "demo-docs")
+        ext-dir (fs/path ext "ext-view")]
+    (fs/create-dirs onto-dir)
+    (fs/create-dirs docs-dir)
+    (fs/create-dirs ext-dir)
+    (let [onto-clj "(ns demo.onto {:iri \"https://example.org/demo#\"})\n"
+          onto-sha (manifest/sha256-str onto-clj)
+          ext-sha (apply str (repeat 64 "b"))]
+      (spit (str (fs/path onto-dir "onto.clj")) onto-clj)
+      (spit (str (fs/path onto-dir "pkg.edn"))
+            (pr-str {:id 'demo/onto
+                     :ring 1
+                     :version "0.1.0"
+                     :default-prefix "demo"
+                     :iri "https://example.org/demo#"
+                     :entry "onto.clj"
+                     :sha256 onto-sha
+                     :requires {'vocab/dcterms "1.0.0"}
+                     :provides {:ontologies ['demo/onto]}}))
+      (spit (str (fs/path docs-dir "pkg.edn"))
+            (pr-str {:id 'demo/docs
+                     :ring 3
+                     :version "0.1.0"
+                     :requires {'demo/onto "0.1.0" 'ext/view "0.1.0"}
+                     :provides {:projections ['demo/task]}}))
+      (spit (str (fs/path ext-dir "pkg.edn"))
+            (pr-str {:id 'ext/view
+                     :ring 2
+                     :version "0.1.0"
+                     :sha256 ext-sha
+                     :requires {'demo/onto "0.1.0"}
+                     :provides {:indexes ['ext/idx]}}))
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'ext/view :path (str ext-dir) :sha256 ext-sha}]))
+      (let [ok-res (resolver/check-project (str root))]
+        (is (true? (:ok ok-res)) (pr-str (:findings ok-res)))
+        (is (= 21 (:checked ok-res)))
+        (is (= {:bundled 18 :project 2 :locked 1} (:by-origin ok-res))))
+
+      (testing "modifying entry triggers :pkg/sha256-mismatch"
+        (spit (str (fs/path onto-dir "onto.clj")) "; mutated\n" :append true)
+        (let [bad-res (resolver/check-project (str root))]
+          (is (false? (:ok bad-res)))
+          (is (some #(= :pkg/sha256-mismatch (:code %)) (:findings bad-res))))
+        ;; restore onto.clj
+        (spit (str (fs/path onto-dir "onto.clj")) onto-clj))
+
+      (testing "tampered lock sha256 triggers :pkg/lock-sha256-mismatch"
+        (spit (str (fs/path root "kimun.lock.edn"))
+              (pr-str [{:id 'ext/view :path (str ext-dir) :sha256 (apply str (repeat 64 "f"))}]))
+        (let [bad-lock (resolver/check-project (str root))]
+          (is (false? (:ok bad-lock)))
+          (is (some #(= :pkg/lock-sha256-mismatch (:code %)) (:findings bad-lock))))))))
+
+(deftest check-rings-script-validates-packages
+  (let [root (ktu/temp-dir "kimun-lint-pkg-")
+        bad-dir (fs/path root "kimun" "packages" "bad")]
+    (fs/create-dirs bad-dir)
+    (spit (str (fs/path bad-dir "pkg.edn"))
+          (pr-str {:id 'bad/p :ring 1 :version "0.1.0" :provides {:faces ['bad/f]}}))
+    (let [{:keys [exit out]} (p/shell {:out :string :err :string :continue true :dir repo}
+                                      "bb" (str (fs/path repo "scripts" "check_rings.clj")) (str root))]
+      (is (= 1 exit) out)
+      (is (re-find #"RING/PKG:.*disallowed" out)))))
+
+(deftest live-repository-bundled-vocab-packages-pass
+  (let [res (resolver/check-project repo)]
+    (is (true? (:ok res)) (pr-str (:findings res)))
+    (is (= 18 (:checked res)))
+    (is (= {1 18 2 0 3 0 4 0} (:by-ring res)))
+    (is (= [] (:findings res)))))
