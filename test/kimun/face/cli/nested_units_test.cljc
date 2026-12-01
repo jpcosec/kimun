@@ -11,14 +11,13 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.default]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))

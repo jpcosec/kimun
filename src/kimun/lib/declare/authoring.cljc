@@ -13,7 +13,8 @@
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.projection.write :as write-seen]
-            [kimun.lib.markdown.cst :as cst]))
+            [kimun.lib.markdown.cst-ast :as cst-ast]
+            [kimun.lib.markdown.lines :as md-lines]))
 
 (def ^:private protected-dirs #{".git" ".kimun"})
 
@@ -97,7 +98,7 @@
 (defn- heading-title
   "Extracts clean heading level & title from ATX heading lines."
   [lines]
-  (let [raw (cst/strip-cr (or (first lines) ""))
+  (let [raw (md-lines/strip-cr (or (first lines) ""))
         [_ hashes rest-s] (re-matches #"^ {0,3}(#{1,6})(?: (.*)|)$" raw)]
     {:level (count (or hashes "#"))
      :title (-> (or rest-s "")
@@ -110,7 +111,7 @@
    0-based half-open `:lines [start end]`."
   [text]
   (let [norm (str/replace (str text) "\r\n" "\n")
-        {:keys [blocks]} (cst/parse-document norm)
+        {:keys [blocks]} (cst-ast/segment norm)
         non-blank (vec (remove #(= :blank (:kind %)) blocks))
         ;; Pre-count sister headings per parent path so duplicates use [\"Title\" K].
         sister-totals
@@ -128,7 +129,7 @@
     (:out
      (reduce (fn [{:keys [idx stack seen-headings occs out]} {:keys [kind lines start] :as b}]
                (let [end (+ start (count lines))
-                     content (cst/block-text b)]
+                     content (md-lines/block-text b)]
                  (cond
                    (= :frontmatter kind)
                    {:idx (inc idx)

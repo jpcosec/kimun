@@ -16,7 +16,6 @@
             [kimun.legacy.kernel.route-tree :as route-tree]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
@@ -27,7 +26,7 @@
   [entries]
   (:hash (route-tree/from-entries h entries)))
 
-(defn- run [cwd & argv] (binding [ast/*parser* "native"] (:envelope (main/run argv env cwd))))
+(defn- run [cwd & argv] (do (:envelope (main/run argv env cwd))))
 (defn- file [p & parts] (str (apply fs/path p parts)))
 
 (def ticket
@@ -254,7 +253,7 @@
    writer before C2 produced."
   [p name path text doc tree]
   (let [{:keys [backend store]} (cli-store/open! (file p ".kimun"))
-        {:keys [plan]} (binding [ast/*parser* "native"]
+        {:keys [plan]} (do
                          (tdocs/generic-plan h store name text path
                                              {:doc doc :tree-id tree :actor "human/tester"
                                               :timestamp "2026-01-01T00:00:00.000Z"}))]

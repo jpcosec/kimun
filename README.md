@@ -67,8 +67,9 @@ pod built with `bb pod` for the tree-sitter parser).
 `lib/pod-kimun-treesitter`, `MANIFEST.edn` with the sha256 of the packed pod). It needs the pod
 (`bb pod`) and is not a distribution channel. Only **linux-amd64** is built and tested. A bundle
 never carries another platform's pod: without a pod compiled for its platform the build fails,
-unless `--without-pod` asks for a bundle with no pod (declared in `MANIFEST.edn`; its launcher
-refuses `KIMUN_PARSER=treesitter`). The other platforms and the Windows launcher
+unless `--without-pod` asks for a bundle with no pod (declared in `MANIFEST.edn`). Since
+2026-12-01 Markdown is read only with the pod (decision 13, `docs/v2/04 §11.2`), so a bundle
+without it cannot read Markdown (`markdown/parser-unavailable`). The other platforms and the Windows launcher
 (`bin/kimun.cmd`) are not built by CI and have never been run. `release.edn` pins no pod hash:
 no pod has been published yet.
 

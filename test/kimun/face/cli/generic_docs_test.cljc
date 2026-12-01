@@ -12,7 +12,6 @@
             [kimun.legacy.host.store-cache :as store-cache]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
@@ -32,10 +31,10 @@
     (is (true? (:ok (apply run p "stores" "init" "--name" "p" init-args))))
     (fs/create-dirs (file p "notes"))
     (spit (file p "notes" "plain.md") text-1)
-    [p (binding [ast/*parser* "native"] (run p "docs" "ingest" "notes/plain.md"))]))
+    [p (do (run p "docs" "ingest" "notes/plain.md"))]))
 
 (defn- signals [p]
-  (binding [ast/*parser* (or ast/*parser* "native")]
+  (do
     (mapv (fn [s] [(:type s) (:document s) (:needs-human s) (:action s)])
           (get-in (run p "stores" "sense") [:data :signals]))))
 
@@ -88,14 +87,13 @@
       (fs/move (file p "notes" "plain.md") (file p "notes" "moved.md"))
       (is (= [[:source/missing "plain" true nil]] (signals p)))
       (fs/move (file p "notes" "moved.md") (file p "notes" "plain.md")))
-    (testing "same file, another parser: the contract, not the source"
+    (testing "same file, another grammar: the contract, not the source"
       (spit (file p "notes" "plain.md") text-1)
       (with-redefs [ts/available? (constantly true)
                     ts/version (constantly {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
-        (binding [ast/*parser* "treesitter"]
-          (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
-            (is (= [:contract/changed true [:parser :grammar]]
-                   [(:type s) (get-in s [:detail :content-ok]) (get-in s [:detail :contract :changed])]))))))
+        (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
+          (is (= [:contract/changed true [:grammar]]
+                 [(:type s) (get-in s [:detail :content-ok]) (get-in s [:detail :contract :changed])])))))
     (is (= [] (signals p)))))
 
 (deftest stores-update-repairs-what-needs-no-decision

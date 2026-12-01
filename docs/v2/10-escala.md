@@ -391,7 +391,10 @@ además `:parse-contract`, el contrato completo con su digest (`kimun.surface.pa
 ```
 
 - El parser registrado es el **efectivo** (`kimun.surface.markdown.ast/effective-parser`):
-  `KIMUN_PARSER=treesitter` solo cuenta si el pod está disponible.
+  `KIMUN_PARSER=treesitter` solo cuenta si el pod está disponible. **Nota (2026-12-01,
+  decisión 13):** ya no hay parser in-process ni `KIMUN_PARSER`; el parser registrado es
+  siempre `kimun.surface.markdown/treesitter` con la versión del pod, y sin pod el contrato
+  no se conoce (`:parser-unavailable`); `04 §11.2`.
 - Los componentes viajan con el digest para poder decir **cuál** cambió. Al leer, el digest se
   recalcula de los componentes; si no coincide, la evidencia no se usa.
 - El entorno que lee (parser, gramática) se resuelve **una vez por diagnóstico**, no por documento.

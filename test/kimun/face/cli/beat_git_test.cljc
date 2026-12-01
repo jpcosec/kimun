@@ -14,13 +14,12 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.legacy.surface.diagnostics :as diag]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)
 (def env {"USER" "tester"})
 
-(defn- run-in [p & argv] (binding [ast/*parser* "native"] (:envelope (main/run (vec argv) env p))))
+(defn- run-in [p & argv] (do (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
 (defn- git! [d & args]

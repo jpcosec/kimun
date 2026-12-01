@@ -9,8 +9,7 @@
             [kimun.kernel.anchoring.declared :as da]
             [kimun.lib.languages :as languages]
             [kimun.kernel.trees.language]
-            [clojure.string]
-            [kimun.lib.markdown.ast :as ast]))
+            [clojure.string]))
 
 (def t0 "# Note\n\nUno.\n\nDos.\n\n## Sub\n\nTres.\n\n## Sub\n\nCuatro.\n")
 
@@ -26,7 +25,7 @@
 (defn- states
   "Rows for `ats` with `now`/`then` maps path→text; `changed` nil = no comparison."
   [ats now then changed]
-  (binding [ast/*parser* "native"]
+  (do
     (da/states host/host (apply props ats) {:languages languages/default :read-now now :read-then then :changed changed})))
 
 (defn- one [at now then changed] (first (states [at] now then changed)))
@@ -107,6 +106,21 @@
         (is (= [:file :anchored nil] [(:kind anc) (:status anc) (:lines anc)]))
         (is (= [:file :mutated nil] [(:kind mut) (:status mut) (:lines mut)]))))))
 
+(deftest the-order-of-the-registry-does-not-change-the-reader
+  ;; an inner locator no accepting language places is read only by the language
+  ;; marked :reads-unaccepted (Markdown in the default registry), not by the first
+  ;; one in the list: the reversed registry answers the same
+  (let [ats ["(at \"a.txt\" [\"T\"])" "(at \"a.clj\" [\"T\"])" sec (para 2) "(at \"a.clj\" {:defn \"f\"})"]
+        rd (fn [p] (get {"a.txt" "plain\n" "a.clj" "(ns a)\n(defn f [] 1)\n" "n.md" t0} p))
+        rows (fn [langs] (da/states host/host (apply props ats) {:languages langs :read-now rd}))
+        fwd (rows languages/default)]
+    (is (= fwd (rows (vec (reverse languages/default)))))
+    (is (= [[:unsupported :section] [:unsupported :section]] (mapv (juxt :status :kind) (take 2 fwd))))
+    (testing "without a :reads-unaccepted language the anchor stays :inner"
+      (let [plain (mapv #(dissoc % :reads-unaccepted) languages/default)
+            x (first (da/states host/host (props "(at \"a.txt\" [\"T\"])") {:languages plain :read-now rd}))]
+        (is (= [:unsupported :inner] ((juxt :status :kind) x)))))))
+
 (deftest states-with-a-commit
   (let [then (m t0)
         cmp (fn [at now-text] (one at (m now-text) then #{"n.md"}))]
@@ -163,7 +177,7 @@
 (deftest a-file-git-does-not-report-is-not-opened
   (let [reads (atom [])
         rd (fn [p] (swap! reads conj p) (when (= p "n.md") t0))
-        rows (binding [ast/*parser* "native"]
+        rows (do
                (da/states host/host (props sec "(at \"quiet.md\" [\"A\"])" "(at \"quiet.md\")")
                           {:languages languages/default :read-now rd :read-then rd :changed #{"n.md"}}))]
     (is (= [:anchored :anchored :anchored] (mapv :status rows)))
@@ -172,7 +186,7 @@
     (is (seq @reads) "while the reported one was read")
     (testing "without comparison everything is opened"
       (reset! reads [])
-      (binding [ast/*parser* "native"]
+      (do
         (da/states host/host (props "(at \"quiet.md\")") {:languages languages/default :read-now rd :changed nil}))
       (is (= ["quiet.md"] @reads)))))
 

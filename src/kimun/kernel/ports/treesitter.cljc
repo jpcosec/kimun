@@ -117,7 +117,7 @@
 (defn source-lines
   "Lines of `text` as the pod numbers them: internal blank lines kept, the empty
    line the trailing newline would add dropped (the convention of
-   `kimun.lib.markdown.cst`)."
+   `kimun.lib.markdown.lines/split`)."
   [text]
   (let [raw (str/split text #"\n" -1)
         raw (if (str/ends-with? text "\n") (vec (butlast raw)) (vec raw))]

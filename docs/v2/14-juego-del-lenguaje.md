@@ -742,7 +742,9 @@ Estado real de ejecución por etapa (el backlog vivo y dependencias residen en
       (`contract/rebuild-mismatch`), reparable tras decisión con `docs update` (evidencia en
       `runs/subagents/2026-11-15-k6-rebuild-mismatch/`); resta únicamente la extensión a documentos
       de código al implementar `M1`.
-    - **`S1` fase 2 del parser M (`cst_ast.cljc`, `KIMUN_PARSER=treesitter`, cerrada 2026-11-15):**
+    - **`S1` fase 2 del parser M (`cst_ast.cljc`, `KIMUN_PARSER=treesitter`, cerrada 2026-11-15;
+      nota 2026-12-01: la bandera y el parser in-process se borraron por la decisión 13, el pod
+      es el único lector de Markdown, `04 §11.2`):**
       base reconciliada en `65ca4b5f`, `03a9f552`, `6930afa8` (evidencia `runs/subagents/2026-11-14-s1-cst-ast/`),
       paridad `735/735` documentos reales en corpus + desk y **0 divergencias de AST en 500 y
       3000 documentos libres muestreados** (`runs/subagents/2026-11-15-S1/`): el ~3 % era la medición

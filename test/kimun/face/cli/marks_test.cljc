@@ -24,7 +24,7 @@
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
@@ -47,12 +47,12 @@
 (defn- by-status [status] (filterv #(= status (:status %)) (marks)))
 (defn- locator [text]
   (let [a (anchors/anchors host/host text)]
-    (binding [ast/*parser* "native"]
+    (do
       (let [paras (filterv #(= :paragraph (:type (:locator %))) (:blocks a))]
         (is (pos? (count paras)) "there are paragraphs to anchor")
         (mapv :locator paras)))))
 (defn- section-locators [text]
-  (binding [ast/*parser* "native"]
+  (do
     (let [a (anchors/anchors host/host text)]
       (is (pos? (count (:sections a))))
       (mapv :locator (:sections a)))))
@@ -140,7 +140,7 @@
 (deftest marks-survive-a-reanchor-and-a-rebuild
   (let [p (str (ktu/temp-dir "kimun-marks-inc-"))
         git! (fn [& args] (apply process/shell {:dir p :out :string :err :string :continue true} "git" args))
-        inc! (fn [& argv] (:envelope (binding [ast/*parser* "native"]
+        inc! (fn [& argv] (:envelope (do
                                        (main/run (into ["include" "build"] argv) env p))))
         ticket (pr-str {:model/name "TicketDoc" :model/version 1 :base []
                         :fields [{:name "title" :type :string :required true :description "Title."}
@@ -157,7 +157,7 @@
                  " :documents [{:glob \"docs/**/*.md\" :model \"TicketDoc\"}]}\n"))
       (git! "add" "-A") (git! "commit" "-qm" "init")
       (is (true? (:ok (inc!))) "the store is built")
-      (let [run* (fn [& argv] (:envelope (binding [ast/*parser* "native"]
+      (let [run* (fn [& argv] (:envelope (do
                                           (main/run (vec argv) env p))))
             shown (fn [] (:data (run* "docs" "show" "a")))
             loc (->> (:blocks (:data (run* "docs" "anchors" "a")))

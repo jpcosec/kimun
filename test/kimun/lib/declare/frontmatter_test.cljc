@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.cst :as cst]
+            [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.render :as render]
             [kimun.lib.declare.reading :as reading]))
 
@@ -17,14 +17,14 @@
   (let [s (str fm "\n\n# T\n\npara\n") a (ast/parse h s)]
     (is (= {:type :opaque :format "markdown/frontmatter" :blob fm} (first (:children a))))
     (is (= :heading (:type (second (:children a)))))
-    (is (= s (cst/text (cst/parse-document s))) "invariant 8: the CST concatenates to the text")
+    (is (= s (cst-ast/text (cst-ast/segment s))) "invariant 8: the CST concatenates to the text")
     (is (= a (ast/parse h (render/render h a))) "invariant 9: parse(render(A)) == A")
     (is (= s (render/render h a)))))
 
 (deftest frontmatter-only-and-non-frontmatter
   (testing "a document that is only frontmatter"
     (doseq [s [fm (str fm "\n")]]
-      (is (= s (cst/text (cst/parse-document s))))
+      (is (= s (cst-ast/text (cst-ast/segment s))))
       (is (= [{:type :opaque :format "markdown/frontmatter" :blob fm}] (:children (ast/parse h s))))))
   (testing "a leading thematic break is not frontmatter"
     (let [a (ast/parse h "---\n\npara\n\n---\n")]
@@ -56,11 +56,11 @@
 
 (deftest deskops-multiline-frontmatter-with-blank-lines-roundtrips-and-reads
   (let [s (str multiline-fm "\n\n# Task\n\nBody.\n")
-        c (cst/parse-document s)
+        c (cst-ast/segment s)
         a (ast/parse h s)
         doc (reading/doc-of "desk/tasks/task-real.md" s)]
     (is (= :frontmatter (:kind (first (:blocks c)))))
-    (is (= s (cst/text c)) "invariant 8: CST round-trips byte-for-byte")
+    (is (= s (cst-ast/text c)) "invariant 8: CST round-trips byte-for-byte")
     (is (= {:type :opaque :format "markdown/frontmatter" :blob multiline-fm}
            (first (:children a))))
     (is (= a (ast/parse h (render/render h a))) "invariant 9: AST round-trips")

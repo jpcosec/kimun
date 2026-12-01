@@ -3,7 +3,7 @@
    that parse(render(A)) == A for every canonical A (invariant 9)."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.core :as ports]
-            [kimun.lib.markdown.cst :as cst]
+            [kimun.lib.markdown.lines :as md-lines]
             [kimun.lib.markdown.inline :as inline]))
 
 (def ^:private escapable #{"\\" "*" "_" "[" "]" "`" "<" "|"})
@@ -51,7 +51,7 @@
   "If the line would start a block (rules 2–8), escape its first character (or the
    dot of an ordered marker)."
   [line]
-  (let [kind (cst/classify line)]
+  (let [kind (md-lines/classify line)]
     (cond
       (= kind :paragraph) line
       (= kind :blank) line

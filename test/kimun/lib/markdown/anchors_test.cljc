@@ -6,7 +6,6 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.markdown.ast :as ast]
@@ -162,14 +161,7 @@
             (is (<= x2 y1))
             (is (<= y2 z1))))))))
 
-(deftest both-parsers-give-the-same-anchors
-  (binding [ast/*parser* "native"]
-    (let [native (anchors-of doc)]
-      (when (ts/available?)
-        (binding [ast/*parser* "treesitter"]
-          (let [pod (anchors-of doc)]
-            (is (= (section-locators native) (section-locators pod)))
-            (is (= (block-locators native) (block-locators pod)))
-            (is (= (hashes native) (hashes pod)))
-            (is (= (section-hashes native) (section-hashes pod)))
-            (is (= (mapv :lines (:blocks native)) (mapv :lines (:blocks pod))))))))))
+(deftest the-lines-of-the-blocks
+  ;; kept from the retired native/pod comparison: the line spans the pod gives
+  (is (= [[0 3] [4 5] [6 7] [8 9] [10 11] [12 13] [14 15] [16 18] [19 22] [23 24] [25 26] [27 28]]
+         (mapv :lines (:blocks (anchors-of doc))))))

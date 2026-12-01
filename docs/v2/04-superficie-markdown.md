@@ -369,7 +369,9 @@ recrear el árbol o `:replace` de nodos por parte del llamante).
 
 La segmentación de bloques de la capa M la hace el pod `pod-kimun-treesitter`
 (`kimun.host.treesitter`); `kimun.surface.models.blocks/parse-native` queda como oráculo
-diferencial hasta la paridad byte a byte (`docs/v2/14 §13`, etapa S.2). El pod no cambia
+diferencial hasta la paridad byte a byte (`docs/v2/14 §13`, etapa S.2). (2026-12-01: el AST
+neutro ya no tiene parser in-process, §11.2; `blocks/parse-native` es el de la vista de bloques
+de los modelos y no cambió.) El pod no cambia
 este perfil: sigue siendo un perfil **cerrado** y las reglas del perfil se aplican *después*
 del parse (la vista sobre el CST, fase 2).
 
@@ -383,25 +385,42 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
   los nombra (`html_block`). Se confirma que entran al perfil como región opaca, nunca como
   contenido descendido.
 
-### 11.2 Vista sobre el CST (`KIMUN_PARSER`, fase 2)
+### 11.2 Vista sobre el CST: el único lector de Markdown
 
-`kimun.surface.markdown.cst-ast` segmenta con el CST de bloques del pod (`parse-block`) y
-comparte con el parser in-process las reglas del perfil (`kimun.surface.markdown.ast`), así que
-`_` nunca es énfasis, lo fuera de perfil cae a `:opaque` byte a byte y la continuación perezosa
-se aplica *después* del parse. El render canónico sigue siendo función del AST neutro.
+**Nota (2026-12-01, decisión 13: «usemos treesitter en todo lo que se pueda»).** El parser de
+bloques in-process (`profile/parse` y su segmentador de líneas) y la bandera `KIMUN_PARSER` se
+borraron. Markdown se lee **solo** con el pod: `kimun.lib.markdown.ast/parse` es
+`kimun.lib.markdown.cst-ast/parse`, y sin pod leer Markdown es `:markdown/parser-unavailable`
+(dice dónde buscó el pod y cómo apuntar `KIMUN_POD`). No hay respaldo nativo. El contrato de
+lectura (`kimun.lib.models.parse-contract`) registra siempre `kimun.surface.markdown/treesitter`
+con la versión del pod; un documento registrado con el parser retirado (`native`, gramática
+`builtin`) compara como cambio de parser y gramática.
 
-Estado de la bandera `KIMUN_PARSER`:
+`kimun.lib.markdown.cst-ast` segmenta con el CST de bloques del pod (`parse-block`) y aplica
+las reglas del perfil (`kimun.lib.markdown.profile`) *después* del parse, así que `_` nunca es
+énfasis, lo fuera de perfil cae a `:opaque` byte a byte y el render canónico sigue siendo
+función del AST neutro. El contenido de una cita o de un ítem de lista también lo lee el pod.
+Qué decide el pod y qué el perfil:
 
-- **Default `native`** (el parser in-process, `ast/parse-native`; es el oráculo).
-- `KIMUN_PARSER=treesitter` usa la vista del pod. Da AST idéntico en **1099/1099** del
-  el corpus y el desk (medición del 2026-10-08; su prueba diferencial se borró con la paridad v1) y en **0/500 y 0/3000 divergencias**
-  sobre Markdown libre muestreado con el alfabeto de `gen-free-md`
-  (`runs/subagents/2026-11-15-S1/`). La vista solo adopta un bloque del pod cuando su span y
-  su kind coinciden con el perfil; donde no coinciden usa el corte del perfil, así que el AST
-  es idéntico por construcción y la bandera es segura. Lo que queda no es divergencia sino
-  **cobertura pod-driven**: en 500 documentos libres hay 619 bloques del pod que la vista no
-  adopta, todos por diferencias documentadas entre CommonMark y el perfil (lista `1)`, cita
-  con continuación perezosa, fence con backtick en el info, tabla/html hasta línea en blanco,
-  setext e indented code fuera de perfil, listas ordenadas con inicio ≠ 1 que no interrumpen
-  párrafo). Reducirlos es trabajo de la fase 3 (`S2`). La vista cae al parser in-process ante
-  un ERROR del pod o cualquier error interno.
+- **El pod**: dónde abre y cierra cada bloque de código cercado (empareja las vallas), si la
+  línea 0 abre metadatos, y la extensión y el tipo de todo bloque que el perfil lee igual.
+- **Nodos del CST rehechos desde su estructura**: un título setext es su párrafo más su
+  subrayado (`---` es un corte temático, `===` una línea más del párrafo); una cita termina en
+  su última línea con `>` (las perezosas son un párrafo aparte); una definición de enlace es
+  texto de párrafo; una lista con `1)` es texto de párrafo (el perfil no tiene esas listas).
+- **Reglas por línea del perfil** (`kimun.lib.markdown.lines`) donde el perfil difiere de
+  CommonMark: continuación perezosa dentro de una lista, una línea `<span>` o `|` dentro de un
+  párrafo (html y tabla hasta línea en blanco), ítems alineados al ancho del primer marcador.
+  Nunca abren una valla que el pod no abrió. Cuando el perfil termina un bloque dentro de un
+  nodo del pod, o pasado un error del que el pod se recuperó, el pod vuelve a leer el resto del
+  texto por su cuenta.
+
+Medición del 2026-12-01 (`runs/subagents/2026-11-30-task-un-solo-parser-de-markdown-con-tree-sitter/`):
+sobre los 1830 `*.md` del repo y los fixtures de `test/`, el AST es el de antes en 1828; los dos
+que cambian son casos donde tree-sitter empareja vallas distinto (una valla `~~~` con acentos
+graves en el info string, que CommonMark admite; un cierre que el pod toma como tal aunque
+lleve texto detrás). 44 634 posiciones de bloque las da el CST; 61 las reglas por línea.
+
+Historia: hasta el 2026-11-30 la vista estaba detrás de `KIMUN_PARSER=treesitter`, con el
+parser in-process por defecto y como oráculo (AST idéntico 1099/1099 en el corpus y el desk el
+2026-10-08, 0/500 y 0/3000 divergencias en Markdown libre, `runs/subagents/2026-11-15-S1/`).

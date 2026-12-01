@@ -1,16 +1,15 @@
 (ns kimun.face.cli.contract-test
   "K6 end to end: `stores sense` tells a changed source from a changed parse
    contract and from a divergent rebuild (`rebuild-mismatch`). The same file
-   read by another parser is `contract/changed`; the same file under the same
+   read by another grammar (the pod reports another version) is `contract/changed`; the same file under the same
    recorded contract yielding a different rebuilt root is
    `contract/rebuild-mismatch`, recalculated purely in memory without writing
    to `<store>/cache/` (`docs/v2/10-escala.md §11.1`).
 
-   Coverage: the alternate parser is simulated (`ast/*parser*` plus a stubbed
-   pod), which is exact for sensing because sensing compares contracts and
-   never parses. No test here runs the real tree-sitter pod, an optional
-   component; the real `KIMUN_PARSER=treesitter` run is manual evidence
-   (`runs/subagents/2026-11-14-K6/`)."
+   Coverage: the other grammar is simulated (a stubbed pod version), which is
+   exact for sensing because sensing compares contracts and never parses.
+   Markdown is read only with the pod since 2026-12-01 (decision 13), so the
+   contract records its version."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
@@ -20,7 +19,6 @@
             [kimun.legacy.kernel.revision :as revision]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.parse-contract :as pc]
             [kimun.test-util :as ktu]))
 
@@ -39,7 +37,7 @@
   "A project with TicketDoc and the tracked document `login` (login.md),
    written by the in-process parser."
   []
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (str (ktu/temp-dir "kimun-contract-"))]
       (is (true? (:ok (run p "stores" "init" "--name" "p"))))
       (spit (file p "ticket.edn") (ticket "# ⸢rev•title⸥\n\nStatus: ⸢rev•status⸥\n"))
@@ -61,41 +59,41 @@
   (let [{:keys [store]} (cli-store/open! (file p ".kimun"))]
     (:parse-contract (tdocs/find-document store "login"))))
 
-(defmacro as-treesitter
-  "Runs `body` as if `KIMUN_PARSER=treesitter` were set and the pod answered
-   (no document is parsed inside: sensing compares, it does not parse)."
+(defmacro as-other-grammar
+  "Runs `body` as if the pod reported another version (no document is parsed
+   inside: sensing compares, it does not parse)."
   [& body]
   `(with-redefs [ts/available? (constantly true)
                  ts/version (constantly {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
-     (binding [ast/*parser* "treesitter"] ~@body)))
+     ~@body))
 
 (deftest a-new-document-records-its-contract-and-senses-clean
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project) r (recorded p)]
       (is (= (pc/record (:host (:store (cli-store/open! (file p ".kimun")))) (pc/environment) (:class r)) r))
-      (is (= ["kimun.surface.markdown/native" ts/parser-version] (:parser r)))
+      (is (= ["kimun.surface.markdown/treesitter" ts/parser-version] (:parser r)))
       (is (= [] (signals p)))
       (is (= [{:status :same :changed []} true true]
              (let [d (first (get-in (run p "stores" "check") [:data :documents :documents]))]
                [(:contract d) (:content-ok d) (:contract-ok d)]))))))
 
-(deftest the-same-file-under-the-alternate-parser-is-a-contract-change
+(deftest the-same-file-under-another-grammar-is-a-contract-change
   (let [p (project)
         text (slurp (file p "login.md"))]
-    (as-treesitter
+    (as-other-grammar
       (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
-        (is (= [[:contract/changed true false [:parser :grammar]]] (signals p))
+        (is (= [[:contract/changed true false [:grammar]]] (signals p))
             "the source is intact; only the contract moved")
         (is (= [:contract-moved :info false "kimun docs update login"]
                [(:category s) (:severity s) (:needs-human s) (:action s)]))
-        (is (re-find #"parser, grammar" (:message s)))
+        (is (re-find #"grammar" (:message s)))
         (is (not (re-find #"edited" (:message s))) "it is not diagnosed as an outside edit")))
     (is (= text (slurp (file p "login.md"))))
-    (binding [ast/*parser* "native"]
-      (is (= [] (signals p)) "back under the recorded parser nothing is reported"))))
+    (do
+      (is (= [] (signals p)) "back under the recorded grammar nothing is reported"))))
 
 (deftest a-changed-source-is-not-a-contract-change
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project)]
       (spit (file p "login.md") "# T\n\nStatus: closed\n")
       (is (= [[:source/mutated false true []]] (signals p))))))
@@ -103,12 +101,12 @@
 (deftest both-can-move-and-the-signal-says-so
   (let [p (project)]
     (spit (file p "login.md") "# T\n\nStatus: closed\n")
-    (as-treesitter
-      (is (= [[:source/mutated false false [:parser :grammar]]] (signals p))
+    (as-other-grammar
+      (is (= [[:source/mutated false false [:grammar]]] (signals p))
           "the edit needs a human; the detail still says the contract moved too"))))
 
 (deftest an-extractor-or-a-class-change-is-not-reported-as-the-parser
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project)]
       (with-redefs [pc/extractor ["kimun.surface.models" "2"]]
         (is (= [[:contract/changed true false [:extractor]]] (signals p))))
@@ -120,12 +118,12 @@
   (let [p (project)
         text (slurp (file p "login.md"))
         before (recorded p)]
-    (binding [ast/*parser* "native"]
+    (do
       (with-redefs [ts/parser-version "2"]
         (is (= [[:contract/changed true false [:parser]]] (signals p)))
         (is (= ["login"] (get-in (run p "stores" "update") [:data :updated])))
         (is (= text (slurp (file p "login.md"))) "a parser change never rewrites the source")
-        (is (= ["kimun.surface.markdown/native" "2"] (:parser (recorded p))))
+        (is (= ["kimun.surface.markdown/treesitter" "2"] (:parser (recorded p))))
         (is (not= (:digest before) (:digest (recorded p))))
         (is (= [] (signals p)) "the repair is not offered again"))
       (is (= [[:contract/changed true false [:parser]]] (signals p))
@@ -153,7 +151,7 @@
 (defn- forget-parse-contract! [p] (rewrite-parse-contract! p (constantly nil)))
 
 (deftest a-document-recorded-before-k6-keeps-working-and-gains-the-contract-when-written
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project)]
       (forget-parse-contract! p)
       (is (nil? (recorded p)))
@@ -172,33 +170,31 @@
                                                    (pc/environment) (recorded p) (:class (recorded p))))))
         (is (= [] (signals p)))))))
 
-(deftest a-document-recorded-under-an-absent-parser-is-parser-unavailable-not-a-change
+(deftest a-document-read-without-the-pod-is-parser-unavailable-not-a-change
   (let [p (project)]
-    (as-treesitter
+    (as-other-grammar
       (with-redefs [ts/parser-version ts/parser-version]
-        ;; record `login` as written under tree-sitter, without parsing with a pod
+        ;; record `login` as written under another grammar, without parsing
         (rewrite-parse-contract! p (fn [r] (pc/record (:host (:store (cli-store/open! (file p ".kimun"))))
                                                       (pc/environment) (:class r))))))
     (with-redefs [ts/available? (constantly false)]
-      (binding [ast/*parser* "treesitter"]
-        (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
-          (is (= [[:contract/parser-unavailable true false []]] (signals p)))
-          (is (= [:parser-unavailable :warning true] [(:category s) (:severity s) (:needs-human s)]))
-          (is (= {:updated [] :skipped [{:document "login" :category :parser-unavailable :action "kimun docs update login"}]}
-                 (select-keys (:data (run p "stores" "update")) [:updated :skipped]))
-              "it is not repaired without a decision"))))))
+      (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
+        (is (= [[:contract/parser-unavailable true false []]] (signals p)))
+        (is (= [:parser-unavailable :warning true] [(:category s) (:severity s) (:needs-human s)]))
+        (is (= {:updated [] :skipped [{:document "login" :category :parser-unavailable :action "kimun docs update login"}]}
+               (select-keys (:data (run p "stores" "update")) [:updated :skipped]))
+            "it is not repaired without a decision")))))
 
 (deftest a-pod-that-does-not-answer-is-parser-unavailable-and-nothing-is-recorded
   (let [p (project) before (recorded p)]
     (with-redefs [ts/available? (constantly true)
                   ts/version (fn [] (throw (ex-info "pod died" {})))]
-      (binding [ast/*parser* "treesitter"]
-        (is (= [[:contract/parser-unavailable true false []]] (signals p))
-            "no `unknown` grammar is compared as if it were a contract")))
+      (is (= [[:contract/parser-unavailable true false []]] (signals p))
+          "no `unknown` grammar is compared as if it were a contract"))
     (is (= before (recorded p)))))
 
 (deftest inconsistent-evidence-is-reported-not-trusted
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project)]
       (rewrite-parse-contract! p #(assoc % :grammar "tampered"))
       (let [s (first (get-in (run p "stores" "sense") [:data :signals]))]
@@ -212,13 +208,12 @@
 (deftest the-environment-is-resolved-once-per-observation
   (let [p (project)
         calls (atom 0)]
-    (binding [ast/*parser* "native"]
+    (do
       (is (true? (:ok (run p "docs" "create" "TicketDoc" "logout" "--set" "title=U" "--set" "status=open")))))
     (with-redefs [ts/available? (constantly true)
                   ts/version (fn [] (swap! calls inc) {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
-      (binding [ast/*parser* "treesitter"]
-        (is (= 2 (count (signals p))))
-        (is (= 1 @calls) "two documents, one question to the pod")))))
+      (is (= 2 (count (signals p))))
+      (is (= 1 @calls) "two documents, one question to the pod"))))
 
 (defn- register-bad-root!
   [p doc-map bad-root]
@@ -241,7 +236,7 @@
       {})))
 
 (deftest rebuild-mismatch-is-sensed-never-writes-cache-and-repairs-with-docs-update
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (project)
           store (:store (cli-store/open! (file p ".kimun")))
           typed-doc (tdocs/find-document store "login")

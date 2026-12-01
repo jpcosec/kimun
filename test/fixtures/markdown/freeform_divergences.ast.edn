@@ -1,0 +1,52 @@
+{:type :document,
+ :attrs {},
+ :children
+ [{:type :heading,
+   :attrs {:level 1, :marks []},
+   :text "Freeform CST->AST divergence fixture"}
+  {:type :list,
+   :attrs {:ordered true, :start 8},
+   :children
+   [{:type :item,
+     :attrs {},
+     :children
+     [{:type :opaque,
+       :format "markdown/unparsed",
+       :blob "primer item con [ref][1]"}]}
+    {:type :item,
+     :attrs {},
+     :children
+     [{:type :code, :attrs {:lang "python"}, :text "  indented"}
+      {:type :opaque,
+       :format "markdown/unparsed",
+       :blob "ref [x][1] link"}]}
+    {:type :item,
+     :attrs {},
+     :children
+     [{:type :code, :attrs {:lang "clj"}, :text "print(\"a\")"}
+      {:type :opaque,
+       :format "markdown/unparsed",
+       :blob "ref [x][1] link"}
+      {:type :thematic-break, :attrs {}}]}]}
+  {:type :list,
+   :attrs {:ordered false},
+   :children
+   [{:type :item,
+     :attrs {},
+     :children
+     [{:type :opaque,
+       :format "markdown/html",
+       :blob "<div class=\"w\">\n**x**\n</div>"}]}
+    {:type :item,
+     :attrs {},
+     :children
+     [{:type :paragraph,
+       :attrs {:marks []},
+       :text "párrafo tras bloque html en item"}]}]}
+  {:type :code,
+   :attrs {:lang "python"},
+   :text "```\n~~~\nprint(\"a\")"}
+  {:type :code,
+   :attrs {:lang "`not-fence`"},
+   :text
+   "texto bajo tilde con backtick en info string\n\n> cita inicial\ncontinuación perezosa de la cita\n> - ```clj\n>   (+ 1 2)\n>   ```\n\n| solo | cabecera |\n\n<!-- comentario -->\nsigue siendo html en el perfil\n\n1) item con paréntesis\n\n    código indentado\npárrafo adjunto a setext\n==="}]}

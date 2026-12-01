@@ -19,7 +19,7 @@
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
@@ -102,7 +102,7 @@
 (defn- with-include-project [f]
   (let [p (str (fs/create-temp-dir {:prefix "kimun-close-inc-"}))
         git! (fn [& args] (apply process/shell {:dir p :out :string :err :string :continue true} "git" args))
-        inc! (fn [& argv] (:envelope (binding [ast/*parser* "native"]
+        inc! (fn [& argv] (:envelope (do
                                        (main/run (into ["include" "build"] argv) env p))))
         run* (fn [& argv] (apply run-in p argv))]
     (try (include-project! p inc! git!) (f p inc! git! run*) (finally (fs/delete-tree p)))))

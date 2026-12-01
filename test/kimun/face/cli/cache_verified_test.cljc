@@ -14,12 +14,11 @@
             [kimun.legacy.kernel.revision :as revision]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
 
-(defn- run [cwd & argv] (binding [ast/*parser* "native"] (:envelope (main/run argv env cwd))))
+(defn- run [cwd & argv] (do (:envelope (main/run argv env cwd))))
 (defn- file [p & parts] (str (apply fs/path p parts)))
 
 (def ticket

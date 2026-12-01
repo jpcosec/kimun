@@ -20,7 +20,7 @@
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
@@ -62,7 +62,7 @@
 (defn- expected
   "The anchors of the source of document `name`, computed with the function."
   [name]
-  (binding [ast/*parser* "native"]
+  (do
     (let [s (:store (cli-store/open! (file ".kimun")))
           d (tdocs/resolve-any s name)
           text (or (when-let [rel (:path d)]

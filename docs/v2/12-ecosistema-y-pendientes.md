@@ -131,7 +131,9 @@ Insumo de G1: la revisión `docs/reviews/wittgenstein-superset/` (propuestas P4 
 - **Parser Markdown**: `kimun.surface.models.blocks/parse` segmenta con el pod tree-sitter
   (decisión 29, fase 1 de R2 §5) y `parse-native` queda como oráculo diferencial (paridad de
   kinds y spans 1099/1099 en corpus + desk, `blocks-parity-test`). La fase 2 existe
-  (`kimun.surface.markdown.cst-ast`, bandera `KIMUN_PARSER=treesitter`): AST idéntico
+  (`kimun.surface.markdown.cst-ast`, bandera `KIMUN_PARSER=treesitter`; **nota 2026-12-01,
+  decisión 13: la bandera y el parser in-process se borraron, el pod es el único lector de
+  Markdown, `04 §11.2`**): AST idéntico
   1099/1099 en corpus + desk y 0 divergencias en 500 y 3000 documentos libres muestreados
   (`runs/subagents/2026-11-15-S1/`); el default sigue siendo `native` porque la vista
   reconcilia con el perfil en vez de dejar conducir al CST (619 bloques de 500 documentos), y

@@ -6,8 +6,8 @@
 # declara un re-anclaje (K1b) y late. No crea un comando nuevo ni toca src/.
 #
 # Uso:  bash scripts/tour_mutation.sh
-# Requiere: bb, memcap (~/bin/memcap), python3. El pod tree-sitter es opcional:
-# sin él, el tramo K6 se omite y se dice.
+# Requiere: bb, memcap (~/bin/memcap), python3 y el pod tree-sitter (`bb pod`):
+# Markdown se lee solo con él.
 #
 # El proyecto vive en un directorio temporal y se borra al salir. No se toca
 # ningún store real.
@@ -17,6 +17,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BB=${BB:-bb}
 CP="$ROOT/src:$ROOT/resources"
+# el proyecto vive fuera del checkout: se le dice dónde está el pod
+export KIMUN_POD="${KIMUN_POD:-$ROOT/pods/treesitter/target/release/pod-kimun-treesitter}"
 P=$(mktemp -d "${TMPDIR:-/tmp}/kimun-tour-XXXXXX")
 cleanup() { rm -rf "$P"; }
 trap cleanup EXIT
@@ -24,8 +26,7 @@ trap cleanup EXIT
 say()  { printf '\n=== %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
 
-# TOUR_PARSER, si está puesto, es el parser con el que se lee (tramo K6)
-kimun() { ( cd "$P" && env ${TOUR_PARSER:+KIMUN_PARSER=$TOUR_PARSER} ~/bin/memcap 3 "$BB" -cp "$CP" -m kimun.face.cli.main "$@" ); }
+kimun() { ( cd "$P" && ~/bin/memcap 3 "$BB" -cp "$CP" -m kimun.face.cli.main "$@" ); }
 json()  { python3 -c "import json,sys;d=json.load(sys.stdin);print(json.dumps(eval(sys.argv[1])))" "$1"; }
 id8()   { local s="$1"; [ ${#s} -gt 8 ] && printf '%s…' "${s:0:8}" || printf '%s' "$s"; }
 
@@ -114,30 +115,12 @@ H=$(observe "stores health (reconciliado)" stores health)
 note "health: $(printf '%s' "$H" | json 'd["data"]["status"]')"
 
 # ---------------------------------------------------------------- paso 4: contrato de lectura (K6)
-
-say "paso 4 · cambio del contrato de lectura (K6): la misma fuente bajo tree-sitter"
-POD=$(cd "$ROOT" && ~/bin/memcap 3 "$BB" -cp "$CP" -e "(require '[kimun.kernel.ports.treesitter :as ts]) (print (ts/available?))" 2>/dev/null || echo false)
-if [ "$POD" = "true" ]; then
-  TOUR_PARSER=treesitter
-  S=$(observe "stores sense (KIMUN_PARSER=treesitter)" stores sense)
-  note "señales (KIMUN_PARSER=treesitter): $(printf '%s' "$S" | json '[s["type"] for s in d["data"]["signals"]]')"
-  note "detalle del contrato: $(printf '%s' "$S" | json 'd["data"]["signals"][0]["detail"]["contract"]')"
-  H=$(observe "stores health (KIMUN_PARSER=treesitter)" stores health)
-  note "health: $(printf '%s' "$H" | json 'd["data"]["status"]')  · next: $(printf '%s' "$H" | json 'd["data"]["next"]')"
-  note "aquí :next sí es una reparación sin decisión (\"run: …\"), a diferencia del caso anterior"
-  note "reparación sin decisión: stores update (no docs update)"
-  kimun stores update >/dev/null
-  S=$(observe "stores sense (tras stores update, mismo parser)" stores sense)
-  note "señales tras stores update (mismo parser): $(printf '%s' "$S" | json '[s["type"] for s in d["data"]["signals"]]')"
-  TOUR_PARSER=
-  # el contrato queda registrado con el parser en vigor: se vuelve al nativo con
-  # la MISMA reparación sin decisión, y se dice (no se oculta el cambio inverso)
-  kimun stores update >/dev/null
-  S=$(observe "stores sense (de vuelta al parser nativo)" stores sense)
-  note "de vuelta al parser nativo, señales: $(printf '%s' "$S" | json '[s["type"] for s in d["data"]["signals"]]')"
-else
-  note "tramo K6 omitido: pod no disponible"
-fi
+say "paso 4 · cambio del contrato de lectura (K6)"
+# Desde 2026-12-01 (decisión 13) Markdown se lee solo con el pod tree-sitter:
+# no hay otro parser al que cambiar desde la CLI. El contrato cambia cuando
+# cambia la versión del pod o de kimun; eso lo prueban contract_test y
+# tour_test (simulando otra versión del pod), no este recorrido.
+note "tramo K6 omitido: hay un solo parser (el pod); ver test/kimun/face/cli/contract_test.cljc"
 
 # ---------------------------------------------------------------- paso 5: mover (K1b)
 

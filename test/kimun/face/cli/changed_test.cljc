@@ -10,13 +10,12 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.hash :as hash]
             [kimun.lib.markdown.anchors :as anchors]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)
 (def env {"USER" "tester"})
 
-(defn- run-in [p & argv] (binding [ast/*parser* "native"] (:envelope (main/run (vec argv) env p))))
+(defn- run-in [p & argv] (do (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
 (defn- git! [d & args]
@@ -29,7 +28,7 @@
 
 (def t0 "# Note\n\nUno.\n\nDos.\n\n## Otra\n\nTres.\n")
 (defn- paras [text n]
-  (binding [ast/*parser* "native"]
+  (do
     (let [bs (filterv #(= :paragraph (:type (:locator %))) (:blocks (anchors/anchors host/host text)))]
       (is (= n (count bs)) "there are paragraphs to anchor")
       (mapv :locator bs))))

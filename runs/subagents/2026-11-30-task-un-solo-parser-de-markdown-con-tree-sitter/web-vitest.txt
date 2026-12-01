@@ -1,0 +1,40 @@
+
+ RUN  v5.1.1 /home/jp/proyectos/kimun-sem/prototypes/kimun-web
+
+ ✓ src/notation/__tests__/notation.test.js (21 tests) 46ms
+ ✓ src/shell/__tests__/route.test.js (7 tests) 14ms
+ ✓ src/code/__tests__/clojureHighlight.test.js (9 tests) 23ms
+ ✓ src/graph/__tests__/relationForms.test.js (7 tests) 23ms
+ ✓ src/services/__tests__/kimunClient.test.js (13 tests) 31ms
+ ✓ src/graph/__tests__/edgeGeometry.test.js (5 tests) 10ms
+ ✓ src/documents/__tests__/documentModel.test.js (7 tests) 37ms
+ ✓ src/adapters/__tests__/kimunBridgeDataSource.test.js (9 tests) 24ms
+ ✓ src/notation/__tests__/notation-style.test.js (9 tests) 18ms
+ ✓ src/graph/__tests__/toFlowElements.test.js (16 tests) 443ms
+   ✓ toFlowElements over a view answer (11)
+     ✓ lays nested groups out with elkjs so every child fits inside its parent 343ms
+ ✓ src/shell/__tests__/refs.test.js (3 tests) 9ms
+ ✓ src/shell/__tests__/paletteSearch.test.js (3 tests) 22ms
+ ✓ src/services/__tests__/authoringService.test.js (4 tests) 15ms
+ ✓ src/projections/__tests__/projectionText.test.js (4 tests) 11ms
+ ✓ src/projections/__tests__/blockProvenance.test.js (3 tests) 7ms
+ ✓ src/graph/__tests__/provenance.test.js (3 tests) 6ms
+ ✓ src/graph/__tests__/readingViewport.test.js (5 tests) 8ms
+ ✓ src/components/__tests__/RefLink.test.jsx (2 tests) 192ms
+ ✓ src/views/__tests__/notationView.test.js (4 tests) 10ms
+ ✓ src/notation/__tests__/notation-svg.test.js (8 tests) 3357ms
+   ✓ clases: mismas posiciones que la vista (ELK) 2729ms
+   ✓ la matriz de cobertura y el statechart también producen un SVG válido 583ms
+ ✓ src/shell/__tests__/viewRegistry.test.js (3 tests) 6ms
+ ✓ src/notation/__tests__/notation-layout.test.js (23 tests) 4162ms
+   ✓ G-D: la spec de actividad de 13 nodos no pasa del tope de corridas de ELK (antes 99) 4098ms
+
+ Test Files  22 passed (22)
+      Tests  168 passed (168)
+   Start at  22:37:22
+   Duration  4.74s (environment 55%, tests 26%, import 16%, transform 2%, worker 1%)
+
+Environment  jsdom was created 22 times · 17.82s total, 55% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

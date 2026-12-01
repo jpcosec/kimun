@@ -8,12 +8,13 @@
    parser is reported as a contract change and not as an outside edit.
 
    Version 1 records the components that really take part today:
-   - `:parser`        the parser in force, `[name version]`: the in-process one
-                      or the tree-sitter view (`KIMUN_PARSER`,
-                      `kimun.lib.markdown.ast/effective-parser`), with
-                      `ts/parser-version`;
-   - `:grammar`       `\"builtin\"` for the in-process parser; for tree-sitter,
-                      the pod and tree-sitter versions the pod reports. A pod
+   - `:parser`        the parser, `[name version]`: the tree-sitter view
+                      (`kimun.lib.markdown.cst-ast`, the only Markdown reader
+                      since 2026-12-01), with `ts/parser-version`. A document
+                      recorded under the in-process parser that was retired
+                      (`kimun.surface.markdown/native`, grammar `builtin`)
+                      compares as a change of parser and grammar;
+   - `:grammar`       the pod and tree-sitter versions the pod reports. A pod
                       that does not answer is never recorded as a grammar: the
                       contract is then unknown (`:parser-unavailable`);
    - `:normalization` the text normalisation of canonical content (NFC, 02 §2.1);
@@ -35,8 +36,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.ports.core :as ports]
-            [kimun.lib.markdown.ast :as ast]))
+            [kimun.kernel.ports.core :as ports]))
 
 (def version
   "Version of the shape of the contract map itself."
@@ -64,22 +64,19 @@
 (defn environment
   "What reads documents in this process, resolved ONCE per operation (a
    diagnosis of many documents asks the pod once, not once per document):
-   `{:parser :grammar :pod?}`. `:parser` is the parser in force
-   (`ast/effective-parser`); `:grammar` is `\"builtin\"` for the in-process
-   parser and, for tree-sitter, what the pod reports — nil when the pod is in
-   force but does not answer, in which case the contract in force is not
+   `{:parser :grammar :pod?}`. `:parser` is always `\"treesitter\"`, the only
+   Markdown reader; `:grammar` is what the pod reports — nil when the pod is
+   absent or does not answer, in which case the contract in force is not
    known and nothing may be recorded or compared as if it were; `:pod?` says
    whether the tree-sitter pod can be used here at all."
   []
-  (let [parser (ast/effective-parser)
-        pod? (boolean (ts/available?))]
-    {:parser parser
+  (let [pod? (boolean (ts/available?))]
+    {:parser "treesitter"
      :pod? pod?
-     :grammar (if (= "treesitter" parser)
+     :grammar (when pod?
                 (let [v (try (ts/version) (catch #?(:clj Exception :cljs :default) _ nil))]
                   (when (and (map? v) (:version v))
-                    (str (:pod v) "/" (:version v) " tree-sitter/" (:tree_sitter v))))
-                "builtin")}))
+                    (str (:pod v) "/" (:version v) " tree-sitter/" (:tree_sitter v)))))}))
 
 (defn known?
   "True when `env` names the whole contract in force (its grammar is known)."
@@ -155,7 +152,7 @@
    (if-let [c (contract env class-id (with-selector-digest host rd))]
      (assoc c :digest (digest host c))
      (err/raise :docs/parser-unavailable
-                "the tree-sitter parser is selected but its pod does not report a version: the parse contract cannot be recorded (run `bb pod`, or unset KIMUN_PARSER)"
+                "the tree-sitter pod is absent or does not report a version: the parse contract cannot be recorded (run `bb pod`, or point KIMUN_POD at the pod)"
                 {:parser (:parser env)}))))
 
 (defn consistent?

@@ -20,7 +20,7 @@
 (def env {"USER" "tester"})
 
 (defn- run-in [p & argv]
-  (binding [kimun.lib.markdown.ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env p))))
 (defn- run [& argv] (apply run-in *p* argv))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
@@ -132,7 +132,7 @@
 (deftest a-rebuild-carries-the-field-units
   (let [p (str (ktu/temp-dir "kimun-units-inc-"))
         git! (fn [& args] (apply process/shell {:dir p :out :string :err :string :continue true} "git" args))
-        inc! (fn [& argv] (:envelope (binding [kimun.lib.markdown.ast/*parser* "native"]
+        inc! (fn [& argv] (:envelope (do
                                        (main/run (into ["include" "build"] argv) env p))))]
     (try
       (git! "init" "-q") (git! "config" "user.email" "t@e") (git! "config" "user.name" "t")

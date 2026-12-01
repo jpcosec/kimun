@@ -14,7 +14,6 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.legacy.surface.heartbeat :as heartbeat]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
@@ -28,13 +27,13 @@
 (defn- tree-of [p nm]
   (first (keep #(when (= nm (:name %)) (:tree %)) (get-in (run p "docs" "list") [:data]))))
 
-(defmacro as-treesitter
-  "`KIMUN_PARSER=treesitter` with the pod answering, without parsing
-   (`contract_test`): sensing compares contracts."
+(defmacro as-other-grammar
+  "The pod answering another version, without parsing (`contract_test`):
+   sensing compares contracts."
   [& body]
   `(with-redefs [ts/available? (constantly true)
                  ts/version (constantly {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
-     (binding [ast/*parser* "treesitter"] ~@body)))
+     ~@body))
 
 (defn- tour!
   "The tour itself, on the project at `p` (the caller owns the temporary dir)."
@@ -76,17 +75,17 @@
         (is (= :ok (:status (health p))))
         (is (= [] (signals p)))))
 
-    (testing "the same source under another parser is a contract change (K6)"
-      (as-treesitter
+    (testing "the same source under another grammar is a contract change (K6)"
+      (as-other-grammar
         (is (= [:contract/changed :contract/changed] (signals p))
-            "both documents record the native contract")
+            "both documents record the grammar of the pod at hand")
         (is (= [:degraded "run: kimun stores update"]
                [(:status (health p)) (:next (health p))])
             "here `:next` IS a no-decision repair, unlike the edit above")
         (is (true? (:ok (run p "stores" "update"))))
         (is (= [] (signals p))))
-      ;; the contract is recorded under the parser in force: back to the
-      ;; native one, the same no-decision repair is what fixes it
+      ;; the contract is recorded under the grammar in force: back to the
+      ;; real pod, the same no-decision repair is what fixes it
       (is (true? (:ok (run p "stores" "update"))))
       (is (= [] (signals p))))
 
@@ -118,6 +117,6 @@
         (is (= h (head p)) "the heartbeat writes nothing")))))
 
 (deftest the-tour-of-one-mutation
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (str (ktu/temp-dir "kimun-tour-"))]
       (try (tour! p) (finally (fs/delete-tree p))))))

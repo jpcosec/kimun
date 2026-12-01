@@ -7,7 +7,8 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
-            [kimun.lib.markdown.cst :as cst]))
+            [kimun.lib.markdown.cst-ast :as cst-ast]
+            [kimun.lib.markdown.lines :as md-lines]))
 
 (def ^:private re-yaml-key
   #"^([A-Za-z0-9_\"'][A-Za-z0-9_.\"'-]*)[ \t]*:(?:[ \t].*|$)")
@@ -62,7 +63,7 @@
   [lines]
   (let [inner (if (>= (count lines) 2) (subvec (vec lines) 1 (dec (count lines))) [])]
     (->> inner
-         (map cst/strip-cr)
+         (map md-lines/strip-cr)
          (keep (fn [l]
                  (when-let [[_ raw-k] (re-matches re-yaml-key l)]
                    (unquote-key raw-k))))
@@ -72,7 +73,7 @@
 (defn- heading-info
   "Extracts `{:level n :title s}` from an ATX heading block."
   [lines]
-  (when-let [[_ hashes more] (re-matches re-atx-heading (cst/strip-cr (first lines)))]
+  (when-let [[_ hashes more] (re-matches re-atx-heading (md-lines/strip-cr (first lines)))]
     {:level (count hashes)
      :title (-> (or more "")
                 (str/replace #"(?<!\\)\s+#+\s*$" "")
@@ -82,11 +83,11 @@
 (defn- markdown-blocks
   "Summarizes non-blank Markdown CST blocks of `text` without retaining body lines."
   [host text]
-  (let [{:keys [blocks]} (cst/parse-document (str/replace (str text) "\r\n" "\n"))]
+  (let [{:keys [blocks]} (cst-ast/segment (str/replace (str text) "\r\n" "\n"))]
     (into []
           (keep (fn [{:keys [kind lines start] :as b}]
                   (when (not= :blank kind)
-                    (let [txt (cst/block-text b)
+                    (let [txt (md-lines/block-text b)
                           base {:kind kind
                                 :lines [start (+ start (count lines))]
                                 :hash (canon/digest host txt)

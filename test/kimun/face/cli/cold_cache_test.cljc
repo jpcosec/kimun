@@ -16,7 +16,7 @@
 (def env {"USER" "tester"})
 
 (defn- run [& argv]
-  (binding [kimun.lib.markdown.ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env *p*))))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
 

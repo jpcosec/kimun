@@ -27,8 +27,21 @@
   (let [md (java.security.MessageDigest/getInstance "SHA-256")]
     (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md (java.nio.file.Files/readAllBytes (fs/path f)))))))
 
+(defn- jar-stale?
+  "True when any file under `src/` or `resources/` (other than generated `resources/git-sha`)
+   was modified after `jar`."
+  []
+  (let [jar-mtime (.toMillis (fs/last-modified-time jar))]
+    (some (fn [dir]
+            (some (fn [p]
+                    (and (fs/regular-file? p)
+                         (not= (str (fs/file-name p)) "git-sha")
+                         (> (.toMillis (fs/last-modified-time p)) jar-mtime)))
+                  (fs/glob (fs/path root dir) "**")))
+          ["src" "resources"])))
+
 (defn- ensure-jar! []
-  (when-not (fs/exists? jar)
+  (when (or (not (fs/exists? jar)) (jar-stale?))
     (p/shell {:dir root :out :string :err :string} "bb" "jar")))
 
 ;; Without the development pod (`bb pod` not run) the releases below are built with
@@ -132,7 +145,7 @@
                     _ (fs/create-dirs proj)
                     note (str (fs/path proj "n.md"))
                     _ (spit note "# T\n\nhello *w*\n\n- a\n- b\n")
-                    env (assoc clean-env "KIMUN_PARSER" "treesitter")
+                    env clean-env
                     run (fn [& args] (apply run-bundle-env launcher proj env args))
                     init (run "stores" "init" "--name" "demo")
                     ingest (run "docs" "ingest" "n.md" "--name" "notes")
@@ -243,19 +256,23 @@
           (is (= 2 (:exit r)))
           (is (str/includes? (:err r) "only fits that platform") (:err r))
           (is (empty? (fs/glob out "*.tar.gz")))))
-      (testing "--without-pod: explicit, declared in MANIFEST.edn, refused by the launcher when the pod is needed"
+      (testing "--without-pod: explicit, declared in MANIFEST.edn; such a bundle runs but cannot read Markdown"
         (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar "--without-pod")
               dir (str (fs/path out "kimun-2.0.0-alpha.1-linux-amd64"))
               manifest (edn/read-string (slurp (str (fs/path dir "MANIFEST.edn"))))
               launcher (str (fs/path dir "bin" "kimun"))
-              treesitter (run-bundle-env launcher tmp (assoc clean-env "KIMUN_PARSER" "treesitter") "--version")
+              proj (str (fs/path tmp "proj-no-pod"))
+              _ (fs/create-dirs proj)
+              _ (spit (str (fs/path proj "n.md")) "# T\n\nhello\n")
+              _ (run-bundle launcher proj "stores" "init" "--name" "demo")
+              ingest (run-bundle launcher proj "docs" "ingest" "n.md" "--name" "notes")
               plain (run-bundle launcher tmp "--version")]
           (is (zero? (:exit r)) (:err r))
           (is (str/includes? (:err r) "--without-pod"))
           (is (contains? manifest :pod))
           (is (nil? (:pod manifest)))
           (is (not (fs/exists? (fs/path dir "lib" "pod-kimun-treesitter"))))
-          (is (= 2 (:exit treesitter)))
-          (is (str/includes? (:err treesitter) "no tree-sitter pod"))
-          (is (zero? (:exit plain)) "the in-process parser still works")))))
+          (is (not (zero? (:exit ingest))))
+          (is (str/includes? (str (:out ingest) (:err ingest)) "parser-unavailable") (str (:out ingest) (:err ingest)))
+          (is (zero? (:exit plain)) "everything that does not read Markdown still works")))))
   )

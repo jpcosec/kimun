@@ -91,8 +91,9 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
   compilado **para su plataforma** o el build falla (exit 2, dice qué falta): las únicas fuentes
   son `target/pods/<plataforma>/` (staging de CI) y, solo si la plataforma es la de esta máquina,
   el build de desarrollo; nunca el binario de otra plataforma. `--without-pod` construye un
-  bundle sin pod a propósito: su `MANIFEST.edn` dice `:pod nil` y su launcher se niega a correr
-  con `KIMUN_PARSER=treesitter`. `MANIFEST.edn` registra siempre el sha256 de lo empaquetado;
+  bundle sin pod a propósito: su `MANIFEST.edn` dice `:pod nil` y su launcher quita
+  `KIMUN_POD`; **nota (2026-12-01, decisión 13):** Markdown se lee solo con el pod, así que ese
+  bundle no lee Markdown (`:markdown/parser-unavailable`); ya no hay `KIMUN_PARSER`. `MANIFEST.edn` registra siempre el sha256 de lo empaquetado;
   `release.edn` `:pods` `:sha256` se verifica solo si no es `nil` (hoy lo es: ningún pod
   publicado). `bb release` hace smoke de `version` a través del pod empaquetado (solo en la
   plataforma de la máquina). `--local-bb` solo vale para la plataforma de la máquina.

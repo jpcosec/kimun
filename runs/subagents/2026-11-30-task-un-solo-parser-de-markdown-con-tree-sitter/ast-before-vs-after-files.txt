@@ -1,0 +1,2 @@
+runs/research/2026-11-16/sldb-features/01-capa-de-texto.md
+test/fixtures/markdown/freeform_divergences.md

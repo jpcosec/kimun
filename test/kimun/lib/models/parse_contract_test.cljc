@@ -4,17 +4,28 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.parse-contract :as pc]))
 
 (def h host/host)
 
-(defmacro with-treesitter
-  "Runs `body` as if `KIMUN_PARSER=treesitter` were set and the pod answered."
+(defmacro with-pod
+  "Runs `body` with the pod answering a fixed version, so the contract does
+   not depend on the pod built on this machine."
   [& body]
   `(with-redefs [ts/available? (constantly true)
                  ts/version (constantly {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
-     (binding [ast/*parser* "treesitter"] ~@body)))
+     ~@body))
+
+(def ^:private native-record
+  "What a document recorded under the in-process parser retired on 2026-12-01
+   carries: parser `kimun.surface.markdown/native`, grammar `builtin`."
+  (let [c {:contract/version 1
+           :parser ["kimun.surface.markdown/native" ts/parser-version]
+           :grammar "builtin"
+           :normalization "nfc"
+           :extractor ["kimun.surface.models" "1"]
+           :class "class-a"}]
+    (assoc c :digest (pc/digest h c))))
 
 (defn- contract [class] (pc/contract (pc/environment) class))
 (defn- record [class] (pc/record h (pc/environment) class))
@@ -22,10 +33,10 @@
   (select-keys (pc/compare-recorded h (pc/environment) recorded class) [:status :changed]))
 
 (deftest the-contract-names-the-components-in-force
-  (binding [ast/*parser* "native"]
+  (with-pod
     (is (= {:contract/version 1
-            :parser ["kimun.surface.markdown/native" ts/parser-version]
-            :grammar "builtin"
+            :parser ["kimun.surface.markdown/treesitter" ts/parser-version]
+            :grammar "pod-kimun-treesitter/9.9.9 tree-sitter/0.25"
             :normalization "nfc"
             :extractor ["kimun.surface.models" "1"]
             :class "class-a"}
@@ -35,20 +46,16 @@
     (is (= (assoc (contract "class-a") :digest (pc/digest h (contract "class-a")))
            (record "class-a")))))
 
-(deftest the-effective-parser-is-part-of-the-contract
-  (is (= "native" (binding [ast/*parser* "native"] (ast/effective-parser))))
-  (is (= ["treesitter" "native"]
-         (with-redefs [ts/available? (constantly false)]
-           (binding [ast/*parser* "treesitter"] [(ast/requested-parser) (ast/effective-parser)])))
-      "the pod view is not in force when the pod is absent: the contract says what really parses")
-  (with-treesitter
-    (is (= "treesitter" (ast/effective-parser)))
-    (is (= [["kimun.surface.markdown/treesitter" ts/parser-version]
-            "pod-kimun-treesitter/9.9.9 tree-sitter/0.25"]
-           ((juxt :parser :grammar) (contract "class-a"))))))
+(deftest the-parser-is-always-the-pod-view
+  (is (= {:parser "treesitter" :pod? false :grammar nil}
+         (with-redefs [ts/available? (constantly false)] (pc/environment)))
+      "without the pod the contract in force is not known")
+  (with-pod
+    (is (= {:parser "treesitter" :pod? true :grammar "pod-kimun-treesitter/9.9.9 tree-sitter/0.25"}
+           (pc/environment)))))
 
 (deftest every-component-moves-the-digest
-  (let [base (binding [ast/*parser* "native"] (contract "class-a"))
+  (let [base (with-pod (contract "class-a"))
         d (pc/digest h base)]
     (is (= d (pc/digest h (into {} (reverse (seq base))))) "map order does not matter")
     (doseq [[k v] {:contract/version 2 :parser ["other" "1"] :grammar "g2" :normalization "nfd"
@@ -56,7 +63,7 @@
       (is (not= d (pc/digest h (assoc base k v))) (str k)))))
 
 (deftest a-comparison-names-exactly-what-moved
-  (binding [ast/*parser* "native"]
+  (with-pod
     (let [recorded (record "class-a")]
       (is (= {:status :same :changed []} (compared recorded "class-a")))
       (is (= {:status :unrecorded :changed []} (compared nil "class-a"))
@@ -69,9 +76,8 @@
       (testing "only the parser version"
         (with-redefs [ts/parser-version "2"]
           (is (= {:status :changed :changed [:parser]} (compared recorded "class-a")))))
-      (testing "the alternate parser: parser and grammar, nothing else"
-        (with-treesitter
-          (is (= {:status :changed :changed [:parser :grammar]} (compared recorded "class-a")))))
+      (testing "a document recorded under the retired in-process parser: parser and grammar, nothing else"
+        (is (= {:status :changed :changed [:parser :grammar]} (compared native-record "class-a"))))
       (testing "the class and the parser together"
         (with-redefs [ts/parser-version "2"]
           (is (= [:parser :class] (:changed (compared recorded "class-b"))))))
@@ -81,7 +87,7 @@
           (is (= (:digest (record "class-b")) (:current r))))))))
 
 (deftest a-recorded-digest-is-verified-against-its-components
-  (binding [ast/*parser* "native"]
+  (with-pod
     (let [recorded (record "class-a")]
       (is (true? (pc/consistent? h recorded)))
       (doseq [bad [(assoc recorded :grammar "tampered")
@@ -96,23 +102,18 @@
 (deftest an-unknown-grammar-is-never-recorded-or-compared
   (with-redefs [ts/available? (constantly true)
                 ts/version (fn [] (throw (ex-info "pod died" {})))]
-    (binding [ast/*parser* "treesitter"]
-      (let [env (pc/environment)]
-        (is (= {:parser "treesitter" :pod? true :grammar nil} env))
-        (is (false? (pc/known? env)))
-        (is (nil? (pc/contract env "class-a")))
-        (is (= :docs/parser-unavailable
-               (try (pc/record h env "class-a") (catch clojure.lang.ExceptionInfo e (:type (ex-data e))))))
-        (let [native (binding [ast/*parser* "native"] (record "class-a"))]
-          (is (= {:status :parser-unavailable :changed []} (compared native "class-a"))
-              "the contract in force is not known: no change is claimed"))))))
+    (let [env (pc/environment)]
+      (is (= {:parser "treesitter" :pod? true :grammar nil} env))
+      (is (false? (pc/known? env)))
+      (is (nil? (pc/contract env "class-a")))
+      (is (= :docs/parser-unavailable
+             (try (pc/record h env "class-a") (catch clojure.lang.ExceptionInfo e (:type (ex-data e))))))
+      (is (= {:status :parser-unavailable :changed []} (compared native-record "class-a"))
+          "the contract in force is not known: no change is claimed"))))
 
-(deftest a-document-recorded-under-tree-sitter-without-the-pod-is-parser-unavailable
-  (let [recorded (with-treesitter (record "class-a"))]
+(deftest a-document-read-without-the-pod-is-parser-unavailable
+  (let [recorded (with-pod (record "class-a"))]
     (with-redefs [ts/available? (constantly false)]
-      (binding [ast/*parser* "native"]
-        (is (= {:status :parser-unavailable :changed []} (compared recorded "class-a")))))
-    (testing "with the pod at hand and the in-process parser chosen it is a plain change"
-      (with-redefs [ts/available? (constantly true)]
-        (binding [ast/*parser* "native"]
-          (is (= {:status :changed :changed [:parser :grammar]} (compared recorded "class-a"))))))))
+      (is (= {:status :parser-unavailable :changed []} (compared recorded "class-a")))
+      (is (= {:status :parser-unavailable :changed []} (compared native-record "class-a"))
+          "nor is a document of the retired parser claimed as changed without the pod"))))

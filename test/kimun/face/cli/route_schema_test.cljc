@@ -10,13 +10,12 @@
             [kimun.kernel.ports.default :as host]
             [kimun.legacy.kernel.route :as route]
             [kimun.legacy.kernel.route-tree :as route-tree]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
 (def h host/host)
 
-(defn- run [cwd & argv] (binding [ast/*parser* "native"] (:envelope (main/run argv env cwd))))
+(defn- run [cwd & argv] (do (:envelope (main/run argv env cwd))))
 (defn- file [p & parts] (str (apply fs/path p parts)))
 (defn- opened [p] (:store (cli-store/open! (file p ".kimun"))))
 (defn- entries [p] (vals (:routes (opened p))))

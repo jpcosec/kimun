@@ -31,6 +31,18 @@
     (is (= :trees/bad-language (:type (error-of #(language/check-all [toy toy])))) "ids are distinct")
     (is (= [] (language/check-all [])))))
 
+(deftest at-most-one-language-reads-unaccepted-locators
+  (let [reader (assoc toy :id :reader :reads-unaccepted true)
+        other (assoc toy :id :other :reads-unaccepted true)]
+    (is (= [] (language/problems reader)))
+    (is (= [":reads-unaccepted must be a boolean"] (language/problems (assoc toy :reads-unaccepted "yes"))))
+    (is (= [toy reader] (language/check-all [toy reader])))
+    (is (= :reader (:id (language/unaccepted-reader [toy reader]))))
+    (is (nil? (language/unaccepted-reader [toy])))
+    (testing "two of them is trees/bad-language, whatever their order"
+      (is (= :trees/bad-language (:type (error-of #(language/check-all [reader other])))))
+      (is (= :trees/bad-language (:type (error-of #(language/check-all [other toy reader]))))))))
+
 (deftest the-first-language-that-accepts-a-path-reads-it
   (let [other (assoc toy :id :other :accepts? (constantly true))]
     (is (= :toy (:id (language/accepting [toy other] "a.toy"))))

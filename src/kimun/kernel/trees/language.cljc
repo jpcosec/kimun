@@ -30,7 +30,12 @@
    - `:unsupported` optional, a string: the reason, in this language's words, why an
                   inner locator is `:unsupported` when this language is the one that
                   cannot place it (it accepts the path but does not read the locator,
-                  or it reads the locator of a path no language accepts).
+                  or it reads the locator of a path no language accepts);
+   - `:reads-unaccepted` optional, `true`: this language reads the inner locator of
+                  a path no language accepts, or one the accepting language does not
+                  place (only to name its kind; the anchor stays `:unsupported`). At
+                  most one language of a registry carries it (`check-all`), so the
+                  answer never depends on the order of the registry.
 
    Pure: nothing here reads a file or requires a library."
   (:require [kimun.kernel.base.err :as err]))
@@ -54,7 +59,9 @@
                 :when (and (contains? lang k) (not (fn? (get lang k))))]
             (str k " must be a function"))
           (when (and (contains? lang :unsupported) (not (string? (:unsupported lang))))
-            [":unsupported must be a string"])))))
+            [":unsupported must be a string"])
+          (when (and (contains? lang :reads-unaccepted) (not (boolean? (:reads-unaccepted lang))))
+            [":reads-unaccepted must be a boolean"])))))
 
 (defn check
   "`lang` when it is a language map; else raises `trees/bad-language` listing the
@@ -67,8 +74,8 @@
     lang))
 
 (defn check-all
-  "`languages` when it is a sequential collection of language maps with distinct ids;
-   else raises `trees/bad-language`."
+  "`languages` when it is a sequential collection of language maps with distinct ids
+   and at most one `:reads-unaccepted` language; else raises `trees/bad-language`."
   [languages]
   (when-not (sequential? languages)
     (err/raise :trees/bad-language
@@ -79,7 +86,18 @@
     (when-not (apply distinct? nil ids)
       (err/raise :trees/bad-language (str "two languages share an id: " (pr-str (vec ids)))
                  {:problems ["duplicate id"]})))
+  (let [readers (filter :reads-unaccepted languages)]
+    (when (> (count readers) 1)
+      (err/raise :trees/bad-language
+                 (str "more than one language reads unaccepted locators: " (pr-str (mapv :id readers)))
+                 {:problems ["more than one :reads-unaccepted"] :ids (mapv :id readers)})))
   languages)
+
+(defn unaccepted-reader
+  "The language of `languages` with `:reads-unaccepted` true, or nil (`check-all`
+   allows at most one)."
+  [languages]
+  (first (filter :reads-unaccepted languages)))
 
 (defn accepting
   "The first language of `languages` that accepts `path`, or nil."

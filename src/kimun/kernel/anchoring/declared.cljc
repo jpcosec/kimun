@@ -28,10 +28,12 @@
                                    `:docstring`, `:ns-docstring`) of a top-level
                                    element (`kimun.lib.clojure.anchors`).
    An inner locator the accepting language does not read, or one on a path no
-   language accepts, is read by the first other language that reads it (only to
-   name its kind; a malformed one is still `declare/bad-locator`) and is
-   `:unsupported`, with the `:unsupported` reason of the language that could not
-   place it.
+   language accepts, is read only by the language of the registry marked
+   `:reads-unaccepted` (`kimun.kernel.trees.language`; only to name its kind, and
+   never the order of the registry; a malformed one is still
+   `declare/bad-locator`) and is `:unsupported`, with the `:unsupported` reason of
+   the language that could not place it. Without such a language it stays kind
+   `:inner`.
 
    A badly formed locator, or a path that is absolute or leaves the project, is
    `:declare/bad-locator` carrying the `:file` and `:line` of the declaration."
@@ -78,9 +80,9 @@
       (assoc base :kind :file :locator nil)
       (if-let [r (when own ((:locator own) at p locator))]
         (merge base (select-keys r [:kind :locator]))
-        (let [[reader r] (some (fn [l] (when-not (identical? l own)
-                                         (when-let [r ((:locator l) at p locator)] [l r])))
-                               languages)]
+        (let [ru (language/unaccepted-reader languages)
+              [reader r] (when (and ru (not (identical? ru own)))
+                           (when-let [r ((:locator ru) at p locator)] [ru r]))]
           (assoc base
                  :kind (if r (:kind r) :inner)
                  :locator (if r (:locator r) locator)

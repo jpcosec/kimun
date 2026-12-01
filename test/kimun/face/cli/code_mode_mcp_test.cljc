@@ -11,13 +11,12 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.kernel.ports.hash :as hash]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
 
 (defn- run-in [dir & argv]
-  (binding [ast/*parser* "native"]
+  (do
     (:envelope (main/run (vec argv) env (str dir)))))
 
 (defn- git! [d & args]

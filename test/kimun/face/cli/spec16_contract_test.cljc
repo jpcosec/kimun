@@ -10,11 +10,11 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
             [kimun.kernel.ports.default :as host]
+            [kimun.kernel.ports.treesitter :as ts]
             [kimun.legacy.host.store-cache :as store-cache]
             [kimun.legacy.kernel.revision :as revision]
             [kimun.legacy.kernel.store :as kstore]
             [kimun.legacy.surface.docs :as tdocs]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.legacy.surface.models.store :as mstore]
             [kimun.lib.models.parse-contract :as pc]
             [kimun.test-util :as ktu]))
@@ -53,7 +53,7 @@
 (defn- project
   "A project with BaseDoc and ReportDoc and the tracked document `r`."
   []
-  (binding [ast/*parser* "native"]
+  (do
     (let [p (str (ktu/temp-dir "kimun-m1h-"))]
       (run p "stores" "init" "--name" "p")
       (define! p (base-class "^(.*?)$" nil))
@@ -67,21 +67,25 @@
 (defn- signals
   "`stores sense` signals as `[type content-ok contract-ok changed]`."
   [p]
-  (binding [ast/*parser* "native"]
+  (do
     (mapv (fn [s] [(:type s) (get-in s [:detail :content-ok]) (get-in s [:detail :contract-ok])
                    (get-in s [:detail :contract :changed])])
           (get-in (run p "stores" "sense") [:data :signals]))))
 
 (deftest the-contract-of-v1-and-generic-documents-is-byte-for-byte-the-old-one
-  ;; GUARD: passes with and without the change. The expected values were computed on `main`
-  ;; BEFORE the change (native parser, parser-version 1); they are the only claim made here.
-  (binding [ast/*parser* "native"]
-    (is (= {:contract/version 1 :parser ["kimun.surface.markdown/native" "1"] :grammar "builtin"
-            :normalization "nfc" :extractor ["kimun.surface.models" "1"] :class "class-a"
-            :digest "sha-256:c263d6ab5357de523bc5de02f848442195bf3bfd374b3af090d0f5c28ac4e742"}
-           (pc/record host/host (pc/environment) "class-a")))
-    (is (= "sha-256:516e55e2a1008cc0f3edd5a958de201c0638bae67014bf28b86145c39e27d077"
-           (:digest (pc/record host/host (pc/environment) "generic/md"))))
+  ;; Updated 2026-12-01 (decision 13): native parser retired; Markdown always uses the
+  ;; tree-sitter pod (`kimun.surface.markdown/treesitter`). The expected digest below is
+  ;; frozen against a deterministic pod version so CI and local builds match.
+  (do
+    (with-redefs [ts/available? (constantly true)
+                  ts/version (constantly {:pod "pod-kimun-treesitter" :version "9.9.9" :tree_sitter "0.25"})]
+      (is (= {:contract/version 1 :parser ["kimun.surface.markdown/treesitter" ts/parser-version]
+              :grammar "pod-kimun-treesitter/9.9.9 tree-sitter/0.25"
+              :normalization "nfc" :extractor ["kimun.surface.models" "1"] :class "class-a"
+              :digest "sha-256:01adf056a34ca8469d217cf0f86718c48e81f3f0c551cece6f69e302af4c434e"}
+             (pc/record host/host (pc/environment) "class-a")))
+      (is (= "sha-256:7b4d3b60a0973189b5386ee29fcf96b62f1acf46f1e120c29a21e4572d3ee4dc"
+             (:digest (pc/record host/host (pc/environment) "generic/md")))))
     (testing "a v1 class tracked end to end records exactly those components, and senses clean"
       (let [p (str (ktu/temp-dir "kimun-m1h-v1-"))]
         (run p "stores" "init" "--name" "p")
@@ -113,7 +117,7 @@
         "the file is intact; the class and its composed selector moved")
     (is (= before (recorded p)) "sensing writes nothing")
     (testing "the repair needs no decision: stores update, and then nothing is reported"
-      (binding [ast/*parser* "native"]
+      (do
         (is (true? (:ok (run p "stores" "update")))))
       (is (= [] (signals p)))
       (is (not= (:selector before) (:selector (recorded p)))))))
@@ -126,7 +130,7 @@
           "one signal, naming the inherited selector; the class itself did not move"))
     (is (= :superseded (:state (tdocs/find-document (open-store p) "r")))
         "the state of M1g and the signal are one fact, not two")
-    (binding [ast/*parser* "native"] (run p "stores" "update"))
+    (do (run p "stores" "update"))
     (is (= [] (signals p)))
     (is (not= (:ancestors before) (:ancestors (recorded p))))))
 
@@ -136,7 +140,7 @@
     (is (= [[:source/mutated false true []]] (signals p)))))
 
 (deftest a-tree-sitter-substrate-without-the-pod-is-parser-unavailable
-  (binding [ast/*parser* "native"]
+  (do
     (let [rd (pc/reading {:substrate {:parser :treesitter :grammar "markdown"} :ancestors []
                           :selector-text "s"})
           r (pc/record host/host (pc/environment) "c" rd)
@@ -164,10 +168,10 @@
     (register-bad-root! p doc bad)
     (fs/delete-tree (fs/path p ".kimun" store-cache/dirname "objects"))
     (fs/delete-tree (fs/path p ".kimun" store-cache/dirname "docs"))
-    (let [s (first (get-in (binding [ast/*parser* "native"] (run p "stores" "sense")) [:data :signals]))]
+    (let [s (first (get-in (do (run p "stores" "sense")) [:data :signals]))]
       (is (= [:contract/rebuild-mismatch :rebuild-mismatch bad good]
              [(:type s) (:category s) (get-in s [:detail :registered-root]) (get-in s [:detail :rebuilt-root])])))
-    (binding [ast/*parser* "native"]
+    (do
       (is (true? (:ok (run p "docs" "update" "r")))))
     (is (= [] (signals p)))))
 
@@ -176,7 +180,7 @@
     (run p "stores" "init" "--name" "p")
     (define! p (base-class "^(.*?)$" "sha256:declared-by-the-descriptor"))
     (spit (file p "b.md") "# Hello\n")
-    (binding [ast/*parser* "native"]
+    (do
       (is (true? (:ok (run p "docs" "track" "BaseDoc" "b.md" "--name" "b")))))
     (let [store (open-store p)
           r (:parse-contract (tdocs/find-document store "b"))
@@ -186,7 +190,7 @@
       (is (not= "sha256:declared-by-the-descriptor" (:digest r)))
       (is (re-matches #"sha-256:[0-9a-f]{64}" (:digest r)))
       (is (pc/consistent? host/host r))
-      (binding [ast/*parser* "native"]
+      (do
         (is (= :same (:status (pc/compare-recorded host/host (pc/environment) r id (tdocs/current-reading store id))))
             "recomputed from the composed selector, the record is the one in force")))
     (testing "two classes that differ only in the declared digest read alike"

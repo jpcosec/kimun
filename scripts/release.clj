@@ -15,7 +15,8 @@
 ;; `target/pods/<platform>/<bin>` (CI staging) and, when <platform> is the platform of
 ;; this machine, the development build `pods/treesitter/target/release/<bin>`. There is
 ;; no other fallback. `--without-pod` builds a bundle with no pod on purpose: its
-;; MANIFEST.edn says `:pod nil` and its launcher refuses `KIMUN_PARSER=treesitter`.
+;; MANIFEST.edn says `:pod nil` and its launcher unsets KIMUN_POD, so it cannot read
+;; Markdown (`:markdown/parser-unavailable`: Markdown is read only with the pod).
 ;; MANIFEST.edn always records the sha256 of what was packed; release.edn :pods
 ;; :sha256 is verified only when it is not nil.
 (ns release
@@ -89,13 +90,10 @@
 
 (defn- windows? [platform] (str/starts-with? (name platform) "windows"))
 
-(def ^:private no-pod-message
-  "kimun: this bundle was built with --without-pod, so it has no tree-sitter pod and KIMUN_PARSER=treesitter cannot work (see MANIFEST.edn). Unset KIMUN_PARSER to use the in-process parser.")
-
 (defn- posix-launcher
   "bin/kimun of a bundle: with a pod it points KIMUN_POD at lib/; without one it
-   refuses (exit 2) to run when the tree-sitter parser is requested. When
-   `dtlv?` is true, exports KIMUN_DATALEVIN_POD pointing at lib/dtlv."
+   unsets KIMUN_POD (reading Markdown then raises `:markdown/parser-unavailable`).
+   When `dtlv?` is true, exports KIMUN_DATALEVIN_POD pointing at lib/dtlv."
   ([pod?] (posix-launcher pod? false))
   ([pod? dtlv?]
    (str "#!/bin/sh
@@ -112,11 +110,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
 "
         (if pod?
           "KIMUN_POD=\"$DIR/lib/pod-kimun-treesitter\"; export KIMUN_POD\n"
-          (str "unset KIMUN_POD\n"
-               "if [ \"${KIMUN_PARSER:-}\" = treesitter ]; then\n"
-               "  echo \"" no-pod-message "\" >&2\n"
-               "  exit 2\n"
-               "fi\n"))
+          "unset KIMUN_POD\n")
         (when dtlv?
           "KIMUN_DATALEVIN_POD=\"$DIR/lib/dtlv\"; export KIMUN_DATALEVIN_POD\n")
         "exec \"$DIR/lib/bb\" --jar \"$DIR/lib/kimun.jar\" -- \"$@\"\n")))
@@ -131,11 +125,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
         "set \"DIR=%~dp0..\"\r\n"
         (if pod?
           "set \"KIMUN_POD=%DIR%\\lib\\pod-kimun-treesitter.exe\"\r\n"
-          (str "set \"KIMUN_POD=\"\r\n"
-               "if /i \"%KIMUN_PARSER%\"==\"treesitter\" (\r\n"
-               "  echo " no-pod-message " 1>&2\r\n"
-               "  exit /b 2\r\n"
-               ")\r\n"))
+          "set \"KIMUN_POD=\"\r\n")
         (when dtlv?
           "set \"KIMUN_DATALEVIN_POD=%DIR%\\lib\\dtlv.exe\"\r\n")
         "\"%DIR%\\lib\\bb.exe\" --jar \"%DIR%\\lib\\kimun.jar\" -- %*\r\n")))

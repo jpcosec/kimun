@@ -33,7 +33,8 @@
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
-            [kimun.lib.markdown.cst :as cst]
+            [kimun.lib.markdown.cst-ast :as cst-ast]
+            [kimun.lib.markdown.lines :as md-lines]
             [kimun.lib.declare.propositions :as props]))
 
 ;; --- doc -----------------------------------------------------------------------------------
@@ -70,7 +71,7 @@
   "`[level title]` of a heading block, or nil."
   [b]
   (when (= :heading (:kind b))
-    (when-let [[_ hashes more] (re-matches #"^ {0,3}(#{1,6})(?: (.*)|)$" (cst/strip-cr (first (:lines b))))]
+    (when-let [[_ hashes more] (re-matches #"^ {0,3}(#{1,6})(?: (.*)|)$" (md-lines/strip-cr (first (:lines b))))]
       [(count hashes) (-> (or more "") (str/replace #"(?<!\\)\s+#+\s*$" "") (str/replace #"^#+$" "") str/trim)])))
 
 (defn- strip-blank-edges [s] (str/replace s #"^(\s*\n)+|(\n\s*)+$" ""))
@@ -86,7 +87,7 @@
             (recur (rest bs) stack'
                    {:title title :level level :path (mapv :title stack') :text []}
                    (flush out)))
-          (recur (rest bs) stack (when cur (update cur :text into (map cst/strip-cr (:lines b)))) out))
+          (recur (rest bs) stack (when cur (update cur :text into (map md-lines/strip-cr (:lines b)))) out))
         (flush out)))))
 
 (defn doc-of
@@ -96,13 +97,13 @@
   [path text]
   (cond
     (markdown? path)
-    (let [{:keys [blocks]} (cst/parse-document (str/replace text "\r\n" "\n"))
+    (let [{:keys [blocks]} (cst-ast/segment (str/replace text "\r\n" "\n"))
           fm? (= :frontmatter (:kind (first blocks)))
           body (if fm? (rest blocks) blocks)]
       {:path path
        :front (when fm? (front-of (:lines (first blocks))))
        :sections (sections-of body)
-       :text (str/join "\n" (map cst/strip-cr (mapcat :lines body)))})
+       :text (str/join "\n" (map md-lines/strip-cr (mapcat :lines body)))})
 
     (clojure-source? path)
     {:path path

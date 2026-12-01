@@ -21,13 +21,12 @@
             [clojure.test :refer [deftest is testing use-fixtures]]
             [kimun.face.cli.main :as main]
             [kimun.face.cli.store :as cli-store]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)
 (def env {"USER" "tester"})
 
-(defn- run [& argv] (binding [ast/*parser* "native"] (:envelope (main/run (vec argv) env *p*))))
+(defn- run [& argv] (do (:envelope (main/run (vec argv) env *p*))))
 (defn- file [& parts] (str (apply fs/path *p* parts)))
 (defn- head [] (:head (:store (cli-store/open! (file ".kimun")))))
 (defn- health [] (:data (run "stores" "health")))

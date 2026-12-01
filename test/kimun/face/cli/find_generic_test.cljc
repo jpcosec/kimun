@@ -11,11 +11,10 @@
             [kimun.face.cli.store :as cli-store]
             [kimun.legacy.surface.index.build :as build]
             [kimun.legacy.surface.index.cache :as cache]
-            [kimun.lib.markdown.ast :as ast]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
-(defn- run [cwd & argv] (binding [ast/*parser* "native"] (:envelope (main/run argv env cwd))))
+(defn- run [cwd & argv] (do (:envelope (main/run argv env cwd))))
 (defn- file [p & parts] (str (apply fs/path p parts)))
 
 (def notes-text "# Notas\n\nAlgo sobre el cache derivado.\n\n## Otra\n\nMas texto aqui.\n")
