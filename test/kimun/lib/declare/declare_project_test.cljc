@@ -23,7 +23,7 @@
   (let [r (by-file (declare/read-project [b-file a-file c-file]))
         b (get r "kimun/b.clj")]
     (is (= ["kimun/b.clj" "kimun/a.clj" "kimun/c.clj"] (mapv :file (declare/read-project [b-file a-file c-file]))) "results in input order")
-    (is (= {"mine" {:doc "own" :how :declared :by nil}} (:relations b)) ":relations are the ones the file defines, not the imported")
+    (is (= {"mine" {:doc "own" :kind :property :how :declared :by nil}} (:relations b)) ":relations are the ones the file defines, not the imported")
     (is (= ["a/isa" "c/isa" "c/rel" "b/mine"] (mapv :r (:propositions b))))
     (is (= ["b" "b" "b" "b"] (mapv :context (:propositions b))) ":context is the context that writes the proposition")
     (is (= {:term "z"} (:b (last (:propositions b)))) "z is a term here: the def of context a is not shared")

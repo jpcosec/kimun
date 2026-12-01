@@ -145,3 +145,23 @@
                (catch clojure.lang.ExceptionInfo e e))]
     (is (= :graph/bad-literal (:type (ex-data e))))
     (is (= "90" (:lexical (ex-data e))))))
+
+(deftest relation-kinds-collections-aliases-and-vocab-ns-provenance
+  (let [s (session/open
+           {:sources [{:file "resources/kimun/vocab/ex.clj"
+                       :text "(ns vocab.ex \"Ex.\" {:iri \"http://example.org/\" :how :observed :by \"W3C\"})\n(relation rel \"Obj.\" {:kind :object})\n(relation tag \"Ann.\" {:kind :annotation})\n(rel Term [One \"two\"])\n"}
+                      {:file "kimun/app.clj"
+                       :text "(ns app (:require [vocab.ex :as ex]))\n(ex/rel my-term ex/Other)\n"}]})
+        db (:db (session/snapshot s))
+        ps (:propositions db)]
+    (is (= :object (get-in (db/relations db) ["vocab.ex/rel" :kind])))
+    (is (= :observed (get-in (db/relations db) ["vocab.ex/rel" :how])))
+    (is (= "W3C" (get-in (db/relations db) ["vocab.ex/rel" :by])))
+    (is (= [{:term "One"} "two"] (:b (first ps))))
+    (is (= [:observed "W3C"] ((juxt :how :by) (first ps))))
+    (is (= {:term "vocab.ex/Other"} (:b (second ps))))
+    (is (= [:declared nil] ((juxt :how :by) (second ps))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"requires a non-literal object"
+                          (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/rel\" :a (quote a) :b \"lit\" :context \"vocab.ex\"}])")))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"requires a literal object"
+                          (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/tag\" :a (quote a) :b (quote b) :context \"vocab.ex\"}])")))))

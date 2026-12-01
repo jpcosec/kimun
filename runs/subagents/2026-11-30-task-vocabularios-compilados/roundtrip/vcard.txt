@@ -1,0 +1,29 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 882,
+      "isomorphic-full" : true,
+      "ns" : "vocab.vcard",
+      "only-exported" : [ ],
+      "source-sha256" : "2442baf3d07d660910a0e24dd96b1efe1ec22cb26d12cdfd415195da91b43a0c",
+      "source" : "resources/kimun/vocab/sources/vcard.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "vcard",
+      "triples-exported" : 882,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2006/vcard/ns#",
+      "out-sha256" : "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6"
+    } ]
+  },
+  "warnings" : [ ]
+}

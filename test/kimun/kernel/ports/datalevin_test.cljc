@@ -23,6 +23,7 @@
     (let [dir (str (ktu/temp-dir "kimun-dtlv-"))
           kdb0 (db/transact (db/empty-db) host/host
                             [{:op :def-relation :relation "depends-on" :doc "A depends on B"}
+                             {:op :def-relation :relation "tag" :doc "Tag proposition"}
                              {:op :def-type :name "Service" :spec {:kind :code}}
                              {:op :assert :r "depends-on" :a 'api :b 'auth}
                              {:op :assert :r "depends-on" :a 'auth :b 'db}

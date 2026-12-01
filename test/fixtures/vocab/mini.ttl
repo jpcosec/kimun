@@ -1,0 +1,58 @@
+@prefix ex:   <http://example.org/mini#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<http://example.org/mini#> a owl:Ontology ;
+  rdfs:label "Mini Test Vocabulary"@en ;
+  ex:note <http://example.org/external/RefDoc> .
+
+ex:ThingA a owl:Class ;
+  rdfs:label "Cosa A"@es ;
+  rdfs:comment "First class."@en ;
+  ex:count "7"^^xsd:integer ;
+  ex:wkt "POINT(1 2)"^^<http://www.opengis.net/ont/geosparql#wktLiteral> ;
+  ex:members ( ex:ThingA ex:ThingB ) ;
+  ex:nested [
+    a owl:Restriction ;
+    ex:title "Inside BNode"@en
+  ] .
+
+ex:ThingB a rdfs:Class .
+
+ex:linksTo a owl:ObjectProperty ;
+  rdfs:comment "Links two things."@en .
+
+ex:count a owl:DatatypeProperty ;
+  rdfs:comment "Integer count."@en .
+
+ex:note a owl:AnnotationProperty ;
+  rdfs:comment "Annotation text."@en .
+
+ex:tag a rdf:Property ;
+  rdfs:comment "Generic property."@en .
+
+ex:bothProp a owl:ObjectProperty , owl:DatatypeProperty ;
+  rdfs:comment "Conflicting property kinds."@en .
+
+ex:title a rdf:Property ;
+  rdfs:comment "Plain title property."@en .
+
+ex:wkt a owl:DatatypeProperty ;
+  rdfs:comment "WKT literal."@en .
+
+ex:members a owl:ObjectProperty ;
+  rdfs:comment "Ordered members."@en .
+
+ex:nested a owl:ObjectProperty ;
+  rdfs:comment "Links to nested bnode."@en .
+
+# Malformed rdf:List (missing rdf:rest) -> kept as first/rest
+ex:badListNode ex:tag _:malList .
+_:malList rdf:first ex:ThingA .
+
+# Cycle between bnodes -> dropped & reported in :lost
+ex:cycleHolder ex:tag _:c1 .
+_:c1 ex:linksTo _:c2 .
+_:c2 ex:linksTo _:c1 .

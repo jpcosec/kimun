@@ -1,0 +1,31 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 27,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 27
+      },
+      "triples-source" : 700,
+      "isomorphic-full" : false,
+      "ns" : "vocab.dcterms",
+      "only-exported" : [ ],
+      "source-sha256" : "13df401072dd7015bf9d75162f3e41c8138075304b7b9cc1aa1e9c16db976797",
+      "source" : "resources/kimun/vocab/sources/dcterms.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "dcterms",
+      "triples-exported" : 673,
+      "status" : "ok",
+      "iri" : "http://purl.org/dc/terms/",
+      "out-sha256" : "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33"
+    } ]
+  },
+  "warnings" : [ ]
+}

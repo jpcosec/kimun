@@ -86,6 +86,9 @@
      (and (map? node) (contains? node :proposition))
      (str "prop:" (:proposition node))
 
+     (vector? node)
+     (str "col:" (pr-str (mapv node-entity-id node)))
+
      :else
      (ref/node-id node)))
   ([_host node]
@@ -143,6 +146,9 @@
                    :literal/datatype (:datatype node)
                    :literal/lang (:lang node)}
                   {:entity/label (str node)})
+
+                :collection
+                {:entity/label (pr-str (mapv node-entity-id node))}
 
                 {:entity/label (pr-str node)})]
     (clean-map (merge base extra))))

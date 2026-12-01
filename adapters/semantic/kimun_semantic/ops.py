@@ -8,7 +8,7 @@ import os
 import platform
 from importlib import metadata
 
-from rdflib import Dataset, Graph
+from rdflib import BNode, Dataset, Graph, Literal, URIRef
 from rdflib.compare import graph_diff, isomorphic, to_isomorphic
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID
 
@@ -17,6 +17,9 @@ FORMATS = {"turtle": "turtle", "trig": "trig", "nquads": "nquads", "nt": "nt", "
 
 LINE_FORMATS = {"nquads", "nt"}
 """Formats with one statement per line, whose bad line is found by reading each."""
+
+XSD_STRING = URIRef("http://www.w3.org/2001/XMLSchema#string")
+"""Datatype IRI of xsd:string, equivalent to a plain literal under RDF 1.1."""
 
 MAX_DIFF = 50
 """Most N-Quads lines an isomorphic answer lists on each side."""
@@ -87,12 +90,19 @@ def _named(ds):
                   if g.identifier != DATASET_DEFAULT_GRAPH_ID and len(g) > 0)
 
 
+def _norm_term(term):
+    """Normalizes explicit xsd:string literals to RDF 1.1 untyped string literals."""
+    if isinstance(term, Literal) and term.datatype == XSD_STRING:
+        return Literal(str(term))
+    return term
+
+
 def _graph(ds, name):
-    """A plain Graph with the triples of graph ``name`` (None: the default graph) of ``ds``."""
+    """A plain Graph with the normalized triples of graph ``name`` (None: the default graph) of ``ds``."""
     g = Graph()
     ident = DATASET_DEFAULT_GRAPH_ID if name is None else name
-    for t in ds.graph(ident).triples((None, None, None)):
-        g.add(t)
+    for s, p, o in ds.graph(ident).triples((None, None, None)):
+        g.add((_norm_term(s), _norm_term(p), _norm_term(o)))
     return g
 
 
@@ -164,5 +174,41 @@ def isomorphic_op(args):
             "only_b": sorted(only_b)[:MAX_DIFF]}
 
 
-OPS = {"health": health, "parse": parse, "serialize": serialize, "isomorphic": isomorphic_op}
+def _term_dict(term):
+    if isinstance(term, URIRef):
+        return {"iri": str(term)}
+    if isinstance(term, BNode):
+        return {"bnode": str(term)}
+    if isinstance(term, Literal):
+        return {
+            "literal": str(term),
+            "datatype": str(term.datatype) if term.datatype is not None else None,
+            "lang": term.language if term.language is not None else None,
+        }
+    raise OpError("internal", f"unexpected RDF term {term!r}")
+
+
+def triples_op(args):
+    """Reads ``text`` in ``format`` and returns all distinct triples sorted by
+    N-Triples form as ``{"triples": [{"s": T, "p": T, "o": T}]}``."""
+    text = _arg(args, "text")
+    fmt = _fmt(args)
+    ds = read(text, fmt)
+    unique = {(s, p, o) for s, p, o, _g in ds.quads((None, None, None, None))}
+    ordered = sorted(unique, key=lambda t: (t[0].n3(), t[1].n3(), t[2].n3()))
+    return {
+        "triples": [
+            {"s": _term_dict(s), "p": _term_dict(p), "o": _term_dict(o)}
+            for s, p, o in ordered
+        ]
+    }
+
+
+OPS = {
+    "health": health,
+    "parse": parse,
+    "serialize": serialize,
+    "isomorphic": isomorphic_op,
+    "triples": triples_op,
+}
 """Op name -> function of its args."""

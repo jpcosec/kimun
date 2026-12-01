@@ -102,3 +102,47 @@ def test_subprocess_answers_in_order_and_keeps_serving():
     assert [a["id"] for a in answers] == [1, 2, 3]
     assert [a["ok"] for a in answers] == [True, False, True]
     assert answers[2]["result"]["triples"] == 3
+
+
+def test_triples_returns_sorted_terms_for_turtle_and_xml():
+    ttl = """@prefix ex: <urn:ex:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+ex:b ex:p "hola"@es .
+ex:a ex:p [ ex:q "42"^^xsd:integer ] .
+"""
+    r = call("triples", {"text": ttl, "format": "turtle"})
+    assert r["ok"], r
+    items = r["result"]["triples"]
+    assert len(items) == 3
+    assert any(t["o"] == {"literal": "hola", "datatype": None, "lang": "es"} for t in items)
+    assert any(t["o"].get("datatype") == "http://www.w3.org/2001/XMLSchema#integer" and t["o"].get("literal") == "42" for t in items)
+    assert any("bnode" in t["o"] for t in items)
+    # Sorted order: URIs precede blank node subjects (`_` < `<` in ASCII -> `<urn:` vs `_:n`), and second parse has same shape.
+    second = call("triples", {"text": ttl, "format": "turtle"})["result"]["triples"]
+    assert [(t["p"], t["o"].get("literal")) for t in items] == [(t["p"], t["o"].get("literal")) for t in second]
+
+    xml = """<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:ex="urn:ex:">
+  <rdf:Description rdf:about="urn:ex:s">
+    <ex:label xml:lang="en">Hello</ex:label>
+  </rdf:Description>
+</rdf:RDF>"""
+    rx = call("triples", {"text": xml, "format": "xml"})
+    assert rx["ok"], rx
+    assert rx["result"]["triples"] == [
+        {
+            "s": {"iri": "urn:ex:s"},
+            "p": {"iri": "urn:ex:label"},
+            "o": {"literal": "Hello", "datatype": None, "lang": "en"},
+        }
+    ]
+    assert call("triples", {"text": "bad ;;", "format": "turtle"})["error"]["type"] == "parse-error"
+
+
+def test_isomorphic_normalizes_rdf11_xsd_string():
+    a = {"text": '<urn:s> <urn:p> "hola" .\n', "format": "nt"}
+    b = {"text": '<urn:s> <urn:p> "hola"^^<http://www.w3.org/2001/XMLSchema#string> .\n', "format": "nt"}
+    r = call("isomorphic", {"a": a, "b": b})
+    assert r["ok"], r
+    assert r["result"] == {"isomorphic": True, "only_a": [], "only_b": []}

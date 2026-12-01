@@ -9,19 +9,21 @@
 (def h host/host)
 
 (deftest node-kinds-and-dotted-taxonomy
-  (testing "node-kind recognizes all 6 tagged/scalar kinds and :unknown"
-    (is (= #{:term :anchor :files :generated :proposition :literal} types/node-kinds))
+  (testing "node-kind recognizes all 7 tagged/scalar/collection kinds and :unknown"
+    (is (= #{:term :anchor :files :generated :proposition :literal :collection} types/node-kinds))
     (is (= :term (types/node-kind {:term "UI.view"})))
     (is (= :anchor (types/node-kind {:anchor {:path "a.md" :locator []}})))
     (is (= :files (types/node-kind {:files "src/**/*.clj"})))
     (is (= :generated (types/node-kind {:generated {:path "docs/out.md"}})))
     (is (= :proposition (types/node-kind {:proposition "abc123"})))
+    (is (= :collection (types/node-kind [])))
+    (is (= :collection (types/node-kind [{:term "A"} "lit"])))
     (is (= :literal (types/node-kind "text")))
     (is (= :literal (types/node-kind 42)))
     (is (= :literal (types/node-kind :kw)))
     (is (= :literal (types/node-kind true)))
     (is (= :unknown (types/node-kind nil)))
-    (is (= :unknown (types/node-kind [1 2])))
+    (is (= :unknown (types/node-kind [nil])))
     (is (= :unknown (types/node-kind {:other 1})))
     (is (= :unknown (types/node-kind 'bare-symbol))))
   (testing "ancestors-of and matches-term?"
@@ -75,7 +77,7 @@
     (is (= "44d0eb639f107ca71587f6a896dbb4973003721f9b67743a83ccf50e5064bbce" (:id p)))
     (is (= {:file "d.clj" :line 6} (:at p)))
     (is (= [{:file "d.clj" :line 9 :how :declared :by nil}] (:also-at p)))
-    (is (= {:doc "A is B" :relation "proyecto.decisiones/isa" :name "isa" :context "proyecto.decisiones" :at {:file "d.clj" :line 2} :how :declared :by nil}
+    (is (= {:doc "A is B" :relation "proyecto.decisiones/isa" :name "isa" :context "proyecto.decisiones" :kind :property :at {:file "d.clj" :line 2} :how :declared :by nil}
            (get (db/relations d1) "proyecto.decisiones/isa")))
     (testing "same doc is idempotent, different doc raises :db/relation-redefined"
       (is (= d1 (db/transact d1 h [{:op :def-relation :relation "isa" :doc "A is B" :context "proyecto.decisiones"}])))
@@ -87,8 +89,10 @@
 
 (deftest every-proposition-says-how-it-is-known-and-by-whom
   ;; docs/v2/principios.md, principle 6
-  (let [d (db/transact (db/empty-db) h
-                       [{:op :assert :r "r" :a 'A :b 'B :at {:file "k.clj" :line 2} :by "jp"}
+  (let [rdef {:op :def-relation :relation "r" :doc "R"}
+        d (db/transact (db/empty-db) h
+                       [rdef
+                        {:op :assert :r "r" :a 'A :b 'B :at {:file "k.clj" :line 2} :by "jp"}
                         {:op :assert :r "r" :a 'A :b 'B :at {:file "k.clj" :line 7}
                          :how :observed :by "reading kimun/k.clj:5"}
                         {:op :bind-type :target 'A :type "T" :at {:file "k.clj" :line 3} :by "ana"}])
@@ -98,11 +102,11 @@
     (is (= [:declared "ana"] ((juxt :how :by) isa)) "type-of asserts its isa with the binding's author")
     (is (= "ana" (:by (first (db/typed-nodes d)))))
     (is (= [:declared "jp"] ((juxt :how :by) (get-in (db/about d {:proposition (:id p)}) [:proposition-record]))))
-    (is (= :proposed (:how (first (:propositions (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :how :proposed}]))))))
+    (is (= :proposed (:how (first (:propositions (db/transact (db/empty-db) h [rdef {:op :assert :r "r" :a 'A :b 'B :how :proposed}]))))))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #":how must be one of"
-                          (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :how :guessed}])))
+                          (db/transact (db/empty-db) h [rdef {:op :assert :r "r" :a 'A :b 'B :how :guessed}])))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #":by must be a string"
-                          (db/transact (db/empty-db) h [{:op :assert :r "r" :a 'A :b 'B :by :jp}])))))
+                          (db/transact (db/empty-db) h [rdef {:op :assert :r "r" :a 'A :b 'B :by :jp}])))))
 
 (deftest types-bindings-plugins-and-commands
   (let [d (-> (db/empty-db)
@@ -131,7 +135,11 @@
 
 (deftest queries-terms-about-proposition-about-path-and-q
   (let [d0 (db/transact (db/empty-db) h
-                        [{:op :assert :r "zork" :a 'dash :b 'UI.view.dashboard :context "c" :at {:file "a.clj" :line 1}}
+                        [{:op :def-relation :relation "zork" :doc "Zork."}
+                         {:op :def-relation :relation "blip" :doc "Blip." :context "qux"}
+                         {:op :def-relation :relation "wug" :doc "Wug."}
+                         {:op :def-relation :relation "meta" :doc "Meta."}
+                         {:op :assert :r "zork" :a 'dash :b 'UI.view.dashboard :context "c" :at {:file "a.clj" :line 1}}
                          {:op :assert :r "qux/blip" :a 'UI.view :b 'dash :context "c" :at {:file "a.clj" :line 2}}
                          {:op :assert :r "zork" :a {:files "src/ui/**/*.py"} :b 'UI.component :context "c" :at {:file "a.clj" :line 3}}
                          {:op :assert :r "zork" :a 'doc :b {:anchor {:path "docs/spec.md" :locator [["Spec"]]}} :context "c" :at {:file "a.clj" :line 4}}
@@ -192,8 +200,38 @@
          (try (db/transact (db/empty-db) h [{:op :def-context :context "x" :iri ""}]) nil
               (catch clojure.lang.ExceptionInfo e (:type (ex-data e))))))
   (testing ":replaces and :reason travel as notes, outside the id"
-    (let [op {:op :assert :r "r" :a 'a :b 'b}
-          plain (db/transact (db/empty-db) h [op])
-          noted (db/transact (db/empty-db) h [(assoc op :replaces "old" :reason "moved")])]
+    (let [rdef {:op :def-relation :relation "r" :doc "R."}
+          op {:op :assert :r "r" :a 'a :b 'b}
+          plain (db/transact (db/empty-db) h [rdef op])
+          noted (db/transact (db/empty-db) h [rdef (assoc op :replaces "old" :reason "moved")])]
       (is (= (:id (first (:propositions plain))) (:id (first (:propositions noted)))))
-      (is (= ["old" "moved"] ((juxt :replaces :reason) (first (:propositions noted))))))))
+      (is (= ["old" "moved"] ((juxt :replaces :reason) (first (:propositions noted)))))))
+  (testing "R/A/B enforcement, :kind on relations, and :collection nodes"
+    (let [err-type (fn [f] (try (f) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))]
+      (is (= :graph/undeclared-relation
+             (err-type #(db/transact (db/empty-db) h [{:op :assert :r "nope" :a 'a :b 'b}]))))
+      (let [d (db/transact (db/empty-db) h
+                           [{:op :def-relation :relation "knows" :doc "Object rel." :kind :object :context "foaf"}
+                            {:op :def-relation :relation "name" :doc "Datatype rel." :kind :datatype :context "foaf"}
+                            {:op :def-relation :relation "note" :doc "Annotation rel." :kind :annotation :context "skos"}
+                            {:op :def-relation :relation "list" :doc "List rel." :kind :object :context "demo"}
+                            {:op :assert :r "foaf/knows" :a 'alice :b 'bob :context "foaf"}
+                            {:op :assert :r "foaf/name" :a 'alice :b "Alice" :context "foaf"}
+                            {:op :assert :r "skos/note" :a 'alice :b "note" :context "skos"}
+                            {:op :assert :r "demo/list" :a 'seq1 :b ['first "two" {:term "three"}] :context "demo"}])]
+        (is (= 4 (count (:propositions d))))
+        (is (= {:term "http://xmlns.com/foaf/0.1/Person" :iri true}
+               (-> (db/transact (db/empty-db) h
+                                [{:op :def-relation :relation "type" :doc "Type." :kind :object}
+                                 {:op :assert :r "type" :a 'x :b {:term "http://xmlns.com/foaf/0.1/Person" :iri true}}])
+                   :propositions first :b)))
+        (is (= :graph/bad-object-kind
+               (err-type #(db/transact d h [{:op :assert :r "foaf/knows" :a 'alice :b "Bob" :context "foaf"}]))))
+        (is (= :graph/bad-object-kind
+               (err-type #(db/transact d h [{:op :assert :r "foaf/name" :a 'alice :b 'bob :context "foaf"}]))))
+        (is (= :graph/bad-object-kind
+               (err-type #(db/transact d h [{:op :assert :r "skos/note" :a 'alice :b 'bob :context "skos"}]))))
+        (is (= :db/invalid-relation
+               (err-type #(db/transact (db/empty-db) h [{:op :def-relation :relation "bad" :doc "Bad." :kind :other}]))))
+        (is (= :db/relation-redefined
+               (err-type #(db/transact d h [{:op :def-relation :relation "knows" :doc "Object rel." :kind :datatype :context "foaf"}]))))))))

@@ -1,0 +1,29 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 17515,
+      "isomorphic-full" : true,
+      "ns" : "vocab.schema",
+      "only-exported" : [ ],
+      "source-sha256" : "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f",
+      "source" : "resources/kimun/vocab/sources/schema.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "schema",
+      "triples-exported" : 17515,
+      "status" : "ok",
+      "iri" : "https://schema.org/",
+      "out-sha256" : "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87"
+    } ]
+  },
+  "warnings" : [ ]
+}

@@ -52,7 +52,12 @@
       (is (= :semantic/unknown-op (:type (error-of #(process/request! "nope" {})))))
       (testing "the process keeps serving after an error"
         (let [nq (:text (engine/serialize en "GRAPH <urn:g> { <urn:a> <urn:b> \"t\"@es . }" :trig :nquads))]
-          (is (= "<urn:a> <urn:b> \"t\"@es <urn:g> ." (str/trim nq))))))))
+          (is (= "<urn:a> <urn:b> \"t\"@es <urn:g> ." (str/trim nq)))))
+      (testing "triples extracts sorted RDF terms"
+        (let [r (engine/triples en "@prefix ex: <urn:ex:> .\nex:b ex:p \"hola\"@es .\nex:a ex:p ex:c .\n" :turtle)]
+          (is (= [{:s {:iri "urn:ex:a"} :p {:iri "urn:ex:p"} :o {:iri "urn:ex:c"}}
+                  {:s {:iri "urn:ex:b"} :p {:iri "urn:ex:p"} :o {:literal "hola" :datatype nil :lang "es"}}]
+                 (:triples r))))))))
 
 (deftest isomorphic-round-trip-of-the-compiler
   (when (available?)

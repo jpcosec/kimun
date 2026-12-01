@@ -41,8 +41,10 @@
         at (fn [n] {:file "d.clj" :line n})
         r (ev example)]
     (is (= "proyecto.decisiones" (:context r)))
-    (is (= {"anchors" {:doc "A está en B." :how :declared :by nil} "isa" {:doc "A es de la clase B." :how :declared :by nil}
-            "summarizes" {:doc "A resume B." :how :declared :by nil} "supports" {:doc "A respalda B." :how :declared :by nil}}
+    (is (= {"anchors" {:doc "A está en B." :kind :property :how :declared :by nil}
+            "isa" {:doc "A es de la clase B." :kind :property :how :declared :by nil}
+            "summarizes" {:doc "A resume B." :kind :property :how :declared :by nil}
+            "supports" {:doc "A respalda B." :kind :property :how :declared :by nil}}
            (:relations r)))
     (is (= [{:r "proyecto.decisiones/isa" :a {:files "src/ui/**/*.py"} :b (t 'UI.component) :context "proyecto.decisiones" :at (at 6) :id id1 :how :declared :by nil}
             {:r "proyecto.decisiones/anchors" :a (t 'cache-decision) :b anchor :context "proyecto.decisiones" :at (at 7) :id id2 :how :declared :by nil}
@@ -108,7 +110,7 @@
         "the second appearance keeps its own author")
     (is (= [:declared "ana"] ((juxt :how :by) isa-e)))
     (is (= "ana" (:by (first (:type-bindings r)))))
-    (is (= {:doc "d" :how :declared :by "jp"} (get-in r [:relations "isa"])))
+    (is (= {:doc "d" :kind :property :how :declared :by "jp"} (get-in r [:relations "isa"])))
     (is (= [:declared "ana"] ((juxt :how :by) (get-in r [:views "v"]))))
     (is (= :declare/bad-arg (:type (failure "(ns t)\n(relation r \"d\")\n^{:by :jp} (r a b)")))
         "an author is a string")))
@@ -156,14 +158,14 @@
       (is (= 3 (:line f)))))
   (testing "an argument that is not a node, and a float (the canon does not admit it)"
     (is (= :declare/bad-node (:type (failure "(ns t)\n(relation r \"d\")\n(r a (fn [] 1))"))))
-    (testing "a map or a vector written by the user is never a node"
+    (testing "a map written by the user or a vector with non-nodes is never a node"
       (is (= :declare/bad-node (:type (failure "(ns t)\n(relation r \"d\")\n(r a {:files \"x\"})"))))
-      (is (= :declare/bad-node (:type (failure "(ns t)\n(relation r \"d\")\n(r a [1 2])")))))
+      (is (= :declare/bad-node (:type (failure "(ns t)\n(relation r \"d\")\n(r a [nil])")))))
     (is (= :declare/bad-node (:type (failure "(ns t)\n(relation r \"d\")\n(r a 1.5)")))))
   (testing "redefining a relation with another docstring is an error; with the same one it is not"
     (let [f (failure "(ns t)\n(relation r \"one\")\n(relation r \"two\")")]
       (is (= [:declare/relation-redefined "d.clj" 3] ((juxt :type :file :line) f))))
-    (is (= {"r" {:doc "one" :how :declared :by nil}} (:relations (ev "(ns t)\n(relation r \"one\")\n(relation r \"one\")")))))
+    (is (= {"r" {:doc "one" :kind :property :how :declared :by nil}} (:relations (ev "(ns t)\n(relation r \"one\")\n(relation r \"one\")")))))
   (testing "the message names the file and the line"
     (is (re-find #"^d\.clj:3: " (:message (failure "(ns t)\n\n(nope a b)"))))))
 
@@ -250,3 +252,19 @@
   (testing "the line of a tag the reader rejects is the line of the form"
     (is (= 4 (:line (ex-data (try (declare/read-declarations "(ns demo)\n(relation nace \"d\")\n\n(nace ana #xsd/date \"x\")" "demo.clj") nil
                                   (catch clojure.lang.ExceptionInfo e e))))))))
+
+(deftest relation-kinds-collections-iri-and-ns-provenance
+  (let [r (ev "(ns vocab.demo \"D.\" {:how :observed :by \"W3C\"})
+(relation knows \"A knows B.\" {:kind :object})
+(relation title \"A has title B.\" {:kind :annotation})
+(knows alice #iri \"http://xmlns.com/foaf/0.1/Person\")
+(knows alice [one \"two\"])
+(title alice \"Alice\")")]
+    (is (= :object (get-in r [:relations "knows" :kind])))
+    (is (= :observed (get-in r [:relations "knows" :how])))
+    (is (= "W3C" (get-in r [:relations "knows" :by])))
+    (is (= {:term "http://xmlns.com/foaf/0.1/Person" :iri true} (:b (first (:propositions r)))))
+    (is (= [{:term "one"} "two"] (:b (second (:propositions r)))))
+    (is (= [:observed "W3C"] ((juxt :how :by) (first (:propositions r)))))
+    (is (= :graph/bad-object-kind (:type (failure "(ns t)\n(relation knows \"O.\" {:kind :object})\n(knows alice \"Alice\")"))))
+    (is (= :graph/bad-object-kind (:type (failure "(ns t)\n(relation title \"A.\" {:kind :annotation})\n(title alice bob)"))))))

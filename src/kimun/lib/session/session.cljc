@@ -9,6 +9,7 @@
    `commands`, `relations`, `summary`, `help`), loads governed sources, and
    dispatches dynamic plugin commands."
   (:require [babashka.fs :as fs]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.kernel.ports.datalevin :as datalevin]
             [kimun.kernel.ports.default :as host-default]
@@ -90,6 +91,12 @@
                  {:label label :value x}))
     s))
 
+(def ^:private no-local-macro-syms
+  "DSL definition heads and Clojure special forms that must not be shadowed by a
+   local relation macro (other SDK/user names like `anchors` still get their macro)."
+  #{'relation 'def-relation 'assert-prop
+    'def 'do 'if 'let 'fn 'quote 'var 'recur 'loop 'throw 'try 'catch 'finally 'new '. 'set! 'defmacro 'defn 'let* 'fn* 'loop* 'ns})
+
 (defn- node-of
   "Converts evaluated argument `v` into a canonical DB node, raising
    `:session/bad-node` if invalid."
@@ -99,39 +106,54 @@
       (symbol? v') {:term (str v')}
       (and (map? v') (string? (:id v')) (contains? v' :r) (contains? v' :a) (contains? v' :b))
       {:proposition (:id v')}
+      (vector? v') (mapv node-of v')
       (not= :unknown (types/node-kind v')) v'
       :else
       (err/raise :session/bad-node
-                 (str "argument must be a term, tagged node, proposition, or scalar literal; got " (pr-str v))
+                 (str "argument must be a term, tagged node, vector of nodes, proposition, or scalar literal; got " (pr-str v))
                  {:value v}))))
 
 (defn- arg-form
-  "Quotes bare symbols unless bound in `&env` or as a non-macro var in `target-ns`."
-  [target-ns referred-helpers reserved-syms env resolver arg]
-  (if (symbol? arg)
-    (let [v (when-not (contains? env arg) (resolver arg))
-          user-var? (and v
-                         (not (:macro (meta v)))
-                         (not (contains? reserved-syms arg))
-                         (or (= target-ns (some-> v meta :ns str symbol))
-                             (contains? referred-helpers arg)))]
-      (if (or (contains? env arg) user-var?) arg (list 'quote arg)))
-    arg))
+  "Quotes bare symbols unless bound in `&env` or as a non-macro var in `target-ns`,
+   resolves `:as` context aliases, and walks vectors recursively."
+  ([target-ns referred-helpers reserved-syms env resolver arg]
+   (arg-form target-ns referred-helpers reserved-syms {} env resolver arg))
+  ([target-ns referred-helpers reserved-syms aliases env resolver arg]
+   (cond
+     (vector? arg)
+     (mapv #(arg-form target-ns referred-helpers reserved-syms aliases env resolver %) arg)
+
+     (symbol? arg)
+     (if-let [target-ctx (some-> (namespace arg) aliases)]
+       (list 'quote (symbol (str target-ctx) (name arg)))
+       (let [v (when-not (contains? env arg) (resolver arg))
+             user-var? (and v
+                            (not (:macro (meta v)))
+                            (not (contains? reserved-syms arg))
+                            (or (= target-ns (some-> v meta :ns str symbol))
+                                (contains? referred-helpers arg)))]
+         (if (or (contains? env arg) user-var?) arg (list 'quote arg))))
+
+     :else arg)))
 
 (defn- name-arg-form
   "Like `arg-form`, but for vocabulary name positions so a `defn` with the
    same symbol name does not evaluate to a function object instead of the name."
-  [target-ns referred-helpers reserved-syms env resolver arg]
-  (if (symbol? arg)
-    (let [v (when-not (contains? env arg) (resolver arg))
-          non-fn-user-var? (and v
-                                (not (:macro (meta v)))
-                                (not (contains? reserved-syms arg))
-                                (not (fn? @v))
-                                (or (= target-ns (some-> v meta :ns str symbol))
-                                    (contains? referred-helpers arg)))]
-      (if (or (contains? env arg) non-fn-user-var?) arg (list 'quote arg)))
-    arg))
+  ([target-ns referred-helpers reserved-syms env resolver arg]
+   (name-arg-form target-ns referred-helpers reserved-syms {} env resolver arg))
+  ([target-ns referred-helpers reserved-syms aliases env resolver arg]
+   (if (symbol? arg)
+     (if-let [target-ctx (some-> (namespace arg) aliases)]
+       (list 'quote (symbol (str target-ctx) (name arg)))
+       (let [v (when-not (contains? env arg) (resolver arg))
+             non-fn-user-var? (and v
+                                   (not (:macro (meta v)))
+                                   (not (contains? reserved-syms arg))
+                                   (not (fn? @v))
+                                   (or (= target-ns (some-> v meta :ns str symbol))
+                                       (contains? referred-helpers arg)))]
+         (if (or (contains? env arg) non-fn-user-var?) arg (list 'quote arg))))
+     arg)))
 
 (defn- split-cmd
   "Splits `plugin/cmd` string, defaulting plugin to `default-plugin` when unqualified."
@@ -189,203 +211,221 @@
 
 (defn- session-impl-fns
   "Builds the `kimun.session.impl` runtime functions bound to `state`, `host`,
-   and dynamic `*ctx*` / `*at*` atoms."
-  [state host active-ctx active-at qualify-rel? extra-syms allow-writes?]
-  (let [reserved-syms (into vocab-symbols extra-syms)
-        ensure-writable! (fn []
-                           (when-not allow-writes?
-                             (err/raise :eval/read-only
-                                        "expression attempted to mutate the DB in --read-only mode"
-                                        {})))
-        ctx-now (fn [] @active-ctx)
-        at-now (fn [line]
-                 (let [base @active-at]
-                   (cond
-                     (and base (pos-int? line)) (assoc base :line line)
-                     base base
-                     :else nil)))
-        assert-fn
-        (fn [line r a b & [by]]
-          (ensure-writable!)
-          (let [r-raw (name-str r "relation")
-                ctx-str (ctx-now)
-                r-str (if (and qualify-rel? ctx-str (not (str/includes? r-raw "/")))
-                        (let [q (str ctx-str "/" r-raw)]
-                          (if (contains? (db/relations (:db @state)) q) q r-raw))
-                        r-raw)
-                a' (node-of a)
-                b' (node-of b)
-                prev-n (count (:propositions (:db @state)))
-                db' (transact-one! state host
-                                   {:op :assert :r r-str :a a' :b b'
-                                    :context ctx-str :at (at-now line) :how :declared :by by})
-                p (last-prop-of db' prev-n r-str a' b' ctx-str)]
-            (with-meta p {::proposition true})))
-        def-rel-fn
-        (fn [line r doc & [by]]
-          (ensure-writable!)
-          (let [r-str (name-str r "relation")
-                ctx-str (ctx-now)
-                rel-ctx (when qualify-rel? ctx-str)
-                qname (if (and rel-ctx (not (str/includes? r-str "/")))
-                        (str rel-ctx "/" r-str)
-                        r-str)
-                db' (transact-one! state host
-                                   {:op :def-relation :relation r-str :doc doc
-                                    :context rel-ctx :at (at-now line) :how :declared :by by})]
-            (get-in db' [:relations qname])))
-        def-type-fn
-        (fn [line nm spec & [by]]
-          (ensure-writable!)
-          (let [k (name-str nm "type name")
-                db' (transact-one! state host
-                                   {:op :def-type :name k :spec spec
-                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
-            (get-in db' [:types k])))
-        type-of-fn
-        (fn [line target type-nm & [by]]
-          (ensure-writable!)
-          (let [t-node (node-of target)
-                type-str (name-str type-nm "type name")
-                ctx-str (ctx-now)
-                prev-n (count (:propositions (:db @state)))
-                db' (transact-one! state host
-                                   {:op :bind-type :target t-node :type type-str
-                                    :context ctx-str :at (at-now line) :how :declared :by by})
-                p (last-prop-of db' prev-n "isa" t-node {:term type-str} ctx-str)]
-            (with-meta p {::proposition true})))
-        def-view-fn
-        (fn [line nm doc spec & [by]]
-          (ensure-writable!)
-          (let [k (name-str nm "view name")
-                db' (transact-one! state host
-                                   {:op :def-view :name k :doc doc :spec spec
-                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
-            (get-in db' [:views k])))
-        def-plugin-fn
-        (fn [line nm spec & [by]]
-          (ensure-writable!)
-          (let [k (name-str nm "plugin name")
-                db' (transact-one! state host
-                                   {:op :def-plugin :name k :spec spec
-                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
-            (get-in db' [:plugins k])))
-        def-hook-fn
-        (fn [line nm doc spec & [by]]
-          (ensure-writable!)
-          (let [k (name-str nm "hook name")
-                db' (transact-one! state host
-                                   {:op :def-hook :name k :doc doc :spec spec
-                                    :context (ctx-now) :at (at-now line) :how :declared :by by})]
-            (swap! state assoc-in [:hook-fns k] (:run spec))
-            (get-in db' [:hooks k])))
-        def-cmd-fn
-        (fn [line args & [by]]
-          (ensure-writable!)
-          (let [ctx-str (or (ctx-now) "default")
-                [p-str c-str spec handler]
-                (case (count args)
-                  2 (let [[t sp] args
-                          t-str (name-str t "command name")
-                          [p c] (split-cmd ctx-str t-str)]
-                      [p c sp (:handler sp)])
-                  3 (let [[a b c] args]
-                      (if (map? b)
-                        (let [t-str (name-str a "command name")
-                              [p cmd] (split-cmd ctx-str t-str)]
-                          [p cmd b (or c (:handler b))])
-                        [(name-str a "plugin name")
-                         (name-str b "command name")
-                         c
-                         (:handler c)]))
-                  4 (let [[p c sp h] args]
-                      [(name-str p "plugin name")
-                       (name-str c "command name")
-                       sp
-                       (or h (:handler sp))])
-                  (err/raise :session/arity
-                             (str "`def-command` takes 2 to 4 arguments, got " (count args))
-                             {:arity (count args)}))]
-            (when (and (some? handler) (not (fn? handler)))
-              (err/raise :session/invalid-arg
-                         (str "`def-command` handler must be a function, got " (pr-str handler))
-                         {:plugin p-str :name c-str}))
-            (let [db' (transact-one! state host
-                                     {:op :def-command :plugin p-str :name c-str
-                                      :spec spec :context (ctx-now) :at (at-now line) :how :declared :by by})
-                  cmd-key (str p-str "/" c-str)]
-              (when handler
-                (swap! state assoc-in [:handlers cmd-key] handler))
-              (get-in db' [:commands cmd-key]))))
-        expand-rel
-        (fn [ns-sym referred-helpers r form env args resolver]
-          (let [line (or (:line (meta form)) 0)]
-            (when-not (= 2 (count args))
-              (err/raise :session/arity
-                         (str "relation `" r "` takes 2 arguments, got " (count args))
-                         {:relation (str r) :arity (count args) :line line}))
-            (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms env resolver %) args)]
-              (list 'kimun.session.impl/assert line (list 'quote r) a b (form-by form)))))
-        expand-def-rel
-        (fn [ns-sym referred-helpers form env args resolver]
-          (let [line (or (:line (meta form)) 0)]
-            (when-not (= 2 (count args))
-              (err/raise :session/arity
-                         (str "`def-relation` takes 2 arguments (name and docstring), got " (count args))
-                         {:arity (count args) :line line}))
-            (let [[r doc] args]
-              (if (and (symbol? r) (nil? (namespace r)) (not (contains? env r)))
-                (let [qname (if qualify-rel? (symbol (str ns-sym) (str r)) r)]
-                  (list 'do
-                        (list 'let ['res (list 'kimun.session.impl/def-relation line (list 'quote r) doc (form-by form))]
-                              (list 'defmacro r '[& args]
-                                    (list 'kimun.session.impl/expand-rel (list 'quote ns-sym) (list 'quote referred-helpers) (list 'quote qname) '&form '&env 'args 'resolve))
-                              'res)))
-                (list 'kimun.session.impl/def-relation
-                      line
-                      (arg-form ns-sym referred-helpers reserved-syms env resolver r)
-                      doc
-                      (form-by form))))))
-        expand-assert
-        (fn [ns-sym referred-helpers form env args resolver]
-          (let [line (or (:line (meta form)) 0)]
-            (when-not (= 3 (count args))
-              (err/raise :session/arity
-                         (str "`assert-prop` takes 3 arguments (r a b), got " (count args))
-                         {:arity (count args) :line line}))
-            (let [[r a b] args
-                  r' (if (and (symbol? r)
-                              (not (contains? env r))
-                              (let [v (resolver r)]
-                                (or (nil? v) (:macro (meta v)))))
-                       (list 'quote r)
-                       r)]
-              (list 'kimun.session.impl/assert
-                    line
-                    r'
-                    (arg-form ns-sym referred-helpers reserved-syms env resolver a)
-                    (arg-form ns-sym referred-helpers reserved-syms env resolver b)
-                    (form-by form)))))
-        expand-def-type
-        (fn [ns-sym referred-helpers form env args resolver]
-          (let [line (or (:line (meta form)) 0)]
-            (when-not (= 2 (count args))
-              (err/raise :session/arity "`def-type` takes 2 arguments (name spec)" {:arity (count args) :line line}))
-            (list 'kimun.session.impl/def-type
-                  line
-                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
-                  (second args)
-                  (form-by form))))
-        expand-type-of
-        (fn [ns-sym referred-helpers form env args resolver]
-          (let [line (or (:line (meta form)) 0)]
-            (when-not (= 2 (count args))
-              (err/raise :session/arity "`type-of` takes 2 arguments (target type-name)" {:arity (count args) :line line}))
-            (list 'kimun.session.impl/type-of
-                  line
-                  (arg-form ns-sym referred-helpers reserved-syms env resolver (first args))
-                  (name-arg-form ns-sym referred-helpers reserved-syms env resolver (second args))
-                  (form-by form))))
+   and dynamic `*ctx*`, `*at*`, `*aliases*`, and `*ns-meta*` atoms."
+  ([state host active-ctx active-at qualify-rel? extra-syms allow-writes?]
+   (session-impl-fns state host active-ctx active-at (atom {}) (atom {}) qualify-rel? extra-syms allow-writes?))
+  ([state host active-ctx active-at active-aliases active-ns-meta qualify-rel? extra-syms allow-writes?]
+   (let [reserved-syms (into vocab-symbols extra-syms)
+         ensure-writable! (fn []
+                            (when-not allow-writes?
+                              (err/raise :eval/read-only
+                                         "expression attempted to mutate the DB in --read-only mode"
+                                         {})))
+         ctx-now (fn [] @active-ctx)
+         ns-how (fn [] (or (:how @active-ns-meta) :declared))
+         ns-by (fn [by] (or by (:by @active-ns-meta)))
+         at-now (fn [line]
+                  (let [base @active-at]
+                    (cond
+                      (and base (pos-int? line)) (assoc base :line line)
+                      base base
+                      :else nil)))
+         assert-fn
+         (fn [line r a b & [by]]
+           (ensure-writable!)
+           (let [r-raw (name-str r "relation")
+                 ctx-str (ctx-now)
+                 r-str (if (and qualify-rel? ctx-str (not (str/includes? r-raw "/")))
+                         (let [q (str ctx-str "/" r-raw)]
+                           (if (contains? (db/relations (:db @state)) q) q r-raw))
+                         r-raw)
+                 a' (node-of a)
+                 b' (node-of b)
+                 prev-n (count (:propositions (:db @state)))
+                 db' (transact-one! state host
+                                    {:op :assert :r r-str :a a' :b b'
+                                     :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by by)})
+                 p (last-prop-of db' prev-n r-str a' b' ctx-str)]
+             (with-meta p {::proposition true})))
+         def-rel-fn
+         (fn [line r doc & [opts by]]
+           (ensure-writable!)
+           (let [r-str (name-str r "relation")
+                 ctx-str (ctx-now)
+                 rel-ctx (when qualify-rel? ctx-str)
+                 qname (if (and rel-ctx (not (str/includes? r-str "/")))
+                         (str rel-ctx "/" r-str)
+                         r-str)
+                 _ (when (and (some? opts) (not (map? opts)))
+                     (err/raise :session/invalid-arg
+                                (str "the options of relation `" r-str "` must be a map, got " (pr-str opts))
+                                {:relation r-str :line line}))
+                 kind (or (:kind opts) :property)
+                 db' (transact-one! state host
+                                    {:op :def-relation :relation r-str :doc doc :kind kind
+                                     :context rel-ctx :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (get-in db' [:relations qname])))
+         def-type-fn
+         (fn [line nm spec & [by]]
+           (ensure-writable!)
+           (let [k (name-str nm "type name")
+                 db' (transact-one! state host
+                                    {:op :def-type :name k :spec spec
+                                     :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (get-in db' [:types k])))
+         type-of-fn
+         (fn [line target type-nm & [by]]
+           (ensure-writable!)
+           (let [t-node (node-of target)
+                 type-str (name-str type-nm "type name")
+                 ctx-str (ctx-now)
+                 prev-n (count (:propositions (:db @state)))
+                 db' (transact-one! state host
+                                    {:op :bind-type :target t-node :type type-str
+                                     :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by by)})
+                 p (last-prop-of db' prev-n "isa" t-node {:term type-str} ctx-str)]
+             (with-meta p {::proposition true})))
+         def-view-fn
+         (fn [line nm doc spec & [by]]
+           (ensure-writable!)
+           (let [k (name-str nm "view name")
+                 db' (transact-one! state host
+                                    {:op :def-view :name k :doc doc :spec spec
+                                     :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (get-in db' [:views k])))
+         def-plugin-fn
+         (fn [line nm spec & [by]]
+           (ensure-writable!)
+           (let [k (name-str nm "plugin name")
+                 db' (transact-one! state host
+                                    {:op :def-plugin :name k :spec spec
+                                     :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (get-in db' [:plugins k])))
+         def-hook-fn
+         (fn [line nm doc spec & [by]]
+           (ensure-writable!)
+           (let [k (name-str nm "hook name")
+                 db' (transact-one! state host
+                                    {:op :def-hook :name k :doc doc :spec spec
+                                     :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (swap! state assoc-in [:hook-fns k] (:run spec))
+             (get-in db' [:hooks k])))
+         def-cmd-fn
+         (fn [line args & [by]]
+           (ensure-writable!)
+           (let [ctx-str (or (ctx-now) "default")
+                 [p-str c-str spec handler]
+                 (case (count args)
+                   2 (let [[t sp] args
+                           t-str (name-str t "command name")
+                           [p c] (split-cmd ctx-str t-str)]
+                       [p c sp (:handler sp)])
+                   3 (let [[a b c] args]
+                       (if (map? b)
+                         (let [t-str (name-str a "command name")
+                               [p cmd] (split-cmd ctx-str t-str)]
+                           [p cmd b (or c (:handler b))])
+                         [(name-str a "plugin name")
+                          (name-str b "command name")
+                          c
+                          (:handler c)]))
+                   4 (let [[p c sp h] args]
+                       [(name-str p "plugin name")
+                        (name-str c "command name")
+                        sp
+                        (or h (:handler sp))])
+                   (err/raise :session/arity
+                              (str "`def-command` takes 2 to 4 arguments, got " (count args))
+                              {:arity (count args)}))]
+             (when (and (some? handler) (not (fn? handler)))
+               (err/raise :session/invalid-arg
+                          (str "`def-command` handler must be a function, got " (pr-str handler))
+                          {:plugin p-str :name c-str}))
+             (let [db' (transact-one! state host
+                                      {:op :def-command :plugin p-str :name c-str
+                                       :spec spec :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})
+                   cmd-key (str p-str "/" c-str)]
+               (when handler
+                 (swap! state assoc-in [:handlers cmd-key] handler))
+               (get-in db' [:commands cmd-key]))))
+         expand-rel
+         (fn [ns-sym referred-helpers r form env args resolver]
+           (let [line (or (:line (meta form)) 0)]
+             (when-not (= 2 (count args))
+               (err/raise :session/arity
+                          (str "relation `" r "` takes 2 arguments, got " (count args))
+                          {:relation (str r) :arity (count args) :line line}))
+             (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver %) args)]
+               (list 'kimun.session.impl/assert line (list 'quote r) a b (form-by form)))))
+         expand-def-rel
+         (fn [ns-sym referred-helpers form env args resolver]
+           (let [line (or (:line (meta form)) 0)]
+             (when-not (<= 2 (count args) 3)
+               (err/raise :session/arity
+                          (str "`def-relation` takes 2 or 3 arguments (name, docstring, optional {:kind ...}), got " (count args))
+                          {:arity (count args) :line line}))
+             (let [[r doc opts] args]
+               (if (and (symbol? r) (nil? (namespace r)) (not (contains? env r)))
+                 (let [qname (if qualify-rel? (symbol (str ns-sym) (str r)) r)
+                       def-call (list 'kimun.session.impl/def-relation line (list 'quote r) doc opts (form-by form))]
+                   (if (contains? no-local-macro-syms r)
+                     def-call
+                     (list 'do
+                           (list 'let ['res def-call]
+                                 (list 'defmacro r '[& args]
+                                       (list 'kimun.session.impl/expand-rel (list 'quote ns-sym) (list 'quote referred-helpers) (list 'quote qname) '&form '&env 'args 'resolve))
+                                 'res))))
+                 (list 'kimun.session.impl/def-relation
+                       line
+                       (arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver r)
+                       doc
+                       opts
+                       (form-by form))))))
+         expand-assert
+         (fn [ns-sym referred-helpers form env args resolver]
+           (let [line (or (:line (meta form)) 0)]
+             (when-not (= 3 (count args))
+               (err/raise :session/arity
+                          (str "`assert-prop` takes 3 arguments (r a b), got " (count args))
+                          {:arity (count args) :line line}))
+             (let [[r a b] args
+                   r' (cond
+                        (and (symbol? r) (namespace r) (get @active-aliases (namespace r)))
+                        (list 'quote (symbol (str (get @active-aliases (namespace r))) (name r)))
+
+                        (and (symbol? r)
+                             (not (contains? env r))
+                             (let [v (resolver r)]
+                               (or (nil? v) (:macro (meta v)))))
+                        (list 'quote r)
+
+                        :else r)]
+               (list 'kimun.session.impl/assert
+                     line
+                     r'
+                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver a)
+                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver b)
+                     (form-by form)))))
+         expand-def-type
+         (fn [ns-sym referred-helpers form env args resolver]
+           (let [line (or (:line (meta form)) 0)]
+             (when-not (= 2 (count args))
+               (err/raise :session/arity "`def-type` takes 2 arguments (name spec)" {:arity (count args) :line line}))
+             (list 'kimun.session.impl/def-type
+                   line
+                   (name-arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver (first args))
+                   (second args)
+                   (form-by form))))
+         expand-type-of
+         (fn [ns-sym referred-helpers form env args resolver]
+           (let [line (or (:line (meta form)) 0)]
+             (when-not (= 2 (count args))
+               (err/raise :session/arity "`type-of` takes 2 arguments (target type-name)" {:arity (count args) :line line}))
+             (list 'kimun.session.impl/type-of
+                   line
+                   (arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver (first args))
+                   (name-arg-form ns-sym referred-helpers reserved-syms @active-aliases env resolver (second args))
+                   (form-by form))))
         expand-def-view
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)]
@@ -531,7 +571,7 @@
      'expand-def-cmd    expand-def-cmd
      'expand-q          expand-q
      'expand-d-q        expand-d-q
-     'expand-d-pull     expand-d-pull}))
+     'expand-d-pull     expand-d-pull})))
 
 (defn- query-fns
   "Builds read-only DB query and node constructor functions bound to `state`."
@@ -761,7 +801,7 @@
 
 (defn- parse-ns-header
   "Parses `(ns ctx (:require ...))` from source `text` for dependency ordering,
-   and the `:iri` of its attribute map (or of the metadata of its name), if any."
+   and `:iri`, `:how`, `:by` from its attribute map (or metadata), plus `:as` aliases."
   [file text]
   (let [scan-ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
@@ -779,56 +819,119 @@
                  (str file ": first form must be (ns context.name)")
                  {:file file}))
     (let [ctx-sym (second first-form)
-          reqs (for [c (drop 2 first-form)
+          after (drop 2 first-form)
+          attr (first (drop-while string? (take 2 after)))
+          attr-map (when (map? attr) attr)
+          reqs (for [c after
                      :when (and (seq? c) (= :require (first c)))
                      spec (rest c)]
                  (cond
                    (symbol? spec) {:context spec :refer []}
                    (and (vector? spec) (symbol? (first spec)))
                    (let [opts (apply hash-map (rest spec))]
-                     {:context (first spec) :refer (vec (or (:refer opts) []))})
+                     {:context (first spec) :as (:as opts) :refer (vec (or (:refer opts) []))})
                    :else
                    (err/raise :session/source-error
                               (str file ": unsupported :require spec " (pr-str spec))
                               {:file file})))]
       {:context ctx-sym
        :requires (vec reqs)
+       :how (:how attr-map)
+       :by (:by attr-map)
        ;; the namespace IRI of the context: (ns vocab.prov {:iri "…"}) or ^{:iri "…"} on the name
-       :iri (let [after (drop 2 first-form)
-                  attr (first (drop-while string? (take 2 after)))]
-              (or (when (map? attr) (:iri attr)) (:iri (meta ctx-sym))))})))
+       :iri (or (:iri attr-map) (:iri (meta ctx-sym)))})))
+
+(defn- vocab-context?
+  "True when context symbol `ctx-sym` belongs to `vocab.*`."
+  [ctx-sym]
+  (str/starts-with? (str ctx-sym) "vocab."))
+
+(defn- load-vocab-source
+  "Reads compiled vocabulary `vocab.<p>` from classpath resource `kimun/vocab/<p>.clj`, or nil."
+  [ctx-sym]
+  (when (vocab-context? ctx-sym)
+    (let [prefix (subs (str ctx-sym) 6)
+          path (str "kimun/vocab/" prefix ".clj")]
+      (when-let [url (io/resource path)]
+        {:file (str "resources/" path) :text (slurp url)}))))
+
+(defn- scan-vocab-rel-forms
+  "Extracts top-level `(relation r doc opts?)` descriptors from `vocab.*` text."
+  [text]
+  (let [scan-ctx (sci/init {:readers literal/tag-reader})
+        rdr (sci/reader (str text))
+        eof (Object.)]
+    (loop [out []]
+      (let [form (sci/parse-next scan-ctx rdr {:eof eof :location? (fn [_] true)})]
+        (if (identical? form eof)
+          out
+          (if (and (seq? form) (= 'relation (first form)) (symbol? (second form)))
+            (let [[_ r doc opts] form
+                  m (meta form)]
+              (recur (conj out {:relation (str r)
+                                :doc doc
+                                :kind (if (and (map? opts) (contains? opts :kind)) (:kind opts) :property)
+                                :line (or (:line m) 1)
+                                :by (:by m)})))
+            (recur out)))))))
+
+(defn- resolve-source-entries
+  "Checks duplicate contexts among `entries`, transitively loads any missing
+   `vocab.*` sources from classpath resources, and validates all `:requires`."
+  [entries]
+  (let [init-by-ctx (reduce (fn [m {:keys [file info] :as entry}]
+                              (let [c (:context info)]
+                                (when-let [other (get m c)]
+                                  (err/raise :session/source-error
+                                             (str file ": duplicate context `" c "` (also in " (:file other) ")")
+                                             {:file file :other (:file other) :context (str c)}))
+                                (assoc m c entry)))
+                            {} entries)
+        all-by-ctx (loop [m init-by-ctx
+                          q (into [] (mapcat #(map :context (get-in % [:info :requires]))) entries)]
+                     (if (empty? q)
+                       m
+                       (let [req (peek q)
+                             q' (pop q)]
+                         (if (contains? m req)
+                           (recur m q')
+                           (if-let [{:keys [file text]} (load-vocab-source req)]
+                             (let [info (parse-ns-header file text)
+                                   entry {:file file :text text :info info}]
+                               (recur (assoc m req entry)
+                                      (into q' (map :context (:requires info)))))
+                             (recur m q'))))))]
+    (doseq [{:keys [file info]} (vals all-by-ctx), {:keys [context]} (:requires info)]
+      (when-not (contains? all-by-ctx context)
+        (err/raise :session/source-error
+                   (str file ": unknown required context `" context "`")
+                   {:file file :context (str context)})))
+    {:by-ctx all-by-ctx
+     :vocab (->> (vals all-by-ctx) (filter #(vocab-context? (get-in % [:info :context]))) (sort-by #(str (get-in % [:info :context]))) vec)
+     :user (vec (remove #(vocab-context? (get-in % [:info :context])) entries))}))
 
 (defn- topo-order
-  "Orders parsed source entries `[{:file :text :info}]` by `:requires`,
-   checking for duplicate contexts, unknown contexts, and cycles."
-  [entries]
-  (let [by-ctx (reduce (fn [m {:keys [file info] :as entry}]
-                         (let [c (:context info)]
-                           (when-let [other (get m c)]
-                             (err/raise :session/source-error
-                                        (str file ": duplicate context `" c "` (also in " (:file other) ")")
-                                        {:file file :other (:file other) :context (str c)}))
-                           (assoc m c entry)))
-                       {} entries)]
-    (letfn [(visit [{:keys [seen] :as acc} path {:keys [file info] :as entry}]
-              (let [c (:context info)]
-                (cond
-                  (contains? seen c) acc
-                  (some #{c} path)
-                  (err/raise :session/source-error
-                             (str file ": require cycle on `" c "`")
-                             {:file file :cycle (mapv str (conj path c))})
-                  :else
-                  (let [acc' (reduce (fn [a {:keys [context]}]
-                                       (if-let [dep (get by-ctx context)]
-                                         (visit a (conj path c) dep)
-                                         (err/raise :session/source-error
-                                                    (str file ": unknown required context `" context "`")
-                                                    {:file file :context (str context)})))
-                                     acc
-                                     (:requires info))]
-                    (-> acc' (update :seen conj c) (update :out conj entry))))))]
-      (:out (reduce #(visit %1 [] %2) {:seen #{} :out []} entries)))))
+  "Orders non-vocab source entries by `:requires`, checking cycles while treating
+   `vocab.*` contexts as already resolved."
+  [by-ctx user-entries]
+  (letfn [(visit [{:keys [seen] :as acc} path {:keys [file info] :as entry}]
+            (let [c (:context info)]
+              (cond
+                (vocab-context? c) acc
+                (contains? seen c) acc
+                (some #{c} path)
+                (err/raise :session/source-error
+                           (str file ": require cycle on `" c "`")
+                           {:file file :cycle (mapv str (conj path c))})
+                :else
+                (let [acc' (reduce (fn [a {:keys [context]}]
+                                     (if (vocab-context? context)
+                                       a
+                                       (visit a (conj path c) (get by-ctx context))))
+                                   acc
+                                   (:requires info))]
+                  (-> acc' (update :seen conj c) (update :out conj entry))))))]
+    (:out (reduce #(visit %1 [] %2) {:seen #{} :out []} user-entries))))
 
 (defn- imported-rel-prelude
   "SCI source defining relation macros for imported context `c`."
@@ -841,25 +944,57 @@
 
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
-   into `session`, atomically committing new DB assertions, types, plugins,
-   commands, and handlers. More than one contribution policy (`:decide` hook)
-   raises `:action/ambiguous-policy` and commits nothing."
+   (with on-demand classpath loading of `vocab.*` requirements) into `session`,
+   atomically committing new DB assertions, types, plugins, commands, and
+   handlers. More than one contribution policy (`:decide` hook) raises
+   `:action/ambiguous-policy` and commits nothing."
   [{:keys [state host extra-fns]} sources]
   (let [entries (mapv (fn [{:keys [file text]}]
                         {:file file :text text :info (parse-ns-header file text)})
                       sources)
-        ordered (topo-order entries)
+        {:keys [by-ctx vocab user]} (resolve-source-entries entries)
+        ordered (concat vocab (topo-order by-ctx user))
         staging (atom (dissoc @state :datalevin-conn))
         active-ctx (atom nil)
         active-at (atom nil)
+        active-aliases (atom {})
+        active-ns-meta (atom {})
         extra-m (or extra-fns {})
         extra-syms (set (keys extra-m))
         reserved-syms (into vocab-symbols extra-syms)
-        impl (session-impl-fns staging host active-ctx active-at true extra-syms true)
+        impl (session-impl-fns staging host active-ctx active-at active-aliases active-ns-meta true extra-syms true)
         q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
         ctx-exports (atom {})]
+    ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
+    ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
+    (doseq [{:keys [file text info]} vocab]
+      (let [c-sym (:context info)
+            how (or (:how info) :declared)
+            by (:by info)
+            rel-forms (scan-vocab-rel-forms text)
+            rel-ops (for [{:keys [relation doc kind line] rel-by :by} rel-forms]
+                      {:op :def-relation
+                       :relation relation
+                       :doc doc
+                       :kind kind
+                       :context (str c-sym)
+                       :at {:file file :line line}
+                       :how how
+                       :by (or rel-by by)})
+            ops (cond-> (vec rel-ops)
+                  (some? (:iri info))
+                  (into [{:op :def-context :context (str c-sym) :iri (:iri info)
+                          :at {:file file :line 1} :how how :by by}]))]
+        (when (seq ops)
+          (swap! staging update :db db/transact host ops))
+        (swap! ctx-exports assoc c-sym {:helpers {}
+                                        :relations (into #{} (map :relation) rel-forms)})))
     (doseq [{:keys [file text info]} ordered]
       (let [c-sym (:context info)
+            aliases (into {} (keep (fn [{:keys [context as]}]
+                                     (when as [(str as) (str context)])))
+                          (:requires info))
+            ns-meta {:how (or (:how info) :declared) :by (:by info)}
             extra-ns (into {}
                            (keep (fn [{req-c :context}]
                                    (when-let [ex (get @ctx-exports req-c)]
@@ -887,9 +1022,12 @@
         (try
           (reset! active-ctx (str c-sym))
           (reset! active-at {:file file :line 1})
-          (when-some [iri (:iri info)]
+          (reset! active-aliases aliases)
+          (reset! active-ns-meta ns-meta)
+          (when (and (not (vocab-context? c-sym)) (some? (:iri info)))
             (swap! staging update :db db/transact host
-                   [{:op :def-context :context (str c-sym) :iri iri :at {:file file :line 1}}]))
+                   [{:op :def-context :context (str c-sym) :iri (:iri info)
+                     :at {:file file :line 1} :how (:how ns-meta) :by (:by ns-meta)}]))
           (doseq [{req-c :context} (:requires info)
                   :let [rels (get rel-sets req-c)]
                   :when (seq rels)]
@@ -912,7 +1050,9 @@
             (unwrap-error e))
           (finally
             (reset! active-ctx nil)
-            (reset! active-at nil)))))
+            (reset! active-at nil)
+            (reset! active-aliases {})
+            (reset! active-ns-meta {})))))
     ;; One contribution policy or none: two :decide hooks would leave nobody
     ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
     (hooks/check-policy! (:db @staging))

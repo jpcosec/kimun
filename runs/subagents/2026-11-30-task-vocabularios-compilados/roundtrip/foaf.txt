@@ -1,0 +1,32 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 81,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 75,
+        "property-kind-conflict" : 6
+      },
+      "triples-source" : 631,
+      "isomorphic-full" : false,
+      "ns" : "vocab.foaf",
+      "only-exported" : [ ],
+      "source-sha256" : "3d859b5d92a2c3d041545d014fa826f682ca06d056af8c7b31e32d930abf2bc5",
+      "source" : "resources/kimun/vocab/sources/foaf.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "foaf",
+      "triples-exported" : 556,
+      "status" : "ok",
+      "iri" : "http://xmlns.com/foaf/0.1/",
+      "out-sha256" : "2e03ab7e02772195f7c91753fea8ba06791ab67018ed141f263ee2d3b277d8b5"
+    } ]
+  },
+  "warnings" : [ ]
+}

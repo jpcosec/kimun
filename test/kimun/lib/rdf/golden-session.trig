@@ -6,6 +6,18 @@
 
 <urn:kimun:term:bob>
     <urn:kimun:term:seen-in> <urn:kimun:ref:at%3Adocs%2Fa.md> .
+<urn:kimun:term:odd>
+    rdf:type rdf:Property ;
+    rdfs:comment "Odd assertion." .
+<urn:kimun:term:parent>
+    rdf:type rdf:Property ;
+    rdfs:comment "A has parent B." .
+<urn:kimun:term:seen-in>
+    rdf:type rdf:Property ;
+    rdfs:comment "Entity seen in locator." .
+<urn:kimun:term:suggests>
+    rdf:type rdf:Property ;
+    rdfs:comment "A suggests B." .
 <urn:kimun:term:vocab.ex.child>
     <urn:kimun:term:parent> <urn:kimun:term:vocab.ex> .
 
@@ -158,7 +170,15 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:proposed ;
       kimun:why "they co-occur" .
+  <urn:kimun:term:odd>
+      kimun:how kimun:declared .
+  <urn:kimun:term:parent>
+      kimun:how kimun:declared .
   <urn:kimun:term:people%2Flikes>
+      kimun:how kimun:declared .
+  <urn:kimun:term:seen-in>
+      kimun:how kimun:declared .
+  <urn:kimun:term:suggests>
       kimun:how kimun:declared .
 }
 

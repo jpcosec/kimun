@@ -1,0 +1,32 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 4,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 1,
+        "external-undeclared-predicate" : 3
+      },
+      "triples-source" : 1296,
+      "isomorphic-full" : false,
+      "ns" : "vocab.time",
+      "only-exported" : [ ],
+      "source-sha256" : "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c",
+      "source" : "resources/kimun/vocab/sources/time.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "time",
+      "triples-exported" : 1292,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2006/time#",
+      "out-sha256" : "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15"
+    } ]
+  },
+  "warnings" : [ ]
+}

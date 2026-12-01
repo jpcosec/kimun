@@ -31,6 +31,7 @@
   (is (= "urn:kimun:ref:at%3Asrc%2Fa.clj" (iri/node-iri iris {:anchor {:path "src/a.clj" :locator []}})))
   (is (= "urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc" (iri/node-iri iris {:files "src/**/*.cljc"})))
   (is (= "urn:kimun:prop:p1" (iri/node-iri iris {:proposition "p1"})))
+  (is (= "http://xmlns.com/foaf/0.1/Person" (iri/node-iri iris {:term "http://xmlns.com/foaf/0.1/Person" :iri true})))
   (is (nil? (iri/node-iri iris "a literal"))))
 
 (deftest iri->ref-inverts-every-rule
@@ -64,5 +65,7 @@
     (is (= {:lex "2026-11-30" :datatype (xsd "date")} (iri/literal {:literal "2026-11-30" :datatype "xsd:date"})))
     (is (= {:lex "x"} (iri/literal {:literal "x" :datatype "xsd:string"})))
     (is (= {:lex "creador" :lang "es"} (iri/literal {:literal "creador" :lang "es"})))
+    (is (= {:lex "POINT(1 2)" :datatype "http://www.opengis.net/ont/geosparql#wktLiteral"}
+           (iri/literal {:literal "POINT(1 2)" :datatype "http://www.opengis.net/ont/geosparql#wktLiteral"})))
     (is (nil? (iri/literal 1/3)))
     (is (nil? (iri/literal nil)))))

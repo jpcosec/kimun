@@ -139,12 +139,14 @@
 
 (defn node-id
   "Maps a normalized proposition endpoint node to a stable graph node ID: its
-   canonical reference string (`endpoint-ref`), or `lit:<edn>` for a literal. A
-   typed literal is `lit:\"<form>\"^^<datatype>` and a text with a language
-   `lit:\"<text>\"@<tag>` (the RDF way of writing them), so the id does not depend
-   on the order of the keys of the map."
+   canonical reference string (`endpoint-ref`), `col:<ids>` for a collection
+   vector, or `lit:<edn>` for a literal. A typed literal is
+   `lit:\"<form>\"^^<datatype>` and a text with a language `lit:\"<text>\"@<tag>`
+   (the RDF way of writing them), so the id does not depend on map key order."
   [node]
   (or (endpoint-ref node)
+      (when (vector? node)
+        (str "col:" (pr-str (mapv node-id node))))
       (when (and (map? node) (contains? node :literal))
         (str "lit:" (pr-str (:literal node))
              (if (contains? node :lang)

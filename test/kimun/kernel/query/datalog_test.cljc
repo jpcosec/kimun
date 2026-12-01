@@ -43,7 +43,8 @@
 
 (deftest propositions-say-how-they-are-known-and-by-whom
   (let [d (db/transact (db/empty-db) h
-                       [{:op :assert :r "depends-on" :a 'svc.api :b 'svc.auth :at {:file "deps.clj" :line 3} :by "jp"}
+                       [{:op :def-relation :relation "depends-on" :doc "A depends on B"}
+                        {:op :assert :r "depends-on" :a 'svc.api :b 'svc.auth :at {:file "deps.clj" :line 3} :by "jp"}
                         {:op :assert :r "depends-on" :a 'svc.auth :b 'db.users :at {:file "deps.clj" :line 4}
                          :how :observed :by "reading deps.clj:4"}])
         datoms (datalog/db->datoms h d)]

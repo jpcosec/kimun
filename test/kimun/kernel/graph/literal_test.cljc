@@ -94,10 +94,21 @@
   (testing "an unknown #xsd/ type is a bad literal; other tags are not ours"
     (is (= :graph/bad-literal (:type (error-of #((literal/tag-reader 'xsd/foo) "x")))))
     (is (nil? (literal/tag-reader 'uuid)))
-    (is (nil? (literal/tag-reader 'foo/bar)))))
+    (is (nil? (literal/tag-reader 'foo/bar))))
+  (testing "#iri and #typed tag readers"
+    (is (= {:term "http://xmlns.com/foaf/0.1/Person" :iri true}
+           ((literal/tag-reader 'iri) "http://xmlns.com/foaf/0.1/Person")))
+    (is (= :graph/bad-iri (:type (error-of #((literal/tag-reader 'iri) "not-an-iri")))))
+    (is (= {:literal "42" :datatype "http://qudt.org/schema/qudt/Quantity"}
+           ((literal/tag-reader 'typed) ["42" "http://qudt.org/schema/qudt/Quantity"])))
+    (is (= :graph/bad-literal (:type (error-of #((literal/tag-reader 'typed) ["2026-11-30" "xsd:date"])))))
+    (is (= :graph/bad-literal (:type (error-of #((literal/tag-reader 'typed) ["bad"])))))
+    (is (= :graph/bad-literal (:type (error-of #((literal/tag-reader 'typed) ["x" "not-an-iri"])))))))
 
 (deftest form-writes-the-tag-back
   (is (= "#xsd/date \"2026-11-30\"" (literal/form {:literal "2026-11-30" :datatype "xsd:date"})))
+  (is (= "#typed [\"42\" \"http://qudt.org/schema/qudt/Quantity\"]"
+         (literal/form {:literal "42" :datatype "http://qudt.org/schema/qudt/Quantity"})))
   (is (= "#lang/es \"creador\"" (literal/form {:literal "creador" :lang "es"}))))
 
 (deftest typed-literals-in-the-kernel-db

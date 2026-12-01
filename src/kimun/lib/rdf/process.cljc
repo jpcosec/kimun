@@ -166,6 +166,9 @@
     (let [side (fn [{:keys [text format]}] {:text text :format (name format)})
           r (request! "isomorphic" {:a (side a) :b (side b)} opts)]
       {:isomorphic (:isomorphic r) :only-a (vec (:only_a r)) :only-b (vec (:only_b r))}))
+  (triples [_ text fmt]
+    (let [r (request! "triples" {:text text :format (name fmt)} opts)]
+      {:triples (vec (:triples r))}))
   (close [_] (locking lock (stop!))))
 
 (defn engine

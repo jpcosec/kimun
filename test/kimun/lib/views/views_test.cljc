@@ -198,8 +198,8 @@
 
 (deftest edges-say-who-said-them-and-dotted-ancestors-are-calculated
   (let [db (db/transact fixture host/host
-                        [{:op :assert :r "documents" :a 'C :b 'A :by "jp" :at {:file "t.clj" :line 9}}
-                         {:op :assert :r "documents" :a 'C :b 'D :how :observed :by "reading kimun/t.clj:4"}])
+                        [{:op :assert :r "documents" :a 'C :b 'A :context "t" :by "jp" :at {:file "t.clj" :line 9}}
+                         {:op :assert :r "documents" :a 'C :b 'D :context "t" :how :observed :by "reading kimun/t.clj:4"}])
         by-pair (into {} (map (juxt (juxt :source :target) identity))
                       (:edges (views/view-data db {:focus "A" :depth 1 :edges "all"})))
         obs (first (:edges (views/view-data db {:focus "D" :depth 1 :relations ["documents"] :direction :in})))]

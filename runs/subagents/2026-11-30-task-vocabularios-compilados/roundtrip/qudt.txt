@@ -1,0 +1,32 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 34,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 2,
+        "external-undeclared-predicate" : 32
+      },
+      "triples-source" : 2150,
+      "isomorphic-full" : false,
+      "ns" : "vocab.qudt",
+      "only-exported" : [ ],
+      "source-sha256" : "805acda0ba422de7f9d35c02bc87e065834794a7ad7478fab07bbbb6daf0bf30",
+      "source" : "resources/kimun/vocab/sources/qudt.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "qudt",
+      "triples-exported" : 2116,
+      "status" : "ok",
+      "iri" : "http://qudt.org/schema/qudt/",
+      "out-sha256" : "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922"
+    } ]
+  },
+  "warnings" : [ ]
+}

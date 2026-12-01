@@ -79,11 +79,29 @@
   [msg data]
   (err/raise :graph/bad-literal msg data))
 
+(defn- iri-str?
+  "True when `s` is a non-blank absolute IRI without whitespace and not an `xsd:` curie."
+  [s]
+  (and (string? s)
+       (not (str/starts-with? s "xsd:"))
+       (boolean (re-matches #"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$" s))))
+
+(defn check-iri
+  "Returns `{:term iri :iri true}` when `iri` is a valid absolute IRI string;
+   else raises `:graph/bad-iri`."
+  [iri]
+  (if (and (string? iri) (boolean (re-matches #"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$" iri)))
+    {:term iri :iri true}
+    (err/raise :graph/bad-iri
+               (str "#iri requires an absolute IRI string without whitespace, got " (pr-str iri))
+               {:iri iri})))
+
 (defn check
   "Returns `lit` when it is a valid typed literal or text with a language, else
    raises `:graph/bad-literal`. Valid: exactly the keys `:literal` and one of
-   `:datatype` (a name of `datatypes`) or `:lang` (a well-formed BCP 47 tag),
-   every value a string, and the lexical form in the lexical space of its datatype."
+   `:datatype` (a name of `datatypes` or an external absolute IRI) or `:lang` (a
+   well-formed BCP 47 tag), every value a string, and the lexical form in the
+   lexical space of its `xsd:*` datatype when listed in `datatypes`."
   [lit]
   (let [{:keys [literal datatype lang]} lit
         ks (set (keys lit))]
@@ -111,14 +129,26 @@
           lit
           (bad (str datatype ": " (pr-str literal) " is not a valid lexical form of " datatype)
                {:datatype datatype :lexical literal}))
-        (bad (str (pr-str datatype) " is not an admitted datatype (" (str/join ", " (sort (keys datatypes)))
-                  "); lexical form " (pr-str literal))
-             {:datatype (str datatype) :lexical literal})))))
+        (if (iri-str? datatype)
+          lit
+          (bad (str (pr-str datatype) " is not an admitted datatype (" (str/join ", " (sort (keys datatypes)))
+                    ") or absolute IRI; lexical form " (pr-str literal))
+               {:datatype (str datatype) :lexical literal}))))))
 
 (defn typed
   "The checked typed literal `{:literal lexical :datatype datatype}`."
   [datatype lexical]
   (check {:literal lexical :datatype datatype}))
+
+(defn- read-typed-pair
+  "Reader of `#typed [\"lexical\" \"<datatype-iri>\"]`: validates the pair and
+   returns `{:literal lexical :datatype iri}`."
+  [form]
+  (when-not (and (vector? form) (= 2 (count form)) (string? (first form)) (iri-str? (second form)))
+    (bad (str "#typed expects [\"lexical\" \"<datatype-iri>\"], got " (pr-str form))
+         {:datatype (when (and (vector? form) (= 2 (count form))) (str (second form)))
+          :lexical (pr-str form)}))
+  (typed (second form) (first form)))
 
 (defn with-lang
   "The checked text with a language `{:literal text :lang tag}`."
@@ -128,16 +158,18 @@
 (defn tag-reader
   "The data reader of the tag symbol `tag`, or nil when it is not one of ours:
    `xsd/<type>` reads a lexical form as `xsd:<type>` (an unknown type is
-   `:graph/bad-literal`), `lang/<tag>` reads a text with that language, and
-   `inst` reads its text as an `xsd:dateTime`, kept as written (a text that is not a
-   full `xsd:dateTime`, such as `#inst \"2026\"`, is `:graph/bad-literal`). Shaped
-   for the `:readers` option of a `sci` context, which asks it for every tag."
+   `:graph/bad-literal`), `lang/<tag>` reads a text with that language, `inst`
+   reads its text as an `xsd:dateTime` kept as written, `typed` reads
+   `[\"lexical\" \"<IRI>\"]` without XSD lexical check, and `iri` reads
+   `\"<IRI>\"` into `{:term iri :iri true}`."
   [tag]
   (let [ns-part (when (symbol? tag) (namespace tag))]
     (cond
       (= "xsd" ns-part) (fn [form] (typed (str "xsd:" (name tag)) form))
       (= "lang" ns-part) (fn [form] (with-lang (name tag) form))
       (= 'inst tag) (fn [form] (typed "xsd:dateTime" form))
+      (= 'typed tag) read-typed-pair
+      (= 'iri tag) check-iri
       :else nil)))
 
 (defn lexical
@@ -147,8 +179,11 @@
 
 (defn form
   "The text that writes the typed literal `lit` in a declaration:
-   `#xsd/date \"2026-11-30\"` or `#lang/es \"creador\"`."
+   `#xsd/date \"2026-11-30\"`, `#lang/es \"creador\"`, or `#typed [\"…\" \"<IRI>\"]`."
   [lit]
   (if-let [lang (:lang lit)]
     (str "#lang/" lang " " (pr-str (:literal lit)))
-    (str "#xsd/" (str/replace (str (:datatype lit)) #"^xsd:" "") " " (pr-str (:literal lit)))))
+    (let [dt (str (:datatype lit))]
+      (if (str/starts-with? dt "xsd:")
+        (str "#xsd/" (subs dt 4) " " (pr-str (:literal lit)))
+        (str "#typed [" (pr-str (:literal lit)) " " (pr-str dt) "]")))))

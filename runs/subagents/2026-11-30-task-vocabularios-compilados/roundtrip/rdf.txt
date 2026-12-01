@@ -1,0 +1,29 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 127,
+      "isomorphic-full" : true,
+      "ns" : "vocab.rdf",
+      "only-exported" : [ ],
+      "source-sha256" : "93d52b1a5824c7dd6504ca79c16205c0b740a0ba68b7a14952780f52561186a2",
+      "source" : "resources/kimun/vocab/sources/rdf.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "rdf",
+      "triples-exported" : 127,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "out-sha256" : "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877"
+    } ]
+  },
+  "warnings" : [ ]
+}

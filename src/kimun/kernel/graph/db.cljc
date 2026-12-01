@@ -76,14 +76,21 @@
 (defn- normalize-node
   "Normalizes and validates a proposition node under `host`; symbols become
    `{:term (str sym)}`. A typed literal or text with a language must have a valid
-   form (`kimun.kernel.graph.literal/check`), else `:graph/bad-literal`."
+   form (`kimun.kernel.graph.literal/check`), else `:graph/bad-literal`. An IRI
+   term `{:term s :iri true}` is validated via `literal/check-iri`. Vectors are
+   normalized recursively as `:collection` nodes."
   [host node]
-  (let [tagged (if (symbol? node) {:term (str node)} node)
+  (let [tagged (cond
+                 (symbol? node) {:term (str node)}
+                 (vector? node) (mapv #(normalize-node host %) node)
+                 :else node)
         kind (types/node-kind tagged)]
     (when (= :unknown kind)
       (err/raise :db/invalid-node
                  (str "invalid node in proposition: " (pr-str node))
                  {:node node}))
+    (when (and (map? tagged) (:iri tagged))
+      (literal/check-iri (:term tagged)))
     (when (literal/typed? tagged) (literal/check tagged))
     (err/rescue
      (fn [e]
@@ -95,11 +102,18 @@
        norm))))
 
 (defn- apply-def-relation
-  "Registers a relation in `db`."
-  [db {:keys [relation doc context at] :as op}]
+  "Registers a relation in `db` with optional `:kind` (`:object`, `:datatype`,
+   `:annotation`, or `:property`, defaulting to `:property`)."
+  [db {:keys [relation doc context at kind] :as op}]
   (let [r-str (name-str relation "relation")
         prov (provenance op)
         ctx-str (opt-context context)
+        rel-kind (if (nil? kind) :property kind)
+        _ (when-not (contains? types/relation-kinds rel-kind)
+            (err/raise :db/invalid-relation
+                       (str "relation `" r-str "` :kind must be one of "
+                            (pr-str (sort types/relation-kinds)) ", got " (pr-str kind))
+                       {:relation r-str :kind kind}))
         _ (when-not (and (string? doc) (not (str/blank? doc)))
             (err/raise :db/invalid-relation
                        (str "relation `" r-str "` requires a non-empty docstring")
@@ -109,10 +123,11 @@
                 r-str)
         local-name (last (str/split r-str #"/" -1))
         existing (get-in db [:relations qname])]
-    (when (and existing (not= (:doc existing) doc))
+    (when (and existing (or (not= (:doc existing) doc)
+                            (not= (or (:kind existing) :property) rel-kind)))
       (err/raise :db/relation-redefined
-                 (str "relation `" qname "` is already defined with another docstring")
-                 {:relation qname :existing (:doc existing) :doc doc :at at}))
+                 (str "relation `" qname "` is already defined with another docstring or kind")
+                 {:relation qname :existing (:doc existing) :doc doc :kind rel-kind :at at}))
     (if existing
       db
       (assoc-in db [:relations qname]
@@ -120,6 +135,7 @@
                         :name local-name
                         :context ctx-str
                         :doc doc
+                        :kind rel-kind
                         :at at}
                        prov)))))
 
@@ -141,17 +157,57 @@
    from the metadata of a form."
   [:why :fingerprint :reason :replaces])
 
+(def ^:private builtin-relations
+  "Kernel built-in relations implicitly available without `:def-relation`."
+  #{"isa" "action/accepted" "action/dismissed"})
+
+(defn- lookup-relation
+  "Resolves relation `r-str` (under optional `ctx-str`) in `db`; kernel built-in
+   relations (`\"isa\"`, `\"action/accepted\"`, `\"action/dismissed\"`) are `:property`."
+  [db r-str ctx-str]
+  (if (contains? builtin-relations r-str)
+    {:relation r-str :kind :property}
+    (or (get-in db [:relations r-str])
+        (when (and ctx-str (not (str/includes? r-str "/")))
+          (get-in db [:relations (str ctx-str "/" r-str)])))))
+
+(defn- check-assert-rab!
+  "Enforces R/A/B on `r-str` and object `b'`: `r-str` must be a declared
+   relation (or kernel built-in), `:object` forbids literals as B, and
+   `:datatype`/`:annotation` require a literal as B."
+  [db r-str ctx-str b' at]
+  (let [rel (lookup-relation db r-str ctx-str)]
+    (when-not rel
+      (err/raise :graph/undeclared-relation
+                 (str "undeclared relation `" r-str "`")
+                 {:relation r-str :context ctx-str :at at}))
+    (let [k (or (:kind rel) :property)
+          b-kind (types/node-kind b')]
+      (case k
+        :object
+        (when (= :literal b-kind)
+          (err/raise :graph/bad-object-kind
+                     (str "relation `" r-str "` is :object and requires a non-literal object, got " (pr-str b'))
+                     {:relation r-str :kind k :object b' :object-kind b-kind :at at}))
+        (:datatype :annotation)
+        (when (not= :literal b-kind)
+          (err/raise :graph/bad-object-kind
+                     (str "relation `" r-str "` is " k " and requires a literal object, got " (pr-str b'))
+                     {:relation r-str :kind k :object b' :object-kind b-kind :at at}))
+        :property nil))))
+
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
    one keeps its first `:at`, `:how` and `:by`, and appends the new position,
-   with its own `:how` and `:by`, to `:also-at`. The `proposition-notes` of `op`
-   that are not nil go onto a new proposition as they are."
+   with its own `:how` and `:by`, to `:also-at`. Enforces R/A/B against declared
+   relations and their `:kind`."
   [db host {:keys [r a b context at] :as op}]
   (let [r-str (name-str r "relation")
         {:keys [how by] :as prov} (provenance op)
         ctx-str (opt-context context)
         a' (normalize-node host a)
         b' (normalize-node host b)
+        _ (check-assert-rab! db r-str ctx-str b' at)
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
       (if (some? at)

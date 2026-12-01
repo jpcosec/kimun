@@ -1,0 +1,27 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun-vocab",
+    "backend" : "memory",
+    "value" : {
+      "certainty" : {
+        "KernelDocstring" : "firm",
+        "RingZeroNamespace" : "firm"
+      },
+      "propositions" : 807,
+      "relations" : 2
+    },
+    "summary" : {
+      "relations" : 2,
+      "propositions" : 807,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

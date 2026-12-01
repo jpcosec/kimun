@@ -198,7 +198,8 @@
         "an anchored value is the endpoint (at ...) with its fingerprint; a scalar has none")
     (is (= [anchor] @seen) "only the anchored value is fingerprinted")
     (testing "into the db the fingerprint stays beside the observed proposition"
-      (let [d' (db/transact d host/host (hooks/session-ops [res]))
+      (let [d-with-otra (db/transact d host/host [{:op :def-relation :relation "r" :doc "Otra R." :context "otra"}])
+            d' (db/transact d-with-otra host/host (hooks/session-ops [res]))
             p (first (filter #(= :observed (:how %)) (:propositions d')))]
         (is (= ["h-parrafo" by nil] [(:fingerprint p) (:by p) (:at p)]))))
     (let [err-of (fn [result] (:type (ex-data (try (run result) nil (catch Exception e e)))))]

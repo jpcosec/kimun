@@ -25,6 +25,11 @@
    inheritance closes a cycle, and an activity `Flow.*` with a decision."
   (:db (repl/eval-forms host/host (db/empty-db)
                         '[(def-relation transitions_to "A state goes to another.")
+                          (def-relation documents "A documents B.")
+                          (def-relation calls "A calls B.")
+                          (def-relation inheritance "A inherits from B.")
+                          (def-relation next "A goes to B.")
+                          (def-relation branch "A branches to B.")
                           (assert-prop transitions_to Machine.Idle Machine.Running)
                           (assert-prop transitions_to Machine.Running Machine.Idle)
                           (assert-prop documents Machine Machine.Idle)
@@ -93,8 +98,8 @@
     (is (= {"nodes" {"App" {"label" "App" "kind" "core" "contains" ["App_Api" "App_Store"]}
                      "App_Api" {"label" "App.Api" "kind" "core"}
                      "App_Store" {"label" "App.Store" "kind" "core"}}
-            "edges" [{"from" "App" "to" "App_Api" "relation" "documents"}
-                     {"from" "App_Api" "to" "App_Store" "relation" "calls"}]}
+            "edges" [{"from" "App_Api" "to" "App_Store" "relation" "calls"}
+                     {"from" "App" "to" "App_Api" "relation" "documents"}]}
            (get m "data")))
     (sldb-validates! "component" (se/view->yaml r))))
 
@@ -137,7 +142,9 @@
                    [:projection :lost]))))
   (testing "a class diagram has no containment: the nest links are listed as lost"
     (let [d (:db (repl/eval-forms host/host (db/empty-db)
-                                  '[(assert-prop inheritance Shape.Circle Shape.Base)
+                                  '[(def-relation inheritance "A inherits from B.")
+                                    (def-relation documents "A documents B.")
+                                    (assert-prop inheritance Shape.Circle Shape.Base)
                                     (assert-prop documents Shape Shape.Circle)]
                                   {:context "t" :at {:file "t.clj" :line 1}}))
           r (n/resolve-view (views/view-data d {:hierarchy "Shape"}) (n/notation {} "uml-class"))]

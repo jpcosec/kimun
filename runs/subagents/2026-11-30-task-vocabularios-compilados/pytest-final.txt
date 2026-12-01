@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/jp/proyectos/kimun-vocab
+collected 10 items
+
+adapters/semantic/tests/test_protocol.py ..........                      [100%]
+
+=============================== warnings summary ===============================
+adapters/semantic/tests/test_protocol.py: 23 warnings
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/graph.py:2508: DeprecationWarning: Dataset.default_context is deprecated, use Dataset.default_graph instead.
+    context = self.default_context
+
+adapters/semantic/tests/test_protocol.py::test_parse_counts_triples_and_lists_graphs_sorted
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/plugins/parsers/trig.py:155: DeprecationWarning: ConjunctiveGraph is deprecated, use Dataset instead.
+    conj_graph = ConjunctiveGraph(store=graph.store, identifier=graph.identifier)
+
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/plugins/parsers/nquads.py:80: DeprecationWarning: Dataset.default_context is deprecated, use Dataset.default_graph instead.
+    ds_default = ds.default_context  # the DEFAULT_DATASET_GRAPH_ID
+
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+adapters/semantic/tests/test_protocol.py::test_isomorphic_graph_by_graph_with_diff
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/plugins/parsers/nquads.py:91: DeprecationWarning: Dataset.default_context is deprecated, use Dataset.default_graph instead.
+    ds.default_context = new_default_context
+
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+adapters/semantic/tests/test_protocol.py::test_parse_error_has_type_and_line
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/plugins/parsers/nquads.py:142: DeprecationWarning: Dataset.default_context is deprecated, use Dataset.default_graph instead.
+    self.sink.default_context.add((subject, predicate, obj))
+
+adapters/semantic/tests/test_protocol.py::test_serialize_round_trips
+  /home/jp/proyectos/kimun/adapters/semantic/.venv/lib/python3.13/site-packages/rdflib/plugins/serializers/nquads.py:41: DeprecationWarning: Dataset.contexts is deprecated, use Dataset.graphs instead.
+    for context in self.store.contexts():
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 10 passed, 45 warnings in 0.15s ========================

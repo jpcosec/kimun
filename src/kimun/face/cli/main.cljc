@@ -25,6 +25,7 @@
             [kimun.face.cli.commands.mcp :as mcp]
             [kimun.face.cli.commands.serve :as serve]
             [kimun.face.cli.commands.stores :as stores]
+            [kimun.face.cli.commands.vocab :as vocab]
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
             [kimun.face.cli.repl :as repl]
@@ -58,6 +59,7 @@
    "fields" fields/dispatch
    "sections" sections/dispatch
    "semantic" semantic/dispatch
+   "vocab" vocab/dispatch
    ;; `run` is injected: the HTTP surface cannot require this namespace
    "serve" (fn [sub args opts ctx] (serve/dispatch sub args opts (assoc ctx :run run)))
    "code" code/dispatch
@@ -73,7 +75,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.face.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
+  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec include/spec direct/spec links/spec semantic/spec vocab/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."

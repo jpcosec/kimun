@@ -1,0 +1,1 @@
+schema load: 3709.3 ms | summary: {:relations 1994, :propositions 23943, :types 0, :type-bindings 0, :plugins 0, :commands 0}

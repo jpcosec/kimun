@@ -23,6 +23,7 @@
                         '[(def-relation transitions_to "A state goes to another.")
                           (def-relation dep.code "Code dependency.")
                           (def-relation dep.code.require "A requires B.")
+                          (def-relation documents "A documents B.")
                           (assert-prop transitions_to Machine.Idle Machine.Running)
                           (assert-prop transitions_to Machine.Running Machine.Idle)
                           (assert-prop dep.code.require Machine.Idle Lib)

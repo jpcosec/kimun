@@ -18,7 +18,8 @@
    term `{:lex s}` (an `xsd:string`), `{:lex s :datatype iri}` or `{:lex s :lang tag}`
    (`literal`). An IRI as an RDF term is `{:iri s}`."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.ref :as ref]))
+            [kimun.kernel.base.ref :as ref]
+            [kimun.kernel.graph.literal :as literal]))
 
 (def namespaces
   "Prefix → namespace IRI of the vocabularies the projection writes."
@@ -123,11 +124,13 @@
 
 (defn node-iri
   "The IRI of the normalized proposition endpoint `node` under `iris`, nil for
-   a literal: a term by `term-iri`, a proposition by `prop-iri`, any other
-   reference by `ref-iri` of `kimun.kernel.base.ref/endpoint-ref`."
+   a literal: an explicit `#iri` node keeps its IRI verbatim, a term uses
+   `term-iri`, a proposition uses `prop-iri`, any other reference uses `ref-iri`
+   of `kimun.kernel.base.ref/endpoint-ref`."
   [iris node]
   (when (map? node)
     (cond
+      (and (contains? node :term) (:iri node)) (:term node)
       (contains? node :term) (term-iri iris (:term node))
       (contains? node :proposition) (prop-iri (:proposition node))
       :else (some-> (ref/endpoint-ref node) ref-iri))))
@@ -156,7 +159,8 @@
     (keyword? x) {:lex (subs (str x) 1) :datatype (vocab "keyword")}
     (and (map? x) (string? (:literal x)) (string? (:lang x))) {:lex (:literal x) :lang (:lang x)}
     (and (map? x) (string? (:literal x)) (string? (:datatype x)))
-    (let [dt (expand (:datatype x))]
+    (let [raw (:datatype x)
+          dt (or (expand raw) (when (literal/iri-str? raw) raw))]
       (cond
         (nil? dt) nil
         (= dt (expand "xsd:string")) {:lex (:literal x)}

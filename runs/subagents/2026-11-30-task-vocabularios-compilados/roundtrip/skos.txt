@@ -1,0 +1,29 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 252,
+      "isomorphic-full" : true,
+      "ns" : "vocab.skos",
+      "only-exported" : [ ],
+      "source-sha256" : "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
+      "source" : "resources/kimun/vocab/sources/skos.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "skos",
+      "triples-exported" : 252,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2004/02/skos/core#",
+      "out-sha256" : "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e"
+    } ]
+  },
+  "warnings" : [ ]
+}

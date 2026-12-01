@@ -1,0 +1,523 @@
+=== PYTEST ===
+/home/jp/anaconda3/lib/python3.13/site-packages/pytest_asyncio/plugin.py:252: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-8.3.4, pluggy-1.5.0
+rootdir: /home/jp/proyectos/kimun-vocab/prototypes/kimun-web
+plugins: pyfakefs-6.1.6, archon-0.0.7, cov-7.1.0, anyio-4.13.0, asyncio-1.2.0, syrupy-6.1.1, xdist-3.8.0, langsmith-0.7.22, timeout-2.4.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 20 items
+
+bridge/tests/test_bridge.py ....................                         [100%]
+
+============================= 20 passed in 26.13s ==============================
+=== VITEST ===
+vitest.config.js (1:364) [UNRESOLVED_IMPORT] Could not resolve 'vitest/config' in vitest.config.js
+ - Module not found, treating it as an external dependency in vitest.config.js at 364..379
+
+failed to load config from /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/vitest.config.js
+
+⎯⎯⎯⎯⎯⎯⎯ Startup Error ⎯⎯⎯⎯⎯⎯⎯⎯
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'vitest' imported from /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/vitest.config.js.timestamp-1796096564916-d01ef9cd211b2.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:768:81)
+    at moduleResolve (node:internal/modules/esm/resolve:855:18)
+    at defaultResolve (node:internal/modules/esm/resolve:985:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:731:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:708:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:310:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+
+
+=== VITEST ===
+
+ RUN  v5.1.1 /home/jp/proyectos/kimun-vocab/prototypes/kimun-web
+
+ ✓ src/notation/__tests__/notation.test.js (21 tests) 53ms
+ ✓ src/notation/__tests__/notation-style.test.js (9 tests) 12ms
+ ✓ src/code/__tests__/clojureHighlight.test.js (9 tests) 18ms
+ ✓ src/services/__tests__/kimunClient.test.js (13 tests) 30ms
+ ✓ src/documents/__tests__/documentModel.test.js (7 tests) 18ms
+ ✓ src/adapters/__tests__/kimunBridgeDataSource.test.js (9 tests) 14ms
+ ✓ src/services/__tests__/authoringService.test.js (4 tests) 14ms
+ ✓ src/projections/__tests__/projectionText.test.js (4 tests) 8ms
+ ✓ src/graph/__tests__/relationForms.test.js (7 tests) 40ms
+ ✓ src/shell/__tests__/route.test.js (7 tests) 12ms
+ ✓ src/graph/__tests__/toFlowElements.test.js (16 tests) 365ms
+ ✓ src/graph/__tests__/edgeGeometry.test.js (5 tests) 10ms
+ ✓ src/projections/__tests__/blockProvenance.test.js (3 tests) 8ms
+ ✓ src/graph/__tests__/readingViewport.test.js (5 tests) 11ms
+ ✓ src/shell/__tests__/refs.test.js (3 tests) 17ms
+ ✓ src/shell/__tests__/paletteSearch.test.js (3 tests) 7ms
+ ✓ src/graph/__tests__/provenance.test.js (3 tests) 5ms
+ ✓ src/views/__tests__/notationView.test.js (4 tests) 8ms
+ ✓ src/components/__tests__/RefLink.test.jsx (2 tests) 138ms
+ ✓ src/notation/__tests__/notation-svg.test.js (8 tests) 2507ms
+   ✓ clases: mismas posiciones que la vista (ELK) 2076ms
+   ✓ la matriz de cobertura y el statechart también producen un SVG válido 392ms
+ ✓ src/shell/__tests__/viewRegistry.test.js (3 tests) 3ms
+ ✓ src/notation/__tests__/notation-layout.test.js (23 tests) 3213ms
+   ✓ G-D: la spec de actividad de 13 nodos no pasa del tope de corridas de ELK (antes 99) 3187ms
+
+ Test Files  22 passed (22)
+      Tests  168 passed (168)
+   Start at  00:43:13
+   Duration  3.79s (environment 53%, tests 25%, import 15%, transform 7%)
+
+Environment  jsdom was created 22 times · 13.71s total, 53% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+=== BUILD ===
+
+> kimun-grafo@0.1.0 build
+> vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 3636 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                     0.66 kB │ gzip:     0.40 kB
+dist/assets/jetbrains-mono-greek-400-normal-C190GLew.woff2          4.23 kB
+dist/assets/jetbrains-mono-greek-500-normal-JpySY46c.woff2          4.28 kB
+dist/assets/jetbrains-mono-greek-700-normal-C6CZE3T8.woff2          4.30 kB
+dist/assets/jetbrains-mono-greek-600-normal-H7WoG9Et.woff2          4.31 kB
+dist/assets/jetbrains-mono-cyrillic-400-normal-BEIGL1Tu.woff2       5.33 kB
+dist/assets/jetbrains-mono-cyrillic-700-normal-BWTpRfYl.woff2       5.34 kB
+dist/assets/jetbrains-mono-cyrillic-500-normal-DmUKJPL_.woff2       5.36 kB
+dist/assets/jetbrains-mono-cyrillic-600-normal-EVf6-Yzo.woff2       5.38 kB
+dist/assets/figtree-latin-ext-500-normal-Du0rIuHj.woff2             6.16 kB
+dist/assets/figtree-latin-ext-700-normal-CS4sQkGV.woff2             6.17 kB
+dist/assets/figtree-latin-ext-400-normal-CXAzuTZb.woff2             6.19 kB
+dist/assets/figtree-latin-ext-600-normal-DJlfifZj.woff2             6.24 kB
+dist/assets/jetbrains-mono-latin-ext-400-normal-Bc8Ftmh3.woff2      7.34 kB
+dist/assets/jetbrains-mono-latin-ext-700-normal-CZipNAKV.woff2      7.47 kB
+dist/assets/jetbrains-mono-latin-ext-600-normal-BfB_LPfz.woff2      7.51 kB
+dist/assets/jetbrains-mono-latin-ext-500-normal-Cut-4mMH.woff2      7.53 kB
+dist/assets/montserrat-vietnamese-500-normal-NT-t8RG1.woff2         7.87 kB
+dist/assets/montserrat-vietnamese-400-normal-D4oHqQTd.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-600-normal-DKe6qT_E.woff2         7.90 kB
+dist/assets/montserrat-vietnamese-700-normal-C0x1De3p.woff2         7.90 kB
+dist/assets/montserrat-cyrillic-400-normal-BPq32Q8K.woff2          10.98 kB
+dist/assets/montserrat-cyrillic-600-normal-CQEPC0hM.woff2          11.12 kB
+dist/assets/montserrat-cyrillic-500-normal-T0SG181k.woff2          11.13 kB
+dist/assets/montserrat-cyrillic-700-normal-D-Pqjtdp.woff2          11.16 kB
+dist/assets/figtree-latin-700-normal-th6qEP7c.woff2                11.38 kB
+dist/assets/figtree-latin-400-normal-g7Dtegnw.woff2                11.38 kB
+dist/assets/figtree-latin-500-normal-BWnGEVsr.woff2                11.43 kB
+dist/assets/figtree-latin-600-normal-Cv_xCTDl.woff2                11.54 kB
+dist/assets/montserrat-cyrillic-ext-400-normal-Xqov12YL.woff2      11.94 kB
+dist/assets/montserrat-cyrillic-ext-500-normal-11xBT7e1.woff2      11.96 kB
+dist/assets/montserrat-cyrillic-ext-600-normal-BtBW-rpm.woff2      12.06 kB
+dist/assets/montserrat-cyrillic-ext-700-normal-MyDreaeu.woff2      12.06 kB
+dist/assets/montserrat-latin-600-normal-UVxSCcoG.woff2             18.69 kB
+dist/assets/montserrat-latin-500-normal-DRFEGfly.woff2             18.75 kB
+dist/assets/montserrat-latin-400-normal-BLhwKU8k.woff2             18.78 kB
+dist/assets/montserrat-latin-700-normal-BdjcYUrC.woff2             18.82 kB
+dist/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2         21.17 kB
+dist/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2         21.83 kB
+dist/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2         21.86 kB
+dist/assets/jetbrains-mono-latin-700-normal-BYuf6tUa.woff2         21.91 kB
+dist/assets/montserrat-latin-ext-400-normal-B8bwfy6Y.woff2         32.27 kB
+dist/assets/montserrat-latin-ext-500-normal-BKtbrd6n.woff2         32.29 kB
+dist/assets/montserrat-latin-ext-600-normal-DSkTqI9L.woff2         33.19 kB
+dist/assets/montserrat-latin-ext-700-normal-BOP2Nhf0.woff2         33.53 kB
+dist/assets/index-Coi2x1DT.css                                    457.66 kB │ gzip:    87.23 kB
+dist/assets/MenuBottomSheet-CTec8Egt.js                             0.67 kB │ gzip:     0.42 kB
+dist/assets/resolveSnapPoint-BK6fmz6Z.js                            1.11 kB │ gzip:     0.65 kB
+dist/assets/MenuBottomSheetActionList-f0yvNh-q.js                   2.16 kB │ gzip:     1.16 kB
+dist/assets/Tooltip-DBZpBZ5B.js                                     2.21 kB │ gzip:     1.00 kB
+dist/assets/SwipeActionsLayer-W3r9pvIE.js                          23.27 kB │ gzip:     9.12 kB
+dist/assets/BottomSheet-B56NTlw9.js                                55.54 kB │ gzip:    19.30 kB
+dist/assets/index-BHDXJAHZ.js                                   3,924.31 kB │ gzip: 1,265.10 kB
+✓ built in 13.52s
+=== PLAYWRIGHT ===
+
+Running 13 tests using 1 worker
+
+  ✘   1 [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk (5.0s)
+  ✓   2 [chromium] › e2e/authoring.spec.js:76:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › saves twice in a row, keeps a change made elsewhere on disk and shows a clash on the same paragraph (4.0s)
+  ✘   3 [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside (3.4s)
+  ✓   4 [chromium] › e2e/document.spec.js:106:3 › Document view › says whether a document has no marking or does not exist, in the reader and in the graph (3.0s)
+  ✘   5 [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions (3.1s)
+  ✘   6 [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click (4.6s)
+  ✘   7 [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all (3.2s)
+  ✘   8 [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal (3.3s)
+  ✘   9 [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL (4.6s)
+  ✓  10 [chromium] › e2e/notation.spec.js:32:3 › Notation view (drawing migrated from graph_ui) › draws a state machine as a statechart, opens a state at the side and downloads its spec YAML (4.1s)
+  ✓  11 [chromium] › e2e/notation.spec.js:84:3 › Notation view (drawing migrated from graph_ui) › draws a declared hierarchy with the hierarchy notation, which has no spec YAML (2.9s)
+  ✘  12 [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere (5.1s)
+  ✘  13 [chromium] › e2e/support.spec.js:46:3 › Sostén: certainty and re-anchoring › an edited anchor leaves the node loose; re-anchored it is pending until committed, then firm (5.1s)
+
+
+  1) [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      71 |     expect(rulesText).toContain('(type-of (at "src/app.clj" {:docstring "saludar"}) DocSaludo)')
+      72 |
+    > 73 |     expect(errors).toEqual([])
+         |                    ^
+      74 |   })
+      75 |
+      76 |   test('saves twice in a row, keeps a change made elsewhere on disk and shows a clash on the same paragraph', async ({ page }) => {
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/authoring.spec.js:73:20
+
+    Error Context: test-results/authoring-Authoring-Worksp-f903f-ring-type-persisted-to-disk-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/authoring-Authoring-Worksp-f903f-ring-type-persisted-to-disk-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/authoring-Authoring-Worksp-f903f-ring-type-persisted-to-disk-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      101 |     await expect(generated.locator('[data-block-id="cabecera"]')).toContainText('Sin origen')
+      102 |
+    > 103 |     expect(errors).toEqual([])
+          |                    ^
+      104 |   })
+      105 |
+      106 |   test('says whether a document has no marking or does not exist, in the reader and in the graph', async ({ page }) => {
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/document.spec.js:103:20
+
+    Error Context: test-results/document-Document-view-bro-f7f3c-nodes-of-the-marking-beside-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/document-Document-view-bro-f7f3c-nodes-of-the-marking-beside-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/document-Document-view-bro-f7f3c-nodes-of-the-marking-beside-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      69 |     await expect(page.getByText('Línea 3')).toBeVisible()
+      70 |
+    > 71 |     expect(errors).toEqual([])
+         |                    ^
+      72 |   })
+      73 |   test('focuses the graph on a term, widens the depth, inspects and re-focuses by double click', async ({ page }) => {
+      74 |     const errors = []
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/graph-and-catalog.spec.js:71:20
+
+    Error Context: test-results/graph-and-catalog-Graph-by-425d4-es-plugins-and-compositions-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/graph-and-catalog-Graph-by-425d4-es-plugins-and-compositions-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/graph-and-catalog-Graph-by-425d4-es-plugins-and-compositions-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      154 |     await expect(page.getByTestId('panel-0').getByText('vista vecindad-web')).toBeVisible()
+      155 |
+    > 156 |     expect(errors).toEqual([])
+          |                    ^
+      157 |   })
+      158 |
+      159 |   test('hides the edges between nodes at the same distance until the switch shows them all', async ({ page }) => {
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/graph-and-catalog.spec.js:156:20
+
+    Error Context: test-results/graph-and-catalog-Graph-by-e235a--re-focuses-by-double-click-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/graph-and-catalog-Graph-by-e235a--re-focuses-by-double-click-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/graph-and-catalog-Graph-by-e235a--re-focuses-by-double-click-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      190 |     await expect(drawnEdges).toHaveCount(2)
+      191 |
+    > 192 |     expect(errors).toEqual([])
+          |                    ^
+      193 |   })
+      194 | })
+      195 |
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/graph-and-catalog.spec.js:192:20
+
+    Error Context: test-results/graph-and-catalog-Graph-by-8c864-l-the-switch-shows-them-all-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/graph-and-catalog-Graph-by-8c864-l-the-switch-shows-them-all-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/graph-and-catalog-Graph-by-8c864-l-the-switch-shows-them-all-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      70 |     await expect(replConsole).toContainText('42')
+      71 |
+    > 72 |     expect(errors).toEqual([])
+         |                    ^
+      73 |
+      74 |     // Bridge confinement rejects path traversal with 403
+      75 |     const escapeRes = await page.request.get(`${bridgeUrl}/api/file?path=../secret`)
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/ide-and-repl.spec.js:72:20
+
+    Error Context: test-results/ide-and-repl-IDE-Anchoring-e25a3-l-REPL-and-blocks-traversal-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/ide-and-repl-IDE-Anchoring-e25a3-l-REPL-and-blocks-traversal-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/ide-and-repl-IDE-Anchoring-e25a3-l-REPL-and-blocks-traversal-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 10
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      113 |     await expect(page).toHaveURL(new RegExp(`#/graph/DocGuia\\|ide/${anchor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
+      114 |
+    > 115 |     expect(errors).toEqual([])
+          |                    ^
+      116 |   })
+      117 | })
+      118 |
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/navigation.spec.js:115:20
+
+    Error Context: test-results/navigation-Navigation-by-r-ca1d0-estores-panels-from-the-URL-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/navigation-Navigation-by-r-ca1d0-estores-panels-from-the-URL-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/navigation-Navigation-by-r-ca1d0-estores-panels-from-the-URL-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 0
+    + Received  + 8
+
+      Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      ]
+
+       96 |     // The browser logs the one expected answer: the missing destination
+       97 |     // (404 on its hash); nothing else.
+    >  98 |     expect(errors).toEqual([
+          |                    ^
+       99 |       'Failed to load resource: the server responded with a status of 404 (Not Found)',
+      100 |     ])
+      101 |   })
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/relation.spec.js:98:20
+
+    Error Context: test-results/relation-Creating-a-relati-1e3a3-ver-a-change-made-elsewhere-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/relation-Creating-a-relati-1e3a3-ver-a-change-made-elsewhere-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/relation-Creating-a-relati-1e3a3-ver-a-change-made-elsewhere-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) [chromium] › e2e/support.spec.js:46:3 › Sostén: certainty and re-anchoring › an edited anchor leaves the node loose; re-anchored it is pending until committed, then firm 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 18
+
+    - Array []
+    + Array [
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    +   "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    + ]
+
+      111 |     await expect(support).toHaveAttribute('data-state', 'firm')
+      112 |     await expect(support.getByTestId('graph-support-pending')).toHaveCount(0)
+    > 113 |     expect(errors).toEqual([])
+          |                    ^
+      114 |   })
+      115 | })
+      116 |
+        at /home/jp/proyectos/kimun-vocab/prototypes/kimun-web/e2e/support.spec.js:113:20
+
+    Error Context: test-results/support-Sostén-certainty-a-8a0e0-g-until-committed-then-firm-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/support-Sostén-certainty-a-8a0e0-g-until-committed-then-firm-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/support-Sostén-certainty-a-8a0e0-g-until-committed-then-firm-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9 failed
+    [chromium] › e2e/authoring.spec.js:24:3 › Authoring Workspace (Blocks, Markdown & Type Declarations) › edits a Markdown block and declares a docstring type persisted to disk 
+    [chromium] › e2e/document.spec.js:27:3 › Document view › browses to a document, reads its marking highlighted and opens the nodes of the marking beside 
+    [chromium] › e2e/graph-and-catalog.spec.js:26:3 › Graph by focus & Catalog Workspaces › opens the graph start panel and traverses catalog types, plugins and compositions 
+    [chromium] › e2e/graph-and-catalog.spec.js:73:3 › Graph by focus & Catalog Workspaces › focuses the graph on a term, widens the depth, inspects and re-focuses by double click 
+    [chromium] › e2e/graph-and-catalog.spec.js:159:3 › Graph by focus & Catalog Workspaces › hides the edges between nodes at the same distance until the switch shows them all 
+    [chromium] › e2e/ide-and-repl.spec.js:22:3 › IDE, Anchorings & stateful S-expr REPL › renders files, highlights resolved anchorings, runs stateful REPL, and blocks traversal 
+    [chromium] › e2e/navigation.spec.js:26:3 › Navigation by references › opens a file from the palette, opens it beside in another view, goes back and restores panels from the URL 
+    [chromium] › e2e/relation.spec.js:37:3 › Creating a relation from the graph › connects two terms with a new relation into kimun/notas.clj, signed by its author, then appends over a change made elsewhere 
+    [chromium] › e2e/support.spec.js:46:3 › Sostén: certainty and re-anchoring › an edited anchor leaves the node loose; re-anchored it is pending until committed, then firm 
+  4 passed (57.7s)

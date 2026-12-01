@@ -1,0 +1,31 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 2,
+      "lost-summary" : {
+        "property-kind-conflict" : 2
+      },
+      "triples-source" : 669,
+      "isomorphic-full" : true,
+      "ns" : "vocab.sioc",
+      "only-exported" : [ ],
+      "source-sha256" : "8935462c4a8ac8ff1925b4ddd0a2cbbc23d07a52a2a339b02fb08c1c03b172dc",
+      "source" : "resources/kimun/vocab/sources/sioc.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "sioc",
+      "triples-exported" : 669,
+      "status" : "ok",
+      "iri" : "http://rdfs.org/sioc/ns#",
+      "out-sha256" : "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa"
+    } ]
+  },
+  "warnings" : [ ]
+}

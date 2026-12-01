@@ -53,7 +53,11 @@
         old-id (:id (first (db/q d0 {:r "people/likes" :b 3})))]
     (session/transact!
      s
-     [{:op :assert :r "people/likes" :a {:term "alice"} :b 4 :context "people" :by "jp"
+     [{:op :def-relation :relation "seen-in" :doc "Entity seen in locator."}
+      {:op :def-relation :relation "suggests" :doc "A suggests B."}
+      {:op :def-relation :relation "parent" :doc "A has parent B."}
+      {:op :def-relation :relation "odd" :doc "Odd assertion."}
+      {:op :assert :r "people/likes" :a {:term "alice"} :b 4 :context "people" :by "jp"
        :replaces old-id :reason "she counted again" :at {:file "kimun/people.clj" :line 20}}
       {:op :assert :r "seen-in" :a {:term "bob"} :b {:anchor {:path "docs/a.md" :locator []}}
        :how :observed :by "reading docs/a.md:1" :fingerprint "abc123"}
@@ -161,6 +165,28 @@
   (is (= #{:proposition :type-of :relation :def-type :reification :how :by :observed :replaces
            :at :notes :proposition-as-term :literal}
          (set (map :id t/rules)))))
+
+(deftest vocab-features-iri-typed-bnode-collection-and-no-provenance
+  (let [d (db/transact (db/empty-db) kimun.kernel.ports.default/host
+                       [{:op :def-context :context "vocab.ex" :iri "http://example.org/ns#"}
+                        {:op :def-relation :relation "prop" :doc "P." :kind :property :context "vocab.ex"}
+                        {:op :assert :r "vocab.ex/prop" :a {:term "_0123456789abcdef0123"}
+                         :b {:term "http://xmlns.com/foaf/0.1/Person" :iri true} :context "vocab.ex"}
+                        {:op :assert :r "vocab.ex/prop" :a {:term "vocab.ex/Cls"}
+                         :b {:literal "42" :datatype "http://qudt.org/schema/qudt/Quantity"} :context "vocab.ex"}
+                        {:op :assert :r "vocab.ex/prop" :a {:term "vocab.ex/Cls"}
+                         :b [{:term "vocab.ex/A"} "two" []] :context "vocab.ex"}])
+        ttl (:text (t/compile-db d {:format :turtle :provenance? false :relation-meta? false}))
+        nq (:text (t/compile-nquads d {:format :turtle :provenance? false :relation-meta? false}))]
+    (is (not (str/includes? ttl "kimun:how")))
+    (is (not (str/includes? ttl "rdf:Statement")))
+    (is (not (str/includes? ttl "rdf:Property")))
+    (is (str/includes? ttl "_:b0123456789abcdef0123"))
+    (is (str/includes? ttl "<http://xmlns.com/foaf/0.1/Person>"))
+    (is (str/includes? ttl "\"42\"^^<http://qudt.org/schema/qudt/Quantity>"))
+    (is (str/includes? ttl "rdf:first"))
+    (is (str/includes? ttl "rdf:rest rdf:nil"))
+    (is (str/includes? nq "_:b0123456789abcdef0123 <http://example.org/ns#prop> <http://xmlns.com/foaf/0.1/Person> ."))))
 
 (deftest session-records-the-iri-of-a-context
   (is (= "http://example.org/ns#" (get-in (db/contexts (fixture-db)) ["vocab.ex" :iri])))

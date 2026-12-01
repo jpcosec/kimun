@@ -123,7 +123,7 @@
     (case (:path doc)
       \"t/boom.md\" (throw (ex-info \"boom\" {}))
       \"t/loop.md\" (loop [] (recur))
-      \"t/bad.md\" (isa [1 2] X)
+      \"t/bad.md\" (isa {:a 1} X)
       \"t/missing.md\" nil
       nil)))")
           out (run-readers rs {"t/ok.md" "x" "t/boom.md" "x" "t/loop.md" "x" "t/bad.md" "x"}

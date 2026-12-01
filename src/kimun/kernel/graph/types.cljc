@@ -6,14 +6,18 @@
 
 (def node-kinds
   "Set of recognized node kind keywords in propositions and type bindings."
-  #{:term :anchor :files :generated :proposition :literal})
+  #{:term :anchor :files :generated :proposition :literal :collection})
+
+(def relation-kinds
+  "Set of recognized relation kind keywords (`:object`, `:datatype`, `:annotation`, `:property`)."
+  #{:object :datatype :annotation :property})
 
 (defn node-kind
   "Returns the keyword kind of `node`: `:term`, `:anchor`, `:files`,
-   `:generated`, `:proposition`, `:literal`, or `:unknown`. A literal is an
-   untyped scalar (string, number, keyword, boolean) or a map with `:literal`, a
-   typed literal or a text with a language (`kimun.kernel.graph.literal`, which
-   checks its form)."
+   `:generated`, `:proposition`, `:literal`, `:collection`, or `:unknown`. A
+   literal is an untyped scalar (string, number, keyword, boolean) or a map with
+   `:literal` (`kimun.kernel.graph.literal`). A collection is a vector whose
+   elements are recognized non-unknown nodes."
   [node]
   (cond
     (map? node)
@@ -25,6 +29,11 @@
       (contains? node :proposition) :proposition
       (contains? node :literal)     :literal
       :else                         :unknown)
+
+    (vector? node)
+    (if (every? #(not= :unknown (node-kind %)) node)
+      :collection
+      :unknown)
 
     (or (string? node) (number? node) (keyword? node) (boolean? node))
     :literal

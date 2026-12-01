@@ -1,0 +1,6 @@
+kimun/*.clj R/A/B baseline check (2026-11-30):
+files: kimun/architecture.clj
+relations declared: in-ring, requires-ns
+isa via type-of: 5 bindings
+undeclared relations: 0
+bad-object-kind: 0

@@ -1,0 +1,32 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 22,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 3,
+        "external-undeclared-predicate" : 19
+      },
+      "triples-source" : 1695,
+      "isomorphic-full" : false,
+      "ns" : "vocab.dcat",
+      "only-exported" : [ ],
+      "source-sha256" : "d1624d3bbf364f6fc1d43b9a188bbb9e67639b1a7d46a5cb7ea3f5d47d02b62f",
+      "source" : "resources/kimun/vocab/sources/dcat.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "dcat",
+      "triples-exported" : 1673,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/dcat#",
+      "out-sha256" : "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497"
+    } ]
+  },
+  "warnings" : [ ]
+}

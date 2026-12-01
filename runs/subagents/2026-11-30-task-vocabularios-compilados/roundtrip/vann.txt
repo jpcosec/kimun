@@ -1,0 +1,32 @@
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 1,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 8,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 6,
+        "invalid-iri" : 2
+      },
+      "triples-source" : 49,
+      "isomorphic-full" : false,
+      "ns" : "vocab.vann",
+      "only-exported" : [ ],
+      "source-sha256" : "cd314dbeebfd4fe1840fdddfc3873b4e813a06d8fae80b1e442e2bb918ef3dd8",
+      "source" : "resources/kimun/vocab/sources/vann.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "vann",
+      "triples-exported" : 41,
+      "status" : "ok",
+      "iri" : "http://purl.org/vocab/vann/",
+      "out-sha256" : "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4"
+    } ]
+  },
+  "warnings" : [ ]
+}

@@ -134,11 +134,13 @@
   (str "<" (esc-iri s) ">"))
 
 (defn nt-term
-  "The N-Triples form of the RDF term `t` (`{:iri}` or a literal of
+  "The N-Triples form of the RDF term `t` (`{:iri}`, `{:bnode}`, or a literal of
    `kimun.lib.rdf.iri/literal`)."
   [t]
-  (if (:iri t)
-    (nt-iri (:iri t))
+  (cond
+    (:iri t) (nt-iri (:iri t))
+    (:bnode t) (str "_:" (:bnode t))
+    :else
     (str "\"" (esc-string (:lex t)) "\""
          (cond
            (:lang t) (str "@" (:lang t))
@@ -167,8 +169,10 @@
 (defn- ttl-term
   "The Turtle form of the RDF term `t`."
   [t]
-  (if (:iri t)
-    (ttl-iri (:iri t))
+  (cond
+    (:iri t) (ttl-iri (:iri t))
+    (:bnode t) (str "_:" (:bnode t))
+    :else
     (str "\"" (esc-string (:lex t)) "\""
          (cond
            (:lang t) (str "@" (:lang t))
@@ -197,12 +201,55 @@
   [ctx]
   (when ctx (iri/context-iri ctx)))
 
-(defn- object-of
-  "The RDF term of endpoint `node` under `iris`, or nil when it has no rule."
+(defn- bnode-term
+  "Returns `{:bnode \"b...\"}` when `node` is a compiled blank node `^_[0-9a-f]{20}$`."
+  [node]
+  (when (and (map? node) (not (:iri node)) (string? (:term node))
+             (re-matches #"^_[0-9a-f]{20}$" (:term node)))
+    {:bnode (str "b" (subs (:term node) 1))}))
+
+(defn- sha256-hex16
+  "First 16 lowercase hex chars of SHA-256 of UTF-8 string `s`."
+  [s]
+  (let [md (java.security.MessageDigest/getInstance "SHA-256")
+        bs (.digest md (.getBytes (str s) "UTF-8"))]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 8 bs)))))
+
+(defn- subject-of
+  "The RDF subject term `{:iri …}` or `{:bnode …}` of `node`, or nil."
   [iris node]
-  (if-let [s (iri/node-iri iris node)]
-    (I s)
-    (iri/literal node)))
+  (or (bnode-term node)
+      (when-let [s (iri/node-iri iris node)]
+        (I s))))
+
+(defn- object-and-extra
+  "Returns `{:term t :extra [[s p o] ...]}` for endpoint `node` (expanding
+   compiled `:collection` vectors to salted deterministic RDF lists), or nil
+   when an element has no RDF rule."
+  ([iris node] (object-and-extra iris "" node))
+  ([iris salt node]
+   (if (vector? node)
+     (if (empty? node)
+       {:term (W "rdf:nil") :extra []}
+       (let [parts (mapv (fn [i el] (object-and-extra iris (str salt "/" i) el))
+                         (range (count node))
+                         node)]
+         (when (every? some? parts)
+           (let [elem-terms (mapv :term parts)
+                 sub-extra (into [] (mapcat :extra) parts)
+                 h (sha256-hex16 (str salt "\n" (str/join "\n" (map nt-term elem-terms))))
+                 n (count elem-terms)
+                 nodes (mapv (fn [i] {:bnode (str "l" h "_" i)}) (range n))
+                 list-triples (mapcat (fn [i elem]
+                                        (let [cur (nth nodes i)
+                                              nxt (if (< (inc i) n) (nth nodes (inc i)) (W "rdf:nil"))]
+                                          [[cur (W "rdf:first") elem]
+                                           [cur (W "rdf:rest") nxt]]))
+                                      (range n) elem-terms)]
+             {:term (first nodes) :extra (into sub-extra list-triples)}))))
+     (when-let [t (or (bnode-term node)
+                      (if-let [s (iri/node-iri iris node)] (I s) (iri/literal node)))]
+       {:term t :extra []}))))
 
 (defn- provenance-quads
   "The reification of proposition `p`, already projected as `s pred o`, in the
@@ -227,22 +274,27 @@
       (string? fingerprint) (conj [P (I (iri/vocab "fingerprint")) {:lex fingerprint} g]))))
 
 (defn- proposition-quads
-  "`{:quads :lost}` of proposition `p` under `iris`."
-  [iris p]
+  "`{:quads :lost}` of proposition `p` under `iris`; includes provenance
+   reification when `prov?` is true."
+  [iris p prov?]
   (let [pred (if (= "isa" (:r p)) (W "rdf:type") (I (iri/term-iri iris (:r p))))
-        s (iri/node-iri iris (:a p))
-        o (object-of iris (:b p))]
+        s (subject-of iris (:a p))
+        obj (object-and-extra iris (str (when s (nt-term s)) "\n" (nt-term pred)) (:b p))
+        g (graph-of (:context p))]
     (cond
       (nil? s) {:lost [{:what :proposition :id (:id p)
                         :reason (str "its A " (pr-str (:a p)) " is a literal; an RDF subject is an IRI")}]}
-      (nil? o) {:lost [{:what :proposition :id (:id p)
-                        :reason (str "its B " (pr-str (:b p)) " is a literal with no rule (kimun.lib.rdf.iri/literal)")}]}
+      (nil? obj) {:lost [{:what :proposition :id (:id p)
+                          :reason (str "its B " (pr-str (:b p)) " is a literal with no rule (kimun.lib.rdf.iri/literal)")}]}
       :else
-      {:quads (into [[(I s) pred o (graph-of (:context p))]]
-                    (provenance-quads p (I s) pred o))
-       :lost (when (seq (:also-at p))
-               [{:what :also-at :id (:id p)
-                 :reason (str (count (:also-at p)) " repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected")}])})))
+      (let [{o :term extra :extra} obj
+            base (into [[s pred o g]] (map #(conj % g) extra))]
+        {:quads (if prov?
+                  (into base (provenance-quads p s pred o))
+                  base)
+         :lost (when (and prov? (seq (:also-at p)))
+                 [{:what :also-at :id (:id p)
+                   :reason (str (count (:also-at p)) " repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected")}])}))))
 
 (defn- relation-quads
   "The triples of declared relation `rel` under `iris`."
@@ -282,23 +334,26 @@
   (mapv peek (sort-by first (map (fn [x] [(k x) x]) xs))))
 
 (defn quads
-  "`{:quads [[s p o g] …] :lost [...]}` of `db` under `opts` `{:contexts}`:
+  "`{:quads [[s p o g] …] :lost [...]}` of `db` under `opts` `{:contexts :provenance? :relation-meta?}`:
    every quad once, sorted by graph and N-Triples form (`g` nil is the default
    graph). The pure core of `compile-db` and `compile-nquads`."
   [db opts]
   (let [iris (iri/context-iris db)
         only (context-filter (:contexts opts))
+        prov? (get opts :provenance? true)
+        rel-meta? (get opts :relation-meta? true)
         props (for [p (:propositions db) :when (keep-context? only (:context p))]
-                (proposition-quads iris p))
-        rels (for [[_ rel] (sort-by key (:relations db)) :when (keep-context? only (:context rel))]
-               (relation-quads iris rel))
+                (proposition-quads iris p prov?))
+        rels (when rel-meta?
+               (for [[_ rel] (sort-by key (:relations db)) :when (keep-context? only (:context rel))]
+                 (relation-quads iris rel)))
         types (for [[t v] (sort-by key (:types db)) :when (keep-context? only (:context v))]
                 [[(I (iri/term-iri iris t)) (W "rdf:type") (W "rdfs:Class") (graph-of (:context v))]])
         all (into #{} (concat (mapcat :quads props) (apply concat rels) (apply concat types)))
         k (fn [[s p o g]] [(or g "") (nt-term s) (nt-term p) (nt-term o)])]
     {:quads (sorted-by-key k all)
      :lost (vec (sort-by (juxt (comp str :what) (comp str :id))
-                         (concat (mapcat :lost props) (unruled db only))))}))
+                         (concat (mapcat :lost props) (when rel-meta? (unruled db only)))))}))
 
 ;; ---------------------------------------------------------------- writers
 
