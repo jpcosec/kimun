@@ -287,6 +287,8 @@ siendo Clojure:
 
 ### 5.7 Consultar: SPARQL en la entrada, Datalog adentro
 
+> Nota (2026-12-01, tarea `task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle`): por decisión del dueño, SPARQL no se traduce a Datalog. `(sparql "<consulta>")` y `kimun sparql` evalúan `SELECT`, `ASK`, `CONSTRUCT` y `DESCRIBE` en solo lectura mediante `pyoxigraph` sobre la proyección TriG de la sesión (`kimun.lib.rdf.sparql`, con caché por SHA-256 en el adaptador) y devuelven `:looked` con `:projected-at`, `:contexts`, `:triples`, `:engine` y `:lost`. La sección original de abajo queda como antecedente descartado.
+
 - Consulta sigue con un solo lenguaje: el Datalog de `kimun.kernel.query.datalog`, en gramática
   Clojure.
 - SPARQL entra como cara, no como segundo lenguaje: un traductor recibe SPARQL (SELECT, ASK y

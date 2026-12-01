@@ -169,6 +169,11 @@
   (triples [_ text fmt]
     (let [r (request! "triples" {:text text :format (name fmt)} opts)]
       {:triples (vec (:triples r))}))
+  (sparql [_ data query]
+    (request! "sparql"
+              {:data {:text (:text data) :format (name (:format data))}
+               :query query}
+              opts))
   (close [_] (locking lock (stop!))))
 
 (defn engine

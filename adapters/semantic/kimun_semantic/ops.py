@@ -4,10 +4,13 @@ Every op takes the ``args`` dict of a request and returns the ``result`` dict,
 or raises ``OpError`` with the error type of the protocol.
 """
 
+import hashlib
 import os
 import platform
+import re
 from importlib import metadata
 
+import pyoxigraph as ox
 from rdflib import BNode, Dataset, Graph, Literal, URIRef
 from rdflib.compare import graph_diff, isomorphic, to_isomorphic
 from rdflib.graph import DATASET_DEFAULT_GRAPH_ID
@@ -204,11 +207,114 @@ def triples_op(args):
     }
 
 
+_OX_FORMATS = {
+    "trig": ox.RdfFormat.TRIG,
+    "turtle": ox.RdfFormat.TURTLE,
+    "nquads": ox.RdfFormat.N_QUADS,
+    "nt": ox.RdfFormat.N_TRIPLES,
+    "xml": ox.RdfFormat.RDF_XML,
+}
+_UPDATE_VERBS = {"INSERT", "DELETE", "LOAD", "CLEAR", "CREATE", "DROP", "COPY", "MOVE", "ADD"}
+_SPARQL_CACHE = {"key": None, "store": None}
+_PROLOGUE_RE = re.compile(
+    r"^\s*(?:BASE\s*<[^>]*>|PREFIX\s+[A-Za-z0-9_.\-]*:\s*<[^>]*>)\s*",
+    re.IGNORECASE,
+)
+
+
+def _sparql_verb(query):
+    """Extracts the leading SPARQL keyword after stripping comments and BASE/PREFIX prologue."""
+    lines = []
+    for line in query.splitlines():
+        stripped = line.lstrip()
+        if stripped.startswith("#"):
+            continue
+        lines.append(line)
+    rest = "\n".join(lines).lstrip()
+    while True:
+        if rest.startswith("#"):
+            nl = rest.find("\n")
+            rest = "" if nl == -1 else rest[nl + 1 :].lstrip()
+            continue
+        m = _PROLOGUE_RE.match(rest)
+        if not m:
+            break
+        rest = rest[m.end() :].lstrip()
+    m = re.match(r"([A-Za-z]+)", rest)
+    return m.group(1).upper() if m else ""
+
+
+def _ox_term(term):
+    if isinstance(term, ox.NamedNode):
+        return {"iri": term.value}
+    if isinstance(term, ox.BlankNode):
+        return {"bnode": term.value}
+    if isinstance(term, ox.Literal):
+        dt = None
+        if term.language is None and term.datatype is not None and term.datatype.value != str(XSD_STRING):
+            dt = term.datatype.value
+        return {"literal": term.value, "datatype": dt, "lang": term.language}
+    raise OpError("internal", f"unexpected pyoxigraph term {term!r}")
+
+
+def _sparql_store(text, fmt):
+    """Returns a cached pyoxigraph Store keyed by (sha256(text), fmt)."""
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    key = (digest, fmt)
+    if _SPARQL_CACHE["key"] == key and _SPARQL_CACHE["store"] is not None:
+        return _SPARQL_CACHE["store"]
+    store = ox.Store()
+    try:
+        store.load(input=text, format=_OX_FORMATS[fmt])
+    except Exception as e:  # noqa: BLE001
+        raise OpError("parse-error", " ".join(str(e).split()) or type(e).__name__) from e
+    _SPARQL_CACHE["key"] = key
+    _SPARQL_CACHE["store"] = store
+    return store
+
+
+def sparql_op(args):
+    """Executes read-only SPARQL query over ``data`` ``{text, format}`` using pyoxigraph."""
+    data = args.get("data")
+    if not isinstance(data, dict):
+        raise OpError("bad-request", "argument 'data' must be an object {text, format}")
+    text = _arg(data, "text")
+    fmt = _fmt(data)
+    query = _arg(args, "query")
+    if not query.strip():
+        raise OpError("query-error", "SPARQL query must not be blank")
+    verb = _sparql_verb(query)
+    if verb in _UPDATE_VERBS:
+        raise OpError("read-only", f"SPARQL update ({verb}) is forbidden in read-only mode")
+    store = _sparql_store(text, fmt)
+    try:
+        res = store.query(query, use_default_graph_as_union=True)
+    except Exception as e:  # noqa: BLE001
+        raise OpError("query-error", " ".join(str(e).split()) or type(e).__name__) from e
+    engine_ver = f"pyoxigraph {metadata.version('pyoxigraph')}"
+    if isinstance(res, ox.QuerySolutions):
+        vars_ = [v.value for v in res.variables]
+        rows = [
+            {v.value: _ox_term(row[v]) for v in res.variables if row[v] is not None}
+            for row in res
+        ]
+        return {"engine": engine_ver, "form": "select", "vars": vars_, "rows": rows}
+    if isinstance(res, ox.QueryBoolean):
+        return {"engine": engine_ver, "form": "ask", "boolean": bool(res)}
+    if isinstance(res, ox.QueryTriples):
+        form = "describe" if verb == "DESCRIBE" else "construct"
+        lines = sorted({f"{t.subject} {t.predicate} {t.object} ." for t in res})
+        triples_text = ("\n".join(lines) + "\n") if lines else ""
+        return {"engine": engine_ver, "form": form, "triples": triples_text}
+    raise OpError("internal", f"unexpected query result type {type(res).__name__}")
+
+
 OPS = {
     "health": health,
     "parse": parse,
     "serialize": serialize,
     "isomorphic": isomorphic_op,
     "triples": triples_op,
+    "sparql": sparql_op,
 }
 """Op name -> function of its args."""

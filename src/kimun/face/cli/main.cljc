@@ -25,6 +25,7 @@
             [kimun.face.cli.commands.links :as links]
             [kimun.face.cli.commands.mcp :as mcp]
             [kimun.face.cli.commands.serve :as serve]
+            [kimun.face.cli.commands.sparql :as sparql]
             [kimun.face.cli.commands.stores :as stores]
             [kimun.face.cli.commands.vocab :as vocab]
             [kimun.face.cli.errors :as errors]
@@ -60,6 +61,7 @@
    "fields" fields/dispatch
    "sections" sections/dispatch
    "semantic" semantic/dispatch
+   "sparql" sparql/dispatch
    "vocab" vocab/dispatch
    ;; `run` is injected: the HTTP surface cannot require this namespace
    "serve" (fn [sub args opts ctx] (serve/dispatch sub args opts (assoc ctx :run run)))
@@ -77,7 +79,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.face.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec pkg/spec include/spec direct/spec links/spec semantic/spec vocab/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
+  (merge stores/spec docs/spec serve/spec code/spec mcp/spec models/spec pkg/spec sparql/spec include/spec direct/spec links/spec semantic/spec vocab/spec fields/spec sections/spec find/spec corpus/spec index/spec predicates/spec edges/spec graph/spec declare/spec core-plugins/spec repl/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -94,6 +96,7 @@
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
              "  pkg check [--ring N] | list [--ring N]   validate pkg.edn manifests and list packages in ring order (1 -> 2 -> 3 -> 4)"
+             "  sparql QUERY | -f FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
              ""
              "groups:"

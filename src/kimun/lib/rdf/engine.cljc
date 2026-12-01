@@ -25,5 +25,8 @@
   (triples [engine text fmt]
     "Reads `text` in format `fmt` and returns `{:triples [{:s T :p T :o T} ...]}`
      in N-Triples order, where T is `{:iri s}`, `{:bnode id}` or `{:literal lex :datatype iri-or-nil :lang s-or-nil}`.")
+  (sparql [engine data query]
+    "Executes read-only SPARQL `query` over `data` `{:text s :format fmt}` and
+     returns `{:engine :form :vars :rows :boolean :triples}`.")
   (close [engine]
     "Stops the engine; the next call starts it again."))

@@ -1,0 +1,85 @@
+{:q1-select
+{
+  "ok" : true,
+  "command" : "sparql",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "form" : "select",
+    "vars" : [ "a", "r", "b" ],
+    "rows" : [ {
+      "a" : "kimun.vocab/compiled-from",
+      "b" : "Compiled vocabulary context at A was generated deterministically from RDF source at B.",
+      "r" : {
+        "iri" : "http://www.w3.org/2000/01/rdf-schema#comment"
+      }
+    }, {
+      "a" : "kimun.vocab/compiled-from",
+      "b" : {
+        "iri" : "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property"
+      },
+      "r" : {
+        "iri" : "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+      }
+    }, {
+      "a" : "at:resources/kimun/vocab/vcard.clj",
+      "b" : "at:resources/kimun/vocab/sources/vcard.ttl",
+      "r" : "kimun.vocab/compiled-from"
+    }, {
+      "a" : "at:resources/kimun/vocab/vann.clj",
+      "b" : "at:resources/kimun/vocab/sources/vann.rdf",
+      "r" : "kimun.vocab/compiled-from"
+    }, {
+      "a" : "at:resources/kimun/vocab/time.clj",
+      "b" : "at:resources/kimun/vocab/sources/time.ttl",
+      "r" : "kimun.vocab/compiled-from"
+    } ],
+    "looked" : {
+      "projected-at" : "2026-12-01T23:50:21.940681094Z",
+      "contexts" : [ "kimun.architecture", "kimun.vocab" ],
+      "triples" : 8666,
+      "engine" : "pyoxigraph 0.5.13",
+      "lost" : 39
+    }
+  },
+  "warnings" : [ ]
+}
+:q2-ask-compiled-from
+{
+  "ok" : true,
+  "command" : "sparql",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "form" : "ask",
+    "boolean" : true,
+    "looked" : {
+      "projected-at" : "2026-12-01T23:50:25.139030951Z",
+      "contexts" : [ "kimun.architecture", "kimun.vocab" ],
+      "triples" : 8666,
+      "engine" : "pyoxigraph 0.5.13",
+      "lost" : 39
+    }
+  },
+  "warnings" : [ ]
+}
+:q3-construct-architecture
+{
+  "ok" : true,
+  "command" : "sparql",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "form" : "construct",
+    "triples" : "<urn:kimun:prop:fd66fb8c8c4c0d0111360014c64c18dda6ba1372ef1546103c6328f828ff1784> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> .\n<urn:kimun:prop:fdd956db3026c1a4bacd0b56bc2b7531652a1663fedf41c8cd7a7cd4d275bd34> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> .\n<urn:kimun:prop:fde98718b23bbc34be4a27a085ea6352316ea4c274b3f155462fe0decd44534b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> .\n<urn:kimun:prop:ff7b5ad5fadb32f5b27515d410ec02cc3b3d6b37842466087f9d7fc4be32ecbe> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Statement> .\n<urn:kimun:term:kimun.vocab%2Fcompiled-from> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/1999/02/22-rdf-syntax-ns#Property> .\n",
+    "looked" : {
+      "projected-at" : "2026-12-01T23:50:28.646487609Z",
+      "contexts" : [ "kimun.architecture", "kimun.vocab" ],
+      "triples" : 8666,
+      "engine" : "pyoxigraph 0.5.13",
+      "lost" : 39
+    }
+  },
+  "warnings" : [ ]
+}
+}

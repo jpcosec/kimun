@@ -44,6 +44,7 @@
             [kimun.lib.notation.spec-read :as spec-read]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.process :as rdf-process]
+            [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.rdf.turtle :as rdf]
             [kimun.lib.pkg.resolver :as pkg-resolver]))
 
@@ -236,6 +237,12 @@
     :read-only true
     :doc "Start (or reuse) the long-lived semantic adapter (adapters/semantic/, python -m kimun_semantic over stdio) and return its health: {:python :rdflib :owlrl :pyshacl :pyoxigraph :pid}. Fails with semantic/unavailable when its interpreter ($KIMUN_SEMANTIC_PYTHON, else adapters/semantic/.venv/bin/python) is missing."
     :example "(semantic-health)"}
+   {:name "sparql"
+    :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
+    :category "semantic"
+    :read-only true
+    :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
+    :example "(sparql \"SELECT ?a ?b WHERE { ?a ?r ?b } LIMIT 5\")"}
    {:name "pkg-check"
     :signature "(pkg-check) | (pkg-check {:ring N})"
     :category "packages"
@@ -1141,6 +1148,11 @@
 
      'semantic-health
      (fn [] (rdf-engine/health (rdf-process/engine)))
+
+     'sparql
+     (fn
+       ([q] (rdf-sparql/query (current-db) q {}))
+       ([q opts] (rdf-sparql/query (current-db) q (or opts {}))))
 
      'pkg-check
      (fn
