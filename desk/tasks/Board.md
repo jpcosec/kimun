@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-11-30T17:47:50Z'
+  at: '2026-12-01T01:47:03Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -16,7 +16,6 @@ tasks:
 - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
 - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
 - desk/tasks/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle.md
-- desk/tasks/task-un-solo-parser-de-markdown-con-tree-sitter.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -59,4 +58,3 @@ _Generated from the task references above._
 - Modelo de documento como proyeccion de clase y forma SHACL [draft] - Un modelo de documento se declara como clase + sh:NodeShape + reglas de proyección; sus campos salen de sh:property; leer un documento con modelo da proposiciones :observed con las propiedades de la clase; escribirlo pasa por kimun.kernel.projection.write con un compilador determinista Clojure -> Markdown que se comprueba de vuelta; el primer caso son los modelos de tarea y de revisión de deskops con nombres estándar donde calzan.
 - Retirar kimun.legacy, el store viejo [draft] - src/kimun/legacy/ y test/kimun/legacy/ dejan de existir: el registro archivo -> documento -> modelo es (isa (files …) Clase), los descriptores son clase + forma + proyección, fields set es escribir la proyección, y lo que rehace git (revisiones, planes, árbol de rutas, huellas por archivo, índices, cachés del store) se borra con sus pruebas; los grupos de la CLI y las rutas HTTP que vivían solo sobre el store se quitan o se recablean según la lista de abajo; check_rings queda sin el módulo legacy y pending-crossings solo con la entrada de kimun.kernel.base.canon.
 - SPARQL por un motor existente sobre la proyeccion a Turtle [draft] - (sparql "<consulta>") responde SELECT, ASK, CONSTRUCT y DESCRIBE con pyoxigraph sobre la proyección TriG de la sesión, como operación del SDK y por las caras existentes, y la respuesta dice hasta dónde miró: momento de la proyección, contextos incluidos, tripletas y motor.
-- Un solo parser de Markdown con tree-sitter [active] - Markdown se lee solo con el pod de tree-sitter (kimun.lib.markdown.cst-ast) y el parser de bloques propio se borra; el kernel deja de depender del orden del registro de lenguajes para un localizador sobre una ruta que ningún lenguaje acepta; la salida de bin/kimun declare anchors queda idéntica byte a byte.
