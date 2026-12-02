@@ -158,21 +158,23 @@
   [files opts {:keys [cwd] :as ctx}]
   (let [rt (project-root cwd)
         g (gather rt files ctx {:declared-only (boolean (:declared-only opts))})
-        {:keys [results required readings reading-errors read-propositions]} g]
+        {:keys [results required readings reading-errors read-propositions]} g
+        warns (vec (mapcat :warnings results))]
     (out/ok "declare read"
-            {:data (cond-> {:root (str (:root rt))
-                            :files results
-                            :summary (cond-> {:files (count results)
-                                              :relations (transduce (map (comp count :relations)) + results)
-                                              :propositions (transduce (map (comp count :propositions)) + results)}
-                                       ;; only a project that declares readers has the keys of reading
-                                       (seq readings) (assoc :readings (count readings)
-                                                             :read-propositions (count read-propositions)
-                                                             :reading-errors (count reading-errors)))
-                            :readings readings
-                            :read-propositions read-propositions
-                            :reading-errors reading-errors}
-                     (seq required) (assoc :required required))})))
+            (cond-> {:data (cond-> {:root (str (:root rt))
+                                    :files results
+                                    :summary (cond-> {:files (count results)
+                                                      :relations (transduce (map (comp count :relations)) + results)
+                                                      :propositions (transduce (map (comp count :propositions)) + results)}
+                                               ;; only a project that declares readers has the keys of reading
+                                               (seq readings) (assoc :readings (count readings)
+                                                                     :read-propositions (count read-propositions)
+                                                                     :reading-errors (count reading-errors)))
+                                    :readings readings
+                                    :read-propositions read-propositions
+                                    :reading-errors reading-errors}
+                             (seq required) (assoc :required required))}
+              (seq warns) (assoc :warnings warns)))))
 
 (defn- project-reader
   "`(fn [relative-path] text-or-nil)` over the project directory `root`."

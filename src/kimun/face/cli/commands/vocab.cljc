@@ -276,6 +276,7 @@
                    (when (fs/directory? vocab-dir)
                      (->> (fs/glob vocab-dir "*.clj")
                           (map #(first (fs/split-ext (fs/file-name %))))
+                          (filter #(contains? manifest (keyword %)))
                           sort
                           vec)))
         _ (when (empty? prefixes)

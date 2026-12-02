@@ -220,6 +220,8 @@ el mecanismo de importación que ya existe (`load-sources!`,
 (prov/generatedAtTime (at "fichas/2026-11-30.md" {:heading "Visita"}) #inst "2026-11-30T10:12:00Z")
 ```
 
+> Nota (2026-12-01, tarea `task-nombres-canonicos-con-skos-y-namespace-por-store`): además de los vocabularios compilados, `resources/kimun/vocab/canon.clj` (`vocab.canon`, `{:iri "urn:kimun:canon:"}`) provee los 16 nombres canónicos iniciales (`creator`, `contributor`, `publisher`, `title`, `description`, `created`, `modified`, `identifier`, `subject`, `license`, `label`, `comment`, `Person`, `Organization`, `Agent`, `Document`) unidos con `skos:exactMatch`/`skos:closeMatch` a los vocabularios medidos por `(vocab-overlaps)`. Pueden escribirse sin prefijo en `kimun/*.clj` (resolviendo a `vocab.canon/<n>` salvo sombra local `:canon/shadowed`). Cada store puede declarar `(store-namespace <prefijo> {:iri "…"})` y `(store-link <prefijo> {:iri "…"})` (como `kimun/namespace.clj`), que `kimun.kernel.base.ref` (`ns:nombre`), `kimun.lib.rdf.iri` y `(resolve-ref)` resuelven entre stores.
+
 ### 5.3 Entra a Datalevin como todo lo demás
 
 Va de la declaración a `kernel.graph.db` y de ahí a la sincronización. El esquema de Datalevin

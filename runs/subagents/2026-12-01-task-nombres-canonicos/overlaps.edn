@@ -1,0 +1,1271 @@
+[{:key "about",
+  :terms
+  [{:ref "vocab.schema/about", :kind :property, :label "about"}
+   {:ref "vocab.sioc/about", :kind :object, :label "about"}],
+  :asserted []}
+ {:key "abstract",
+  :terms
+  [{:ref "vocab.dcterms/abstract", :kind :property, :label "Abstract"}
+   {:ref "vocab.schema/abstract", :kind :property, :label "abstract"}],
+  :asserted []}
+ {:key "action",
+  :terms
+  [{:ref "vocab.odrl/Action", :kind :class, :label "Action"}
+   {:ref "vocab.odrl/action", :kind :object, :label "Has Action"}
+   {:ref "vocab.schema/Action", :kind :term, :label "Action"}],
+  :asserted []}
+ {:key "additionalname",
+  :terms
+  [{:ref "vocab.schema/additionalName",
+    :kind :property,
+    :label "additionalName"}
+   {:ref "vocab.vcard/additional-name",
+    :kind :datatype,
+    :label "additional name"}],
+  :asserted []}
+ {:key "address",
+  :terms
+  [{:ref "vocab.schema/address", :kind :property, :label "address"}
+   {:ref "vocab.vcard/Address", :kind :term, :label "Address"}
+   {:ref "vocab.vcard/adr", :kind :object, :label "address"}],
+  :asserted []}
+ {:key "agent",
+  :terms
+  [{:ref "vocab.dcterms/Agent", :kind :term, :label "Agent"}
+   {:ref "vocab.foaf/Agent", :kind :term, :label "Agent"}
+   {:ref "vocab.prov/Agent", :kind :term, :label "Agent"}
+   {:ref "vocab.prov/agent", :kind :object, :label "agent"}
+   {:ref "vocab.schema/agent", :kind :property, :label "agent"}
+   {:ref "vocab.vcard/Agent", :kind :class, :label "Agent"}
+   {:ref "vocab.vcard/agent", :kind :object, :label "agent"}],
+  :asserted
+  [["vocab.foaf/Agent"
+    "vocab.owl/equivalentClass"
+    "vocab.dcterms/Agent"]]}
+ {:key "aspect",
+  :terms
+  [{:ref "vocab.qudt/Aspect", :kind :term, :label "QUDT Aspect"}
+   {:ref "vocab.schema/aspect", :kind :property, :label "aspect"}],
+  :asserted []}
+ {:key "audience",
+  :terms
+  [{:ref "vocab.dcterms/audience", :kind :property, :label "Audience"}
+   {:ref "vocab.schema/Audience", :kind :class, :label "Audience"}
+   {:ref "vocab.schema/audience", :kind :property, :label "audience"}],
+  :asserted
+  [["vocab.schema/audience"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/audience"]]}
+ {:key "birthdate",
+  :terms
+  [{:ref "vocab.schema/birthDate", :kind :property, :label "birthDate"}
+   {:ref "vocab.vcard/bday", :kind :datatype, :label "birth date"}],
+  :asserted []}
+ {:key "box",
+  :terms
+  [{:ref "vocab.dcterms/Box", :kind :term, :label "DCMI Box"}
+   {:ref "vocab.schema/box", :kind :property, :label "box"}],
+  :asserted []}
+ {:key "car",
+  :terms
+  [{:ref "vocab.schema/Car", :kind :term, :label "Car"}
+   {:ref "vocab.vcard/Car", :kind :term, :label "Car"}],
+  :asserted []}
+ {:key "catalog",
+  :terms
+  [{:ref "vocab.dcat/Catalog", :kind :class, :label "Catalog"}
+   {:ref "vocab.dcat/catalog", :kind :object, :label "catalog"}
+   {:ref "vocab.schema/catalog", :kind :property, :label "catalog"}],
+  :asserted []}
+ {:key "category",
+  :terms
+  [{:ref "vocab.prov/category", :kind :annotation}
+   {:ref "vocab.schema/category", :kind :property, :label "category"}
+   {:ref "vocab.vcard/category", :kind :datatype, :label "category"}],
+  :asserted []}
+ {:key "citation",
+  :terms
+  [{:ref "vocab.qudt/Citation", :kind :term, :label "Citation"}
+   {:ref "vocab.schema/citation", :kind :property, :label "citation"}],
+  :asserted []}
+ {:key "class",
+  :terms
+  [{:ref "vocab.owl/Class", :kind :class, :label "Class"}
+   {:ref "vocab.rdfs/Class", :kind :term, :label "Class"}
+   {:ref "vocab.schema/Class", :kind :term, :label "Class"}
+   {:ref "vocab.vcard/class", :kind :datatype, :label "class"}],
+  :asserted
+  [["vocab.owl/Class" "vocab.rdfs/subClassOf" "vocab.rdfs/Class"]
+   ["vocab.schema/Class"
+    "vocab.owl/equivalentClass"
+    "vocab.rdfs/Class"]]}
+ {:key "colleague",
+  :terms
+  [{:ref "vocab.schema/colleague", :kind :property, :label "colleague"}
+   {:ref "vocab.vcard/Colleague", :kind :class, :label "Colleague"}],
+  :asserted []}
+ {:key "collection",
+  :terms
+  [{:ref "vocab.prov/Collection", :kind :term, :label "Collection"}
+   {:ref "vocab.schema/Collection", :kind :term, :label "Collection"}
+   {:ref "vocab.schema/collection",
+    :kind :property,
+    :label "collection"}
+   {:ref "vocab.skos/Collection", :kind :term, :label "Collection"}],
+  :asserted []}
+ {:key "comment",
+  :terms
+  [{:ref "vocab.qudt/Comment", :kind :class, :label "Comment"}
+   {:ref "vocab.rdfs/comment", :kind :property, :label "comment"}
+   {:ref "vocab.schema/Comment", :kind :class, :label "Comment"}
+   {:ref "vocab.schema/comment", :kind :property, :label "comment"}],
+  :asserted []}
+ {:key "concept",
+  :terms
+  [{:ref "vocab.qudt/Concept", :kind :term, :label "QUDT Concept"}
+   {:ref "vocab.skos/Concept", :kind :term, :label "Concept"}],
+  :asserted []}
+ {:key "contactpoint",
+  :terms
+  [{:ref "vocab.dcat/contactPoint",
+    :kind :object,
+    :label "contact point"}
+   {:ref "vocab.schema/ContactPoint",
+    :kind :term,
+    :label "ContactPoint"}
+   {:ref "vocab.schema/contactPoint",
+    :kind :property,
+    :label "contactPoint"}],
+  :asserted []}
+ {:key "container",
+  :terms
+  [{:ref "vocab.rdfs/Container", :kind :term, :label "Container"}
+   {:ref "vocab.sioc/Container", :kind :term, :label "Container"}],
+  :asserted []}
+ {:key "contributor",
+  :terms
+  [{:ref "vocab.dc/contributor", :kind :property, :label "Contributor"}
+   {:ref "vocab.dcterms/contributor",
+    :kind :property,
+    :label "Contributor"}
+   {:ref "vocab.schema/contributor",
+    :kind :property,
+    :label "contributor"}],
+  :asserted
+  [["vocab.dcterms/contributor"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/contributor"]
+   ["vocab.schema/contributor"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/contributor"]]}
+ {:key "coverage",
+  :terms
+  [{:ref "vocab.dc/coverage", :kind :property, :label "Coverage"}
+   {:ref "vocab.dcterms/coverage",
+    :kind :property,
+    :label "Coverage"}],
+  :asserted
+  [["vocab.dcterms/coverage"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/coverage"]]}
+ {:key "creator",
+  :terms
+  [{:ref "vocab.dc/creator", :kind :property, :label "Creator"}
+   {:ref "vocab.dcterms/creator", :kind :property, :label "Creator"}
+   {:ref "vocab.schema/creator", :kind :property, :label "creator"}],
+  :asserted
+  [["vocab.dcterms/creator"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/creator"]
+   ["vocab.schema/creator"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/creator"]]}
+ {:key "dataset",
+  :terms
+  [{:ref "vocab.dcat/Dataset", :kind :class, :label "Dataset"}
+   {:ref "vocab.dcat/dataset", :kind :object, :label "dataset"}
+   {:ref "vocab.schema/Dataset", :kind :term, :label "Dataset"}
+   {:ref "vocab.schema/dataset", :kind :property, :label "dataset"}],
+  :asserted
+  [["vocab.schema/Dataset"
+    "vocab.owl/equivalentClass"
+    "vocab.dcat/Dataset"]]}
+ {:key "datatype",
+  :terms
+  [{:ref "vocab.odrl/dataType", :kind :property, :label "Datatype"}
+   {:ref "vocab.qudt/Datatype", :kind :term, :label "Datatype"}
+   {:ref "vocab.qudt/datatype", :kind :object}
+   {:ref "vocab.rdfs/Datatype", :kind :term, :label "Datatype"}
+   {:ref "vocab.schema/DataType", :kind :class, :label "DataType"}],
+  :asserted []}
+ {:key "date",
+  :terms
+  [{:ref "vocab.dc/date", :kind :property, :label "Date"}
+   {:ref "vocab.dcterms/date", :kind :property, :label "Date"}
+   {:ref "vocab.schema/Date", :kind :term, :label "Date"}
+   {:ref "vocab.vcard/Date", :kind :class, :label "Date"}],
+  :asserted
+  [["vocab.dcterms/date" "vocab.rdfs/subPropertyOf" "vocab.dc/date"]]}
+ {:key "datecreated",
+  :terms
+  [{:ref "vocab.dcterms/created",
+    :kind :property,
+    :label "Date Created"}
+   {:ref "vocab.schema/dateCreated",
+    :kind :property,
+    :label "dateCreated"}],
+  :asserted []}
+ {:key "dateissued",
+  :terms
+  [{:ref "vocab.dcterms/issued", :kind :property, :label "Date Issued"}
+   {:ref "vocab.schema/dateIssued",
+    :kind :property,
+    :label "dateIssued"}],
+  :asserted []}
+ {:key "datemodified",
+  :terms
+  [{:ref "vocab.dcterms/modified",
+    :kind :property,
+    :label "Date Modified"}
+   {:ref "vocab.schema/dateModified",
+    :kind :property,
+    :label "dateModified"}],
+  :asserted []}
+ {:key "datetime",
+  :terms
+  [{:ref "vocab.odrl/dateTime", :kind :term, :label "Datetime"}
+   {:ref "vocab.schema/DateTime", :kind :term, :label "DateTime"}],
+  :asserted []}
+ {:key "dayofweek",
+  :terms
+  [{:ref "vocab.schema/DayOfWeek", :kind :term, :label "DayOfWeek"}
+   {:ref "vocab.schema/dayOfWeek", :kind :property, :label "dayOfWeek"}
+   {:ref "vocab.time/DayOfWeek", :kind :class, :label "Day of week"}
+   {:ref "vocab.time/dayOfWeek", :kind :object, :label "day of week"}],
+  :asserted []}
+ {:key "definition",
+  :terms
+  [{:ref "vocab.prov/definition", :kind :annotation}
+   {:ref "vocab.skos/definition",
+    :kind :annotation,
+    :label "definition"}],
+  :asserted []}
+ {:key "deprecated",
+  :terms
+  [{:ref "vocab.owl/deprecated",
+    :kind :annotation,
+    :label "deprecated"}
+   {:ref "vocab.qudt/deprecated",
+    :kind :datatype,
+    :label "deprecated"}],
+  :asserted []}
+ {:key "description",
+  :terms
+  [{:ref "vocab.dc/description", :kind :property, :label "Description"}
+   {:ref "vocab.dcterms/description",
+    :kind :property,
+    :label "Description"}
+   {:ref "vocab.schema/description",
+    :kind :property,
+    :label "description"}
+   {:ref "vocab.sioc/description",
+    :kind :datatype,
+    :label "description"}],
+  :asserted
+  [["vocab.dcterms/description"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/description"]
+   ["vocab.schema/description"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/description"]]}
+ {:key "device",
+  :terms
+  [{:ref "vocab.odrl/device", :kind :term, :label "Device"}
+   {:ref "vocab.schema/device", :kind :property, :label "device"}],
+  :asserted []}
+ {:key "distribution",
+  :terms
+  [{:ref "vocab.dcat/Distribution",
+    :kind :class,
+    :label "Distribution"}
+   {:ref "vocab.dcat/distribution",
+    :kind :object,
+    :label "distribution"}
+   {:ref "vocab.schema/distribution",
+    :kind :property,
+    :label "distribution"}],
+  :asserted []}
+ {:key "downloadurl",
+  :terms
+  [{:ref "vocab.dcat/downloadURL",
+    :kind :object,
+    :label "download URL"}
+   {:ref "vocab.schema/downloadUrl",
+    :kind :property,
+    :label "downloadUrl"}],
+  :asserted []}
+ {:key "duration",
+  :terms
+  [{:ref "vocab.schema/Duration", :kind :term, :label "Duration"}
+   {:ref "vocab.schema/duration", :kind :property, :label "duration"}
+   {:ref "vocab.time/Duration",
+    :kind :class,
+    :label "duración de tiempo"}],
+  :asserted []}
+ {:key "editorialnote",
+  :terms
+  [{:ref "vocab.prov/editorialNote", :kind :annotation}
+   {:ref "vocab.skos/editorialNote",
+    :kind :annotation,
+    :label "editorial note"}],
+  :asserted []}
+ {:key "email",
+  :terms
+  [{:ref "vocab.schema/email", :kind :property, :label "email"}
+   {:ref "vocab.sioc/email", :kind :object, :label "email"}
+   {:ref "vocab.vcard/Email", :kind :term, :label "Email"}
+   {:ref "vocab.vcard/email", :kind :object, :label "email"}],
+  :asserted []}
+ {:key "emergency",
+  :terms
+  [{:ref "vocab.schema/Emergency", :kind :term, :label "Emergency"}
+   {:ref "vocab.vcard/Emergency", :kind :class, :label "Emergency"}],
+  :asserted []}
+ {:key "enddate",
+  :terms
+  [{:ref "vocab.dcat/endDate", :kind :datatype, :label "end date"}
+   {:ref "vocab.schema/endDate", :kind :property, :label "endDate"}],
+  :asserted []}
+ {:key "enumeration",
+  :terms
+  [{:ref "vocab.qudt/Enumeration", :kind :term, :label "Enumeration"}
+   {:ref "vocab.qudt/enumeration", :kind :object}
+   {:ref "vocab.schema/Enumeration",
+    :kind :class,
+    :label "Enumeration"}],
+  :asserted []}
+ {:key "event",
+  :terms
+  [{:ref "vocab.odrl/event", :kind :term, :label "Event"}
+   {:ref "vocab.schema/Event", :kind :term, :label "Event"}
+   {:ref "vocab.schema/event", :kind :property, :label "event"}],
+  :asserted []}
+ {:key "exactmatch",
+  :terms
+  [{:ref "vocab.qudt/exactMatch", :kind :object, :label "exact match"}
+   {:ref "vocab.skos/exactMatch",
+    :kind :object,
+    :label "has exact match"}],
+  :asserted []}
+ {:key "example",
+  :terms
+  [{:ref "vocab.qudt/example", :kind :annotation, :label "example"}
+   {:ref "vocab.skos/example", :kind :annotation, :label "example"}
+   {:ref "vocab.vann/example", :kind :annotation, :label "Example"}],
+  :asserted []}
+ {:key "extendedaddress",
+  :terms
+  [{:ref "vocab.schema/extendedAddress",
+    :kind :property,
+    :label "extendedAddress"}
+   {:ref "vocab.vcard/extended-address",
+    :kind :datatype,
+    :label "extended address"}],
+  :asserted []}
+ {:key "familyname",
+  :terms
+  [{:ref "vocab.foaf/familyName", :kind :datatype, :label "familyName"}
+   {:ref "vocab.foaf/family_name",
+    :kind :datatype,
+    :label "family_name"}
+   {:ref "vocab.schema/familyName",
+    :kind :property,
+    :label "familyName"}
+   {:ref "vocab.vcard/family-name",
+    :kind :datatype,
+    :label "family name"}],
+  :asserted []}
+ {:key "female",
+  :terms
+  [{:ref "vocab.schema/Female", :kind :term, :label "Female"}
+   {:ref "vocab.vcard/Female", :kind :class, :label "Female"}],
+  :asserted []}
+ {:key "fileformat",
+  :terms
+  [{:ref "vocab.dcterms/FileFormat", :kind :term, :label "File Format"}
+   {:ref "vocab.odrl/fileFormat", :kind :term, :label "File Format"}
+   {:ref "vocab.schema/fileFormat",
+    :kind :property,
+    :label "fileFormat"}],
+  :asserted []}
+ {:key "first",
+  :terms
+  [{:ref "vocab.dcat/first", :kind :object, :label "first"}
+   {:ref "vocab.rdf/first", :kind :property, :label "first"}],
+  :asserted []}
+ {:key "firstname",
+  :terms
+  [{:ref "vocab.foaf/firstName", :kind :datatype, :label "firstName"}
+   {:ref "vocab.sioc/first_name",
+    :kind :datatype,
+    :label "first name"}],
+  :asserted []}
+ {:key "follows",
+  :terms
+  [{:ref "vocab.schema/follows", :kind :property, :label "follows"}
+   {:ref "vocab.sioc/follows", :kind :object, :label "follows"}],
+  :asserted []}
+ {:key "format",
+  :terms
+  [{:ref "vocab.dc/format", :kind :property, :label "Format"}
+   {:ref "vocab.dcterms/format", :kind :property, :label "Format"}],
+  :asserted
+  [["vocab.dcterms/format"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/format"]]}
+ {:key "frequency",
+  :terms
+  [{:ref "vocab.dcterms/Frequency", :kind :term, :label "Frequency"}
+   {:ref "vocab.schema/frequency",
+    :kind :property,
+    :label "frequency"}],
+  :asserted []}
+ {:key "friday",
+  :terms
+  [{:ref "vocab.schema/Friday", :kind :term, :label "Friday"}
+   {:ref "vocab.time/Friday", :kind :term, :label "Friday"}],
+  :asserted []}
+ {:key "gender",
+  :terms
+  [{:ref "vocab.foaf/gender", :kind :datatype, :label "gender"}
+   {:ref "vocab.schema/gender", :kind :property, :label "gender"}
+   {:ref "vocab.vcard/Gender", :kind :class, :label "Gender"}],
+  :asserted []}
+ {:key "geo",
+  :terms
+  [{:ref "vocab.schema/geo", :kind :property, :label "geo"}
+   {:ref "vocab.vcard/geo", :kind :object, :label "geo"}],
+  :asserted []}
+ {:key "givenname",
+  :terms
+  [{:ref "vocab.foaf/givenName", :kind :datatype, :label "Given name"}
+   {:ref "vocab.foaf/givenname", :kind :datatype, :label "Given name"}
+   {:ref "vocab.schema/givenName", :kind :property, :label "givenName"}
+   {:ref "vocab.vcard/given-name",
+    :kind :datatype,
+    :label "given name"}],
+  :asserted []}
+ {:key "group",
+  :terms
+  [{:ref "vocab.foaf/Group", :kind :class, :label "Group"}
+   {:ref "vocab.odrl/Group", :kind :term, :label "Group"}
+   {:ref "vocab.vcard/Group", :kind :term, :label "Group"}],
+  :asserted []}
+ {:key "hadrole",
+  :terms
+  [{:ref "vocab.dcat/hadRole", :kind :object, :label "hadRole"}
+   {:ref "vocab.prov/hadRole", :kind :object, :label "hadRole"}],
+  :asserted []}
+ {:key "haskey",
+  :terms
+  [{:ref "vocab.owl/hasKey", :kind :property, :label "hasKey"}
+   {:ref "vocab.vcard/hasKey", :kind :object, :label "has key"}],
+  :asserted []}
+ {:key "hasmember",
+  :terms
+  [{:ref "vocab.org/hasMember", :kind :object, :label "has member"}
+   {:ref "vocab.sioc/has_member", :kind :object, :label "has member"}
+   {:ref "vocab.skos/member", :kind :object, :label "has member"}
+   {:ref "vocab.vcard/hasMember", :kind :object, :label "has member"}],
+  :asserted []}
+ {:key "haspart",
+  :terms
+  [{:ref "vocab.dcterms/hasPart", :kind :property, :label "Has Part"}
+   {:ref "vocab.odrl/hasPart", :kind :term, :label "Has part"}
+   {:ref "vocab.schema/hasPart", :kind :property, :label "hasPart"}
+   {:ref "vocab.sioc/has_part", :kind :object, :label "has part"}],
+  :asserted []}
+ {:key "hasrelated",
+  :terms
+  [{:ref "vocab.skos/related", :kind :object, :label "has related"}
+   {:ref "vocab.vcard/hasRelated",
+    :kind :object,
+    :label "has related"}],
+  :asserted []}
+ {:key "hasunit",
+  :terms
+  [{:ref "vocab.org/hasUnit", :kind :object, :label "has Unit"}
+   {:ref "vocab.qudt/hasUnit", :kind :object, :label "has unit"}],
+  :asserted []}
+ {:key "hasvalue",
+  :terms
+  [{:ref "vocab.owl/hasValue", :kind :property, :label "hasValue"}
+   {:ref "vocab.vcard/hasValue", :kind :object, :label "has value"}],
+  :asserted []}
+ {:key "hasversion",
+  :terms
+  [{:ref "vocab.dcat/hasVersion", :kind :object, :label "has version"}
+   {:ref "vocab.dcterms/hasVersion",
+    :kind :property,
+    :label "Has Version"}],
+  :asserted
+  [["vocab.dcat/hasVersion"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dcterms/hasVersion"]]}
+ {:key "head",
+  :terms
+  [{:ref "vocab.org/Head", :kind :term, :label "head"}
+   {:ref "vocab.schema/Head", :kind :term, :label "Head"}],
+  :asserted []}
+ {:key "height",
+  :terms
+  [{:ref "vocab.qudt/height", :kind :datatype, :label "height"}
+   {:ref "vocab.schema/height", :kind :property, :label "height"}],
+  :asserted []}
+ {:key "honorificprefix",
+  :terms
+  [{:ref "vocab.schema/honorificPrefix",
+    :kind :property,
+    :label "honorificPrefix"}
+   {:ref "vocab.vcard/honorific-prefix",
+    :kind :datatype,
+    :label "honorific prefix"}],
+  :asserted []}
+ {:key "honorificsuffix",
+  :terms
+  [{:ref "vocab.schema/honorificSuffix",
+    :kind :property,
+    :label "honorificSuffix"}
+   {:ref "vocab.vcard/honorific-suffix",
+    :kind :datatype,
+    :label "honorific suffix"}],
+  :asserted []}
+ {:key "id",
+  :terms
+  [{:ref "vocab.qudt/id", :kind :datatype, :label "qudt id"}
+   {:ref "vocab.sioc/id", :kind :datatype, :label "id"}],
+  :asserted []}
+ {:key "identifier",
+  :terms
+  [{:ref "vocab.dc/identifier", :kind :property, :label "Identifier"}
+   {:ref "vocab.dcterms/identifier",
+    :kind :property,
+    :label "Identifier"}
+   {:ref "vocab.org/identifier", :kind :datatype, :label "identifier"}
+   {:ref "vocab.schema/identifier",
+    :kind :property,
+    :label "identifier"}],
+  :asserted
+  [["vocab.dcterms/identifier"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/identifier"]
+   ["vocab.schema/identifier"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/identifier"]]}
+ {:key "image",
+  :terms
+  [{:ref "vocab.foaf/Image", :kind :term, :label "Image"}
+   {:ref "vocab.foaf/img", :kind :object, :label "image"}
+   {:ref "vocab.qudt/image", :kind :datatype, :label "image"}
+   {:ref "vocab.schema/image", :kind :property, :label "image"}],
+  :asserted []}
+ {:key "individual",
+  :terms
+  [{:ref "vocab.odrl/Individual", :kind :term, :label "Individual"}
+   {:ref "vocab.vcard/Individual", :kind :term, :label "Individual"}],
+  :asserted []}
+ {:key "industry",
+  :terms
+  [{:ref "vocab.odrl/industry", :kind :term, :label "Industry Context"}
+   {:ref "vocab.schema/industry", :kind :property, :label "industry"}],
+  :asserted []}
+ {:key "inside",
+  :terms
+  [{:ref "vocab.geo/ehInside", :kind :object, :label "inside"}
+   {:ref "vocab.time/inside",
+    :kind :object,
+    :label "has time instant inside"}],
+  :asserted []}
+ {:key "instantaneousevent",
+  :terms
+  [{:ref "vocab.prov/InstantaneousEvent",
+    :kind :term,
+    :label "InstantaneousEvent"}
+   {:ref "vocab.schema/InstantaneousEvent",
+    :kind :term,
+    :label "InstantaneousEvent"}],
+  :asserted
+  [["vocab.schema/InstantaneousEvent"
+    "vocab.owl/equivalentClass"
+    "vocab.prov/InstantaneousEvent"]]}
+ {:key "inverseof",
+  :terms
+  [{:ref "vocab.owl/inverseOf", :kind :property, :label "inverseOf"}
+   {:ref "vocab.schema/inverseOf",
+    :kind :property,
+    :label "inverseOf"}],
+  :asserted []}
+ {:key "ispartof",
+  :terms
+  [{:ref "vocab.dcterms/isPartOf",
+    :kind :property,
+    :label "Is Part Of"}
+   {:ref "vocab.odrl/isPartOf", :kind :term, :label "Is part of"}
+   {:ref "vocab.schema/isPartOf", :kind :property, :label "isPartOf"}],
+  :asserted []}
+ {:key "isversionof",
+  :terms
+  [{:ref "vocab.dcat/isVersionOf", :kind :term}
+   {:ref "vocab.dcterms/isVersionOf",
+    :kind :property,
+    :label "Is Version Of"}],
+  :asserted []}
+ {:key "item",
+  :terms
+  [{:ref "vocab.schema/item", :kind :property, :label "item"}
+   {:ref "vocab.sioc/Item", :kind :term, :label "Item"}],
+  :asserted []}
+ {:key "jurisdiction",
+  :terms
+  [{:ref "vocab.dcterms/Jurisdiction",
+    :kind :term,
+    :label "Jurisdiction"}
+   {:ref "vocab.schema/jurisdiction",
+    :kind :property,
+    :label "jurisdiction"}],
+  :asserted []}
+ {:key "knows",
+  :terms
+  [{:ref "vocab.foaf/knows", :kind :object, :label "knows"}
+   {:ref "vocab.schema/knows", :kind :property, :label "knows"}],
+  :asserted []}
+ {:key "label",
+  :terms
+  [{:ref "vocab.rdfs/label", :kind :property, :label "label"}
+   {:ref "vocab.vcard/Label", :kind :term, :label "Label"}
+   {:ref "vocab.vcard/label", :kind :datatype, :label "label"}],
+  :asserted []}
+ {:key "language",
+  :terms
+  [{:ref "vocab.dc/language", :kind :property, :label "Language"}
+   {:ref "vocab.dcterms/language", :kind :property, :label "Language"}
+   {:ref "vocab.odrl/language", :kind :term, :label "Language"}
+   {:ref "vocab.rdf/language", :kind :property, :label "language"}
+   {:ref "vocab.schema/Language", :kind :class, :label "Language"}
+   {:ref "vocab.schema/language", :kind :property, :label "language"}
+   {:ref "vocab.vcard/language", :kind :datatype, :label "language"}],
+  :asserted
+  [["vocab.dcterms/language"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/language"]]}
+ {:key "lastname",
+  :terms
+  [{:ref "vocab.foaf/lastName", :kind :datatype, :label "lastName"}
+   {:ref "vocab.sioc/last_name", :kind :datatype, :label "last name"}],
+  :asserted []}
+ {:key "latitude",
+  :terms
+  [{:ref "vocab.schema/latitude", :kind :property, :label "latitude"}
+   {:ref "vocab.vcard/latitude", :kind :datatype, :label "latitude"}],
+  :asserted []}
+ {:key "license",
+  :terms
+  [{:ref "vocab.dcterms/license", :kind :property, :label "License"}
+   {:ref "vocab.odrl/license", :kind :term, :label "License"}
+   {:ref "vocab.schema/license", :kind :property, :label "license"}],
+  :asserted []}
+ {:key "location",
+  :terms
+  [{:ref "vocab.dcterms/Location", :kind :term, :label "Location"}
+   {:ref "vocab.org/location", :kind :datatype, :label "location"}
+   {:ref "vocab.prov/Location", :kind :term, :label "Location"}
+   {:ref "vocab.schema/location", :kind :property, :label "location"}
+   {:ref "vocab.vcard/Location", :kind :term, :label "Location"}],
+  :asserted []}
+ {:key "logo",
+  :terms
+  [{:ref "vocab.foaf/logo", :kind :object, :label "logo"}
+   {:ref "vocab.schema/logo", :kind :property, :label "logo"}
+   {:ref "vocab.vcard/logo", :kind :object, :label "logo"}],
+  :asserted []}
+ {:key "longitude",
+  :terms
+  [{:ref "vocab.schema/longitude", :kind :property, :label "longitude"}
+   {:ref "vocab.vcard/longitude",
+    :kind :datatype,
+    :label "longitude"}],
+  :asserted []}
+ {:key "male",
+  :terms
+  [{:ref "vocab.schema/Male", :kind :term, :label "Male"}
+   {:ref "vocab.vcard/Male", :kind :class, :label "Male"}],
+  :asserted []}
+ {:key "mediatype",
+  :terms
+  [{:ref "vocab.dcat/mediaType", :kind :object, :label "media type"}
+   {:ref "vocab.dcterms/MediaType", :kind :term, :label "Media Type"}],
+  :asserted []}
+ {:key "member",
+  :terms
+  [{:ref "vocab.foaf/member", :kind :object, :label "member"}
+   {:ref "vocab.org/member", :kind :object, :label "member"}
+   {:ref "vocab.rdfs/member", :kind :property, :label "member"}
+   {:ref "vocab.schema/member", :kind :property, :label "member"}
+   {:ref "vocab.skos/member", :kind :object, :label "has member"}],
+  :asserted []}
+ {:key "memberof",
+  :terms
+  [{:ref "vocab.org/memberOf", :kind :object, :label "member of"}
+   {:ref "vocab.schema/memberOf", :kind :property, :label "memberOf"}
+   {:ref "vocab.sioc/member_of", :kind :object, :label "member of"}],
+  :asserted []}
+ {:key "members",
+  :terms
+  [{:ref "vocab.owl/members", :kind :property, :label "members"}
+   {:ref "vocab.schema/members", :kind :property, :label "members"}],
+  :asserted []}
+ {:key "mentions",
+  :terms
+  [{:ref "vocab.schema/mentions", :kind :property, :label "mentions"}
+   {:ref "vocab.sioc/mentions", :kind :object, :label "mentions"}],
+  :asserted []}
+ {:key "monday",
+  :terms
+  [{:ref "vocab.schema/Monday", :kind :term, :label "Monday"}
+   {:ref "vocab.time/Monday", :kind :term, :label "Monday"}],
+  :asserted []}
+ {:key "n",
+  :terms
+  [{:ref "vocab.prov/n", :kind :annotation}
+   {:ref "vocab.vcard/n", :kind :object, :label "name"}],
+  :asserted []}
+ {:key "name",
+  :terms
+  [{:ref "vocab.foaf/name", :kind :datatype, :label "name"}
+   {:ref "vocab.schema/name", :kind :property, :label "name"}
+   {:ref "vocab.sioc/name", :kind :datatype, :label "name"}
+   {:ref "vocab.vcard/Name", :kind :term, :label "Name"}
+   {:ref "vocab.vcard/n", :kind :object, :label "name"}],
+  :asserted []}
+ {:key "nextversion",
+  :terms
+  [{:ref "vocab.dcat/nextVersion", :kind :term}
+   {:ref "vocab.sioc/next_version",
+    :kind :object,
+    :label "next version"}],
+  :asserted []}
+ {:key "nickname",
+  :terms
+  [{:ref "vocab.foaf/nick", :kind :datatype, :label "nickname"}
+   {:ref "vocab.vcard/nickname", :kind :datatype, :label "nickname"}],
+  :asserted []}
+ {:key "note",
+  :terms
+  [{:ref "vocab.sioc/note", :kind :datatype, :label "note"}
+   {:ref "vocab.skos/note", :kind :annotation, :label "note"}
+   {:ref "vocab.vcard/note", :kind :datatype, :label "note"}],
+  :asserted []}
+ {:key "numitems",
+  :terms
+  [{:ref "vocab.schema/numItems", :kind :property, :label "numItems"}
+   {:ref "vocab.sioc/num_items", :kind :datatype, :label "num items"}],
+  :asserted []}
+ {:key "object",
+  :terms
+  [{:ref "vocab.rdf/object", :kind :property, :label "object"}
+   {:ref "vocab.schema/object", :kind :property, :label "object"}],
+  :asserted []}
+ {:key "offer",
+  :terms
+  [{:ref "vocab.odrl/Offer", :kind :term, :label "Offer"}
+   {:ref "vocab.schema/Offer", :kind :term, :label "Offer"}],
+  :asserted []}
+ {:key "order",
+  :terms
+  [{:ref "vocab.prov/order", :kind :annotation}
+   {:ref "vocab.qudt/order", :kind :datatype, :label "order"}
+   {:ref "vocab.schema/Order", :kind :term, :label "Order"}],
+  :asserted []}
+ {:key "organization",
+  :terms
+  [{:ref "vocab.foaf/Organization", :kind :term, :label "Organization"}
+   {:ref "vocab.org/Organization", :kind :term, :label "Organization"}
+   {:ref "vocab.org/organization",
+    :kind :object,
+    :label "organization"}
+   {:ref "vocab.prov/Organization", :kind :term, :label "Organization"}
+   {:ref "vocab.qudt/Organization",
+    :kind :class,
+    :label "Organization"}
+   {:ref "vocab.schema/Organization",
+    :kind :term,
+    :label "Organization"}
+   {:ref "vocab.vcard/Organization",
+    :kind :class,
+    :label "Organization"}
+   {:ref "vocab.vcard/org", :kind :object, :label "organization"}],
+  :asserted
+  [["vocab.org/Organization"
+    "vocab.owl/equivalentClass"
+    "vocab.foaf/Organization"]]}
+ {:key "parent",
+  :terms
+  [{:ref "vocab.schema/parent", :kind :property, :label "parent"}
+   {:ref "vocab.vcard/Parent", :kind :class, :label "Parent"}],
+  :asserted []}
+ {:key "partof",
+  :terms
+  [{:ref "vocab.odrl/partOf", :kind :object, :label "Part Of"}
+   {:ref "vocab.sioc/part_of", :kind :object, :label "part of"}],
+  :asserted []}
+ {:key "person",
+  :terms
+  [{:ref "vocab.foaf/Person", :kind :term, :label "Person"}
+   {:ref "vocab.prov/Person", :kind :term, :label "Person"}
+   {:ref "vocab.schema/Person", :kind :term, :label "Person"}],
+  :asserted
+  [["vocab.schema/Person"
+    "vocab.owl/equivalentClass"
+    "vocab.foaf/Person"]]}
+ {:key "phone",
+  :terms
+  [{:ref "vocab.foaf/phone", :kind :object, :label "phone"}
+   {:ref "vocab.vcard/TelephoneType", :kind :class, :label "Phone"}],
+  :asserted []}
+ {:key "photo",
+  :terms
+  [{:ref "vocab.schema/photo", :kind :property, :label "photo"}
+   {:ref "vocab.vcard/photo", :kind :object, :label "photo"}],
+  :asserted []}
+ {:key "plan",
+  :terms
+  [{:ref "vocab.foaf/plan", :kind :datatype, :label "plan"}
+   {:ref "vocab.prov/Plan", :kind :term, :label "Plan"}],
+  :asserted []}
+ {:key "play",
+  :terms
+  [{:ref "vocab.odrl/play", :kind :term, :label "Play"}
+   {:ref "vocab.schema/Play", :kind :class, :label "Play"}],
+  :asserted []}
+ {:key "policy",
+  :terms
+  [{:ref "vocab.dcterms/Policy", :kind :term, :label "Policy"}
+   {:ref "vocab.odrl/Policy", :kind :class, :label "Policy"}],
+  :asserted []}
+ {:key "post",
+  :terms
+  [{:ref "vocab.org/Post", :kind :class, :label "Post"}
+   {:ref "vocab.org/hasPost", :kind :object, :label "post"}
+   {:ref "vocab.sioc/Post", :kind :class, :label "Post"}],
+  :asserted []}
+ {:key "postalcode",
+  :terms
+  [{:ref "vocab.schema/postalCode",
+    :kind :property,
+    :label "postalCode"}
+   {:ref "vocab.vcard/postal-code",
+    :kind :datatype,
+    :label "postal code"}],
+  :asserted []}
+ {:key "previousversion",
+  :terms
+  [{:ref "vocab.dcat/previousVersion",
+    :kind :object,
+    :label "previous version"}
+   {:ref "vocab.sioc/previous_version",
+    :kind :object,
+    :label "previous version"}],
+  :asserted []}
+ {:key "product",
+  :terms
+  [{:ref "vocab.odrl/product", :kind :term, :label "Product Context"}
+   {:ref "vocab.schema/Product", :kind :term, :label "Product"}],
+  :asserted []}
+ {:key "productid",
+  :terms
+  [{:ref "vocab.schema/productID", :kind :property, :label "productID"}
+   {:ref "vocab.vcard/prodid", :kind :datatype, :label "product id"}],
+  :asserted []}
+ {:key "project",
+  :terms
+  [{:ref "vocab.foaf/Project", :kind :term, :label "Project"}
+   {:ref "vocab.schema/Project", :kind :class, :label "Project"}],
+  :asserted []}
+ {:key "property",
+  :terms
+  [{:ref "vocab.rdf/Property", :kind :term, :label "Property"}
+   {:ref "vocab.schema/Property", :kind :term, :label "Property"}],
+  :asserted
+  [["vocab.schema/Property"
+    "vocab.owl/equivalentClass"
+    "vocab.rdf/Property"]]}
+ {:key "publisher",
+  :terms
+  [{:ref "vocab.dc/publisher", :kind :property, :label "Publisher"}
+   {:ref "vocab.dcterms/publisher",
+    :kind :property,
+    :label "Publisher"}
+   {:ref "vocab.schema/publisher",
+    :kind :property,
+    :label "publisher"}],
+  :asserted
+  [["vocab.dcterms/publisher"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/publisher"]
+   ["vocab.schema/publisher"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/publisher"]]}
+ {:key "purpose",
+  :terms
+  [{:ref "vocab.odrl/purpose", :kind :term, :label "Purpose"}
+   {:ref "vocab.org/purpose", :kind :property, :label "purpose"}],
+  :asserted []}
+ {:key "quantity",
+  :terms
+  [{:ref "vocab.qudt/Quantity", :kind :term, :label "Quantity"}
+   {:ref "vocab.qudt/quantity", :kind :object, :label "quantity"}
+   {:ref "vocab.schema/Quantity", :kind :class, :label "Quantity"}],
+  :asserted []}
+ {:key "quotation",
+  :terms
+  [{:ref "vocab.prov/Quotation", :kind :term, :label "Quotation"}
+   {:ref "vocab.schema/Quotation", :kind :term, :label "Quotation"}],
+  :asserted []}
+ {:key "recipient",
+  :terms
+  [{:ref "vocab.odrl/recipient", :kind :term, :label "Recipient"}
+   {:ref "vocab.schema/recipient",
+    :kind :property,
+    :label "recipient"}],
+  :asserted []}
+ {:key "reference",
+  :terms
+  [{:ref "vocab.qudt/reference", :kind :annotation, :label "reference"}
+   {:ref "vocab.sioc/reference", :kind :object, :label "reference"}],
+  :asserted []}
+ {:key "relatedto",
+  :terms
+  [{:ref "vocab.schema/relatedTo", :kind :property, :label "relatedTo"}
+   {:ref "vocab.sioc/related_to", :kind :object, :label "related to"}],
+  :asserted []}
+ {:key "relation",
+  :terms
+  [{:ref "vocab.dc/relation", :kind :property, :label "Relation"}
+   {:ref "vocab.dcterms/relation", :kind :property, :label "Relation"}
+   {:ref "vocab.odrl/relation", :kind :object, :label "Relation"}],
+  :asserted
+  [["vocab.dcterms/relation"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/relation"]]}
+ {:key "resource",
+  :terms
+  [{:ref "vocab.dcat/Resource",
+    :kind :class,
+    :label "Catalogued resource"}
+   {:ref "vocab.dcat/resource", :kind :object, :label "resource"}
+   {:ref "vocab.rdfs/Resource", :kind :term, :label "Resource"}],
+  :asserted []}
+ {:key "revision",
+  :terms
+  [{:ref "vocab.prov/Revision", :kind :term, :label "Revision"}
+   {:ref "vocab.vcard/rev", :kind :datatype, :label "revision"}],
+  :asserted []}
+ {:key "rights",
+  :terms
+  [{:ref "vocab.dc/rights", :kind :property, :label "Rights"}
+   {:ref "vocab.dcterms/rights", :kind :property, :label "Rights"}],
+  :asserted
+  [["vocab.dcterms/rights"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/rights"]]}
+ {:key "role",
+  :terms
+  [{:ref "vocab.dcat/Role", :kind :class, :label "Role"}
+   {:ref "vocab.org/Role", :kind :term, :label "Role"}
+   {:ref "vocab.org/role", :kind :object, :label "role"}
+   {:ref "vocab.prov/Role", :kind :term, :label "Role"}
+   {:ref "vocab.schema/Role", :kind :class, :label "Role"}
+   {:ref "vocab.sioc/Role", :kind :term, :label "Role"}
+   {:ref "vocab.vcard/role", :kind :datatype, :label "role"}],
+  :asserted []}
+ {:key "rule",
+  :terms
+  [{:ref "vocab.odrl/Rule", :kind :class, :label "Rule"}
+   {:ref "vocab.qudt/Rule", :kind :class, :label "Rule"}],
+  :asserted []}
+ {:key "sameas",
+  :terms
+  [{:ref "vocab.owl/sameAs", :kind :property, :label "sameAs"}
+   {:ref "vocab.schema/sameAs", :kind :property, :label "sameAs"}],
+  :asserted []}
+ {:key "saturday",
+  :terms
+  [{:ref "vocab.schema/Saturday", :kind :term, :label "Saturday"}
+   {:ref "vocab.time/Saturday", :kind :term, :label "Saturday"}],
+  :asserted []}
+ {:key "service",
+  :terms
+  [{:ref "vocab.dcat/service", :kind :object, :label "service"}
+   {:ref "vocab.schema/Service", :kind :class, :label "Service"}],
+  :asserted []}
+ {:key "sibling",
+  :terms
+  [{:ref "vocab.schema/sibling", :kind :property, :label "sibling"}
+   {:ref "vocab.sioc/sibling", :kind :object, :label "sibling"}
+   {:ref "vocab.vcard/Sibling", :kind :class, :label "Sibling"}],
+  :asserted []}
+ {:key "site",
+  :terms
+  [{:ref "vocab.org/Site", :kind :term, :label "Site"}
+   {:ref "vocab.sioc/Site", :kind :class, :label "Site"}],
+  :asserted []}
+ {:key "source",
+  :terms
+  [{:ref "vocab.dc/source", :kind :property, :label "Source"}
+   {:ref "vocab.dcterms/source", :kind :property, :label "Source"}
+   {:ref "vocab.odrl/source", :kind :property, :label "Source"}
+   {:ref "vocab.schema/source", :kind :property, :label "source"}],
+  :asserted
+  [["vocab.dcterms/source"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/source"]]}
+ {:key "spatial",
+  :terms
+  [{:ref "vocab.dcterms/spatial",
+    :kind :property,
+    :label "Spatial Coverage"}
+   {:ref "vocab.odrl/spatial",
+    :kind :term,
+    :label "Geospatial Named Area"}
+   {:ref "vocab.schema/spatial", :kind :property, :label "spatial"}],
+  :asserted
+  [["vocab.schema/spatial"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/spatial"]]}
+ {:key "spatialcoverage",
+  :terms
+  [{:ref "vocab.dcterms/spatial",
+    :kind :property,
+    :label "Spatial Coverage"}
+   {:ref "vocab.schema/spatialCoverage",
+    :kind :property,
+    :label "spatialCoverage"}],
+  :asserted
+  [["vocab.schema/spatialCoverage"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/spatial"]]}
+ {:key "specializationof",
+  :terms
+  [{:ref "vocab.prov/specializationOf",
+    :kind :object,
+    :label "specializationOf"}
+   {:ref "vocab.qudt/specializationOf",
+    :kind :object,
+    :label "specialization of"}],
+  :asserted []}
+ {:key "spouse",
+  :terms
+  [{:ref "vocab.schema/spouse", :kind :property, :label "spouse"}
+   {:ref "vocab.vcard/Spouse", :kind :class, :label "Spouse"}],
+  :asserted []}
+ {:key "startdate",
+  :terms
+  [{:ref "vocab.dcat/startDate", :kind :datatype, :label "start date"}
+   {:ref "vocab.schema/startDate",
+    :kind :property,
+    :label "startDate"}],
+  :asserted []}
+ {:key "statement",
+  :terms
+  [{:ref "vocab.qudt/Statement", :kind :class, :label "Statement"}
+   {:ref "vocab.rdf/Statement", :kind :term, :label "Statement"}
+   {:ref "vocab.schema/Statement", :kind :class, :label "Statement"}],
+  :asserted
+  [["vocab.qudt/Statement"
+    "vocab.rdfs/subClassOf"
+    "vocab.rdf/Statement"]]}
+ {:key "status",
+  :terms
+  [{:ref "vocab.foaf/status", :kind :datatype, :label "status"}
+   {:ref "vocab.odrl/status", :kind :property, :label "Status"}
+   {:ref "vocab.schema/status", :kind :property, :label "status"}],
+  :asserted []}
+ {:key "streetaddress",
+  :terms
+  [{:ref "vocab.schema/streetAddress",
+    :kind :property,
+    :label "streetAddress"}
+   {:ref "vocab.vcard/street-address",
+    :kind :datatype,
+    :label "street address"}],
+  :asserted []}
+ {:key "subject",
+  :terms
+  [{:ref "vocab.dc/subject", :kind :property, :label "Subject"}
+   {:ref "vocab.dcterms/subject", :kind :property, :label "Subject"}
+   {:ref "vocab.rdf/subject", :kind :property, :label "subject"}
+   {:ref "vocab.sioc/subject", :kind :datatype, :label "subject"}],
+  :asserted
+  [["vocab.dcterms/subject"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/subject"]]}
+ {:key "sunday",
+  :terms
+  [{:ref "vocab.schema/Sunday", :kind :term, :label "Sunday"}
+   {:ref "vocab.time/Sunday", :kind :term, :label "Sunday"}],
+  :asserted []}
+ {:key "target",
+  :terms
+  [{:ref "vocab.odrl/target", :kind :object, :label "Target"}
+   {:ref "vocab.schema/target", :kind :property, :label "target"}],
+  :asserted []}
+ {:key "telephone",
+  :terms
+  [{:ref "vocab.schema/telephone", :kind :property, :label "telephone"}
+   {:ref "vocab.vcard/tel", :kind :object, :label "telephone"}],
+  :asserted []}
+ {:key "temporal",
+  :terms
+  [{:ref "vocab.dcterms/temporal",
+    :kind :property,
+    :label "Temporal Coverage"}
+   {:ref "vocab.schema/temporal", :kind :property, :label "temporal"}],
+  :asserted []}
+ {:key "temporalcoverage",
+  :terms
+  [{:ref "vocab.dcterms/temporal",
+    :kind :property,
+    :label "Temporal Coverage"}
+   {:ref "vocab.schema/temporalCoverage",
+    :kind :property,
+    :label "temporalCoverage"}],
+  :asserted
+  [["vocab.schema/temporalCoverage"
+    "vocab.owl/equivalentProperty"
+    "vocab.dcterms/temporal"]]}
+ {:key "text",
+  :terms
+  [{:ref "vocab.schema/Text", :kind :class, :label "Text"}
+   {:ref "vocab.schema/text", :kind :property, :label "text"}
+   {:ref "vocab.vcard/Text", :kind :class, :label "Text"}],
+  :asserted []}
+ {:key "theme",
+  :terms
+  [{:ref "vocab.dcat/theme", :kind :object, :label "theme"}
+   {:ref "vocab.foaf/theme", :kind :object, :label "theme"}],
+  :asserted []}
+ {:key "thing",
+  :terms
+  [{:ref "vocab.owl/Thing", :kind :class, :label "Thing"}
+   {:ref "vocab.schema/Thing", :kind :class, :label "Thing"}],
+  :asserted []}
+ {:key "thumbnail",
+  :terms
+  [{:ref "vocab.foaf/thumbnail", :kind :object, :label "thumbnail"}
+   {:ref "vocab.schema/thumbnail",
+    :kind :property,
+    :label "thumbnail"}],
+  :asserted []}
+ {:key "thursday",
+  :terms
+  [{:ref "vocab.schema/Thursday", :kind :term, :label "Thursday"}
+   {:ref "vocab.time/Thursday", :kind :term, :label "Thursday"}],
+  :asserted []}
+ {:key "ticket",
+  :terms
+  [{:ref "vocab.odrl/Ticket", :kind :term, :label "Ticket"}
+   {:ref "vocab.schema/Ticket", :kind :class, :label "Ticket"}],
+  :asserted []}
+ {:key "timeinterval",
+  :terms
+  [{:ref "vocab.odrl/timeInterval",
+    :kind :term,
+    :label "Recurring Time Interval"}
+   {:ref "vocab.time/Interval", :kind :class, :label "Time interval"}],
+  :asserted []}
+ {:key "timezone",
+  :terms
+  [{:ref "vocab.time/TimeZone", :kind :class, :label "Time Zone"}
+   {:ref "vocab.time/timeZone", :kind :object, :label "in time zone"}
+   {:ref "vocab.vcard/tz", :kind :datatype, :label "time zone"}],
+  :asserted []}
+ {:key "title",
+  :terms
+  [{:ref "vocab.dc/title", :kind :property, :label "Title"}
+   {:ref "vocab.dcterms/title", :kind :property, :label "Title"}
+   {:ref "vocab.foaf/title", :kind :datatype, :label "title"}
+   {:ref "vocab.schema/title", :kind :property, :label "title"}
+   {:ref "vocab.sioc/title", :kind :datatype, :label "title"}
+   {:ref "vocab.vcard/title", :kind :datatype, :label "title"}],
+  :asserted
+  [["vocab.dcterms/title"
+    "vocab.rdfs/subPropertyOf"
+    "vocab.dc/title"]]}
+ {:key "topic",
+  :terms
+  [{:ref "vocab.foaf/topic", :kind :object, :label "topic"}
+   {:ref "vocab.sioc/topic", :kind :object, :label "topic"}],
+  :asserted []}
+ {:key "tuesday",
+  :terms
+  [{:ref "vocab.schema/Tuesday", :kind :term, :label "Tuesday"}
+   {:ref "vocab.time/Tuesday", :kind :term, :label "Tuesday"}],
+  :asserted []}
+ {:key "type",
+  :terms
+  [{:ref "vocab.dc/type", :kind :property, :label "Type"}
+   {:ref "vocab.dcterms/type", :kind :property, :label "Type"}
+   {:ref "vocab.rdf/type", :kind :property, :label "type"}
+   {:ref "vocab.vcard/Type", :kind :class, :label "Type"}],
+  :asserted
+  [["vocab.dcterms/type" "vocab.rdfs/subPropertyOf" "vocab.dc/type"]]}
+ {:key "unit",
+  :terms
+  [{:ref "vocab.odrl/unit", :kind :property, :label "Unit"}
+   {:ref "vocab.qudt/Unit", :kind :term, :label "Unit"}],
+  :asserted []}
+ {:key "url",
+  :terms
+  [{:ref "vocab.qudt/url", :kind :datatype, :label "url"}
+   {:ref "vocab.schema/URL", :kind :class, :label "URL"}
+   {:ref "vocab.schema/url", :kind :property, :label "url"}
+   {:ref "vocab.vcard/url", :kind :object, :label "url"}],
+  :asserted []}
+ {:key "value",
+  :terms
+  [{:ref "vocab.prov/value", :kind :datatype, :label "value"}
+   {:ref "vocab.qudt/value", :kind :property, :label "value"}
+   {:ref "vocab.rdf/value", :kind :property, :label "value"}
+   {:ref "vocab.schema/value", :kind :property, :label "value"}
+   {:ref "vocab.vcard/value", :kind :datatype, :label "value"}],
+  :asserted []}
+ {:key "version",
+  :terms
+  [{:ref "vocab.dcat/version", :kind :datatype, :label "version"}
+   {:ref "vocab.odrl/version", :kind :term, :label "Version"}
+   {:ref "vocab.schema/version", :kind :property, :label "version"}],
+  :asserted []}
+ {:key "video",
+  :terms
+  [{:ref "vocab.schema/video", :kind :property, :label "video"}
+   {:ref "vocab.vcard/Video", :kind :class, :label "Video"}],
+  :asserted []}
+ {:key "virtuallocation",
+  :terms
+  [{:ref "vocab.odrl/virtualLocation",
+    :kind :term,
+    :label "Virtual IT Communication Location"}
+   {:ref "vocab.schema/VirtualLocation",
+    :kind :class,
+    :label "VirtualLocation"}],
+  :asserted []}
+ {:key "wednesday",
+  :terms
+  [{:ref "vocab.schema/Wednesday", :kind :term, :label "Wednesday"}
+   {:ref "vocab.time/Wednesday", :kind :term, :label "Wednesday"}],
+  :asserted []}
+ {:key "width",
+  :terms
+  [{:ref "vocab.qudt/width", :kind :datatype, :label "width"}
+   {:ref "vocab.schema/width", :kind :property, :label "width"}],
+  :asserted []}]

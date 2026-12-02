@@ -448,6 +448,29 @@
                  {:op op}))
     (assoc-in db [:contexts ctx-str] (merge {:context ctx-str :iri iri :at at} prov))))
 
+(defn- apply-def-store-namespace
+  "Registers the single project-wide store namespace `{:prefix :iri :context :at}`.
+   Raises `:declare/duplicate-namespace` if already declared."
+  [db {:keys [prefix iri context at] :as op}]
+  (let [p (name-str prefix "store-namespace prefix")
+        prov (provenance op)]
+    (when-not (and (string? iri) (not (str/blank? iri)))
+      (err/raise :db/invalid-op (str "the :iri of store-namespace `" p "` must be a non-blank string") {:op op}))
+    (when-let [existing (:store-namespace db)]
+      (err/raise :declare/duplicate-namespace
+                 (str "store-namespace already declared as `" (:prefix existing) "`")
+                 {:existing existing :prefix p :at at}))
+    (assoc db :store-namespace (merge {:prefix p :iri iri :context (opt-context context) :at at} prov))))
+
+(defn- apply-def-store-link
+  "Registers an external store link `{:prefix :iri :context :at}` under `:store-links`."
+  [db {:keys [prefix iri context at] :as op}]
+  (let [p (name-str prefix "store-link prefix")
+        prov (provenance op)]
+    (when-not (and (string? iri) (not (str/blank? iri)))
+      (err/raise :db/invalid-op (str "the :iri of store-link `" p "` must be a non-blank string") {:op op}))
+    (assoc-in db [:store-links p] (merge {:prefix p :iri iri :context (opt-context context) :at at} prov))))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -456,15 +479,17 @@
                (str "transaction op must be a map, got " (pr-str op))
                {:op op}))
   (case (:op op)
-    :def-relation (apply-def-relation db op)
-    :assert       (apply-assert db host op)
-    :def-type     (apply-def-type db op)
-    :bind-type    (apply-bind-type db host op)
-    :def-plugin   (apply-def-plugin db op)
-    :def-command  (apply-def-command db op)
-    :def-view     (apply-def-view db op)
-    :def-hook     (apply-def-hook db op)
-    :def-context  (apply-def-context db op)
+    :def-relation        (apply-def-relation db op)
+    :assert              (apply-assert db host op)
+    :def-type            (apply-def-type db op)
+    :bind-type           (apply-bind-type db host op)
+    :def-plugin          (apply-def-plugin db op)
+    :def-command         (apply-def-command db op)
+    :def-view            (apply-def-view db op)
+    :def-hook            (apply-def-hook db op)
+    :def-context         (apply-def-context db op)
+    :def-store-namespace (apply-def-store-namespace db op)
+    :def-store-link      (apply-def-store-link db op)
     (err/raise :db/invalid-op
                (str "unknown transaction op: " (pr-str (:op op)))
                {:op op})))
@@ -491,6 +516,18 @@
    :by}` (only the contexts whose `ns` declares an `:iri`)."
   [db]
   (or (:contexts db) {}))
+
+(defn store-namespace
+  "Returns the declared store namespace `{:prefix :iri :context :at :how :by}`
+   of `db`, or nil."
+  [db]
+  (:store-namespace db))
+
+(defn store-links
+  "Returns the external store links map `prefix -> {:prefix :iri :context :at
+   :how :by}` of `db`."
+  [db]
+  (or (:store-links db) {}))
 
 (defn types
   "Returns the registered universal types map of `db`."

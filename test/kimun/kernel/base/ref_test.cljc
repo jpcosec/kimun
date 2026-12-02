@@ -38,6 +38,19 @@
     (is (= {:kind :term :name "at:x"} (ref/parse "term:at:x")))
     (is (= "term:at:x" (ref/render {:kind :term :name "at:x"})))))
 
+(deftest namespaced-terms-parse-render-and-preserve-prefixes
+  (is (= {:kind :term :ns "dcterms" :name "creator"} (ref/parse "dcterms:creator")))
+  (is (= "dcterms:creator" (ref/render {:kind :term :ns "dcterms" :name "creator"})))
+  (is (= "kimun:RingZeroNamespace" (ref/label (ref/parse "kimun:RingZeroNamespace"))))
+  (testing "built-in ref prefixes win over ns:name"
+    (is (= :anchor (:kind (ref/parse "at:README.md"))))
+    (is (= :relation (:kind (ref/parse "rel:requires-ns"))))
+    (is (= :proposition (:kind (ref/parse "prop:abc123")))))
+  (testing "invalid namespace syntax stays bare term and round-trips cleanly"
+    (is (= {:kind :term :name "BadNs:Foo"} (ref/parse "BadNs:Foo")))
+    (is (= {:kind :term :name "a:b"} (ref/parse "term:a:b")))
+    (is (= "term:a:b" (ref/render {:kind :term :name "a:b"})))))
+
 (deftest invalid-references-raise
   (doseq [bad ["" "  " "at:" "doc:" "rel:" "at:a.md#[unclosed" nil]]
     (is (= :ref/invalid

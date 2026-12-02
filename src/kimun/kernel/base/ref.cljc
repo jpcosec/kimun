@@ -38,6 +38,10 @@
   {:term :name :doc :path :files :pattern :generated :path
    :proposition :id :relation :name :view :name})
 
+(def ^:private ns-term-re
+  "Matches a namespaced term `ns:nombre` whose namespace obeys `^[a-z][a-z0-9-]*$`."
+  #"^([a-z][a-z0-9-]*):(.+)$")
+
 (defn- invalid
   "Raises `:ref/invalid` with message `msg` for input `x`."
   [msg x]
@@ -77,9 +81,11 @@
 
 (defn parse
   "Parses the reference string `s` into `{:kind k …}` (see the namespace
-   table). A string without a known prefix is a term. Raises `:ref/invalid`
-   on a blank string, an empty name or path, or a locator that is not an EDN
-   vector."
+   table). A string `<ns>:<name>` with `<ns>` matching `^[a-z][a-z0-9-]*$` not
+   in `prefixes` parses as `{:kind :term :ns ns :name name}`; any other string
+   without a known prefix is a bare term `{:kind :term :name s}`. Raises
+   `:ref/invalid` on a blank string, an empty name or path, or a locator that
+   is not an EDN vector."
   [s]
   (when-not (string? s)
     (invalid (str "a reference is a string, got " (pr-str s)) s))
@@ -88,7 +94,9 @@
     (if (= :anchor k)
       (parse-anchor body s)
       {:kind k (field-of k) (non-blank body s (name (field-of k)))})
-    {:kind :term :name s}))
+    (if-let [[_ ns-str nm-str] (re-matches ns-term-re s)]
+      {:kind :term :ns ns-str :name (non-blank nm-str s "name")}
+      {:kind :term :name s})))
 
 (defn render
   "Renders the reference map `m` (as `parse` returns it) to its canonical
@@ -102,8 +110,13 @@
                 (if (seq loc)
                   (str "at:" p "#" (pr-str (vec loc)))
                   (str "at:" p)))
-      :term (let [n (non-blank (:name m) m "name")]
-              (if (prefixed n) (str "term:" n) n))
+      :term (let [n (non-blank (:name m) m "name")
+                  ns-str (:ns m)]
+              (if (some? ns-str)
+                (str (non-blank ns-str m "namespace") ":" n)
+                (if (or (prefixed n) (re-matches ns-term-re n))
+                  (str "term:" n)
+                  n)))
       (if-let [f (field-of k)]
         (str (prefixes k) (non-blank (get m f) m (name f)))
         (invalid (str "unknown reference kind " (pr-str k)) m)))))
@@ -118,6 +131,9 @@
               (str (:path m) " " (pr-str (vec (:locator m))))
               (:path m))
     :proposition (let [id (str (:id m))] (subs id 0 (min 10 (count id))))
+    :term (if-let [ns-str (:ns m)]
+            (str ns-str ":" (:name m))
+            (str (:name m)))
     (str (get m (field-of (:kind m))))))
 
 (defn endpoint-ref

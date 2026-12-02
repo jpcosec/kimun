@@ -85,21 +85,27 @@
 
 (defn context-iris
   "Context name → namespace IRI of the contexts of `db` that declare one
-   (`kimun.kernel.graph.db/contexts`)."
+   (`kimun.kernel.graph.db/contexts`), plus `:store-iri` when `db` declares a
+   `store-namespace`."
   [db]
-  (into {} (keep (fn [[c m]] (when (:iri m) [c (:iri m)]))) (:contexts db)))
+  (cond-> (into {} (keep (fn [[c m]] (when (:iri m) [c (:iri m)]))) (:contexts db))
+    (:iri (:store-namespace db)) (assoc :store-iri (:iri (:store-namespace db)))))
 
 (defn term-iri
   "The IRI of term (or relation) name `t` under `iris` (context → namespace
-   IRI): `ctx/local` with an IRI for `ctx` is that IRI + `local`, anything else
+   IRI plus optional `:store-iri`): `ctx/local` with an IRI for `ctx` is that
+   IRI + `local`, else `<store-iri><pct t>` when `:store-iri` is set, else
    `urn:kimun:term:<pct t>`."
   [iris t]
   (let [t (str t)
         i (str/index-of t "/")
-        ns-iri (when (and i (pos? i)) (get iris (subs t 0 i)))]
+        ns-iri (when (and i (pos? i) (string? (subs t 0 i)))
+                 (get iris (subs t 0 i)))]
     (if (and ns-iri (< (inc i) (count t)))
       (str ns-iri (subs t (inc i)))
-      (str term-prefix (pct t)))))
+      (if-let [s-iri (:store-iri iris)]
+        (str s-iri (pct t))
+        (str term-prefix (pct t))))))
 
 (defn prop-iri
   "The IRI of proposition `id`."
@@ -195,9 +201,13 @@
                {:kind :context :name (unpct x)}
                (if-let [x (strip s vocab-prefix)]
                  {:kind :vocab :name x}
-                 (if-let [[c ns-iri] (->> iris
-                                          (filter (fn [[_ i]] (and (str/starts-with? s i) (< (count i) (count s)))))
-                                          (sort-by (fn [[c i]] [(- (count i)) c]))
-                                          first)]
-                   {:kind :term :name (str c "/" (subs s (count ns-iri)))}
-                   {:kind :iri :iri s}))))))))))
+                 (let [store-iri (:store-iri iris)
+                       ctx-iris (keep (fn [[c i]] (when (string? c) [c i])) iris)]
+                   (if-let [[c ns-iri] (->> ctx-iris
+                                            (filter (fn [[_ i]] (and (str/starts-with? s i) (< (count i) (count s)))))
+                                            (sort-by (fn [[c i]] [(- (count i)) c]))
+                                            first)]
+                     {:kind :term :name (str c "/" (subs s (count ns-iri)))}
+                     (if (and (string? store-iri) (str/starts-with? s store-iri) (< (count store-iri) (count s)))
+                       {:kind :term :name (unpct (subs s (count store-iri)))}
+                       {:kind :iri :iri s}))))))))))))
