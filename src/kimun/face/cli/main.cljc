@@ -95,7 +95,7 @@
              "  repl [--datalevin|--memory]   stateful interactive Clojure S-expression REPL on stdin/stdout"
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
-             "  pkg check [--ring N] | list [--ring N]   validate pkg.edn manifests and list packages in ring order (1 -> 2 -> 3 -> 4)"
+             "  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id>   validate pkg.edn manifests, list in ring order, or scaffold per-ring package"
              "  sparql QUERY | -f FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
              ""

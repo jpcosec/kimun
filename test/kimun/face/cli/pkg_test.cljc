@@ -52,7 +52,24 @@
 
 (deftest sdk-pkg-check-eval
   (testing "`(pkg-check)` works in read-only eval"
-    (let [res (run-cli repo "eval" "--read-only" "--" "(pkg-check)")]
+    (let [res (run-cli repo "eval" "--read-only" "--memory" "--" "(pkg-check)")]
       (is (true? (:ok res)) (pr-str res))
       (is (true? (get-in res [:data :value :ok])))
       (is (= 19 (get-in res [:data :value :checked]))))))
+
+(deftest cli-pkg-new-end-to-end
+  (let [dir (ktu/temp-dir "kimun-pkg-new-cli-")
+        r1 (run-cli dir "pkg" "new" "--ring" "1" "acme/onto" "--prefix" "acme" "--iri" "urn:kimun:acme:onto:")
+        r3 (run-cli dir "pkg" "new" "--ring" "3" "acme/docs")
+        r4 (run-cli dir "pkg" "new" "--ring" "4" "acme/migrate" "--quarantine" "--retire-when" "drop after cutover")
+        chk (run-cli dir "pkg" "check")
+        lst (run-cli dir "pkg" "list")
+        bad (run-cli dir "pkg" "new" "--ring" "0" "acme/core")]
+    (is (true? (:ok r1)) (pr-str r1))
+    (is (true? (:ok r3)) (pr-str r3))
+    (is (true? (:ok r4)) (pr-str r4))
+    (is (true? (:ok chk)) (pr-str chk))
+    (is (= 22 (get-in chk [:data :checked])))
+    (is (= [] (get-in chk [:data :findings])))
+    (is (true? (:ok lst)))
+    (is (false? (:ok bad)))))

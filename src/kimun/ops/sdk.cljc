@@ -53,7 +53,8 @@
             [kimun.lib.rdf.shapes :as rdf-shapes]
             [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.rdf.turtle :as rdf]
-            [kimun.lib.pkg.resolver :as pkg-resolver]))
+            [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.ops.pkg :as ops-pkg]))
 
 (def sdk-catalog-entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."
@@ -381,7 +382,13 @@
     :category "models"
     :read-only false
     :doc "Validate, merge with existing document fields, render deterministically, check :before-write hooks and optimistic lock/3-way merge, write `path`, and reload the live session."
-    :example "(write-projection! \"notes/a.md\" {:status \"active\"})"}])
+    :example "(write-projection! \"notes/a.md\" {:status \"active\"})"}
+   {:name "pkg-new!"
+    :signature "(pkg-new! {:ring <1|2|3|4> :id pkg/name})"
+    :category "packages"
+    :read-only false
+    :doc "Generate a per-ring package skeleton (pkg.edn, starter source, contract tests) under kimun/packages/ and verify with pkg-check."
+    :example "(pkg-new! {:ring 3 :id 'demo/views})"}])
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -1388,6 +1395,11 @@
      (fn
        ([rel-path fields] (write-projection-fn rel-path fields {}))
        ([rel-path fields opts] (write-projection-fn rel-path fields (or opts {}))))
+
+     'pkg-new!
+     (fn [opts]
+       (ensure-writable! "pkg-new!")
+       (ops-pkg/create-package! root (or opts {})))
 
      'check-types
      (fn []

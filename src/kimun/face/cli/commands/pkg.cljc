@@ -6,7 +6,8 @@
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.lib.pkg.manifest :as manifest]
-            [kimun.lib.pkg.resolver :as resolver]))
+            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.ops.pkg :as ops-pkg]))
 
 (defn- parse-ring-opt
   "Validates optional `--ring` option as an integer in `{1 2 3 4}`."
@@ -52,17 +53,46 @@
                    res
                    1))))
 
+(defn new-cmd
+  "`pkg new --ring <1|2|3|4> <id>`: generates a per-ring package skeleton
+   (`pkg.edn`, starter source, and executable contract test) under `--dir` or
+   `kimun/packages/<ns>/<name>` and verifies it with `pkg check`."
+  [args opts {:keys [cwd]}]
+  (let [r (parse-ring-opt "new" opts)
+        _ (when-not r
+            (cli-args/usage! "pkg" "new" "option --ring <1|2|3|4> is required" {}))
+        _ (when (empty? args)
+            (cli-args/usage! "pkg" "new" "missing package id `<ns>/<name>`" {}))
+        _ (when (> (count args) 1)
+            (cli-args/usage! "pkg" "new" (str "expected single package id, got " (pr-str args)) {:args args}))
+        res (ops-pkg/create-package! cwd {:ring r
+                                          :id (first args)
+                                          :dir (:dir opts)
+                                          :prefix (:prefix opts)
+                                          :iri (:iri opts)
+                                          :quarantine? (boolean (:quarantine opts))
+                                          :retire-when (:retire-when opts)
+                                          :force? (boolean (:overwrite opts))})]
+    (out/ok "pkg new" {:data res})))
+
 (def spec
   "Options of the `pkg` command group."
-  {:ring {:ref "N" :desc "Filter packages by ring (1-4)"}})
+  {:ring        {:ref "N" :desc "Filter packages or target ring (1-4)"}
+   :dir         {:ref "DIR" :desc "Target directory inside project root (pkg new)"}
+   :prefix      {:ref "PREFIX" :desc "Default namespace prefix (Ring 1 pkg new)"}
+   :iri         {:ref "IRI" :desc "Namespace IRI (Ring 1 pkg new)"}
+   :quarantine  {:desc "Mark generated Ring 4 package with :quarantine? true" :coerce :boolean}
+   :retire-when {:ref "CRITERIA" :desc "Required retirement condition when --quarantine is set"}
+   :overwrite   {:desc "Overwrite existing generated files (pkg new)" :coerce :boolean}})
 
 (def commands
   "Subcommand name -> command fn `(fn [args opts ctx] envelope)`."
   {"check" check-cmd
-   "list" list-cmd})
+   "list" list-cmd
+   "new" new-cmd})
 
 (defn dispatch
-  "Runs subcommand `sub` of `pkg` (`check` or `list`)."
+  "Runs subcommand `sub` of `pkg` (`check`, `list`, or `new`)."
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)

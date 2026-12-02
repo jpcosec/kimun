@@ -323,15 +323,78 @@
   "Exports drawn view `r` (`view->yaml` with `opts`), reads the YAML back
    with `read-spec` (`kimun.lib.notation.spec-read/read-spec`, injected: this
    ring does not read YAML) and answers `{:yaml :projection {:rules
-   :conserves :check :roundtrip :lost {:nodes :edges}}}` (`lost`).
+   :conserves :check :roundtrip :lost {:nodes :edges}}}` plus the uniform
+   Ring 3 keys `:data`, `:lost`, `:looked`, and `:empty-reason`.
    `:conserves` is always `:part`: the spec keeps nodes and relations, not
    styles, markers nor notes, even when `:lost` is empty."
   [r opts read-spec]
   (let [yaml (view->yaml r opts)
         back (read-spec yaml)
-        gone (lost r back)]
+        gone (lost r back)
+        ncount (count (:nodes r))
+        lcount (count (:links r))]
     {:yaml yaml
+     :data yaml
+     :lost gone
+     :looked {:notation (:notation r) :nodes ncount :links lcount}
+     :empty-reason (when (zero? ncount) "sin-nodos")
      :projection {:rules (str "specIR " (spec-type (:notation r)) " desde la notación " (:notation r))
                   :conserves :part
                   :check :roundtrip
                   :lost gone}}))
+
+(defn project-spec
+  "Uniform Ring 3 SpecIR projection of drawn view `r` (handles empty views with
+   `:empty-reason \"sin-nodos\"` rather than raising `:export/empty`)."
+  [r opts read-spec]
+  (let [ncount (count (:nodes r))
+        lcount (count (:links r))
+        nid (:notation r)]
+    (if (zero? ncount)
+      {:data nil
+       :projection {:id 'kimun/spec-export
+                    :rules (str "specIR " (spec-type nid) " desde la notación " nid)
+                    :conserves :part
+                    :check :roundtrip
+                    :lost {:nodes [] :edges []}}
+       :lost {:nodes [] :edges []}
+       :looked {:notation nid :nodes 0 :links lcount}
+       :empty-reason "sin-nodos"}
+      (let [{:keys [yaml projection lost looked empty-reason]} (export-check r opts read-spec)]
+        {:data yaml
+         :projection (assoc projection :id 'kimun/spec-export)
+         :lost lost
+         :looked looked
+         :empty-reason empty-reason}))))
+
+(def projection-descriptor
+  "Ring 3 executable projection descriptor for `kimun.lib.notation.spec-export`."
+  {:id 'kimun/spec-export
+   :requires-ontologies []
+   :rules "SpecIR YAML export from drawn notation view (`statechart`, `uml-class`, `component`, `activity`)"
+   :keeps [:nodes :edges :direction :title]
+   :project (fn [db {:keys [view notation drawn read-spec]}]
+              (let [nid (or notation "statechart")
+                    r (or drawn
+                          {:notation nid
+                           :spec (or view {:hierarchy "UI"})
+                           :nodes (vec (for [n (distinct (mapcat (fn [p] [(:a p) (:b p)]) (:propositions db)))
+                                             :when (and (map? n) (:term n))]
+                                         {:id (:term n) :label (:term n) :kind "term"}))
+                           :links (vec (for [p (:propositions db)
+                                             :when (and (map? (:a p)) (:term (:a p))
+                                                        (map? (:b p)) (:term (:b p)))]
+                                         {:source (get-in p [:a :term])
+                                          :target (get-in p [:b :term])
+                                          :relation (:r p)
+                                          :relation_type (:r p)}))})]
+                (project-spec r (when (string? view) {:view view}) read-spec)))
+   :read-back (fn [_db out {:keys [read-spec]}]
+                (when (and read-spec (:data out))
+                  (read-spec (:data out))))
+   :check-roundtrip (fn [_db out {:keys [read-spec]}]
+                      (if (or (nil? (:data out)) (nil? read-spec))
+                        {:ok true :lost (:lost out)}
+                        (let [back (read-spec (:data out))]
+                          {:ok (and (map? back) (contains? back :nodes))
+                           :lost (:lost out)})))})

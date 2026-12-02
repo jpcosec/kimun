@@ -68,7 +68,7 @@
   (let [pkg-dir (when root (fs/path root "kimun/packages"))]
     (if-not (and pkg-dir (fs/directory? pkg-dir))
       {:manifests [] :findings []}
-      (let [files (->> (fs/glob pkg-dir "*/pkg.edn")
+      (let [files (->> (fs/glob pkg-dir "**/pkg.edn")
                        (sort-by str))]
         (reduce
          (fn [acc f]

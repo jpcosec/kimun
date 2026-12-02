@@ -712,3 +712,62 @@
       :per-projection per-proj
       :docs docs
       :ops all-ops})))
+
+(defn project-document
+  "Projects `fields-map` under projection `proj-name` in `db` using the uniform
+   Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`."
+  [db proj-name fields-map]
+  (let [pname (str proj-name)
+        proj (get-in db [:projections pname])
+        fcount (count (or fields-map {}))
+        meta-proj {:id (symbol "projection" pname)
+                   :rules (when proj (projection-rules db pname))
+                   :conserves :part
+                   :check :roundtrip
+                   :lost known-losses}
+        looked {:projection pname :fields fcount}]
+    (cond
+      (nil? proj)
+      {:data nil
+       :projection meta-proj
+       :lost known-losses
+       :looked looked
+       :empty-reason "sin-proyeccion"}
+
+      (zero? fcount)
+      {:data nil
+       :projection meta-proj
+       :lost known-losses
+       :looked looked
+       :empty-reason "campos-vacios"}
+
+      :else
+      {:data (render db pname fields-map)
+       :projection meta-proj
+       :lost known-losses
+       :looked looked
+       :empty-reason nil})))
+
+(defn ring3-descriptor
+  "Returns the Ring 3 executable projection descriptor for declared `proj-name` in `db`."
+  [db proj-name]
+  (let [pname (str proj-name)
+        proj (get-in db [:projections pname])]
+    {:id (symbol "projection" pname)
+     :requires-ontologies (vec (keep identity [(some-> (:context proj) symbol)]))
+     :rules (if proj (:rules (projection-rules db pname)) [])
+     :keeps [:frontmatter :title :sections]
+     :project (fn [target-db opts]
+                (project-document target-db pname (:fields opts)))
+     :read-back (fn [target-db out _opts]
+                  (when-let [p (get-in target-db [:projections pname])]
+                    (when (:data out)
+                      (extract/extract-raw (get-in p [:spec :template]) (:data out)))))
+     :check-roundtrip (fn [target-db out _opts]
+                        (if (nil? (:data out))
+                          {:ok true :lost (:lost out)}
+                          (let [p (get-in target-db [:projections pname])
+                                raw (extract/extract-raw (get-in p [:spec :template]) (:data out))
+                                rt (compare-roundtrip target-db p (str pname ".md") (:data out) raw)]
+                            {:ok (boolean (:exact? rt))
+                             :lost (if (seq (:losses rt)) (:losses rt) (:lost out))})))}))

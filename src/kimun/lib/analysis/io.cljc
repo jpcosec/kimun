@@ -5,6 +5,7 @@
    `sldb_kgdb_semantic_export` v1) to a native snapshot and to a graph."
   (:require [cheshire.core :as json]
             [kimun.kernel.base.err :as err]
+            [kimun.lib.views.graph :as graph-db]
             [kimun.lib.views.model :as m]))
 
 (defn to-node-link
@@ -169,3 +170,43 @@
    `snapshot->graph`)."
   [p]
   (snapshot->graph (semantic-export->snapshot p)))
+
+(defn project-node-link
+  "Projects a `kimun.lib.views.model` graph or canonical Kernel `db` into the
+   uniform Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`
+   with portable node-link JSON structure as `:data`."
+  ([g-or-db] (project-node-link g-or-db {}))
+  ([g-or-db _opts]
+   (let [g (if (contains? g-or-db :propositions)
+             (graph-db/db->graph g-or-db)
+             g-or-db)
+         nl (to-node-link g)
+         ncount (count (get nl "nodes"))
+         lcount (count (get nl "links"))
+         lost [{:what :proposition-provenance-ids :reason "node-link drops Kernel :id/:context/:at line provenance"}]
+         empty-r (when (zero? ncount) "grafo-vacio")]
+     {:data nl
+      :projection {:id 'kimun/node-link
+                   :rules "to-node-link canonical graph projection"
+                   :conserves :part
+                   :check :roundtrip
+                   :lost lost}
+      :lost lost
+      :looked {:nodes ncount :links lcount}
+      :empty-reason empty-r})))
+
+(def projection-descriptor
+  "Ring 3 executable projection descriptor for `kimun.lib.analysis.io` node-link."
+  {:id 'kimun/node-link
+   :requires-ontologies []
+   :rules "to-node-link / from-node-link portable graph projection"
+   :keeps [:nodes :links :semantics :facets]
+   :project project-node-link
+   :read-back (fn [_db out _opts] (from-node-link (:data out)))
+   :check-roundtrip (fn [g-or-db out _opts]
+                      (let [re (from-node-link (:data out))
+                            orig (if (contains? g-or-db :propositions)
+                                   (graph-db/db->graph g-or-db)
+                                   g-or-db)]
+                        {:ok (= (set (m/node-ids orig)) (set (m/node-ids re)))
+                         :lost (:lost out)}))})

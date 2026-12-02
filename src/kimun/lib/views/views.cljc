@@ -345,3 +345,43 @@
       dist (assoc :hidden-edges hidden
                   :focus-nodes (filterv kept seeds))
       (contains? spec :query) (assoc :rows rows)))))
+
+(defn project-view
+  "Projects `x` over `db` under the uniform Ring 3 envelope
+   `{:data :projection :lost :looked :empty-reason}` without altering
+   the legacy shape returned by `view-data`."
+  ([db x] (project-view db x {}))
+  ([db x opts]
+   (let [vd (view-data db x opts)
+         lost (cond-> []
+                (pos? (or (:hidden-edges vd) 0))
+                (conj {:what :hidden-edges :count (:hidden-edges vd)})
+                (:truncated vd)
+                (conj {:what :truncated :limit (get-in vd [:looked :limit])}))
+         empty-r (or (get-in vd [:looked :empty-reason])
+                     (when (empty? (:nodes vd)) "sin-nodos"))]
+     {:data vd
+      :projection {:id 'kimun/views
+                   :rules "view-data selection over canonical Kernel DB (focus/query/hierarchy, limit, edge mode)"
+                   :conserves :part
+                   :check :roundtrip
+                   :lost lost}
+      :lost lost
+      :looked (:looked vd)
+      :empty-reason empty-r})))
+
+(def projection-descriptor
+  "Ring 3 executable projection descriptor for `kimun.lib.views.views`."
+  {:id 'kimun/views
+   :requires-ontologies []
+   :rules "view-data selection over canonical Kernel DB"
+   :keeps [:nodes :edges :groups :looked]
+   :project (fn [db opts]
+              (project-view db (or (:spec opts) {:hierarchy "UI"}) (dissoc (or opts {}) :spec)))
+   :read-back (fn [_db out _opts]
+                {:nodes (set (map :id (get-in out [:data :nodes])))
+                 :edges (set (map (juxt :source :relation :target) (get-in out [:data :edges])))})
+   :check-roundtrip (fn [db out opts]
+                      (let [re (project-view db (or (:spec opts) {:hierarchy "UI"}) (dissoc (or opts {}) :spec))]
+                        {:ok (= out re)
+                         :lost (:lost out)}))})
