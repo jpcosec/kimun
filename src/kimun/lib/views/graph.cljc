@@ -5,6 +5,7 @@
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.lib.views.model :as m]
             [kimun.kernel.base.ref :as ref]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))
 
 (defn- canonical
@@ -18,10 +19,10 @@
 
 (defn- node-attrs
   "Builds canonical `{:type :semantics :facets}` attributes for proposition `node`."
-  [node bound-types]
+  [hidx node bound-types]
   (let [k (types/node-kind node)
         base-semantics (case k
-                         :term {:term (:term node) :ancestors (types/ancestors-of (:term node))}
+                         :term {:term (:term node) :ancestors (hierarchy/ancestors hidx (:term node))}
                          :anchor {:path (get-in node [:anchor :path]) :locator (vec (or (get-in node [:anchor :locator]) []))}
                          :files {:pattern (:files node)}
                          :generated {:path (get-in node [:generated :path])}
@@ -36,12 +37,14 @@
 (defn propositions->graph
   "Projects a sequence of evaluated/read `propositions` onto a canonical
    `kimun.lib.views.model` graph. Optional `opts` map accepts `:type-bindings`
-   (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`.
-   Each edge's `:metadata` carries the proposition's `:id`, `:context`, `:at`,
-   `:how` and `:by` (the ones it has)."
+   (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`
+   and `:hierarchy` (`kimun.kernel.graph.hierarchy/index`). Each edge's
+   `:metadata` carries the proposition's `:id`, `:context`, `:at`, `:how` and
+   `:by` (the ones it has)."
   ([propositions] (propositions->graph propositions {}))
-  ([propositions {:keys [type-bindings]}]
-   (let [by-id (reduce (fn [acc {:keys [target type]}]
+  ([propositions {:keys [type-bindings hierarchy]}]
+   (let [hidx (or hierarchy (hierarchy/index propositions))
+         by-id (reduce (fn [acc {:keys [target type]}]
                          (update acc (ref/node-id target) (fnil conj #{}) type))
                        {}
                        type-bindings)
@@ -51,12 +54,12 @@
                                aid (ref/node-id a)
                                bid (ref/node-id b)]
                            (-> m
-                               (assoc aid (node-attrs a (get by-id aid)))
-                               (assoc bid (node-attrs b (get by-id bid))))))
+                               (assoc aid (node-attrs hidx a (get by-id aid)))
+                               (assoc bid (node-attrs hidx b (get by-id bid))))))
                        (into {}
                              (for [{:keys [target]} type-bindings
                                    :let [nid (ref/node-id target)]]
-                               [nid (node-attrs target (get by-id nid))]))
+                               [nid (node-attrs hidx target (get by-id nid))]))
                        propositions)
          edges (mapv (fn [p]
                        {:from (ref/node-id (:a p))
@@ -71,8 +74,11 @@
      (canonical (m/graph nodes edges)))))
 
 (defn db->graph
-  "Projects a `kimun.kernel.graph.db` database value (its `:propositions` and
-   `:type-bindings`) onto a canonical `kimun.lib.views.model` graph."
+  "Projects a `kimun.kernel.graph.db` database value (its non-calculated
+   `:propositions` and `:type-bindings`, plus its `rdfs:subClassOf` hierarchy)
+   onto a canonical `kimun.lib.views.model` graph."
   [db]
-  (propositions->graph (:propositions db)
-                       {:type-bindings (vals (:type-bindings db))}))
+  (let [visible (remove #(= hierarchy/calculated-by (:by %)) (:propositions db))]
+    (propositions->graph visible
+                         {:type-bindings (vals (:type-bindings db))
+                          :hierarchy (hierarchy/db-index db)})))

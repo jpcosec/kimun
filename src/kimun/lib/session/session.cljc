@@ -17,6 +17,7 @@
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.base.err :as err]
             [kimun.lib.session.repl :as repl]
@@ -30,11 +31,16 @@
 (def ^:private vocab-symbols
   "Session DSL symbols excluded when exporting helper functions between sources."
   #{'def-relation 'relation 'assert-prop 'at 'files 'generated 'reading
-    'store-namespace 'store-link
+    'store-namespace 'store-link 'shape-violations
     'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook 'views
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands
     'relations 'summary 'help})
+
+(def ^:dynamic *shape-violations-fn*
+  "Dynamic callback bound by the SDK hook executor to evaluate
+   `(shape-violations ctx shape-name)` against the pending write."
+  nil)
 
 (def ^:private canonical-relations
   "Canonical relation local names exposed directly by `vocab.canon`."
@@ -154,7 +160,10 @@
   [v]
   (let [v' (if (map? v) (with-meta v nil) v)]
     (cond
-      (symbol? v') {:term (str v')}
+      (symbol? v') (let [s (str v')]
+                     (if (and (nil? (namespace v')) (str/starts-with? s "prop:") (< 5 (count s)))
+                       {:proposition (subs s 5)}
+                       {:term s}))
       (and (map? v') (string? (:id v')) (contains? v' :r) (contains? v' :a) (contains? v' :b))
       {:proposition (:id v')}
       (vector? v') (mapv node-of v')
@@ -166,16 +175,18 @@
 
 (defn- arg-form
   "Quotes bare symbols unless bound in `&env` or as a non-macro var in `target-ns`,
-   resolves `:as` context aliases and active `vocab.canon` names, and walks
-   vectors recursively."
+   resolves `:as` context aliases, local relation macros, and active
+   `vocab.canon` names, and walks vectors recursively."
   ([target-ns referred-helpers reserved-syms env resolver arg]
-   (arg-form target-ns referred-helpers reserved-syms {} #{} env resolver arg))
+   (arg-form target-ns referred-helpers reserved-syms {} #{} nil env resolver arg))
   ([target-ns referred-helpers reserved-syms aliases env resolver arg]
-   (arg-form target-ns referred-helpers reserved-syms aliases #{} env resolver arg))
+   (arg-form target-ns referred-helpers reserved-syms aliases #{} nil env resolver arg))
   ([target-ns referred-helpers reserved-syms aliases active-canon env resolver arg]
+   (arg-form target-ns referred-helpers reserved-syms aliases active-canon nil env resolver arg))
+  ([target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver arg]
    (cond
      (vector? arg)
-     (mapv #(arg-form target-ns referred-helpers reserved-syms aliases active-canon env resolver %) arg)
+     (mapv #(arg-form target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver %) arg)
 
      (symbol? arg)
      (if-let [target-ctx (some-> (namespace arg) aliases)]
@@ -185,14 +196,67 @@
                             (not (:macro (meta v)))
                             (not (contains? reserved-syms arg))
                             (or (= target-ns (some-> v meta :ns str symbol))
-                                (contains? referred-helpers arg)))]
+                                (contains? referred-helpers arg)))
+             rel-ctx (when (and (nil? (namespace arg))
+                                (not (contains? env arg))
+                                (not (contains? reserved-syms arg))
+                                db-rels)
+                       (or (let [vns (some-> v meta :ns str)]
+                             (when (and v (:macro (meta v)) vns
+                                        (get db-rels (str vns "/" (name arg))))
+                               vns))
+                           (when (get db-rels (str target-ns "/" (name arg)))
+                             (str target-ns))))]
          (cond
            (or (contains? env arg) user-var?) arg
+           rel-ctx (list 'quote (symbol rel-ctx (name arg)))
            (and (nil? (namespace arg)) (contains? active-canon (name arg)))
            (list 'quote (symbol "vocab.canon" (name arg)))
            :else (list 'quote arg))))
 
      :else arg)))
+
+(defn- sha256-hex20
+  "First 20 lowercase hex chars of UTF-8 string `s`."
+  [s]
+  (let [md (java.security.MessageDigest/getInstance "SHA-256")
+        bs (.digest md (.getBytes (str s) "UTF-8"))]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 10 bs)))))
+
+(defn- expand-shape-key
+  "Resolves a key in `(sh/NodeShape S spec-map)` to a SHACL relation name."
+  [aliases k]
+  (cond
+    (keyword? k) (str (or (when-let [ns (namespace k)] (or (get aliases ns) ns)) "vocab.sh") "/" (name k))
+    (symbol? k) (let [ns (namespace k)]
+                  (if ns
+                    (str (or (get aliases ns) ns) "/" (name k))
+                    (str "vocab.sh/" (name k))))
+    :else (str k)))
+
+(defn- expand-shape-val
+  "Macro-expands one value inside `(sh/NodeShape ...)` recursively."
+  [target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver v]
+  (cond
+    (map? v)
+    {:kimun/shape-map
+     (mapv (fn [[mk mv]]
+             [(expand-shape-key aliases mk)
+              (expand-shape-val target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver mv)])
+           v)}
+
+    (and (vector? v) (seq v) (every? map? v))
+    (mapv #(expand-shape-val target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver %) v)
+
+    (vector? v)
+    (mapv #(expand-shape-val target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver %) v)
+
+    (symbol? v)
+    (if (contains? #{"kimun" "vocab.kimun"} (namespace v))
+      (list 'quote {:term (str "urn:kimun:vocab:" (name v)) :iri true})
+      (arg-form target-ns referred-helpers reserved-syms aliases active-canon db-rels env resolver v))
+
+    :else v))
 
 (defn- name-arg-form
   "Like `arg-form`, but for vocabulary name positions so a `defn` with the
@@ -415,12 +479,13 @@
                (get-in db' [:commands cmd-key]))))
          expand-rel
          (fn [ns-sym referred-helpers r form env args resolver]
-           (let [line (or (:line (meta form)) 0)]
+           (let [line (or (:line (meta form)) 0)
+                 rels (:relations (:db @state))]
              (when-not (= 2 (count args))
                (err/raise :session/arity
                           (str "relation `" r "` takes 2 arguments, got " (count args))
                           {:relation (str r) :arity (count args) :line line}))
-             (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon env resolver %) args)]
+             (let [[a b] (map #(arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon rels env resolver %) args)]
                (list 'kimun.session.impl/assert line (list 'quote r) a b (form-by form)))))
          expand-def-rel
          (fn [ns-sym referred-helpers form env args resolver]
@@ -468,8 +533,8 @@
                (list 'kimun.session.impl/assert
                      line
                      r'
-                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon env resolver a)
-                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon env resolver b)
+                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon (:relations (:db @state)) env resolver a)
+                     (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon (:relations (:db @state)) env resolver b)
                      (form-by form)))))
          expand-def-type
          (fn [ns-sym referred-helpers form env args resolver]
@@ -488,7 +553,7 @@
                (err/raise :session/arity "`type-of` takes 2 arguments (target type-name)" {:arity (count args) :line line}))
              (list 'kimun.session.impl/type-of
                    line
-                   (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon env resolver (first args))
+                   (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon (:relations (:db @state)) env resolver (first args))
                    (name-arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon true env resolver (second args))
                    (form-by form))))
          store-ns-fn
@@ -498,6 +563,48 @@
              (transact-one! state host
                             {:op op :prefix p :iri iri
                              :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})))
+         emit-shape-kv!
+         (fn emit-shape-kv! [line by subj salt [pred-str v]]
+           (cond
+             (and (map? v) (contains? v :kimun/shape-map))
+             (let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
+               (assert-fn line pred-str subj b by)
+               (doseq [[i pair] (map-indexed vector (:kimun/shape-map v))]
+                 (emit-shape-kv! line by b (str salt "/" i) pair)))
+
+             (and (vector? v) (seq v) (every? #(and (map? %) (contains? % :kimun/shape-map)) v))
+             (doseq [[i m] (map-indexed vector v)
+                     :let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
+               (assert-fn line pred-str subj b by)
+               (doseq [[j pair] (map-indexed vector (:kimun/shape-map m))]
+                 (emit-shape-kv! line by b (str salt "/" i "/" j) pair)))
+
+             :else
+             (assert-fn line pred-str subj v by)))
+         node-shape-fn
+         (fn [line shape-val kvs & [by]]
+           (ensure-writable!)
+           (let [s-node (node-of shape-val)
+                 root-p (assert-fn line "vocab.rdf/type" s-node {:term "vocab.sh/NodeShape"} by)]
+             (doseq [[i pair] (map-indexed vector kvs)]
+               (emit-shape-kv! line by s-node (str (:id root-p) "/" i) pair))
+             root-p))
+         expand-node-shape
+         (fn [ns-sym referred-helpers form env args resolver]
+           (let [line (or (:line (meta form)) 0)
+                 rels (:relations (:db @state))]
+             (when-not (= 2 (count args))
+               (err/raise :session/arity (str "`sh/NodeShape` takes 2 arguments (shape spec-map), got " (count args))
+                          {:arity (count args) :line line}))
+             (let [[s-sym spec] args]
+               (when-not (map? spec)
+                 (err/raise :session/invalid-arg "`sh/NodeShape` second argument must be a map" {:got (pr-str spec) :line line}))
+               (let [s-form (arg-form ns-sym referred-helpers reserved-syms @active-aliases @active-canon rels env resolver s-sym)
+                     kvs (mapv (fn [[k v]]
+                                 [(expand-shape-key @active-aliases k)
+                                  (expand-shape-val ns-sym referred-helpers reserved-syms @active-aliases @active-canon rels env resolver v)])
+                               spec)]
+                 (list 'kimun.session.impl/node-shape line s-form kvs (form-by form))))))
          expand-store-ns
          (fn [fn-sym form args]
            (let [line (or (:line (meta form)) 0)]
@@ -653,6 +760,8 @@
      'expand-def-cmd        expand-def-cmd
      'expand-store-namespace (fn [form args] (expand-store-ns 'kimun.session.impl/store-namespace form args))
      'expand-store-link     (fn [form args] (expand-store-ns 'kimun.session.impl/store-link form args))
+     'node-shape            node-shape-fn
+     'expand-node-shape     expand-node-shape
      'expand-q              expand-q
      'expand-d-q        expand-d-q
      'expand-d-pull     expand-d-pull})))
@@ -687,6 +796,8 @@
                  ([plugin] (db/commands (:db @state) plugin)))
    'relations  (fn [] (db/relations (:db @state)))
    'views      (fn [] (db/views (:db @state)))
+   'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
+                       ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
    'summary    (fn [] (db/summary (:db @state)))
    'help       (fn [] repl/help-entries)})
 
@@ -766,6 +877,9 @@
       (load-sources! target-session sources))
     (when-let [inc-sources (seq (include-file-sources root include-files))]
       (load-sources! target-session inc-sources))
+    (when (or (seq sources) (seq include-files))
+      (when-let [h-ops (seq (hierarchy/calculated-ops (:db @target-state)))]
+        (swap! target-state update :db #(db/transact % host h-ops))))
     (when (seq post-source-ops)
       (swap! target-state update :db #(db/transact % host post-source-ops)))))
 
@@ -1086,13 +1200,14 @@
     (:out (reduce #(visit %1 [] %2) {:seen #{} :out []} user-entries))))
 
 (defn- imported-rel-prelude
-  "SCI source defining relation macros for imported context `c`."
+  "SCI source defining relation macros (plus `vocab.sh/NodeShape`) for imported context `c`."
   [c rel-names]
-  (str/join
-   "\n"
-   (map (fn [r]
-          (str "(defmacro " r " [& args] (kimun.session.impl/expand-rel '" c " #{} '" c "/" r " &form &env args resolve))"))
-        rel-names)))
+  (let [rel-lines (map (fn [r]
+                         (str "(defmacro " r " [& args] (kimun.session.impl/expand-rel '" c " #{} '" c "/" r " &form &env args resolve))"))
+                       rel-names)
+        sh-line (when (= 'vocab.sh c)
+                  ["(defmacro NodeShape [& args] (kimun.session.impl/expand-node-shape '" c " #{} &form &env args resolve))"])]
+    (str/join "\n" (concat rel-lines sh-line))))
 
 (defn- eval-entries-into!
   "Evaluates `vocab` and ordered `user` entries into `staging` atom under `host`."
@@ -1189,7 +1304,7 @@
                      :at {:file file :line 1} :how (:how ns-meta) :by (:by ns-meta)}]))
           (doseq [{req-c :context} (:requires info)
                   :let [rels (get rel-sets req-c)]
-                  :when (seq rels)]
+                  :when (or (seq rels) (= 'vocab.sh req-c))]
             (sci/eval-string+ sci-ctx (imported-rel-prelude req-c rels) {:ns (sci/create-ns req-c nil)}))
           (when (seq file-canon-rels)
             (sci/eval-string+ sci-ctx (canon-rel-prelude file-canon-rels) {:ns eval-ns}))

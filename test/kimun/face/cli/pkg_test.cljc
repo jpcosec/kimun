@@ -13,12 +13,12 @@
 (deftest cli-pkg-check-and-list-on-repo
   (let [chk (run-cli repo "pkg" "check")]
     (is (true? (:ok chk)) (pr-str chk))
-    (is (= 18 (get-in chk [:data :checked])))
+    (is (= 19 (get-in chk [:data :checked])))
     (is (= [] (get-in chk [:data :findings]))))
 
   (let [lst (run-cli repo "pkg" "list" "--ring" "1")]
     (is (true? (:ok lst)) (pr-str lst))
-    (is (= 18 (get-in lst [:data :count])))
+    (is (= 19 (get-in lst [:data :count])))
     (is (= 1 (get-in lst [:data :ring-filter]))))
 
   (let [empty-r3 (run-cli repo "pkg" "list" "--ring" "3")]
@@ -55,4 +55,4 @@
     (let [res (run-cli repo "eval" "--read-only" "--" "(pkg-check)")]
       (is (true? (:ok res)) (pr-str res))
       (is (true? (get-in res [:data :value :ok])))
-      (is (= 18 (get-in res [:data :value :checked]))))))
+      (is (= 19 (get-in res [:data :value :checked]))))))

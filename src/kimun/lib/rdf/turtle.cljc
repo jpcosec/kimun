@@ -50,7 +50,10 @@
     :reversible true}
    {:id :def-type
     :from '(def-type T spec)
-    :to [["<T>" "rdf:type" "rdfs:Class" "urn:kimun:context:<context>"]]
+    :to [["<T>" "rdf:type" "rdfs:Class" "urn:kimun:context:<context>"]
+         ["<T.shape>" "rdf:type" "sh:NodeShape" "urn:kimun:context:<context>"]
+         ["<T.shape>" "sh:targetClass" "<T>" "urn:kimun:context:<context>"]
+         ["<T.shape>" "sh:property" "_:..." "urn:kimun:context:<context>"]]
     :reversible false}
    {:id :reification
     :from '(R A B)
@@ -151,32 +154,33 @@
   "The local names written as a prefixed name; any other IRI is written whole."
   #"[A-Za-z_][A-Za-z0-9_\-]*")
 
-(def ^:private sorted-namespaces
-  "`kimun.lib.rdf.iri/namespaces` sorted by prefix."
-  (sort iri/namespaces))
+(def ^:private sh-ns
+  "W3C SHACL vocabulary namespace IRI."
+  "http://www.w3.org/ns/shacl#")
 
 (defn- ttl-iri
   "The Turtle form of IRI `s`: `prefix:local` when a namespace of
-   `kimun.lib.rdf.iri/namespaces` starts it and the rest is a simple local name."
-  [s]
+   `ns-list` (sorted `[prefix ns-iri]`) starts it and the rest is a simple
+   local name."
+  [ns-list s]
   (or (some (fn [[p ns-iri]]
               (when (str/starts-with? s ns-iri)
                 (let [local (subs s (count ns-iri))]
                   (when (re-matches local-name local) (str p ":" local)))))
-            sorted-namespaces)
+            ns-list)
       (nt-iri s)))
 
 (defn- ttl-term
-  "The Turtle form of the RDF term `t`."
-  [t]
+  "The Turtle form of the RDF term `t` under `ns-list`."
+  [ns-list t]
   (cond
-    (:iri t) (ttl-iri (:iri t))
+    (:iri t) (ttl-iri ns-list (:iri t))
     (:bnode t) (str "_:" (:bnode t))
     :else
     (str "\"" (esc-string (:lex t)) "\""
          (cond
            (:lang t) (str "@" (:lang t))
-           (:datatype t) (str "^^" (ttl-iri (:datatype t)))
+           (:datatype t) (str "^^" (ttl-iri ns-list (:datatype t)))
            :else ""))))
 
 ;; ---------------------------------------------------------------- quads
@@ -308,15 +312,87 @@
       (:by rel) (conj [r (W "prov:wasAttributedTo") (I (iri/agent-iri (:by rel))) pg]
                       [(I (iri/agent-iri (:by rel))) (W "rdfs:label") {:lex (:by rel)} pg]))))
 
+(defn- sh
+  "The IRI term of SHACL term `word`."
+  [word]
+  (I (str sh-ns word)))
+
+(defn- sh-bnode
+  "Deterministic blank node `{:bnode \"s...\"}` from `tag`."
+  [tag]
+  {:bnode (str "s" (sha256-hex16 tag))})
+
+(def ^:private unruled-type-keys
+  "`def-type` spec keys enforced by Clojure `kimun.lib.typing` rather than SHACL."
+  [:sections :required-keys :must-include :has-docstring?])
+
+(defn type-shape-quads
+  "Triples for `(def-type t spec)` under `iris`: `<T> rdf:type rdfs:Class` plus
+   `<T.shape>` (`sh:NodeShape`, `sh:targetClass <T>`, and deterministic blank-node
+   `sh:property` shapes for `:non-blank?`, `:min-length`, `:max-length`,
+   `:pattern`, and `:kind`)."
+  [iris t v]
+  (let [T (I (iri/term-iri iris t))
+        S (I (iri/term-iri iris (str t ".shape")))
+        g (graph-of (:context v))
+        spec (or (:spec v) {})
+        base [[T (W "rdf:type") (W "rdfs:Class") g]
+              [S (W "rdf:type") (sh "NodeShape") g]
+              [S (sh "targetClass") T g]]
+        nb-quads (when (true? (:non-blank? spec))
+                   (let [b (sh-bnode (str t "\nnon-blank"))]
+                     [[S (sh "property") b g]
+                      [b (sh "path") (I (iri/vocab "text")) g]
+                      [b (sh "minCount") {:lex "1" :datatype (iri/expand "xsd:integer")} g]
+                      [b (sh "minLength") {:lex "1" :datatype (iri/expand "xsd:integer")} g]
+                      [b (sh "pattern") {:lex "\\S"} g]]))
+        txt-spec (select-keys spec [:min-length :max-length :pattern])
+        txt-quads (when (seq txt-spec)
+                    (let [b (sh-bnode (str t "\ntext\n" (pr-str (sort txt-spec))))]
+                      (cond-> [[S (sh "property") b g]
+                               [b (sh "path") (I (iri/vocab "text")) g]]
+                        (:min-length txt-spec)
+                        (conj [b (sh "minLength") {:lex (str (:min-length txt-spec)) :datatype (iri/expand "xsd:integer")} g])
+                        (:max-length txt-spec)
+                        (conj [b (sh "maxLength") {:lex (str (:max-length txt-spec)) :datatype (iri/expand "xsd:integer")} g])
+                        (:pattern txt-spec)
+                        (conj [b (sh "pattern") {:lex (:pattern txt-spec)} g]))))
+        kind-quads (when (contains? spec :kind)
+                     (let [kv (:kind spec)
+                           b (sh-bnode (str t "\nkind\n" (pr-str kv)))]
+                       (cond
+                         (keyword? kv)
+                         [[S (sh "property") b g]
+                          [b (sh "path") (I (iri/vocab "kind")) g]
+                          [b (sh "minCount") {:lex "1" :datatype (iri/expand "xsd:integer")} g]
+                          [b (sh "hasValue") {:lex (name kv)} g]]
+
+                         (coll? kv)
+                         (let [vals (mapv name (sort kv))
+                               {:keys [term extra]} (object-and-extra iris (str t "\nkind") vals)]
+                           (into [[S (sh "property") b g]
+                                  [b (sh "path") (I (iri/vocab "kind")) g]
+                                  [b (sh "minCount") {:lex "1" :datatype (iri/expand "xsd:integer")} g]
+                                  [b (sh "in") term g]]
+                                 (map #(conj % g) extra)))
+                         :else nil)))]
+    (vec (concat base nb-quads txt-quads kind-quads))))
+
 (defn- unruled
   "The `:lost` entries of the parts of `db` that have no rule, under `only`."
   [db only]
   (let [named (fn [what m reason]
                 (for [[k v] (sort-by key m)
                       :when (keep-context? only (:context v))]
-                  {:what what :id (str k) :reason reason}))]
+                  {:what what :id (str k) :reason reason}))
+        type-losses (for [[k v] (sort-by key (:types db))
+                          :when (and (keep-context? only (:context v))
+                                     (seq (select-keys (:spec v) unruled-type-keys)))]
+                      {:what :type-spec
+                       :id (str k)
+                       :reason "the :sections, :required-keys, :must-include and :has-docstring? constraints stay in Clojure"})]
     (concat
-     (named :type-spec (:types db) "the shape of a def-type is SHACL's (a later task); only <T> rdf:type rdfs:Class is projected")
+     type-losses
      (named :view (:views db) "views have no RDF rule in this cut")
      (named :hook (:hooks db) "hooks have no RDF rule in this cut")
      (named :plugin (:plugins db) "plugins have no RDF rule in this cut")
@@ -334,21 +410,25 @@
   (mapv peek (sort-by first (map (fn [x] [(k x) x]) xs))))
 
 (defn quads
-  "`{:quads [[s p o g] …] :lost [...]}` of `db` under `opts` `{:contexts :provenance? :relation-meta?}`:
-   every quad once, sorted by graph and N-Triples form (`g` nil is the default
-   graph). The pure core of `compile-db` and `compile-nquads`."
+  "`{:quads [[s p o g] …] :lost [...]}` of `db` under `opts`
+   `{:contexts :provenance? :relation-meta? :shapes?}`: every quad once, sorted
+   by graph and N-Triples form (`g` nil is the default graph). The pure core of
+   `compile-db` and `compile-nquads`."
   [db opts]
   (let [iris (iri/context-iris db)
         only (context-filter (:contexts opts))
         prov? (get opts :provenance? true)
         rel-meta? (get opts :relation-meta? true)
+        shapes? (get opts :shapes? true)
         props (for [p (:propositions db) :when (keep-context? only (:context p))]
                 (proposition-quads iris p prov?))
         rels (when rel-meta?
                (for [[_ rel] (sort-by key (:relations db)) :when (keep-context? only (:context rel))]
                  (relation-quads iris rel)))
         types (for [[t v] (sort-by key (:types db)) :when (keep-context? only (:context v))]
-                [[(I (iri/term-iri iris t)) (W "rdf:type") (W "rdfs:Class") (graph-of (:context v))]])
+                (if shapes?
+                  (type-shape-quads iris t v)
+                  [[(I (iri/term-iri iris t)) (W "rdf:type") (W "rdfs:Class") (graph-of (:context v))]]))
         all (into #{} (concat (mapcat :quads props) (apply concat rels) (apply concat types)))
         k (fn [[s p o g]] [(or g "") (nt-term s) (nt-term p) (nt-term o)])]
     {:quads (sorted-by-key k all)
@@ -364,24 +444,34 @@
 
 (defn- block
   "The Turtle lines of `triples` (sorted `[s p o]`), indented by `indent`."
-  [indent triples]
+  [ns-list indent triples]
   (let [by-s (partition-by first triples)]
     (for [ts by-s
           :let [s (ffirst ts)
                 by-p (partition-by second ts)
                 lines (map-indexed
                        (fn [i pts]
-                         (str indent "    " (ttl-term (second (first pts))) " "
-                              (str/join " , " (map (comp ttl-term #(nth % 2)) pts))
+                         (str indent "    " (ttl-term ns-list (second (first pts))) " "
+                              (str/join " , " (map (comp #(ttl-term ns-list %) #(nth % 2)) pts))
                               (if (= i (dec (count by-p))) " ." " ;")))
                        by-p)]
-          line (cons (str indent (ttl-term s)) lines)]
+          line (cons (str indent (ttl-term ns-list s)) lines)]
       line)))
 
+(defn- export-namespaces
+  "Sorted `[prefix ns-iri]` list for the export, adding `sh` when any quad uses SHACL or `vocab.sh` is loaded."
+  [db qs]
+  (let [sh-used? (or (contains? (:contexts db) "vocab.sh")
+                     (some (fn [[s p o _]]
+                             (some #(when-let [i (:iri %)] (str/starts-with? i sh-ns)) [s p o]))
+                           qs))]
+    (sort (cond-> iri/namespaces
+            sh-used? (assoc "sh" sh-ns)))))
+
 (defn- prefix-lines
-  "The sorted `@prefix` lines."
-  []
-  (for [[p ns-iri] (sort iri/namespaces)]
+  "The sorted `@prefix` lines for `ns-list`."
+  [ns-list]
+  (for [[p ns-iri] ns-list]
     (str "@prefix " p ": " (nt-iri ns-iri) " .")))
 
 (defn- graphs
@@ -398,6 +488,30 @@
   "The `:lost` entry of a Turtle output that joined more than one graph."
   {:what :context-separation :id nil :reason "turtle no tiene grafos con nombre; usar TriG"})
 
+(defn compile-quads
+  "Formats prebuilt `[s p o g]` `qs` as deterministic `:turtle` (default) or
+   `:trig` text under `db`'s namespaces, returning `{:format :text :triples}`."
+  [db qs fmt]
+  (let [ns-list (export-namespaces db qs)
+        head (concat (prefix-lines ns-list) [""])]
+    (if (= :turtle fmt)
+      (let [ts (triples-of qs)]
+        {:format :turtle
+         :text (lines->text (concat head (block ns-list "" ts)))
+         :triples (count ts)})
+      {:format :trig
+       :text (lines->text
+              (concat head
+                      (apply concat
+                             (interpose [""]
+                                 (for [[g gqs] (graphs qs)]
+                                   (if g
+                                     (concat [(str "GRAPH " (nt-iri g) " {")]
+                                             (block ns-list "  " (triples-of gqs))
+                                             ["}"])
+                                     (block ns-list "" (triples-of gqs))))))))
+       :triples (count qs)})))
+
 (defn compile-db
   "Compiles `db` to `{:format :text :triples n :rules rules :lost [...]}`. `opts`:
    `:format` `:turtle` (default) or `:trig`, `:contexts` a set of context names
@@ -412,29 +526,12 @@
              (err/raise :export/bad-format (str "unknown RDF format " (pr-str fmt) "; :turtle or :trig")
                         {:format fmt}))
          {qs :quads lost :lost} (quads db opts)
-         head (concat (prefix-lines) [""])]
-     (if (= :turtle fmt)
-       (let [ts (triples-of qs)
-             several? (< 1 (count (distinct (map #(nth % 3) qs))))]
-         {:format :turtle
-          :text (lines->text (concat head (block "" ts)))
-          :triples (count ts)
-          :rules rules
-          :lost (cond-> lost several? (conj separation-lost))})
-       {:format :trig
-        :text (lines->text
-               (concat head
-                       (apply concat
-                              (interpose [""]
-                                  (for [[g gqs] (graphs qs)]
-                                    (if g
-                                      (concat [(str "GRAPH " (nt-iri g) " {")]
-                                              (block "  " (triples-of gqs))
-                                              ["}"])
-                                      (block "" (triples-of gqs))))))))
-        :triples (count qs)
-        :rules rules
-        :lost lost}))))
+         out (compile-quads db qs fmt)
+         several? (and (= :turtle fmt)
+                       (< 1 (count (distinct (map #(nth % 3) qs)))))]
+     (assoc out
+            :rules rules
+            :lost (cond-> lost several? (conj separation-lost))))))
 
 (defn compile-nquads
   "The same triples `compile-db` writes for `opts`, as sorted N-Quads text, one

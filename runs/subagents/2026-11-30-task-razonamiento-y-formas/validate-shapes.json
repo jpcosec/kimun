@@ -1,0 +1,24 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "datalevin",
+    "value" : {
+      "engine" : "pyshacl 0.40.2",
+      "conforms" : true,
+      "results" : [ ]
+    },
+    "summary" : {
+      "relations" : 3,
+      "propositions" : 900,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

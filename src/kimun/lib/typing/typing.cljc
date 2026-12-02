@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.kernel.anchoring.declared :as declared-anchors]
@@ -34,10 +35,10 @@
 
 (defn- effective-spec
   "Resolves the effective type spec map for `type-name` in `(db/types db)` by
-   merging ancestor specs from root down to `type-name`. Returns nil when
-   neither `type-name` nor any dotted ancestor is registered."
-  [types-map type-name]
-  (let [chain (reverse (cons type-name (types/ancestors-of type-name)))
+   merging ancestor specs from root down to `type-name` under hierarchy index
+   `hidx`. Returns nil when neither `type-name` nor any ancestor is registered."
+  [hidx types-map type-name]
+  (let [chain (reverse (cons type-name (hierarchy/ancestors hidx type-name)))
         specs (keep #(get-in types-map [% :spec]) chain)]
     (when (seq specs)
       (reduce (fn [acc sp]
@@ -278,43 +279,63 @@
             (conj! errs (str "content must include " (pr-str sub)))))))
     (persistent! errs)))
 
+(defn- resolve-context
+  "Builds memoized resolution context over `host` and `:read-now`."
+  [host {:keys [read-now]}]
+  (let [read-cached (memoize-fn (or read-now (constantly nil)))
+        doc-memo (atom {})
+        doc-cached (fn [path text]
+                     (or (get @doc-memo path)
+                         (let [d (reading/doc-of path text)]
+                           (swap! doc-memo assoc path d)
+                           d)))
+        md-memo (atom {})
+        md-anchors-cached (fn [path text]
+                            (or (get @md-memo path)
+                                (let [v {:an (anchors/anchors host text {:spans (anchors/aligned-spans text) :leaves true})
+                                         :lines (vec (str/split-lines text))}]
+                                  (swap! md-memo assoc path v)
+                                  v)))
+        clj-memo (atom {})
+        clj-elements-cached (fn [path text]
+                              (if (contains? @clj-memo path)
+                                (get @clj-memo path)
+                                (let [v (when (ts/available?)
+                                          (clojure-anchors/elements host text))]
+                                  (swap! clj-memo assoc path v)
+                                  v)))]
+    {:read-cached read-cached
+     :doc-cached doc-cached
+     :md-anchors-cached md-anchors-cached
+     :clj-elements-cached clj-elements-cached}))
+
+(defn resolve-texts
+  "Resolves `{:ok? :target-kind :selector-key :text :error}` for each typed target
+   in `(db/typed-nodes db)` under `opts` (`:read-now`), keyed by `:target` node."
+  ([host db] (resolve-texts host db {}))
+  ([host db opts]
+   (let [ctx (resolve-context host opts)]
+     (reduce (fn [acc entry]
+               (let [t (:target entry)]
+                 (if (contains? acc t)
+                   acc
+                   (assoc acc t (resolve-target host ctx entry)))))
+             {}
+             (db/typed-nodes db)))))
+
 (defn validate
   "Validates every type binding in `(db/typed-nodes db)` against its type
-   definition in `(db/types db)` (supporting dotted type inheritance).
-   `opts`: `:read-now` `(fn [path] text-or-nil)`.
+   definition in `(db/types db)` (supporting `rdfs:subClassOf` / dotted type
+   inheritance). `opts`: `:read-now` `(fn [path] text-or-nil)`.
    Returns `{:ok? bool :checked n :valid n :invalid n :results [...]}`."
   ([host db] (validate host db {}))
-  ([host db {:keys [read-now]}]
-   (let [read-cached (memoize-fn (or read-now (constantly nil)))
-         doc-memo (atom {})
-         doc-cached (fn [path text]
-                      (or (get @doc-memo path)
-                          (let [d (reading/doc-of path text)]
-                            (swap! doc-memo assoc path d)
-                            d)))
-         md-memo (atom {})
-         md-anchors-cached (fn [path text]
-                             (or (get @md-memo path)
-                                 (let [v {:an (anchors/anchors host text {:spans (anchors/aligned-spans text) :leaves true})
-                                          :lines (vec (str/split-lines text))}]
-                                   (swap! md-memo assoc path v)
-                                   v)))
-         clj-memo (atom {})
-         clj-elements-cached (fn [path text]
-                               (if (contains? @clj-memo path)
-                                 (get @clj-memo path)
-                                 (let [v (when (ts/available?)
-                                           (clojure-anchors/elements host text))]
-                                   (swap! clj-memo assoc path v)
-                                   v)))
-         ctx {:read-cached read-cached
-              :doc-cached doc-cached
-              :md-anchors-cached md-anchors-cached
-              :clj-elements-cached clj-elements-cached}
+  ([host db opts]
+   (let [ctx (resolve-context host opts)
+         hidx (hierarchy/db-index db)
          types-map (db/types db)
          bindings (sort-by (juxt :type #(pr-str (:target %))) (db/typed-nodes db))
          results (mapv (fn [entry]
-                         (let [spec (effective-spec types-map (:type entry))
+                         (let [spec (effective-spec hidx types-map (:type entry))
                                resolved (when spec (resolve-target host ctx entry))
                                errors (cond
                                         (nil? spec) [(str "undefined type `" (:type entry) "`")]

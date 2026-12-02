@@ -47,6 +47,8 @@
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.overlaps :as rdf-overlaps]
             [kimun.lib.rdf.process :as rdf-process]
+            [kimun.lib.rdf.reason :as rdf-reason]
+            [kimun.lib.rdf.shapes :as rdf-shapes]
             [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.rdf.turtle :as rdf]
             [kimun.lib.pkg.resolver :as pkg-resolver]))
@@ -258,6 +260,24 @@
     :read-only true
     :doc "Discover, validate, and topologically resolve bundled (`resources/kimun/vocab/packages`), project (`kimun/packages`), and locked (`kimun.lock.edn`) packages strictly by ring (1 -> 2 -> 3 -> 4), checking ring monotonicity, allowed capabilities, quarantine rules, cycles outside Ring 1, and entry SHA-256 hashes. Optional `:ring` filters the returned `:packages` and `:order`."
     :example "(pkg-check)"}
+   {:name "reason"
+    :signature "(reason) | (reason {:profile :rdfs|:owlrl})"
+    :category "semantic"
+    :read-only false
+    :doc "Export the live session without prior owlrl assertions to TriG, run owlrl (profile :owlrl default or :rdfs) through the semantic adapter, retract prior owlrl assertions, and assert the inferred propositions as :calculated :by \"owlrl <version>\" in context kimun.reasoned (skipping any proposition marked with correct!)."
+    :example "(reason)"}
+   {:name "correct!"
+    :signature "(correct! prop-id reason) | (correct! prop-id reason {:by author :to file})"
+    :category "semantic"
+    :read-only false
+    :doc "Mark a :calculated proposition prop-id as corrected in kimun/corrections.clj via (correction prop:<id> reason) so subsequent (reason) runs exclude it. Fails with action/no-reason, action/unknown-proposal, or action/not-calculated."
+    :example "(correct! (:id p) \"false positive\")"}
+   {:name "validate-shapes"
+    :signature "(validate-shapes) | (validate-shapes shape-name)"
+    :category "semantic"
+    :read-only true
+    :doc "Validate the live session's def-type and direct sh:NodeShape constraints against resolved anchors and targets using pySHACL via the semantic adapter, returning {:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path :value :severity :source-shape :constraint :message}]}."
+    :example "(validate-shapes)"}
    {:name "certainty"
     :signature "(certainty) | (certainty ref)"
     :category "support"
@@ -352,18 +372,25 @@
   "Where an accepted model contribution is declared unless `:to` says otherwise."
   "kimun/contributions.clj")
 
+(def default-corrections-target
+  "Where `correct!` writes `(correction prop:<id> ...)` unless `:to` says otherwise."
+  "kimun/corrections.clj")
+
 (defn session-executor
   "The `kimun.kernel.ports.exec/Executor` of `session`: runs a hook's `:run`
    function, evaluated by the session's isolated sci when its `def-hook` was
-   read (`kimun.lib.session.session/hook-fn`), on the ctx it is given. Raises
-   `:action/no-code` when the session holds no code for the hook."
-  [session]
-  (reify exec/Executor
-    (execute [_ hook ctx]
-      (let [f (session/hook-fn session (:name hook))]
-        (when-not (fn? f)
-          (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
-        (f ctx)))))
+   read (`kimun.lib.session.session/hook-fn`), on the ctx it is given (binding
+   `*shape-violations-fn*` when supplied). Raises `:action/no-code` when the
+   session holds no code for the hook."
+  ([session] (session-executor session nil))
+  ([session shape-fn]
+   (reify exec/Executor
+     (execute [_ hook ctx]
+       (let [f (session/hook-fn session (:name hook))]
+         (when-not (fn? f)
+           (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
+         (binding [session/*shape-violations-fn* shape-fn]
+           (f ctx)))))))
 
 (defn- kimun-files
   "Sorted relative `*.clj` paths under `<root>/kimun/`."
@@ -401,12 +428,41 @@
       (when (#{:resolved :anchored} (:status row))
         (:hash row)))))
 
+(defn- hook-shape-violations
+  "Validates SHACL `shape-name` against the live `session` overlaid with the
+   pending `:subject`/`:text` of a `:before-write` event `hctx`."
+  [root session]
+  (let [read-base (project-reader root)]
+    (fn [hctx shape-name]
+      (let [raw-subj (:subject hctx)
+            subj (when (string? raw-subj) (authoring/normalize-rel-path raw-subj))
+            txt (:text hctx)
+            overlaid (fn [rel]
+                       (if (and subj (= rel subj) (string? txt))
+                         txt
+                         (read-base rel)))
+            target-db (if (and subj
+                               (str/starts-with? subj "kimun/")
+                               (str/ends-with? subj ".clj")
+                               (string? txt))
+                        (let [base-srcs (remove #(= subj (:file %)) (project-sources root))
+                              srcs (vec (sort-by :file (conj base-srcs {:file subj :text txt})))
+                              s (session/open {:root (str root) :sources srcs})]
+                          (:db (session/snapshot s)))
+                        (:db (session/snapshot session)))]
+        (:results (rdf-shapes/validate-shapes
+                   host/host
+                   target-db
+                   (rdf-process/engine)
+                   {:shape (when shape-name (str shape-name))
+                    :read-now overlaid}))))))
+
 (defn- hook-opts
   "The options `kimun.kernel.action.hooks/run!` gets from the SDK over `session`
-   and the project at `root`: its executor, the host and the fingerprint of an
-   observed anchor."
+   and the project at `root`: its executor (with `shape-violations`), the host
+   and the fingerprint of an observed anchor."
   [session root]
-  {:execute (session-executor session)
+  {:execute (session-executor session (hook-shape-violations root session))
    :host host/host
    :fingerprint (anchor-fingerprint (project-reader root))})
 
@@ -1110,6 +1166,39 @@
                           :propose (log! [(contributions/event :proposed ev)])
                           :discard (log! [(contributions/event :auto-discarded ev)]))
                         {:id id :decision decision :reason reason :decided-by decided-by}))
+        correct! (fn [prop-id reason opts]
+                   (ensure-writable! "correct!")
+                   (when-not (and (string? reason) (not (str/blank? reason)))
+                     (err/raise :action/no-reason "correcting a calculated proposition needs a reason" {:id prop-id}))
+                   (let [raw (str prop-id)
+                         id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                         db (current-db)
+                         p (first (filter #(= id (:id %)) (:propositions db)))]
+                     (when-not p
+                       (err/raise :action/unknown-proposal (str "no proposition " (pr-str id)) {:id id}))
+                     (when (not= :calculated (:how p))
+                       (err/raise :action/not-calculated
+                                  (str "only :calculated propositions can be corrected, got " (pr-str (:how p)))
+                                  {:id id :how (:how p)}))
+                     (let [to (or (:to opts) default-corrections-target)
+                           tctx (target-context to)
+                           {:keys [abs rel]} (authoring/safe-project-path root to {:must-exist? false})
+                           by (author-of (:by opts))
+                           kept (vec (for [q (:propositions db) :when (nil? (:at q))]
+                                       (-> q (dissoc :id :also-at) (assoc :op :assert))))
+                           has-rel? (some #(and (= (str (or tctx (default-decl-context rel))) (:context %))
+                                                (= "correction" (:name %)))
+                                          (vals (:relations db)))
+                           _ (when (or (not (fs/regular-file? abs)) (not has-rel?))
+                               (add-declaration! root @session-box reload-fn rel
+                                                 "(relation correction \"Marks a calculated proposition as rejected by a person.\" {:kind :annotation})"
+                                                 {:context (or tctx (default-decl-context rel)) :by by}))
+                           res (add-declaration! root @session-box reload-fn rel
+                                                 (str "(correction prop:" id " " (pr-str reason) ")")
+                                                 {:by by :reason reason})]
+                       (when (seq kept)
+                         (session/transact! @session-box kept))
+                       (assoc res :corrected id :by by :reason reason))))
         ask-contributor! (fn [nm request]
                            (ensure-writable! "ask-contributor!")
                            (let [c (contrib/lookup contributors nm)
@@ -1161,16 +1250,31 @@
 
      'anchors anchors-fn
 
+     'validate-shapes
+     (fn
+       ([] (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine) {:read-now read-now}))
+       ([shape-name]
+        (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine)
+                                    {:read-now read-now :shape (when shape-name (str shape-name))})))
+
      'check-types
      (fn []
-       (typing/validate host/host (current-db) {:read-now read-now}))
+       (let [db (current-db)
+             base (typing/validate host/host db {:read-now read-now})]
+         (if (fs/exists? (rdf-process/python-path))
+           (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now}))
+           base)))
 
      'type-report
      (fn []
-       (let [db (current-db)]
+       (let [db (current-db)
+             base (typing/validate host/host db {:read-now read-now})
+             val-res (if (fs/exists? (rdf-process/python-path))
+                       (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now}))
+                       base)]
          {:types (db/types db)
           :bindings (db/typed-nodes db)
-          :validation (typing/validate host/host db {:read-now read-now})}))
+          :validation val-res}))
 
      'compact-ast
      (fn
@@ -1273,6 +1377,22 @@
      (fn
        ([q] (rdf-sparql/query (current-db) q {}))
        ([q opts] (rdf-sparql/query (current-db) q (or opts {}))))
+
+     'reason
+     (fn
+       ([] (let [_ (ensure-writable! "reason")
+                 {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) {})]
+             (when (seq ops) (session/transact! @session-box ops))
+             result))
+       ([opts] (let [_ (ensure-writable! "reason")
+                     {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) (or opts {}))]
+                 (when (seq ops) (session/transact! @session-box ops))
+                 result)))
+
+     'correct!
+     (fn
+       ([prop-id reason] (correct! prop-id reason {}))
+       ([prop-id reason opts] (correct! prop-id reason (or opts {}))))
 
      'vocab-overlaps
      (fn

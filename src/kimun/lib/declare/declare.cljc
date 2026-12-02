@@ -131,7 +131,10 @@
   "The tagged stored form of the evaluated argument `v` (line `line`, relation `r`)."
   [r line v]
   (cond
-    (symbol? v) {:term (str v)}
+    (symbol? v) (let [s (str v)]
+                  (if (and (nil? (namespace v)) (str/starts-with? s "prop:") (< 5 (count s)))
+                    {:proposition (subs s 5)}
+                    {:term s}))
     (proposition? v) {:proposition (:id v)}
     (iri-node? v) (literal/check-iri (:term v))
     (node? v) (with-meta v nil)
@@ -175,7 +178,7 @@
 
 (def ^:private builtin-relations
   "Kernel built-in relations accepted without local or imported declaration."
-  #{"isa" "action/accepted" "action/dismissed"})
+  #{"isa" "action/accepted" "action/dismissed" "vocab.rdf/type" "vocab.rdfs/subClassOf"})
 
 (defn- relation-entry
   "Finds the declaration metadata (`{:kind …}`) of relation string `r-str` in `st`."
@@ -252,7 +255,7 @@
   "Symbols bound in every context by the evaluator itself; never exported as user helpers
    nor resolved as user vars in bare term position."
   #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
-    'store-namespace 'store-link
+    'store-namespace 'store-link 'shape-violations
     'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook
     'q 'd-q 'd-pull 'd-schema 'd-backend
     'about 'about-path 'terms 'typed 'types 'plugins 'commands 'relations 'views 'summary 'help})
@@ -314,16 +317,18 @@
 
 (defn- arg-form
   "The form that stands for one argument of a relation use: bare symbols
-   become quoted terms (resolving any `:as` context alias and active
-   `vocab.canon` names), vectors walk recursively as `:collection` terms, and
-   bound symbols/other forms evaluate."
-  ([context env resolver arg] (arg-form context #{} {} #{} env resolver arg))
-  ([context referred-helpers env resolver arg] (arg-form context referred-helpers {} #{} env resolver arg))
-  ([context referred-helpers aliases env resolver arg] (arg-form context referred-helpers aliases #{} env resolver arg))
+   become quoted terms (resolving any `:as` context alias, local/referred
+   relations to `ctx/name`, and active `vocab.canon` names), vectors walk
+   recursively as `:collection` terms, and bound symbols/other forms evaluate."
+  ([context env resolver arg] (arg-form context #{} {} #{} nil env resolver arg))
+  ([context referred-helpers env resolver arg] (arg-form context referred-helpers {} #{} nil env resolver arg))
+  ([context referred-helpers aliases env resolver arg] (arg-form context referred-helpers aliases #{} nil env resolver arg))
   ([context referred-helpers aliases active-canon env resolver arg]
+   (arg-form context referred-helpers aliases active-canon nil env resolver arg))
+  ([context referred-helpers aliases active-canon rel-ctx-of env resolver arg]
    (cond
      (vector? arg)
-     (mapv #(arg-form context referred-helpers aliases active-canon env resolver %) arg)
+     (mapv #(arg-form context referred-helpers aliases active-canon rel-ctx-of env resolver %) arg)
 
      (symbol? arg)
      (if-let [target-ctx (some-> (namespace arg) aliases)]
@@ -336,6 +341,8 @@
                                 (contains? referred-helpers arg)))]
          (cond
            (or (contains? env arg) user-var?) arg
+           (and (nil? (namespace arg)) rel-ctx-of (rel-ctx-of (name arg)))
+           (list 'quote (symbol (str (rel-ctx-of (name arg))) (name arg)))
            (and (nil? (namespace arg)) (contains? active-canon (name arg)))
            (list 'quote (symbol "vocab.canon" (name arg)))
            :else (list 'quote arg))))
@@ -346,16 +353,18 @@
   "Macro body of a relation use: checks arity and returns the form that emits."
   [st r form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon]} @st]
+        {:keys [context referred-helpers aliases active-canon relations referred]} @st
+        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
     (when (not= 2 (count args))
       (fail :declare/arity (str "relation `" r "` takes exactly two arguments (A and B), got " (count args)) line {:relation r :arity (count args)}))
-    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers aliases (or active-canon #{}) env resolver %) args) st (form-by form line) (form-note form line))))
+    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver %) args) st (form-by form line) (form-note form line))))
 
 (defn- expand-assert-prop
   "Macro body of `(assert-prop r a b)` (accepts an explicit qualified relation symbol)."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon]} @st]
+        {:keys [context referred-helpers aliases active-canon relations referred]} @st
+        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
     (when (not= 3 (count args))
       (fail :declare/arity (str "`assert-prop` takes 3 arguments (r a b), got " (count args)) line {:arity (count args)}))
     (let [[r a b] args
@@ -368,8 +377,8 @@
 
                   :else r)]
       (list 'kimun.declare.impl/emit r-sym line
-            [(arg-form context referred-helpers aliases (or active-canon #{}) env resolver a)
-             (arg-form context referred-helpers aliases (or active-canon #{}) env resolver b)]
+            [(arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver a)
+             (arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver b)]
             st (form-by form line) (form-note form line)))))
 
 (defn- define!
@@ -826,6 +835,97 @@
     "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
     "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
 
+(defn- sha256-hex20
+  "First 20 hex chars of SHA-256 of UTF-8 string `s`."
+  [s]
+  (let [md (java.security.MessageDigest/getInstance "SHA-256")
+        bs (.digest md (.getBytes (str s) "UTF-8"))]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 10 bs)))))
+
+(defn- expand-shape-key
+  "Resolves a key in `(sh/NodeShape S spec-map)` to a SHACL relation name string."
+  [aliases k]
+  (cond
+    (keyword? k) (str (or (when-let [ns (namespace k)] (or (get aliases ns) ns)) "vocab.sh") "/" (name k))
+    (symbol? k) (let [ns (namespace k)]
+                  (if ns
+                    (str (or (get aliases ns) ns) "/" (name k))
+                    (str "vocab.sh/" (name k))))
+    :else (str k)))
+
+(defn- expand-shape-val
+  "Macro-expands one value inside `(sh/NodeShape ...)` recursively."
+  [context referred-helpers aliases active-canon rel-ctx-of env resolver v]
+  (cond
+    (map? v)
+    {:kimun/shape-map
+     (mapv (fn [[mk mv]]
+             [(expand-shape-key aliases mk)
+              (expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver mv)])
+           v)}
+
+    (and (vector? v) (seq v) (every? map? v))
+    (mapv #(expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver %) v)
+
+    (vector? v)
+    (mapv #(expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver %) v)
+
+    (symbol? v)
+    (if (contains? #{"kimun" "vocab.kimun"} (namespace v))
+      (list 'quote {:term (str "urn:kimun:vocab:" (name v)) :iri true})
+      (arg-form context referred-helpers aliases active-canon rel-ctx-of env resolver v))
+
+    :else v))
+
+(defn- emit-shape-kv!
+  "Emits triples `[subj pred val]` for `(sh/NodeShape ...)` into declare `st`."
+  [st line by subj salt [pred-str v]]
+  (cond
+    (and (map? v) (contains? v :kimun/shape-map))
+    (let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
+      (emit-nodes! st pred-str line subj b by)
+      (doseq [[i pair] (map-indexed vector (:kimun/shape-map v))]
+        (emit-shape-kv! st line by b (str salt "/" i) pair)))
+
+    (and (vector? v) (seq v) (every? #(and (map? %) (contains? % :kimun/shape-map)) v))
+    (doseq [[i m] (map-indexed vector v)
+            :let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
+      (emit-nodes! st pred-str line subj b by)
+      (doseq [[j pair] (map-indexed vector (:kimun/shape-map m))]
+        (emit-shape-kv! st line by b (str salt "/" i "/" j) pair)))
+
+    :else
+    (emit-nodes! st pred-str line subj (node-of pred-str line v) by)))
+
+(defn- node-shape!
+  "Registers `(sh/NodeShape S spec-map)` as `(vocab.rdf/type S vocab.sh/NodeShape)`
+   plus its property propositions."
+  [st line shape-val kvs by]
+  (let [s-node (node-of "vocab.sh/NodeShape" line shape-val)
+        root-p (emit-nodes! st "vocab.rdf/type" line s-node {:term "vocab.sh/NodeShape"} by)]
+    (doseq [[i pair] (map-indexed vector kvs)]
+      (emit-shape-kv! st line by s-node (str (:id root-p) "/" i) pair))
+    root-p))
+
+(defn- expand-node-shape
+  "Macro body of `(sh/NodeShape S spec-map)`."
+  [st form env args resolver]
+  (let [line (or (:line (meta form)) 0)
+        {:keys [context referred-helpers aliases active-canon relations referred]} @st
+        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
+    (when-not (= 2 (count args))
+      (fail :declare/arity (str "`sh/NodeShape` takes 2 arguments (shape spec-map), got " (count args))
+            line {:arity (count args)}))
+    (let [[s-sym spec] args]
+      (when-not (map? spec)
+        (fail :declare/bad-arg "`sh/NodeShape` second argument must be a spec map" line {:got (pr-str spec)}))
+      (let [s-form (arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver s-sym)
+            kvs (mapv (fn [[k v]]
+                        [(expand-shape-key aliases k)
+                         (expand-shape-val context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver v)])
+                      spec)]
+        (list 'kimun.declare.impl/node-shape st line s-form kvs (form-by form line))))))
+
 (defn- make-ctx
   "A fresh isolated sci context; nothing of the host is exposed. The
    vocabulary lives in the namespace of the file's `context` (sci evaluates in
@@ -844,6 +944,7 @@
          'commands  (fn ([] (or (:commands @st) {})) ([p] (into {} (filter (fn [[_ v]] (= (str p) (:plugin v)))) (:commands @st))))
          'relations (fn [] (or (:relations @st) {}))
          'views     (fn [] (vec (sort-by :name (vals (:views @st)))))
+         'shape-violations (fn ([_] []) ([_ _] []))
          'summary   (fn [] {:relations     (count (:relations @st))
                             :propositions  (count (:props @st))
                             :types         (count (:types @st))
@@ -885,7 +986,9 @@
                                                'expand-store-namespace (fn [form args] (expand-store-ns st 'kimun.declare.impl/store-namespace form args))
                                                'expand-store-link      (fn [form args] (expand-store-ns st 'kimun.declare.impl/store-link form args))
                                                'expand                 expand
-                                               'expand-as              (fn [r form env args resolver] (expand st r form env args resolver))}})
+                                               'expand-as              (fn [r form env args resolver] (expand st r form env args resolver))
+                                               'node-shape             (fn [st' line s kvs by] (node-shape! st' line s kvs by))
+                                               'expand-node-shape      (fn [form env args resolver] (expand-node-shape st form env args resolver))}})
       :deny '[slurp spit load-file load-string require use import]})))
 
 (defn- declared-in
@@ -1018,7 +1121,11 @@
    one macro per relation name in `names`; each stores its propositions under
    the qualified relation `ctx/name`."
   [ctx-sym names]
-  (str/join "\n" (map (fn [n] (str "(defmacro " n " [& args] (kimun.declare.impl/expand-as '" ctx-sym "/" n " &form &env args resolve))")) names)))
+  (let [rel-lines (map (fn [n] (str "(defmacro " n " [& args] (kimun.declare.impl/expand-as '" ctx-sym "/" n " &form &env args resolve))"))
+                       names)
+        sh-line (when (= 'vocab.sh ctx-sym)
+                  ["(defmacro NodeShape [& args] (kimun.declare.impl/expand-node-shape &form &env args resolve))"])]
+    (str/join "\n" (concat rel-lines sh-line))))
 
 (def default-timeout-ms
   "How long one file may take to evaluate, unless the `:timeout-ms` option says otherwise."
@@ -1156,7 +1263,7 @@
            (run-limited file timeout-ms
                         (fn []
                           (doseq [{c :context names :names} imports]
-                            (when (seq names)
+                            (when (or (seq names) (= 'vocab.sh c))
                               (sci/eval-string+ ctx (prelude c names) {:ns (sci/create-ns c nil)})))
                           (when (seq active-canon-rels)
                             (sci/eval-string+ ctx (canon-prelude active-canon-rels) {:ns (sci/create-ns context nil)}))
@@ -1371,6 +1478,7 @@
                               dep-helpers (::helpers (meta dep))]
                           (doseq [r refer]
                             (when-not (or (some #{(str r)} names)
+                                          (and (= 'vocab.sh context) (= 'NodeShape r))
                                           (contains? dep-helpers r))
                               (fail :declare/unknown-relation
                                     (str file ":" line ": context `" context "` does not define a relation `" r "`")

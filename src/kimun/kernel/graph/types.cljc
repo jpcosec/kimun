@@ -1,6 +1,6 @@
 (ns kimun.kernel.graph.types
-  "Pure node kind recognition, dotted term taxonomy, and governed schema
-   validation for the Ring 0 kernel database."
+  "Pure node kind recognition and governed schema validation for the Ring 0
+   kernel database."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]))
 
@@ -40,33 +40,6 @@
 
     :else
     :unknown))
-
-(defn ancestors-of
-  "Returns dotted ancestors of `term`, nearest first: `\"UI.view.dashboard\"` ->
-   `[\"UI.view\" \"UI\"]`. Names without dots or with empty segments (`\"a..b\"`,
-   leading/trailing dot, blank/nil) return `[]`."
-  [term]
-  (if (nil? term)
-    []
-    (let [s (if (and (map? term) (contains? term :term))
-              (str (:term term))
-              (str term))
-          parts (str/split s #"\." -1)]
-      (if (some str/blank? parts)
-        []
-        (vec (for [i (range (dec (count parts)) 0 -1)]
-               (str/join "." (take i parts))))))))
-
-(defn matches-term?
-  "True when `term` is `target` or, unless `exact?` is truthy, a dotted
-   descendant of `target`."
-  [target exact? term]
-  (let [target (str target)
-        term (str term)]
-    (or (= term target)
-        (and (not exact?)
-             (not (str/blank? target))
-             (str/starts-with? term (str target "."))))))
 
 (defn- ok
   "Returns a passing validation result."

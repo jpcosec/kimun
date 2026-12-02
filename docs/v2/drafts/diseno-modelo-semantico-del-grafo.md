@@ -252,6 +252,8 @@ proyecto se compilan una vez y se versionan en el proyecto. Nadie convierte en c
 
 ### 5.5 Qué significa cada axioma
 
+> Nota (2026-12-01, tarea `task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador`): `(reason)` / `(reason {:profile :rdfs|:owlrl})` ejecuta la clausura deductiva mediante `owlrl` en el adaptador Python (`owlrl.DeductiveClosure`, sin tripletas axiomáticas) sobre la proyección TriG e inserta lo inferido en `kimun.reasoned` como `:calculated` `:by "owlrl <versión>"` (rehecho desde cero en cada corrida), excluyendo lo rechazado con `(correct! prop-id motivo)`. Desviación deliberada documentada: en lugar de cargar `vocab.{rdf,rdfs,owl,prov,sh}` en cada sesión viva (limitación de 511 B de índices únicos en Datalevin LMDB y contratos de sesión vacía), la capa gramatical se superpone en memoria (`kimun.lib.rdf.reason/grammar-db`) durante el razonamiento y la validación SHACL. La jerarquía por puntos deja de vivir como convención ad-hoc en `kimun.kernel.graph.types` y pasa a `kimun.kernel.graph.hierarchy` materializada al cargar proyectos como `(rdfs/subClassOf child parent)` `:calculated` `:by "kimun dotted-hierarchy"`, con cierre reflexivo-transitivo `subclass*` en `kimun.kernel.query.datalog`.
+
 Esta parte es la que más importa para no romper los principios.
 
 | Axioma | Efecto en kimun |
@@ -267,6 +269,8 @@ Esta parte es la que más importa para no romper los principios.
 - lo que vale para el padre baja, por `rdfs:domain` y `range` y por las comprobaciones.
 
 ### 5.6 Comprobar: SHACL escrito en Clojure
+
+> Nota (2026-12-01, tarea `task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador`): `vocab.sh` se compila desde W3C `shacl.ttl` como paquete de Anillo 1. `def-type` proyecta `<T.shape>` (`sh:NodeShape`, `sh:targetClass <T>`) con propiedades deterministas de `kimun:text` y `kimun:kind`, y `(sh/NodeShape S {sh/targetClass ... sh/property [...]})` se soporta directo en Clojure. `(validate-shapes)` valida mediante `pyshacl` (`kimun.lib.rdf.shapes`) devolviendo hallazgos `sh:ValidationResult` mapeados a refs de Kimun; `(check-types)` y `(type-report)` añaden `:shacl` preservando las claves previas para `kimun-web`. Una forma nunca bloquea escrituras por sí sola: un hook `:before-write` `:reject` puede invocar `(shape-violations ctx shape-name)` sobre el texto candidato.
 
 `def-type` ya es una forma con restricciones: patrón, no vacío, largo mínimo
 (`kimun/architecture.clj`). Pasa a escribirse con los nombres de SHACL, y la gramática sigue

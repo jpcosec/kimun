@@ -174,6 +174,11 @@
               {:data {:text (:text data) :format (name (:format data))}
                :query query}
               opts))
+  (reason [_ data profile]
+    (request! "reason" {:text (:text data) :format (name (:format data)) :profile (name (or profile :owlrl))} opts))
+  (validate [_ data shapes]
+    (let [side (fn [{:keys [text format]}] {:text text :format (name format)})]
+      (request! "validate" {:data (side data) :shapes (side shapes)} opts)))
   (close [_] (locking lock (stop!))))
 
 (defn engine

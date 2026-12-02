@@ -39,7 +39,7 @@
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.graph.types :as types]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.lib.views.graph :as graph-db]))
 
 (def default-limit
@@ -56,18 +56,20 @@
 (defn relation-ancestors
   "Dotted ancestors of the name of relation `r`, nearest first:
    `\"ctx/x.y.z\"` -> `[\"x.y\" \"x\"]`."
-  [r]
-  (types/ancestors-of (relation-name r)))
+  ([r] (relation-ancestors hierarchy/empty-index r))
+  ([hidx r]
+   (hierarchy/ancestors hidx (relation-name r))))
 
 (defn relation-matches?
-  "True when `filters` is empty or relation `r` is one of them or a dotted
-   descendant; a filter with `/` is compared with the qualified name, one
+  "True when `filters` is empty or relation `r` is one of them or a descendant
+   under `hidx`; a filter with `/` is compared with the qualified name, one
    without it with the name after the namespace."
-  [filters r]
-  (or (empty? filters)
-      (boolean (some (fn [f]
-                       (types/matches-term? f false (if (str/includes? f "/") r (relation-name r))))
-                     filters))))
+  ([filters r] (relation-matches? hierarchy/empty-index filters r))
+  ([hidx filters r]
+   (or (empty? filters)
+       (boolean (some (fn [f]
+                        (hierarchy/descends? hidx f false (if (str/includes? f "/") r (relation-name r))))
+                      filters)))))
 
 (defn- node-types
   "Sorted bound type names of graph node `attrs`."
@@ -75,10 +77,10 @@
   (vec (sort (get-in attrs [:facets :types]))))
 
 (defn- types-match?
-  "True when `filters` is empty or some bound type of `attrs` matches one."
-  [filters attrs]
+  "True when `filters` is empty or some bound type of `attrs` matches one under `hidx`."
+  [hidx filters attrs]
   (or (empty? filters)
-      (boolean (some (fn [t] (some #(types/matches-term? % false t) filters))
+      (boolean (some (fn [t] (some #(hierarchy/descends? hidx % false t) filters))
                      (node-types attrs)))))
 
 (defn- lookup
@@ -141,11 +143,11 @@
    "anchor" :source "files" :source "generated" :generated})
 
 (defn- parent-name
-  "The hierarchy name a node hangs from: the nearest dotted ancestor of a
-   term's own name, otherwise the first bound type in alphabetical order."
-  [attrs]
+  "The hierarchy name a node hangs from: the nearest ancestor of a term's own
+   name under `hidx`, otherwise the first bound type in alphabetical order."
+  [hidx attrs]
   (if (= "term" (:type attrs))
-    (first (types/ancestors-of (get-in attrs [:semantics :term])))
+    (first (hierarchy/ancestors hidx (get-in attrs [:semantics :term])))
     (first (node-types attrs))))
 
 (defn- place
@@ -160,11 +162,11 @@
 
 (defn- groups-for
   "The groups `{:id :label :parent :how}` for the prefixes `pending` and every
-   ancestor group they need, sorted by id."
-  [kept pending]
+   ancestor group they need under `hidx`, sorted by id."
+  [hidx kept pending]
   (loop [pending (set pending) done {}]
     (if-let [p (first pending)]
-      (let [[pid gp] (place kept (first (types/ancestors-of p)))]
+      (let [[pid gp] (place kept (first (hierarchy/ancestors hidx p)))]
         (recur (cond-> (disj pending p)
                  (and gp (not (contains? done gp))) (conj gp))
                (assoc done p {:id (str "group:" p)
@@ -174,18 +176,18 @@
       (vec (sort-by :id (vals done))))))
 
 (defn- dotted-parent?
-  "True when the parent of graph node `attrs` comes from the dots of its own
-   name (a term with a dotted ancestor), not from a bound type."
-  [attrs]
+  "True when the parent of graph node `attrs` comes from the hierarchy of its own
+   name (a term with an ancestor under `hidx`), not from a bound type."
+  [hidx attrs]
   (boolean (and (= "term" (:type attrs))
-                (seq (types/ancestors-of (get-in attrs [:semantics :term]))))))
+                (seq (hierarchy/ancestors hidx (get-in attrs [:semantics :term]))))))
 
 (defn- node-entry
   "The JSON-friendly node of `id` with graph `attrs` and parent `pid`; a parent
-   taken from the dots of the name is marked `:parent-how \"calculated\"`."
-  [id attrs pid]
+   taken from the hierarchy of the name is marked `:parent-how \"calculated\"`."
+  [hidx id attrs pid]
   {:id id
-   :parent-how (when (and pid (dotted-parent? attrs)) "calculated")
+   :parent-how (when (and pid (dotted-parent? hidx attrs)) "calculated")
    :kind (:type attrs)
    :label (if (= "literal" (:type attrs))
             (str (get-in attrs [:semantics :value]))
@@ -196,10 +198,10 @@
 
 (defn- edge-entry
   "The JSON-friendly edge of graph edge `e`, with the `:how` (as a string) and
-   `:by` of its proposition and, when its relation name is dotted,
-   `:ancestors-how \"calculated\"`."
-  [e]
-  (let [ancestors (relation-ancestors (:type e))
+   `:by` of its proposition and, when its relation name has ancestors under
+   `hidx`, `:ancestors-how \"calculated\"`."
+  [hidx e]
+  (let [ancestors (relation-ancestors hidx (:type e))
         how (get-in e [:metadata :how])]
     (cond-> {:id (get-in e [:metadata :id])
              :source (:from e)
@@ -223,11 +225,11 @@
 (defn- candidates
   "`{:ordered [id …] :rows rows?}`: the node ids a valid `spec` chooses in
    graph `g` of `db`, in truncation order."
-  [db g spec]
+  [hidx db g spec]
   (let [nodes (:nodes g)
         rels (vec (:relations spec))
         tys (vec (:types spec))
-        node-ok? (fn [id] (types-match? tys (get nodes id)))]
+        node-ok? (fn [id] (types-match? hidx tys (get nodes id)))]
     (cond
       (contains? spec :focus)
       (let [r (ref/parse (:focus spec))
@@ -239,7 +241,7 @@
                                      {:ref focus}))
                         [focus]))
             dist (walk g seeds (or (:depth spec) 1) (keyword (name (or (:direction spec) :both)))
-                       #(relation-matches? rels %) node-ok?)]
+                       #(relation-matches? hidx rels %) node-ok?)]
         {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist :seeds seeds})
 
       (contains? spec :query)
@@ -254,7 +256,7 @@
       (let [prefix (:hierarchy spec)]
         {:ordered (->> nodes
                        (filter (fn [[_ a]] (and (= "term" (:type a))
-                                                (types/matches-term? prefix false (get-in a [:semantics :term])))))
+                                                (hierarchy/descends? hidx prefix false (get-in a [:semantics :term])))))
                        (map key)
                        (filter node-ok?)
                        sort vec)}))))
@@ -313,15 +315,16 @@
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
+        hidx (hierarchy/db-index db)
         g (graph-db/db->graph db)
-        {:keys [ordered rows dist seeds]} (candidates db g spec)
+        {:keys [ordered rows dist seeds]} (candidates hidx db g spec)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
         kept (set kept-ids)
-        placed (into {} (map (fn [id] [id (place kept (parent-name (get-in g [:nodes id])))])) kept-ids)
+        placed (into {} (map (fn [id] [id (place kept (parent-name hidx (get-in g [:nodes id])))])) kept-ids)
         rels (vec (:relations spec))
         between (filter #(and (contains? kept (:from %)) (contains? kept (:to %))
-                              (relation-matches? rels (:type %)))
+                              (relation-matches? hidx rels (:type %)))
                         (:edges g))
         tree? (and dist (not= "all" (or (:edges spec) default-edges)))
         shown (if tree? (filter #(traversal-edge? dist %) between) between)
@@ -331,12 +334,12 @@
                                    :hidden-edges hidden :nodes kept-ids}
                              exists?)
              :nodes (vec (for [id (sort kept-ids)]
-                           (node-entry id (get-in g [:nodes id]) (first (get placed id)))))
+                           (node-entry hidx id (get-in g [:nodes id]) (first (get placed id)))))
              :edges (->> shown
-                         (map edge-entry)
+                         (map #(edge-entry hidx %))
                          (sort-by (juxt :id :source :target))
                          vec)
-             :groups (groups-for kept (keep second (vals placed)))
+             :groups (groups-for hidx kept (keep second (vals placed)))
              :truncated (> (count ordered) limit)}
       view-name (assoc :view view-name)
       dist (assoc :hidden-edges hidden

@@ -28,5 +28,12 @@
   (sparql [engine data query]
     "Executes read-only SPARQL `query` over `data` `{:text s :format fmt}` and
      returns `{:engine :form :vars :rows :boolean :triples}`.")
+  (reason [engine data profile]
+    "Runs owlrl (`profile` `:owlrl` or `:rdfs`, no axiomatic triples) over
+     `data` `{:text s :format fmt}`: `{:engine \"owlrl <v>\" :inferred \"<sorted N-Triples>\"}`.")
+  (validate [engine data shapes]
+    "Validates `data` against `shapes` (each `{:text s :format fmt}`) with pySHACL:
+     `{:engine :conforms :results [{:focus :path :value :severity :source_shape
+     :constraint_component :message}]}`, terms in N3.")
   (close [engine]
     "Stops the engine; the next call starts it again."))

@@ -4,6 +4,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))
 
 (def h host/host)
@@ -26,17 +27,17 @@
     (is (= :unknown (types/node-kind [nil])))
     (is (= :unknown (types/node-kind {:other 1})))
     (is (= :unknown (types/node-kind 'bare-symbol))))
-  (testing "ancestors-of and matches-term?"
-    (is (= ["UI.view" "UI"] (types/ancestors-of "UI.view.dashboard")))
-    (is (= [] (types/ancestors-of "dash")))
-    (is (= [] (types/ancestors-of "a..b")))
-    (is (= [] (types/ancestors-of ".a")))
-    (is (= [] (types/ancestors-of "a.")))
-    (is (= [] (types/ancestors-of nil)))
-    (is (true? (types/matches-term? "UI.view" false "UI.view.dashboard")))
-    (is (true? (types/matches-term? "UI.view" true "UI.view")))
-    (is (false? (types/matches-term? "UI.view" true "UI.view.dashboard")))
-    (is (false? (types/matches-term? "UI.vi" false "UI.view")))))
+  (testing "hierarchy ancestors and descends? over empty and declared index"
+    (is (= ["UI.view" "UI"] (hierarchy/ancestors hierarchy/empty-index "UI.view.dashboard")))
+    (is (= [] (hierarchy/ancestors hierarchy/empty-index "dash")))
+    (is (= [] (hierarchy/ancestors hierarchy/empty-index "a..b")))
+    (is (= [] (hierarchy/ancestors hierarchy/empty-index ".a")))
+    (is (= [] (hierarchy/ancestors hierarchy/empty-index "a.")))
+    (is (= [] (hierarchy/ancestors hierarchy/empty-index nil)))
+    (is (true? (hierarchy/descends? hierarchy/empty-index "UI.view" false "UI.view.dashboard")))
+    (is (true? (hierarchy/descends? hierarchy/empty-index "UI.view" true "UI.view")))
+    (is (false? (hierarchy/descends? hierarchy/empty-index "UI.view" true "UI.view.dashboard")))
+    (is (false? (hierarchy/descends? hierarchy/empty-index "UI.vi" false "UI.view")))))
 
 (deftest schema-validators-accept-valid-and-reject-invalid
   (testing "valid-type-def?"

@@ -75,7 +75,8 @@
     (testing "every rule of the table is exercised by the golden"
       (let [text (:text out)]
         (doseq [needle ["rdf:type rdf:Property" "rdfs:comment" "rdf:type <urn:kimun:term:Person>"
-                        "rdf:type rdfs:Class" "rdf:type rdf:Statement" "kimun:how kimun:declared"
+                        "rdf:type rdfs:Class" "sh:NodeShape" "sh:targetClass"
+                        "rdf:type rdf:Statement" "kimun:how kimun:declared"
                         "kimun:how kimun:observed" "kimun:how kimun:proposed" "kimun:how kimun:calculated"
                         "prov:wasAttributedTo <urn:kimun:agent:jp>" "rdfs:label \"jp\""
                         "prov:wasGeneratedBy <urn:kimun:activity:reading>" "prov:wasRevisionOf <urn:kimun:prop:"
@@ -89,9 +90,7 @@
           (is (str/includes? text needle) needle))))
     (testing "what has no rule is in :lost, never dropped"
       (is (= [{:what :proposition :id (:id (first (db/q d {:r "odd"})))
-               :reason "its A \"a literal\" is a literal; an RDF subject is an IRI"}
-              {:what :type-spec :id "Person"
-               :reason "the shape of a def-type is SHACL's (a later task); only <T> rdf:type rdfs:Class is projected"}]
+               :reason "its A \"a literal\" is a literal; an RDF subject is an IRI"}]
              (:lost out))))))
 
 (deftest same-bytes-for-the-same-session
@@ -111,8 +110,9 @@
             "@prefix prov: <http://www.w3.org/ns/prov#> ."
             "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> ."
             "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> ."
+            "@prefix sh: <http://www.w3.org/ns/shacl#> ."
             "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> ."]
-           (take 5 lines)))
+           (take 6 lines)))
     (is (str/ends-with? text "}\n"))
     (is (not (str/includes? text "\r")))
     (testing "graphs in IRI order, the default graph first"

@@ -72,7 +72,9 @@
           "(ns app (:require [base :refer [isa tag-sym]]))\n(def-type Module {:kind :code})\n(isa (tag-sym \"ui\") Module)\n(type-of (files \"src/*.clj\") Module.src)\n")
     (let [s (session/open {:root (str dir) :include-files ["kimun/base.clj" "kimun/app.clj"]})
           snap (session/snapshot s)]
-      (is (= 2 (:propositions (db/summary (:db snap)))))
+      (is (= 2 (count (filter #(= :declared (:how %)) (:propositions (:db snap))))))
+      (is (= 1 (count (filter #(= "kimun dotted-hierarchy" (:by %)) (:propositions (:db snap))))))
+      (is (= [{:term "Module.src"}] (mapv :a (db/q (:db snap) {:r "vocab.rdfs/subClassOf"}))))
       (is (= [{:term "t.ui"}] (mapv :a (db/q (:db snap) {:r "base/isa"}))))
       (is (= 1 (count (db/typed-nodes (:db snap) {:type "Module"})))))
     (testing "load-sources! fails atomically on broken batch"

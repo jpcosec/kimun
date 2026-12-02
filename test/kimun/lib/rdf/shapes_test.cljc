@@ -1,0 +1,106 @@
+(ns kimun.lib.rdf.shapes-test
+  "Tests for `kimun.lib.rdf.shapes`, `def-type` -> SHACL projection, direct
+   `(sh/NodeShape ...)` syntax, SDK `(validate-shapes)`, `:shacl` in
+   `(check-types)`/`(type-report)`, and `:before-write` `:reject` hook using
+   `(shape-violations ctx shape-name)`."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.lib.session.session :as session]
+            [kimun.ops.plugins :as plugins]
+            [kimun.test-util :as ktu]))
+
+(deftest def-type-and-direct-nodeshape-validate-with-pyshacl
+  (let [dir (ktu/temp-dir "kimun-shapes-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "docs/good.md")) "# Good Task\n\nDetailed description here.\n")
+    (spit (str (fs/path dir "docs/short.md")) "tiny")
+    (spit (str (fs/path dir "kimun/shapes.clj"))
+          (str "(ns demo.shapes\n"
+               "  (:require [vocab.sh :as sh]))\n"
+               "(def-type GoodTask {:kind :markdown :non-blank? true :min-length 10})\n"
+               "(type-of (at \"docs/good.md\") GoodTask)\n"
+               "(type-of (at \"docs/short.md\") GoodTask)\n"
+               "(sh/NodeShape DirectDocShape\n"
+               "  {sh/targetClass DirectDoc\n"
+               "   sh/property [{sh/path kimun/text sh/minCount 1 sh/pattern \"^# \"}]})\n"
+               "(type-of (at \"docs/good.md\") DirectDoc)\n"
+               "(type-of (at \"docs/short.md\") DirectDoc)\n"))
+    (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+      (try
+        (testing "validate-shapes reports pyshacl ValidationResult findings with Kimun refs"
+          (let [res (:value (session/eval! s "(validate-shapes)"))
+                by-shape (group-by :source-shape (:results res))]
+            (is (str/starts-with? (str (:engine res)) "pyshacl "))
+            (is (false? (:conforms res)))
+            (is (= #{"GoodTask.shape" "DirectDocShape"} (set (keys by-shape))))
+            (doseq [r (:results res)]
+              (is (= "sh:ValidationResult" (:type r)))
+              (is (= "at:docs/short.md" (:focus r)))
+              (is (= "kimun:text" (:path r)))
+              (is (= "sh:Violation" (:severity r)))
+              (is (str/starts-with? (str (:constraint r)) "sh:")))))
+
+        (testing "(validate-shapes shape-name) filters to the requested shape"
+          (let [r1 (:value (session/eval! s "(validate-shapes \"DirectDocShape\")"))]
+            (is (false? (:conforms r1)))
+            (is (= ["DirectDocShape"] (mapv :source-shape (:results r1))))))
+
+        (testing "check-types and type-report keep existing keys and include :shacl"
+          (let [ct (:value (session/eval! s "(check-types)"))
+                tr (:value (session/eval! s "(type-report)"))]
+            (is (contains? ct :ok?))
+            (is (contains? ct :shacl))
+            (is (false? (get-in ct [:shacl :conforms])))
+            (is (contains? (:validation tr) :shacl))))
+
+        (testing "fixing the violating file makes validate-shapes conform"
+          (spit (str (fs/path dir "docs/short.md")) "# Fixed Task\n\nNow long enough to pass.\n")
+          (let [res (:value (session/eval! s "(validate-shapes)"))]
+            (is (true? (:conforms res)))
+            (is (= [] (:results res)))))
+        (finally
+          (session/close! s))))))
+
+(deftest shape-violations-hook-rejects-write-while-absence-of-hook-permits
+  (let [dir (ktu/temp-dir "kimun-shape-hook-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "docs/task.md")) "# Initial Task Spec\n")
+    (spit (str (fs/path dir "kimun/task_shape.clj"))
+          (str "(ns demo.task\n"
+               "  (:require [vocab.sh :as sh]))\n"
+               "(def-type TaskShape {:kind :markdown :non-blank? true :min-length 12})\n"
+               "(type-of (at \"docs/task.md\") TaskShape)\n"))
+
+    (testing "without a :reject hook, SHACL shapes never block writes"
+      (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+        (try
+          (session/eval! s "(write-file! \"docs/task.md\" \"bad\")")
+          (is (= "bad" (slurp (str (fs/path dir "docs/task.md")))))
+          (is (false? (:conforms (:value (session/eval! s "(validate-shapes \"TaskShape\")")))))
+          (finally (session/close! s)))))
+
+    (testing "with an adopted :before-write :reject hook calling shape-violations, invalid write fails"
+      (spit (str (fs/path dir "docs/task.md")) "# Initial Task Spec\n")
+      (spit (str (fs/path dir "kimun/task_guard.clj"))
+            (str "(ns demo.guard)\n"
+                 "(def-hook guard-task-shape\n"
+                 "  \"Reject writes violating TaskShape.\"\n"
+                 "  {:on #{:before-write}\n"
+                 "   :effect :reject\n"
+                 "   :scope :calculate\n"
+                 "   :run (fn [ctx]\n"
+                 "          (when-let [v (seq (shape-violations ctx \"TaskShape\"))]\n"
+                 "            {:reject (str (count v) \" violaciones\")}))})\n"))
+      (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+        (try
+          (let [err (try (session/eval! s "(write-file! \"docs/task.md\" \"bad\")") nil
+                         (catch clojure.lang.ExceptionInfo e (ex-data e)))]
+            (is (= :action/rejected (:type err)))
+            (is (= "1 violaciones" (:reason err)))
+            (is (= "# Initial Task Spec\n" (slurp (str (fs/path dir "docs/task.md"))))))
+          (session/eval! s "(write-file! \"docs/task.md\" \"# Valid Long Task Spec\\n\")")
+          (is (= "# Valid Long Task Spec\n" (slurp (str (fs/path dir "docs/task.md")))))
+          (finally (session/close! s)))))))

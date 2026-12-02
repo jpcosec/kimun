@@ -14,6 +14,7 @@
    `{:term s}`, `{:proposition id}`, `{:anchor {:path :locator}}`, `{:files
    pattern}`, `{:generated {:path p}}` or a scalar literal."
   (:require [clojure.string :as str]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.lib.declare.include :as include]))
 
 (defn ancestors-of
@@ -21,10 +22,7 @@
    `[\"UI.view\" \"UI\"]`. A name without dots, or whose pieces are empty
    (`a..b`, a leading or trailing dot), has none beyond the non-empty prefixes."
   [t]
-  (let [parts (str/split (str t) #"\." -1)]
-    (if (some str/blank? parts)
-      []
-      (vec (for [i (range (dec (count parts)) 0 -1)] (str/join "." (take i parts)))))))
+  (hierarchy/ancestors hierarchy/empty-index (str t)))
 
 (defn- term-of [node] (when (and (map? node) (contains? node :term)) (:term node)))
 
@@ -48,7 +46,7 @@
 (defn- matches-term?
   "Whether the term `t` is `target`, or (unless `exact`) a descendant of it."
   [target exact t]
-  (or (= t target) (and (not exact) (str/starts-with? t (str target ".")))))
+  (hierarchy/descends? hierarchy/empty-index target (boolean exact) t))
 
 (defn- about-proposition
   "Queries `props` for proposition `prop-id` and all propositions referencing it."

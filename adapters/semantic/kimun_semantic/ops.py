@@ -309,7 +309,104 @@ def sparql_op(args):
     raise OpError("internal", f"unexpected query result type {type(res).__name__}")
 
 
+_GRAMMAR_NS = (
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "http://www.w3.org/2000/01/rdf-schema#",
+    "http://www.w3.org/2002/07/owl#",
+    "http://www.w3.org/2001/XMLSchema#",
+)
+
+
+def _union(ds):
+    g = Graph()
+    for s, p, o, _g in ds.quads((None, None, None, None)):
+        g.add((_norm_term(s), _norm_term(p), _norm_term(o)))
+    return g
+
+
+def reason_op(args):
+    """Runs owlrl's deductive closure (``profile`` "owlrl" or "rdfs", without
+    axiomatic triples) over the union of the graphs of ``text`` and returns the
+    sorted N-Triples lines of what it added: no triple with a blank node owlrl
+    created, and no triple about an RDF/RDFS/OWL/XSD term absent from the input."""
+    import owlrl
+
+    text = _arg(args, "text")
+    fmt = _fmt(args)
+    profile = args.get("profile", "owlrl")
+    if profile not in ("owlrl", "rdfs"):
+        raise OpError("bad-request", f"argument 'profile' must be 'owlrl' or 'rdfs', got {profile!r}")
+    g = _union(read(text, fmt))
+    before = set(g)
+    input_bnodes = {t for tr in before for t in tr if isinstance(t, BNode)}
+    input_subjects = {s for s, _p, _o in before}
+    semantics = owlrl.OWLRL_Semantics if profile == "owlrl" else owlrl.RDFS_Semantics
+    owlrl.DeductiveClosure(semantics, axiomatic_triples=False, datatype_axioms=False).expand(g)
+    out_g = Graph()
+    for s, p, o in g:
+        if (s, p, o) in before:
+            continue
+        if isinstance(s, Literal):
+            continue
+        if any(isinstance(t, BNode) and t not in input_bnodes for t in (s, p, o)):
+            continue
+        if isinstance(s, URIRef) and str(s).startswith(_GRAMMAR_NS) and s not in input_subjects:
+            continue
+        if s == o and str(p) in ("http://www.w3.org/2002/07/owl#sameAs",
+                                 "http://www.w3.org/2000/01/rdf-schema#subClassOf",
+                                 "http://www.w3.org/2002/07/owl#equivalentClass",
+                                 "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
+                                 "http://www.w3.org/2002/07/owl#equivalentProperty"):
+            continue
+        out_g.add((s, p, _norm_term(o)))
+    raw = out_g.serialize(format="nt")
+    text_nt = raw if isinstance(raw, str) else raw.decode("utf-8")
+    lines = sorted(l for l in text_nt.splitlines() if l.strip())
+    return {"engine": f"owlrl {metadata.version('owlrl')}", "inferred": "".join(l + "\n" for l in lines)}
+
+
+def _n3(term):
+    return None if term is None else term.n3()
+
+
+def validate_op(args):
+    """Validates ``data`` against ``shapes`` (each ``{text, format}``) with pySHACL
+    (no inference, advanced features on): ``conforms`` and every
+    sh:ValidationResult as ``{focus, path, value, severity, source_shape,
+    constraint_component, message}`` (terms in N3), sorted."""
+    import pyshacl
+    from rdflib.namespace import SH
+
+    sides = {}
+    for key in ("data", "shapes"):
+        side = args.get(key)
+        if not isinstance(side, dict):
+            raise OpError("bad-request", f"argument {key!r} must be an object {{text, format}}")
+        sides[key] = _union(read(_arg(side, "text"), _fmt(side)))
+    conforms, report, _text = pyshacl.validate(sides["data"], shacl_graph=sides["shapes"],
+                                               inference="none", advanced=True)
+    results = []
+    for r in report.subjects(predicate=None, object=SH.ValidationResult):
+        msg = report.value(r, SH.resultMessage)
+        ss = report.value(r, SH.sourceShape)
+        if isinstance(ss, BNode):
+            ss = next((p for p in sides["shapes"].subjects(SH.property, ss) if isinstance(p, URIRef)), ss)
+        results.append({
+            "focus": _n3(report.value(r, SH.focusNode)),
+            "path": _n3(report.value(r, SH.resultPath)),
+            "value": _n3(report.value(r, SH.value)),
+            "severity": _n3(report.value(r, SH.resultSeverity)),
+            "source_shape": _n3(ss),
+            "constraint_component": _n3(report.value(r, SH.sourceConstraintComponent)),
+            "message": None if msg is None else str(msg),
+        })
+    results.sort(key=lambda d: tuple(str(d[k]) for k in ("focus", "path", "constraint_component", "value", "message")))
+    return {"engine": f"pyshacl {metadata.version('pyshacl')}", "conforms": bool(conforms), "results": results}
+
+
 OPS = {
+    "reason": reason_op,
+    "validate": validate_op,
     "health": health,
     "parse": parse,
     "serialize": serialize,

@@ -1,0 +1,126 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "datalevin",
+    "value" : {
+      "ok?" : true,
+      "checked" : 5,
+      "valid" : 5,
+      "invalid" : 0,
+      "results" : [ {
+        "target" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "empty-db"
+            } ]
+          }
+        },
+        "type" : "KernelDocstring",
+        "binding-kind" : "anchor",
+        "target-kind" : "docstring",
+        "valid?" : true,
+        "errors" : [ ],
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 21
+        },
+        "lines" : [ 25, 26 ]
+      }, {
+        "target" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "q"
+            } ]
+          }
+        },
+        "type" : "KernelDocstring",
+        "binding-kind" : "anchor",
+        "target-kind" : "docstring",
+        "valid?" : true,
+        "errors" : [ ],
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 22
+        },
+        "lines" : [ 756, 760 ]
+      }, {
+        "target" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns-docstring" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "type" : "KernelDocstring",
+        "binding-kind" : "anchor",
+        "target-kind" : "docstring",
+        "valid?" : true,
+        "errors" : [ ],
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 20
+        },
+        "lines" : [ 1, 17 ]
+      }, {
+        "target" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "type" : "RingZeroNamespace",
+        "binding-kind" : "anchor",
+        "target-kind" : "ns",
+        "valid?" : true,
+        "errors" : [ ],
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 18
+        },
+        "lines" : [ 0, 23 ]
+      }, {
+        "target" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/query/datalog.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.query.datalog"
+            } ]
+          }
+        },
+        "type" : "RingZeroNamespace",
+        "binding-kind" : "anchor",
+        "target-kind" : "ns",
+        "valid?" : true,
+        "errors" : [ ],
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 19
+        },
+        "lines" : [ 0, 11 ]
+      } ],
+      "shacl" : {
+        "engine" : "pyshacl 0.40.2",
+        "conforms" : true,
+        "results" : [ ]
+      }
+    },
+    "summary" : {
+      "relations" : 3,
+      "propositions" : 900,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

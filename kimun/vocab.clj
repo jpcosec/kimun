@@ -26,3 +26,4 @@
 (compiled-from (at "resources/kimun/vocab/vcard.clj") (at "resources/kimun/vocab/sources/vcard.ttl"))
 (compiled-from (at "resources/kimun/vocab/vann.clj") (at "resources/kimun/vocab/sources/vann.rdf"))
 (compiled-from (at "resources/kimun/vocab/schema.clj") (at "resources/kimun/vocab/sources/schema.ttl"))
+(compiled-from (at "resources/kimun/vocab/sh.clj") (at "resources/kimun/vocab/sources/sh.ttl"))

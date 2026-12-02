@@ -7,6 +7,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))
 
 (def kimun-schema
@@ -62,10 +63,21 @@
                   :when (= :db.cardinality/many (:db/cardinality v))]
               k)))
 
+(defn- cap-entity-id
+  "Hashes `s` deterministically under `<prefix>sha256:<hex>` when UTF-8 length
+   exceeds 200 bytes so Datalevin LMDB never hits the 511-byte key limit."
+  [prefix s]
+  (let [bs (.getBytes (str s) "UTF-8")]
+    (if (<= (alength bs) 200)
+      s
+      (let [md (java.security.MessageDigest/getInstance "SHA-256")
+            dig (.digest md bs)]
+        (str prefix "sha256:" (apply str (map #(format "%02x" (bit-and % 0xff)) dig)))))))
+
 (defn node-entity-id
   "Returns the deterministic Datomic `:entity/id` string for normalized `node`;
-   a literal's is `kimun.kernel.base.ref/node-id` (`lit:…`). Accepts optional
-   `host` argument (ignored when node is already canonical)."
+   a literal's is `kimun.kernel.base.ref/node-id` (`lit:…`), hashed when long.
+   Accepts optional `host` argument (ignored when node is already canonical)."
   ([node]
    (cond
      (and (map? node) (contains? node :term))
@@ -87,10 +99,10 @@
      (str "prop:" (:proposition node))
 
      (vector? node)
-     (str "col:" (pr-str (mapv node-entity-id node)))
+     (cap-entity-id "col:" (str "col:" (pr-str (mapv node-entity-id node))))
 
      :else
-     (ref/node-id node)))
+     (cap-entity-id "lit:" (ref/node-id node))))
   ([_host node]
    (node-entity-id node)))
 
@@ -105,8 +117,9 @@
         m))
 
 (defn- node-entity-map
-  "Builds a Datomic entity attribute map for `node` with optional bound `types`."
-  [node bound-types]
+  "Builds a Datomic entity attribute map for `node` with optional bound `types`
+   and hierarchy index `hidx`."
+  [hidx node bound-types]
   (let [eid (node-entity-id node)
         kind (types/node-kind node)
         base {:entity/id eid
@@ -115,7 +128,7 @@
         extra (case kind
                 :term
                 (let [t (:term node)
-                      anc (types/ancestors-of t)]
+                      anc (hierarchy/ancestors hidx t)]
                   {:entity/label t
                    :term/name t
                    :term/ancestor anc})
@@ -171,7 +184,8 @@
    `:proposition/by`, its author string when it has one."
   ([db] (db->tx-data nil db))
   ([_host db]
-   (let [by-eid (bindings-by-eid db)
+   (let [hidx (hierarchy/db-index db)
+         by-eid (bindings-by-eid db)
          declared-prop-ids (into #{} (map (fn [p] (str "prop:" (:id p)))) (:propositions db))
          non-prop-nodes (reduce
                          (fn [acc p]
@@ -189,7 +203,7 @@
                                  [eid target]))
                          (:propositions db))
          entity-tx (mapv (fn [eid]
-                           (node-entity-map (get non-prop-nodes eid) (get by-eid eid)))
+                           (node-entity-map hidx (get non-prop-nodes eid) (get by-eid eid)))
                          (sort (keys non-prop-nodes)))
          rel-tx (mapv (fn [qname]
                         (let [r (get-in db [:relations qname])]
@@ -425,12 +439,52 @@
    'subs                    subs
    'clojure.string/starts-with? str/starts-with?
    'clojure.string/ends-with?   str/ends-with?
-   'clojure.string/includes?    str/includes?
-   'types/matches-term?     types/matches-term?})
+   'clojure.string/includes?    str/includes?})
+
+(defn- index-from-datoms
+  "Extracts `{child #{parent}}` from indexed datoms `idx` over `:prop/r` in
+   `kimun.kernel.graph.hierarchy/subclass-relations`."
+  [idx]
+  (reduce (fn [m rname]
+            (reduce (fn [m2 peid]
+                      (let [ae (first (get-in idx [:eav peid :prop/a]))
+                            be (first (get-in idx [:eav peid :prop/b]))
+                            a (first (get-in idx [:eav ae :term/name]))
+                            b (first (get-in idx [:eav be :term/name]))]
+                        (if (and a b)
+                          (update m2 a (fnil conj #{}) b)
+                          m2)))
+                    m
+                    (get-in idx [:ave :prop/r rname])))
+          {}
+          hierarchy/subclass-relations))
+
+(defn ancestors-of
+  "All `rdfs:subClassOf` / dotted ancestors of term `t` in kernel `db`, nearest
+   first, cycle-safe."
+  [db t]
+  (hierarchy/ancestors (hierarchy/db-index db) t))
+
+(defn subclass*
+  "True when `sub` is `sup` or descends from `sup` by `rdfs:subClassOf` or dotted
+   names in `db` (reflexive-transitive closure without calling Python)."
+  [db sub sup]
+  (hierarchy/descends? (hierarchy/db-index db) sup false sub))
+
+(defn- subclass-tuples
+  "Computes all `[sub sup]` pairs reachable in `idx` via `hierarchy/descends?`."
+  [idx]
+  (let [hidx (index-from-datoms idx)
+        all-terms (into (set (keys (get-in idx [:ave :term/name])))
+                        (apply concat (keys hidx) (vals hidx)))]
+    (into #{}
+          (for [t all-terms
+                sup (cons t (hierarchy/ancestors hidx t))]
+            [t sup]))))
 
 (defn- eval-pred-clause
   "Evaluates `[(op a1 ...)]` or `[(op a1 ...) ?out]` against `env`."
-  [env clause]
+  [idx env clause]
   (let [call-form (first clause)
         binding-target (when (= 2 (count clause)) (second clause))]
     (when-not (and (seq? call-form) (symbol? (first call-form)))
@@ -438,7 +492,12 @@
                  (str "invalid predicate clause: " (pr-str clause))
                  {:clause clause}))
     (let [op (first call-form)
-          f (get pred-fns op)]
+          f (cond
+              (= op 'subclass*) (let [hidx (index-from-datoms idx)]
+                                  (fn [sub sup] (hierarchy/descends? hidx sup false sub)))
+              (= op 'types/matches-term?) (let [hidx (index-from-datoms idx)]
+                                            (fn [target exact? t] (hierarchy/descends? hidx target (boolean exact?) t)))
+              :else (get pred-fns op))]
       (when-not f
         (err/raise :datalog/unknown-predicate
                    (str "unsupported predicate in Datalog query: " op)
@@ -547,11 +606,14 @@
           (recur (assoc rel rule-name next-tuples) (inc iters)))))))
 
 (defn- eval-rule-call
-  "Matches rule invocation `(rule-name a1 a2 ...)` against derived rule tuples."
+  "Matches rule invocation `(rule-name a1 a2 ...)` against derived rule tuples
+   or the built-in `subclass*` relation."
   [idx rules rel-cache env clause]
   (let [rname (first clause)
         args (vec (rest clause))
         tuples (or (get rel-cache rname)
+                   (when (and (= 'subclass* rname) (not (contains? rules 'subclass*)))
+                     (subclass-tuples idx))
                    (rule-relation-tuples idx rules rname))]
     (keep (fn [tup]
             (when (= (count tup) (count args))
@@ -567,7 +629,7 @@
   (cond
     (vector? clause)
     (if (and (seq clause) (seq? (first clause)))
-      (vec (mapcat #(eval-pred-clause % clause) envs))
+      (vec (mapcat #(eval-pred-clause idx % clause) envs))
       (vec (mapcat #(match-data-pattern idx % clause) envs)))
 
     (and (seq? clause) (= 'not (first clause)))

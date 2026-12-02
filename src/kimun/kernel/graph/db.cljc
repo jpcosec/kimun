@@ -18,6 +18,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]))
 
@@ -159,7 +160,7 @@
 
 (def ^:private builtin-relations
   "Kernel built-in relations implicitly available without `:def-relation`."
-  #{"isa" "action/accepted" "action/dismissed"})
+  #{"isa" "action/accepted" "action/dismissed" "vocab.rdfs/subClassOf" "vocab.rdf/type"})
 
 (defn- lookup-relation
   "Resolves relation `r-str` (under optional `ctx-str`) in `db`; kernel built-in
@@ -471,6 +472,21 @@
       (err/raise :db/invalid-op (str "the :iri of store-link `" p "` must be a non-blank string") {:op op}))
     (assoc-in db [:store-links p] (merge {:prefix p :iri iri :context (opt-context context) :at at} prov))))
 
+(defn- apply-retract-by
+  "Removes every proposition from `db` whose `:how` matches (when given) and
+   whose `:by` starts with `:by-prefix`, rebuilding `:prop-index`."
+  [db {:keys [how by-prefix] :as op}]
+  (when-not (and (string? by-prefix) (not (str/blank? by-prefix)))
+    (err/raise :db/invalid-op (str ":retract-by requires non-blank :by-prefix, got " (pr-str by-prefix)) {:op op}))
+  (let [kept (into []
+                   (remove (fn [p]
+                             (and (or (nil? how) (= how (:how p)))
+                                  (string? (:by p))
+                                  (str/starts-with? (:by p) by-prefix))))
+                   (:propositions db))
+        idx (into {} (map-indexed (fn [i p] [(:id p) i]) kept))]
+    (assoc db :propositions kept :prop-index idx)))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -481,6 +497,7 @@
   (case (:op op)
     :def-relation        (apply-def-relation db op)
     :assert              (apply-assert db host op)
+    :retract-by          (apply-retract-by db op)
     :def-type            (apply-def-type db op)
     :bind-type           (apply-bind-type db host op)
     :def-plugin          (apply-def-plugin db op)
@@ -576,16 +593,17 @@
     (:term node)))
 
 (defn terms
-  "Lists every term written in `db` sorted by name, including implicit dotted
-   ancestors with `:count 0` and `:implicit true`."
+  "Lists every term written in `db` sorted by name, including implicit
+   `rdfs:subClassOf` / dotted ancestors with `:count 0` and `:implicit true`."
   [db]
   (let [props (:propositions db)
+        hidx (hierarchy/db-index db)
         written (frequencies (mapcat (fn [p] (distinct (keep (comp term-of second) (sides p)))) props))
-        all (into (set (keys written)) (mapcat types/ancestors-of) (keys written))]
+        all (into (set (keys written)) (mapcat #(hierarchy/ancestors hidx %)) (keys written))]
     (vec (for [t (sort all)]
            {:term      t
             :count     (get written t 0)
-            :ancestors (types/ancestors-of t)
+            :ancestors (hierarchy/ancestors hidx t)
             :implicit  (not (contains? written t))}))))
 
 (defn- prop-id-target
@@ -636,11 +654,12 @@
      (about-proposition db prop-id)
      (let [target-str (str target)
            exact? (boolean (:exact opts))
+           hidx (hierarchy/db-index db)
            props (:propositions db)
            direct (vec (for [p props
                              [side node] (sides p)
                              :let [t (term-of node)]
-                             :when (and t (types/matches-term? target-str exact? t))]
+                             :when (and t (hierarchy/descends? hidx target-str exact? t))]
                          {:via :term
                           :proposition p
                           :side side
@@ -695,14 +714,15 @@
         {:via :source :proposition p}))}))
 
 (defn typed-nodes
-  "Lists bound typed targets from `db`, optionally filtered by dotted `:type`
-   hierarchy or target `:kind`."
+  "Lists bound typed targets from `db`, optionally filtered by `rdfs:subClassOf`
+   / dotted `:type` hierarchy or target `:kind`."
   ([db] (typed-nodes db {}))
   ([db {:keys [type kind]}]
-   (let [type-str (when (some? type) (name-str type "type"))]
+   (let [type-str (when (some? type) (name-str type "type"))
+         hidx (when type-str (hierarchy/db-index db))]
      (vec (for [entry (vals (:type-bindings db))
                 :when (and (or (nil? type-str)
-                               (types/matches-term? type-str false (:type entry)))
+                               (hierarchy/descends? hidx type-str false (:type entry)))
                            (or (nil? kind)
                                (= kind (:kind entry))))]
             entry)))))
@@ -713,9 +733,9 @@
   (or (nil? v) (= :_ v) (= '_ v)))
 
 (defn- match-node?
-  "Matches proposition `node` against pattern `pat` (`exact?` controls dotted
-   term matching)."
-  [pat exact? node]
+  "Matches proposition `node` against pattern `pat` (`exact?` disables subclass
+   hierarchy matching under `hidx`)."
+  [hidx pat exact? node]
   (cond
     (wildcard? pat)
     true
@@ -723,28 +743,29 @@
     (or (string? pat) (symbol? pat))
     (let [s (str pat)]
       (or (and (map? node) (contains? node :term)
-               (types/matches-term? s (boolean exact?) (:term node)))
+               (hierarchy/descends? hidx s (boolean exact?) (:term node)))
           (and (string? node) (= node s))))
 
     (and (map? pat) (contains? pat :term))
     (and (map? node) (contains? node :term)
-         (types/matches-term? (str (:term pat)) (boolean exact?) (:term node)))
+         (hierarchy/descends? hidx (str (:term pat)) (boolean exact?) (:term node)))
 
     :else
     (= node pat)))
 
 (defn q
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
-   wildcards and dotted term hierarchy matching unless `:exact true`). Extra
+   wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
    `inputs` are ignored; Datalog queries go through
    `kimun.kernel.query.datalog/datalog-q`."
   [db pattern & _inputs]
   (let [{:keys [r a b context exact]} (or pattern {})
         r-pat (when-not (wildcard? r) (name-str r "relation"))
-        ctx-pat (when-not (wildcard? context) (name-str context "context"))]
+        ctx-pat (when-not (wildcard? context) (name-str context "context"))
+        hidx (hierarchy/db-index db)]
     (vec (for [p (:propositions db)
                :when (and (or (nil? r-pat) (= (:r p) r-pat))
                           (or (nil? ctx-pat) (= (:context p) ctx-pat))
-                          (match-node? a exact (:a p))
-                          (match-node? b exact (:b p)))]
+                          (match-node? hidx a exact (:a p))
+                          (match-node? hidx b exact (:b p)))]
            p))))

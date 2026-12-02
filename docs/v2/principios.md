@@ -72,8 +72,9 @@ operación de kimun, y cada entrada solo la expone.
 
 - **Nombres con puntos.** El dueño confirmó el 2026-11-15 que los nombres con puntos son
   jerarquía (`UI.view.dashboard` bajo `UI.view`). Para no unir cosas por cómo se llaman
-  (principio 1), esa jerarquía es un hecho **calculado** y se muestra así: vale para agrupar y
-  consultar, no tiene autoridad, y una relación declarada la reemplaza.
+  (principio 1), esa jerarquía es un hecho **calculado** (`(rdfs/subClassOf UI.view.dashboard UI.view)`
+  `:by "kimun dotted-hierarchy"`, consultada por `subclass*` en `kimun.kernel.graph.hierarchy`) y se
+  muestra así: vale para agrupar y consultar, no tiene autoridad, y una relación declarada la reemplaza.
 - **Autor por defecto.** Una declaración escrita en `kimun/*.clj` sin autor explícito es
   **declarada** por el archivo que la contiene, y el autor se muestra como «sin autor». Lo que
   escribe kimun por una entrada (web, CLI, MCP) lleva autor explícito.

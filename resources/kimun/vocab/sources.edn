@@ -17,4 +17,5 @@
  :vcard {:file "resources/kimun/vocab/sources/vcard.ttl" :url "https://www.w3.org/2006/vcard/ns.ttl" :sha256 "2442baf3d07d660910a0e24dd96b1efe1ec22cb26d12cdfd415195da91b43a0c" :iri "http://www.w3.org/2006/vcard/ns#" :format :turtle :author "Ontology for vCard Final"}
  :vann {:file "resources/kimun/vocab/sources/vann.rdf" :url "https://vocab.org/vann/vann-vocab-20100607.rdf" :sha256 "cd314dbeebfd4fe1840fdddfc3873b4e813a06d8fae80b1e442e2bb918ef3dd8" :iri "http://purl.org/vocab/vann/" :format :xml :author "VANN: A vocabulary for annotating vocabulary descriptions"}
  :schema {:file "resources/kimun/vocab/sources/schema.ttl" :url "https://schema.org/version/latest/schemaorg-current-https.ttl" :sha256 "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f" :iri "https://schema.org/" :format :turtle :author "SCHEMA 7f15ca89"}
+ :sh {:file "resources/kimun/vocab/sources/sh.ttl" :url "https://www.w3.org/ns/shacl.ttl" :sha256 "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69" :iri "http://www.w3.org/ns/shacl#" :format :turtle :author "W3C Shapes Constraint Language (SHACL) Vocabulary 2017-07-20"}
 }

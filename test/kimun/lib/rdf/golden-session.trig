@@ -2,6 +2,7 @@
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 <urn:kimun:term:bob>
@@ -201,10 +202,23 @@ GRAPH <urn:kimun:context:vocab.ex> {
   <http://example.org/ns#knows>
       rdf:type rdf:Property ;
       rdfs:comment "A knows B." .
+  <urn:kimun:term:Person.shape>
+      rdf:type sh:NodeShape ;
+      sh:property _:s490f0d5d8e836271 , _:s6d6c61fef7c7c649 ;
+      sh:targetClass <urn:kimun:term:Person> .
   <urn:kimun:term:Person>
       rdf:type rdfs:Class .
   <urn:kimun:term:bob>
       <http://example.org/ns#knows> <urn:kimun:term:carol> .
   <urn:kimun:term:dave>
       <http://example.org/ns#knows> <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> .
+  _:s490f0d5d8e836271
+      sh:minCount "1"^^xsd:integer ;
+      sh:minLength "1"^^xsd:integer ;
+      sh:path kimun:text ;
+      sh:pattern "\\S" .
+  _:s6d6c61fef7c7c649
+      sh:hasValue "docstring" ;
+      sh:minCount "1"^^xsd:integer ;
+      sh:path kimun:kind .
 }

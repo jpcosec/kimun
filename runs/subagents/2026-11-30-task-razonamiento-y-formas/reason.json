@@ -1,0 +1,26 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "datalevin",
+    "value" : {
+      "engine" : "owlrl 7.6.2",
+      "added" : 0,
+      "removed" : 0,
+      "unmapped" : 0,
+      "corrected-skipped" : 0
+    },
+    "summary" : {
+      "relations" : 3,
+      "propositions" : 900,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}
