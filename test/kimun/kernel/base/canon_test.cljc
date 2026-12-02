@@ -1,11 +1,10 @@
 (ns kimun.kernel.base.canon-test
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.test-util :refer [defspec]]
+            [kimun.kernel.base.test-util :as tu :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.base.canon :as canon]
-            [kimun.legacy.kernel.generators :as g]))
+            [kimun.kernel.base.canon :as canon]))
 
 (def h host/host)
 
@@ -44,12 +43,12 @@
   (is (= (canon/digest h {:a 1}) (canon/digest h {:a 1}))))
 
 (defspec map-key-order-insensitive 100
-  (prop/for-all [m (gen/map gen/keyword g/gen-atomic {:max-elements 6})]
+  (prop/for-all [m (gen/map gen/keyword tu/gen-atomic {:max-elements 6})]
     (= (canon/canon-str h m)
        (canon/canon-str h (into (array-map) (reverse (seq m)))))))
 
 (defspec set-order-insensitive 100
-  (prop/for-all [s (gen/set g/gen-atomic {:max-elements 6})]
+  (prop/for-all [s (gen/set tu/gen-atomic {:max-elements 6})]
     (= (canon/canon-str h s) (canon/canon-str h (into #{} (shuffle (vec s)))))))
 
 (defspec vector-order-sensitive 100
@@ -58,11 +57,11 @@
         (not= (canon/canon-str h v) (canon/canon-str h (vec (reverse v)))))))
 
 (defspec normalize-is-idempotent-and-hash-stable 100
-  (prop/for-all [v g/gen-content-value]
+  (prop/for-all [v tu/gen-content-value]
     (let [n (canon/normalize h v)]
       (and (= n (canon/normalize h n))
            (= (canon/digest h v) (canon/digest h n))))))
 
 (defspec digest-deterministic 100
-  (prop/for-all [v g/gen-content-value]
+  (prop/for-all [v tu/gen-content-value]
     (= (canon/digest h v) (canon/digest h v))))

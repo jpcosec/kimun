@@ -5,7 +5,6 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.lib.models.compile :as compile]
-            [kimun.legacy.surface.models.store :as store]
             [kimun.lib.models.subgraph :as sg]))
 
 (defn- root [& parts] (str (apply fs/path (System/getProperty "user.dir") parts)))
@@ -51,14 +50,14 @@
   (testing "serialize of the v1 descriptor is byte for byte the same around the compilation"
     (doseq [nm ["ChecklistDoc" "AtomDoc" "TaskDoc"]
             :let [d (v1 nm)
-                  before (store/serialize d)
+                  before (pr-str d)
                   _ (compile/template->spec16 d)
-                  after (store/serialize d)]]
+                  after (pr-str d)]]
       (is (= before after) nm)
       (is (not (contains? d :anchoring)) nm)
       (is (not (contains? d :generation)) nm)
       (is (not (contains? (compile/template->spec16 d) :template)) nm)
-      (is (not= before (store/serialize (compile/template->spec16 d))) nm))))
+      (is (not= before (pr-str (compile/template->spec16 d))) nm))))
 
 (deftest py-markers-are-still-rejected
   (testing "a `py•` marker does not compile"

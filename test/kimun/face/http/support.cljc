@@ -1,18 +1,14 @@
 (ns kimun.face.http.support
-  "Shared helpers of the HTTP route tests: a temp project with a store, a real
-   server on port 0 and JSON requests against it."
-  (:require [kimun.test-util :as ktu] [babashka.fs :as fs]
-            [babashka.http-client :as http]
+  "Shared helpers of the HTTP route tests: a temp project directory, a real
+   server on port 0, and JSON requests against it."
+  (:require [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.face.cli.main :as main]
-            [kimun.face.http.core :as h]))
+            [kimun.face.http.core :as h]
+            [kimun.test-util :as ktu]))
 
 (def env "Environment of the CLI runs." {"USER" "tester"})
-
-(def ticket-edn
-  "Path of the fixture model `TicketDoc` (title, status, tags, body)."
-  (str (fs/absolutize "test/fixtures/models/ticket.edn")))
 
 (defn run
   "Runs the CLI `argv` in `cwd`; returns its envelope."
@@ -20,21 +16,19 @@
   (:envelope (main/run argv env cwd)))
 
 (defn project
-  "A temp project directory with an initialised store; returns its path."
+  "A temp project directory; returns its path."
   []
-  (let [proj (str (ktu/temp-dir "kimun-serve-test-"))]
-    (run proj "stores" "init" "--name" "p")
-    proj))
+  (str (ktu/temp-dir "kimun-serve-test-")))
 
 (defn with-server
   "Calls `(f base-url proj)` with a server over a project prepared by
-   `(setup proj)` (default: just a store); always stops the server."
+   `(setup proj)` (default: empty temp project); always stops the server."
   ([f] (with-server {} (fn [_]) f))
   ([setup f] (with-server {} setup f))
   ([config setup f]
    (let [proj (project)
          _ (setup proj)
-         server (h/start! (merge {:store proj :cwd proj :env env :token nil :run main/run} config))]
+         server (h/start! (merge {:cwd proj :env env :token nil :run main/run} config))]
      (try (f (str "http://127.0.0.1:" (:port server)) proj)
           (finally (h/stop! server))))))
 

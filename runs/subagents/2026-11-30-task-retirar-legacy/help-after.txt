@@ -1,0 +1,51 @@
+kimun — content-addressed knowledge store (SLDB v2)
+
+usage: kimun <group> <command> [options]
+       kimun '<s-expr>' | eval '<s-expr>' | repl
+       kimun --version | --help
+
+kernel & plugins:
+  '(...)' | eval [EXPR | -f FILE | --stdin] [--datalevin|--memory] [--read-only] [--no-reading]  evaluate Clojure / Datalog / SDK S-expressions over kernel DB
+  repl [--datalevin|--memory]   stateful interactive Clojure S-expression REPL on stdin/stdout
+  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)
+  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction
+  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id>   validate pkg.edn manifests, list in ring order, or scaffold per-ring package
+  sparql QUERY | -f FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection
+  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root
+
+groups:
+  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer
+  stores sense [--once] [--full]   one read-only observation: structured signals; opens only what git says changed since the pointer (--full: every document)
+  stores changed [--since COMMIT]   what git says changed since COMMIT (default: the pointer) and the state of the marks in those files; read-only
+  stores seen [--set COMMIT]   the pointer "looked up to this commit" (seen.edn): read it, or move it (COMMIT; HEAD is one); writes only seen.edn
+  stores heartbeat [--interval SECONDS] [--beats N] [--full]   repeat that observation; NDJSON stream on stdout, writes nothing
+  include check [--staged] · gitignore [--write] · hook --install|--uninstall
+                              what this repo versions in git, from kimun.include.edn
+  extract [MODEL] --input DOC.md [-o FILE]   typed payload of a document (no store needed)
+  render [MODEL] --data PAYLOAD.json|yaml [-o FILE]   Markdown of a payload
+  validate [MODEL] --input DOC.md | --data FILE [--mode render-validity|strict-roundtrip]
+                              MODEL (or --model): X.edn | def-projection NAME in kimun/
+  fields get DOC PATH · fields set DOC PATH VALUE
+                              read or write one field of a linked projection document
+  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader
+  declare add --to FILE 'FORM' [--context NAME]   append one form to a declaration file if the set still evaluates and the form is new (--context creates the file); the only write of the group
+  declare anchors [FILE…] [--since COMMIT]   resolve the (at …) anchors of declarations against the files; with a commit (or the pointer of a store here) git says what changed; read-only
+  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only
+  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it); read-only
+  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only
+  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs
+  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes
+  code catalog                list the read-only Clojure SDK (`sdk/*`) for Code Mode
+  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)
+  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)
+                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`
+  mcp                         MCP server over stdio (JSON-RPC, one message per line): the declare and stores read commands as tools
+
+options:
+  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up
+  --format FMT    json (default) | edn | text | md | yaml | ast
+  --actor NAME    actor recorded in transactions (default human/$USER)
+  --debug         print the stacktrace of an unexpected error to stderr
+  --wait          if another process is writing the store, wait for it (default: fail with store/busy)
+
+exit codes: 0 ok · 1 missing · 2 ambiguous · 3 rejected · 4 conflict · 5 store · 6 usage · 7 capability · 70 unexpected

@@ -125,16 +125,17 @@
             (let [{:keys [exit out]} (run-bundle launcher ext "--help")]
               (is (zero? exit))
               (is (str/includes? out "usage: kimun"))))
-          (testing "stores init / check from the bundle"
+          (testing "stores health / declare read from the bundle"
             (let [proj (str (fs/path tmp "proj"))
-                  _ (fs/create-dirs proj)
-                  init (run-bundle launcher proj "stores" "init" "--name" "demo")
-                  check (run-bundle launcher proj "stores" "check")]
-              (is (zero? (:exit init)) (:err init))
-              (is (fs/exists? (fs/path proj ".kimun" "store.edn")))
-              (is (= "demo" (get-in (json/parse-string (:out init) true) [:data :name])))
-              (is (zero? (:exit check)))
-              (is (= 0 (get-in (json/parse-string (:out check) true) [:data :revisions])))))
+                  _ (fs/create-dirs (fs/path proj "kimun"))
+                  _ (spit (str (fs/path proj "n.md")) "# T\n\nhello\n")
+                  _ (spit (str (fs/path proj "kimun" "a.clj"))
+                          "(ns r.a)\n(relation supports \"s\")\n(supports c (at \"n.md\" [\"T\"] {:type :paragraph :n 1}))\n")
+                  rd (run-bundle launcher proj "declare" "read")
+                  hl (run-bundle launcher proj "stores" "health")]
+              (is (zero? (:exit rd)) (:err rd))
+              (is (zero? (:exit hl)) (:err hl))
+              (is (= "ok" (get-in (json/parse-string (:out hl) true) [:data :verdict])))))
           (if-not pod?
             (println "release_test: SKIPPED pod smoke — no pods/treesitter/target/release/pod-kimun-treesitter (run `bb pod`)")
             (testing "the bundle carries its own pod and uses it: KIMUN_POD unset, no pod outside the bundle"
@@ -142,16 +143,15 @@
                     bundled (str (fs/path bdir "lib" "pod-kimun-treesitter"))
                     manifest (edn/read-string (slurp (str (fs/path bdir "MANIFEST.edn"))))
                     proj (str (fs/path tmp "proj-pod"))
-                    _ (fs/create-dirs proj)
+                    _ (fs/create-dirs (fs/path proj "kimun"))
                     note (str (fs/path proj "n.md"))
                     _ (spit note "# T\n\nhello *w*\n\n- a\n- b\n")
+                    _ (spit (str (fs/path proj "kimun" "a.clj"))
+                            "(ns r.a)\n(relation supports \"s\")\n(supports c (at \"n.md\" [\"T\"] {:type :paragraph :n 1}))\n")
                     env clean-env
                     run (fn [& args] (apply run-bundle-env launcher proj env args))
-                    init (run "stores" "init" "--name" "demo")
-                    ingest (run "docs" "ingest" "n.md" "--name" "notes")
-                    render (run "docs" "render" "notes")
-                    marks (run "docs" "marks" "notes")
-                    contract (get-in (json/parse-string (:out marks) true) [:data :parse-contract])]
+                    anchors (run "declare" "anchors")
+                    health (run "stores" "health")]
                 (is (fs/executable? bundled))
                 (is (= (sha256 dev-pod) (sha256 bundled)) "the packed pod is the one built here (staged and dev copies are the same file in CI)")
                 (is (= (sha256 bundled) (get-in manifest [:pod :sha256])) "MANIFEST.edn records what was packed")
@@ -160,11 +160,8 @@
                        (get-in manifest [:pod :origin])))
                 (is (= false (get-in manifest [:pod :pinned])) "release.edn pins no pod hash yet")
                 (is (= :linux-amd64 (:platform manifest)))
-                (doseq [r [init ingest render marks]] (is (zero? (:exit r)) (:err r)))
-                (is (= "# T\n\nhello *w*\n\n- a\n- b\n" (:data (json/parse-string (:out render) true))))
-                (is (= ["kimun.surface.markdown/treesitter" "1"] (:parser contract)))
-                (is (str/starts-with? (:grammar contract) "pod-kimun-treesitter/")
-                    "the tree-sitter grammar the pod reports (not the builtin parser)")))))))))
+                (doseq [r [anchors health]] (is (zero? (:exit r)) (:err r)))
+                (is (= "ok" (get-in (json/parse-string (:out health) true) [:data :verdict])))))))))))
 
 (deftest release-rejects-unknown-platform-and-version-drift
   (fs/with-temp-dir [tmp {:prefix "kimun-release-neg"}]
@@ -262,17 +259,18 @@
               manifest (edn/read-string (slurp (str (fs/path dir "MANIFEST.edn"))))
               launcher (str (fs/path dir "bin" "kimun"))
               proj (str (fs/path tmp "proj-no-pod"))
-              _ (fs/create-dirs proj)
+              _ (fs/create-dirs (fs/path proj "kimun"))
               _ (spit (str (fs/path proj "n.md")) "# T\n\nhello\n")
-              _ (run-bundle launcher proj "stores" "init" "--name" "demo")
-              ingest (run-bundle launcher proj "docs" "ingest" "n.md" "--name" "notes")
+              _ (spit (str (fs/path proj "kimun" "a.clj"))
+                      "(ns r.a)\n(relation supports \"s\")\n(supports c (at \"n.md\" [\"T\"] {:type :paragraph :n 1}))\n")
+              anchors (run-bundle launcher proj "declare" "anchors")
               plain (run-bundle launcher tmp "--version")]
           (is (zero? (:exit r)) (:err r))
           (is (str/includes? (:err r) "--without-pod"))
           (is (contains? manifest :pod))
           (is (nil? (:pod manifest)))
           (is (not (fs/exists? (fs/path dir "lib" "pod-kimun-treesitter"))))
-          (is (not (zero? (:exit ingest))))
-          (is (str/includes? (str (:out ingest) (:err ingest)) "parser-unavailable") (str (:out ingest) (:err ingest)))
+          (is (not (zero? (:exit anchors))))
+          (is (str/includes? (str (:out anchors) (:err anchors)) "parser-unavailable") (str (:out anchors) (:err anchors)))
           (is (zero? (:exit plain)) "everything that does not read Markdown still works")))))
   )

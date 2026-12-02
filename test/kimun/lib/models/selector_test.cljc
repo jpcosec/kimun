@@ -5,8 +5,8 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.base.canon :as canon]
             [kimun.kernel.ports.default :as host]
-            [kimun.legacy.surface.docs :as docs]
             [kimun.lib.models.descriptor :as descriptor]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.recipe :as recipe]
@@ -61,7 +61,7 @@
   (let [plain (str atom-head "## Answer\n\nThe answer.\n")
         styled (str atom-head "*an aside the class never selects*\n\n## Answer\n\nThe answer.\n")
         edited (str atom-head "## Answer\n\nThe answer, changed.\n")
-        hash-of #(docs/content-hash host/host (via-selector atom-doc %))]
+        hash-of #(canon/digest host/host (via-selector atom-doc %))]
     (is (= (via-selector atom-doc plain) (via-selector atom-doc styled)))
     (is (= (hash-of plain) (hash-of styled)))
     (is (not= (hash-of plain) (hash-of edited)) "control: a captured edit does move it")))

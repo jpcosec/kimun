@@ -49,8 +49,8 @@
         q))))
 
 (def spec
-  "Options of the `sparql` group (`--context`, `--file`/`-f`, and `--limit` are shared string options)."
-  {})
+  "Options of the `sparql` group (`-f`/`--file` lives in `kimun.ops.plugins/spec`)."
+  {:limit {:ref "N" :desc "Maximum number of results (`sparql`)"}})
 
 (defn dispatch
   "Runs `kimun sparql QUERY | -f FILE [--context C] [--limit N]` over a read-only project session."

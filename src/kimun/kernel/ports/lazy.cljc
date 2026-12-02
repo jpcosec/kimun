@@ -2,9 +2,7 @@
   "The LazyMaps port (kimun.kernel.ports.core) for Babashka/JVM: a persistent map
    whose values come from a loader on first use. Each map lineage (a map and
    everything derived from it through assoc/dissoc) memoises what its loader
-   returned. This memo is NOT the object cache of a store: that one lives in
-   the Backend adapter (kimun.legacy.host.fs-store, the kernel's `ObjectCache` port),
-   so the :objects loader hands out the adapter's already-parsed values."
+   returned."
   (:require [kimun.kernel.ports.core :as ports]))
 
 #?(:clj

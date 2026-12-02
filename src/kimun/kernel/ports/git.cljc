@@ -42,12 +42,17 @@
 
 (defn resolve-commit
   "The full sha of the commit `rev` names in the repository of `dir`; raises
-   `:git/unknown-commit` when it names none."
+   `:git/not-a-repository` outside git or `:git/unknown-commit` when it names none."
   [dir rev]
-  (let [r (git dir "rev-parse" "--verify" "-q" (str rev "^{commit}"))]
-    (when-not (zero? (:exit r))
-      (err/raise :git/unknown-commit (str "git knows no commit `" rev "`") {:since (str rev) :dir (str dir)}))
-    (str/trim (:out r))))
+  (let [inside (git dir "rev-parse" "--is-inside-work-tree")]
+    (when-not (and (zero? (:exit inside)) (= "true" (str/trim (:out inside))))
+      (err/raise :git/not-a-repository
+                 (str (str dir) " is not inside a git repository: `--since` asks git, and git has nothing here")
+                 {:dir (str dir) :detail (str/trim (:err inside))}))
+    (let [r (git dir "rev-parse" "--verify" "-q" (str rev "^{commit}"))]
+      (when-not (zero? (:exit r))
+        (err/raise :git/unknown-commit (str "git knows no commit `" rev "`") {:since (str rev) :dir (str dir)}))
+      (str/trim (:out r)))))
 
 (def ^:private change-kind
   {\M :modified \A :added \D :deleted \R :renamed \C :copied \T :type-changed})

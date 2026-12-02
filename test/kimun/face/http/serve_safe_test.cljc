@@ -1,9 +1,7 @@
 (ns kimun.face.http.serve-safe-test
-  "`serve` is safe by default (task serve-seguro; audit vectors in
-   runs/subagents/2026-11-15-S1-serve-security/vectors.md): routes confined to
-   the project, a token outside loopback, and Host/Origin/Content-Type checks
-   without a token. Every refusal is checked against the disk: nothing is
-   created or changed, inside or outside the project."
+  "`serve` is safe by default: routes confined to the project, a token outside
+   loopback, and Host/Origin/Content-Type checks without a token. Every refusal
+   is checked against the disk: nothing created or changed inside or outside."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -15,27 +13,45 @@
             [kimun.test-util :as ktu])
   (:import (java.net Socket)))
 
-(def ^:private book-edn
-  "A minimal model so that `docs create` has something to create."
-  (pr-str {:model/name "PlainBook" :base [] :semantics []
-           :fields [{:name "title" :type :string :required true :description "Title."}]
-           :template "# ⸢rev•title⸥\n"}))
+(def ^:private decls
+  "(ns s.safe
+  \"Safe projection fixture.\"
+  {:iri \"urn:kimun:test:safe:\" :how :declared :by \"test\"}
+  (:require [vocab.rdf :as rdf]
+            [vocab.rdfs :as rdfs]
+            [vocab.dcterms :as dcterms]
+            [vocab.sh :as sh]))
+
+(relation isa \"Binds file to class.\" {:kind :object})
+
+(rdf/type s.safe/PlainClass rdfs/Class)
+
+(sh/NodeShape s.safe/PlainShape
+  {sh/targetClass s.safe/PlainClass
+   sh/property [{sh/path dcterms/title sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})
+
+(def-projection PlainBook
+  \"Plain book projection.\"
+  {:class s.safe/PlainClass
+   :shape s.safe/PlainShape
+   :template \"# ⸢rev•title⸥\\n\"
+   :fields {dcterms/title {:key \"title\" :placement :title}}})
+
+(isa (files \"*.md\") s.safe/PlainClass)
+")
 
 (defn- setup [proj]
-  (spit (str (fs/path proj "plain.edn")) book-edn)
-  (s/run proj "models" "define" "-f" "plain.edn")
+  (fs/create-dirs (fs/path proj "kimun"))
+  (spit (str (fs/path proj "kimun" "safe.clj")) decls)
   (spit (str (fs/path proj "loose.md")) "# Loose\n"))
 
 (defn- tree
-  "Every file under `dir` (hidden ones and the store included) as path -> bytes."
+  "Every file under `dir` as path -> bytes."
   [dir]
   (into {} (for [f (file-seq (fs/file dir)) :when (.isFile f)]
              [(str (fs/relativize dir (.getPath f))) (vec (fs/read-all-bytes f))])))
 
 (defn- refused
-  "Runs `(post)` against a server over a project and an outside dir holding a
-   secret; returns `{:r response :same? bool}` — `same?` is true when neither
-   tree changed."
   ([f] (refused (fn [_ _] nil) f))
   ([prep f]
    (let [outside (str (ktu/temp-dir "kimun-outside-"))]
@@ -50,35 +66,33 @@
 (defn- outside-error? [r]
   (and (= 400 (:status r)) (= "serve/path-outside-project" (get-in r [:json :error :type]))))
 
-(defn- create-body [path] {:model "PlainBook" :name "n" :payload {:title "T"} :path path})
-
 ;; ------------------------------------------------------------ 1. confinement
 
-(deftest vectors-2a-2b-create-path-outside-is-refused
-  (doseq [mk [(fn [_ o] (str o "/created-abs.md"))          ; 2a absolute
-              (fn [_ _] "../created-dots.md")                 ; 2b ..
+(deftest vectors-2a-2b-author-save-path-outside-is-refused
+  (doseq [mk [(fn [_ o] (str o "/created-abs.md"))
+              (fn [_ _] "../created-dots.md")
               (fn [_ _] "sub/../../x.md")
-              (fn [_ _] ".kimun/store.edn")                   ; the store is not a place to write
+              (fn [_ _] ".kimun/seen.edn")
               (fn [_ _] ".git/hooks/pre-commit")]]
-    (let [{:keys [r same?]} (refused (fn [base proj o] (req :post (str base "/docs/create") (create-body (mk proj o)))))]
+    (let [{:keys [r same?]} (refused (fn [base proj o] (req :post (str base "/api/author/save") {:path (mk proj o) :content "# X\n"})))]
       (is (outside-error? r) (pr-str (:json r)))
       (is same? "nothing created or changed, inside or outside"))))
 
-(deftest vector-2c-and-8-track-outside-or-through-a-symlink-is-refused
-  (doseq [mk [(fn [_ o] (str o "/secret.md"))                 ; absolute
+(deftest vector-2c-and-8-read-outside-or-through-a-symlink-is-refused
+  (doseq [mk [(fn [_ o] (str o "/secret.md"))
               (fn [_ _] "../anything.md")
-              (fn [proj o] (fs/create-sym-link (fs/path proj "link.md") (fs/path o "secret.md")) "link.md")        ; 8 file symlink
-              (fn [proj o] (fs/create-sym-link (fs/path proj "dir") (fs/path o)) "dir/secret.md")                 ; dir symlink
+              (fn [proj o] (fs/create-sym-link (fs/path proj "link.md") (fs/path o "secret.md")) "link.md")
+              (fn [proj o] (fs/create-sym-link (fs/path proj "dir") (fs/path o)) "dir/secret.md")
               (fn [proj o] (fs/create-sym-link (fs/path proj "dangling.md") (fs/path o "nope.md")) "dangling.md")]]
     (let [{:keys [r same?]} (refused mk (fn [base p _]
-                                          (req :post (str base "/docs/track") {:model "PlainBook" :path p :name "stolen"})))]
+                                          (req :get (str base "/api/author/document?path=" (java.net.URLEncoder/encode p "UTF-8")))))]
       (is (outside-error? r) (pr-str (:json r)))
       (is (every? #(not (str/includes? (or (:body r) "") %)) ["Secret"]) "the outside text is not echoed")
       (is same?))))
 
 (deftest a-symlink-directory-cannot-be-written-through
   (let [{:keys [r outside]} (refused (fn [proj o] (fs/create-sym-link (fs/path proj "out") (fs/path o)))
-                                     (fn [base _ _] (req :post (str base "/docs/create") (create-body "out/new.md"))))]
+                                     (fn [base _ _] (req :post (str base "/api/author/save") {:path "out/new.md" :content "# X\n"})))]
     (is (outside-error? r))
     (is (not (fs/exists? (fs/path outside "new.md"))) "nothing written through the link")))
 
@@ -86,22 +100,18 @@
   (doseq [id ["../viasave" "a/b" "..\\x" ".."]]
     (let [{:keys [r same?]} (refused (fn [base _ _]
                                        (req :post (str base "/save")
-                                            {:changes [{:id id :action "create" :model "PlainBook" :payload {:title "T"}}]})))]
+                                            {:changes [{:id id :action "create" :payload {:title "T"}}]})))]
       (is (outside-error? r) id)
-      (is same? id)))
-  (testing "names are checked on every write route, not only /save"
-    (let [{:keys [r same?]} (refused (fn [base _ _] (req :post (str base "/docs/create") (assoc (create-body "new.md") :name "../x"))))]
-      (is (outside-error? r)) (is same?))))
+      (is same? id))))
 
 (deftest legitimate-paths-inside-the-project-still-work
   (with-server setup
     (fn [base proj]
-      (let [r (req :post (str base "/docs/create") (create-body "sub/dir/ok.md"))]
+      (let [r (req :post (str base "/api/author/save") {:path "sub/dir/ok.md" :content "# Ok\n"})]
         (is (= 200 (:status r)) (pr-str (:json r)))
         (is (fs/exists? (fs/path proj "sub/dir/ok.md"))))
-      (is (= 200 (:status (req :post (str base "/docs/track") {:model "PlainBook" :path "loose.md"}))))
-      (is (= 200 (:status (req :post (str base "/save") {:changes [{:id "viasave" :action "create" :model "PlainBook" :payload {:title "T"}}]}))))
-      (is (fs/exists? (fs/path proj "viasave.md"))))))
+      (is (= 200 (:status (req :post (str base "/save") {:changes [{:id "loose.md" :action "update" :payload {:title "T"}}]}))))
+      (is (str/includes? (slurp (str (fs/path proj "loose.md"))) "# T")))))
 
 (deftest confine-resolves-against-the-real-root
   (let [root (str (ktu/temp-dir "kimun-root-"))
@@ -126,17 +136,12 @@
   (is (= {:cors? true :token "t"} (guard/check-config! {:cors? true :token "t"})))
   (is (= :cli/usage (:type (ex-data (try (guard/check-config! {:token ""}) (catch Exception e e))))) "empty token"))
 
-(defn- dispatch-failure
-  "The `ex-data` of `serve/dispatch` with `opts`/`env`, or `::started` when it
-   did not refuse (it would block serving: it runs in a future, bounded)."
-  [opts env]
+(defn- dispatch-failure [opts env]
   (let [f (future (try (serve/dispatch nil [] opts {:env env :cwd "." :run main/run}) (catch Exception e e)))
         r (deref f 4000 ::started)]
     (if (instance? Throwable r) {:data (ex-data r) :message (ex-message r)} {:data r})))
 
 (deftest the-serve-command-refuses-before-opening-any-socket
-  ;; 192.0.2.1 (TEST-NET-1) is no local address: a server that wrongly started would fail to bind
-  ;; instead of listening on an interface
   (let [{:keys [data message]} (dispatch-failure {:host "192.0.2.1" :port "0"} {})]
     (is (= :cli/usage (:type data)))
     (is (str/includes? message "--token") "the message says how to fix it"))
@@ -161,10 +166,7 @@
 
 ;; ------------------------------------------------------------ 3. Host / Origin / Content-Type
 
-(defn- raw
-  "One HTTP/1.1 request over a plain socket (the JDK client cannot set `Host`).
-   Returns `{:status n :body s}`."
-  [port {:keys [method path headers body] :or {method "GET" path "/"}}]
+(defn- raw [port {:keys [method path headers body] :or {method "GET" path "/"}}]
   (with-open [sock (Socket. "127.0.0.1" (int port))]
     (let [out (.getOutputStream sock)
           bs (when body (.getBytes ^String body "UTF-8"))]
@@ -184,7 +186,7 @@
   (with-server setup
     (fn [base proj]
       (let [port (port-of base)
-            create (fn [host] (raw port {:method "POST" :path "/docs/create" :body "{\"model\":\"PlainBook\",\"name\":\"rb\",\"payload\":{\"title\":\"T\"}}"
+            create (fn [host] (raw port {:method "POST" :path "/api/author/save" :body "{\"path\":\"rb.md\",\"content\":\"# T\\n\"}"
                                          :headers {"Host" host "Content-Type" "application/json"}}))
             before (tree proj)]
         (doseq [host ["evil.example" (str "evil.example:" port) "localhost.evil.com" (str "127.0.0.1:" (inc port)) "127.0.0.1"]]
@@ -196,7 +198,7 @@
           (is (= 200 (:status (raw port {:path "/health" :headers {"Host" host}}))) host))))))
 
 (defn- http-post [base origin]
-  (s/req* :post (str base "/docs/create") {"Origin" origin} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}"))
+  (s/req* :post (str base "/api/author/save") {"Origin" origin} "{\"path\":\"csrf.md\",\"content\":\"# T\\n\"}"))
 
 (deftest vector-7b-a-foreign-origin-is-refused-for-reads-and-writes
   (with-server setup
@@ -206,37 +208,37 @@
             before (tree proj)]
         (doseq [o ["http://evil.example" "null" (str "http://127.0.0.1:" (inc port)) "https://127.0.0.1" "http://127.0.0.1.evil.com"]]
           (let [post (http-post base o)
-                get (:status (s/req* :get (str base "/stores") {"Origin" o}))]
+                get (:status (s/req* :get (str base "/stores/health") {"Origin" o}))]
             (is (= 403 (:status post)) o)
             (is (= "serve/origin-not-allowed" (get-in post [:json :error :type])) o)
             (is (= 403 get) o)))
         (is (= before (tree proj)) "the cross-origin write did not happen")
         (testing "own origin, no origin and /health pass"
-          (is (= 200 (:status (s/req* :get (str base "/stores") {"Origin" (str "http://127.0.0.1:" port)}))))
-          (is (= 200 (:status (s/req* :get (str base "/stores") {"Origin" (str "http://localhost:" port)}))))
-          (is (= 200 (:status (s/req* :get (str base "/stores") {}))))
+          (is (= 200 (:status (s/req* :get (str base "/stores/health") {"Origin" (str "http://127.0.0.1:" port)}))))
+          (is (= 200 (:status (s/req* :get (str base "/stores/health") {"Origin" (str "http://localhost:" port)}))))
+          (is (= 200 (:status (s/req* :get (str base "/stores/health") {}))))
           (is (= 200 (:status (s/req* :get (str base "/health") evil)))))))))
 
 (deftest vector-7b-a-simple-form-post-is-refused-by-content-type
   (with-server setup
     (fn [base proj]
       (let [before (tree proj)
-            r (s/req* :post (str base "/docs/create") {"Content-Type" "text/plain"} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}")]
+            r (s/req* :post (str base "/api/author/save") {"Content-Type" "text/plain"} "{\"path\":\"csrf.md\",\"content\":\"# T\\n\"}")]
         (is (= 415 (:status r)))
         (is (= "serve/unsupported-media-type" (get-in r [:json :error :type])))
-        (is (= 415 (:status (s/req* :post (str base "/docs/create") {"Content-Type" "application/x-www-form-urlencoded"} "name=a&markdown=b"))))
-        (is (= 415 (:status (s/req* :post (str base "/docs/create") {} "{\"model\":\"PlainBook\",\"name\":\"csrf\",\"payload\":{\"title\":\"T\"}}"))) "no content type")
+        (is (= 415 (:status (s/req* :post (str base "/api/author/save") {"Content-Type" "application/x-www-form-urlencoded"} "name=a"))))
+        (is (= 415 (:status (s/req* :post (str base "/api/author/save") {} "{\"path\":\"csrf.md\",\"content\":\"# T\\n\"}"))) "no content type")
         (is (= before (tree proj)))
-        (is (= 200 (:status (s/req* :post (str base "/docs/create") {"Content-Type" "Application/JSON; charset=utf-8"} "{\"model\":\"PlainBook\",\"name\":\"ok\",\"payload\":{\"title\":\"T\"}}"))))))))
+        (is (= 200 (:status (s/req* :post (str base "/api/author/save") {"Content-Type" "Application/JSON; charset=utf-8"} "{\"path\":\"ok.md\",\"content\":\"# T\\n\"}"))))))))
 
 (deftest with-a-token-and-cors-the-origin-rule-relaxes-only-as-cors-did
   (with-server {:token "tok" :cors? true} setup
     (fn [base _]
       (let [auth {"Authorization" "Bearer tok" "Origin" "http://app.example"}]
-        (is (= 200 (:status (s/req* :get (str base "/stores") auth))) "cors + token: a foreign origin with the token passes")
-        (is (= 401 (:status (s/req* :get (str base "/stores") (dissoc auth "Authorization")))) "...and without it is still 401"))))
+        (is (= 200 (:status (s/req* :get (str base "/stores/health") auth))) "cors + token: a foreign origin with the token passes")
+        (is (= 401 (:status (s/req* :get (str base "/stores/health") (dissoc auth "Authorization")))) "...and without it is still 401"))))
   (with-server {:token "tok"} setup
     (fn [base _]
-      (is (= 403 (:status (s/req* :get (str base "/stores") {"Authorization" "Bearer tok" "Origin" "http://app.example"})))
+      (is (= 403 (:status (s/req* :get (str base "/stores/health") {"Authorization" "Bearer tok" "Origin" "http://app.example"})))
           "token without --cors: still no foreign origin")
-      (is (= 200 (:status (s/req* :get (str base "/stores") {"Authorization" "Bearer tok"})))))))
+      (is (= 200 (:status (s/req* :get (str base "/stores/health") {"Authorization" "Bearer tok"})))))))

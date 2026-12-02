@@ -164,13 +164,13 @@ Son dos tareas en serie en un worktree. Las dos quedaron integradas el 2026-11-3
 limpio, las pruebas del bridge, vitest, el build y las e2e. Ni la CLI ni las herramientas MCP
 cambian de nombre ni de comportamiento.
 
-## 5. Retirar el store por capacidad (queda en el drawer)
+## 5. Retirar el store por capacidad (completado — `kimun.legacy.*` retirado el 2026-12-02)
 
-| Lo que da el store hoy | Qué lo reemplaza | ¿Corre? |
+| Lo que daba el store anterior | Qué lo reemplaza | Estado |
 |---|---|---|
-| Registro archivo → documento → modelo | `(isa (files "…") Clase)` declarado | en parte: `files:` existe, falta ligar a un modelo |
-| Descriptores de modelo | `def-type` con campos, declarado en `kimun/*.clj` | no |
-| `fields get/set` | leer y escribir el archivo con `lib.models` y `projection.write` | no |
-| `edges relate`, `predicates`, `semantic parent-add` | `declare add` de una relación | sí |
-| `stores sense/health/heartbeat/changed` | certeza y consecuencias de Sostén sobre lo anclado | en parte |
-| Revisiones, historia de un modelo, `stores verify`, `include build` | git | sí: se borran sin reemplazo propio |
+| Registro archivo → documento → modelo | `(isa (files "…") Clase)` y `(def-projection …)` declarados | **retirado y reemplazado** |
+| Descriptores de modelo (`models/*`) | `(def-class …)`, `(def-shape …)` SHACL y `(def-projection …)` | **retirado y reemplazado** |
+| `fields get/set` y `extract`/`render`/`validate` | `fields` / `direct` sobre proyecciones y `write-projection!` | **retirado y reemplazado** |
+| `edges`, `predicates`, `semantic`, `find`, `graph` | Declaraciones en `kimun/*.clj` + SDK (`graph-data`, Datalog, SPARQL) | **retirado y reemplazado** |
+| `stores sense/health/heartbeat/changed/seen` | Certeza y consecuencias de Sostén + git (`seen.edn` solamente) | **retirado y reemplazado** |
+| Revisiones, historia, `stores init|check|verify`, `include build` | git + `kimun include check` | **retirado sin reemplazo propio** |

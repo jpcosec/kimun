@@ -1,0 +1,32 @@
+Wave 4C (`task-retirar-kimun-legacy-el-store-viejo`) validation results (2026-12-02):
+
+1. Legacy removal grep & directory check:
+   test ! -e src/kimun/legacy && test ! -e test/kimun/legacy && ! grep -rn "kimun\.legacy" src test scripts -> exit 0 (0 matches)
+   Deleted files recorded in deleted-files.txt: 132
+
+2. Dependency rings & docstrings (`bb lint`):
+   rings and docstrings ok: 124 files, 23 packages
+
+3. Canonical-bytes oracle (`bb oracle`):
+   14 rows, 0 mismatches
+
+4. Include consistency (`./bin/kimun include check`):
+   {"ok": true, "staged?": false, "findings": all 0}
+
+5. Package check (`./bin/kimun pkg check`):
+   {"ok": true, "checked": 23, "by-ring": {"1": 20, "2": 0, "3": 1, "4": 2}}
+
+6. Declaration anchors parity (`./bin/kimun declare anchors --format json`):
+   anchors-after.json == anchors-before.json (IDENTICAL, 43 anchors)
+
+7. Full Babashka suite (`bb test`):
+   {:test 665, :pass 6426, :fail 0, :error 0, :namespaces 105}
+
+8. Semantic Python adapter tests (`pytest adapters/semantic/tests`):
+   17 passed in 0.29s
+
+9. Kimun Web Bridge & Frontend (`prototypes/kimun-web`):
+   - python3 -m pytest bridge/tests: 20 passed in 25.19s
+   - npx vitest run: 22 test files passed (168 passed)
+   - npm run build: built in 14.86s
+   - npx playwright test: 13 passed (56.1s)

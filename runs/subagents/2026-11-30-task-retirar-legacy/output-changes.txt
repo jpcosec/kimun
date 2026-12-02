@@ -1,0 +1,36 @@
+Contract / output adjustments from retiring `kimun.legacy.*` (2026-12-02):
+
+1. `kimun stores changed [--since COMMIT]`
+   - Kept top-level keys: `:since`, `:head`, `:dirty`, `:files` (`[{:path string, :anchors [...]}]`), and optional `:pointer`.
+   - Omitted legacy store keys: `:changed` (array of old store docs with `:known`, `:opened`, `:change`), `:marks` (old store unit marks).
+   - Now reads `.kimun/seen.edn` via `kimun.kernel.ports.seen`, diffs git via `kimun.kernel.ports.git`, and queries `(anchors {:path p :since sha})` per changed path.
+
+2. `kimun stores sense [--once]`
+   - Kept top-level keys: `:mode`, `:observed-at`, `:certainty`, `:consequences`, and optional `:changed` (same shape as `stores changed`).
+   - Omitted legacy store keys: `:tracked`, `:valid`, `:signals`, `:counts`, `:summary`, `:scope`.
+
+3. `kimun stores health`
+   - Kept top-level keys: `:verdict` (`"ok"` | `"degraded"` | `"needs-human"`), `:status` (same value as `:verdict`), `:moved`, `:loose`, `:missing`.
+   - Verdict priority: `"needs-human"` when `:missing` is non-empty, else `"degraded"` when `:moved` or `:loose` is non-empty, else `"ok"`.
+   - Omitted legacy store keys: `:findings`, `:next`, `:scope`.
+
+4. `kimun stores` retired subcommands
+   - Removed: `init`, `check`, `verify`, `show`, `info`, `update`, `reconcile`, `link`, `unlink`, `links`.
+   - Kept: `seen`, `changed`, `sense`, `health`, `heartbeat`.
+
+5. `kimun include` & `kimun.include.edn`
+   - `:store` in `kimun.include.edn` is optional and removed from the repo root `kimun.include.edn`.
+   - Removed subcommands: `build`, `status`, `store-documents`.
+   - Kept subcommands: `check`, `gitignore`, `hook`.
+
+6. `kimun fields` & direct commands (`extract`, `render`, `validate`)
+   - `fields get|set` operate on project-relative Markdown paths linked to `(def-projection ...)` declarations (`docs/<path>/<field>` also supported), delegating writes to SDK `(write-projection! ...)`.
+   - `extract|render|validate` accept `.edn` descriptor paths OR live `(def-projection ...)` names (`:cli/unknown-model`, exit 1 if absent).
+
+7. Retired CLI groups (removed from `kimun.face.cli.main`)
+   - `docs`, `models`, `find`, `corpus`, `rebuild-indexes`, `edges`, `predicates`, `graph`, `sections`, `semantic`.
+
+8. HTTP surface (`kimun.face.http.routes` & `views`)
+   - Retired routes now answering 404 `serve/unknown-route`: `/stores`, `/stores/check`, `/stores/links`, `/docs`, `/docs/*`, `/document`, `/document/*`, `/extract/segments`, `/sections`, `/find`, `/edges*`, `/graph/cycles`, `/graph/components`, `/graph/central`, `/graph/isolated`, `/graph/neighborhood`, `/graph/path`, `/corpus/rank`, `/similar`, `/models*`.
+   - Kept & rewired over projections/session/Sostén: `/health`, `/stores/sense`, `/stores/health`, `/schema`, `/graph`, `/lint`, `/ast`, `/save`, `/fields`, `/extract`, `/render`.
+   - Kept unchanged: `/plugins`, `/types/check`, `/db/summary`, `/db/query`, `/api/*`.

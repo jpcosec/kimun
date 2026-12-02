@@ -1,5 +1,7 @@
-# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-11-16)
+# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-02)
 
+> **Nota 2026-12-02.** El módulo en cuarentena `kimun.legacy.*` y el store anterior (`.kimun/objects`, `stores init|check|verify`, `docs *`, `models *`, `find`, `edges`, `graph`, `semantic`, `include build`) quedaron retirados. La superficie activa corre sin store sobre declaraciones Clojure en `kimun/`, paquetes por anillos (`kimun/packages/`), proyecciones (`def-projection` + SHACL) y monitoreo con git (`.kimun/seen.edn` como único puntero opcional).
+>
 > **Nota 2026-11-16.** El 2026-11-15 el dueño cambió el marco y el 2026-11-16 aprobó un plan
 > (`drafts/plan-producto.md`, con su avance al final; palabras del dueño en `drafts/sesion-2026-11-15.md`;
 > diseños, borradores del coordinador, en `drafts/diseno-{declaraciones,evaluar,generar}.md`). Estado real:

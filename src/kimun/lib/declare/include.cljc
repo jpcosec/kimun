@@ -79,9 +79,11 @@
         (invalid! (str "unknown key(s): " (str/join ", " (map str unknown))) {:unknown (vec unknown)})))
     (when-not (= 1 (:include/version cfg))
       (invalid! (str ":include/version must be 1, got " (pr-str (:include/version cfg))) {:version (:include/version cfg)}))
-    (let [store (:store cfg)]
+    (when-let [store (:store cfg)]
       (when-not (and (map? store) (glob-string? (:path store)) (contains? #{:ignore :track} (:git store)))
         (invalid! ":store must be {:path \"...\" :git :ignore|:track}" (select-keys (or store {}) [:path :git]))))
+    (when (and (contains? cfg :store) (nil? (:store cfg)))
+      (invalid! ":store must be {:path \"...\" :git :ignore|:track}" {}))
     (when-not (and (sequential? (:models cfg)) (every? glob-string? (:models cfg)))
       (invalid! ":models must be a vector of glob strings" {}))
     (when-not (and (sequential? (:documents cfg)) (every? map? (:documents cfg)))
@@ -173,8 +175,11 @@
          declared (into model-paths doc-paths)
          excluded? (fn [path] (some #(re-matches % path) (map compile-glob (:exclude cfg))))
          managed (map compile-glob (managed-globs cfg))
-         store-path (normalize-path (get-in cfg [:store :path]))
-         under-store? (fn [path] (or (= path store-path) (str/starts-with? path (str store-path "/"))))
+         store-cfg (:store cfg)
+         store-path (when (:path store-cfg) (normalize-path (:path store-cfg)))
+         under-store? (fn [path]
+                        (boolean (and store-path
+                                      (or (= path store-path) (str/starts-with? path (str store-path "/"))))))
          has? (set kinds)
          raw {:declared-not-tracked (sort (remove tracked declared))
               :tracked-undeclared (sort (for [path tracked
@@ -183,9 +188,9 @@
                                                          (some #(re-matches % path) managed))]
                                           path))
               :declared-missing (sort (remove files declared))
-              :store-undeclared (sort (remove declared store-docs))
-              :declared-not-in-store (sort (remove store-docs doc-paths))
-              :store-tracked (if (= :ignore (get-in cfg [:store :git]))
+              :store-undeclared (if store-cfg (sort (remove declared store-docs)) [])
+              :declared-not-in-store (if store-cfg (sort (remove store-docs doc-paths)) [])
+              :store-tracked (if (and store-cfg (= :ignore (:git store-cfg)))
                                (sort (filter under-store? tracked))
                                [])}
          findings (into {} (map (fn [k] [k (if (has? k) (vec (get raw k)) [])]) finding-kinds))]

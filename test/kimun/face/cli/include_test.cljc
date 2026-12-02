@@ -1,8 +1,7 @@
 (ns kimun.face.cli.include-test
   "Tests of the `kimun include` group (docs/v2/13) on a throwaway git repo:
-   build then clean check, staged store and undeclared documents rejected, the
-   idempotent .gitignore block, the chained pre-commit hook and a rebuild that
-   reproduces the store."
+   clean check, undeclared/staged documents rejected, idempotent .gitignore block,
+   and the chained pre-commit hook."
   (:require [kimun.test-util :as ktu] [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
@@ -26,7 +25,6 @@
 
 (def ^:private include-text
   (str "{:include/version 1\n"
-       " :store {:path \".kimun\" :git :ignore}\n"
        " :models [\"models/*.edn\"]\n"
        " :documents [{:glob \"docs/**/*.md\" :model \"TestDoc\"}]\n"
        " :exclude [\"docs/skip.md\"]}\n"))
@@ -65,31 +63,12 @@
     (let [d (ktu/temp-dir "kimun-include-")]
       (try (setup! d) (binding [*repo* d] (f)) (finally (fs/delete-tree d))))))
 
-(deftest build-then-check-is-clean
-  (let [b (run-include "include" "build")]
-    (is (:ok b) (pr-str b))
-    (is (= 1 (get-in b [:data :models])))
-    (is (= 1 (get-in b [:data :documents])))
-    (testing "one declared document, one model, nothing to report"
-      (let [c (run-include "include" "check")]
-        (is (:ok c) (pr-str c))
-        (is (every? zero? (vals (get-in c [:data :findings])))))
-      (let [s (run-include "include" "status")]
-        (is (= 1 (get-in s [:data :models])))
-        (is (= 1 (get-in s [:data :documents])))))))
-
-(deftest staged-store-file-is-rejected
-  (run-include "include" "build")
-  (git! *repo* "add" "-f" ".kimun/store.edn")
-  (let [c (run-include "include" "check" "--staged")]
-    (is (false? (:ok c)))
-    (is (= 3 (:exit c)))
-    (is (= :include/drift (keyword (get-in c [:error :type]))))
-    (is (= 1 (get-in c [:error :data :findings :store-tracked])))
-    (is (= 0 (get-in c [:error :data :findings :tracked-undeclared])))))
+(deftest check-is-clean-without-store
+  (let [c (run-include "include" "check")]
+    (is (:ok c) (pr-str c))
+    (is (every? zero? (vals (get-in c [:data :findings]))))))
 
 (deftest staged-excluded-document-is-not-a-finding
-  (run-include "include" "build")
   (git! *repo* "add" "docs/skip.md")
   (let [c (run-include "include" "check" "--staged")]
     (testing "an excluded path is explicitly not a kimun document, tracked or staged"
@@ -117,7 +96,8 @@
       (is (= c1 c2))
       (is (str/includes? c1 "foreign/"))
       (is (str/includes? c1 "*.tmp"))
-      (is (str/includes? c1 ".kimun/"))
+      (is (str/includes? c1 "!models/*.edn"))
+      (is (str/includes? c1 "!docs/**/*.md"))
       (is (= 1 (count (re-seq #"# >>> kimun include \(managed\) >>>" c1)))))))
 
 (deftest hook-install-chains-an-existing-hook
@@ -137,12 +117,3 @@
         (is (:ok (run-include "include" "hook" "--uninstall")))
         (is (str/includes? (slurp (str hp)) "echo foreign"))
         (is (not (fs/exists? prev)))))))
-
-(deftest build-reproduces-the-store
-  (is (:ok (run-include "include" "build")))
-  (let [before (run-include "docs" "show" "a")]
-    (is (:ok before) (pr-str before))
-    (is (:ok (run-include "include" "build" "--rebuild")))
-    (let [after (run-include "docs" "show" "a")]
-      (is (:ok after))
-      (is (= (get-in before [:data :payload]) (get-in after [:data :payload]))))))

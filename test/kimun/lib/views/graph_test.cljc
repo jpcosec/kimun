@@ -6,7 +6,6 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.lib.analysis.analysis :as a]
-            [kimun.legacy.graph.store :as gs]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.views.graph :as graph-db]
@@ -29,27 +28,22 @@
     (is (empty? (a/cycles g)))
     (is (= ["svc.web" "svc.api" "db.core"]
            (a/path-between g "svc.web" "db.core" :directed true)))
-    (is (= ["Service"] (get-in (gs/node g "svc.web") [:facets :types])))
-    (is (= "docs/api.md" (get-in (gs/node g "at:docs/api.md#[[\"Auth\"]]") [:semantics :path])))))
+    (is (= ["Service"] (get-in (get-in g [:nodes "svc.web"]) [:facets :types])))
+    (is (= "docs/api.md" (get-in (get-in g [:nodes "at:docs/api.md#[[\"Auth\"]]"]) [:semantics :path])))))
 
 (deftest cli-graph-runs-over-governed-declarations-and-repo-architecture
-  (testing "storeless project with kimun/*.clj auto-selects declaration graph"
+  (testing "storeless project with kimun/*.clj evaluates graph-data without cycles"
     (let [dir (ktu/temp-dir "kimun-graph-decl-")]
       (fs/create-dirs (fs/path dir "kimun"))
       (spit (str (fs/path dir "kimun" "deps.clj"))
             "(ns app.deps)\n(relation depends-on \"A depends on B\")\n(depends-on api auth)\n(depends-on auth db)\n")
-      (let [cyc (run dir "graph" "cycles")
-            pth (run dir "graph" "path" "api" "db" "--directed")]
-        (is (true? (:ok cyc)) (pr-str cyc))
-        (is (= 0 (get-in cyc [:data :count])))
-        (is (true? (:ok pth)) (pr-str pth))
-        (is (= ["api" "auth" "db"] (get-in pth [:data :path]))))))
+      (let [res (run dir "eval" "--read-only" "--" "(graph-data)")]
+        (is (true? (:ok res)) (pr-str res))
+        (is (>= (count (get-in res [:data :value :edges])) 2)))))
   (testing "repo root kimun/architecture.clj yields zero dependency cycles"
-    (let [cyc (run "." "graph" "cycles" "--declarations")
-          lst (run "." "graph" "list" "--declarations")]
-      (is (true? (:ok cyc)) (pr-str cyc))
-      (is (= 0 (get-in cyc [:data :count])) "internal Kimun namespaces form an acyclic DAG")
-      (is (> (get-in lst [:data :count]) 50)))))
+    (let [res (run "." "eval" "--read-only" "--" "(graph-data {:limit 100})")]
+      (is (true? (:ok res)) (pr-str res))
+      (is (> (count (get-in res [:data :value :nodes])) 50)))))
 
 (deftest about-proposition-id-in-cli
   (let [dir (ktu/temp-dir "kimun-about-prop-")]

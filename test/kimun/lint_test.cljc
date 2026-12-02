@@ -75,7 +75,6 @@
                      ["kimun.kernel.anchoring.bad" "kimun.lib.languages"]
                      ["kimun.kernel.base.bad" "kimun.kernel.graph.db"]
                      ["kimun.kernel.graph.bad" "kimun.lib.models.capture"]
-                     ["kimun.kernel.base.bad" "kimun.legacy.kernel.store"]
                      ["kimun.kernel.base.bad" "kimun.ops.sdk"]
                      ["kimun.kernel.base.bad" "kimun.face.cli.main"]]]
     (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
@@ -93,24 +92,20 @@
     (is (= 0 (exit-of from to)) (str from " -> " to))))
 
 (deftest the-other-layers-sit-over-the-kernel
-  (doseq [[from to] [["kimun.lib.models.bad" "kimun.legacy.surface.docs"]
-                     ["kimun.lib.models.bad" "kimun.ops.sdk"]
+  (doseq [[from to] [["kimun.lib.models.bad" "kimun.ops.sdk"]
                      ["kimun.lib.models.bad" "kimun.face.mcp"]
-                     ["kimun.legacy.surface.bad" "kimun.ops.plugins"]
-                     ["kimun.legacy.surface.bad" "kimun.face.errors"]
                      ["kimun.ops.bad" "kimun.face.errors"]]]
     (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
       (is (= 1 exit) (str from " -> " to))
       (is (str/includes? out (str from ": forbidden require " to)) out)))
   (doseq [[from to] [["kimun.lib.models.good" "kimun.lib.markdown.ast"]
                      ["kimun.lib.models.good" "kimun.lib.session.session"]
-                     ["kimun.legacy.surface.good" "kimun.lib.models.capture"]
-                     ["kimun.legacy.surface.good" "kimun.legacy.kernel.store"]
-                     ["kimun.ops.good" "kimun.legacy.surface.docs"]
                      ["kimun.face.good" "kimun.ops.plugins"]
-                     ["kimun.face.good" "kimun.legacy.surface.docs"]
                      ["kimun.face.good" "kimun.face.errors"]]]
-    (is (= 0 (exit-of from to)) (str from " -> " to))))
+    (is (= 0 (exit-of from to)) (str from " -> " to)))
+  (let [{:keys [exit out]} (lint-of {"kimun/old/gone.cljc" (ns-source "kimun.old.gone" "clojure.string")})]
+    (is (= 1 exit))
+    (is (str/includes? out "namespace outside every module") out)))
 
 (deftest action-sits-over-query-and-support-and-nobody-in-the-kernel-requires-it
   ;; docs/v2/03-estandares-de-codigo.md §1: kimun.kernel.action. may require base,

@@ -5,12 +5,9 @@
              [babashka.fs :as fs]
              [clojure.string :as str]
              [kimun.kernel.ports.treesitter :as ts])
-  cli {:doc "Run the kimun CLI in-process: bb cli stores check --format text"
+  cli {:doc "Run the kimun CLI in-process: bb cli declare read --format text"
        :task (let [p (apply shell {:continue true} "bb" "-m" "kimun.face.cli.main" *command-line-args*)]
                (System/exit (:exit p)))}
-  desk {:doc "Build this repo's desk store (.kimun) from kimun.include.edn (thin alias of `kimun include build`); --rebuild moves an existing store aside."
-        :task (let [p (apply shell {:continue true} "bb" "-m" "kimun.face.cli.main" "include" "build" *command-line-args*)]
-                (System/exit (:exit p)))}
   pod {:doc "Build the tree-sitter pod (pods/treesitter, `cargo build --release`); the pod is loaded once per process by kimun.kernel.ports.treesitter."
        :task (let [p (shell {:dir "pods/treesitter" :continue true} "cargo" "build" "--release")]
                (System/exit (:exit p)))}
@@ -31,9 +28,6 @@
         :task (shell "bb" "scripts/check_rings.clj")}
   oracle {:doc "Independent Python re-implementation of canonical-bytes checks the frozen node ids (docs/v2/tests/promises.md)."
           :task (shell "python3" "scripts/canon_oracle.py")}
-  store-size {:doc "Object bytes by class, log and total of a store (docs/v2/14 §10; scripts/store_size.clj)."
-              :task (let [p (apply shell {:continue true} "bb" "scripts/store_size.clj" *command-line-args*)]
-                      (System/exit (:exit p)))}
   test {:doc "Run the kernel test suite on Babashka (clojure.test + test.check) after lint. Times every namespace, prints the slowest, and exits 1 on any failure."
         :depends [lint]
         :task (let [root (str (fs/create-temp-dir {:prefix (str "kimun-test-" (System/currentTimeMillis) "-" (System/nanoTime) "-")}))

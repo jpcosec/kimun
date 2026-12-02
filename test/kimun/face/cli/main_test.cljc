@@ -50,7 +50,7 @@
         (is (str/starts-with? s "✗ eval/not-available:"))))))
 
 (deftest unknown-option-is-a-usage-error
-  (let [{:keys [envelope fmt]} (run "stores" "check" "--bogus")]
+  (let [{:keys [envelope fmt]} (run "stores" "health" "--bogus")]
     (is (false? (:ok envelope)))
     (is (= 6 (:exit envelope)))
     (is (contains? #{"org.babashka/cli" "cli/usage"} (get-in envelope [:error :type])))
@@ -61,7 +61,7 @@
     (testing "an invalid --format value is a usage error"
       (is (= 6 (:exit (:envelope (run "--version" "--format" "xml"))))))
     (testing "a value-taking option without its value is a usage error"
-      (let [e (:envelope (run "stores" "check" "--store"))]
+      (let [e (:envelope (run "stores" "changed" "--since"))]
         (is (= "cli/usage" (get-in e [:error :type])))
         (is (= 6 (:exit e)))))))
 
@@ -70,7 +70,7 @@
     (let [{:keys [envelope fmt]} (main/run argv env cwd)]
       (is (true? (:ok envelope)))
       (is (= "text" fmt))
-      (is (str/includes? (get-in envelope [:data :usage]) "stores init"))
+      (is (str/includes? (get-in envelope [:data :usage]) "stores health"))
       (is (str/includes? (out/emit envelope fmt) "usage: kimun")))))
 
 (deftest json-format-renders-namespaced-types-as-strings

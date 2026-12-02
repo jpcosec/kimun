@@ -3,7 +3,27 @@
    clojure.test.check.{generators,properties} but not clojure-test."
   (:require [clojure.walk]
             [clojure.test :as t]
-            [clojure.test.check :as tc]))
+            [clojure.test.check :as tc]
+            [clojure.test.check.generators :as gen]))
+
+(def gen-text
+  "Strings including combining characters, so NFC matters."
+  (gen/one-of [gen/string
+               (gen/fmap #(str "\u00e9" %) gen/string-alphanumeric)
+               (gen/fmap #(str "e\u0301" %) gen/string-alphanumeric)]))
+
+(def gen-atomic
+  "Canonical atomic values."
+  (gen/one-of [gen-text gen/large-integer gen/boolean (gen/return nil) gen/keyword]))
+
+(def gen-content-value
+  "Arbitrary canonical-admissible content (for canon tests)."
+  (gen/recursive-gen
+   (fn [inner]
+     (gen/one-of [(gen/vector inner 0 4)
+                  (gen/map gen/keyword inner {:max-elements 4})
+                  (gen/set inner {:max-elements 4})]))
+   gen-atomic))
 
 (defn- env-long [k] #?(:clj (some-> (System/getenv k) parse-long) :default nil))
 

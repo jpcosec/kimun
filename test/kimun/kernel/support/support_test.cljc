@@ -84,7 +84,6 @@
   (let [dir (project)
         m (str (fs/path dir "kimun" "m.clj"))]
     (try
-      (is (true? (:ok (run-cli dir "stores" "init" "--name" "p"))))
       (is (true? (:ok (run-cli dir "stores" "seen" "--set" "HEAD"))))
       (spit (str (fs/path dir "doc.md")) "# Doc\n\nUno, editado.\n\nDos.\n\nTres, editado.\n")
       (is (= {"Decision" :loose} (value dir "(certainty)")))

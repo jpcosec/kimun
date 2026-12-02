@@ -1,83 +1,75 @@
 (ns kimun.face.cli.sense-test
-  "`kimun stores sense [--once]` end to end: one read-only observation over
-   tracked documents, structured signals from the existing diagnostics, and no
-   writes to the store. The first cut does not promise a heartbeat daemon."
+  "`kimun stores sense [--once]` and `kimun stores health` over project
+   declarations and Kernel SDK certainty/consequences/anchors without a store."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.face.cli.out :as out]
-            [kimun.face.cli.store :as cli-store]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
 
 (defn- run [cwd & argv] (:envelope (main/run argv env cwd)))
 (defn- file [p & parts] (str (apply fs/path p parts)))
-(defn- store-dir [p] (file p ".kimun"))
 
-(def ticket
-  (pr-str {:model/name "TicketDoc" :model/version 1 :base []
-           :fields [{:name "title" :type :string :required true :description "Title."}
-                    {:name "status" :type :string :required true :description "Status."}]
-           :template "# ⸢rev•title⸥\n\nStatus: ⸢rev•status⸥\n"}))
+(defn- git! [d & args]
+  (let [r (apply process/shell {:out :string :err :string :continue true :dir (str d)} "git" args)]
+    (when-not (zero? (:exit r)) (throw (ex-info (str "git failed: " (:err r)) {:args args})))
+    (str/trim (:out r))))
 
 (defn- project
-  "A project with TicketDoc and the tracked document `login` (login.md)."
+  "A store-free git project declaring a proposition supported by an anchored section of `login.md`."
   []
   (let [p (str (ktu/temp-dir "kimun-sense-"))]
-    (is (true? (:ok (run p "stores" "init" "--name" "p"))))
-    (spit (file p "ticket.edn") ticket)
-    (is (true? (:ok (run p "models" "define" "-f" "ticket.edn"))))
-    (is (true? (:ok (run p "docs" "create" "TicketDoc" "login"
-                          "--set" "title=T" "--set" "status=open"))))
+    (fs/create-dirs (file p "kimun"))
+    (spit (file p "login.md") "# Login\n\n## Status\n\nopen\n")
+    (spit (file p "kimun" "rules.clj")
+          (str "(ns s.rules)\n"
+               "(relation supports \"supports\")\n"
+               "(supports claim (at \"login.md\" [\"Login\" \"Status\"] {:type :paragraph :n 1}))\n"))
+    (git! p "init" "-q") (git! p "config" "user.email" "t@e") (git! p "config" "user.name" "t")
+    (git! p "add" "-A") (git! p "commit" "-qm" "base")
     p))
-
-(defn- head [p]
-  (:head (:store (cli-store/open! (store-dir p)))))
 
 (defn- sense [p & argv]
   (:data (apply run p "stores" "sense" argv)))
 
+(defn- health [p]
+  (:data (run p "stores" "health")))
+
 (deftest one-observation-is-ok-and-writes-nothing
   (let [p (project)
-        before-head (head p)
-        before-log (slurp (file p ".kimun" "log.edn"))
-        data (sense p "--once")]
+        data (sense p "--once")
+        h (health p)]
     (is (= :once (:mode data)))
     (is (string? (:observed-at data)))
-    (is (= [1 true [] "no signals"]
-           [(:tracked data) (:valid data) (:signals data) (:summary data)]))
-    (is (= {:total 0 :by-type {} :by-severity {}} (:counts data)))
-    (is (= before-head (head p)) "the observation does not move the head")
-    (is (= before-log (slurp (file p ".kimun" "log.edn"))) "the observation does not append to the log")))
+    (is (= {"claim" :firm} (:certainty data)))
+    (is (vector? (:consequences data)))
+    (is (= "ok" (:verdict h)))
+    (is (= "ok" (:status h)))
+    (is (= {:moved [] :loose [] :missing []} (select-keys h [:moved :loose :missing])))
+    (is (not (fs/exists? (file p ".kimun"))) "observation never creates .kimun/")))
 
-(deftest signals-carry-the-diagnostic-category-and-the-repair
-  (let [p (project)]
-    (spit (file p "login.md") "# T\n\nStatus: closed\n")
-    (let [data (sense p "--once")
-          s (first (:signals data))]
-      (is (false? (:valid data)))
-      (is (= 1 (:tracked data)))
-      (is (= [{:type :source/mutated :category :edited :severity :warning
-               :document "login" :model "TicketDoc" :path "login.md"
-               :needs-human true :action "kimun docs update login"}]
-             (mapv #(select-keys % [:type :category :severity :document :model :path
-                                    :needs-human :action])
-                   (:signals data))))
-      (is (= ["status"] (get-in s [:detail :fields])))
-      (is (= 1 (get-in data [:counts :by-type :source/mutated])))
-      (is (str/includes? (:summary data) "1 warning")))))
-
-(deftest missing-source-is-a-signal-not-a-crash
-  (let [p (project)]
-    (fs/delete (file p "login.md"))
-    (let [data (sense p "--once")]
-      (is (= [:source/missing :missing true]
-             (let [s (first (:signals data))]
-               [(:type s) (:category s) (:needs-human s)])))
-      (is (= 1 (get-in data [:counts :by-type :source/missing]))))))
+(deftest loose-and-missing-anchors-drive-health-verdicts
+  (testing "loose anchor (edited paragraph relative to HEAD) -> degraded"
+    (let [p (project)]
+      (spit (file p "login.md") "# Login\n\n## Status\n\nclosed\n")
+      (let [h (health p)]
+        (is (= "degraded" (:verdict h)))
+        (is (= "degraded" (:status h)))
+        (is (or (seq (:moved h)) (seq (:loose h)))))))
+  (testing "missing source -> needs-human"
+    (let [p (project)]
+      (fs/delete (file p "login.md"))
+      (let [h (health p)
+            s (sense p "--once")]
+        (is (= "needs-human" (:verdict h)))
+        (is (= "needs-human" (:status h)))
+        (is (= 1 (count (:missing h))))
+        (is (some? (:certainty s)))))))
 
 (deftest json-output-is-machine-readable
   (let [p (project)
@@ -86,5 +78,5 @@
     (is (true? (:ok j)))
     (is (= "stores sense" (:command j)))
     (is (= "once" (get-in j [:data :mode])))
-    (is (vector? (get-in j [:data :signals])))
-    (is (string? (get-in j [:data :summary])))))
+    (is (map? (get-in j [:data :certainty])))
+    (is (vector? (get-in j [:data :consequences])))))

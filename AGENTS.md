@@ -81,22 +81,20 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
   The graph (models, G layer) is meant to become a separate package (`12 §1`). `sldb` v1 and
   `kgdb` are frozen and superseded by it.
 - **The desk is a `deskops` desk** (owner, 2026-11-16: «así desarrollamos el producto puro antes
-  de hardcodearnos con el desk»): `desk/` plus the store `.sldb/`, both versioned; kimun the
-  product does not depend on it. Tasks are created, edited, advanced and closed only with the
+  de hardcodearnos con el desk»): `desk/` is versioned; kimun the product does not depend on it. Tasks are created, edited, advanced and closed only with the
   `deskops` CLI; `deskops doctor` must stay healthy. A task is dispatchable only with an accepted
   cold-context review (`deskops review preflight <task>`, `deskops review dispose`,
   `deskops review status <task>`). Work that is not ready lives in the drawer and becomes a task
   with `deskops add task --from-drawer`.
 - The desk kimun had until that day (atoms, primitives, routines, old tasks) is kept unedited in
   `docs/archive/desk-kimun-2026-11-16/`, as material for when kimun migrates an sldb desk.
-- `kimun.include.edn` still declares an empty include over `.kimun/` (`bin/kimun include check`
-  stays an invariant); it no longer describes the desk. The documents SLDB used to generate
-  become materializations from models (`docs/v2/drafts/sesion-2026-11-15.md §4`).
+- `kimun.include.edn` declares include rules without a legacy store (`bin/kimun include check`
+  stays an invariant). The documents SLDB used to generate become projections over declarations.
 - Work is executed by herdr pi workers.
 
 ## Validation
 
-- `bb lint` — the module rules between `kimun.kernel.*`, `kimun.lib.*`, `kimun.legacy.*`, `kimun.ops.*` and `kimun.face.*` (`scripts/check_rings.clj`), and docstrings.
+- `bb lint` — the module rules between `kimun.kernel.*`, `kimun.lib.*`, `kimun.ops.*` and `kimun.face.*` (`scripts/check_rings.clj`), and docstrings (`kimun.legacy.*` was retired).
 - `bb test` — the suite (runs `lint` first).
 - `bb oracle` — independent Python check of canonical bytes (needs Python 3).
 - Implementation progress may only be claimed with test evidence under `runs/subagents/`

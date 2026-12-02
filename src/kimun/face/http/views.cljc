@@ -1,20 +1,21 @@
 (ns kimun.face.http.views
   "Shared pieces of the HTTP routes (`kimun.face.http.routes`): running a
-   CLI command for a request, opening the store once per request, returning an
-   envelope under a status other than `status-of`'s, and the v1-shaped views
-   (`/schema`, `/graph`, `/save`, `/lint`, `/ast`, segments) composed from
-   commands and surface functions. Nothing here edits a command."
+   CLI command for a request, opening a read-only project session, returning
+   an envelope under a status other than `status-of`'s, and the projection-backed
+   views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from
+   declarations, projections, and authoring SDK calls."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
-            [kimun.kernel.ports.default :as host]
-            [kimun.ops.envelope :as env]
             [kimun.kernel.base.err :as err]
-            [kimun.legacy.surface.docs :as docs]
-            [kimun.legacy.surface.fields :as fields]
-            [kimun.lib.models.segments :as segments]
-            [kimun.legacy.surface.models.store :as mstore]
-            [kimun.legacy.surface.semantic :as semantic]
-            [kimun.legacy.surface.store-io :as store-io]))
+            [kimun.kernel.ports.core :as ports]
+            [kimun.kernel.ports.default :as host]
+            [kimun.lib.declare.authoring :as authoring]
+            [kimun.lib.markdown.blocks :as blocks]
+            [kimun.lib.models.extract :as extract]
+            [kimun.lib.models.projection :as projection]
+            [kimun.lib.session.session :as session]
+            [kimun.ops.envelope :as env]
+            [kimun.ops.plugins :as plugins]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -23,16 +24,14 @@
 
 (defn run-command
   "Runs `argv` through the injected command runner `(:run ctx)` (`(fn [argv
-   env cwd] {:envelope e})`) with `--store` and `--format json` inserted before
-   any `--` terminator (or appended); returns its envelope. Raises
-   `:serve/no-runner` when `(:run ctx)` is nil."
+   env cwd] {:envelope e})`) with `--format json` appended (or inserted before
+   any `--` terminator); returns its envelope. Raises `:serve/no-runner` when
+   `(:run ctx)` is nil."
   [ctx argv]
   (let [run (or (:run ctx)
                 (err/raise :serve/no-runner "HTTP handler ctx must provide :run" {}))
         v (vec argv)
-        extra (cond-> []
-                (:store ctx) (into ["--store" (str (:store ctx))])
-                true (into ["--format" "json"]))
+        extra ["--format" "json"]
         idx (.indexOf v "--")
         full (if (neg? idx)
                (into v extra)
@@ -41,7 +40,7 @@
 
 (defn command-route
   "A route handler that runs a CLI command. `tokens` is the fixed command, e.g.
-   `[\"models\" \"list\"]`. Options: `:query` `{param \"--flag\"}` forwards
+   `[\"stores\" \"health\"]`. Options: `:query` `{param \"--flag\"}` forwards
    those query/path parameters as flags when present; `:positional` `[param …]`
    appends those parameters as positional arguments; `:required` `[param …]`
    rejects a request lacking one with a usage failure (400); `:argv-fn`
@@ -85,10 +84,21 @@
     (as-status s envelope)
     envelope))
 
-(defn open-store
-  "The opened store of `ctx` (`{:store :backend :descriptor :path}`), opened once."
+(defn project-root-of
+  "Resolved project root string from HTTP `ctx`."
   [ctx]
-  (store-io/open! (store-io/resolve-store {:store (:store ctx)} (or (:env ctx) {}) (str (or (:cwd ctx) ".")))))
+  (str (plugins/project-root (str (or (:cwd ctx) ".")))))
+
+(defn with-session
+  "Runs `(f db root)` against a read-only in-memory session of the project
+   in `ctx`."
+  [ctx f]
+  (let [root (project-root-of ctx)]
+    (plugins/with-project-session
+     root
+     {:memory true :read-only true}
+     (fn [{:keys [session]}]
+       (f (:db (session/snapshot session)) root)))))
 
 (defn with-temp-file
   "Writes `text` to a temp file called `fname`, calls `(f path)`, deletes it."
@@ -108,164 +118,164 @@
   {:name name :kind type :required (boolean required) :description description :default default})
 
 (defn schema
-  "`GET /schema`: every model with `{:id :model_ref :version :fields :containment
-   :references :semantics :template}` — containment and references are what the
-   descriptor carries from a v1 class (`:py/containment`, `:py/references`), empty
-   when it declares none; a model whose entry cannot be built is
-   listed in `unavailable` (`{:model :model_ref :reason}`) instead of failing."
+  "`GET /schema`: every `(def-projection ...)` in the project session with
+   `{:id :model :model_ref :version :fields :containment :references :semantics
+   :template}`; projections that fail compilation are returned in `:unavailable`."
   [_request ctx]
-  (let [{:keys [store descriptor] p :path} (open-store ctx)
-        views (for [m (mstore/models store)]
-                (try (let [d (fields/with-schema-fields store (:descriptor m))]
-                       {:ok {:id (:name m) :model (:name m) :model_ref (:name m) :version (:version m)
-                             :fields (mapv field-view (:fields d)) :base (:base d)
-                             :containment (or (:containment d) (:py/containment d) {}) :references (or (:references d) (:py/references d) [])
-                             :semantics (get d :semantics []) :template (:template d) :state (:state d)}})
+  (with-session
+   ctx
+   (fn [db _root]
+     (let [views (for [p (sort-by :name (vals (:projections db)))]
+                   (try
+                     (let [d (projection/projection-descriptor db p)]
+                       {:ok {:id (:name p)
+                             :model (:name p)
+                             :model_ref (:name p)
+                             :version 1
+                             :fields (mapv field-view (:fields d))
+                             :base (or (:base d) [])
+                             :containment (or (:containment d) {})
+                             :references (or (:references d) [])
+                             :semantics (vec (get d :semantics []))
+                             :template (:template d)
+                             :state :active}})
                      (catch #?(:clj Exception :cljs :default) e
-                       {:unavailable {:model (:name m) :model_ref (:name m) :reason (ex-message e)}})))]
-    (env/ok "schema" {:store {:name (:name descriptor) :path p} :revision (:head store)
-                      :data {:models (vec (keep :ok views)) :unavailable (vec (keep :unavailable views))}})))
+                       {:unavailable {:model (:name p) :model_ref (:name p) :reason (ex-message e)}})))]
+       (env/ok "schema"
+               {:data {:models (vec (keep :ok views))
+                       :unavailable (vec (keep :unavailable views))}})))))
 
 (defn graph
-  "`GET /graph`: every tracked document as `{:id :model_name :path :version
-   :payload :semantic_tags}` (`version` is the content hash); a document whose
-   model cannot extract it is listed in `unavailable`."
+  "`GET /graph`: every document matched by a declared projection as
+   `{:id :model_name :path :version :payload :semantic_tags}` (`version` is
+   the SHA-256 digest of the file)."
   [_request ctx]
-  (let [{:keys [store descriptor] p :path} (open-store ctx)
-        tags (into {} (map (juxt :name :tags)) (semantic/document-tags store))
-        views (for [d (docs/documents store)]
-                (let [full (docs/document store (:name d))]
-                  (if (:payload full)
-                    {:ok {:id (:name d) :model_name (:model d) :path (:path d) :version (:content-hash full)
-                          :payload (:payload full) :semantic_tags (vec (sort (get tags (:name d) [])))}}
-                    {:unavailable {:model (:model d) :model_ref (:model d) :doc (:name d) :reason (:error full)}})))]
-    (env/ok "graph" {:store {:name (:name descriptor) :path p} :revision (:head store)
-                     :data {:documents (vec (keep :ok views)) :unavailable (vec (keep :unavailable views))}})))
+  (with-session
+   ctx
+   (fn [db root]
+     (let [by-name (into {} (map (juxt :name identity)) (vals (:projections db)))
+           assigned (projection/assign-projection-files db (plugins/repo-files root) (vals by-name))
+           pairs (sort-by :path
+                          (for [[proj-name paths] assigned
+                                :let [proj (get by-name proj-name)]
+                                :when proj
+                                p paths]
+                            {:path p :projection proj}))
+           views (for [{:keys [path projection]} pairs]
+                   (try
+                     (let [text (slurp (str (fs/path root path)))
+                           payload (extract/extract-raw (get-in projection [:spec :template]) text)
+                           ver (ports/digest-str (ports/hasher host/host) text)]
+                       {:ok {:id path
+                             :model_name (:name projection)
+                             :path path
+                             :version ver
+                             :payload payload
+                             :semantic_tags []}})
+                     (catch #?(:clj Exception :cljs :default) e
+                       {:unavailable {:model (:name projection)
+                                      :model_ref (:name projection)
+                                      :doc path
+                                      :reason (ex-message e)}})))]
+       (env/ok "graph"
+               {:data {:documents (vec (keep :ok views))
+                       :unavailable (vec (keep :unavailable views))}})))))
 
 ;; ------------------------------------------------------------------------- save
 
-(defn- shown [ctx name] (run-command ctx ["docs" "show" name]))
+(defn- apply-save-change [ctx {:keys [id payload]}]
+  (let [expr (str "(write-projection! " (pr-str id) " " (pr-str (or payload {})) ")")]
+    (run-command ctx ["eval" "--" expr])))
 
-(defn- stale? [ctx {:keys [id expected]}]
+(def ^:private save-order {"create" 0 "update" 1 "delete" 2})
+
+(defn- stale-save? [ctx {:keys [id expected]}]
   (when (some? expected)
-    (let [e (shown ctx id)]
-      (when (:ok e)
-        (let [host-hash (:content-hash (:data e))
-              want (if (string? expected) expected (docs/content-hash host/host expected))]
-          (not= host-hash want))))))
-
-(defn- apply-change [ctx {:keys [id action model payload]}]
-  (case action
-    "create" (override {"docs/exists" 409}
-                       (with-payload payload #(run-command ctx ["docs" "create" (str model) (str id) "--data" %])))
-    "update" (let [e (shown ctx id)]
-               (if (:ok e)
-                 (with-payload payload #(run-command ctx ["docs" "update" (str id) "--data" %]))
-                 e))
-    "delete" (run-command ctx ["docs" "delete" (str id) "--yes"])))
-
-(def ^:private order {"create" 0 "update" 1 "delete" 2})
+    (let [root (project-root-of ctx)
+          abs (fs/path root (authoring/normalize-rel-path id))]
+      (when (fs/regular-file? abs)
+        (let [text (slurp (str abs))
+              actual (ports/digest-str (ports/hasher host/host) text)]
+          (not= actual (str expected)))))))
 
 (defn save
-  "`POST /save`. Batch: `{changes: [{id action model payload expected}]}`
-   (create before update before delete; `expected` is the document's current
-   `content-hash` or its payload; a stale one is 409 before anything is
-   written). Single: `{doc payload}` (an update; unknown doc 404). A failure
-   after some changes were applied is 500 `serve/partial-failure` with
-   `completed`. Success data: `{:saved [ids] :doc id}`."
+  "`POST /save`. Batch: `{changes: [{id action model payload expected}]}` or
+   single `{doc payload}`; writes projection-backed documents atomically via
+   SDK `(write-projection! ...)`."
   [request ctx]
-  (let [{:keys [changes doc payload] :as body} (:json request)]
+  (let [{:keys [changes doc payload]} (:json request)]
     (cond
       (and (string? doc) (map? payload))
-      (let [e (apply-change ctx {:id doc :action "update" :payload payload})]
+      (let [e (apply-save-change ctx {:id doc :action "update" :payload payload})]
         (if (:ok e) (assoc e :data (assoc (:data e) :saved [doc] :doc doc)) e))
 
-      (not (and (sequential? changes) (every? #(and (map? %) (string? (:id %)) (contains? order (:action %))) changes)))
-      (fail :serve/bad-body "Expected {changes: [{id, action: create|update|delete, ...}]} or {doc, payload}." {} 6)
+      (not (and (sequential? changes)
+                (every? #(and (map? %)
+                              (string? (:id %))
+                              (contains? #{"create" "update"} (:action %)))
+                        changes)))
+      (fail :serve/bad-body "Expected {changes: [{id, action: create|update, payload}]} or {doc, payload}." {} 6)
 
       :else
-      (let [changes (sort-by (comp order :action) changes)
-            stale (first (filter #(and (#{"update" "delete"} (:action %)) (stale? ctx %)) changes))]
+      (let [ordered (sort-by (comp save-order :action) changes)
+            stale (first (filter #(stale-save? ctx %) ordered))]
         (if stale
-          (fail :serve/stale (str (:id stale) " changed in kimun; reload to avoid overwriting it.") {:id (:id stale)} 4)
-          (loop [[c & more] changes done [] last-ok nil]
+          (fail :serve/stale (str (:id stale) " changed on disk; reload to avoid overwriting it.") {:id (:id stale)} 4)
+          (loop [[c & more] ordered done [] last-ok nil]
             (if-not c
               (assoc (or last-ok (env/ok "save" {:data {}})) :command "save" :data {:saved done})
-              (let [e (apply-change ctx c)]
+              (let [e (apply-save-change ctx c)]
                 (cond (:ok e) (recur more (conj done (:id c)) e)
                       (seq done) (fail :serve/partial-failure (get-in e [:error :message])
                                        {:completed done :failed (:id c) :cause (get-in e [:error :type])} 5)
                       :else e)))))))))
 
-;; --------------------------------------------------------- lint / ast / segments
+;; ------------------------------------------------------------------ lint / ast
 
 (defn lint
-  "`GET /lint` (retired in v2; docs/v2/06 §5): the `stores check` verdict in
-   v1's problem shape, `{:count :problems [{:kind :severity :doc :detail}]}`."
+  "`GET /lint`: the `stores health` verdict formatted in `{:count :problems [{:kind :severity :doc :detail}]}`."
   [_request ctx]
-  (let [e (run-command ctx ["stores" "check"])
-        problems (if (:ok e)
-                   []
-                   [{:kind (name-or-str (get-in e [:error :type])) :severity "error" :doc nil
-                     :detail (get-in e [:error :message])}])]
-    (env/ok "lint" {:store (:store e) :revision (:revision e) :data {:count (count problems) :problems problems}})))
+  (let [e (run-command ctx ["stores" "health"])
+        d (:data e)
+        problems (vec
+                  (concat
+                   (when-not (:ok e)
+                     [{:kind (name-or-str (get-in e [:error :type]))
+                       :severity "error"
+                       :doc nil
+                       :detail (get-in e [:error :message])}])
+                   (for [p (:missing d)]
+                     {:kind "anchors/missing" :severity "error" :doc p :detail (str "missing anchored path: " p)})
+                   (for [p (:moved d)]
+                     {:kind "anchors/moved" :severity "warning" :doc p :detail (str "moved anchor lines: " p)})
+                   (for [p (:loose d)]
+                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})))]
+    (env/ok "lint" {:data {:count (count problems) :problems problems}})))
 
 (defn ast
-  "`GET /ast?doc=`: `{:name :model :payload :sections}` (`docs show` + `sections list`)."
+  "`GET /ast?doc=`: `{:name :model :payload :sections}` parsed from the project
+   document and its matching projection."
   [request ctx]
   (if-let [d (param request :doc)]
-    (let [s (shown ctx d)]
-      (if-not (:ok s)
-        s
-        (let [sec (run-command ctx ["sections" "list" d])]
-          (if-not (:ok sec)
-            sec
-            (assoc s :command "ast"
-                   :data {:name (get-in s [:data :name]) :model (get-in s [:data :model])
-                          :payload (get-in s [:data :payload]) :sections (:data sec)})))))
+    (let [rel (authoring/normalize-rel-path d)]
+      (with-session
+       ctx
+       (fn [db root]
+         (let [abs (fs/path root rel)]
+           (if-not (fs/regular-file? abs)
+             (fail :docs/missing (str "document not found: " rel) {:path rel} 1)
+             (let [text (slurp (str abs))
+                   proj (projection/find-projection-for-path db (plugins/repo-files root) rel)
+                   payload (when proj
+                             (extract/extract-raw (get-in proj [:spec :template]) text))
+                   sections (vec (for [b (blocks/parse text)
+                                       :when (= "heading" (:type b))]
+                                   {:title (blocks/text-of b)
+                                    :level (:level b)
+                                    :lines [(:start b) (:end b)]}))]
+               (env/ok "ast"
+                       {:data {:name rel
+                               :model (:name proj)
+                               :payload payload
+                               :sections {:document rel :sections sections}}})))))))
     (missing-parameter :doc)))
-
-(defn- segment-failure [e]
-  (let [t (some-> (ex-data e) :type name-or-str)]
-    (fail (or (some-> (ex-data e) :type) :serve/segments) (ex-message e) (dissoc (ex-data e) :type)
-          (cond (nil? t) 70 :else 3))))
-
-(defn- refuse-spec16-segments
-  "The `fail` for a spec 16 class: segments map fields onto the canonical render
-   of the v1 template, which a class does not have (M2 brings the renderer)."
-  [model]
-  (fail :cli/usage (str "segments are built over the render of the v1 template, and `" (:model/name model)
-                        "` is a spec 16 class (no template, no renderer yet: M2)")
-        {:model (:model/name model)} 6))
-
-(defn document-segments
-  "`GET /document/segments?id=`: `segments/document-segments` over the
-   document's file text and model."
-  [request ctx]
-  (if-let [id (param request :id)]
-    (let [{:keys [store descriptor] p :path} (open-store ctx)
-          d (docs/document store id)
-          model (:descriptor (mstore/model store (:model d)))
-          text (or (:source d) "")]
-      (if (and model (mstore/spec16? model))
-        (refuse-spec16-segments model)
-        (try (env/ok "document segments"
-                     {:store {:name (:name descriptor) :path p} :revision (:head store)
-                      :data (segments/document-segments model text {:id id :doc (:name d) :path (:path d)})})
-             (catch #?(:clj clojure.lang.ExceptionInfo :cljs :default) e (segment-failure e)))))
-    (missing-parameter :id)))
-
-(defn extract-segments
-  "`POST /extract/segments {model, markdown}`: `segments/extract-segments`."
-  [request ctx]
-  (let [{:keys [model markdown]} (:json request)]
-    (if-not (and (string? model) (seq model) (string? markdown))
-      (fail :serve/bad-body "Expected {model: str, markdown: str}." {} 6)
-      (let [{:keys [store descriptor] p :path} (open-store ctx)
-            m (mstore/model store model)]
-        (if (mstore/spec16? (:descriptor m))
-          (refuse-spec16-segments (:descriptor m))
-          (try (env/ok "extract segments"
-                       {:store {:name (:name descriptor) :path p} :revision (:head store)
-                        :data (segments/extract-segments (:descriptor m) markdown)})
-               (catch #?(:clj clojure.lang.ExceptionInfo :cljs :default) e (segment-failure e))))))))

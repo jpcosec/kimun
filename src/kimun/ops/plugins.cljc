@@ -34,6 +34,7 @@
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
    :stdin {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
+   :file {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
    :min-run {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
    :view {:ref "NAME|EDN" :desc "A declared view name or an EDN view spec (`view export`)"}
    :notation {:ref "ID" :desc "Notation id to draw the view with (`view export`)"}

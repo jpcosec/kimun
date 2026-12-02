@@ -9,9 +9,8 @@
 
 (def parser-version
   "Version of the parser/extractor whose output the cache holds. Bump it to
-   invalidate every cached entry (`kimun.legacy.host.store-cache`) and change every parse
-   contract (`kimun.lib.models.parse-contract`) when the structure produced for the
-   same file+class changes (docs/v2/14 §18.6: the cache key)."
+   change every parse contract (`kimun.lib.models.parse-contract`) when the
+   structure produced for the same file+class changes (docs/v2/14 §18.6)."
   "1")
 
 (def ^:private exe-name

@@ -1,9 +1,4 @@
-; The owner retired every desk model (2026-10-09): `desk/models/*.edn` is gone and
-; will be regenerated later. `:include/version 1` requires `:model` on every
-; `:documents` rule and admits no model-less documents, so the desk is declared
-; as an empty include: the store builds empty and stable (`include build`,
-; `include check` and `models check` clean). See docs/archive/desk/README.md.
+; kimun.include.edn — legacy store retired (2026-12-02); only declared git/include rules remain.
 {:include/version 1
- :store {:path ".kimun" :git :ignore}
  :models []
  :documents []}

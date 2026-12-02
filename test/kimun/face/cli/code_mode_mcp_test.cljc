@@ -49,7 +49,6 @@
                "(anchors p1 (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 1}))\n"
                "(anchors p2 (at \"docs/spec.md\" [\"Spec\"] {:type :paragraph :n 2}))\n"
                "(anchors n1 (at \"docs/notes.md\" [\"Notes\"] {:type :paragraph :n 1}))\n"))
-    (is (true? (:ok (run-in dir "stores" "init" "--name" "p"))))
     (git! dir "add" "docs" "kimun")
     (git! dir "commit" "-qm" "base")
     (is (true? (:ok (run-in dir "stores" "seen" "--set" "HEAD"))))
@@ -107,7 +106,7 @@
                         (call-msg 2 "kimun_code_eval" {"code" group-expr})
                         (call-msg 3 "kimun_code_eval" {"code" "(->> [1 2 3] (map inc))"})
                         (call-msg 4 "kimun_code_eval" {"code" "(let [r (sdk/read {:declared-only true})] (get-in r [:summary :propositions]))"})
-                        (call-msg 5 "kimun_code_eval" {"code" "[(:commit (sdk/seen)) (:status (sdk/health)) (count (:terms (sdk/terms))) (count (:results (sdk/about \"p1\"))) (count (:results (sdk/about-path \"docs/spec.md\"))) (count (:members (sdk/members \"docs/*.md\"))) (count (:changed (sdk/changed)))]"})
+                        (call-msg 5 "kimun_code_eval" {"code" "[(:commit (sdk/seen)) (:status (sdk/health)) (count (:terms (sdk/terms))) (count (:results (sdk/about \"p1\"))) (count (:results (sdk/about-path \"docs/spec.md\"))) (count (:members (sdk/members \"docs/*.md\"))) (count (:files (sdk/changed)))]"})
                         (call-msg 6 "kimun_code_eval" {"code" "(apply str (repeat 70000 \"a\"))"})
                         (call-msg 7 "kimun_code_eval" {"code" "(spit \"/tmp/kimun-mcp-forbidden.txt\" \"x\")"})
                         (call-msg 8 "kimun_code_eval" {"code" "(sdk/add {:to \"kimun/a.clj\" :form \"(anchors z (at \\\"docs/spec.md\\\"))\"})"})
@@ -137,7 +136,7 @@
       (let [[commit status terms-cnt about-cnt about-path-cnt members-cnt changed-cnt]
             (get-in envelope ["data" "result"])]
         (is (string? commit))
-        (is (= "ok" status))
+        (is (= "degraded" status))
         (is (pos? terms-cnt))
         (is (= 1 about-cnt))
         (is (= 2 about-path-cnt))

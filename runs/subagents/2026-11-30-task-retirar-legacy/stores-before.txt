@@ -1,0 +1,379 @@
+=== stores seen ===
+{
+  "ok" : true,
+  "command" : "stores seen",
+  "store" : {
+    "name" : "kimun",
+    "path" : "/home/jp/proyectos/kimun/.kimun"
+  },
+  "revision" : null,
+  "data" : {
+    "commit" : null,
+    "head" : "684d315ed9fd8cd4212af56e964bf9905add9c55",
+    "behind" : false
+  },
+  "warnings" : [ ]
+}
+=== stores changed --since HEAD ===
+{
+  "ok" : true,
+  "command" : "stores changed",
+  "store" : {
+    "name" : "kimun",
+    "path" : "/home/jp/proyectos/kimun/.kimun"
+  },
+  "revision" : null,
+  "data" : {
+    "since" : "684d315ed9fd8cd4212af56e964bf9905add9c55",
+    "head" : "684d315ed9fd8cd4212af56e964bf9905add9c55",
+    "dirty" : true,
+    "changed" : [ {
+      "path" : "docs/research/autopoiesis/README.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/derived-manifest.json",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/manifest.json",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/maturana-1975-reprint-1999.pdf",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/maturana-1975-reprint-1999.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/varela-intencionalidad-traduccion-2003.pdf",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/varela-intencionalidad-traduccion-2003.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/varela-maturana-uribe-1974.pdf",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/varela-maturana-uribe-1974.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/sources/wikipedia-autopoiesis-es.html",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "docs/research/autopoiesis/validation.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/README.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/agy-pendientes.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/claude-madurez.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/discusion.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/README.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/agy-g-tractatus-corregido.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/agy-g-tractatus.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/auditoria-spec-g.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/decision-gates-pi.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/integracion-d0-g-completo.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/pi-d0.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/pi-tractatus-completo.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/g-profundo/revision-pi-tractatus.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/pi-bugs.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/README.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/acuerdo-cierre.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/auditoria-roadmap-completo.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/control-calidad.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/cross-review-pi.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/fe-de-erratas-agy.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/gaps-roadmap-review.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/postura-agy.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/postura-claude.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/postura-pi.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/producto-operacion-review.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/reconciliacion-agy.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/reconciliacion-claude.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/revision-acuerdo-claude.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/roadmap-produccion.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/spec-final-candidato.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/produccion/spec-kernel-review.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/README.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/agy-order.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/claude-product.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/discusion.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/impacto-y-secuencia.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/concilio/v2-review/pi-core.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/research/2026-10-13/diagnostico.md",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/subagents/2026-11-30-task-retirar-legacy/anchors-before.json",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/subagents/2026-11-30-task-retirar-legacy/help-before.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    }, {
+      "path" : "runs/subagents/2026-11-30-task-retirar-legacy/stores-before.txt",
+      "change" : "untracked",
+      "known" : false,
+      "documents" : [ ],
+      "opened" : false
+    } ],
+    "marks" : [ ],
+    "summary" : {
+      "changed" : 52,
+      "known" : 0,
+      "opened" : 0,
+      "marks" : 0,
+      "by-status" : { }
+    },
+    "pointer" : null
+  },
+  "warnings" : [ ]
+}
+=== stores health ===
+{
+  "ok" : true,
+  "command" : "stores health",
+  "store" : {
+    "name" : "kimun",
+    "path" : "/home/jp/proyectos/kimun/.kimun"
+  },
+  "revision" : null,
+  "data" : {
+    "status" : "ok",
+    "findings" : [ ],
+    "actions" : [ ],
+    "next" : null,
+    "summary" : "PASS: store integrity — 0 documents in 0 models",
+    "scope" : {
+      "mode" : "full",
+      "since" : null,
+      "head" : null,
+      "changed" : null,
+      "opened" : 0
+    }
+  },
+  "warnings" : [ ]
+}

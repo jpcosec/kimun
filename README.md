@@ -19,42 +19,28 @@ debería exigir nada al resto.»
 above; the plan, in stages, is `docs/v2/drafts/plan-producto.md` (approved by the owner on
 2026-11-16; its last section says how far each stage is). What works today, in two blocks.
 
-**New, no store needed** (reads files; writes nothing unless it says so):
+**Store-free declarations, projections & monitoring**:
 
 - Declarations in Clojure under `kimun/`: `declare read` evaluates them (isolated, with `sci`)
   into propositions `(R A B)`. A context is the file's `ns`; contexts `:require` each other to
   share relations.
-- Readers by class: `(reading (files "glob") (fn [doc] …))` declares how a class of Markdown files is read
-  (`doc` is `{:path :front :sections :text}`); `declare read|terms|about|anchors` include what the readers
-  declare, each proposition with its `:source {:path}` (`docs/v2/drafts/diseno-leer.md`; no cache).
+- Readers & projections by class: `(reading ...)` and `(def-projection ...)` with SHACL shapes;
+  `fields get|set` and `extract|render|validate` read/write projection-linked Markdown files directly.
 - `declare add` appends one form to a declaration file (the only write of the group).
 - `declare anchors [--since COMMIT]` resolves the `(at …)` anchors of declarations against the
   files; git says which files changed, and only those are opened.
-- Asking: `declare terms`, `declare about TERM | --path PATH`, `declare members 'PATTERN'`.
-- `kimun mcp`: an MCP server over stdio with nine tools (the `declare` commands and read-only
-  `stores` ones). Not tried against a real MCP client.
+- Sensor & health: `stores seen [--set COMMIT]` (`.kimun/seen.edn` pointer only), `stores changed`,
+  `stores sense`, `stores health`, and `stores heartbeat`.
+- Asking & querying: `declare terms`, `declare about TERM | --path PATH`, `declare members 'PATTERN'`,
+  `kimun eval`, `kimun sparql`, `kimun pkg check|list|new`, and `kimun serve` (HTTP API).
+- `kimun mcp`: an MCP server over stdio exposing the `declare`, `stores`, `code`, and `eval` tools.
+- The contextual `G` layer waits for owner decision `D-G`; its capabilities (`docs/v2/tests/wittgenstein-manifest.md`) are not yet implemented.
 
-**Earlier, with a store** (`.kimun/`, content-addressed): Markdown documents (tree-sitter pod),
-typed documents with models, fields, sections and marks on units, an index and `find`, edges
-and a graph view, semantic tags, and `serve` (HTTP; loopback by default, paths confined to the
-project, a token required off loopback or with `--cors`). The sensor asks git: `stores
-changed|seen`, and `stores sense|health|heartbeat` open only the documents git says changed
-(`:scope`; `--full` reads them all). The journal, packs and `docs status` were deleted.
-
-**Not there yet** (checked against the code):
-
-- Generating from the propositions: `declare generate` is being implemented
-  (`docs/v2/drafts/diseno-generar.md`); it is not in `main`.
-- Code nodes: the tree-sitter pod now has the Clojure grammar and `declare anchors` resolves
-  `defn`/`defn-`/`defmacro` by name (`(at "src/a.clj" {:defn "name"})`).
-- Declarations do not replace the old store: the two paths live side by side.
-- The contextual `G` layer waits for owner decision `D-G`; its capabilities
-  (`docs/v2/tests/wittgenstein-manifest.md`) are not yet implemented.
-- A published release (see Install). Parity with sldb v1 is suspended.
-
-Who decided what: the direction is the owner's words (`docs/v2/drafts/sesion-2026-11-15.md`).
-`diseno-declaraciones.md`, `diseno-evaluar.md` and `diseno-generar.md` (same folder) are drafts
-by the coordinator: his choices, not owner decisions.
+The previous content-addressed `.kimun/` store (`kimun.legacy.*`, `stores init`, `docs *`, `models *`,
+`find`, `edges`, `graph`, `semantic`, `include build`) has been retired. Who decided what: the direction
+is the owner's words (`docs/v2/drafts/sesion-2026-11-15.md`). `diseno-declaraciones.md`,
+`diseno-evaluar.md` and `diseno-generar.md` (same folder) are drafts by the coordinator: his choices,
+not owner decisions.
 
 ## Install
 
@@ -108,16 +94,14 @@ A real session of this tour is in `runs/subagents/2026-11-16-docs-al-dia-2/tour.
 command prints one envelope (`--format json|edn|text`) and exits with a documented code;
 `bin/kimun --help` lists every group.
 
-The store, in a git repository (`.kimun/` is created in the working directory):
+Monitoring with git (`.kimun/seen.edn` is the optional git-commit pointer):
 
 ```bash
-kimun stores init --name my-kb          # create .kimun/
-kimun docs ingest notes.md --name notes # parse Markdown and commit it as a document
-kimun docs list --format text           # name, tree id, class
-kimun docs render notes                 # canonical Markdown of a document
-kimun find cache --format text          # a word of the text: the section that holds it, and its line
-kimun stores seen --set HEAD            # the pointer "looked up to this commit"
-kimun stores health --format text       # verdict: ok | degraded | needs-human (:scope :git)
+kimun stores seen --set HEAD            # record the "looked up to this commit" pointer
+kimun stores changed                    # git diff since pointer + anchors on changed paths
+kimun stores sense --once --format text # certainty + consequences + git changes
+kimun stores health --format text       # verdict: ok | degraded | needs-human
+kimun fields get docs/note.md title     # read a field of a projection-linked document
 ```
 
 ## Build and test
@@ -125,7 +109,6 @@ kimun stores health --format text       # verdict: ok | degraded | needs-human (
 ```bash
 bb lint && bb test && bb oracle   # rings/docstrings, suite, canonical-bytes oracle (needs Python 3)
 bb jar                            # target/kimun.jar (built-in `bb uberjar`)
-bb desk                           # build this repo's desk store (.kimun) from kimun.include.edn
 ```
 
 ## Read next
@@ -141,18 +124,17 @@ bb desk                           # build this repo's desk store (.kimun) from k
 ## Layout
 
 - `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support}/` — the kernel in its eight-module partition (`bb lint` enforces the module rules)
-- `src/kimun/lib/` — libraries over the kernel: `declare` (declarations, `declare.cljc`, `propositions.cljc`), `session`, `models`, `links`, `analysis` (the graph package, `ast-compact`), `notation`, `typing`, `views`, and the languages `markdown` and `clojure`, registered in `languages.cljc` (the kernel's `trees` holds only the language contract, and `anchoring` anchors over the languages it is given)
-- `src/kimun/legacy/` — the previous store, in quarantine (nothing outside `ops` and `face` may require it)
-- `src/kimun/ops/` — what composes the rest (the SDK, `plugins.cljc`)
+- `src/kimun/lib/` — libraries over the kernel: `declare`, `session`, `models`, `links`, `analysis`, `notation`, `typing`, `views`, `rdf`, `pkg`, and the languages `markdown` and `clojure`
+- `src/kimun/ops/` — what composes the rest (`sdk`, `plugins`, `author`, `envelope`, `pkg`)
 - `src/kimun/face/` — the faces: `cli/`, `mcp.cljc`, `http/`, `errors.cljc`, `code_mode.cljc`
 - `test/`, `test/fixtures/cli/` — suite and golden envelopes
-- `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles), `store_size.clj`, `tour_mutation.sh`, `bench/`
+- `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)
 - `release.edn` — pinned Babashka version, platform matrix and asset digests
-- `kimun.include.edn` — what this repo versions in git; the store itself is built, not committed
-- `kimun/` (in a project kimun observes, not in this repo) — the folder of its declarations: `*.clj`, one context per file
+- `kimun.include.edn` — what this repo versions in git
+- `kimun/` (and `kimun/packages/` in a project) — declaration files and packaged ontologies/projections
 - `docs/v2/` — direction (highest authority); `docs/archive/` — historical material
-- `desk/` — tracked desk sources; `.kimun/` — the built store (the include declares no models or documents today)
+- `desk/` — tracked desk sources
 - `docs/archive/raw/source/` — frozen source material; `runs/` — execution evidence
 
 ## Lineage

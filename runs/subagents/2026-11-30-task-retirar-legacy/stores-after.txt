@@ -1,0 +1,13 @@
+{
+  "ok" : false,
+  "error" : {
+    "type" : "cli/usage",
+    "message" : "missing subcommand for `stores`; expected one of: changed, health, heartbeat, seen, sense",
+    "data" : {
+      "group" : "stores",
+      "subcommand" : null,
+      "known" : [ "changed", "health", "heartbeat", "seen", "sense" ]
+    }
+  },
+  "exit" : 6
+}

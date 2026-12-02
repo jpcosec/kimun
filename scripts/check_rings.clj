@@ -48,7 +48,6 @@
    "kimun.lib.languages."     #{}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
-   "kimun.legacy."            #{"clojure." "babashka."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
@@ -69,14 +68,13 @@
   '#{atom ref agent volatile!})
 
 (defn- module-of
-  "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`, `[:legacy]`,
+  "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
    `[:ops]`, `[:face]` — or nil when it lives under no module prefix."
   [ns-name]
   (let [[_ top second-seg] (re-find #"^kimun\.([a-z]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (case top
       "kernel" (when (contains? kernel-modules second-seg) [:kernel second-seg])
       "lib" (when (contains? libs second-seg) [:lib second-seg])
-      "legacy" [:legacy]
       "ops" [:ops]
       "face" [:face]
       nil)))
@@ -87,7 +85,6 @@
   (case kind
     :kernel (str "kimun.kernel." name ".")
     :lib (str "kimun.lib." name ".")
-    :legacy "kimun.legacy."
     :ops "kimun.ops."
     :face "kimun.face."))
 
@@ -106,7 +103,6 @@
                           (let [t (second target)]
                             (or (= t "base") (contains? (kernel-modules name) t)))))
         :lib (not (contains? #{:kernel :lib} (first target)))
-        :legacy (not (contains? #{:kernel :lib :legacy} (first target)))
         :ops (= :face (first target))
         :face false))))
 

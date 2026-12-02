@@ -112,7 +112,6 @@
 
 (deftest the-pointer-of-the-store-is-the-default-commit
   (let [x (commit! "base")]
-    (is (true? (:ok (run "stores" "init" "--name" "p"))))
     (is (true? (:ok (run "stores" "seen" "--set" "HEAD"))))
     (spit (file "docs" "spec.md") (str/replace spec0 "Uno." "Uno, editado."))
     (let [r (anchors-since)]
@@ -123,12 +122,11 @@
       (let [r (anchors-since "--since" "HEAD")]
         (is (= [nil] [(get-in r [:data :pointer])]))
         (is (= :mutated (get (status r) "p1")))))
-    (testing "a store without pointer: no comparison"
+    (testing "without pointer: no comparison"
       (fs/delete (file ".kimun" "seen.edn"))
       (is (= :resolved (get (status (anchors-since)) "p1"))))
-    (testing "the pointer is read without a store.edn (decision of the module cut)"
+    (testing "the pointer is read from .kimun/seen.edn without any store descriptor"
       (is (true? (:ok (run "stores" "seen" "--set" "HEAD"))))
-      (fs/delete (file ".kimun" "store.edn"))
       (let [r (anchors-since)]
         (is (true? (:ok r)) (pr-str r))
         (is (= [x x] [(get-in r [:data :since]) (get-in r [:data :pointer])]))))
@@ -170,7 +168,6 @@
 
 (deftest read-only
   (let [x (commit! "base")]
-    (is (true? (:ok (run "stores" "init" "--name" "p"))))
     (spit (file "docs" "spec.md") (str/replace spec0 "Dos." "Dos, editado."))
     (spit (file "nuevo.md") "# Nuevo\n")
     (let [t0 (tree-digest *p*) g0 (git-state)

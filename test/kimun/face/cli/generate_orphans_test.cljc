@@ -46,7 +46,7 @@
 
 (deftest detects-orphans-via-manifest-when-store-exists-without-git
   (let [dir (fs/real-path (ktu/temp-dir "kimun-orphan-store-"))]
-    (is (true? (:ok (run dir "stores" "init" "--name" "demo"))))
+    (fs/create-dirs (fs/path dir ".kimun"))
     (fs/create-dirs (fs/path dir "kimun"))
     (spit (str (fs/path dir "kimun" "views.clj"))
           "(ns p.views)\n(generated \"out/a.md\" (fn [_] \"# A\\n\"))\n(generated \"out/b.md\" (fn [_] \"# B\\n\"))\n")
