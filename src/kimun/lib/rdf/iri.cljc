@@ -211,3 +211,36 @@
                      (if (and (string? store-iri) (str/starts-with? s store-iri) (< (count store-iri) (count s)))
                        {:kind :term :name (unpct (subs s (count store-iri)))}
                        {:kind :iri :iri s}))))))))))))
+
+(defn disambiguate-prefixes
+  "Returns `{prefix-str iri-str}` merging `base-prefixes` with deterministic
+   unique `@prefix` assignments for `contexts` (`[{:context c :iri i :default-prefix p?}]`
+   or map `{ctx {:iri i ...}}`). Skips entries without `:iri` or already present
+   in `base-prefixes` values, and resolves collisions as `p`, `p_2`, `p_3`, ...
+   in canonical `[base-prefix iri context]` order."
+  [base-prefixes contexts]
+  (let [ctx-entries (if (map? contexts)
+                      (for [[c info] contexts] (assoc info :context c))
+                      contexts)
+        existing-iris (set (vals base-prefixes))
+        candidates (->> ctx-entries
+                        (keep (fn [{:keys [context iri default-prefix]}]
+                                (when (and context (string? iri) (not (str/blank? iri))
+                                           (not (contains? existing-iris iri)))
+                                  (let [ctx-str (str context)
+                                        raw (or default-prefix
+                                                (when (str/starts-with? ctx-str "vocab.")
+                                                  (subs ctx-str 6))
+                                                (last (str/split ctx-str #"\.")))]
+                                    (when (and (string? raw) (re-matches #"^[A-Za-z][A-Za-z0-9_-]*$" raw))
+                                      [raw iri ctx-str])))))
+                        (sort))]
+    (first
+     (reduce (fn [[acc used-iris] [base iri _ctx]]
+               (if (contains? used-iris iri)
+                 [acc used-iris]
+                 (let [p (first (drop-while #(contains? acc %)
+                                            (cons base (map #(str base "_" %) (iterate inc 2)))))]
+                   [(assoc acc p iri) (conj used-iris iri)])))
+             [base-prefixes existing-iris]
+             candidates))))

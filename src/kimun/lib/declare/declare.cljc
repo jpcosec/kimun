@@ -96,9 +96,7 @@
    :calculate|:reject :scope :calculate|:write-inside :run (fn [ctx] ...)})` declares a
    hook (docs/v2/principios.md, Acción), returned under `:hooks` without its `:run`; a
    blank docstring or an invalid spec raises `:declare/bad-hook`."
-  (:require [clojure.edn :as edn]
-            [clojure.java.io :as io]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [sci.core :as sci]
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.lib.languages :as languages]
@@ -107,7 +105,9 @@
             [kimun.kernel.graph.db :as kdb]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.kernel.graph.types :as types]
+            [kimun.lib.declare.gate :as gate]
+            [kimun.lib.declare.resolve :as resolve]))
 
 (defn- fail
   "Raises the declared error `type` with `msg`, `line` and extra `data`."
@@ -176,17 +176,13 @@
    `docs/v2/drafts/diseno-leer.md`); see `collect`."
   nil)
 
-(def ^:private builtin-relations
-  "Kernel built-in relations accepted without local or imported declaration."
-  #{"isa" "action/accepted" "action/dismissed" "vocab.rdf/type" "vocab.rdfs/subClassOf"})
-
 (defn- relation-entry
   "Finds the declaration metadata (`{:kind …}`) of relation string `r-str` in `st`."
   [st r-str]
   (let [s @st
         ctx (str (:context s))]
     (cond
-      (contains? builtin-relations r-str) {:kind :property}
+      (contains? gate/builtin-relations r-str) {:kind :property}
       (get-in s [:imported-kinds r-str]) {:kind (get-in s [:imported-kinds r-str])}
       (and (str/starts-with? r-str (str ctx "/"))
            (get-in s [:relations (subs r-str (inc (count ctx)))]))
@@ -251,134 +247,52 @@
   [st r line a b by note]
   (emit-nodes! st r line (node-of r line a) (node-of r line b) by note))
 
-(def ^:private vocabulary-symbols
-  "Symbols bound in every context by the evaluator itself; never exported as user helpers
-   nor resolved as user vars in bare term position."
-  #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
-    'store-namespace 'store-link 'shape-violations
-    'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook
-    'q 'd-q 'd-pull 'd-schema 'd-backend
-    'about 'about-path 'terms 'typed 'types 'plugins 'commands 'relations 'views 'summary 'help})
+(defn- st-scope
+  "O(1) lookup of current lexical scope on `st`."
+  [s]
+  (or (:scope s)
+      (resolve/build-scope {:context (:context s)
+                            :local (into #{} (keys (:relations s)))
+                            :local-types (into #{} (map str) (keys (:types s)))
+                            :refer (:referred s)
+                            :aliases (:aliases s)
+                            :active-canon (:active-canon s)})))
 
-(def ^:private no-local-macro-syms
-  "DSL definition heads and Clojure special forms that must not be shadowed by a
-   local relation macro (other names like `anchors` or `views` still get their macro)."
-  #{'relation 'def-relation 'assert-prop 'store-namespace 'store-link
-    'def 'do 'if 'let 'fn 'quote 'var 'recur 'loop 'throw 'try 'catch 'finally 'new '. 'set! 'defmacro 'defn 'let* 'fn* 'loop* 'ns})
-
-(def ^:private canonical-relations
-  "Canonical relation local names exposed directly by `vocab.canon`."
-  #{"creator" "contributor" "publisher" "title" "description" "created"
-    "modified" "identifier" "subject" "license" "label" "comment"})
-
-(def ^:private canonical-classes
-  "Canonical class local names exposed directly by `vocab.canon`."
-  #{"Person" "Organization" "Agent" "Document"})
-
-(def ^:private canonical-names
-  "All 16 canonical names in `vocab.canon` usable unqualified in declarations."
-  (into canonical-relations canonical-classes))
-
-(def ^:private fixed-reserved-store-namespaces
-  "Built-in `ref` and vocabulary prefixes reserved against `store-namespace`/`store-link`."
-  #{"term" "at" "doc" "files" "generated" "prop" "rel" "view" "canon"})
-
-(defn- vocab-prefixes-set
-  "Set of compiled vocabulary prefix strings loaded from `kimun/vocab/sources.edn`."
-  []
-  (if-let [u (io/resource "kimun/vocab/sources.edn")]
-    (into #{} (map name) (keys (edn/read-string (slurp u))))
-    #{}))
-
-(defn- check-store-ns-args
-  "Validates `(store-namespace prefix {:iri iri})` and `(store-link prefix {:iri iri})`."
-  [line prefix opts]
-  (let [p (cond (symbol? prefix) (when (nil? (namespace prefix)) (str prefix))
-                (string? prefix) prefix
-                :else nil)
-        iri (when (map? opts) (:iri opts))]
-    (when-not (and (string? p) (re-matches #"^[a-z][a-z0-9-]*$" p))
-      (fail :declare/bad-arg
-            (str "store namespace prefix must match ^[a-z][a-z0-9-]*$, got " (pr-str prefix))
-            line {:prefix (pr-str prefix)}))
-    (when (or (contains? fixed-reserved-store-namespaces p)
-              (contains? (vocab-prefixes-set) p))
-      (fail :declare/reserved-namespace
-            (str "store namespace prefix `" p "` is reserved")
-            line {:prefix p}))
-    (when-not (and (map? opts)
-                   (string? iri)
-                   (not (str/blank? iri))
-                   (re-matches #"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$" iri))
-      (fail :declare/bad-arg
-            (str "store namespace `" p "` requires {:iri \"<absolute IRI>\"}, got " (pr-str opts))
-            line {:prefix p :opts (pr-str opts)}))
-    [p iri]))
-
-(defn- arg-form
-  "The form that stands for one argument of a relation use: bare symbols
-   become quoted terms (resolving any `:as` context alias, local/referred
-   relations to `ctx/name`, and active `vocab.canon` names), vectors walk
-   recursively as `:collection` terms, and bound symbols/other forms evaluate."
-  ([context env resolver arg] (arg-form context #{} {} #{} nil env resolver arg))
-  ([context referred-helpers env resolver arg] (arg-form context referred-helpers {} #{} nil env resolver arg))
-  ([context referred-helpers aliases env resolver arg] (arg-form context referred-helpers aliases #{} nil env resolver arg))
-  ([context referred-helpers aliases active-canon env resolver arg]
-   (arg-form context referred-helpers aliases active-canon nil env resolver arg))
-  ([context referred-helpers aliases active-canon rel-ctx-of env resolver arg]
-   (cond
-     (vector? arg)
-     (mapv #(arg-form context referred-helpers aliases active-canon rel-ctx-of env resolver %) arg)
-
-     (symbol? arg)
-     (if-let [target-ctx (some-> (namespace arg) aliases)]
-       (list 'quote (symbol (str target-ctx) (name arg)))
-       (let [v (when-not (contains? env arg) (resolver arg))
-             user-var? (and v
-                            (not (:macro (meta v)))
-                            (not (contains? vocabulary-symbols arg))
-                            (or (= context (some-> v meta :ns str symbol))
-                                (contains? referred-helpers arg)))]
-         (cond
-           (or (contains? env arg) user-var?) arg
-           (and (nil? (namespace arg)) rel-ctx-of (rel-ctx-of (name arg)))
-           (list 'quote (symbol (str (rel-ctx-of (name arg))) (name arg)))
-           (and (nil? (namespace arg)) (contains? active-canon (name arg)))
-           (list 'quote (symbol "vocab.canon" (name arg)))
-           :else (list 'quote arg))))
-
-     :else arg)))
+(defn- resolve-opts
+  "Builds option map passed to `kimun.lib.declare.resolve/{arg-form,name-arg-form,expand-shape-val}`."
+  [s resolve-scope?]
+  {:context-sym (:context s)
+   :referred-helpers (:referred-helpers s)
+   :reserved-syms gate/vocabulary-symbols
+   :aliases (or (:shape-aliases s) (:aliases s))
+   :scope (st-scope s)
+   :resolve-scope? resolve-scope?})
 
 (defn- expand
   "Macro body of a relation use: checks arity and returns the form that emits."
   [st r form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon relations referred]} @st
-        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
+        opts (resolve-opts @st false)]
     (when (not= 2 (count args))
       (fail :declare/arity (str "relation `" r "` takes exactly two arguments (A and B), got " (count args)) line {:relation r :arity (count args)}))
-    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver %) args) st (form-by form line) (form-note form line))))
+    (list 'kimun.declare.impl/emit (list 'quote r) line (mapv #(resolve/arg-form opts env resolver %) args) st (form-by form line) (form-note form line))))
 
 (defn- expand-assert-prop
   "Macro body of `(assert-prop r a b)` (accepts an explicit qualified relation symbol)."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon relations referred]} @st
-        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
+        opts (resolve-opts @st false)]
     (when (not= 3 (count args))
       (fail :declare/arity (str "`assert-prop` takes 3 arguments (r a b), got " (count args)) line {:arity (count args)}))
     (let [[r a b] args
           r-sym (cond
-                  (and (symbol? r) (namespace r) (get aliases (namespace r)))
-                  (list 'quote (symbol (str (get aliases (namespace r))) (name r)))
-
                   (and (symbol? r) (not (contains? env r)))
-                  (list 'quote r)
+                  (list 'quote (symbol (or (resolve/resolve-name (:scope opts) r) (str r))))
 
                   :else r)]
       (list 'kimun.declare.impl/emit r-sym line
-            [(arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver a)
-             (arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver b)]
+            [(resolve/arg-form opts env resolver a)
+             (resolve/arg-form opts env resolver b)]
             st (form-by form line) (form-note form line)))))
 
 (defn- define!
@@ -400,9 +314,12 @@
     (if-let [old (get-in @st [:relations (str r)])]
       (when (or (not= (:doc old) doc) (not= (or (:kind old) :property) kind))
         (fail :declare/relation-redefined (str "relation `" r "` is already defined with another docstring or :kind") line {:relation r}))
-      (let [{:keys [ns-how ns-by]} @st]
-        (swap! st assoc-in [:relations (str r)]
-               {:doc doc :kind kind :how (or ns-how :declared) :by (or by ns-by)})))
+      (swap! st (fn [s]
+                  (-> s
+                      (assoc-in [:relations (str r)]
+                                {:doc doc :kind kind :how (or (:ns-how s) :declared) :by (or by (:ns-by s))})
+                      (cond-> (:scope s)
+                        (update-in [:scope :local] (fnil conj #{}) (str r)))))))
     nil))
 
 (defn- relation-macro
@@ -417,7 +334,7 @@
         (when-not (and (symbol? r) (nil? (namespace r)))
           (fail :declare/bad-relation "the name of a relation must be a plain symbol" line {:name (pr-str r)}))
         (let [def-call (list 'kimun.declare.impl/define (list 'quote r) doc line st (form-by form line) opts)]
-          (if (contains? no-local-macro-syms r)
+          (if (contains? gate/no-local-macro-syms r)
             def-call
             (list 'do
                   def-call
@@ -534,43 +451,23 @@
             (str file ":" line ": invalid `def-type` `" type-str "`: " (:error check))
             line {:file file :name type-str :error (:error check)}))
     (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
-      (swap! st assoc-in [:types type-str] entry)
+      (swap! st (fn [s]
+                  (-> s
+                      (assoc-in [:types type-str] entry)
+                      (cond-> (:scope s)
+                        (update-in [:scope :local-types] (fnil conj #{}) type-str)))))
       entry)))
-
-(defn- name-arg-form
-  "Like `arg-form`, but for vocabulary name positions (`def-type`, `def-plugin`,
-   `def-command` names, `type-of` type name): a bare symbol bound only to a
-   `fn?` stays a quoted symbol name so `(defn status ...)` does not shadow a
-   command named `status`. Resolves active `vocab.canon` names when `resolve-canon?`
-   is true (for `type-of`)."
-  ([context referred-helpers env resolver arg]
-   (name-arg-form context referred-helpers #{} false env resolver arg))
-  ([context referred-helpers active-canon resolve-canon? env resolver arg]
-   (if (symbol? arg)
-     (let [v (when-not (contains? env arg) (resolver arg))
-           non-fn-user-var? (and v
-                                 (not (:macro (meta v)))
-                                 (not (contains? vocabulary-symbols arg))
-                                 (not (fn? @v))
-                                 (or (= context (some-> v meta :ns str symbol))
-                                     (contains? referred-helpers arg)))]
-       (cond
-         (or (contains? env arg) non-fn-user-var?) arg
-         (and resolve-canon? (nil? (namespace arg)) (contains? active-canon (name arg)))
-         (list 'quote (symbol "vocab.canon" (name arg)))
-         :else (list 'quote arg)))
-     arg)))
 
 (defn- expand-def-type
   "Macro body of `(def-type name spec)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers]} @st]
+        opts (resolve-opts @st false)]
     (when (not= 2 (count args))
       (fail :declare/bad-type (str (:file @st) ":" line ": `def-type` takes a name and a spec map")
             line {:file (:file @st) :arity (count args)}))
     (list 'kimun.declare.impl/def-type st
-          (name-arg-form context referred-helpers env resolver (first args))
+          (resolve/name-arg-form opts env resolver (first args))
           (second args)
           line
           (form-by form line))))
@@ -596,13 +493,13 @@
   "Macro body of `(type-of target type-name)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon]} @st]
+        opts (resolve-opts @st true)]
     (when (not= 2 (count args))
       (fail :declare/bad-type (str (:file @st) ":" line ": `type-of` takes a target and a type name")
             line {:file (:file @st) :arity (count args)}))
     (list 'kimun.declare.impl/type-of st
-          (arg-form context referred-helpers aliases (or active-canon #{}) env resolver (first args))
-          (name-arg-form context referred-helpers (or active-canon #{}) true env resolver (second args))
+          (resolve/arg-form opts env resolver (first args))
+          (resolve/name-arg-form opts env resolver (second args))
           line
           (form-by form line))))
 
@@ -624,12 +521,12 @@
   "Macro body of `(def-plugin name spec)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers]} @st]
+        opts (resolve-opts @st false)]
     (when (not= 2 (count args))
       (fail :declare/bad-plugin (str (:file @st) ":" line ": `def-plugin` takes a name and a spec map")
             line {:file (:file @st) :arity (count args)}))
     (list 'kimun.declare.impl/def-plugin st
-          (name-arg-form context referred-helpers env resolver (first args))
+          (resolve/name-arg-form opts env resolver (first args))
           (second args)
           line
           (form-by form line))))
@@ -654,12 +551,12 @@
   "Macro body of `(def-view name \"doc\" spec)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers]} @st]
+        opts (resolve-opts @st false)]
     (when (not= 3 (count args))
       (fail :view/invalid (str (:file @st) ":" line ": `def-view` takes a name, a docstring and a spec map")
             line {:file (:file @st) :arity (count args)}))
     (list 'kimun.declare.impl/def-view st
-          (name-arg-form context referred-helpers env resolver (first args))
+          (resolve/name-arg-form opts env resolver (first args))
           (second args)
           (nth args 2)
           line
@@ -687,13 +584,13 @@
    spec is quoted so its `?vars` are not evaluated."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers]} @st
+        opts (resolve-opts @st false)
         spec (nth args 2 nil)]
     (when (not= 3 (count args))
       (fail :declare/bad-hook (str (:file @st) ":" line ": `def-hook` takes a name, a docstring and a spec map")
             line {:file (:file @st) :arity (count args)}))
     (list 'kimun.declare.impl/def-hook st
-          (name-arg-form context referred-helpers env resolver (first args))
+          (resolve/name-arg-form opts env resolver (first args))
           (second args)
           (if (and (map? spec) (or (vector? (:when spec)) (map? (:when spec))))
             (assoc spec :when (list 'quote (:when spec)))
@@ -763,19 +660,19 @@
   "Macro body of `(def-command ...)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers]} @st
+        opts (resolve-opts @st false)
         n (count args)]
     (when-not (<= 2 n 4)
       (fail :declare/bad-command
             (str (:file @st) ":" line ": `def-command` takes 2 to 4 arguments")
             line {:file (:file @st) :arity n}))
     (let [quoted-args (case n
-                        2 [(name-arg-form context referred-helpers env resolver (first args)) (second args)]
-                        3 [(name-arg-form context referred-helpers env resolver (first args))
-                           (name-arg-form context referred-helpers env resolver (second args))
+                        2 [(resolve/name-arg-form opts env resolver (first args)) (second args)]
+                        3 [(resolve/name-arg-form opts env resolver (first args))
+                           (resolve/name-arg-form opts env resolver (second args))
                            (nth args 2)]
-                        4 [(name-arg-form context referred-helpers env resolver (first args))
-                           (name-arg-form context referred-helpers env resolver (second args))
+                        4 [(resolve/name-arg-form opts env resolver (first args))
+                           (resolve/name-arg-form opts env resolver (second args))
                            (nth args 2)
                            (nth args 3)])]
       (list 'kimun.declare.impl/def-command st line quoted-args (form-by form line)))))
@@ -783,7 +680,7 @@
 (defn- store-namespace!
   "Registers the project's single `(store-namespace p {:iri ...})` on `st`."
   [st prefix opts line by]
-  (let [[p iri] (check-store-ns-args line prefix opts)
+  (let [[p iri] (gate/check-store-ns-args line prefix opts)
         file (:file @st)]
     (when-let [existing (:store-namespace @st)]
       (fail :declare/duplicate-namespace
@@ -797,7 +694,7 @@
 (defn- store-link!
   "Registers an external `(store-link p {:iri ...})` on `st`."
   [st prefix opts line by]
-  (let [[p iri] (check-store-ns-args line prefix opts)
+  (let [[p iri] (gate/check-store-ns-args line prefix opts)
         file (:file @st)
         entry {:prefix p :iri iri :context (str (:context @st)) :at {:file file :line line}
                :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
@@ -835,61 +732,19 @@
     "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
     "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
 
-(defn- sha256-hex20
-  "First 20 hex chars of SHA-256 of UTF-8 string `s`."
-  [s]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        bs (.digest md (.getBytes (str s) "UTF-8"))]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 10 bs)))))
-
-(defn- expand-shape-key
-  "Resolves a key in `(sh/NodeShape S spec-map)` to a SHACL relation name string."
-  [aliases k]
-  (cond
-    (keyword? k) (str (or (when-let [ns (namespace k)] (or (get aliases ns) ns)) "vocab.sh") "/" (name k))
-    (symbol? k) (let [ns (namespace k)]
-                  (if ns
-                    (str (or (get aliases ns) ns) "/" (name k))
-                    (str "vocab.sh/" (name k))))
-    :else (str k)))
-
-(defn- expand-shape-val
-  "Macro-expands one value inside `(sh/NodeShape ...)` recursively."
-  [context referred-helpers aliases active-canon rel-ctx-of env resolver v]
-  (cond
-    (map? v)
-    {:kimun/shape-map
-     (mapv (fn [[mk mv]]
-             [(expand-shape-key aliases mk)
-              (expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver mv)])
-           v)}
-
-    (and (vector? v) (seq v) (every? map? v))
-    (mapv #(expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver %) v)
-
-    (vector? v)
-    (mapv #(expand-shape-val context referred-helpers aliases active-canon rel-ctx-of env resolver %) v)
-
-    (symbol? v)
-    (if (contains? #{"kimun" "vocab.kimun"} (namespace v))
-      (list 'quote {:term (str "urn:kimun:vocab:" (name v)) :iri true})
-      (arg-form context referred-helpers aliases active-canon rel-ctx-of env resolver v))
-
-    :else v))
-
 (defn- emit-shape-kv!
   "Emits triples `[subj pred val]` for `(sh/NodeShape ...)` into declare `st`."
   [st line by subj salt [pred-str v]]
   (cond
     (and (map? v) (contains? v :kimun/shape-map))
-    (let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
+    (let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
       (emit-nodes! st pred-str line subj b by)
       (doseq [[i pair] (map-indexed vector (:kimun/shape-map v))]
         (emit-shape-kv! st line by b (str salt "/" i) pair)))
 
     (and (vector? v) (seq v) (every? #(and (map? %) (contains? % :kimun/shape-map)) v))
     (doseq [[i m] (map-indexed vector v)
-            :let [b {:term (str "_" (sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
+            :let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
       (emit-nodes! st pred-str line subj b by)
       (doseq [[j pair] (map-indexed vector (:kimun/shape-map m))]
         (emit-shape-kv! st line by b (str salt "/" i "/" j) pair)))
@@ -911,18 +766,17 @@
   "Macro body of `(sh/NodeShape S spec-map)`."
   [st form env args resolver]
   (let [line (or (:line (meta form)) 0)
-        {:keys [context referred-helpers aliases active-canon relations referred]} @st
-        rel-ctx-of (fn [s] (or (get referred s) (when (contains? relations s) (str context))))]
+        opts (resolve-opts @st false)]
     (when-not (= 2 (count args))
       (fail :declare/arity (str "`sh/NodeShape` takes 2 arguments (shape spec-map), got " (count args))
             line {:arity (count args)}))
     (let [[s-sym spec] args]
       (when-not (map? spec)
         (fail :declare/bad-arg "`sh/NodeShape` second argument must be a spec map" line {:got (pr-str spec)}))
-      (let [s-form (arg-form context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver s-sym)
+      (let [s-form (resolve/arg-form opts env resolver s-sym)
             kvs (mapv (fn [[k v]]
-                        [(expand-shape-key aliases k)
-                         (expand-shape-val context referred-helpers aliases (or active-canon #{}) rel-ctx-of env resolver v)])
+                        [(gate/expand-shape-key (:aliases opts) k)
+                         (resolve/expand-shape-val opts env resolver v)])
                       spec)]
         (list 'kimun.declare.impl/node-shape st line s-form kvs (form-by form line))))))
 
@@ -987,9 +841,21 @@
                                                'expand-store-link      (fn [form args] (expand-store-ns st 'kimun.declare.impl/store-link form args))
                                                'expand                 expand
                                                'expand-as              (fn [r form env args resolver] (expand st r form env args resolver))
+                                               'ambiguous-name         (fn [form sym-str cands]
+                                                                         (fail :declare/ambiguous-name
+                                                                               (str "ambiguous unqualified name `" sym-str "` in context `" (:context @st) "`: defined in "
+                                                                                    (str/join ", " cands) "; qualify with a prefix or set {:vocab ...}")
+                                                                               (or (:line (meta form)) 0)
+                                                                               {:symbol sym-str :context (str (:context @st)) :candidates cands}))
+                                               'ambiguous-prefix       (fn [form prefix sym-str cands]
+                                                                         (fail :declare/ambiguous-prefix
+                                                                               (str "ambiguous prefix `" prefix "` in context `" (:context @st) "`: matches "
+                                                                                    (str/join ", " cands) "; add an explicit `:as` alias")
+                                                                               (or (:line (meta form)) 0)
+                                                                               {:prefix prefix :symbol sym-str :context (str (:context @st)) :candidates cands}))
                                                'node-shape             (fn [st' line s kvs by] (node-shape! st' line s kvs by))
                                                'expand-node-shape      (fn [form env args resolver] (expand-node-shape st form env args resolver))}})
-      :deny '[slurp spit load-file load-string require use import]})))
+      :deny gate/denied-symbols})))
 
 (defn- declared-in
   "The first ex-data with a `:declare/*` type along the cause chain of `e`."
@@ -1069,11 +935,26 @@
       (fail :declare/ns-clauses (str "unsupported :how " (pr-str (:how attrs)) " in ns attribute map") line {:file file}))
     (when (and (contains? attrs :by) (not (or (nil? (:by attrs)) (string? (:by attrs)))))
       (fail :declare/ns-clauses (str ":by in ns attribute map must be a string or nil, got " (pr-str (:by attrs))) line {:file file}))
-    {:context nm :line line
-     :ns-how (:how attrs)
-     :ns-by (:by attrs)
-     :iri (:iri attrs)
-     :requires (vec (mapcat (fn [c] (map #(libspec file line %) (rest c))) (filter require? more)))}))
+    (when (and (contains? attrs :vocab)
+               (let [v (:vocab attrs)]
+                 (not (and (symbol? v) (nil? (namespace v))))))
+      (fail :declare/ns-clauses (str ":vocab in ns attribute map must be a plain context symbol, got " (pr-str (:vocab attrs))) line {:file file}))
+    (when (and (contains? attrs :default-prefix)
+               (let [p (:default-prefix attrs)]
+                 (not (and (string? p) (not (str/blank? p))))))
+      (fail :declare/ns-clauses (str ":default-prefix in ns attribute map must be a non-blank string, got " (pr-str (:default-prefix attrs))) line {:file file}))
+    (let [reqs (vec (mapcat (fn [c] (map #(libspec file line %) (rest c))) (filter require? more)))
+          v (:vocab attrs)
+          reqs (if (and v (not (some #(= v (:context %)) reqs)))
+                 (conj reqs {:context v :line line})
+                 reqs)]
+      {:context nm :line line
+       :ns-how (:how attrs)
+       :ns-by (:by attrs)
+       :iri (:iri attrs)
+       :vocab v
+       :default-prefix (:default-prefix attrs)
+       :requires reqs})))
 
 (defn- syntax-error
   "Raises the error of a text of `file` that does not read (`e`, from the reader):
@@ -1162,48 +1043,6 @@
           :when (and (map? node) (:anchor node))]
     (declared-anchors/translate (:at p) (:anchor node) {:languages languages/default})))
 
-(defn- scan-canon-usage
-  "Scans non-ns forms of `text` for local `relation`/`def-type` declarations
-   (reporting `:shadowed` canonical names) and unqualified uses of canonical
-   names (`:uses-canon?` and `:active-canon`)."
-  [text]
-  (let [scan-ctx (sci/init {:readers literal/tag-reader})
-        rdr (sci/reader (str text))
-        eof (Object.)
-        forms (loop [out []]
-                (let [f (try (sci/parse-next scan-ctx rdr {:eof eof})
-                             (catch Exception _ eof))]
-                  (if (identical? f eof) out (recur (conj out f)))))
-        body (remove #(and (seq? %) (= 'ns (first %))) forms)
-        local-decls (into #{}
-                          (for [f body
-                                :when (and (seq? f)
-                                           (contains? #{'relation 'def-relation 'def-type} (first f))
-                                           (symbol? (second f))
-                                           (nil? (namespace (second f))))]
-                            (name (second f))))
-        local-defs (into local-decls
-                         (for [f body
-                               :when (and (seq? f)
-                                          (contains? #{'def 'defn 'defmacro} (first f))
-                                          (symbol? (second f))
-                                          (nil? (namespace (second f))))]
-                           (name (second f))))
-        shadowed (vec (sort (filter canonical-names local-decls)))
-        active-canon (into #{} (remove local-defs) canonical-names)
-        strip-head (fn [f]
-                     (if (and (seq? f) (contains? #{'relation 'def-relation 'def-type 'def 'defn 'defmacro 'store-namespace 'store-link} (first f)))
-                       (drop 2 f)
-                       f))
-        bare-syms (into #{}
-                        (for [form body
-                              x (tree-seq coll? seq (strip-head form))
-                              :when (and (symbol? x) (nil? (namespace x)))]
-                          (name x)))]
-    {:shadowed shadowed
-     :active-canon active-canon
-     :uses-canon? (boolean (some active-canon bare-syms))}))
-
 (defn- canon-prelude
   "SCI macro definitions exposing canonical `vocab.canon/<r>` relations directly
    inside a user declaration context."
@@ -1223,11 +1062,11 @@
    (evaluate-file host text file info imports timeout-ms {}))
   ([host text file info imports timeout-ms {:keys [canon-kinds]}]
    (let [extra-ns (or (::helpers (meta imports)) {})
-         canon-info (if (str/starts-with? (str (:context info)) "vocab.")
+         canon-info (if (gate/vocab-context? (:context info))
                       {:shadowed [] :active-canon #{} :uses-canon? false}
-                      (scan-canon-usage text))
+                      (gate/scan-canon-usage text))
          active-canon (if (:uses-canon? canon-info) (:active-canon canon-info) #{})
-         active-canon-rels (filterv #(contains? canonical-relations %) active-canon)
+         active-canon-rels (filterv #(contains? gate/canonical-relations %) active-canon)
          rel-set (fn [names] (into #{} (map str) names))
          referred (into {} (for [{c :context names :names rs :refer} imports
                                  :let [rels (rel-set names)]
@@ -1244,6 +1083,39 @@
          aliases (into {} (keep (fn [{:keys [context as]}]
                                   (when as [(str as) (str context)])))
                        (:requires info))
+         extra-prefixes (into {}
+                              (keep (fn [{:keys [context default-prefix]}]
+                                      (when default-prefix [(str context) default-prefix])))
+                              imports)
+         pkg-prefixes (resolve/load-default-prefixes extra-prefixes)
+         vocab? (gate/vocab-context? (:context info))
+         local-scan (if vocab?
+                      {:local-rels #{} :local-types #{} :local-defs #{}}
+                      (resolve/scan-local-defs text))
+         scope (resolve/build-scope
+                {:context (:context info)
+                 :local (:local-rels local-scan)
+                 :local-types (:local-types local-scan)
+                 :refer referred
+                 :aliases aliases
+                 :vocab (:vocab info)
+                 :required (into {} (for [{c :context ts :terms ns :names} imports]
+                                      [(str c) (or (not-empty ts) (set ns))]))
+                 :relations (into {} (for [{c :context ns :names} imports]
+                                       [(str c) (set ns)]))
+                 :pkg-prefixes pkg-prefixes
+                 :active-canon active-canon})
+         scoped (if vocab?
+                  {:implicit-aliases {} :ambiguous-prefixes {} :auto-rels {} :ambiguous-rels {}}
+                  (resolve/scoped-bindings scope (:local-defs local-scan)))
+         shape-aliases (merge (into {} (map (fn [[k v]] [(str k) (str v)])) (:implicit-aliases scoped)) aliases)
+         active-canon-rels (filterv (fn [r]
+                                      (and (contains? gate/canonical-relations r)
+                                           (not (contains? (:auto-rels scoped) r))
+                                           (not (contains? (:ambiguous-rels scoped) r))
+                                           (not (contains? referred r))))
+                                    active-canon)
+         rel-by-ctx (:relations scope)
          imported-kinds (merge
                          (into {} (for [r active-canon-rels
                                         :let [k (get canon-kinds r)]]
@@ -1254,7 +1126,8 @@
          st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
                    :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :hooks {}
                    :commands {} :command-handlers {} :referred referred :referred-helpers referred-helpers
-                   :aliases aliases :imported-kinds imported-kinds :active-canon active-canon
+                   :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
+                   :active-canon active-canon :scope scope
                    :ns-how (:ns-how info) :ns-by (:ns-by info)})
          context (:context info)
          ctx (make-ctx st context extra-ns)
@@ -1263,10 +1136,24 @@
            (run-limited file timeout-ms
                         (fn []
                           (doseq [{c :context names :names} imports]
+                            (sci/create-ns c nil)
                             (when (or (seq names) (= 'vocab.sh c))
                               (sci/eval-string+ ctx (prelude c names) {:ns (sci/create-ns c nil)})))
                           (when (seq active-canon-rels)
                             (sci/eval-string+ ctx (canon-prelude active-canon-rels) {:ns (sci/create-ns context nil)}))
+                          (doseq [[p-sym target-sym] (:implicit-aliases scoped)]
+                            (sci/create-ns target-sym nil)
+                            (sci/eval-string+ ctx (str "(clojure.core/alias '" p-sym " '" target-sym ")") {:ns (sci/create-ns context nil)}))
+                          (doseq [[p cands] (:ambiguous-prefixes scoped)
+                                  :when (not (contains? rel-by-ctx p))
+                                  :let [pre-rels (into #{} (mapcat #(get rel-by-ctx %)) cands)]
+                                  :when (seq pre-rels)]
+                            (sci/eval-string+ ctx
+                                              (resolve/ambiguous-prefix-prelude 'kimun.declare.impl/ambiguous-prefix p cands pre-rels)
+                                              {:ns (sci/create-ns (symbol p) nil)}))
+                          (let [ap (resolve/auto-rel-prelude 'kimun.declare.impl/expand-as 'kimun.declare.impl/ambiguous-name scoped)]
+                            (when-not (str/blank? ap)
+                              (sci/eval-string+ ctx ap {:ns (sci/create-ns context nil)})))
                           (sci/eval-string+ ctx (vocab-macros-src) {:ns (sci/create-ns context nil)})
                           ;; the whole text, ns form included, pinned to the context namespace; sci
                           ;; resolves the `:require`s against the macros and helpers defined in required namespaces
@@ -1274,7 +1161,7 @@
                           (let [pubs (:val (sci/eval-string+ ctx (str "(ns-publics '" context ")") {:ns (sci/create-ns context nil)}))]
                             (into {}
                                   (keep (fn [[sym v]]
-                                          (when (and (not (contains? vocabulary-symbols sym))
+                                          (when (and (not (contains? gate/vocabulary-symbols sym))
                                                      (not (:macro (meta v)))
                                                      (fn? @v))
                                             [sym @v])))
@@ -1368,20 +1255,6 @@
   [r]
   (str "reading " (:file (:at r)) ":" (:line (:at r))))
 
-(defn- vocab-context?
-  "True when context symbol `ctx-sym` belongs to the compiled vocabulary namespace `vocab.*`."
-  [ctx-sym]
-  (str/starts-with? (str ctx-sym) "vocab."))
-
-(defn- load-vocab-source
-  "Reads a compiled `vocab.<p>` file from classpath resources `kimun/vocab/<p>.clj`, or nil."
-  [ctx-sym]
-  (when (vocab-context? ctx-sym)
-    (let [prefix (subs (str ctx-sym) 6)
-          path (str "kimun/vocab/" prefix ".clj")]
-      (when-let [url (io/resource path)]
-        {:file (str "resources/" path) :text (slurp url)}))))
-
 (defn- scan-vocab-relations
   "Collects relation signatures `{r-str {:doc :kind}}` declared at top level of a
    `vocab.*` file without evaluating its body forms."
@@ -1412,8 +1285,8 @@
                                 (assoc m (:context info) f)))
                             {} scanned)
         canon-needed? (some (fn [{:keys [text info]}]
-                              (when-not (vocab-context? (:context info))
-                                (:uses-canon? (scan-canon-usage text))))
+                              (when-not (gate/vocab-context? (:context info))
+                                (:uses-canon? (gate/scan-canon-usage text))))
                             scanned)
         seed-reqs (cond-> (into [] (mapcat #(map :context (get-in % [:info :requires]))) scanned)
                     canon-needed? (conj 'vocab.canon))
@@ -1425,7 +1298,7 @@
                              q' (pop q)]
                          (if (contains? m req)
                            (recur m q')
-                           (if-let [{:keys [file text]} (load-vocab-source req)]
+                           (if-let [{:keys [file text]} (gate/load-vocab-source req)]
                              (let [info (scan text file)
                                    entry {:file file :text text :info info}]
                                (recur (assoc m req entry)
@@ -1437,8 +1310,8 @@
               (str file ":" line ": required context `" context "` is not defined by any declaration file of this set")
               line {:file file :context (str context)})))
     {:by-ctx all-by-ctx
-     :vocab (->> (vals all-by-ctx) (filter #(vocab-context? (get-in % [:info :context]))) (sort-by #(str (get-in % [:info :context]))) vec)
-     :user (vec (remove #(vocab-context? (get-in % [:info :context])) scanned))}))
+     :vocab (->> (vals all-by-ctx) (filter #(gate/vocab-context? (get-in % [:info :context]))) (sort-by #(str (get-in % [:info :context]))) vec)
+     :user (vec (remove #(gate/vocab-context? (get-in % [:info :context])) scanned))}))
 
 (defn- order-user
   "Topological order of non-vocab entries `user-entries`, detecting `require-cycle`
@@ -1447,7 +1320,7 @@
   (letfn [(visit [{:keys [seen] :as acc} path {:keys [file info] :as f}]
             (let [c (:context info)]
               (cond
-                (vocab-context? c) acc
+                (gate/vocab-context? c) acc
                 (contains? seen c) acc
                 (some #{c} path)
                 (let [cyc (conj (vec (drop-while #(not= % c) path)) c)]
@@ -1456,7 +1329,7 @@
                         (:line info) {:file file :cycle (mapv str cyc)}))
                 :else
                 (let [acc' (reduce (fn [a {:keys [context]}]
-                                     (if (vocab-context? context)
+                                     (if (gate/vocab-context? context)
                                        a
                                        (visit a (conj path c) (get by-ctx context))))
                                    acc (:requires info))]
@@ -1464,9 +1337,9 @@
     (:out (reduce #(visit %1 [] %2) {:seen #{} :out []} user-entries))))
 
 (defn- build-imports
-  "Builds `imports` (with `::helpers` metadata) for evaluating `info` from `acc`
-   and Phase-1 `vocab-sigs`."
-  [acc vocab-sigs file info]
+  "Builds `imports` (with `::helpers` metadata) for evaluating `info` from `acc`,
+   `by-ctx`, and Phase-1 `vocab-sigs`."
+  [acc by-ctx vocab-sigs file info]
   (let [dep-rels (fn [ctx]
                    (or (not-empty (:relations (get acc ctx)))
                        (get vocab-sigs ctx {})))
@@ -1474,8 +1347,12 @@
                         (let [dep (get acc context)
                               rels (dep-rels context)
                               names (vec (keys rels))
+                              terms (if dep
+                                      (resolve/defined-terms-of (str context) dep)
+                                      (set names))
                               rel-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) rels)
-                              dep-helpers (::helpers (meta dep))]
+                              dep-helpers (::helpers (meta dep))
+                              default-prefix (get-in by-ctx [context :info :default-prefix])]
                           (doseq [r refer]
                             (when-not (or (some #{(str r)} names)
                                           (and (= 'vocab.sh context) (= 'NodeShape r))
@@ -1483,7 +1360,8 @@
                               (fail :declare/unknown-relation
                                     (str file ":" line ": context `" context "` does not define a relation `" r "`")
                                     line {:file file :context (str context) :relation (str r)})))
-                          {:context context :names names :rel-kinds rel-kinds :refer refer}))
+                          (cond-> {:context context :names names :terms terms :rel-kinds rel-kinds :refer refer}
+                            default-prefix (assoc :default-prefix default-prefix))))
                       (:requires info))
         helpers-by-ctx (into {}
                              (keep (fn [{:keys [context]}]
@@ -1524,7 +1402,7 @@
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
          results (reduce
                   (fn [acc {:keys [file text info]}]
-                    (let [imports (build-imports acc vocab-sigs file info)]
+                    (let [imports (build-imports acc by-ctx vocab-sigs file info)]
                       (assoc acc (:context info)
                              (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
                                     :file file))))

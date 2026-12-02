@@ -43,7 +43,8 @@
     (is (= #{:format :text :triples :lost} (set (keys a))))
     (is (= (:text a) (:text b)))
     (is (= :trig (keyword (name (:format a)))))
-    (is (str/includes? (:text a) "<http://example.org/ns#alice>"))
+    (is (str/includes? (:text a) "@prefix ex: <http://example.org/ns#> ."))
+    (is (str/includes? (:text a) "ex:alice"))
     (is (str/includes? (:text a) "GRAPH <urn:kimun:context:vocab.ex> {"))
     (is (= :turtle (keyword (name (:format ttl)))))
     (testing "what has no rule is explained: the base plugins and commands of the session, and the joined graphs"

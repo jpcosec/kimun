@@ -265,10 +265,16 @@
         (reduce (fn [[acc dups] m]
                   (let [id (:id m)]
                     (if (and (symbol? id) (some? (namespace id)))
-                      (if (contains? acc id)
-                        [acc (conj dups {:code :pkg/duplicate-id
-                                         :pkg id
-                                         :message (str "duplicate package `:id` " id)})]
+                      (if-let [existing (get acc id)]
+                        (let [h1 (or (:sha256 existing) (:source-sha256 existing))
+                              h2 (or (:sha256 m) (:source-sha256 m))]
+                          (if (and (:iri existing) h1
+                                   (= [(:id existing) (:iri existing) h1]
+                                      [(:id m) (:iri m) h2]))
+                            [acc dups]
+                            [acc (conj dups {:code :pkg/duplicate-id
+                                             :pkg id
+                                             :message (str "duplicate package `:id` " id)})]))
                         [(assoc acc id m) dups])
                       [acc dups])))
                 [{} []]
@@ -408,6 +414,35 @@
     (:entry m) (assoc :entry (:entry m))
     (:quarantine? m) (assoc :quarantine? true :retire-when (:retire-when m))
     (:sha256 m) (assoc :sha256 (:sha256 m))))
+
+(defn check-iri-kind-conflicts
+  "Pure detector for Ring 1 ontology term conflicts: rejects ONLY when two distinct
+   packages claim the exact same `:iri` and define the same local relation with
+   incompatible concrete `:kind` values (`:object` vs `:datatype` or `:annotation`,
+   treating missing or `:property` as wildcard compatible). Sharing `:default-prefix`
+   under different `:iri` produces zero findings."
+  [pkg-rel-specs]
+  (let [concrete-kinds #{:object :datatype :annotation}
+        entries (for [{:keys [pkg iri relations]} pkg-rel-specs
+                      :when (and pkg iri)
+                      [local spec] relations
+                      :let [k (or (:kind spec) (when (keyword? spec) spec) :property)]
+                      :when (contains? concrete-kinds k)]
+                  {:iri (str iri) :local (str local) :pkg pkg :kind k})]
+    (vec
+     (for [[[iri local] group] (sort-by key (group-by (juxt :iri :local) entries))
+           :let [distinct-pkgs (vec (sort-by str (distinct (map :pkg group))))
+                 distinct-kinds (vec (sort-by str (distinct (map :kind group))))]
+           :when (and (> (count distinct-pkgs) 1)
+                      (> (count distinct-kinds) 1))]
+       {:code :pkg/incompatible-kind
+        :iri iri
+        :local local
+        :packages distinct-pkgs
+        :kinds distinct-kinds
+        :message (str "incompatible `:kind` " (str/join " vs " distinct-kinds)
+                      " for `" local "` under identical IRI `" iri
+                      "` across packages " (str/join ", " distinct-pkgs))}))))
 
 (defn check-project
   "Discovers, resolves, and verifies all packages for project `root`.

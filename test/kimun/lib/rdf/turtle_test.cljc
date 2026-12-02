@@ -7,6 +7,8 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.ports.default :as host-default]
+            [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.turtle :as t]
             [kimun.lib.session.session :as session]))
 
@@ -85,8 +87,8 @@
                         "\"2026-11-30\"^^xsd:date" "\"té\"@es" "\"2026-11-30T10:00:00Z\"^^xsd:dateTime"
                         "\"2.5E0\"^^xsd:double" "\"3\"^^xsd:integer" "\"true\"^^xsd:boolean"
                         "\"st/draft\"^^kimun:keyword" "\"tea \\\"hot\\\"\\nand sweet\""
-                        "<http://example.org/ns#knows> <urn:kimun:prop:" "GRAPH <urn:kimun:context:vocab.ex> {"
-                        "<http://example.org/ns#alice>" "<urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc>"]]
+                        "ex:knows <urn:kimun:prop:" "GRAPH <urn:kimun:context:vocab.ex> {"
+                        "ex:alice" "<urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc>"]]
           (is (str/includes? text needle) needle))))
     (testing "what has no rule is in :lost, never dropped"
       (is (= [{:what :proposition :id (:id (first (db/q d {:r "odd"})))
@@ -106,13 +108,14 @@
 (deftest text-layout
   (let [text (:text (t/compile-db (fixture-db) {:format :trig}))
         lines (str/split-lines text)]
-    (is (= ["@prefix kimun: <urn:kimun:vocab:> ."
+    (is (= ["@prefix ex: <http://example.org/ns#> ."
+            "@prefix kimun: <urn:kimun:vocab:> ."
             "@prefix prov: <http://www.w3.org/ns/prov#> ."
             "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> ."
             "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> ."
             "@prefix sh: <http://www.w3.org/ns/shacl#> ."
             "@prefix xsd: <http://www.w3.org/2001/XMLSchema#> ."]
-           (take 6 lines)))
+           (take 7 lines)))
     (is (str/ends-with? text "}\n"))
     (is (not (str/includes? text "\r")))
     (testing "graphs in IRI order, the default graph first"
@@ -191,3 +194,34 @@
 (deftest session-records-the-iri-of-a-context
   (is (= "http://example.org/ns#" (get-in (db/contexts (fixture-db)) ["vocab.ex" :iri])))
   (is (= {} (db/contexts (db/empty-db)))))
+
+(deftest deterministic-prefix-disambiguation-on-collisions
+  (testing "disambiguate-prefixes assigns p, p_2 canonically regardless of order and protects base prefixes"
+    (let [contexts-a [{:context "desk.onto" :iri "https://b.example.org/onto#"}
+                      {:context "alpha.onto" :iri "https://a.example.org/onto#"}
+                      {:context "app.rdf" :iri "https://custom.example.org/rdf#"}]
+          contexts-b (vec (reverse contexts-a))
+          m-a (iri/disambiguate-prefixes iri/namespaces contexts-a)
+          m-b (iri/disambiguate-prefixes iri/namespaces contexts-b)]
+      (is (= m-a m-b))
+      (is (= "https://a.example.org/onto#" (get m-a "onto")))
+      (is (= "https://b.example.org/onto#" (get m-a "onto_2")))
+      (is (= "http://www.w3.org/1999/02/22-rdf-syntax-ns#" (get m-a "rdf")))
+      (is (= "https://custom.example.org/rdf#" (get m-a "rdf_2")))))
+
+  (testing "Turtle export disambiguates colliding context prefixes deterministically independent of tx order"
+    (let [txs-1 [{:op :def-context :context "beta.onto" :iri "https://beta.example.org/ns#"}
+                 {:op :def-context :context "alpha.onto" :iri "https://alpha.example.org/ns#"}
+                 {:op :def-relation :relation "beta.onto/rel" :doc "Beta"}
+                 {:op :def-relation :relation "alpha.onto/rel" :doc "Alpha"}
+                 {:op :assert :r "alpha.onto/rel" :a {:term "alpha.onto/A"} :b {:term "beta.onto/B"} :context "alpha.onto"}]
+          txs-2 (vec (concat (reverse (take 2 txs-1)) (drop 2 txs-1)))
+          db-1 (db/transact (db/empty-db) host-default/host txs-1)
+          db-2 (db/transact (db/empty-db) host-default/host txs-2)
+          out-1 (:text (t/compile-db db-1 {:format :turtle}))
+          out-2 (:text (t/compile-db db-2 {:format :turtle}))]
+      (is (= out-1 out-2))
+      (is (str/includes? out-1 "@prefix onto: <https://alpha.example.org/ns#> ."))
+      (is (str/includes? out-1 "@prefix onto_2: <https://beta.example.org/ns#> ."))
+      (is (str/includes? out-1 "onto:A"))
+      (is (str/includes? out-1 "onto_2:B")))))

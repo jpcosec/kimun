@@ -459,14 +459,29 @@
       line)))
 
 (defn- export-namespaces
-  "Sorted `[prefix ns-iri]` list for the export, adding `sh` when any quad uses SHACL or `vocab.sh` is loaded."
+  "Sorted `[prefix ns-iri]` list for the export, adding `sh` when any quad uses
+   SHACL or `vocab.sh` is loaded, plus deterministic disambiguated context prefixes
+   referenced in `qs`."
   [db qs]
   (let [sh-used? (or (contains? (:contexts db) "vocab.sh")
                      (some (fn [[s p o _]]
                              (some #(when-let [i (:iri %)] (str/starts-with? i sh-ns)) [s p o]))
-                           qs))]
-    (sort (cond-> iri/namespaces
-            sh-used? (assoc "sh" sh-ns)))))
+                           qs))
+        base-ns (cond-> iri/namespaces
+                  sh-used? (assoc "sh" sh-ns))
+        all-ns (iri/disambiguate-prefixes base-ns (or (:contexts db) {}))
+        quad-iris (into #{}
+                        (for [[s p o _] qs
+                              x [s p o]
+                              :let [i (:iri x)]
+                              :when i]
+                          i))
+        used-extra (into {}
+                         (for [[p ns-iri] all-ns
+                               :when (and (not (contains? base-ns p))
+                                          (some #(str/starts-with? % ns-iri) quad-iris))]
+                           [p ns-iri]))]
+    (sort (merge base-ns used-extra))))
 
 (defn- prefix-lines
   "The sorted `@prefix` lines for `ns-list`."

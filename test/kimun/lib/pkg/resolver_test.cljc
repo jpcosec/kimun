@@ -154,3 +154,38 @@
     (is (= 19 (:checked res)))
     (is (= {1 19 2 0 3 0 4 0} (:by-ring res)))
     (is (= [] (:findings res)))))
+
+(deftest deduplicate-identical-manifests-and-detect-incompatible-iri-kind
+  (let [sha-a (apply str (repeat 64 "a"))
+        sha-b (apply str (repeat 64 "b"))]
+    (testing "Identical [:id :iri :sha256] manifests deduplicate without :pkg/duplicate-id"
+      (let [m {:id 'vocab/ex :ring 1 :version "1.0.0" :default-prefix "ex"
+               :iri "https://example.org/" :sha256 sha-a}
+            res (resolver/resolve-packages [m m])]
+        (is (= [] (:findings res)))
+        (is (= ['vocab/ex] (mapv :id (:order res))))))
+
+    (testing "Same :id with different :sha256 or :iri still fails with :pkg/duplicate-id"
+      (let [m1 {:id 'vocab/ex :ring 1 :version "1.0.0" :default-prefix "ex"
+                :iri "https://example.org/" :sha256 sha-a}
+            m2 (assoc m1 :sha256 sha-b)
+            res (resolver/resolve-packages [m1 m2])]
+        (is (some #(= :pkg/duplicate-id (:code %)) (:findings res))))))
+
+  (testing "Incompatible :kind fails ONLY on same :iri and same local name, never on shared :default-prefix with distinct :iri"
+    (is (= []
+           (resolver/check-iri-kind-conflicts
+            [{:pkg 'desk/a :default-prefix "desk" :iri "urn:a:" :relations {"link" {:kind :object}}}
+             {:pkg 'desk/b :default-prefix "desk" :iri "urn:b:" :relations {"link" {:kind :datatype}}}])))
+    (is (= []
+           (resolver/check-iri-kind-conflicts
+            [{:pkg 'desk/a :iri "urn:same:" :relations {"link" {:kind :object}}}
+             {:pkg 'desk/b :iri "urn:same:" :relations {"link" {:kind :property}}}])))
+    (let [conflicts (resolver/check-iri-kind-conflicts
+                     [{:pkg 'desk/a :iri "urn:same:" :relations {"link" {:kind :object}}}
+                      {:pkg 'desk/b :iri "urn:same:" :relations {"link" {:kind :datatype}}}])]
+      (is (= 1 (count conflicts)))
+      (is (= :pkg/incompatible-kind (:code (first conflicts))))
+      (is (= "urn:same:" (:iri (first conflicts))))
+      (is (= "link" (:local (first conflicts))))
+      (is (= ['desk/a 'desk/b] (:packages (first conflicts)))))))

@@ -1,3 +1,4 @@
+@prefix ex: <http://example.org/ns#> .
 @prefix kimun: <urn:kimun:vocab:> .
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -23,7 +24,7 @@
     <urn:kimun:term:parent> <urn:kimun:term:vocab.ex> .
 
 GRAPH <urn:kimun:context:kimun.provenance> {
-  <http://example.org/ns#knows>
+  ex:knows
       kimun:how kimun:declared .
   <urn:kimun:agent:jev%200.3>
       rdfs:label "jev 0.3" .
@@ -42,7 +43,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       kimun:how kimun:observed .
   <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98>
       rdf:object <urn:kimun:term:carol> ;
-      rdf:predicate <http://example.org/ns#knows> ;
+      rdf:predicate ex:knows ;
       rdf:subject <urn:kimun:term:bob> ;
       rdf:type rdf:Statement ;
       kimun:at "kimun/ex.clj:9" ;
@@ -86,14 +87,14 @@ GRAPH <urn:kimun:context:kimun.provenance> {
   <urn:kimun:prop:79d440d256fbbcef7749557e8bb0f5b4f1a1f0ae60f9a6e405c01de011052f2e>
       rdf:object <urn:kimun:term:Person> ;
       rdf:predicate rdf:type ;
-      rdf:subject <http://example.org/ns#alice> ;
+      rdf:subject ex:alice ;
       rdf:type rdf:Statement ;
       kimun:at "kimun/ex.clj:8" ;
       kimun:context <urn:kimun:context:vocab.ex> ;
       kimun:how kimun:declared .
   <urn:kimun:prop:827b24a4f7c44f017d4cbe0750adf57b2d8a042e5fc1be743017b78cae0a3616>
       rdf:object <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> ;
-      rdf:predicate <http://example.org/ns#knows> ;
+      rdf:predicate ex:knows ;
       rdf:subject <urn:kimun:term:dave> ;
       rdf:type rdf:Statement ;
       kimun:at "kimun/ex.clj:10" ;
@@ -115,8 +116,8 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       kimun:how kimun:declared .
   <urn:kimun:prop:a3ed2fb026dfde8b7cdbdde3af61ec21598252a35e7d6c16a73cb979503dd4ce>
       rdf:object <urn:kimun:term:bob> ;
-      rdf:predicate <http://example.org/ns#knows> ;
-      rdf:subject <http://example.org/ns#alice> ;
+      rdf:predicate ex:knows ;
+      rdf:subject ex:alice ;
       rdf:type rdf:Statement ;
       prov:wasAttributedTo <urn:kimun:agent:jp> ;
       kimun:at "kimun/ex.clj:7" ;
@@ -196,10 +197,10 @@ GRAPH <urn:kimun:context:people> {
 }
 
 GRAPH <urn:kimun:context:vocab.ex> {
-  <http://example.org/ns#alice>
-      <http://example.org/ns#knows> <urn:kimun:term:bob> ;
+  ex:alice
+      ex:knows <urn:kimun:term:bob> ;
       rdf:type <urn:kimun:term:Person> .
-  <http://example.org/ns#knows>
+  ex:knows
       rdf:type rdf:Property ;
       rdfs:comment "A knows B." .
   <urn:kimun:term:Person.shape>
@@ -209,9 +210,9 @@ GRAPH <urn:kimun:context:vocab.ex> {
   <urn:kimun:term:Person>
       rdf:type rdfs:Class .
   <urn:kimun:term:bob>
-      <http://example.org/ns#knows> <urn:kimun:term:carol> .
+      ex:knows <urn:kimun:term:carol> .
   <urn:kimun:term:dave>
-      <http://example.org/ns#knows> <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> .
+      ex:knows <urn:kimun:prop:18d1066d6e0fab4123ce59d77c9f99b7207bf1ef3862e900dc879b282c01be98> .
   _:s490f0d5d8e836271
       sh:minCount "1"^^xsd:integer ;
       sh:minLength "1"^^xsd:integer ;
