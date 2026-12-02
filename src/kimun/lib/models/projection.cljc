@@ -4,7 +4,8 @@
    projection declarations against their shape (`:projection/field-mismatch`), extracts
    `:observed` propositions from linked files, and deterministically renders Clojure
    field maps to Markdown (`render`)."
-  (:require [clojure.string :as str]
+  (:require [clojure.set :as set]
+            [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
@@ -492,14 +493,44 @@
          sort
          vec)))
 
+(defn- assign-projection-files
+  "Computes `{proj-name [sorted rel-paths]}` across `projs`, preferring the most
+   specific projection class (via `hierarchy/descends?`) when both a superclass
+   projection and a strict subclass projection match the same path."
+  [db repo-paths projs]
+  (let [hidx (hierarchy/db-index db)
+        raw-by-proj (into {} (map (fn [p] [(:name p) (set (linked-files db repo-paths p))])) projs)
+        most-specific-for
+        (fn [rel]
+          (let [matches (filterv #(contains? (get raw-by-proj (:name %)) rel) projs)]
+            (some (fn [p]
+                    (let [pc (get-in p [:spec :class])]
+                      (when-not (some (fn [q]
+                                        (let [qc (get-in q [:spec :class])]
+                                          (and (not= pc qc)
+                                               (hierarchy/descends? hidx pc false qc))))
+                                      matches)
+                        (:name p))))
+                  matches)))
+        all-paths (distinct (mapcat val raw-by-proj))
+        chosen (reduce (fn [m rel]
+                         (if-let [pname (most-specific-for rel)]
+                           (update m pname (fnil conj []) rel)
+                           m))
+                       {}
+                       all-paths)]
+    (into {} (map (fn [p] [(:name p) (vec (sort (get chosen (:name p) [])))])) projs)))
+
 (defn find-projection-for-path
-  "Finds the declared projection in `db` whose linked files include `rel-path`, or nil."
+  "Finds the most specific declared projection in `db` whose linked files include `rel-path`, or nil."
   [db repo-paths rel-path]
-  (let [norm (-> (str rel-path) (str/replace "\\" "/") (str/replace #"^(\./)+" ""))]
+  (let [norm (-> (str rel-path) (str/replace "\\" "/") (str/replace #"^(\./)+" ""))
+        projs (db/projections db)
+        assigned (assign-projection-files db (distinct (conj (vec repo-paths) norm)) projs)]
     (some (fn [proj]
-            (when (some #{norm} (linked-files db (distinct (conj (vec repo-paths) norm)) proj))
+            (when (some #{norm} (get assigned (:name proj)))
               proj))
-          (db/projections db))))
+          projs)))
 
 (defn- value->node
   "Encodes one extracted scalar field item into a Kernel DB node according to
@@ -514,9 +545,12 @@
         item)
 
       (:class f)
-      (if-let [target-path (get id->path s)]
-        {:anchor {:path target-path :locator []}}
-        item)
+      (let [stripped (second (re-matches #"^[A-Z][A-Za-z0-9_]*:(.+)$" (str s)))
+            target-path (or (get id->path s)
+                            (when stripped (get id->path stripped)))]
+        (if target-path
+          {:anchor {:path target-path :locator []}}
+          item))
 
       (or (= "vocab.sh/IRI" (:node-kind f)) (= :object (:rel-kind f)))
       {:term (str item)}
@@ -593,9 +627,12 @@
     (= orig rendered) []
     :else
     (let [fm (second (re-find #"(?ms)\A---\r?\n(.*?)\r?\n---" orig))
+          orig-secs (set (re-seq #"(?m)^## [^\n]+" orig))
+          ren-secs (set (re-seq #"(?m)^## [^\n]+" rendered))
           cats (cond-> []
                  (and fm (re-find #"(?m)^sldb:" fm)) (conj :sldb-frontmatter-block)
                  (and fm (re-find #"(?m)^# " fm)) (conj :frontmatter-comments)
+                 (seq (set/difference orig-secs ren-secs)) (conj :extra-unmodeled-sections)
                  (not= (str/trimr orig) (str/trimr rendered)) (conj :yaml-or-section-normalization))]
       (vec (distinct (if (seq cats) cats [:whitespace-or-line-endings]))))))
 
@@ -643,12 +680,13 @@
   ([db repo-paths read-now {:keys [roundtrip?] :or {roundtrip? true}}]
    (let [projs (db/projections db)
          _ (validate-projections! db)
+         assigned (assign-projection-files db repo-paths projs)
          proj-infos (into {}
                           (map (fn [proj]
                                  [(:name proj)
                                   {:proj proj
                                    :specs (field-specs db proj)
-                                   :files (linked-files db repo-paths proj)}]))
+                                   :files (get assigned (:name proj))}]))
                           projs)
          pass1 (reduce (fn [acc proj]
                          (let [pname (:name proj)

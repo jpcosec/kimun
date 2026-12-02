@@ -151,8 +151,9 @@
 (deftest live-repository-bundled-vocab-packages-pass
   (let [res (resolver/check-project repo)]
     (is (true? (:ok res)) (pr-str (:findings res)))
-    (is (= 19 (:checked res)))
-    (is (= {1 19 2 0 3 0 4 0} (:by-ring res)))
+    (is (= 23 (:checked res)))
+    (is (= {1 20 2 0 3 1 4 2} (:by-ring res)))
+    (is (= {:bundled 19 :project 4 :locked 0} (:by-origin res)))
     (is (= [] (:findings res)))))
 
 (deftest deduplicate-identical-manifests-and-detect-incompatible-iri-kind

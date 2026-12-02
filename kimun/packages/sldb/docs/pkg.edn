@@ -1,0 +1,1 @@
+{:id sldb/docs, :ring 3, :version "0.1.0", :requires {sldb/onto "0.1.0", vocab/dcterms "1.0.0", vocab/prov "1.0.0"}, :provides {:projections [sldb/work-item-doc sldb/spec-task-doc sldb/review-note-doc sldb/semantic-export]}, :entry "src/sldb/docs.cljc", :sha256 "5d76d11d78602433dd29942ea347ad77b988d6c78967c3254545c58607efb3d2"}
