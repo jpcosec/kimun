@@ -342,11 +342,45 @@
     (mapv #(expand-shape-val opts env resolver %) v)
 
     (symbol? v)
-    (if (contains? #{"kimun" "vocab.kimun"} (namespace v))
+    (cond
+      (contains? #{"kimun" "vocab.kimun"} (namespace v))
       (list 'quote {:term (str "urn:kimun:vocab:" (name v)) :iri true})
+
+      (and (= "xsd" (namespace v))
+           (contains? literal/datatypes (str "xsd:" (name v))))
+      (list 'quote {:term (str "http://www.w3.org/2001/XMLSchema#" (name v)) :iri true})
+
+      :else
       (arg-form opts env resolver v))
 
     :else v))
+
+(defn expand-projection-spec
+  "Macro-expands a `(def-projection Name \"doc\" spec)` spec form, resolving `:class`,
+   `:shape`, and `:fields` symbol keys via `resolve-name` while letting `:template`
+   and field option maps evaluate."
+  [{:keys [scope] :as opts} env resolver spec-form]
+  (if-not (map? spec-form)
+    spec-form
+    (let [q-sym (fn [x]
+                  (if (and (symbol? x) (not (contains? env x)))
+                    (if-let [resolved (resolve-name scope x)]
+                      (list 'quote (symbol resolved))
+                      (arg-form opts env resolver x))
+                    x))
+          fields-form (:fields spec-form)
+          fields-out (if (map? fields-form)
+                       (into {}
+                             (for [[k v] fields-form]
+                               [(if (symbol? k)
+                                  (or (resolve-name scope k) (str k))
+                                  k)
+                                v]))
+                       fields-form)]
+      (cond-> spec-form
+        (contains? spec-form :class) (update :class q-sym)
+        (contains? spec-form :shape) (update :shape q-sym)
+        (contains? spec-form :fields) (assoc :fields fields-out)))))
 
 (defn resolve-query-pattern
   "Resolves `:r`, `:a`, `:b` inside a `(q pattern)` map when `:vocab`, `:requires`,

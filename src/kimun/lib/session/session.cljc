@@ -20,6 +20,7 @@
             [kimun.kernel.base.err :as err]
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
+            [kimun.lib.models.projection :as projection]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]
             [sci.core :as sci]))
@@ -272,6 +273,14 @@
                                     {:op :def-view :name k :doc doc :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (get-in db' [:views k])))
+         def-proj-fn
+         (fn [line nm doc spec & [by]]
+           (ensure-writable!)
+           (let [k (name-str nm "projection name")
+                 db' (transact-one! state host
+                                    {:op :def-projection :name k :doc doc :spec spec
+                                     :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
+             (get-in db' [:projections k])))
          def-plugin-fn
          (fn [line nm spec & [by]]
            (ensure-writable!)
@@ -480,6 +489,18 @@
                   (second args)
                   (nth args 2)
                   (form-by form))))
+        expand-def-projection
+        (fn [ns-sym referred-helpers form env args resolver]
+          (let [line (or (:line (meta form)) 0)
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+            (when-not (= 3 (count args))
+              (err/raise :session/arity "`def-projection` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
+            (list 'kimun.session.impl/def-projection
+                  line
+                  (resolve/name-arg-form opts env resolver (first args))
+                  (second args)
+                  (resolve/expand-projection-spec opts env resolver (nth args 2))
+                  (form-by form))))
         expand-def-plugin
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
@@ -608,6 +629,7 @@
      'type-of           type-of-fn
      'def-plugin        def-plugin-fn
      'def-view          def-view-fn
+     'def-projection    def-proj-fn
      'def-hook          def-hook-fn
      'def-command       def-cmd-fn
      'q                 q-dispatch
@@ -636,6 +658,7 @@
      'expand-type-of        expand-type-of
      'expand-def-plugin     expand-def-plugin
      'expand-def-view       expand-def-view
+     'expand-def-projection expand-def-projection
      'expand-def-hook       expand-def-hook
      'expand-def-cmd        expand-def-cmd
      'expand-store-namespace (fn [form args] (expand-store-ns 'kimun.session.impl/store-namespace form args))
@@ -676,6 +699,7 @@
                  ([plugin] (db/commands (:db @state) plugin)))
    'relations  (fn [] (db/relations (:db @state)))
    'views      (fn [] (db/views (:db @state)))
+   'projections (fn [] (db/projections (:db @state)))
    'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
                        ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
    'summary    (fn [] (db/summary (:db @state)))
@@ -693,6 +717,7 @@
     (str "(defmacro type-of [& args] (kimun.session.impl/expand-type-of '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-plugin [& args] (kimun.session.impl/expand-def-plugin '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-view [& args] (kimun.session.impl/expand-def-view '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
+    (str "(defmacro def-projection [& args] (kimun.session.impl/expand-def-projection '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-command [& args] (kimun.session.impl/expand-def-cmd '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     (str "(defmacro def-hook [& args] (kimun.session.impl/expand-def-hook '" ns-sym " '" (pr-str referred-helpers) " &form &env args resolve))")
     "(defmacro store-namespace [& args] (kimun.session.impl/expand-store-namespace &form args))"
@@ -748,8 +773,8 @@
 
 (defn- populate-state!
   "Populates `target-state` atom with `base-plugins`, `sources`, `include-files`,
-   and `post-source-ops` under `host`."
-  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops]}]
+   `post-source-ops`, and optional `post-db-fn` under `host`."
+  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops post-db-fn]}]
   (let [target-session {:state target-state :host host :extra-fns extra-m}]
     (when (seq base-plugins)
       (load-base-plugins! target-state host base-plugins))
@@ -761,17 +786,23 @@
       (when-let [h-ops (seq (hierarchy/calculated-ops (:db @target-state)))]
         (swap! target-state update :db #(db/transact % host h-ops))))
     (when (seq post-source-ops)
-      (swap! target-state update :db #(db/transact % host post-source-ops)))))
+      (swap! target-state update :db #(db/transact % host post-source-ops)))
+    (when post-db-fn
+      (when-let [{:keys [ops state-extra]} (post-db-fn (:db @target-state))]
+        (when (seq ops)
+          (swap! target-state update :db #(db/transact % host ops)))
+        (when (seq state-extra)
+          (swap! target-state merge state-extra))))))
 
 (defn open
   "Creates a live stateful Kernel REPL session holding an isolated state atom
    and pinned `sci` context. `opts`: `:host`, `:root`, `:base-plugins`,
-   `:sources`, `:include-files`, `:post-source-ops`, `:extra-fns` (symbol->fn
-   map merged into `kimun.session`), `:allow-writes?` (default true),
+   `:sources`, `:include-files`, `:post-source-ops`, `:post-db-fn`, `:extra-fns`
+   (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
    `:datalevin-dir`, `:backend` (`:memory` default, `:datalevin`, or `:auto`
    which uses Datalevin when locally available)."
   ([] (open {}))
-  ([{:keys [host root base-plugins sources include-files post-source-ops extra-fns allow-writes? datalevin-dir backend]
+  ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn extra-fns allow-writes? datalevin-dir backend]
      :or {allow-writes? true}}]
    (let [h (or host host-default/host)
          extra-m (or extra-fns {})
@@ -796,7 +827,8 @@
                       {:base-plugins base-plugins
                        :sources sources
                        :include-files include-files
-                       :post-source-ops post-source-ops})
+                       :post-source-ops post-source-ops
+                       :post-db-fn post-db-fn})
      (when use-dtlv?
        (let [conn (datalevin/open-conn datalevin-dir datalog/kimun-schema)]
          (swap! state assoc :datalevin-conn conn :datalevin-dir (when datalevin-dir (str datalevin-dir)))
@@ -805,15 +837,19 @@
 
 (defn reload!
   "Rebuilds the kernel DB and handlers of live `session` from its stored
-   `:base-plugins` plus new `:sources`, `:include-files`, and `:post-source-ops`,
-   syncing Datalevin if attached and keeping interactive session vars intact."
+   `:base-plugins` plus new `:sources`, `:include-files`, `:post-source-ops`, and
+   `:post-db-fn`, syncing Datalevin if attached and keeping interactive session vars intact."
   ([session] (reload! session {}))
   ([{:keys [state host root base-plugins extra-fns]} opts]
    (let [staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :datalevin-conn nil})]
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins))
      (let [{:keys [db datalevin-conn]}
-           (swap! state assoc :db (:db @staging) :handlers (:handlers @staging) :hook-fns (:hook-fns @staging))]
+           (swap! state assoc
+                  :db (:db @staging)
+                  :handlers (:handlers @staging)
+                  :hook-fns (:hook-fns @staging)
+                  :projection-report (:projection-report @staging))]
        (when datalevin-conn
          (sync-datalevin! host datalevin-conn db))
        (db/summary db)))))
@@ -845,7 +881,7 @@
                    (some-> (ex-data x) :type namespace
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
-                              "cli" "types" "plugins" "ref" "view" "notation" "export" "support"
+                              "cli" "types" "plugins" "ref" "view" "projection" "notation" "export" "support"
                               "action" "graph" "semantic"})) x
                    :else (recur (ex-cause x))))]
     (if domain
@@ -1257,6 +1293,7 @@
     ;; One contribution policy or none: two :decide hooks would leave nobody
     ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
     (hooks/check-policy! (:db @staging))
+    (projection/validate-projections! (:db @staging))
     (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
                                              :hook-fns (:hook-fns @staging))]
       (when datalevin-conn

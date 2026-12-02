@@ -1,0 +1,29 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "memory",
+    "value" : {
+      "total" : 281,
+      "exact" : 0,
+      "with-losses" : 281,
+      "losses-by-kind" : {
+        "sldb-frontmatter-block" : 258,
+        "frontmatter-comments" : 271,
+        "yaml-or-section-normalization" : 281
+      }
+    },
+    "summary" : {
+      "relations" : 433,
+      "propositions" : 11211,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

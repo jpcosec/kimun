@@ -43,6 +43,8 @@
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
+            [kimun.lib.models.extract :as extract]
+            [kimun.lib.models.projection :as projection]
             [kimun.lib.notation.spec-read :as spec-read]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.overlaps :as rdf-overlaps]
@@ -361,7 +363,25 @@
     :category "meta"
     :read-only false
     :doc "Reload all kimun/*.clj declarations and (reading ...) assertions from disk into the live session."
-    :example "(reload!)"}])
+    :example "(reload!)"}
+   {:name "projection-rules"
+    :signature "(projection-rules name)"
+    :category "models"
+    :read-only true
+    :doc "Inspect the fields, SHACL facets, target class, and template rules derived from `(def-projection name ...)`."
+    :example "(projection-rules \"TaskDoc\")"}
+   {:name "projection-report"
+    :signature "(projection-report) | (projection-report name)"
+    :category "models"
+    :read-only true
+    :doc "Report ingested projection files, unreadable documents, SHACL shape violations, and round-trip loss summaries."
+    :example "(projection-report)"}
+   {:name "write-projection!"
+    :signature "(write-projection! path fields) | (write-projection! path fields {:expected-hash h :base text :projection name})"
+    :category "models"
+    :read-only false
+    :doc "Validate, merge with existing document fields, render deterministically, check :before-write hooks and optimistic lock/3-way merge, write `path`, and reload the live session."
+    :example "(write-projection! \"notes/a.md\" {:status \"active\"})"}])
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -1039,6 +1059,104 @@
                       (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
                        (save! "save-blocks!" rel-path {:blocks blocks} opts))
+        str-key (fn [k] (if (keyword? k) (name k) (str k)))
+        projection-report-fn
+        (fn [proj-name]
+          (let [db (current-db)
+                projs (db/projections db)
+                target (when proj-name
+                         (let [pn (str proj-name)]
+                           (or (some #(when (= pn (:name %)) %) projs)
+                               (err/raise :projection/unknown
+                                          (str "no projection named `" pn "`")
+                                          {:projection pn}))))
+                st @(:state @session-box)
+                cached-rep (:projection-report st)
+                cached-rts (:projection-roundtrips st)
+                computed (when (or (nil? cached-rep) (nil? cached-rts))
+                           (when (seq projs)
+                             (projection/ingest-project db (repo-file-list root) read-now {:roundtrip? true})))
+                base-rep (or cached-rep
+                             (when computed (dissoc computed :ops :docs))
+                             {:files 0 :read 0 :findings [] :per-projection []})
+                all-rts (or cached-rts
+                            (when computed (mapv :roundtrip (:docs computed)))
+                            [])
+                shape-res (when (and (seq projs) (fs/exists? (rdf-process/python-path)))
+                            (rdf-shapes/validate-shapes
+                             host/host db (rdf-process/engine)
+                             {:read-now read-now
+                              :shape (when target (get-in target [:spec :shape]))}))
+                violations (vec (or (:results shape-res) []))]
+            (if target
+              (let [pn (:name target)
+                    linked (set (projection/linked-files db (repo-file-list root) target))
+                    rts (filterv #(contains? linked (:path %)) all-rts)
+                    per (filterv #(= pn (:projection %)) (:per-projection base-rep))
+                    findings (filterv #(= pn (:projection %)) (:findings base-rep))]
+                {:projection pn
+                 :files (reduce + 0 (map :files per))
+                 :read (reduce + 0 (map :read per))
+                 :findings findings
+                 :per-projection per
+                 :violations violations
+                 :conforms (if shape-res (:conforms shape-res) true)
+                 :roundtrips rts
+                 :roundtrip-summary {:total (count rts)
+                                     :exact (count (filter :exact? rts))
+                                     :with-losses (count (remove :exact? rts))
+                                     :losses-by-kind (frequencies (mapcat :losses rts))}})
+              (assoc base-rep
+                     :violations violations
+                     :conforms (if shape-res (:conforms shape-res) true)
+                     :roundtrips all-rts
+                     :roundtrip-summary {:total (count all-rts)
+                                         :exact (count (filter :exact? all-rts))
+                                         :with-losses (count (remove :exact? all-rts))
+                                         :losses-by-kind (frequencies (mapcat :losses all-rts))}))))
+        write-projection-fn
+        (fn [rel-path fields opts]
+          (ensure-writable! "write-projection!")
+          (let [db (current-db)
+                norm (authoring/normalize-rel-path rel-path)
+                proj (if-let [pn (:projection opts)]
+                       (let [pn-str (str pn)]
+                         (or (some #(when (= pn-str (:name %)) %) (db/projections db))
+                             (err/raise :projection/unknown
+                                        (str "no projection named `" pn-str "`")
+                                        {:projection pn-str})))
+                       (or (projection/find-projection-for-path db (repo-file-list root) norm)
+                           (err/raise :projection/unknown
+                                      (str "no projection matches path `" norm "`")
+                                      {:path norm})))
+                _ (when-not (map? fields)
+                    (err/raise :projection/bad-value
+                               "write-projection! fields must be a map"
+                               {:path norm :fields (pr-str fields)}))
+                patch (into {} (map (fn [[k v]] [(str-key k) v])) fields)
+                base-src (cond
+                           (string? (:base opts)) (:base opts)
+                           :else (read-now norm))
+                base-raw (if (string? base-src)
+                           (->> (extract/extract-raw (get-in proj [:spec :template]) base-src)
+                                (remove (fn [[_ v]] (or (nil? v) (= "" v))))
+                                (into {}))
+                           {})
+                merged (reduce-kv (fn [m k v]
+                                    (if (nil? v) (dissoc m k) (assoc m k v)))
+                                  base-raw
+                                  patch)
+                new-text (projection/render db (:name proj) merged)
+                save-res (guarded-save! @session-box reload-fn root norm
+                                        {:content new-text
+                                         :expected-hash (:expected-hash opts)
+                                         :base (:base opts)})
+                final-bytes (let [txt-now (or (read-now norm) new-text)]
+                              (.getBytes txt-now "UTF-8"))]
+            (assoc save-res
+                   :written true
+                   :projection (:name proj)
+                   :content-hash (write-seen/content-hash final-bytes))))
         ;; The contribution log, kimun/contributions.edn: proposals and every
         ;; decision, in order (kimun.kernel.action.contributions).
         log-rel contributions-file
@@ -1256,6 +1374,20 @@
        ([shape-name]
         (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine)
                                     {:read-now read-now :shape (when shape-name (str shape-name))})))
+
+     'projection-rules
+     (fn [proj-name]
+       (projection/projection-rules (current-db) (str proj-name)))
+
+     'projection-report
+     (fn
+       ([] (projection-report-fn nil))
+       ([proj-name] (projection-report-fn proj-name)))
+
+     'write-projection!
+     (fn
+       ([rel-path fields] (write-projection-fn rel-path fields {}))
+       ([rel-path fields opts] (write-projection-fn rel-path fields (or opts {}))))
 
      'check-types
      (fn []

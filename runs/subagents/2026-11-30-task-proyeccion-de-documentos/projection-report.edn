@@ -1,0 +1,78 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "memory",
+    "value" : {
+      "files" : 281,
+      "read" : 281,
+      "findings" : [ ],
+      "per-projection" : [ {
+        "projection" : "ReviewDoc",
+        "class" : "desk/Review",
+        "shape" : "desk/ReviewShape",
+        "files" : 271,
+        "read" : 271,
+        "unreadable" : 0
+      }, {
+        "projection" : "TaskDoc",
+        "class" : "desk/Task",
+        "shape" : "desk/TaskShape",
+        "files" : 10,
+        "read" : 10,
+        "unreadable" : 0
+      } ],
+      "violations" : [ {
+        "type" : "sh:ValidationResult",
+        "focus" : "at:desk/tasks/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados.md",
+        "path" : "vocab.dcterms/requires",
+        "value" : "task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida",
+        "severity" : "sh:Violation",
+        "source-shape" : "desk/TaskShape",
+        "constraint" : "sh:ClassConstraintComponent",
+        "message" : "Value does not have class <urn:kimun:desk:Task>"
+      }, {
+        "type" : "sh:ValidationResult",
+        "focus" : "at:desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md",
+        "path" : "vocab.dcterms/requires",
+        "value" : "task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida",
+        "severity" : "sh:Violation",
+        "source-shape" : "desk/TaskShape",
+        "constraint" : "sh:ClassConstraintComponent",
+        "message" : "Value does not have class <urn:kimun:desk:Task>"
+      }, {
+        "type" : "sh:ValidationResult",
+        "focus" : "at:desk/tasks/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle.md",
+        "path" : "vocab.dcterms/requires",
+        "value" : "task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida",
+        "severity" : "sh:Violation",
+        "source-shape" : "desk/TaskShape",
+        "constraint" : "sh:ClassConstraintComponent",
+        "message" : "Value does not have class <urn:kimun:desk:Task>"
+      } ],
+      "conforms" : false,
+      "roundtrip-summary" : {
+        "total" : 281,
+        "exact" : 0,
+        "with-losses" : 281,
+        "losses-by-kind" : {
+          "sldb-frontmatter-block" : 258,
+          "frontmatter-comments" : 271,
+          "yaml-or-section-normalization" : 281
+        }
+      }
+    },
+    "summary" : {
+      "relations" : 433,
+      "propositions" : 11211,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

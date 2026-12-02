@@ -13,7 +13,7 @@
    dotted hierarchy of a name).
    An op without `:how` is `:declared`. The same proposition written again keeps
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
-   Relations, types, type bindings, views, plugins, commands and hooks carry
+   Relations, types, type bindings, views, projections, plugins, commands and hooks carry
    `:how` and `:by` next to their `:at` too."
   (:require [clojure.string :as str]
             [kimun.kernel.base.canon :as canon]
@@ -30,6 +30,8 @@
    :prop-index    {}
    :types         {}
    :type-bindings {}
+   :views         {}
+   :projections   {}
    :plugins       {}
    :commands      {}})
 
@@ -487,6 +489,67 @@
         idx (into {} (map-indexed (fn [i p] [(:id p) i]) kept))]
     (assoc db :propositions kept :prop-index idx)))
 
+(def projection-placements
+  "Valid `:placement` locations of a document projection field."
+  #{:frontmatter :section :title})
+
+(defn check-projection-spec
+  "Validates and normalizes `{:class C :shape S :template str :fields {path opts}}`
+   for `(def-projection ...)` or raises `:projection/invalid`."
+  [spec]
+  (let [bad (fn [msg]
+              (err/raise :projection/invalid (str "invalid projection spec: " msg) {:spec spec}))]
+    (when-not (map? spec)
+      (bad (str "must be a map, got " (pr-str spec))))
+    (when-let [extra (seq (remove #{:class :shape :template :fields} (keys spec)))]
+      (bad (str "unknown keys " (pr-str (vec (sort extra))))))
+    (when-not (:class spec) (bad ":class is required"))
+    (when-not (:shape spec) (bad ":shape is required"))
+    (let [cls (name-str (:class spec) ":class")
+          shp (name-str (:shape spec) ":shape")
+          tpl (:template spec)
+          fields (:fields spec)]
+      (when-not (and (string? tpl) (not (str/blank? tpl)))
+        (bad ":template must be a non-blank string"))
+      (when-not (map? fields)
+        (bad ":fields must be a map of property-path -> {:placement ...}"))
+      (let [norm-fields
+            (into {}
+                  (for [[p fspec] fields
+                        :let [p-str (name-str p "field path")]]
+                    (do
+                      (when-not (map? fspec)
+                        (bad (str "field `" p-str "` spec must be a map, got " (pr-str fspec))))
+                      (when-let [f-extra (seq (remove #{:placement :title :key} (keys fspec)))]
+                        (bad (str "field `" p-str "` has unknown keys " (pr-str (vec (sort f-extra))))))
+                      (when-not (contains? projection-placements (:placement fspec))
+                        (bad (str "field `" p-str "` requires :placement in " (pr-str (sort projection-placements))
+                                  ", got " (pr-str (:placement fspec)))))
+                      (when (and (contains? fspec :title) (not (string? (:title fspec))))
+                        (bad (str "field `" p-str "` :title must be a string")))
+                      (when (and (contains? fspec :key)
+                                 (not (and (string? (:key fspec)) (not (str/blank? (:key fspec))))))
+                        (bad (str "field `" p-str "` :key must be a non-blank string")))
+                      [p-str fspec])))]
+        {:class cls
+         :shape shp
+         :template tpl
+         :fields norm-fields}))))
+
+(defn- apply-def-projection
+  "Registers a declared document projection `{:name :doc :spec :context :at :how :by}`
+   under `:projections`; raises `:projection/invalid` on a blank docstring or invalid spec."
+  [db {:keys [name doc spec context at] :as op}]
+  (let [proj-name (name-str name "projection name")
+        prov (provenance op)]
+    (when-not (and (string? doc) (not (str/blank? doc)))
+      (err/raise :projection/invalid (str "projection `" proj-name "` requires a non-empty docstring")
+                 {:name proj-name :at at}))
+    (let [norm-spec (check-projection-spec spec)]
+      (assoc-in db [:projections proj-name]
+                (merge {:name proj-name :doc doc :spec norm-spec :context (opt-context context) :at at}
+                       prov)))))
+
 (defn- apply-op
   "Applies one transaction operation map to `db`."
   [db host op]
@@ -503,6 +566,7 @@
     :def-plugin          (apply-def-plugin db op)
     :def-command         (apply-def-command db op)
     :def-view            (apply-def-view db op)
+    :def-projection      (apply-def-projection db op)
     :def-hook            (apply-def-hook db op)
     :def-context         (apply-def-context db op)
     :def-store-namespace (apply-def-store-namespace db op)
@@ -527,6 +591,12 @@
    :context :at}` sorted by name."
   [db]
   (vec (sort-by :name (vals (:views db)))))
+
+(defn projections
+  "Returns the declared document projections of `db` as a vector of
+   `{:name :doc :spec :context :at :how :by}` sorted by name."
+  [db]
+  (vec (sort-by :name (vals (:projections db)))))
 
 (defn contexts
   "Returns the context metadata of `db`, context name → `{:context :iri :at :how

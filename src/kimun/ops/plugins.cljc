@@ -18,7 +18,8 @@
             [kimun.lib.typing.typing :as typing]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.declare.reading :as reading]))
+            [kimun.lib.declare.reading :as reading]
+            [kimun.lib.models.projection :as projection]))
 
 (def project-dir
   "Convention directory holding governed declarations and plugins (`kimun/`)."
@@ -190,6 +191,16 @@
                         emitted)]
           {:ops ops :reading-errors errors})))))
 
+(defn- projection-post-db-fn
+  "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
+   that ingests linked projection documents when `def-projection` specs exist."
+  [root]
+  (fn [db]
+    (when (seq (db/projections db))
+      (let [ing (projection/ingest-project db (repo-files root) (project-reader root) {:roundtrip? false})]
+        {:ops (:ops ing)
+         :state-extra {:projection-report (dissoc ing :ops :docs)}}))))
+
 (defn open-project-session
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
@@ -211,6 +222,8 @@
          dir-opt (when (or (:datalevin opts) (fs/directory? dtlv-dir))
                    (str dtlv-dir))
          allow-writes? (not (:read-only opts))
+         post-db-fn (when-not (:no-reading opts)
+                      (projection-post-db-fn root))
          session-box (atom nil)
          reload-fn (fn []
                      (when-let [s @session-box]
@@ -218,7 +231,8 @@
                              rdata (when-not (:no-reading opts)
                                      (reading-assert-ops root srcs))]
                          (session/reload! s {:sources srcs
-                                             :post-source-ops (:ops rdata)}))))
+                                             :post-source-ops (:ops rdata)
+                                             :post-db-fn post-db-fn}))))
          extra-fns (sexpr-sdk/make-sdk-fns {:root root
                                             :session-box session-box
                                             :allow-writes? allow-writes?
@@ -228,6 +242,7 @@
                                 :base-plugins base-plugins
                                 :sources sources
                                 :post-source-ops (:ops reading-data)
+                                :post-db-fn post-db-fn
                                 :extra-fns extra-fns
                                 :allow-writes? allow-writes?
                                 :datalevin-dir dir-opt

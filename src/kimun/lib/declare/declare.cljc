@@ -562,6 +562,37 @@
           line
           (form-by form line))))
 
+(defn- def-projection!
+  "Validates and registers a declared `(def-projection name \"doc\" spec)` on `st`;
+   raises `:projection/invalid` (with `:file` and `:line`) on a blank docstring or
+   invalid spec (`kimun.kernel.graph.db/check-projection-spec`)."
+  [st nm doc spec line by]
+  (let [file (:file @st)
+        proj-str (ext-name :projection/invalid file line "projection name" nm)
+        bad (fn [msg] (fail :projection/invalid (str file ":" line ": `def-projection` `" proj-str "`: " msg)
+                            line {:file file :name proj-str}))]
+    (when-not (and (string? doc) (not (str/blank? doc)))
+      (bad "needs a non-empty docstring: (def-projection name \"doc\" {:class ...})"))
+    (let [norm-spec (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-projection-spec spec))
+          entry {:name proj-str :doc doc :spec norm-spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+      (swap! st assoc-in [:projections proj-str] entry)
+      entry)))
+
+(defn- expand-def-projection
+  "Macro body of `(def-projection name \"doc\" spec)`."
+  [st form env args resolver]
+  (let [line (or (:line (meta form)) 0)
+        opts (resolve-opts @st false)]
+    (when (not= 3 (count args))
+      (fail :projection/invalid (str (:file @st) ":" line ": `def-projection` takes a name, a docstring and a spec map")
+            line {:file (:file @st) :arity (count args)}))
+    (list 'kimun.declare.impl/def-projection st
+          (resolve/name-arg-form opts env resolver (first args))
+          (second args)
+          (resolve/expand-projection-spec opts env resolver (nth args 2))
+          line
+          (form-by form line))))
+
 (defn- def-hook!
   "Validates and registers a declared `(def-hook name \"doc\" spec)` on `st`
    (spec without its `:run` function); raises `:declare/bad-hook` (with `:file`
@@ -725,6 +756,7 @@
     "(defmacro def-plugin [& args] (kimun.declare.impl/expand-def-plugin &form &env args resolve))"
     "(defmacro def-command [& args] (kimun.declare.impl/expand-def-command &form &env args resolve))"
     "(defmacro def-view [& args] (kimun.declare.impl/expand-def-view &form &env args resolve))"
+    "(defmacro def-projection [& args] (kimun.declare.impl/expand-def-projection &form &env args resolve))"
     "(defmacro def-hook [& args] (kimun.declare.impl/expand-def-hook &form &env args resolve))"
     "(defmacro store-namespace [& args] (kimun.declare.impl/expand-store-namespace &form args))"
     "(defmacro store-link [& args] (kimun.declare.impl/expand-store-link &form args))"
@@ -798,6 +830,7 @@
          'commands  (fn ([] (or (:commands @st) {})) ([p] (into {} (filter (fn [[_ v]] (= (str p) (:plugin v)))) (:commands @st))))
          'relations (fn [] (or (:relations @st) {}))
          'views     (fn [] (vec (sort-by :name (vals (:views @st)))))
+         'projections (fn [] (vec (sort-by :name (vals (:projections @st)))))
          'shape-violations (fn ([_] []) ([_ _] []))
          'summary   (fn [] {:relations     (count (:relations @st))
                             :propositions  (count (:props @st))
@@ -824,6 +857,7 @@
                                                'def-plugin             (fn [st' nm spec line by] (def-plugin! st' nm spec line by))
                                                'def-command            (fn [st' line args by] (def-command! st' line args by))
                                                'def-view               (fn [st' nm doc spec line by] (def-view! st' nm doc spec line by))
+                                               'def-projection         (fn [st' nm doc spec line by] (def-projection! st' nm doc spec line by))
                                                'def-hook               (fn [st' nm doc spec line by] (def-hook! st' nm doc spec line by))
                                                'store-namespace        (fn [st' p opts line by] (store-namespace! st' p opts line by))
                                                'store-link             (fn [st' p opts line by] (store-link! st' p opts line by))
@@ -836,6 +870,7 @@
                                                'expand-def-plugin      (fn [form env args resolver] (expand-def-plugin st form env args resolver))
                                                'expand-def-command     (fn [form env args resolver] (expand-def-command st form env args resolver))
                                                'expand-def-view        (fn [form env args resolver] (expand-def-view st form env args resolver))
+                                               'expand-def-projection  (fn [form env args resolver] (expand-def-projection st form env args resolver))
                                                'expand-def-hook        (fn [form env args resolver] (expand-def-hook st form env args resolver))
                                                'expand-store-namespace (fn [form args] (expand-store-ns st 'kimun.declare.impl/store-namespace form args))
                                                'expand-store-link      (fn [form args] (expand-store-ns st 'kimun.declare.impl/store-link form args))
@@ -862,7 +897,7 @@
   [e]
   (loop [x e]
     (cond (nil? x) nil
-          (some-> (ex-data x) :type namespace #{"declare" "view" "graph"}) (ex-data x)
+          (some-> (ex-data x) :type namespace #{"declare" "view" "graph" "projection"}) (ex-data x)
           :else (recur (ex-cause x)))))
 
 (defn- rethrow
@@ -871,7 +906,7 @@
   [e file form-line]
   (let [d (declared-in e)
         sci-d (ex-data e)
-        msg (or (ex-message (some #(when (some-> (ex-data %) :type namespace #{"declare" "view" "graph"}) %)
+        msg (or (ex-message (some #(when (some-> (ex-data %) :type namespace #{"declare" "view" "graph" "projection"}) %)
                                   (take-while some? (iterate ex-cause e))))
                 (ex-message e))]
     (if d
@@ -1124,7 +1159,7 @@
                                         [r-name k] rk]
                                     [(str c "/" r-name) k])))
          st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
-                   :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :hooks {}
+                   :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
                    :commands {} :command-handlers {} :referred referred :referred-helpers referred-helpers
                    :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
                    :active-canon active-canon :scope scope
@@ -1167,7 +1202,7 @@
                                             [sym @v])))
                                   pubs))))
            (catch Throwable e (rethrow e file 1)))]
-     (let [{:keys [relations props generated readings types type-bindings plugins commands command-handlers views hooks store-namespace store-links]} @st
+     (let [{:keys [relations props generated readings types type-bindings plugins commands command-handlers views projections hooks store-namespace store-links]} @st
            recipes (reduce (fn [acc e] (if (some #(and (= (:path e) (:path %)) (identical? (:fn e) (:fn %))) acc) acc (conj acc e)))
                            [] generated)
            warnings (mapv (fn [nm] {:code :canon/shadowed :name nm :file file}) (:shadowed canon-info))]
@@ -1183,6 +1218,7 @@
            (seq plugins)         (assoc :plugins plugins)
            (seq commands)        (assoc :commands commands)
            (seq views)           (assoc :views views)
+           (seq projections)     (assoc :projections projections)
            (seq hooks)           (assoc :hooks hooks)
            store-namespace       (assoc :store-namespace store-namespace)
            (seq store-links)     (assoc :store-links store-links)

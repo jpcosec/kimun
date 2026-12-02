@@ -1,0 +1,379 @@
+{
+  "ok" : true,
+  "command" : "eval",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "backend" : "memory",
+    "value" : [ {
+      "projection" : "TaskDoc",
+      "class" : "desk/Task",
+      "shape" : "desk/TaskShape",
+      "rules" : [ {
+        "path" : "vocab.dcterms/identifier",
+        "key" : "id",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/status",
+        "key" : "status",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "in" : [ "draft", "active", "ready_for_testing", "closed" ]
+      }, {
+        "path" : "vocab.dcterms/abstract",
+        "key" : "summary",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/tags",
+        "key" : "tags",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/current-node",
+        "key" : "current_node",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/history",
+        "key" : "history",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/references",
+        "key" : "references",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.dcterms/requires",
+        "key" : "depends_on",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "class" : "desk/Task"
+      }, {
+        "path" : "desk/pills",
+        "key" : "pills",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/task-files",
+        "key" : "files",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/pointers",
+        "key" : "pointers",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/task-type",
+        "key" : "task_type",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/inherits-from",
+        "key" : "inherits_from",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "class" : "desk/Task"
+      }, {
+        "path" : "desk/inherit-acceptance-context",
+        "key" : "inherit_acceptance_context",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:boolean"
+      }, {
+        "path" : "desk/atoms",
+        "key" : "atoms",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/from-drawer",
+        "key" : "from_drawer",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/closeout-evidence",
+        "key" : "closeout_evidence",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.dcterms/title",
+        "key" : "title",
+        "placement" : "title",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:string",
+        "pattern" : "\\S"
+      }, {
+        "path" : "desk/why",
+        "key" : "why",
+        "placement" : "section",
+        "required?" : true,
+        "single?" : true,
+        "title" : "Rationale",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/goal",
+        "key" : "goal",
+        "placement" : "section",
+        "required?" : true,
+        "single?" : true,
+        "title" : "Goal",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/scope",
+        "key" : "scope",
+        "placement" : "section",
+        "required?" : true,
+        "single?" : true,
+        "title" : "Scope",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/implementation-path",
+        "key" : "implementation_path",
+        "placement" : "section",
+        "required?" : true,
+        "single?" : true,
+        "title" : "Implementation Path",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/validation",
+        "key" : "validation",
+        "placement" : "section",
+        "required?" : false,
+        "single?" : false,
+        "title" : "Validation",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/done-when",
+        "key" : "done_when",
+        "placement" : "section",
+        "required?" : true,
+        "single?" : true,
+        "title" : "Done When",
+        "datatype" : "xsd:string"
+      } ],
+      "conserves" : [ "class-membership", "field-values", "field-multiplicity", "skos-concepts", "document-references" ],
+      "lost" : [ {
+        "what" : "unmodeled-frontmatter",
+        "reason" : "claves de frontmatter fuera de la forma SHACL (p.ej. bloque sldb:) no se proyectan"
+      }, {
+        "what" : "yaml-comments-and-style",
+        "reason" : "comentarios # del frontmatter y saltos/comillas YAML se normalizan al renderizar"
+      }, {
+        "what" : "section-prompts",
+        "reason" : "textos guía de secciones permanecen en la plantilla fija y no son nodos del grafo"
+      } ],
+      "check" : "roundtrip"
+    }, {
+      "projection" : "ReviewDoc",
+      "class" : "desk/Review",
+      "shape" : "desk/ReviewShape",
+      "rules" : [ {
+        "path" : "vocab.dcterms/identifier",
+        "key" : "id",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/kind",
+        "key" : "kind",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "in" : [ "preflight", "bundle", "reproduction", "goldens", "owner", "node", "evidence" ]
+      }, {
+        "path" : "desk/fact",
+        "key" : "fact",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "in" : [ "", "tests", "commit", "atom", "materialization", "document", "external" ]
+      }, {
+        "path" : "desk/value",
+        "key" : "value",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.dcterms/subject",
+        "key" : "subject",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/subject-ref",
+        "key" : "subject_ref",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/engine",
+        "key" : "engine",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.prov/wasAttributedTo",
+        "key" : "actor",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true
+      }, {
+        "path" : "desk/run-dir",
+        "key" : "run_dir",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/input-sha256",
+        "key" : "input_sha256",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/contract-sha256",
+        "key" : "contract_sha256",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/output-sha256",
+        "key" : "output_sha256",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/verdict",
+        "key" : "verdict",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "in" : [ "pending", "accepted", "rejected", "incomplete" ]
+      }, {
+        "path" : "desk/reason",
+        "key" : "reason",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.dcterms/created",
+        "key" : "created_at",
+        "placement" : "frontmatter",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:dateTime"
+      }, {
+        "path" : "desk/disposed-at",
+        "key" : "disposed_at",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string",
+        "pattern" : "^(|[0-9]{4}-[0-9]{2}-[0-9]{2}T.*)$"
+      }, {
+        "path" : "desk/disposed-by",
+        "key" : "disposed_by",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : true,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/tags",
+        "key" : "tags",
+        "placement" : "frontmatter",
+        "required?" : false,
+        "single?" : false,
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "vocab.dcterms/title",
+        "key" : "title",
+        "placement" : "title",
+        "required?" : true,
+        "single?" : true,
+        "datatype" : "xsd:string",
+        "pattern" : "\\S"
+      }, {
+        "path" : "vocab.dcterms/abstract",
+        "key" : "summary",
+        "placement" : "section",
+        "required?" : false,
+        "single?" : true,
+        "title" : "Summary",
+        "datatype" : "xsd:string"
+      }, {
+        "path" : "desk/disposition",
+        "key" : "disposition",
+        "placement" : "section",
+        "required?" : false,
+        "single?" : true,
+        "title" : "Disposition",
+        "datatype" : "xsd:string"
+      } ],
+      "conserves" : [ "class-membership", "field-values", "field-multiplicity", "skos-concepts", "document-references" ],
+      "lost" : [ {
+        "what" : "unmodeled-frontmatter",
+        "reason" : "claves de frontmatter fuera de la forma SHACL (p.ej. bloque sldb:) no se proyectan"
+      }, {
+        "what" : "yaml-comments-and-style",
+        "reason" : "comentarios # del frontmatter y saltos/comillas YAML se normalizan al renderizar"
+      }, {
+        "what" : "section-prompts",
+        "reason" : "textos guía de secciones permanecen en la plantilla fija y no son nodos del grafo"
+      } ],
+      "check" : "roundtrip"
+    } ],
+    "summary" : {
+      "relations" : 433,
+      "propositions" : 11211,
+      "types" : 2,
+      "type-bindings" : 5,
+      "plugins" : 21,
+      "commands" : 16
+    }
+  },
+  "warnings" : [ ]
+}

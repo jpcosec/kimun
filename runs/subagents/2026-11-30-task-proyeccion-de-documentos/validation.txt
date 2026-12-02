@@ -1,0 +1,5776 @@
+=== bb lint ===
+rings and docstrings ok: 167 files, 19 packages
+=== ./bin/kimun include check ===
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+=== ./bin/kimun pkg check ===
+{
+  "ok" : true,
+  "command" : "pkg check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "findings" : [ ],
+    "mutual-ring1" : [ [ "vocab/dc", "vocab/dcterms", "vocab/foaf", "vocab/owl", "vocab/rdf", "vocab/rdfs", "vocab/skos" ] ],
+    "ring-filter" : null,
+    "by-ring" : {
+      "1" : 19,
+      "2" : 0,
+      "3" : 0,
+      "4" : 0
+    },
+    "ok" : true,
+    "checked" : 19,
+    "by-origin" : {
+      "bundled" : 19,
+      "project" : 0,
+      "locked" : 0
+    },
+    "packages" : [ {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/dc/pkg.edn",
+      "id" : "vocab/dc",
+      "iri" : "http://purl.org/dc/elements/1.1/",
+      "entry" : "kimun/vocab/dc.clj",
+      "sha256" : "b064dc4a730a792e28ba78a04444239d92f5c912e889f327bef1687dddf5361a",
+      "origin" : "bundled",
+      "default-prefix" : "dc",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/dcterms/pkg.edn",
+      "id" : "vocab/dcterms",
+      "iri" : "http://purl.org/dc/terms/",
+      "entry" : "kimun/vocab/dcterms.clj",
+      "sha256" : "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33",
+      "origin" : "bundled",
+      "default-prefix" : "dcterms",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/foaf/pkg.edn",
+      "id" : "vocab/foaf",
+      "iri" : "http://xmlns.com/foaf/0.1/",
+      "entry" : "kimun/vocab/foaf.clj",
+      "sha256" : "2e03ab7e02772195f7c91753fea8ba06791ab67018ed141f263ee2d3b277d8b5",
+      "origin" : "bundled",
+      "default-prefix" : "foaf",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/owl/pkg.edn",
+      "id" : "vocab/owl",
+      "iri" : "http://www.w3.org/2002/07/owl#",
+      "entry" : "kimun/vocab/owl.clj",
+      "sha256" : "bdab82a1433671f0095a2038460cc9c708aa8885cbfa1f1064e89bf4fc692126",
+      "origin" : "bundled",
+      "default-prefix" : "owl",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/rdf/pkg.edn",
+      "id" : "vocab/rdf",
+      "iri" : "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "entry" : "kimun/vocab/rdf.clj",
+      "sha256" : "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877",
+      "origin" : "bundled",
+      "default-prefix" : "rdf",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/rdfs/pkg.edn",
+      "id" : "vocab/rdfs",
+      "iri" : "http://www.w3.org/2000/01/rdf-schema#",
+      "entry" : "kimun/vocab/rdfs.clj",
+      "sha256" : "b1967ec6837f2b3bac85895be9fe0afe0801793bbf6c7b2282c804c0c730df14",
+      "origin" : "bundled",
+      "default-prefix" : "rdfs",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/skos/pkg.edn",
+      "id" : "vocab/skos",
+      "iri" : "http://www.w3.org/2004/02/skos/core#",
+      "entry" : "kimun/vocab/skos.clj",
+      "sha256" : "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e",
+      "origin" : "bundled",
+      "default-prefix" : "skos",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/geo/pkg.edn",
+      "id" : "vocab/geo",
+      "iri" : "http://www.opengis.net/ont/geosparql#",
+      "entry" : "kimun/vocab/geo.clj",
+      "sha256" : "b6bd12091af08971adff75431a3b6c01bcc7d17369c56a9228050876c686097c",
+      "origin" : "bundled",
+      "default-prefix" : "geo",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/prov/pkg.edn",
+      "id" : "vocab/prov",
+      "iri" : "http://www.w3.org/ns/prov#",
+      "entry" : "kimun/vocab/prov.clj",
+      "sha256" : "99742fe9356ccb1743aca7b20cd087941ae33ad43a7e1e77b596ee7c035ef7ef",
+      "origin" : "bundled",
+      "default-prefix" : "prov",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/org/pkg.edn",
+      "id" : "vocab/org",
+      "iri" : "http://www.w3.org/ns/org#",
+      "entry" : "kimun/vocab/org.clj",
+      "sha256" : "2d18e87823d98a436c8fc137a72d621fe776111a366af85dd2e5e65e2431568d",
+      "origin" : "bundled",
+      "default-prefix" : "org",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/qudt/pkg.edn",
+      "id" : "vocab/qudt",
+      "iri" : "http://qudt.org/schema/qudt/",
+      "entry" : "kimun/vocab/qudt.clj",
+      "sha256" : "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922",
+      "origin" : "bundled",
+      "default-prefix" : "qudt",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/sh/pkg.edn",
+      "id" : "vocab/sh",
+      "iri" : "http://www.w3.org/ns/shacl#",
+      "entry" : "kimun/vocab/sh.clj",
+      "sha256" : "9d0420f966ed6fd437290ce5f899f35c897363d1e7a2be23f67ee154458f3a45",
+      "origin" : "bundled",
+      "default-prefix" : "sh",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/sioc/pkg.edn",
+      "id" : "vocab/sioc",
+      "iri" : "http://rdfs.org/sioc/ns#",
+      "entry" : "kimun/vocab/sioc.clj",
+      "sha256" : "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa",
+      "origin" : "bundled",
+      "default-prefix" : "sioc",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/time/pkg.edn",
+      "id" : "vocab/time",
+      "iri" : "http://www.w3.org/2006/time#",
+      "entry" : "kimun/vocab/time.clj",
+      "sha256" : "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15",
+      "origin" : "bundled",
+      "default-prefix" : "time",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/vann/pkg.edn",
+      "id" : "vocab/vann",
+      "iri" : "http://purl.org/vocab/vann/",
+      "entry" : "kimun/vocab/vann.clj",
+      "sha256" : "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4",
+      "origin" : "bundled",
+      "default-prefix" : "vann",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/vcard/pkg.edn",
+      "id" : "vocab/vcard",
+      "iri" : "http://www.w3.org/2006/vcard/ns#",
+      "entry" : "kimun/vocab/vcard.clj",
+      "sha256" : "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6",
+      "origin" : "bundled",
+      "default-prefix" : "vcard",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/dcat/pkg.edn",
+      "id" : "vocab/dcat",
+      "iri" : "http://www.w3.org/ns/dcat#",
+      "entry" : "kimun/vocab/dcat.clj",
+      "sha256" : "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497",
+      "origin" : "bundled",
+      "default-prefix" : "dcat",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/odrl/pkg.edn",
+      "id" : "vocab/odrl",
+      "iri" : "http://www.w3.org/ns/odrl/2/",
+      "entry" : "kimun/vocab/odrl.clj",
+      "sha256" : "938007e5bb99ba115adeec13061674d3e66622b07711c5de9b6e5e62f311c556",
+      "origin" : "bundled",
+      "default-prefix" : "odrl",
+      "version" : "1.0.0"
+    }, {
+      "ring" : 1,
+      "manifest-path" : "resources/kimun/vocab/packages/schema/pkg.edn",
+      "id" : "vocab/schema",
+      "iri" : "https://schema.org/",
+      "entry" : "kimun/vocab/schema.clj",
+      "sha256" : "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87",
+      "origin" : "bundled",
+      "default-prefix" : "schema",
+      "version" : "1.0.0"
+    } ],
+    "order" : [ "vocab/dc", "vocab/dcterms", "vocab/foaf", "vocab/owl", "vocab/rdf", "vocab/rdfs", "vocab/skos", "vocab/geo", "vocab/prov", "vocab/org", "vocab/qudt", "vocab/sh", "vocab/sioc", "vocab/time", "vocab/vann", "vocab/vcard", "vocab/dcat", "vocab/odrl", "vocab/schema" ]
+  },
+  "warnings" : [ ]
+}
+=== ./bin/kimun vocab check ===
+{
+  "ok" : true,
+  "command" : "vocab check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "checked" : 19,
+    "stale" : 0,
+    "mismatches" : 0,
+    "results" : [ {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 107,
+      "isomorphic-full" : true,
+      "ns" : "vocab.dc",
+      "only-exported" : [ ],
+      "source-sha256" : "ffb46b7a21e40344b93bc4ad2e6808b24dd53e261995ec3a926df6bcd87bbfa5",
+      "source" : "resources/kimun/vocab/sources/dc.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "dc",
+      "triples-exported" : 107,
+      "status" : "ok",
+      "iri" : "http://purl.org/dc/elements/1.1/",
+      "out-sha256" : "b064dc4a730a792e28ba78a04444239d92f5c912e889f327bef1687dddf5361a"
+    }, {
+      "lost-total" : 22,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 3,
+        "external-undeclared-predicate" : 19
+      },
+      "triples-source" : 1695,
+      "isomorphic-full" : false,
+      "ns" : "vocab.dcat",
+      "only-exported" : [ ],
+      "source-sha256" : "d1624d3bbf364f6fc1d43b9a188bbb9e67639b1a7d46a5cb7ea3f5d47d02b62f",
+      "source" : "resources/kimun/vocab/sources/dcat.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "dcat",
+      "triples-exported" : 1673,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/dcat#",
+      "out-sha256" : "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497"
+    }, {
+      "lost-total" : 27,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 27
+      },
+      "triples-source" : 700,
+      "isomorphic-full" : false,
+      "ns" : "vocab.dcterms",
+      "only-exported" : [ ],
+      "source-sha256" : "13df401072dd7015bf9d75162f3e41c8138075304b7b9cc1aa1e9c16db976797",
+      "source" : "resources/kimun/vocab/sources/dcterms.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "dcterms",
+      "triples-exported" : 673,
+      "status" : "ok",
+      "iri" : "http://purl.org/dc/terms/",
+      "out-sha256" : "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33"
+    }, {
+      "lost-total" : 81,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 75,
+        "property-kind-conflict" : 6
+      },
+      "triples-source" : 631,
+      "isomorphic-full" : false,
+      "ns" : "vocab.foaf",
+      "only-exported" : [ ],
+      "source-sha256" : "3d859b5d92a2c3d041545d014fa826f682ca06d056af8c7b31e32d930abf2bc5",
+      "source" : "resources/kimun/vocab/sources/foaf.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "foaf",
+      "triples-exported" : 556,
+      "status" : "ok",
+      "iri" : "http://xmlns.com/foaf/0.1/",
+      "out-sha256" : "2e03ab7e02772195f7c91753fea8ba06791ab67018ed141f263ee2d3b277d8b5"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 518,
+      "isomorphic-full" : true,
+      "ns" : "vocab.geo",
+      "only-exported" : [ ],
+      "source-sha256" : "4b835ce5469f0cbef201fbbddc366c15c98f83d101002b5cd896bcea671af9fb",
+      "source" : "resources/kimun/vocab/sources/geo.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "geo",
+      "triples-exported" : 518,
+      "status" : "ok",
+      "iri" : "http://www.opengis.net/ont/geosparql#",
+      "out-sha256" : "b6bd12091af08971adff75431a3b6c01bcc7d17369c56a9228050876c686097c"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 2157,
+      "isomorphic-full" : true,
+      "ns" : "vocab.odrl",
+      "only-exported" : [ ],
+      "source-sha256" : "7895765e80d86d1d0349d945a28b8a2479f03169572345080a5b3e561ef31457",
+      "source" : "resources/kimun/vocab/sources/odrl.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "odrl",
+      "triples-exported" : 2157,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/odrl/2/",
+      "out-sha256" : "938007e5bb99ba115adeec13061674d3e66622b07711c5de9b6e5e62f311c556"
+    }, {
+      "lost-total" : 9,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 1,
+        "object-with-literal" : 8
+      },
+      "triples-source" : 748,
+      "isomorphic-full" : false,
+      "ns" : "vocab.org",
+      "only-exported" : [ ],
+      "source-sha256" : "3e01f89a17475a88f8b1606ca0fae04800d34dbbf93adc6db12dc30929848729",
+      "source" : "resources/kimun/vocab/sources/org.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "org",
+      "triples-exported" : 739,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/org#",
+      "out-sha256" : "2d18e87823d98a436c8fc137a72d621fe776111a366af85dd2e5e65e2431568d"
+    }, {
+      "lost-total" : 1,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 1
+      },
+      "triples-source" : 450,
+      "isomorphic-full" : false,
+      "ns" : "vocab.owl",
+      "only-exported" : [ ],
+      "source-sha256" : "718fa1db7840d3315bfce94398543f91437ef6fe933054fd93f5471d19262fc5",
+      "source" : "resources/kimun/vocab/sources/owl.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "owl",
+      "triples-exported" : 449,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2002/07/owl#",
+      "out-sha256" : "bdab82a1433671f0095a2038460cc9c708aa8885cbfa1f1064e89bf4fc692126"
+    }, {
+      "lost-total" : 94,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 94
+      },
+      "triples-source" : 1146,
+      "isomorphic-full" : false,
+      "ns" : "vocab.prov",
+      "only-exported" : [ ],
+      "source-sha256" : "7d203989f67b38bca572253942acc5a1bf24ce3ccfece16f072dcb4be2b79a96",
+      "source" : "resources/kimun/vocab/sources/prov.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "prov",
+      "triples-exported" : 1052,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/prov#",
+      "out-sha256" : "99742fe9356ccb1743aca7b20cd087941ae33ad43a7e1e77b596ee7c035ef7ef"
+    }, {
+      "lost-total" : 34,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 2,
+        "external-undeclared-predicate" : 32
+      },
+      "triples-source" : 2150,
+      "isomorphic-full" : false,
+      "ns" : "vocab.qudt",
+      "only-exported" : [ ],
+      "source-sha256" : "805acda0ba422de7f9d35c02bc87e065834794a7ad7478fab07bbbb6daf0bf30",
+      "source" : "resources/kimun/vocab/sources/qudt.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "qudt",
+      "triples-exported" : 2116,
+      "status" : "ok",
+      "iri" : "http://qudt.org/schema/qudt/",
+      "out-sha256" : "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 127,
+      "isomorphic-full" : true,
+      "ns" : "vocab.rdf",
+      "only-exported" : [ ],
+      "source-sha256" : "93d52b1a5824c7dd6504ca79c16205c0b740a0ba68b7a14952780f52561186a2",
+      "source" : "resources/kimun/vocab/sources/rdf.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "rdf",
+      "triples-exported" : 127,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "out-sha256" : "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 87,
+      "isomorphic-full" : true,
+      "ns" : "vocab.rdfs",
+      "only-exported" : [ ],
+      "source-sha256" : "ecee3a011b7c13ea2a7e40b0a208bfe6be53d69fdd53ee035e09e9f9e5108ad6",
+      "source" : "resources/kimun/vocab/sources/rdfs.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "rdfs",
+      "triples-exported" : 87,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2000/01/rdf-schema#",
+      "out-sha256" : "b1967ec6837f2b3bac85895be9fe0afe0801793bbf6c7b2282c804c0c730df14"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 17515,
+      "isomorphic-full" : true,
+      "ns" : "vocab.schema",
+      "only-exported" : [ ],
+      "source-sha256" : "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f",
+      "source" : "resources/kimun/vocab/sources/schema.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "schema",
+      "triples-exported" : 17515,
+      "status" : "ok",
+      "iri" : "https://schema.org/",
+      "out-sha256" : "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 1128,
+      "isomorphic-full" : true,
+      "ns" : "vocab.sh",
+      "only-exported" : [ ],
+      "source-sha256" : "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69",
+      "source" : "resources/kimun/vocab/sources/sh.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "sh",
+      "triples-exported" : 1128,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/ns/shacl#",
+      "out-sha256" : "9d0420f966ed6fd437290ce5f899f35c897363d1e7a2be23f67ee154458f3a45"
+    }, {
+      "lost-total" : 2,
+      "lost-summary" : {
+        "property-kind-conflict" : 2
+      },
+      "triples-source" : 669,
+      "isomorphic-full" : true,
+      "ns" : "vocab.sioc",
+      "only-exported" : [ ],
+      "source-sha256" : "8935462c4a8ac8ff1925b4ddd0a2cbbc23d07a52a2a339b02fb08c1c03b172dc",
+      "source" : "resources/kimun/vocab/sources/sioc.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "sioc",
+      "triples-exported" : 669,
+      "status" : "ok",
+      "iri" : "http://rdfs.org/sioc/ns#",
+      "out-sha256" : "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 252,
+      "isomorphic-full" : true,
+      "ns" : "vocab.skos",
+      "only-exported" : [ ],
+      "source-sha256" : "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
+      "source" : "resources/kimun/vocab/sources/skos.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "skos",
+      "triples-exported" : 252,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2004/02/skos/core#",
+      "out-sha256" : "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e"
+    }, {
+      "lost-total" : 4,
+      "lost-summary" : {
+        "annotation-with-non-literal" : 1,
+        "external-undeclared-predicate" : 3
+      },
+      "triples-source" : 1296,
+      "isomorphic-full" : false,
+      "ns" : "vocab.time",
+      "only-exported" : [ ],
+      "source-sha256" : "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c",
+      "source" : "resources/kimun/vocab/sources/time.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "time",
+      "triples-exported" : 1292,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2006/time#",
+      "out-sha256" : "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15"
+    }, {
+      "lost-total" : 8,
+      "lost-summary" : {
+        "external-undeclared-predicate" : 6,
+        "invalid-iri" : 2
+      },
+      "triples-source" : 49,
+      "isomorphic-full" : false,
+      "ns" : "vocab.vann",
+      "only-exported" : [ ],
+      "source-sha256" : "cd314dbeebfd4fe1840fdddfc3873b4e813a06d8fae80b1e442e2bb918ef3dd8",
+      "source" : "resources/kimun/vocab/sources/vann.rdf",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "vann",
+      "triples-exported" : 41,
+      "status" : "ok",
+      "iri" : "http://purl.org/vocab/vann/",
+      "out-sha256" : "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4"
+    }, {
+      "lost-total" : 0,
+      "lost-summary" : { },
+      "triples-source" : 882,
+      "isomorphic-full" : true,
+      "ns" : "vocab.vcard",
+      "only-exported" : [ ],
+      "source-sha256" : "2442baf3d07d660910a0e24dd96b1efe1ec22cb26d12cdfd415195da91b43a0c",
+      "source" : "resources/kimun/vocab/sources/vcard.ttl",
+      "only-source" : [ ],
+      "isomorphic-without-lost" : true,
+      "prefix" : "vcard",
+      "triples-exported" : 882,
+      "status" : "ok",
+      "iri" : "http://www.w3.org/2006/vcard/ns#",
+      "out-sha256" : "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6"
+    } ]
+  },
+  "warnings" : [ ]
+}
+=== ./bin/kimun declare anchors ===
+{
+  "ok" : true,
+  "command" : "declare anchors",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/home/jp/proyectos/kimun",
+    "files" : [ {
+      "file" : "kimun/architecture.clj",
+      "context" : "kimun.architecture",
+      "propositions" : [ {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "RingZeroNamespace"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 18
+        },
+        "id" : "80669d3fb58adb5b93b86653a33ec291fd35903861448597f0ab6cb7e1a39269",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/query/datalog.cljc",
+            "locator" : [ {
+              "ns" : "kimun.kernel.query.datalog"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "RingZeroNamespace"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 19
+        },
+        "id" : "062fe8ead4ea296f310e180aa4651925acdfb586665213fc6134ce44c4b54459",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "ns-docstring" : "kimun.kernel.graph.db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 20
+        },
+        "id" : "0f050c24b406d916a243a0034837c2af3a744443b0bb48ea193a9066e9faed54",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "empty-db"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 21
+        },
+        "id" : "a4846953a015224d1b8a7c67b286170ea744dfe15a22728583925a939289361d",
+        "how" : "declared",
+        "by" : null
+      }, {
+        "r" : "isa",
+        "a" : {
+          "anchor" : {
+            "path" : "src/kimun/kernel/graph/db.cljc",
+            "locator" : [ {
+              "docstring" : "q"
+            } ]
+          }
+        },
+        "b" : {
+          "term" : "KernelDocstring"
+        },
+        "context" : "kimun.architecture",
+        "at" : {
+          "file" : "kimun/architecture.clj",
+          "line" : 22
+        },
+        "id" : "44175af6c87a97becd12189dbf7a3c8b90ae1490dfb33ff6fa27eb7eb6477ae3",
+        "how" : "declared",
+        "by" : null
+      } ]
+    }, {
+      "file" : "kimun/desk.clj",
+      "context" : "desk",
+      "propositions" : [ {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/Task"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 52
+        },
+        "id" : "ef721950f6f1e923bc17f9cac635d902074a23f5762139d8ec94c1e35df0d2e5",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskCode"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 53
+        },
+        "id" : "5786eb491c99db17dfc11073a3b58002597d59b4cf373215ccdd7d20f9a3bdc3",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskRefactor"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 54
+        },
+        "id" : "6112fa2de601384b88a25b215226a16f46dfc459559357fd91d1bd30de7ece95",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskDesign"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 55
+        },
+        "id" : "98d5288f52c301dec44370b348550883fb13b48f574a14799a312bc70f90d751",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskAudit"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 56
+        },
+        "id" : "4528f9e8d46d4de804dfb3d1a4257cef9a1b0af35b25828b53737a09437adb3e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskMigration"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 57
+        },
+        "id" : "6311c08ba8abd4449d8fb576e78dd2e2d06a048fe2462c99547fdd5632fa79a5",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskDocs"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 58
+        },
+        "id" : "5da4e7dbc33e50d778564c8fb51c0580a7edfcaf83d49dbbc1e0c9459b2cc804",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskResearch"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 59
+        },
+        "id" : "60409e88b0ee92a34ad58e7abc32295d41d170ae707230703e489203720bb5cb",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskCode"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 60
+        },
+        "id" : "f7dbd7e49afc33517fa3b58bb3d9da483083ab366d8f8b5da6e69c0441ad7ff1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskRefactor"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 61
+        },
+        "id" : "276a9d2ffc73d52f1629050d5109f5dfca11f030c3d83bfa9983ee42be9d3518",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskDesign"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 62
+        },
+        "id" : "347ceb30d9c87a1ab92a4aa9f16317501097c18cbe7033683580629800ca25e1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskAudit"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 63
+        },
+        "id" : "e50c70845afe0c8c04c83e66bde3ad87d32d221a565994193fd746c1f168a872",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskMigration"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 64
+        },
+        "id" : "4cd6eee11a11451693b8ae15795892f370d6d9251b733eaacb52e264f9e162e1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskDocs"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 65
+        },
+        "id" : "9dd850bf767c32ba83e5f1f23bb9db199498f046c664e6c6bcba87e921452621",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdfs/subClassOf",
+        "a" : {
+          "term" : "desk/TaskResearch"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 66
+        },
+        "id" : "80dde31e702179eedd99553aa49e46b07fba302bd0118042f961604413a262c1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/Review"
+        },
+        "b" : {
+          "term" : "vocab.rdfs/Class"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 67
+        },
+        "id" : "8a2754c26be2fec0c3b1d11ae396ebfbceabe5626048590fc061080e6423ad82",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskStatus"
+        },
+        "b" : {
+          "term" : "vocab.skos/ConceptScheme"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 70
+        },
+        "id" : "ba0ef281b6a6df0d0553613d0d6425b0eb0770ad1b275b2d48316bef922bc9b2",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/status-draft"
+        },
+        "b" : {
+          "term" : "vocab.skos/Concept"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 72
+        },
+        "id" : "e6222027092eaeb3c81f46e07ecc45269abf640807882e4e90b39a390a843cf6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/inScheme",
+        "a" : {
+          "term" : "desk/status-draft"
+        },
+        "b" : {
+          "term" : "desk/TaskStatus"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 73
+        },
+        "id" : "fdcd7c3cd59be8585b797e15a52bcc43fd08ec9df2a4c2edf305fa860c58b13d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/prefLabel",
+        "a" : {
+          "term" : "desk/status-draft"
+        },
+        "b" : "draft",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 74
+        },
+        "id" : "616836b93cd2c5292b66e49c5550363400526ecc96db499ae374e37dde8384cc",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/status-active"
+        },
+        "b" : {
+          "term" : "vocab.skos/Concept"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 76
+        },
+        "id" : "b31348c593bddd4faa31be658e963e41e8e463a5a6b98415e5c226005bcfffa8",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/inScheme",
+        "a" : {
+          "term" : "desk/status-active"
+        },
+        "b" : {
+          "term" : "desk/TaskStatus"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 77
+        },
+        "id" : "b9cac51d052786be0f8e00d4090dfa2fcf915ffa475ff7dee15da675afe1e668",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/prefLabel",
+        "a" : {
+          "term" : "desk/status-active"
+        },
+        "b" : "active",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 78
+        },
+        "id" : "aaeae409802e65b22d79f07d56c8571a365341118e218361066f6216267f2029",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/status-ready-for-testing"
+        },
+        "b" : {
+          "term" : "vocab.skos/Concept"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 80
+        },
+        "id" : "dbf02ed5d2ba1d6d88a0ce87e8eb03cbe4081bb6b65525a2b0504ad66368b060",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/inScheme",
+        "a" : {
+          "term" : "desk/status-ready-for-testing"
+        },
+        "b" : {
+          "term" : "desk/TaskStatus"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 81
+        },
+        "id" : "eb5084b118fda211c0bd2eab58c990aaaeaec150e70670040a0d1995949e6f9b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/prefLabel",
+        "a" : {
+          "term" : "desk/status-ready-for-testing"
+        },
+        "b" : "ready_for_testing",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 82
+        },
+        "id" : "cda14d2b5469bbec2651e198c041059b42a1f74d6db2eae0eb8819244855feb0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/status-closed"
+        },
+        "b" : {
+          "term" : "vocab.skos/Concept"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 84
+        },
+        "id" : "9ffda07d3b6e2a389fc26e375a860128d38c15e1d2741517b9e85d19242a2c2b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/inScheme",
+        "a" : {
+          "term" : "desk/status-closed"
+        },
+        "b" : {
+          "term" : "desk/TaskStatus"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 85
+        },
+        "id" : "69374c81adfc10fa18a9597f93f7e8dfb3b67d1961d64758dd5a1b0a8238d442",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.skos/prefLabel",
+        "a" : {
+          "term" : "desk/status-closed"
+        },
+        "b" : "closed",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 86
+        },
+        "id" : "d65decd9f93006ad32ba01776611c5b38fff74b9788d148e5b0471bf1fa27612",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "vocab.sh/NodeShape"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "4a39e5a873f146b4cc3b24e4e3baedc2382ea043061b4a270e474c7e091b1351",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/targetClass",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d8631aedec64647438ce0a0845ad367d3f8f42c05b94e4f5136ad95b53141ae6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_c7d8a518ab67d64d4ba3"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "9221831436c73f363c05651f8d517ec66b0af74be698539abee7a35e3ed22482",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_c7d8a518ab67d64d4ba3"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/identifier"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "e08da8c6ec867d41c946006f07e26e64947ba4abf6ab1909387de1ddd6249373",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_c7d8a518ab67d64d4ba3"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "972fa01f42e85f361e0ed693256b41de72dccc0b880d92ebedd782ed719f9f0a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_c7d8a518ab67d64d4ba3"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "1d9d223399b8a8c448b0c4d191178e4a18822a1c762379713f0a898bd5864ab1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_c7d8a518ab67d64d4ba3"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "4ee5f1d4f89363e5c81e7e52fb2e4c650fb531a4fcf40dd14c436d49b132e525",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_3845efa3385d6ab847e1"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "00622ca95e834effba98c4eee60a7bf6dea899cf27ddbcc28f749df256e03711",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_3845efa3385d6ab847e1"
+        },
+        "b" : {
+          "term" : "desk/status"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c862c034aa680849a5a6747ac336f1d4f5d7a60f7d6a0e27560363b4946a57df",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_3845efa3385d6ab847e1"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c9d91609548bb2578d3b83be227f3c4a1322966db445e3679403a964ad2efbcf",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/in",
+        "a" : {
+          "term" : "_3845efa3385d6ab847e1"
+        },
+        "b" : [ {
+          "term" : "desk/status-draft"
+        }, {
+          "term" : "desk/status-active"
+        }, {
+          "term" : "desk/status-ready-for-testing"
+        }, {
+          "term" : "desk/status-closed"
+        } ],
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c6d3439e997f29e4df945dcc5e3c28f7dac1d93a85df52e1b87abf2b2b0b5860",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_684e6fc293b8cfaf9f81"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "59ee668a03b78ce6265594945ec18c79ae1b2cc8f9c0b793a43fbaba9126059d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_684e6fc293b8cfaf9f81"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/abstract"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "5f5f483b922392524eb9aea25057df6275509c2f5dc051384c9a93f35a564d9e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_684e6fc293b8cfaf9f81"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "53ad9b47af421fb3d917d77c9ed0567715516d975d9920d9dbad5216e84d7019",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_684e6fc293b8cfaf9f81"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "3645004719c0fc4310d639db8eacd6700cd9c2ea7c3af5940987f7476d56c334",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_c84b093f1910d39db1fc"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "15f68a9d3c7bad9bb8c520b322bdc04af15dfec78671b8ee06f5fc63591a9f79",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_c84b093f1910d39db1fc"
+        },
+        "b" : {
+          "term" : "desk/tags"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "6163bf306d01d6644bca7d99a2b765328d703bd8f60aebaa4777098350a3dac7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_c84b093f1910d39db1fc"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "8b3891debfa5a48bb92d7a0d625d652317aea0232d6c425820561a6dc2928fae",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_678da66d67bc3f63f470"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "65e16781d16e8b1d0fe83cece9f2c2170e4f94f175a70f6a440df1d976a4bbd8",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_678da66d67bc3f63f470"
+        },
+        "b" : {
+          "term" : "desk/current-node"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "a9f513ba26bb59e92dd299652ed306f355c0781783ea09d40114f8ddad9f9129",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_678da66d67bc3f63f470"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "692a7a236aee86a9bebe8eb9d4f0aebce5cfd3c8100e26b3ea3767b91220839c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_678da66d67bc3f63f470"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "9b771ef5fb76c2377e2c522fe9550b10eb3e2ddd28aae1239e6941df3f998c6e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_a6ecde3802038bc045fa"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "7a413da41b29a2d585aea15a676c4e7888858ff2d888e695821d81174d80d006",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_a6ecde3802038bc045fa"
+        },
+        "b" : {
+          "term" : "desk/history"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "e15b0ae61e698d1156a4626871ea213c697d838bc45faa27849782917c6e37b7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_a6ecde3802038bc045fa"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "2029683fa1ffd2bc62c79e3fe7ae189b68693a4fb60af4ead6ef71a66f9180b2",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_1c61de524877c92e9ad3"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "01f672d812f3a02c2fdf3f79e7183ec473520652e1145db18e3852bd628d3728",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_1c61de524877c92e9ad3"
+        },
+        "b" : {
+          "term" : "desk/references"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d1d185effa7d4c2b2354b05a7f4fc74b95d2febdfef0ba650e93cdeca29737d2",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_1c61de524877c92e9ad3"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "5b367634fff75ece91d207a5039626238eb114f94ae3bbdbaca0e51acb913907",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_8281849275ec68f2dd85"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d69b9cc479c396e2809a9a304d565c34e9b4065e472c666be34030a6115ba594",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8281849275ec68f2dd85"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/requires"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "94ef3ddb6b1cd1361eee31af9ff21accfe18b08e44cc510a3341debf10215de6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/class",
+        "a" : {
+          "term" : "_8281849275ec68f2dd85"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "2b32197070b70d85be07650718a4b0bb498bfda6fb2541cc0ce22102b1c2c704",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_9a84625f5559ebdc5073"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "e45965b67a78d1ea85bb3400a4903d879be9d93ea34156e9feb2e525df1ae5b0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_9a84625f5559ebdc5073"
+        },
+        "b" : {
+          "term" : "desk/pills"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f7b47d0c49ad4846a574e8073f776b81e4f234599c970df6a6132dab537fdc79",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_9a84625f5559ebdc5073"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "fb1ab1fbb73bd44a3f7efd6183db291dc5e88e3c6434328b96ebe7fe66bf196f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_aeea8269c61adb47d2fd"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "95c0e2c9ad70f6c11b2a1b2b42a1a656f276c8abe466e6b87f10de0de2627f39",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_aeea8269c61adb47d2fd"
+        },
+        "b" : {
+          "term" : "desk/task-files"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "69446af3246c5b7708e20784a3599edfe3e69042785467e58c45d723647c9580",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_aeea8269c61adb47d2fd"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "02c95f5feb2e063d9f36a98be5d7ba2d8732d750233c8eb292b827b6678b79a0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_19b7161c455dc1aa3033"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f7f56249d8a6d0c049f78e322819bf8138ab0ff4e2f5f1c253549e17c7786c08",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_19b7161c455dc1aa3033"
+        },
+        "b" : {
+          "term" : "desk/pointers"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d215844e23a0bde989100b7ce4fb25ff4e28a6e3810f69dc7e44533367f7218d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_19b7161c455dc1aa3033"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "caf7d7bfcd4c8cd0d5ea6c58ed8ee1db87099114835d3095cd652077b1c94691",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_8a401ae6ff7a9a2e9d61"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "4954e57d7fb616e7e1601bc33f9e0bdbcf3cb39387ef45362e9e2da3481f3052",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8a401ae6ff7a9a2e9d61"
+        },
+        "b" : {
+          "term" : "desk/task-type"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "9bda16c73d1e0587eb226f513c8ddd393d8fbec93550da307e2046c53e5d950f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_8a401ae6ff7a9a2e9d61"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "76e9de8f5d9d5f8972cdc8975fb893709f8afd2c871087d04784a57c0fe6e379",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_8a401ae6ff7a9a2e9d61"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f3ff3a54330d821a63a4a7b75649baca0f4f471db9ae143fb3b1890abb52d93b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_8cf8b4a00d4b9e974e41"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "00161f0dae38454102d6bfdcc9b63c30e7b191340b6823e3f333dd5afce40fc1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8cf8b4a00d4b9e974e41"
+        },
+        "b" : {
+          "term" : "desk/inherits-from"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "ad89d4ee86ab92b72f940bb402f6ce4cf0b120765c3bb399465e2fe7aa05779f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/class",
+        "a" : {
+          "term" : "_8cf8b4a00d4b9e974e41"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "55c64ed43958e3e4c0ef794df4f552e6c54ce7472be810ef4c8913d51a0f65fe",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_45cdafc03e5eeebdadb7"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "50c2a7da0b4a01eab9603990a0e62bdbc726f73143ef9196ae6212eba9d21fe0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_45cdafc03e5eeebdadb7"
+        },
+        "b" : {
+          "term" : "desk/inherit-acceptance-context"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "ca830d2720d4a0ea4563ef872c34d48539d3ba631b82fef3840ae382e9bbf9c6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_45cdafc03e5eeebdadb7"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "5f4eaa33b0338fbfead5e54cc68731610026349017c9c07274583d272e2af825",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_45cdafc03e5eeebdadb7"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#boolean",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "892969759c597d2f5f7d1d060ccbd6e0ccb5d4b345f4c68e14fb7cf7c59c8a49",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_0add7378de6e91def72d"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "fc765bbd15e048a9f796321db11148d43826ec7a63ffa7aba4822e5dcf75149a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_0add7378de6e91def72d"
+        },
+        "b" : {
+          "term" : "desk/atoms"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "9c83a15eef8ef6dc158060698ff6c7c6afb92aa4494010037cec0712b4872e84",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_0add7378de6e91def72d"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "6131f37d8d903ce0258f02216f61c87fb7585ec090a41e19a0435f513dc2c6cf",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_465bb4985c58d43a8bc7"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f302c49bd050736d859e6b4728f8bcc868daaa324fc014879698ba197024b3d0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_465bb4985c58d43a8bc7"
+        },
+        "b" : {
+          "term" : "desk/from-drawer"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "7370a2197a2bfc739cde422e3d2790019ea54c44a07ecd3c45b6ec58431d4d2a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_465bb4985c58d43a8bc7"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "81c811fe8a6ad943623cc498ea2a3ec399797136d17d3f47fc4a430e7edf2fda",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_465bb4985c58d43a8bc7"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "9abdd1fde51d0a8e22906f2de0f15e44902370a1189a8d28c3658fddd7ce8f4d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_7bf055ca7fdad7ab8482"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "33b08a2be171dbdb8eac533fb3436a9e74b7150705fafa6e33641e96895c8726",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_7bf055ca7fdad7ab8482"
+        },
+        "b" : {
+          "term" : "desk/closeout-evidence"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "cd4380d6346f807d3f83e0314e59e43bd463b8aed0edd2cc3adea52e37d53281",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_7bf055ca7fdad7ab8482"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c85878dc641f903e34b82c885d8f8c364bd229bbe79702dd1316c302182db08a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c4115d062ec32c6daf0194bb7b165b2c54df603fc70a58d15824e55138364421",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/title"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "12209e2b700d91f29f85c7b812a91d67f4877f8a70c39bcd6037a9afff77b2a7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "1157efaaaf5fd7bc5d17a207d72897e866b822d7caa1b043d61499057581e562",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d9ed3724fd2da7f5a490b188ca4ed3eae8188b046fcc3bea5b08ed9f3d5006b6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "e7dcc110077776737576539531252474279b03161a3189990a901b3e3c9502c4",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/pattern",
+        "a" : {
+          "term" : "_8633c8f2e9d8df999385"
+        },
+        "b" : "\\S",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "8d9150ff959c14a77224da94d8c6ca194a2065cd45883ec8f8ec76db253decab",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_eeb1914f4ace31f5e794"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "8a2de21fe7c6be0d0ff79c7739b018fdec16de2714b9a2b9042d9fb9c2908d47",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_eeb1914f4ace31f5e794"
+        },
+        "b" : {
+          "term" : "desk/why"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "1bf7fb0c18ad16d47772f4fd1424d1db07ad36f97c1c0b25e45c5348bd75f844",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_eeb1914f4ace31f5e794"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "86e414a95964ede000934d10d354ca58a213768bc0724a52c76fb93ec09ae9e4",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_eeb1914f4ace31f5e794"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f44f283d18bb4bf3da3bc68138bb6d6d74e7df5fb70b0585bc9b8f05e9325b7a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_eeb1914f4ace31f5e794"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c2af185e1aa54ce609075d24aa0a02706554efc27ef6337d2f72ba43b988a7bc",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_afcda718b266023d012d"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "e600ab7daef38f7b2bf2430ae24602dc5fe705682e9881cdc3a5ecd419101f3d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_afcda718b266023d012d"
+        },
+        "b" : {
+          "term" : "desk/goal"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "3bbb0c8385e442c916dc8e3384861b5250b52daf69fbca778dec99d11049d454",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_afcda718b266023d012d"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "782e5a7d9761d8affa3951b8bfff4b57adb4cac30ea6de83a8201297ef8fb510",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_afcda718b266023d012d"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d8f70b0ed607c03906218ce88ad1442b7a8f98ee32c9adfbf63af668725a7727",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_afcda718b266023d012d"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f869da5f57a45628af7b46428aa909ca282b78914eb2b56898e3423c1367d765",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_47188ee68e830c3469dc"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "14f14ac804a7932b111eb1b89b1af1ee2f625eb7b8f8baed481d5632a9fbeac3",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_47188ee68e830c3469dc"
+        },
+        "b" : {
+          "term" : "desk/scope"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "dea83ed13b181afd4130e66ca3a537edc33ce2a16993862f4f07ee98ec95c3e7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_47188ee68e830c3469dc"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "7f1489ead0465534107229dc5fc7b562d0ac3c5ed86e385cb304c19f356b04cc",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_47188ee68e830c3469dc"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "0058d2cbb5ec5ae8438f969d2d2c63627d11ce129c2fe20871b25b316e535b4e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_47188ee68e830c3469dc"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "ba347cb8e7af00bb4f324b5282fcedd32af17779299866edbdc66de0c3743b2a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_906bdb08929b900203a0"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "d81e1c33b558a7595d56382ad2c200c9aa6bb66eccf65145fe65df7ed4f3aead",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_906bdb08929b900203a0"
+        },
+        "b" : {
+          "term" : "desk/implementation-path"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "f9c32818feb953868ec259ca213f833a4a5ebf595305b18fcc752a886c12168f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_906bdb08929b900203a0"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "a4622f54479d28162db81eec82af8eb8532749fcb09be53c1940e8c9ab13c0bb",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_906bdb08929b900203a0"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "4d8793fb9070cdb21205048a543eefc17c36bb89ca01f01123091e2c2cf2ad35",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_906bdb08929b900203a0"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "07b91a8d9b44d5342d77586b94d8867f7b984d0f0c6aba19e78303cf01e719c1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_c378e3002504f6634b42"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "43673cb4e084f26d1a68179f0e756582e341834a0e07668022531c4f06850b96",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_c378e3002504f6634b42"
+        },
+        "b" : {
+          "term" : "desk/validation"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c24cfe990dffea641c07d2f2430ae5b82fa7ff4fbf640c83cc90fb0d1153cb9f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_c378e3002504f6634b42"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "8d5d739c6a1767ea9bcb402fddc842e308bc2fe971bf53b54f4dece818f77c2f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/TaskShape"
+        },
+        "b" : {
+          "term" : "_09b5cae72ea5bf8fc1d0"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "c72e99973b1a4ef814adbbbc30d7f9ce726005b79604faa3f69577fed73ffdd2",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_09b5cae72ea5bf8fc1d0"
+        },
+        "b" : {
+          "term" : "desk/done-when"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "48e8fc38b7efce22305280897e7c93c19e1f95107b2f1cc37b841c70493ad9ac",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_09b5cae72ea5bf8fc1d0"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "ad5929ae619717ea3d49a9227498ff4b3f100b1af9f8b97a16011a2d8274e6df",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_09b5cae72ea5bf8fc1d0"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "15e8eec4bc05770c5fd6b22ccad5aca823c47be864af05f38cb1740114b9f703",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_09b5cae72ea5bf8fc1d0"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 89
+        },
+        "id" : "7c76534ec5261a3c9adfa4923fef925b2364cca47fc7ada3e5f120eae35e86b2",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.rdf/type",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "vocab.sh/NodeShape"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "a4eac721a580ceaabf10bb2adb2c52f0dce25ab36d05ed52d7937d32f7dbd39a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/targetClass",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "desk/Review"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "ebf68be7186b377e7e45855d4dd321f5171c29adebe47da39d7a5c780d315ee0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_61a3572f6d59c68c3d66"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "4860bbc633da534464ca25554b3de62bcf6cae0328bfce3aede6b53ad683347b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_61a3572f6d59c68c3d66"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/identifier"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "3b39f39cb4ca8d355ae8436526c8a8229dcd836a5b5652164de4d0f943754060",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_61a3572f6d59c68c3d66"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "741d6a1fde60bea02e9799eb07e43a035ae0ebb9cf9a46bcf8041b88607d4af4",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_61a3572f6d59c68c3d66"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b325fef8cff3b46c9bf51d6b0537c2d37c4b47ee1023e0e34128559fc7fe3839",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_61a3572f6d59c68c3d66"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b52eb4f71a95ac9f2082c9c78843f4d04def61caf42c4e5dbc556d79a32e19ec",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_5bb0da0b98931668ce3b"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "cf7cccb180d9a48c91bee148c0eeabc628541da0c16724ad3baa5fa9db5bdd8b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_5bb0da0b98931668ce3b"
+        },
+        "b" : {
+          "term" : "desk/kind"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c35bff5f45c5f68daeac0f389f27eaef11bc52a33e1a78e2d09b7353fa9d906b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_5bb0da0b98931668ce3b"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "9e40aad63e8ac5d4d802cf59363827fe1ad2534b0c370a4ac116c695fbd5508d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_5bb0da0b98931668ce3b"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "641fc46e0248eb6293bdb3526a04138b150fd98023adc726adad4bbb0e26a1d9",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/in",
+        "a" : {
+          "term" : "_5bb0da0b98931668ce3b"
+        },
+        "b" : [ "preflight", "bundle", "reproduction", "goldens", "owner", "node", "evidence" ],
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "06cdc82613207a729bff125b55ff772f0202c0e3d7229a0afeeb7b60789a4d65",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_48a9f5cd8912ef48687e"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "a72917947c822dfed820003766cb845d1cbfae136c0738ee93c6f4ccda349e51",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_48a9f5cd8912ef48687e"
+        },
+        "b" : {
+          "term" : "desk/fact"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "1b1a6f4c8ce0ba9ca7daccf3963a3afa0ed6bbb0bde075ab69e540371d625398",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_48a9f5cd8912ef48687e"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c5a24261e94939cd1ffefd9eae55670f9bb2b42f0451918447a62968db2e5a9d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/in",
+        "a" : {
+          "term" : "_48a9f5cd8912ef48687e"
+        },
+        "b" : [ "", "tests", "commit", "atom", "materialization", "document", "external" ],
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "43883a2a941f35cb57e36c1804882baea9c88eccf843129d86a8ecc4c553638c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_b030316fa075227f63c8"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "68470b8e1157c61c94f52e555a889e1f3c81891d58551b4cd476c9229cb697ce",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_b030316fa075227f63c8"
+        },
+        "b" : {
+          "term" : "desk/value"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d97ae9766cfbc314eeaa00368d3edc0534311682ddc409cc1039cc71d17d0808",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_b030316fa075227f63c8"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "63606a9eeef985a141bb5c80777b37a2660c611f0637fae4bafce8a9b9b15c42",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_b030316fa075227f63c8"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "ab2845aa6169680f916dba7cb36964781408ada66d147d9ffd61159cb155874b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_6ae8c434f6c67772b98f"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "be8707f82a0248ab58ca18e0a2117faefd2180e69d99b77641982b70b37c9454",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_6ae8c434f6c67772b98f"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/subject"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "6cbea0927782ddb8b85f1e2ec74dddfeec34ef6598f42e5b1ed1e461145828aa",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_6ae8c434f6c67772b98f"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d5ed3985b4f0c6df69e156f41ca3e5471a26cb8f450735ba44f9a2cda5b1ab06",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_6ae8c434f6c67772b98f"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "702392e0007fd3a6755d37df075c741e5b139e90d744912170f630d7a936288d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_8606aab2ddda4d7893aa"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "66260dee2a03c73ef26e963f2794eeb6480a18b5684f4977f214c4e3f31eac6a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8606aab2ddda4d7893aa"
+        },
+        "b" : {
+          "term" : "desk/subject-ref"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d2d54481c756f044273e689b8b7ac614c4f559dc6d04d0edb169831f30bb9a3c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_8606aab2ddda4d7893aa"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "274b945c0030478de584e2f0c788c59dece4cdfc3ccb360436c693c8b78c2cc1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_8606aab2ddda4d7893aa"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "0c4bc58413dc9d7c2ad7f28956ed0af4fc0fda186cbc09f74cd4f7d4c8aa34ca",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_7e9e07ef18099bd8e16b"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "e348c0aa3803c73509651ab18b6fc56a52396bf514283bd362a27de0ba660319",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_7e9e07ef18099bd8e16b"
+        },
+        "b" : {
+          "term" : "desk/engine"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "05786ce42233d0406e94660b5f44f994733b87bc783d22a1435dd21595f517d7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_7e9e07ef18099bd8e16b"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "5f22b7ea809250432cc3c331d5d9f7749483bc12ab4b13f2a73e35fdf5b00e19",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_7e9e07ef18099bd8e16b"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "ef9cc2ff5392c61e6a292ce761d8a51c131080a08755920d3ed75f4df0eaeb33",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_7e9e07ef18099bd8e16b"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "6e29d17ca0ab153b65222d4794f801f2fb19e13b153718824c66ef4f0cd1baba",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_ac3faf1f4b82f79cd5db"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b6d86d7d4d8d358b454d14052cd4e03cf66d0e962ff14332e69f12f20947b9a1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_ac3faf1f4b82f79cd5db"
+        },
+        "b" : {
+          "term" : "vocab.prov/wasAttributedTo"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c7778c5de7af980edcc0ce2b7e8e511fd4fa8286057c3da585aa815d1e191b8c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_ac3faf1f4b82f79cd5db"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "eb2f8f217965a1ab52454b8401afa0e3ebf7f9e37b7bda00a8ced4401cd06c87",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_ac3faf1f4b82f79cd5db"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "0d2c8332aa71340387f9c1caae006d3d735c070f6fc2608b09e7eac8d95a219f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/nodeKind",
+        "a" : {
+          "term" : "_ac3faf1f4b82f79cd5db"
+        },
+        "b" : {
+          "term" : "vocab.sh/IRI"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "dece15ff468ebaca0e9c1615514cc5753b2877a9986c59ef12e405eb3a9b0e4a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_cc018d452da72f6283f9"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "3ecf4abb7cb045060726b1a64c3107c4fca716b4da8ba74b0b6a656f6cfe9458",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_cc018d452da72f6283f9"
+        },
+        "b" : {
+          "term" : "desk/run-dir"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "33128b69726f5d2e49fcc388c69646320c8b6e50a498dd3cb751ddc597f45551",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_cc018d452da72f6283f9"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "084bb76d0b510003498e42b397567db9afdbe8587d6fe725157799ae246439d4",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_cc018d452da72f6283f9"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "7f70ce6a0ef84886a902e9c852d34b9917fb5554a38be7c0613e22e4c99df13b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_643af8ab85829fee65bc"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "18d176ecec541e0855f57d49ede9f828ebc324281f093e3907500563f209702e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_643af8ab85829fee65bc"
+        },
+        "b" : {
+          "term" : "desk/input-sha256"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "bf4c556c88afc9622c1b3f363ee6b684c0f357cb476f79de2558d34e87971c04",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_643af8ab85829fee65bc"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c1114a82381fc7a150bb62fd1648ec8a5b21aef1024cf4fdfe2003c9dcd03dfa",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_643af8ab85829fee65bc"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "518c072d3af2b9c27f93ccc2bd42b13202ad3fc6caa9a152fada4c8580a0c7c6",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_cc252155abd80daba75c"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "e0b5e25356cdab937253aa272016d56f9663e3c03e4ef972a6413b77dabdc35e",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_cc252155abd80daba75c"
+        },
+        "b" : {
+          "term" : "desk/contract-sha256"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d173bdd1a8e3581bea64653c3a3f391c0ee20d6c0766e6858536b9164cd980fe",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_cc252155abd80daba75c"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "a6ac1d46bc879d743f35362875b29b9854434a69b8258f2f4b862473c2543d22",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_cc252155abd80daba75c"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "97474fef0abad5a29c3c9103f4dbbffdcf5623efd536be5c945871e4bfdf4c1a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_8f8f73dda8088021355b"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "1923144786e9ec766603df794f7d6cdb91884449626efc8d3a6b4233440c68b3",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8f8f73dda8088021355b"
+        },
+        "b" : {
+          "term" : "desk/output-sha256"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "9ff41cfa5ac1a0b54cf7ce5c5f778b2644fd0ef6e3838589d575757f6450bf8d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_8f8f73dda8088021355b"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d22a700892c890b74713fb95e63d5d6cd0de382c886a985f13df68e604bc8783",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_8f8f73dda8088021355b"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c7d3a2cca4f57df8fc33522819b0dfe004ae6c3386980a6996136595dceaabd7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_f6be280639f946164265"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "05500003aea59795cda26dbe96c270e27140d2c32d60d2b01d9098a682a85136",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_f6be280639f946164265"
+        },
+        "b" : {
+          "term" : "desk/verdict"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "e3545ebb69c77d4bbef9ece5633f68abb85f6120ad7d1bede0f123909c73cf8a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_f6be280639f946164265"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b52add37799bc9ec891effe3136306dd35fc033ebc100aa7b1afe1681806a994",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_f6be280639f946164265"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "8a00129f0979d7368aad4f44aa6e8f9352d464589abad91b3f11332e0a5e1d01",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/in",
+        "a" : {
+          "term" : "_f6be280639f946164265"
+        },
+        "b" : [ "pending", "accepted", "rejected", "incomplete" ],
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b11424de634c134ef2f087aaec34dba99e5bc6b887df5028954371fd02ccf818",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_63d7106efe4d2776ee7f"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "3f37280dbd9d1a4f967ac4716b0ceac2542e1f00b75518e8c33c72eb282d7c0b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_63d7106efe4d2776ee7f"
+        },
+        "b" : {
+          "term" : "desk/reason"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "927a8f2c945cc52c238870e846aa74e9fb65ffce3b1ed2d3b4bda64c7452243a",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_63d7106efe4d2776ee7f"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "fe04e1746eb89d61221e2430d7b9b3afc680cef7f7a1785e451b316b76251bd0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_63d7106efe4d2776ee7f"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "425e5b58422aed743cdfc74279f529b08b6f6908544522861d5c12adcf9337e0",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_7c2415dda7b05fb7494d"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "72346711ec4bc6f207f38b0632520e0a84df4c9c90f4113db6cb69723236a3ed",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_7c2415dda7b05fb7494d"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/created"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "920dbde00ee97eadcfad71b3dc7de5ee6899ec73ca8fb698afc12b6233e95328",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_7c2415dda7b05fb7494d"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "835e71c4ab31c7c578a622887e14f3916c018092c29846515cccb52412f08b71",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_7c2415dda7b05fb7494d"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "869f0ccf6a5ab6594bbb3e6f89228515478ed9d92e672ca983e32a9d18f69d96",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_7c2415dda7b05fb7494d"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#dateTime",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "7beeb48e125b4b86f78e6cfe4e027aa31361b202e28cff5d0c2c21fcff087332",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_7cfd61e9b3bd473aa674"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "df5218f77f6184e6f8e692bd8da0d47d7b44aace28a4804dbb0ede3bdb690963",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_7cfd61e9b3bd473aa674"
+        },
+        "b" : {
+          "term" : "desk/disposed-at"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "ea0e058ec2d1f0ee23b4c10b75f006a8b84cc5e0aecba09aa33bb1589aa1ee3b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_7cfd61e9b3bd473aa674"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "7725627149372ce03a15dc781b2c7ad1b850aadf675e2ae05133f92c36844f4f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_7cfd61e9b3bd473aa674"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "0e2e33f7f1bad3daa497de16ef4099053170519bbea53a506a6d3f4f6f269935",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/pattern",
+        "a" : {
+          "term" : "_7cfd61e9b3bd473aa674"
+        },
+        "b" : "^(|[0-9]{4}-[0-9]{2}-[0-9]{2}T.*)$",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "5eb8d201669dc236cdd270d8342e2352becf4c9419ca635d7f2dbc00cf4fc4b7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_a674219a73d0f988e9e7"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "15fd3046bba66a6cb6acae386b49969c4ff2218f244e6812eaf4d85423cc2446",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_a674219a73d0f988e9e7"
+        },
+        "b" : {
+          "term" : "desk/disposed-by"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "85b7d43dbf758e0711445a94cdffbe2f998471b2f643b4c92f4e701d03365898",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_a674219a73d0f988e9e7"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "340072ddc6a73649611b971c6f9963a4540b4f6723f0262993dcdbff35ee8ff7",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_a674219a73d0f988e9e7"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "ffd3c4c17802752e1baf8afa59c523277b0b4f96c5289799fe24514c557d5783",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_3de8eb9719cdba65d530"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c0197df838d03dfdaed5f6dd5aeb9b191b825a68f72814c212765b09b0f1b02b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_3de8eb9719cdba65d530"
+        },
+        "b" : {
+          "term" : "desk/tags"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "46f36550e70e93b1c48a3d63956b907a52bf410d1e5286979c39c7688ab4edeb",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_3de8eb9719cdba65d530"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "6c699f6851695bace9f3f812a368dc3445defab41f4aedcafc18054946519396",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "d42dd58989cfc79ae949b9fc4748ce4dde9e053852026be83b66942ec83c126b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/title"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "8b85d45a24501d4ba45c6b97e01299b0cf7ceebb4c08342f89712c1b364d3471",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/minCount",
+        "a" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "736dd6c1907d632c614843818296011fbbc99eb5e73faffa25e2a26873aa8262",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "a8a1b2e804c136a2ccde53c56c0134ec1c57e2126f7e46a7e3b9bf678325098b",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "97e70c1da0ab7dd2e61db594c04de729db6614e889642f2b3467dbd0b4bdb365",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/pattern",
+        "a" : {
+          "term" : "_92955edfcbf6e8ea2709"
+        },
+        "b" : "\\S",
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "b1d5bbf997b083e7e11ec95c1fb262313f8a9b55a4ae1f31baadc446d641c3e8",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_4139ad99f93aefe7c25f"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "3d5b61c7459ecfdbfea5b212b07428c97cb946deb4091cfe691a2c46e310379c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_4139ad99f93aefe7c25f"
+        },
+        "b" : {
+          "term" : "vocab.dcterms/abstract"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "db337d60b94b50f9fee45293cff810f7940dd2344fee3bd738dbf222a5b70378",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_4139ad99f93aefe7c25f"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "c99bf88a8fe384ef0ed762a063244d6d96e8ecbdf2d6d3e695dae0074c961005",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_4139ad99f93aefe7c25f"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "f361717693d26993176a655062b02e6d277f71cef61fc10ec6c339d23df507d5",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/property",
+        "a" : {
+          "term" : "desk/ReviewShape"
+        },
+        "b" : {
+          "term" : "_8d2aeff848361cb1c8e5"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "619b8c5d62c8b8ff0f495b801ac0d8a535fbdbac5280aab4edf39577a69703ef",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/path",
+        "a" : {
+          "term" : "_8d2aeff848361cb1c8e5"
+        },
+        "b" : {
+          "term" : "desk/disposition"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "9c959985d61b283f7810fbc9626e77951678881c50521d1d8ed04b6cce220671",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/maxCount",
+        "a" : {
+          "term" : "_8d2aeff848361cb1c8e5"
+        },
+        "b" : 1,
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "45b1b2cb80f0d4a4a38ba9e2f16ddcb252215909e0cb995a974043e2a99f1a56",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "vocab.sh/datatype",
+        "a" : {
+          "term" : "_8d2aeff848361cb1c8e5"
+        },
+        "b" : {
+          "term" : "http://www.w3.org/2001/XMLSchema#string",
+          "iri" : true
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 117
+        },
+        "id" : "388356da7bcae1fbdd885dbbc971f0043b76ce8e53a2015a843dd54ce009dd55",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "desk/isa",
+        "a" : {
+          "files" : "desk/tasks/task-*.md"
+        },
+        "b" : {
+          "term" : "desk/Task"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 284
+        },
+        "id" : "1b4c3215048a0f471562d1679e2c55b4494c7a9ce31a9fdb3ab1f4c2bf4ac864",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "desk/isa",
+        "a" : {
+          "files" : "desk/reviews/**/*.md"
+        },
+        "b" : {
+          "term" : "desk/Review"
+        },
+        "context" : "desk",
+        "at" : {
+          "file" : "kimun/desk.clj",
+          "line" : 285
+        },
+        "id" : "8a556373551956093e15be3b0a858e3a231720814c8d8010679688a5bf00450d",
+        "how" : "declared",
+        "by" : "kimun"
+      } ]
+    }, {
+      "file" : "kimun/namespace.clj",
+      "context" : "kimun.namespace",
+      "propositions" : [ ]
+    }, {
+      "file" : "kimun/vocab.clj",
+      "context" : "kimun.vocab",
+      "propositions" : [ {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/rdf.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/rdf.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 11
+        },
+        "id" : "0fc438cbe0a5751dc345aefe703ae8995230a24d2b98867b4d840db007547a3f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/rdfs.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/rdfs.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 12
+        },
+        "id" : "eec0b981b85b7e175e3ecd23bdb51f08a661329cd57b8252b36c7fb132ad4a53",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/owl.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/owl.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 13
+        },
+        "id" : "d362cff47fc28d424077cf48b1c9abef8b5bd98b97f078a4ede9a46a5df1273c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/skos.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/skos.rdf",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 14
+        },
+        "id" : "f7442cf782ad93c14148dbec8b7f92acec61d049d8658d003cfcf898306d9386",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/dcterms.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/dcterms.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 15
+        },
+        "id" : "6694db12af5c709551d58b609b9054d3f7cca61b822db32ae0e15dcf87ba1121",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/dc.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/dc.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 16
+        },
+        "id" : "dca554f35fe9274ec7dea4d1a370876acb62a487d0124c916a666b6d0a09f87d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/foaf.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/foaf.rdf",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 17
+        },
+        "id" : "a40e0aae91f3b2aec53e4c8a807cb73b631da5f067170c6b5d6d64f5c7597219",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/prov.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/prov.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 18
+        },
+        "id" : "d3b01522259b8629c666f89e7e9d3a7070c23eaa353d212ed605299e8b18c893",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/time.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/time.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 19
+        },
+        "id" : "9858ffc92557cdeb50cbd33fb8abc5630ed5bc7775e5ced72de062ce89a2a16c",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/org.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/org.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 20
+        },
+        "id" : "fc8b1c4bfcec3d5cd21055288e727818cb0faa507d849bf263686c1e7d176435",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/dcat.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/dcat.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 21
+        },
+        "id" : "3635d1e55c623c905dbab78b7afffdd5fdffacb3a2a171a8d86beca7a9bbfec9",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/odrl.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/odrl.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 22
+        },
+        "id" : "951f1ae2eabbf4f40ec54771f936784f3ce5d770847a08daefc68712e08a0c3d",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/qudt.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/qudt.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 23
+        },
+        "id" : "37e2837e5b418639d30e8cbaad1b87c8bcfac3df3ad0179f8f0e3546fd21f702",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sioc.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/sioc.rdf",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 24
+        },
+        "id" : "9733a7299b6991ab7837520db0ba07b16e602cfe3ebc650eb3d45c1cb751b7a3",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/geo.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/geo.rdf",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 25
+        },
+        "id" : "eeaa2ffe92d3d56dab7e5bf4e22c02cbf72cee535baea32f1f4276bd5ab2a5ef",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/vcard.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/vcard.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 26
+        },
+        "id" : "78d7842ea5707a72968ef54281feae089a31a465f1fcf7d4ab55fe4c25e9bb1f",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/vann.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/vann.rdf",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 27
+        },
+        "id" : "2f199d6026094cb5289403aa49bbfd3793ff1d23a25453d7c33595f042e881a1",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/schema.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/schema.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 28
+        },
+        "id" : "0b58934cb5c90dd739ccc7816c6ddabe572cffc2f581f842ef01c530c9e61329",
+        "how" : "declared",
+        "by" : "kimun"
+      }, {
+        "r" : "kimun.vocab/compiled-from",
+        "a" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sh.clj",
+            "locator" : [ ]
+          }
+        },
+        "b" : {
+          "anchor" : {
+            "path" : "resources/kimun/vocab/sources/sh.ttl",
+            "locator" : [ ]
+          }
+        },
+        "context" : "kimun.vocab",
+        "at" : {
+          "file" : "kimun/vocab.clj",
+          "line" : 29
+        },
+        "id" : "07a006719d636067959967cccd0e82a1d221fb898fc3bf5c2ee7006a30f8b042",
+        "how" : "declared",
+        "by" : "kimun"
+      } ]
+    } ],
+    "anchors" : [ {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "80669d3fb58adb5b93b86653a33ec291fd35903861448597f0ab6cb7e1a39269",
+      "hash" : "8a743cc9ce3a17c6266d2c9f89d33c8d0ee798eccc38bef100ecd614b843860b",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:ns \"kimun.kernel.graph.db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "RingZeroNamespace"
+      },
+      "other-ref" : "RingZeroNamespace",
+      "lines" : [ 0, 23 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 18
+      },
+      "status" : "resolved",
+      "kind" : "ns",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "ns" : "kimun.kernel.graph.db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "062fe8ead4ea296f310e180aa4651925acdfb586665213fc6134ce44c4b54459",
+      "hash" : "7d79c2baab42209d97615dd3c5d23cd8a2618e14fc20d276aa2294e5047fadc2",
+      "ref" : "at:src/kimun/kernel/query/datalog.cljc#[{:ns \"kimun.kernel.query.datalog\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "RingZeroNamespace"
+      },
+      "other-ref" : "RingZeroNamespace",
+      "lines" : [ 0, 11 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 19
+      },
+      "status" : "resolved",
+      "kind" : "ns",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/query/datalog.cljc",
+        "locator" : [ {
+          "ns" : "kimun.kernel.query.datalog"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "0f050c24b406d916a243a0034837c2af3a744443b0bb48ea193a9066e9faed54",
+      "hash" : "6a01ffb23fac1484ad32d274bc2edc0c63e0c70f30cd8ed401918dbcf8fa64cf",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:ns-docstring \"kimun.kernel.graph.db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 1, 17 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 20
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "ns-docstring" : "kimun.kernel.graph.db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "a4846953a015224d1b8a7c67b286170ea744dfe15a22728583925a939289361d",
+      "hash" : "5a28aca1a602e610ab9b92264ca9412f45f1fca283f673d18e09e4442df02999",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:docstring \"empty-db\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 25, 26 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 21
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "docstring" : "empty-db"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "isa",
+      "proposition" : "44175af6c87a97becd12189dbf7a3c8b90ae1490dfb33ff6fa27eb7eb6477ae3",
+      "hash" : "6753625b86ccac3a2309c9d205d8bbafabd3925f9135230cde63d4ff9d58c499",
+      "ref" : "at:src/kimun/kernel/graph/db.cljc#[{:docstring \"q\"}]",
+      "candidates" : [ ],
+      "other" : {
+        "term" : "KernelDocstring"
+      },
+      "other-ref" : "KernelDocstring",
+      "lines" : [ 826, 830 ],
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/architecture.clj",
+        "line" : 22
+      },
+      "status" : "resolved",
+      "kind" : "docstring",
+      "by" : null,
+      "how" : "declared",
+      "anchor" : {
+        "path" : "src/kimun/kernel/graph/db.cljc",
+        "locator" : [ {
+          "docstring" : "q"
+        } ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "0fc438cbe0a5751dc345aefe703ae8995230a24d2b98867b4d840db007547a3f",
+      "hash" : "e98b7dfa7a7367553ca95b9553bbaab3e844bc5823070b9dfbee5005c1f75ea8",
+      "ref" : "at:resources/kimun/vocab/rdf.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/rdf.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/rdf.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 11
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/rdf.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "0fc438cbe0a5751dc345aefe703ae8995230a24d2b98867b4d840db007547a3f",
+      "hash" : "5c43355abf4a5a06c0073b6f20401676c8a18ae58b5f5a2b2aeb3ff3f1033c75",
+      "ref" : "at:resources/kimun/vocab/sources/rdf.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/rdf.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/rdf.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 11
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/rdf.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "eec0b981b85b7e175e3ecd23bdb51f08a661329cd57b8252b36c7fb132ad4a53",
+      "hash" : "331ac6b1913af99b06a03f34087f46dbb6819a56d9b3e4d42f54be72d947fe3f",
+      "ref" : "at:resources/kimun/vocab/rdfs.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/rdfs.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/rdfs.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 12
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/rdfs.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "eec0b981b85b7e175e3ecd23bdb51f08a661329cd57b8252b36c7fb132ad4a53",
+      "hash" : "0dc4c0e0be7f66402477cd5eab73fdeea487ede3218d0ce139bc802fb9c880f1",
+      "ref" : "at:resources/kimun/vocab/sources/rdfs.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/rdfs.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/rdfs.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 12
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/rdfs.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "d362cff47fc28d424077cf48b1c9abef8b5bd98b97f078a4ede9a46a5df1273c",
+      "hash" : "392daeaa9a92806f2fff813bba19745e055727f0e7f96371885cf2cee8dba5db",
+      "ref" : "at:resources/kimun/vocab/owl.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/owl.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/owl.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 13
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/owl.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "d362cff47fc28d424077cf48b1c9abef8b5bd98b97f078a4ede9a46a5df1273c",
+      "hash" : "b4b333c598e785ebaece3a60156cf7b197188437d237ca1b443489a2d3a9f7b5",
+      "ref" : "at:resources/kimun/vocab/sources/owl.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/owl.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/owl.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 13
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/owl.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "f7442cf782ad93c14148dbec8b7f92acec61d049d8658d003cfcf898306d9386",
+      "hash" : "bdc242e54d4ac4529059c2c72d24dbfec8cc68b3297b3a4549b115122ab57170",
+      "ref" : "at:resources/kimun/vocab/skos.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/skos.rdf",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/skos.rdf",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 14
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/skos.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "f7442cf782ad93c14148dbec8b7f92acec61d049d8658d003cfcf898306d9386",
+      "hash" : "0d762bfc070bbc4fb98db0d4c506aa16af13d4a019a7debb35403ceed3ac9f20",
+      "ref" : "at:resources/kimun/vocab/sources/skos.rdf",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/skos.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/skos.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 14
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/skos.rdf",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "6694db12af5c709551d58b609b9054d3f7cca61b822db32ae0e15dcf87ba1121",
+      "hash" : "b2b722a3644998ed2b5b6e019b6342e1a69c3c4ef42a9e0e1a71280b4d215bea",
+      "ref" : "at:resources/kimun/vocab/dcterms.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/dcterms.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/dcterms.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 15
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/dcterms.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "6694db12af5c709551d58b609b9054d3f7cca61b822db32ae0e15dcf87ba1121",
+      "hash" : "2e86d07b3a85c99d0a52893ac74681aed3d75e72c20518efe21c1e12264e92ce",
+      "ref" : "at:resources/kimun/vocab/sources/dcterms.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/dcterms.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/dcterms.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 15
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/dcterms.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "dca554f35fe9274ec7dea4d1a370876acb62a487d0124c916a666b6d0a09f87d",
+      "hash" : "109236e1a2dc2c7a2fb777bb67d88fbfec52b147417f32a0f456ba3c76348e73",
+      "ref" : "at:resources/kimun/vocab/dc.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/dc.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/dc.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 16
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/dc.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "dca554f35fe9274ec7dea4d1a370876acb62a487d0124c916a666b6d0a09f87d",
+      "hash" : "3c77a1009eb67e3cf98a2c2fba660b5dfd159232a9d78710363e1eac9aa677c8",
+      "ref" : "at:resources/kimun/vocab/sources/dc.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/dc.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/dc.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 16
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/dc.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "a40e0aae91f3b2aec53e4c8a807cb73b631da5f067170c6b5d6d64f5c7597219",
+      "hash" : "05d8f2f8c6dd45b87b74eac40395aa2a587473dd3f648de34b87a478481741a3",
+      "ref" : "at:resources/kimun/vocab/foaf.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/foaf.rdf",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/foaf.rdf",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 17
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/foaf.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "a40e0aae91f3b2aec53e4c8a807cb73b631da5f067170c6b5d6d64f5c7597219",
+      "hash" : "f0b134e1268c79895ed251992406e69143dbb18b12b6eb8218904e75226e6eeb",
+      "ref" : "at:resources/kimun/vocab/sources/foaf.rdf",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/foaf.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/foaf.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 17
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/foaf.rdf",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "d3b01522259b8629c666f89e7e9d3a7070c23eaa353d212ed605299e8b18c893",
+      "hash" : "c45b1636c2e130f96c3668358a222599268f51f049d8916efc9910e2e7c2d8aa",
+      "ref" : "at:resources/kimun/vocab/prov.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/prov.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/prov.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 18
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/prov.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "d3b01522259b8629c666f89e7e9d3a7070c23eaa353d212ed605299e8b18c893",
+      "hash" : "89f2e1f3d2313cec6235e920148b55c28317214271a911e7056f59458e0ef020",
+      "ref" : "at:resources/kimun/vocab/sources/prov.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/prov.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/prov.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 18
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/prov.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "9858ffc92557cdeb50cbd33fb8abc5630ed5bc7775e5ced72de062ce89a2a16c",
+      "hash" : "2c4911c6b3a77a111e9a4ed9756d8f68998296b4eaae970e9583b57afd9b4617",
+      "ref" : "at:resources/kimun/vocab/time.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/time.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/time.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 19
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/time.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "9858ffc92557cdeb50cbd33fb8abc5630ed5bc7775e5ced72de062ce89a2a16c",
+      "hash" : "28300896b44a814d0814f859a959d8ea3ceed33f01b31d822d24db970fc32816",
+      "ref" : "at:resources/kimun/vocab/sources/time.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/time.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/time.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 19
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/time.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "fc8b1c4bfcec3d5cd21055288e727818cb0faa507d849bf263686c1e7d176435",
+      "hash" : "9e33dcfb497d07c19701938692d902bb46d04d31feb1ed519a620c7f9301bb0b",
+      "ref" : "at:resources/kimun/vocab/org.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/org.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/org.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 20
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/org.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "fc8b1c4bfcec3d5cd21055288e727818cb0faa507d849bf263686c1e7d176435",
+      "hash" : "aee9cb9af84cfe51745f911476ccb887d904e2aa6b94daf38986fd6af9ebfdbf",
+      "ref" : "at:resources/kimun/vocab/sources/org.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/org.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/org.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 20
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/org.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "3635d1e55c623c905dbab78b7afffdd5fdffacb3a2a171a8d86beca7a9bbfec9",
+      "hash" : "08d280b59aa9e9211ad63316319385721dd703f599953e508b3e319b48e55989",
+      "ref" : "at:resources/kimun/vocab/dcat.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/dcat.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/dcat.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 21
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/dcat.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "3635d1e55c623c905dbab78b7afffdd5fdffacb3a2a171a8d86beca7a9bbfec9",
+      "hash" : "9c86e3def383daed2ec8ead4cb6542f6ca2e88db707bffd8a1ac43e8efd0f29a",
+      "ref" : "at:resources/kimun/vocab/sources/dcat.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/dcat.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/dcat.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 21
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/dcat.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "951f1ae2eabbf4f40ec54771f936784f3ce5d770847a08daefc68712e08a0c3d",
+      "hash" : "ca9d5629e5b77dc3b3d8e5ff1ed2e5281e5404e4ba8863f6e0ad0ffdfcbd94d8",
+      "ref" : "at:resources/kimun/vocab/odrl.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/odrl.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/odrl.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 22
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/odrl.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "951f1ae2eabbf4f40ec54771f936784f3ce5d770847a08daefc68712e08a0c3d",
+      "hash" : "be5334c1db7d2fb0a17e4ce3e842291bbd6e453afd0a3e0636d821b2817d01a9",
+      "ref" : "at:resources/kimun/vocab/sources/odrl.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/odrl.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/odrl.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 22
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/odrl.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "37e2837e5b418639d30e8cbaad1b87c8bcfac3df3ad0179f8f0e3546fd21f702",
+      "hash" : "40c2d0cc430e46c74a4aab21d510a609fc7d9200ec1ff6e5875859407038f2b8",
+      "ref" : "at:resources/kimun/vocab/qudt.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/qudt.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/qudt.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 23
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/qudt.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "37e2837e5b418639d30e8cbaad1b87c8bcfac3df3ad0179f8f0e3546fd21f702",
+      "hash" : "ea62ce23bea1d5b6277ead5ed5fef57cef2300b1cef6e6dc7be9a9090cda630c",
+      "ref" : "at:resources/kimun/vocab/sources/qudt.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/qudt.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/qudt.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 23
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/qudt.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "9733a7299b6991ab7837520db0ba07b16e602cfe3ebc650eb3d45c1cb751b7a3",
+      "hash" : "ad3d5b4cc6aa54162405cf62a1918f485b50a86da73aef7161b8298bc61f6dc2",
+      "ref" : "at:resources/kimun/vocab/sioc.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/sioc.rdf",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/sioc.rdf",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 24
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sioc.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "9733a7299b6991ab7837520db0ba07b16e602cfe3ebc650eb3d45c1cb751b7a3",
+      "hash" : "9bcbcc49c77192fbf0253dfba054b52f7a968a801fe947c8f070c9bec96a6ab3",
+      "ref" : "at:resources/kimun/vocab/sources/sioc.rdf",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sioc.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sioc.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 24
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/sioc.rdf",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "eeaa2ffe92d3d56dab7e5bf4e22c02cbf72cee535baea32f1f4276bd5ab2a5ef",
+      "hash" : "dc6c9f6d3d82caeb79dee6ef6b1631c8c1275eaa3a688c42e82416e00674e4db",
+      "ref" : "at:resources/kimun/vocab/geo.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/geo.rdf",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/geo.rdf",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 25
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/geo.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "eeaa2ffe92d3d56dab7e5bf4e22c02cbf72cee535baea32f1f4276bd5ab2a5ef",
+      "hash" : "bbba4c6bdb290bf2a509bda5a86b222368774d3ba1c530b4261484fa29ddda03",
+      "ref" : "at:resources/kimun/vocab/sources/geo.rdf",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/geo.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/geo.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 25
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/geo.rdf",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "78d7842ea5707a72968ef54281feae089a31a465f1fcf7d4ab55fe4c25e9bb1f",
+      "hash" : "f00e0214991278cd1fc13ec83385b420eaf7ccafdf67edd7bfefd4574472f7a1",
+      "ref" : "at:resources/kimun/vocab/vcard.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/vcard.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/vcard.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 26
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/vcard.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "78d7842ea5707a72968ef54281feae089a31a465f1fcf7d4ab55fe4c25e9bb1f",
+      "hash" : "e4f2251949ba3721a6831797a67567c9f1977cb61eb93ae2deea3db5b484aeda",
+      "ref" : "at:resources/kimun/vocab/sources/vcard.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/vcard.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/vcard.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 26
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/vcard.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "2f199d6026094cb5289403aa49bbfd3793ff1d23a25453d7c33595f042e881a1",
+      "hash" : "d5f318fb065c91aba061e8e02419a55c4dd10c48f1a0a0cc29a695fa2608aa35",
+      "ref" : "at:resources/kimun/vocab/vann.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/vann.rdf",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/vann.rdf",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 27
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/vann.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "2f199d6026094cb5289403aa49bbfd3793ff1d23a25453d7c33595f042e881a1",
+      "hash" : "b48a31621d0970689773b8d8681ff33160df9b171cf57ca46f649bb72f4cd314",
+      "ref" : "at:resources/kimun/vocab/sources/vann.rdf",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/vann.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/vann.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 27
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/vann.rdf",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "0b58934cb5c90dd739ccc7816c6ddabe572cffc2f581f842ef01c530c9e61329",
+      "hash" : "d2de13eec681fe343bf7949ab347730d447670dbd4fe4139da126f13bb172e68",
+      "ref" : "at:resources/kimun/vocab/schema.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/schema.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/schema.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 28
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/schema.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "0b58934cb5c90dd739ccc7816c6ddabe572cffc2f581f842ef01c530c9e61329",
+      "hash" : "b48291614331a597858d4aebbeea34c80066933b0fc5b1beac3515e36519014a",
+      "ref" : "at:resources/kimun/vocab/sources/schema.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/schema.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/schema.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 28
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/schema.ttl",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "a",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "07a006719d636067959967cccd0e82a1d221fb898fc3bf5c2ee7006a30f8b042",
+      "hash" : "cc076710a43cd76fa178908776e24007c885f82c0f0017fccf3c356af9c6dbfc",
+      "ref" : "at:resources/kimun/vocab/sh.clj",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sources/sh.ttl",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sources/sh.ttl",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 29
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sh.clj",
+        "locator" : [ ]
+      }
+    }, {
+      "role" : "b",
+      "r" : "kimun.vocab/compiled-from",
+      "proposition" : "07a006719d636067959967cccd0e82a1d221fb898fc3bf5c2ee7006a30f8b042",
+      "hash" : "fe14b2972ec9eef37b300caf137370baa20f28f619e3727a4125341b96512c84",
+      "ref" : "at:resources/kimun/vocab/sources/sh.ttl",
+      "candidates" : [ ],
+      "other" : {
+        "anchor" : {
+          "path" : "resources/kimun/vocab/sh.clj",
+          "locator" : [ ]
+        }
+      },
+      "other-ref" : "at:resources/kimun/vocab/sh.clj",
+      "opened" : true,
+      "declared-at" : {
+        "file" : "kimun/vocab.clj",
+        "line" : 29
+      },
+      "status" : "resolved",
+      "kind" : "file",
+      "by" : "kimun",
+      "how" : "declared",
+      "anchor" : {
+        "path" : "resources/kimun/vocab/sources/sh.ttl",
+        "locator" : [ ]
+      }
+    } ],
+    "summary" : {
+      "files" : 4,
+      "anchors" : 43,
+      "opened" : 43,
+      "by-status" : {
+        "resolved" : 43
+      }
+    },
+    "since" : null,
+    "pointer" : null,
+    "head" : null
+  },
+  "warnings" : [ ]
+}
+=== bb oracle ===
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+ok  fact/triple 60bc086a55cbef27…
+ok  fact/triple 27b3cbea441a34d0…
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+=== bb test summary ===
+Ran 178 namespaces in 513 s: {:test 1342, :pass 13025, :fail 0, :error 0, :namespaces 178}

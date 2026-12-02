@@ -16,7 +16,8 @@
   "DSL symbols bound in every declaration/session context and never exported as helpers."
   #{'relation 'def-relation 'assert-prop 'at 'files 'generated 'reading
     'store-namespace 'store-link 'shape-violations
-    'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-hook 'views
+    'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-projection 'def-hook 'views 'projections
+    'projection-rules 'projection-report 'write-projection!
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands
     'relations 'summary 'help})
@@ -24,7 +25,7 @@
 (def no-local-macro-syms
   "DSL definition heads and Clojure special forms that must not be shadowed by a
    local relation macro."
-  #{'relation 'def-relation 'assert-prop 'store-namespace 'store-link
+  #{'relation 'def-relation 'assert-prop 'store-namespace 'store-link 'def-projection
     'def 'do 'if 'let 'fn 'quote 'var 'recur 'loop 'throw 'try 'catch 'finally 'new '. 'set! 'defmacro 'defn 'let* 'fn* 'loop* 'ns})
 
 (def builtin-relations

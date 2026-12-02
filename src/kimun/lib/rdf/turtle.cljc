@@ -394,6 +394,7 @@
     (concat
      type-losses
      (named :view (:views db) "views have no RDF rule in this cut")
+     (named :projection (:projections db) "projections have no RDF rule in this cut")
      (named :hook (:hooks db) "hooks have no RDF rule in this cut")
      (named :plugin (:plugins db) "plugins have no RDF rule in this cut")
      (named :command (:commands db) "commands have no RDF rule in this cut"))))

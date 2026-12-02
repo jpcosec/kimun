@@ -337,6 +337,13 @@ descriptores de modelo viven en el store viejo.
    - las dependencias son `dcterms/requires`;
    - el estado es un `skos/Concept` de un esquema.
 
+**Nota del 2026-12-02: implementado en `kimun.lib.models.projection` y `kimun/desk.clj`.**
+Tarea `task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl`:
+
+- `(def-projection Nombre {:class C :shape S :template T :fields {rel {:key k :placement :frontmatter|:title|:section ...}}})` queda en la sesión y valida paridad bidireccional con los `sh:property` de `S` (`:projection/field-mismatch`).
+- Al abrir o recargar la sesión, los archivos enlazados via `(isa (files "...") C)` se ingieren en dos pasadas como proposiciones `:observed` (`:by "projection <Nombre>"`) resolviendo referencias `id` -> `at:` y conceptos SKOS, y el SDK expone `(projection-rules Name)`, `(projection-report)` y `(write-projection! path fields opts)` sobre `kernel.projection.write`.
+- `kimun/desk.clj` declara `desk/Task` (con 7 subclases) + `desk/TaskShape` (`TaskDoc`) y `desk/Review` + `desk/ReviewShape` (`ReviewDoc`) reusando `dcterms` y `prov`.
+
 ### 5.9 Proponer con juicios tipados (TypeSafe / Jev)
 
 Esta sección se agregó el 2026-11-30, después de escribir el diseño. El dueño invocó
