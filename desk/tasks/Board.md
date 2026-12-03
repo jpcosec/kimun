@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-03T04:53:45Z'
+  at: '2026-12-03T04:54:02Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -15,7 +15,6 @@ tasks:
 - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
 - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
 - desk/tasks/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle.md
-- desk/tasks/task-manifiesto-pkg-edn-resolver-topologico-por-anillo-y-verificador-pkg-check.md
 - desk/tasks/task-resolucion-automatica-de-namespaces-por-ambito-y-unificacion-del-anillo-1.md
 - desk/tasks/task-templates-por-anillo-contrato-uniforme-de-proyecciones-y-kimun-pkg-new.md
 - desk/tasks/task-empaquetar-sldb-sobre-nucleo-kimun-por-anillos-onto-docs-cli-y-migrate.md
@@ -60,7 +59,6 @@ _Generated from the task references above._
 - Modelo de documento como proyeccion de clase y forma SHACL [draft] - Un modelo de documento se declara como clase + sh:NodeShape + reglas de proyección; sus campos salen de sh:property; leer un documento con modelo da proposiciones :observed con las propiedades de la clase; escribirlo pasa por kimun.kernel.projection.write con un compilador determinista Clojure -> Markdown que se comprueba de vuelta; el primer caso son los modelos de tarea y de revisión de deskops con nombres estándar donde calzan.
 - Retirar kimun.legacy, el store viejo [draft] - src/kimun/legacy/ y test/kimun/legacy/ dejan de existir: el registro archivo -> documento -> modelo es (isa (files …) Clase), los descriptores son clase + forma + proyección, fields set es escribir la proyección, y lo que rehace git (revisiones, planes, árbol de rutas, huellas por archivo, índices, cachés del store) se borra con sus pruebas; los grupos de la CLI y las rutas HTTP que vivían solo sobre el store se quitan o se recablean según la lista de abajo; check_rings queda sin el módulo legacy y pending-crossings solo con la entrada de kimun.kernel.base.canon.
 - SPARQL por un motor existente sobre la proyeccion a Turtle [draft] - (sparql "<consulta>") responde SELECT, ASK, CONSTRUCT y DESCRIBE con pyoxigraph sobre la proyección TriG de la sesión, como operación del SDK y por las caras existentes, y la respuesta dice hasta dónde miró: momento de la proyección, contextos incluidos, tripletas y motor.
-- Manifiesto pkg.edn, resolver topologico por anillo y verificador pkg check [draft] - Definir el esquema pkg.edn, el resolvedor topologico por anillos (1 -> 2 -> 3 -> 4) con tres origenes explicitos (bundled, kimun/packages/*, kimun.lock.edn), formalizar los 18 vocabularios compilados de resources/kimun/vocab/ como paquetes de Anillo 1, y exponer kimun pkg check integrado con scripts/check_rings.clj.
 - Resolucion automatica de namespaces por ambito y unificacion del Anillo 1 [draft] - Unificar la puerta de entrada Clojure (R A B) -> Anillo 0 hoy partida entre lib.declare y lib.session, implementar el resolvedor lexico de namespaces por ambito en 4 pasos (calificado, :vocab activo, unico en scope, ambiguedad local explicita), deduplicar paquetes con mismo :iri y desambiguar @prefix deterministicamente al exportar RDF.
 - Templates por anillo, contrato uniforme de proyecciones y kimun pkg new [draft] - Formalizar contratos ejecutables y suites de prueba minimas para los anillos 1-4, unificar el contrato de salida {:data :projection :lost :looked :empty-reason} en todas las proyecciones de Anillo 3, y proveer el generador kimun pkg new --ring <1|2|3|4> <id>.
 - Empaquetar SLDB sobre nucleo Kimun por anillos (onto, docs, cli y migrate) [draft] - Empaquetar SLDB como la primera suite real multi-anillo externa sobre el nucleo Kimun: sldb/onto (Anillo 1), sldb/docs (Anillo 3), y sldb/cli + sldb/migrate (Anillo 4 en cuarentena), pasando kimun pkg check, contratos por anillo y evaluacion contra el corpus sintetico de SLDB.
