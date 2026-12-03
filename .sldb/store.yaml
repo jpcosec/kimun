@@ -737,9 +737,6 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-- model: TaskRefactorDoc
-  paths:
-  - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
 graph_backend: networkx
 policy: {}
 tag_models:

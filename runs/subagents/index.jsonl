@@ -67,3 +67,4 @@
 {"task_id": "task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-templates-por-anillo-contrato-uniforme-de-proyecciones-y-kimun-pkg-new", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-empaquetar-sldb-sobre-nucleo-kimun-por-anillos-onto-docs-cli-y-migrate", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-retirar-kimun-legacy-el-store-viejo", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
