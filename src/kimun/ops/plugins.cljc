@@ -19,6 +19,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
+            [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.models.projection :as projection]))
 
 (def project-dir
@@ -162,8 +163,11 @@
             :propositions declared
             :reading-errors []}
            (let [ps (repo-files root)
+                 rcache (reading-cache/open-cache root sources)
                  {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                             :exclude (into #{} (map :path) (declare/recipes results))})]
+                                                             :exclude (into #{} (map :path) (declare/recipes results))
+                                                             :cache (:cache-opt rcache)})]
+             ((:flush! rcache))
              {:root (str root)
               :files (mapv :file sources)
               :results results
@@ -178,8 +182,11 @@
           rs (declare/readers results)]
       (when (seq rs)
         (let [ps (repo-files root)
+              rcache (reading-cache/open-cache root sources)
               {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                          :exclude (into #{} (map :path) (declare/recipes results))})
+                                                          :exclude (into #{} (map :path) (declare/recipes results))
+                                                          :cache (:cache-opt rcache)})
+              _ ((:flush! rcache))
               ops (mapv (fn [p]
                           {:op :assert
                            :r (:r p)

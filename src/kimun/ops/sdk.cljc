@@ -43,6 +43,7 @@
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
+            [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.projection :as projection]
             [kimun.lib.notation.spec-read :as spec-read]
@@ -546,8 +547,11 @@
         (if (empty? rs)
           {:results results :propositions declared :recipes recs :reading-errors [] :paths all-ps}
           (let [gen-paths (into #{} (map :path) recs)
+                rcache (reading-cache/open-cache root sources)
                 {:keys [emitted errors]} (reading/run rs all-ps {:read-now (project-reader root)
-                                                                 :exclude gen-paths})]
+                                                                 :exclude gen-paths
+                                                                 :cache (:cache-opt rcache)})]
+            ((:flush! rcache))
             {:results results
              :propositions (reading/combine declared emitted)
              :recipes recs

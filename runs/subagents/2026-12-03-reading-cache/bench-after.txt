@@ -1,0 +1,4 @@
+cold cached run: 1608.32 ms (hits=0, misses=125, emitted=598, gz-bytes=31052)
+warm cached run 1: 298.68 ms (hits=119, misses=6, emitted=598)
+warm cached run 2: 263.39 ms (hits=119, misses=6, emitted=598)
+warm cached run 3: 271.40 ms (hits=119, misses=6, emitted=598)

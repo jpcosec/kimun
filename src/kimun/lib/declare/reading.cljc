@@ -153,32 +153,51 @@
    - `:errors`: `[{:path :pattern :at :type :message}]`, one per (reader, file) that failed
      (it threw, took more than `timeout-ms`, emitted something invalid, or the file could not
      be read): that pair contributes nothing and the others go on;
-   - `:readings`: per reader `{:pattern :at :context :matched n :propositions n :errors n}`.
-   `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default `declare/default-timeout-ms`)
-   and `:exclude` (paths never read, e.g. the generated ones). Files under `kimun/` are never
-   read. What a reader returns is ignored: only what it emits counts."
-  [readers paths {:keys [read-now timeout-ms exclude] :or {timeout-ms declare/default-timeout-ms}}]
+   - `:readings`: per reader `{:pattern :at :context :matched n :propositions n :errors n}`,
+     plus `:cache-hits` and `:cache-misses` when `:cache` is supplied.
+   `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default `declare/default-timeout-ms`),
+   `:exclude` (paths never read, e.g. the generated ones), and optional `:cache`
+   `{:blob-hashes {path sha} :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
+   Files under `kimun/` are never read. What a reader returns is ignored: only what it emits counts."
+  [readers paths {:keys [read-now timeout-ms exclude cache] :or {timeout-ms declare/default-timeout-ms}}]
   (let [skip (into #{} (map clean) exclude)
         candidates (vec (remove #(or (contains? skip %) (str/starts-with? % "kimun/")) (map clean paths)))
         docs (atom {})
         doc-for (fn [path text] (or (get @docs path) (let [d (doc-of path text)] (swap! docs assoc path d) d)))
+        blob-hashes (:blob-hashes cache)
+        rkey-fn (:reader-key cache)
+        cache-get (:get cache)
+        cache-put! (:put! cache)
         results
         (vec (for [r readers
-                   :let [matched (props/members (:pattern r) candidates)]]
-               (let [per (for [path matched]
-                           (let [text (read-now path)]
-                             (if (nil? text)
-                               {:error {:path path :pattern (:pattern r) :at (:at r) :type :declare/unreadable
-                                        :message (str "the file could not be read: " path)}}
-                               (try {:emitted (mapv #(assoc % :source {:path path})
-                                                    (declare/collect (:file (:at r)) timeout-ms
-                                                                     (let [d (doc-for path text)] (fn [] ((:fn r) d)))
-                                                                     (declare/reading-by r)))}
-                                    (catch #?(:clj Throwable :cljs :default) e
-                                      {:error (error-row r path e timeout-ms)})))))]
-                 {:reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
-                                  :propositions (reduce + (map #(count (:emitted %)) per))
-                                  :errors (count (filter :error per)))
+                   :let [matched (props/members (:pattern r) candidates)
+                         rkey (when (and cache rkey-fn) (rkey-fn r))]]
+               (let [per (for [path matched
+                               :let [blob-sha (when (and cache blob-hashes) (get blob-hashes path))
+                                     ckey (when (and rkey blob-sha) [rkey path blob-sha])
+                                     cached (when (and ckey cache-get) (cache-get ckey))]]
+                           (if (and (map? cached) (vector? (:emitted cached)))
+                             {:emitted (:emitted cached) :cache-hit? true}
+                             (let [text (read-now path)]
+                               (if (nil? text)
+                                 {:error {:path path :pattern (:pattern r) :at (:at r) :type :declare/unreadable
+                                          :message (str "the file could not be read: " path)}}
+                                 (try (let [emitted (mapv #(assoc % :source {:path path})
+                                                          (declare/collect (:file (:at r)) timeout-ms
+                                                                           (let [d (doc-for path text)] (fn [] ((:fn r) d)))
+                                                                           (declare/reading-by r)))]
+                                        (when (and ckey cache-put!)
+                                          (cache-put! ckey {:emitted emitted}))
+                                        {:emitted emitted :cache-hit? false})
+                                      (catch #?(:clj Throwable :cljs :default) e
+                                        {:error (error-row r path e timeout-ms)}))))))
+                     hits (count (filter :cache-hit? per))
+                     misses (count (remove :cache-hit? per))
+                     base-reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
+                                         :propositions (reduce + (map #(count (:emitted %)) per))
+                                         :errors (count (filter :error per)))]
+                 {:reading (cond-> base-reading
+                             cache (assoc :cache-hits hits :cache-misses misses))
                   :emitted (vec (mapcat :emitted per))
                   :errors (vec (keep :error per))})))]
     {:emitted (vec (mapcat :emitted results))

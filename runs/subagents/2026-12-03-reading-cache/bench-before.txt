@@ -1,0 +1,3 @@
+run 1: 1472.73 ms (readers=1, paths=4647, emitted=591, errors=0)
+run 2: 1403.98 ms (readers=1, paths=4647, emitted=591, errors=0)
+run 3: 1295.53 ms (readers=1, paths=4647, emitted=591, errors=0)

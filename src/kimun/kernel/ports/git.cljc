@@ -124,3 +124,39 @@
   (let [{:keys [exit out]} (git dir "config" "user.name")
         n (some-> out str/trim)]
     (when (and (zero? exit) (seq n)) n)))
+
+(defn blob-hashes
+  "Map `{path sha}` of clean files in `dir` matching their `HEAD` git blob hash
+   (dirty, staged, and untracked working-tree paths are omitted so they are
+   always re-read, and prefixes in `exclude` are left out). Returns nil when
+   `dir` is not inside a git work tree or has no `HEAD` commit. Uses
+   `GIT_OPTIONAL_LOCKS=0`."
+  [dir exclude]
+  (let [inside (git dir "rev-parse" "--is-inside-work-tree")
+        head (when (and (zero? (:exit inside)) (= "true" (str/trim (:out inside))))
+               (git dir "rev-parse" "--verify" "-q" "HEAD^{commit}"))]
+    (when (and head (zero? (:exit head)))
+      (let [tree (git dir "ls-tree" "-r" "-z" "HEAD" "--" ".")
+            diff (git dir "diff" "--name-only" "-z" "--relative" "HEAD" "--" ".")
+            untracked (git dir "ls-files" "-z" "--others" "--exclude-standard" "--" ".")]
+        (when (zero? (:exit tree))
+          (let [px (rel-prefix exclude)
+                dirty (into #{}
+                            (remove str/blank?)
+                            (concat (when (zero? (:exit diff)) (str/split (:out diff) #"\u0000"))
+                                    (when (zero? (:exit untracked)) (str/split (:out untracked) #"\u0000"))))]
+            (reduce (fn [m entry]
+                      (let [tab (.indexOf ^String entry "\t")]
+                        (if (neg? tab)
+                          m
+                          (let [meta-part (subs entry 0 tab)
+                                path (subs entry (inc tab))
+                                [_mode obj-type sha] (str/split meta-part #" ")]
+                            (if (and (= "blob" obj-type)
+                                     (seq sha)
+                                     (not (excluded? px path))
+                                     (not (contains? dirty path)))
+                              (assoc m path sha)
+                              m)))))
+                    {}
+                    (remove str/blank? (str/split (:out tree) #"\u0000")))))))))
