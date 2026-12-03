@@ -390,6 +390,94 @@
       ""
       (str (str/join "\n\n" parts) "\n"))))
 
+(defn- reindex-blocks
+  "Reassigns sequential 0-based `:index` across ordered `blocks`."
+  [blocks]
+  (vec (map-indexed (fn [i b] (assoc b :index i)) blocks)))
+
+(defn move-block
+  "Purely moves the block at 0-based `from-idx` to `to-idx` inside `blocks`,
+   reindexing `:index`. Raises `:author/invalid-op` when either index is out
+   of bounds."
+  [blocks from-idx to-idx]
+  (let [v (vec (or blocks []))
+        n (count v)]
+    (when-not (and (integer? from-idx) (integer? to-idx)
+                   (<= 0 from-idx) (< from-idx n)
+                   (<= 0 to-idx) (< to-idx n))
+      (err/raise :author/invalid-op
+                 "move-block indices out of bounds"
+                 {:from-idx from-idx :to-idx to-idx :count n}))
+    (if (= from-idx to-idx)
+      (reindex-blocks v)
+      (let [item (nth v from-idx)
+            without (into (subvec v 0 from-idx) (subvec v (inc from-idx)))
+            rebuilt (into (conj (subvec without 0 to-idx) item) (subvec without to-idx))]
+        (reindex-blocks rebuilt)))))
+
+(defn wrap-block
+  "Purely wraps the `:content` of block `idx` with optional `:prefix` and
+   `:suffix` lines (joined cleanly with newlines when non-blank)."
+  [blocks idx {:keys [prefix suffix]}]
+  (let [v (vec (or blocks []))
+        n (count v)]
+    (when-not (and (integer? idx) (<= 0 idx) (< idx n))
+      (err/raise :author/invalid-op "wrap-block index out of bounds" {:idx idx :count n}))
+    (let [b (nth v idx)
+          body (str/trimr (str (or (:content b) (:text b) "")))
+          parts (cond-> []
+                  (and (string? prefix) (not (str/blank? prefix))) (conj prefix)
+                  true (conj body)
+                  (and (string? suffix) (not (str/blank? suffix))) (conj suffix))]
+      (assoc v idx (assoc b :content (str/join "\n" parts))))))
+
+(defn unwrap-block
+  "Purely removes matching leading `:prefix` and/or trailing `:suffix` wrapper
+   lines from block `idx`. When `:strict?` is true and neither wrapper matches,
+   raises `:author/invalid-op`."
+  [blocks idx {:keys [prefix suffix strict?]}]
+  (let [v (vec (or blocks []))
+        n (count v)]
+    (when-not (and (integer? idx) (<= 0 idx) (< idx n))
+      (err/raise :author/invalid-op "unwrap-block index out of bounds" {:idx idx :count n}))
+    (let [b (nth v idx)
+          body (str/trimr (str (or (:content b) (:text b) "")))
+          pre-match? (and (string? prefix) (not (str/blank? prefix)) (str/starts-with? body (str prefix "\n")))
+          after-pre (if pre-match? (subs body (inc (count prefix))) body)
+          suf-match? (and (string? suffix) (not (str/blank? suffix)) (str/ends-with? after-pre (str "\n" suffix)))
+          after-suf (if suf-match? (subs after-pre 0 (- (count after-pre) (inc (count suffix)))) after-pre)]
+      (when (and strict? (not pre-match?) (not suf-match?))
+        (err/raise :author/invalid-op "unwrap-block found no matching prefix/suffix" {:idx idx :prefix prefix :suffix suffix}))
+      (assoc v idx (assoc b :content after-suf)))))
+
+(defn extract-block
+  "Purely splits block `idx` at 1-based/0-based positive line count `split-at`
+   (`0 < split-at < line-count`) into two adjacent blocks `[before extracted]`,
+   reindexing `:index`. Raises `:author/invalid-op` if `split-at` is out of range."
+  [blocks idx {:keys [new-title split-at]}]
+  (let [v (vec (or blocks []))
+        n (count v)]
+    (when-not (and (integer? idx) (<= 0 idx) (< idx n))
+      (err/raise :author/invalid-op "extract-block index out of bounds" {:idx idx :count n}))
+    (let [b (nth v idx)
+          body (str/replace (str (or (:content b) (:text b) "")) "\r\n" "\n")
+          lines (str/split body #"\n" -1)
+          lc (count lines)
+          k (long (or split-at 0))]
+      (when-not (and (< 0 k) (< k lc))
+        (err/raise :author/invalid-op
+                   "extract-block requires 0 < :split-at < line-count"
+                   {:idx idx :split-at split-at :line-count lc}))
+      (let [first-part (assoc b :content (str/join "\n" (subvec lines 0 k)))
+            second-part (assoc b
+                               :id (str (:id b) "-ext")
+                               :title (or new-title (str (:title b) " (extracted)"))
+                               :locator []
+                               :content (str/join "\n" (subvec lines k lc)))]
+        (reindex-blocks
+         (into (conj (subvec v 0 idx) first-part second-part)
+               (subvec v (inc idx))))))))
+
 (defn declaration-files
   "Sorted relative paths of every `*.clj` under `<root>/kimun/` (any depth),
    the set a project session loads its declarations from."
@@ -461,3 +549,42 @@
      :bytes bytes-len
      :line-count line-count
      :merged merged?}))
+
+(defn apply-structural-edit!
+  "Applies a structural block operation (`op` one of `:move`, `:wrap`, `:unwrap`,
+   `:extract`) to `rel-path` under `root` and atomically persists via
+   `save-document!` respecting `:expected-hash` and `:base`."
+  [host root db anchors-list type-results rel-path op {:keys [expected-hash base guard] :as opts}]
+  (let [doc (decompose-document host root db anchors-list type-results rel-path)
+        blocks (:blocks doc)
+        edited (case op
+                 :move (move-block blocks (:from-idx opts) (:to-idx opts))
+                 :wrap (wrap-block blocks (:idx opts) opts)
+                 :unwrap (unwrap-block blocks (:idx opts) opts)
+                 :extract (extract-block blocks (:idx opts) opts)
+                 (err/raise :author/invalid-op (str "unknown structural op: " (pr-str op)) {:op op}))
+        save-res (save-document! root rel-path
+                                 {:blocks edited
+                                  :expected-hash (or expected-hash (:content-hash doc))
+                                  :base base
+                                  :guard guard})]
+    (assoc save-res :op op :block-count (count edited))))
+
+(defn apply-writeback!
+  "Applies a pure `kimun.lib.declare.generate/writeback-plan` to disk through
+   `save-document!`. Rejects uninvertible plans (`:author/uninvertible`). Options
+   `:expected-hashes` (`{path sha}`), `:bases` (`{path base-text}`), and `:guard`."
+  [root plan {:keys [expected-hashes bases guard]}]
+  (when-not (:ok? plan)
+    (err/raise :author/uninvertible
+               "writeback plan contains uninvertible edits"
+               {:uninvertible (:uninvertible plan)}))
+  (let [written (mapv (fn [{:keys [path content edit-count]}]
+                        (assoc (save-document! root path
+                                               {:content content
+                                                :expected-hash (get expected-hashes path)
+                                                :base (get bases path)
+                                                :guard guard})
+                               :edit-count edit-count))
+                      (:file-writes plan))]
+    {:ok? true :written written :unchanged (:unchanged plan 0)}))

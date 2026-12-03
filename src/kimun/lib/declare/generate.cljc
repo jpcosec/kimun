@@ -336,3 +336,119 @@
       ".git" "it is under .git/"
       ".kimun" "it is under .kimun/, the store"
       nil)))
+
+(defn reversibility
+  "Checks whether a `preview` entry satisfies the reversible-projection subset
+   (`task-documentos-reversibles-generados-desde-el-grafo`): non-empty `:blocks`,
+   every block carrying a `:resolved` `:origin`, zero `:lost` blocks, and
+   pairwise distinct `:origin :ref` values. Returns `{:reversible? :reasons
+   :block-count :resolved-origins}`."
+  [preview-entry]
+  (let [blocks (:blocks preview-entry)
+        origins (keep :origin blocks)
+        resolved (filter #(= :resolved (:status %)) origins)
+        refs (keep :ref origins)
+        dup-refs (->> (frequencies refs) (filter #(> (val %) 1)) (mapv key) sort vec)
+        reasons (cond-> []
+                  (not (and (vector? blocks) (pos? (count blocks))))
+                  (conj "preview entry has no :blocks vector")
+
+                  (not= (count resolved) (count (or blocks [])))
+                  (conj "not every block has a :resolved :origin")
+
+                  (pos? (get-in preview-entry [:projection :lost :blocks-without-origin] 0))
+                  (conj "projection reports :lost :blocks-without-origin > 0")
+
+                  (seq dup-refs)
+                  (conj (str "duplicate :origin :ref across blocks: " (str/join ", " dup-refs))))]
+    {:reversible? (empty? reasons)
+     :reasons reasons
+     :block-count (count (or blocks []))
+     :resolved-origins (count resolved)}))
+
+(defn- splice-lines-text
+  "Replaces 0-based half-open line range `[start end)` in `file-text` with `new-text`."
+  [file-text [start end] new-text]
+  (let [norm (str/replace (str file-text) "\r\n" "\n")
+        had-nl? (str/ends-with? norm "\n")
+        raw-lines (str/split norm #"\n" -1)
+        lines (if (and had-nl? (pos? (count raw-lines)))
+                (vec (butlast raw-lines))
+                raw-lines)
+        n (count lines)
+        s (max 0 (min n (long start)))
+        e (max s (min n (long end)))
+        replacement (str/split (str/replace (str/replace (str new-text) "\r\n" "\n") #"[\r\n]+$" "") #"\n" -1)
+        joined (str/join "\n" (concat (subvec lines 0 s) replacement (subvec lines e n)))]
+    (if (and (pos? (count joined)) (or had-nl? (str/ends-with? (str new-text) "\n")))
+      (str joined "\n")
+      joined)))
+
+(defn writeback-plan
+  "Purely computes source writebacks for `edited-blocks` (`[{:id :text} ...]`)
+   against `preview-entry` using `read-now`. Unchanged blocks are skipped; any
+   modified edit touching a missing/unresolved block, a shared `:origin :ref`,
+   or a non-block `:span` kind makes `{:ok? false :uninvertible [...]}`. When
+   all edits invert cleanly, returns `{:ok? true :edits [...] :file-writes
+   [{:path :content :edit-count}] :unchanged n}` without touching disk."
+  [read-now preview-entry edited-blocks]
+  (let [orig-blocks (or (:blocks preview-entry) [])
+        by-id (into {} (map (juxt :id identity)) orig-blocks)
+        ref-counts (frequencies (keep #(get-in % [:origin :ref]) orig-blocks))
+        norm-trim #(str/replace (str (or % "")) #"[\r\n]+$" "")
+        classified
+        (for [{:keys [id text]} edited-blocks
+              :let [orig (get by-id id)
+                    origin (:origin orig)
+                    kind (:kind origin)
+                    lines (:lines origin)
+                    old-t (some-> (:text orig) norm-trim)
+                    new-t (norm-trim text)
+                    changed? (or (nil? orig) (not= old-t new-t))]]
+          (cond
+            (not changed?)
+            {:status :unchanged :id id}
+
+            (nil? orig)
+            {:status :uninvertible :id id :reason :unknown-block}
+
+            (not= :resolved (:status origin))
+            {:status :uninvertible :id id :origin origin :reason :unresolved-origin}
+
+            (> (get ref-counts (:ref origin) 0) 1)
+            {:status :uninvertible :id id :origin origin :reason :shared-origin}
+
+            (not (or (= :file kind) (and (vector? lines) (= 2 (count lines)))))
+            {:status :uninvertible :id id :origin origin :reason :non-block-origin}
+
+            :else
+            (let [src-text (when read-now (read-now (:path origin)))]
+              (if (nil? src-text)
+                {:status :uninvertible :id id :origin origin :reason :file-missing}
+                {:status :edit
+                 :id id
+                 :path (:path origin)
+                 :origin origin
+                 :before-text (:text orig)
+                 :after-text text}))))
+        uninvertible (vec (filter #(= :uninvertible (:status %)) classified))
+        edits (vec (filter #(= :edit (:status %)) classified))
+        unchanged (count (filter #(= :unchanged (:status %)) classified))]
+    (if (seq uninvertible)
+      {:ok? false :uninvertible uninvertible :edits [] :file-writes [] :unchanged unchanged}
+      (let [file-writes
+            (->> edits
+                 (group-by :path)
+                 (sort-by key)
+                 (mapv (fn [[path path-edits]]
+                         (let [initial (str (read-now path))
+                               file-edit (first (filter #(= :file (get-in % [:origin :kind])) path-edits))
+                               final-text (if file-edit
+                                            (let [t (str/replace (str (:after-text file-edit)) #"[\r\n]+$" "")]
+                                              (if (empty? t) "" (str t "\n")))
+                                            (reduce (fn [acc e]
+                                                      (splice-lines-text acc (get-in e [:origin :lines]) (:after-text e)))
+                                                    initial
+                                                    (sort-by #(long (first (get-in % [:origin :lines]))) > path-edits)))]
+                           {:path path :content final-text :edit-count (count path-edits)}))))]
+        {:ok? true :edits edits :file-writes file-writes :unchanged unchanged}))))

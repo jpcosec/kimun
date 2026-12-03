@@ -29,7 +29,9 @@
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
             [kimun.lib.session.repl :as repl]
+            [kimun.lib.declare.amend :as amend]
             [kimun.lib.declare.authoring :as authoring]
+            [kimun.lib.declare.propagate :as propagate]
             [kimun.lib.views.graph :as graph-db]
             [kimun.lib.notation.notation :as notation]
             [kimun.lib.notation.spec-export :as spec-export]
@@ -389,7 +391,37 @@
     :category "packages"
     :read-only false
     :doc "Generate a per-ring package skeleton (pkg.edn, starter source, contract tests) under kimun/packages/ and verify with pkg-check."
-    :example "(pkg-new! {:ring 3 :id 'demo/views})"}])
+    :example "(pkg-new! {:ring 3 :id 'demo/views})"}
+   {:name "author-structural-edit!"
+    :signature "(author-structural-edit! rel-path op opts)"
+    :category "authoring"
+    :read-only false
+    :doc "Apply a structural block operation (:move, :wrap, :unwrap, :extract) on `rel-path` respecting `:expected-hash` / `:base`, before-write hooks, and atomic save."
+    :example "(author-structural-edit! \"docs/a.md\" :move {:from-idx 1 :to-idx 0 :expected-hash h})"}
+   {:name "propagation-plan"
+    :signature "(propagation-plan edited-path) | (propagation-plan edited-path before-rows)"
+    :category "support"
+    :read-only true
+    :doc "Compute anchor degradations, Sostén downstream consequences, and non-destructive `:correction-proposal` entries after editing `edited-path`."
+    :example "(propagation-plan \"docs/spec.md\")"}
+   {:name "reversibility"
+    :signature "(reversibility preview-entry)"
+    :category "generate"
+    :read-only true
+    :doc "Check whether a `(preview)` entry satisfies the reversible-projection subset (all blocks carrying distinct `:resolved` `:origin` refs and `:lost = 0`)."
+    :example "(reversibility (first (preview)))"}
+   {:name "writeback-plan"
+    :signature "(writeback-plan preview-entry edited-blocks)"
+    :category "generate"
+    :read-only true
+    :doc "Purely map edited blocks of a reversible `preview` entry back to source line patches, or return `{:ok? false :uninvertible [...]}` without touching disk."
+    :example "(writeback-plan (first (preview)) [{:id \"b-0\" :text \"updated\"}])"}
+   {:name "diagram-amend-form"
+    :signature "(diagram-amend-form prop action args)"
+    :category "views"
+    :read-only true
+    :doc "Build an append-only declarative amendment (`:retract`, `:redirect`, `:retype`, `:rename`) with `:replaces`/`:retracts` and `:reason` without rewriting history."
+    :example "(diagram-amend-form prop :retype {:relation \"refines\" :reason \"more specific\"})"}])
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -1598,6 +1630,44 @@
      (fn
        ([rel-path blocks] (save-blocks! rel-path blocks nil))
        ([rel-path blocks opts] (save-blocks! rel-path blocks opts)))
+
+     'author-structural-edit!
+     (fn [rel-path op opts]
+       (let [doc (decompose-fn rel-path)
+             blocks (:blocks doc)
+             edited (case op
+                      :move (authoring/move-block blocks (:from-idx opts) (:to-idx opts))
+                      :wrap (authoring/wrap-block blocks (:idx opts) opts)
+                      :unwrap (authoring/unwrap-block blocks (:idx opts) opts)
+                      :extract (authoring/extract-block blocks (:idx opts) opts)
+                      (err/raise :author/invalid-op (str "unknown structural op: " (pr-str op)) {:op op}))]
+         (save! "author-structural-edit!" rel-path {:blocks edited}
+                {:expected-hash (or (:expected-hash opts) (:content-hash doc))
+                 :base (:base opts)})))
+
+     'propagation-plan
+     (fn
+       ([edited-path] (let [[ps rows] (support-input)]
+                        (propagate/propagation-plan ps nil rows edited-path)))
+       ([edited-path before-rows] (let [[ps rows] (support-input)]
+                                    (propagate/propagation-plan ps before-rows rows edited-path))))
+
+     'reversibility
+     (fn [preview-entry]
+       (generate/reversibility preview-entry))
+
+     'writeback-plan
+     (fn [preview-entry edited-blocks]
+       (generate/writeback-plan read-now preview-entry edited-blocks))
+
+     'diagram-amend-form
+     (fn [prop action args]
+       (case action
+         :retract (amend/retract-form prop (:reason args) args)
+         :redirect (amend/redirect-form prop args (:reason args))
+         :retype (amend/retype-form prop (:relation args) (:reason args) args)
+         :rename (amend/rename-form prop args (:reason args))
+         (err/raise :amend/unknown-action (str "unknown amend action: " (pr-str action)) {:action action})))
 
      'declare-add!
      (fn
