@@ -739,7 +739,6 @@ include:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
   - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
   - desk/tasks/task-resolucion-automatica-de-namespaces-por-ambito-y-unificacion-del-anillo-1.md
   - desk/tasks/task-templates-por-anillo-contrato-uniforme-de-proyecciones-y-kimun-pkg-new.md

@@ -1,7 +1,7 @@
 name: Board
 path: desk/tasks/Board.md
-source_hash: 14f4fe2f169f373f193fda0db63f3d8aad3c8ceeef557eed566e82ea1a409107
-content_hash: 434af211fcd494ee988a33883bebfde570abb7352eec7b7d431f3129b3e163e3
+source_hash: 0fc9808d7e402657b49538138e1ab055c7c2cd365da011b5d83cb098256cc35f
+content_hash: 639e97ad1f0f752255016d7319a52e1273a9a357d955b4489ca88d2f2d0aabbc
 field_hashes:
   title: 166fe710a5d851056edfab71b1b6aae27a7631ca0172ab96626d410d88c19563
   id: 14fdd56a1f61a067259a59a534c546cea3a3c3dc109c1faa2ead67d4628306d4
@@ -12,7 +12,7 @@ field_hashes:
   history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   scope: 8dd9eb39c08f415cb0b2eb9865c7138305ce0d35c97ef11240e28f1c5d0e7f1e
   purpose: a29400f1a361fd41dda58e15917ac8509bb7d7d4ea9e266438d37927ae0295da
-  tasks: 64b5003f1bc60353facf7ff34eca116fc0a5001f6b18b2ce416411b0b426df7e
+  tasks: 8bc1e815fa5586839a8b966c18419d885cf45e322410934ebf18707e27014a0d
   pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   rituals: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
   phases: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -24,6 +24,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-12-03T04:54:11Z'
+  at: '2026-12-03T04:54:15Z'
   authority: generated
   via: save_document_payload

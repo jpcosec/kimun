@@ -62,3 +62,4 @@
 {"task_id": "task-manifiesto-pkg-edn-resolver-topologico-por-anillo-y-verificador-pkg-check", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-nombres-canonicos-con-skos-y-namespace-por-store", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}

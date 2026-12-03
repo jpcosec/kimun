@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-03T04:54:11Z'
+  at: '2026-12-03T04:54:15Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
 - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
 - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
 - desk/tasks/task-resolucion-automatica-de-namespaces-por-ambito-y-unificacion-del-anillo-1.md
@@ -52,7 +51,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Razonamiento OWL RL y formas SHACL por el adaptador [draft] - (reason) proyecta la sesión a TriG, la razona con owlrl en el adaptador y devuelve a la sesión lo deducido como :calculated :by "owlrl <versión>", rehecho desde cero en cada corrida y sin lo que el usuario corrigió; la jerarquía por puntos es rdfs:subClassOf calculado y kimun.kernel.graph.types pierde esa convención; def-type se expande a sh:NodeShape y (validate-shapes) valida con pySHACL dando hallazgos con nombres de sh:ValidationResult; una forma solo rechaza una escritura por un hook de Acción adoptado.
 - Modelo de documento como proyeccion de clase y forma SHACL [draft] - Un modelo de documento se declara como clase + sh:NodeShape + reglas de proyección; sus campos salen de sh:property; leer un documento con modelo da proposiciones :observed con las propiedades de la clase; escribirlo pasa por kimun.kernel.projection.write con un compilador determinista Clojure -> Markdown que se comprueba de vuelta; el primer caso son los modelos de tarea y de revisión de deskops con nombres estándar donde calzan.
 - Retirar kimun.legacy, el store viejo [draft] - src/kimun/legacy/ y test/kimun/legacy/ dejan de existir: el registro archivo -> documento -> modelo es (isa (files …) Clase), los descriptores son clase + forma + proyección, fields set es escribir la proyección, y lo que rehace git (revisiones, planes, árbol de rutas, huellas por archivo, índices, cachés del store) se borra con sus pruebas; los grupos de la CLI y las rutas HTTP que vivían solo sobre el store se quitan o se recablean según la lista de abajo; check_rings queda sin el módulo legacy y pending-crossings solo con la entrada de kimun.kernel.base.canon.
 - Resolucion automatica de namespaces por ambito y unificacion del Anillo 1 [draft] - Unificar la puerta de entrada Clojure (R A B) -> Anillo 0 hoy partida entre lib.declare y lib.session, implementar el resolvedor lexico de namespaces por ambito en 4 pasos (calificado, :vocab activo, unico en scope, ambiguedad local explicita), deduplicar paquetes con mismo :iri y desambiguar @prefix deterministicamente al exportar RDF.
