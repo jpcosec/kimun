@@ -2,32 +2,66 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated platforms to package (default: all 5)"
+        required: false
+        default: "linux-amd64,linux-aarch64,macos-amd64,macos-aarch64,windows-amd64"
 jobs:
-  # The tree-sitter pod is compiled here, for linux-amd64 only, and handed to `build`
-  # as an artifact. No other platform has a pod yet, so no other platform is built or
-  # published (scripts/release.clj fails for a platform without its pod).
-  pod-linux-amd64:
-    runs-on: ubuntu-latest
+  pod:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-amd64
+            os: ubuntu-latest
+            bin: pod-kimun-treesitter
+            rustflags: "-C target-feature=+crt-static"
+            target_dir: target-static
+          - platform: linux-aarch64
+            os: ubuntu-24.04-arm
+            bin: pod-kimun-treesitter
+            rustflags: "-C target-feature=+crt-static"
+            target_dir: target-static
+          - platform: macos-amd64
+            os: macos-13
+            bin: pod-kimun-treesitter
+            rustflags: ""
+            target_dir: target
+          - platform: macos-aarch64
+            os: macos-latest
+            bin: pod-kimun-treesitter
+            rustflags: ""
+            target_dir: target
+          - platform: windows-amd64
+            os: windows-latest
+            bin: pod-kimun-treesitter.exe
+            rustflags: ""
+            target_dir: target
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build the static pod (pods/treesitter/README.md "Build")
+      - name: Build pod for ${{ matrix.platform }}
         working-directory: pods/treesitter
+        shell: bash
         env:
-          RUSTFLAGS: "-C target-feature=+crt-static"
-          CARGO_TARGET_DIR: target-static
+          RUSTFLAGS: ${{ matrix.rustflags }}
+          CARGO_TARGET_DIR: ${{ matrix.target_dir }}
         run: cargo build --release --locked
       - name: Show what was built
+        shell: bash
         run: |
-          f=pods/treesitter/target-static/release/pod-kimun-treesitter
-          file "$f"
-          sha256sum "$f"
+          f="pods/treesitter/${{ matrix.target_dir }}/release/${{ matrix.bin }}"
+          ls -lh "$f"
+          sha256sum "$f" || shasum -a 256 "$f"
       - uses: actions/upload-artifact@v4
         with:
-          name: pod-linux-amd64
-          path: pods/treesitter/target-static/release/pod-kimun-treesitter
+          name: pod-${{ matrix.platform }}
+          path: pods/treesitter/${{ matrix.target_dir }}/release/${{ matrix.bin }}
           if-no-files-found: error
   build:
-    needs: pod-linux-amd64
+    needs: pod
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,27 +71,45 @@ jobs:
       - uses: turtlequeue/setup-babashka@v1.7.0
         with:
           babashka-version: ${{ steps.bb.outputs.version }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: pod-linux-amd64
-          path: target/pods/linux-amd64
-      - name: Stage the pod (release bundle) and expose it to the tests (development path)
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - name: Download all compiled pods into target/pods/<platform>/
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pod-*
+          path: target/pods
+      - name: Stage pods and expose linux-amd64 pod to tests
         run: |
-          chmod +x target/pods/linux-amd64/pod-kimun-treesitter
+          for d in target/pods/pod-*; do
+            plat="${d#target/pods/pod-}"
+            mkdir -p "target/pods/$plat"
+            mv "$d"/* "target/pods/$plat/"
+            rmdir "$d"
+            chmod +x "target/pods/$plat/"*
+          done
           mkdir -p pods/treesitter/target/release
           cp target/pods/linux-amd64/pod-kimun-treesitter pods/treesitter/target/release/
-      - run: bb lint && bb test
-      - name: Tag must match resources/VERSION
+      - name: Create semantic adapter venv and run adapter tests
+        run: |
+          bb semantic-env
+          adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
+      - run: bb lint && bb test && bb oracle
+      - name: Verify tag matches resources/VERSION (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(tr -d '[:space:]' < resources/VERSION)" = "${GITHUB_REF_NAME}"
-      - name: Build the linux-amd64 bundle (pinned bb, sha256-checked, with its pod)
-        # Only linux-amd64: the other platforms have no compiled pod and no test yet.
-        run: bb release --platforms linux-amd64 --out dist
-      - name: The bundle carries the pod and says so
+      - name: Build multi-platform release bundles (with per-platform pods)
+        run: |
+          plats="${{ github.event.inputs.platforms || 'linux-amd64,linux-aarch64,macos-amd64,macos-aarch64,windows-amd64' }}"
+          bb release --platforms "$plats" --out dist
+      - name: Verify linux-amd64 bundle carries its pod and runs
         run: |
           tar -xzf dist/kimun-*-linux-amd64.tar.gz -C /tmp
           cat /tmp/kimun-*-linux-amd64/MANIFEST.edn
           grep -q ':pod {:bin "pod-kimun-treesitter"' /tmp/kimun-*-linux-amd64/MANIFEST.edn
           test -x /tmp/kimun-*-linux-amd64/lib/pod-kimun-treesitter
+          PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version
       - uses: actions/upload-artifact@v4
         with:
           name: bundles
@@ -67,6 +119,7 @@ jobs:
             dist/SHA256SUMS
   publish:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # Human approval gate: the `release` environment requires a reviewer
     # (docs/v2/08 §6; house_rules ID-5). Building is reversible, publishing is not.

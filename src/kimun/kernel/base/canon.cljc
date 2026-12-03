@@ -13,8 +13,12 @@
    lists, maps, sets. Anything else (floats, ratios, #inst, #uuid, chars,
    records, functions) raises :canon/invalid-value."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.core :as ports]
             [kimun.kernel.base.err :as err]))
+
+(defprotocol CanonicalHost
+  "Minimal host capabilities needed by canonical-bytes (`nfc` and `digest-str`)."
+  (canon-nfc [host s] "Returns Unicode NFC normalization of string `s`.")
+  (canon-digest [host s] "Returns lower-case hex digest of UTF-8 string `s`."))
 
 (defn- invalid [v why]
   (err/raise :canon/invalid-value (str "canonical-bytes: " why) {:value v :why why}))
@@ -27,7 +31,7 @@
    every list/seq turned into a vector. This is the form the kernel stores."
   [host v]
   (cond
-    (string? v) (ports/nfc (ports/text host) v)
+    (string? v) (canon-nfc host v)
     (map? v)    (into {} (map (fn [[k val]] [(normalize host k) (normalize host val)])) v)
     (set? v)    (into #{} (map #(normalize host %)) v)
     (or (vector? v) (list? v) (seq? v)) (into [] (map #(normalize host %)) v)
@@ -78,7 +82,7 @@
 (defn digest
   "Lower-case hex digest of the canonical form of `v` under the host Hasher (step 3)."
   [host v]
-  (ports/digest-str (ports/hasher host) (canon-str host v)))
+  (canon-digest host (canon-str host v)))
 
 (defn valid?
   "True when `v` is admitted in canonical content."

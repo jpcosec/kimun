@@ -163,13 +163,17 @@
          :children [(inline (str/join "\n" (map str/trim (subvec lines i (dec j)))))]}))))
 
 (defn- fence-range [lines i j]
-  (let [[_ f] (re-matches fence-re (nth lines i))
-        close (re-pattern (str "^ {0,3}" (java.util.regex.Pattern/quote (str (first f))) "{" (count f) ",}[ \\t]*$"))
-        closed? (and (< i (dec j)) (re-matches close (nth lines (dec j))))
-        body (subvec lines (inc i) (if closed? (dec j) j))]
-    {:type "fence" :tag "code"
-     :content (if (seq body) (str (str/join "\n" body) "\n") "")
-     :map [i j] :children []}))
+  (if-let [[_ f] (re-matches fence-re (nth lines i))]
+    (let [close (re-pattern (str "^ {0,3}" (java.util.regex.Pattern/quote (str (first f))) "{" (count f) ",}[ \\t]*$"))
+          closed? (and (< i (dec j)) (re-matches close (nth lines (dec j))))
+          body (subvec lines (inc i) (if closed? (dec j) j))]
+      {:type "fence" :tag "code"
+       :content (if (seq body) (str (str/join "\n" body) "\n") "")
+       :map [i j] :children []})
+    (let [body (mapv #(str/replace % #"^(?: {1,4}|\t)" "") (subvec lines i j))]
+      {:type "fence" :tag "code"
+       :content (if (seq body) (str (str/join "\n" body) "\n") "")
+       :map [i j] :children []})))
 
 (defn- paragraph-range [lines i j]
   (let [text (str/join "\n" (map str/trim (subvec lines i j)))]

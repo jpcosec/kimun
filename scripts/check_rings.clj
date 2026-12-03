@@ -58,9 +58,9 @@
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
-   written down so that it can only shrink. A crossing outside this map fails; so
-   does an entry the namespace no longer needs."
-  {"kimun.kernel.base.canon" #{"kimun.kernel.ports.core"}})
+   written down so that it can only shrink. Empty now that all module crossings
+   are resolved."
+  {})
 
 (def mutable-constructors
   "Heads of a `def` value form that create mutable state; forbidden in the kernel

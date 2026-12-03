@@ -148,11 +148,11 @@
     (is (= 1 exit))
     (is (str/includes? out "kimun.kernel.trees.cond: reader conditional in kernel") out)))
 
-(deftest a-pending-crossing-is-stale-once-the-require-is-gone
-  (let [{:keys [exit out]} (lint-of {(file-of "kimun.kernel.base.canon") (ns-source "kimun.kernel.base.canon" "clojure.string")})]
+(deftest canon-no-longer-crosses-to-ports
+  (let [{:keys [exit out]} (lint-of {(file-of "kimun.kernel.base.canon") (ns-source "kimun.kernel.base.canon" "kimun.kernel.ports.core")})]
     (is (= 1 exit))
-    (is (str/includes? out "pending crossing no longer needed") out))
-  (is (= 0 (exit-of "kimun.kernel.base.canon" "kimun.kernel.ports.core"))))
+    (is (str/includes? out "forbidden require kimun.kernel.ports.core") out))
+  (is (= 0 (exit-of "kimun.kernel.ports.core" "kimun.kernel.base.canon"))))
 
 (deftest cross-module-requiring-resolve-fails-lint
   (let [bad "(ns kimun.lib.models.bad-resolve\n  \"A library trying to resolve a CLI var.\")\n\n(defn call-it\n  \"Bad dynamic cross-module call.\"\n  []\n  ((requiring-resolve 'kimun.face.cli.main/run) [\"help\"] {} \".\"))\n"

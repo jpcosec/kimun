@@ -3,7 +3,8 @@
    its host, declared as protocols and received as a `host` value
    `{:hasher Hasher :text TextNormalizer :ids IdMinter}`. The kernel never
    requires the adapters (`kimun.kernel.ports.*` besides this namespace); they implement
-   these and `kimun.kernel.ports.default` composes the standard host.")
+   these and `kimun.kernel.ports.default` composes the standard host."
+  (:require [kimun.kernel.base.canon :as canon]))
 
 (defprotocol Hasher
   "Content hashing (docs/v2/02 §2.1, §8.1)."
@@ -63,3 +64,8 @@
 (defn ids
   "The IdMinter of a host value."
   [host] (:ids host))
+
+(extend-protocol canon/CanonicalHost
+  #?(:clj clojure.lang.IPersistentMap :cljs PersistentArrayMap)
+  (canon-nfc [host s] (nfc (text host) s))
+  (canon-digest [host s] (digest-str (hasher host) s)))
