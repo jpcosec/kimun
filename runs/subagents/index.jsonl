@@ -60,3 +60,4 @@
 {"task_id": "task-un-solo-parser-de-markdown-con-tree-sitter", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-manifiesto-pkg-edn-resolver-topologico-por-anillo-y-verificador-pkg-check", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
