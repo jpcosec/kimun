@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-01T16:54:49Z'
+  at: '2026-12-03T04:53:45Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados.md
 - desk/tasks/task-nombres-canonicos-con-skos-y-namespace-por-store.md
 - desk/tasks/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador.md
 - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
@@ -56,7 +55,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Compilador de vocabularios Turtle y RDF-XML a contextos Clojure y los vocabularios compilados [draft] - `kimun vocab compile <fuente> --prefix p` escribe un contexto Clojure determinista vocab.<p> en resources/kimun/vocab/<p>.clj, separando propiedades (relation con su clase :object/:datatype/:annotation/ :property) de clases e individuos (términos), con nodos anónimos como términos por huella y listas como vectores, anclado a su fuente por sha256 y comprobado de vuelta por isomorfismo contra la fuente con las pérdidas informadas; los 15 vocabularios medidos más dc, vcard y vann quedan compilados en el repo y se cargan solo cuando una declaración los requiere.
 - Nombres canonicos con SKOS y namespace por store [draft] - Un contexto canónico vocab.canon con nombres sin prefijo usables directo en las declaraciones (creator, Person, Organization, title, created, label, …), cada uno unido por skos:exactMatch/closeMatch a los términos de los vocabularios compilados; cada proyecto declara su namespace; la referencia canónica kimun.kernel.base.ref entiende ns:nombre; y ns:nombre resuelve entre stores por los mismos mapeos SKOS.
 - Razonamiento OWL RL y formas SHACL por el adaptador [draft] - (reason) proyecta la sesión a TriG, la razona con owlrl en el adaptador y devuelve a la sesión lo deducido como :calculated :by "owlrl <versión>", rehecho desde cero en cada corrida y sin lo que el usuario corrigió; la jerarquía por puntos es rdfs:subClassOf calculado y kimun.kernel.graph.types pierde esa convención; def-type se expande a sh:NodeShape y (validate-shapes) valida con pySHACL dando hallazgos con nombres de sh:ValidationResult; una forma solo rechaza una escritura por un hook de Acción adoptado.
 - Modelo de documento como proyeccion de clase y forma SHACL [draft] - Un modelo de documento se declara como clase + sh:NodeShape + reglas de proyección; sus campos salen de sh:property; leer un documento con modelo da proposiciones :observed con las propiedades de la clase; escribirlo pasa por kimun.kernel.projection.write con un compilador determinista Clojure -> Markdown que se comprueba de vuelta; el primer caso son los modelos de tarea y de revisión de deskops con nombres estándar donde calzan.
