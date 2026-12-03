@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-03T04:54:19Z'
+  at: '2026-12-03T04:54:23Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -10,7 +10,6 @@ id: board-001
 scope: desk
 # List of task-xxx paths
 tasks:
-- desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
 - desk/tasks/task-retirar-kimun-legacy-el-store-viejo.md
 - desk/tasks/task-templates-por-anillo-contrato-uniforme-de-proyecciones-y-kimun-pkg-new.md
 - desk/tasks/task-empaquetar-sldb-sobre-nucleo-kimun-por-anillos-onto-docs-cli-y-migrate.md
@@ -50,7 +49,6 @@ _Add short operational notes about the current routed set._
 
 _Generated from the task references above._
 
-- Modelo de documento como proyeccion de clase y forma SHACL [draft] - Un modelo de documento se declara como clase + sh:NodeShape + reglas de proyección; sus campos salen de sh:property; leer un documento con modelo da proposiciones :observed con las propiedades de la clase; escribirlo pasa por kimun.kernel.projection.write con un compilador determinista Clojure -> Markdown que se comprueba de vuelta; el primer caso son los modelos de tarea y de revisión de deskops con nombres estándar donde calzan.
 - Retirar kimun.legacy, el store viejo [draft] - src/kimun/legacy/ y test/kimun/legacy/ dejan de existir: el registro archivo -> documento -> modelo es (isa (files …) Clase), los descriptores son clase + forma + proyección, fields set es escribir la proyección, y lo que rehace git (revisiones, planes, árbol de rutas, huellas por archivo, índices, cachés del store) se borra con sus pruebas; los grupos de la CLI y las rutas HTTP que vivían solo sobre el store se quitan o se recablean según la lista de abajo; check_rings queda sin el módulo legacy y pending-crossings solo con la entrada de kimun.kernel.base.canon.
 - Templates por anillo, contrato uniforme de proyecciones y kimun pkg new [draft] - Formalizar contratos ejecutables y suites de prueba minimas para los anillos 1-4, unificar el contrato de salida {:data :projection :lost :looked :empty-reason} en todas las proyecciones de Anillo 3, y proveer el generador kimun pkg new --ring <1|2|3|4> <id>.
 - Empaquetar SLDB sobre nucleo Kimun por anillos (onto, docs, cli y migrate) [draft] - Empaquetar SLDB como la primera suite real multi-anillo externa sobre el nucleo Kimun: sldb/onto (Anillo 1), sldb/docs (Anillo 3), y sldb/cli + sldb/migrate (Anillo 4 en cuarentena), pasando kimun pkg check, contratos por anillo y evaluacion contra el corpus sintetico de SLDB.
