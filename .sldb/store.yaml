@@ -740,7 +740,6 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl.md
-  - desk/tasks/task-resolucion-automatica-de-namespaces-por-ambito-y-unificacion-del-anillo-1.md
   - desk/tasks/task-templates-por-anillo-contrato-uniforme-de-proyecciones-y-kimun-pkg-new.md
   - desk/tasks/task-empaquetar-sldb-sobre-nucleo-kimun-por-anillos-onto-docs-cli-y-migrate.md
 - model: TaskRefactorDoc
