@@ -28,6 +28,14 @@
         :task (shell "bb" "scripts/check_rings.clj")}
   oracle {:doc "Independent Python re-implementation of canonical-bytes checks the frozen node ids (docs/v2/tests/promises.md)."
           :task (shell "python3" "scripts/canon_oracle.py")}
+  lean {:doc "Verify formal Lean 4 proofs for Kimun invariants (formal/lean, zero sorrys)."
+        :task (let [home-lake (str (fs/path (System/getProperty "user.home") ".elan" "bin" "lake"))
+                    lake-bin (cond (fs/which "lake") (str (fs/which "lake"))
+                                   (fs/exists? home-lake) home-lake
+                                   :else (do (println "lake binary not found on PATH or ~/.elan/bin/lake")
+                                             (System/exit 1)))
+                    p (shell {:dir "formal/lean" :continue true} lake-bin "build")]
+                (System/exit (:exit p)))}
   test {:doc "Run the kernel test suite on Babashka (clojure.test + test.check) after lint. Times every namespace, prints the slowest, and exits 1 on any failure."
         :depends [lint]
         :task (let [root (str (fs/create-temp-dir {:prefix (str "kimun-test-" (System/currentTimeMillis) "-" (System/nanoTime) "-")}))
