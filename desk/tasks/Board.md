@@ -34,13 +34,15 @@ modeled artifact. The planning-era pills and rituals are in `docs/archive/desk/`
 
 _Add short operational notes about the current routed set._
 
-- External oracle for canonical-bytes [closed] - independent canonical-bytes oracle (`scripts/canon_oracle.py`, `bb oracle`).
-- Rewrite the pre-v2 spec2viz specs [closed] - pre-v2 `target-*.yml` retired to `docs/archive/architecture/spec2viz/`.
-- Contention test for heads commit! [active] - CAS retry and ConflictSet under concurrent writers (`kimun.kernel.heads`).
-- ULID monotonicity and clock adapter [active] - time behind the Clock port in `kimun.kernel.ports`.
-- Unreachable objects report and GC groundwork [active] - reshaped by the stable store (`docs/v2/12 §1` (Kernel y store, puntos 1 y 6)).
-- Node host parity for the v2 kernel [active] - deferred by decision 14 (drawer/UI); `kimun.host.*` if retaken.
-- Test coverage and lint tooling for Babashka [active] - lint done (`bb lint`); coverage and JVM run pending.
+Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
+
+- External oracle for canonical-bytes [closed] - `scripts/canon_oracle.py`, `bb oracle` en CI (`e4358a19`).
+- Rewrite the pre-v2 spec2viz specs [closed] - `target-*.yml` en `docs/archive/architecture/spec2viz/` (`8aabeda4`).
+- Contention test for heads commit! [obsolete] - `kimun.kernel.heads` se borró en `32f99400`. La escritura concurrente hoy es `save-many!` con lock cooperativo (`47fa55b8`).
+- Unreachable objects report and GC groundwork [obsolete] - el inventario se sacó en `e1fccc5b` y el object store se retiró en `bc64debd` (`docs/v2/12`, K5).
+- ULID monotonicity and clock adapter [open] - `kernel/ports/ulid.cljc` no garantiza monotonía y no hay puerto Clock; nada fuera de los puertos usa `IdMinter`. Falta decidir si sigue haciendo falta.
+- Node host parity for the v2 kernel [deferred] - postergado por la decisión 14; `kimun.host.*` hoy es `kernel.ports.*` (`183fc7e9`). No hay runner cljs.
+- Test coverage and lint tooling for Babashka [open] - `bb lint` (`scripts/check_rings.clj`), test y oracle en `ci.yml`. Falta herramienta de cobertura y correr en JVM (el alias `:test` de `deps.edn` no lo usa ninguna tarea).
 
 ## Task Details
 

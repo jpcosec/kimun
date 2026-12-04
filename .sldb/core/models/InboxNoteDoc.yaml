@@ -3,8 +3,8 @@ model_ref: deskops.models:InboxNoteDoc
 path: ''
 documents_index: .sldb/core/documents/InboxNoteDoc.yaml
 sections_index: .sldb/runtime/sections/InboxNoteDoc.yaml
-model_hash: 2e311f03814d97821a9fcfc3812c0906ef6bddbe3e2ef760371f79d3a2cb4c87
-roster_hash: aaaeccc7b2c07d922360743a85d8207d61311f9e1a4234cb0b2188903f67ec2a
+model_hash: 1e86926059aa1933fc5539f75bd2fe5e1d4123684094b79b9044227c7ac4129b
+roster_hash: 186b2184e0f5dc744640ae9bae5fc8afd0a2a62f17bb9feeff4fabf03f78fc8d
 contract_hash: 923f97f6b3ed4ecde2d4880707b20bef4116f5de18e7aa2908f6b59e0b16bf47
 documents_count: 1
 version: 1

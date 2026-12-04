@@ -1,13 +1,15 @@
 name: 20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k
 path: desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-source_hash: 931a6e8e9ad7da105dae4e0e2b40db252fe1cec8c6f1a5933c6b53f6dcb866db
-content_hash: 7cf476d98c5222408099de1995d7d2a99215e390d4716a4cafdb434a19b8b753
+source_hash: f9b3f1a8f9feeb25be88657682c499b9e691868597be69505d18ee6a83f3e2a7
+content_hash: db342f907434e2e41b0948c7ffaad1dbf5acd5f3ff225de6e0b3a1e6fa1e933a
 field_hashes:
   kind: 683144a12969e0fd85512737e57b4db93ed15ee760906165a5516d581a77889a
   sender_project: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   target_project: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
   created_at: fe5f0aefe5662dfab96b1d2cb19d24b5df461dc9adbbf1d549a728ce1c05643c
-  status: 35ff74aeea25311f4fe759a6b762c8cd41a79adb23dd5615b92cf215175a63e5
+  status: 02e31f51aa8b1b6a622c4f7c30fab328d711cad4c9da74b9965ada8aa15d9df2
+  acknowledged_by: 35d53354ac301d8fb5ae94f2c3b19cc261a42cc09f6ee6b7a60b5c686b776d77
+  acknowledged_at: e9432ae0b56de11c9b8012c1eee9faa6a51aa9ed1913617dd8b1bec33edae45b
   ack_reason: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
   title: 0a74452544ad2c49fa817c475cbb8fca7de80872ed6c7e607cd5a57011a2da23
   body: 1348e84f7cd90cf4f33de894328431538de424ece064dbe5a4215c8f6e23f465
@@ -18,6 +20,6 @@ semantic_tags:
 - workspace.desk.inbox
 provenance:
   by: agent
-  at: '2026-11-16T23:29:58Z'
+  at: '2026-12-04T18:02:59Z'
   authority: generated
   via: save_document_payload
