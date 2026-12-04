@@ -1,0 +1,38 @@
+name: task-anclaje-recursivo-anclas-con-in-lenguaje-lenguaje-yaml-y-tablas-como-filas-y-celdas
+path: desk/tasks/task-anclaje-recursivo-anclas-con-in-lenguaje-lenguaje-yaml-y-tablas-como-filas-y-celdas.md
+source_hash: 9c11aff67da7c4549e5ce722db7f52da55788db7b1f39c2aa7bd316237893d4c
+content_hash: f0df37d1a93e406919ee7854d570e9adffc0174fc262302de2834cd98cf7ee0b
+field_hashes:
+  title: b23701d54d0c994b3e0de8da0fddfd6bec640b70c9bb61df3e95366b2160072f
+  id: e60bd2a46eecff3f75525e69ee6225a00bdc312a883c155debcfc5dbbf3f89f6
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 15b69c74b325e80991bce91dc5f7d0b0dcff5c9ca6b0ee873fb007d79b1dce2e
+  goal: 8130593a22c27d4c2b966e4d44026f1e6dd392f0745f1e226e158f379c3aae30
+  scope: 347e1c3180cae39f5f2c1b6461b8b9d806b45b419ef00775f3204b4a6290fcac
+  references: 282c3138d55ef1a64d77cd7a8fa0448c7579548cbc218f60c1aae813a0b94d15
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  validation: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  done_when: 99c228f794c5c14ced36ee314610dd9b71ddff0da5357f894df89cebf24bc963
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-12-04T17:55:43Z'
+  authority: generated
+  via: save_document_payload
