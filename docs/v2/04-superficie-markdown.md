@@ -282,9 +282,47 @@ estas inyecciones:
 - en el código con cerca, el lenguaje de su info string;
 - `markdown_inline` en el texto, con el nodo `wiki_link`.
 
-Las tablas son `pipe_table` en la gramática de bloques. Hoy el pod parsea Markdown,
-`markdown_inline`, Python, JS/TS/TSX, SQL y Clojure, pero no yaml ni html. La
-declaración por modelo de la profundidad no está implementada todavía.
+Las tablas son `pipe_table` en la gramática de bloques. El pod parsea Markdown,
+`markdown_inline`, Python, JS/TS/TSX, SQL, Clojure y YAML (`tree-sitter-yaml` 0.7.2,
+desde 2026-12-04); html no.
+
+**Lo que existe (2026-12-04).** Bajar se declara de dos maneras, y ninguna baja sola:
+
+1. **Por caso: anclas recursivas** (`kernel/anchoring/declared.cljc`, la composición
+   `refinedBy` de Web Annotation). Un localizador sigue más allá de una parte con un
+   paso `{:in <lenguaje>}` y un localizador de ese lenguaje, que se resuelve sobre el
+   **contenido** de la parte que eligieron los pasos anteriores; se encadena sin límite
+   de profundidad. El lenguaje lo declara quien ancla, no se deduce de la info string.
+   El contenido lo da cada lenguaje (`:content` del contrato,
+   `kernel/trees/language.cljc`): el cuerpo de un bloque de código con cerca, el YAML
+   entre los `---` del frontmatter, el blob de cualquier otro bloque opaco (una tabla,
+   html), el texto de un docstring de Clojure o de Python/JS/TS/SQL. Las líneas que
+   devuelve son líneas del ARCHIVO, el hash es el de la parte más interna, `:kind` es
+   el más interno y la fila lleva `:in [lenguajes…]`. Se vigila como cualquier ancla:
+   `stores health`, `(certainty)` y el doctor la ven, y queda `:unresolved` o
+   `:mutated` cuando la parte interna se va o cambia aunque el bloque de afuera siga
+   en su lugar. Formas:
+   - una función Python dentro de un bloque de código:
+     `(at "docs/a.md" ["Intro"] {:type :code :n 1} {:in :python} {:symbol "f"})`;
+   - un campo del frontmatter (el frontmatter es el primer bloque opaco de la sección
+     raíz): `(at "docs/a.md" [] {:type :opaque :n 1} {:in :yaml} {:key ["status"]})`;
+     en un `.yaml`/`.yml` la misma forma sin pasos: `(at "c.yaml" {:key ["deps" 0 "id"]})`
+     (cada clave es un string; un entero es el índice de un ítem de secuencia, desde 0
+     como en JSON Pointer);
+   - una celda de una tabla (filas de datos desde 1; la cabecera no es fila de datos):
+     `(at "docs/a.md" ["Estado"] {:type :opaque :n 1} {:in :table} {:row 2 :col "Estado"})`,
+     o la fila entera con `{:row 2}`;
+   - recursión: una sección del Markdown del docstring de una función que está en un
+     bloque de código, y una función dentro de ese Markdown:
+     `(at "docs/a.md" ["Intro"] {:type :code :n 1} {:in :python} {:docstring "f"} {:in :markdown} ["Uso"] {:type :code :n 1} {:in :python} {:symbol "g"})`.
+2. **Por modelo: el índice como grafo.** El `doc` que ve un lector
+   (`lib/declare/reading.cljc`) trae `:front` (el frontmatter) y `:tables` (cada tabla
+   de pipes del cuerpo con su ruta de secciones, su línea, la cabecera y las filas como
+   vectores de celdas). Un lector que quiere una proposición por fila o por celda la
+   emite desde ahí; nada se indexa si ningún lector lo declara.
+
+Las inyecciones de `tree-sitter-md` (`injections.scm`) no se consultan: dicen qué
+gramática *podría* ir adentro; en kimun la elige la declaración.
 
 ## 8. Mapeo al pool (docs/v2/02 §2.1)
 

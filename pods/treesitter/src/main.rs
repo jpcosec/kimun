@@ -6,7 +6,7 @@
 //!   (parse-block text)           -> Markdown block CST only
 //!   (parse-inline text)          -> Markdown inline CST
 //!   (parse-lang text language)   -> CST with grammar "markdown"|"markdown-inline"|"python"|"clojure"
-//!                                   |"javascript"|"typescript"|"tsx"|"sql"
+//!                                   |"javascript"|"typescript"|"tsx"|"sql"|"yaml"
 //!   (query text query-string lang) -> capture list
 //!   (version)                    -> plugin version and grammar ABI info
 //!
@@ -137,6 +137,7 @@ fn language(name: &str) -> Result<Language, String> {
         "tsx" => Ok(tree_sitter_typescript::LANGUAGE_TSX.into()),
         "sql" => Ok(tree_sitter_sequel::LANGUAGE.into()),
         "clojure" | "clj" | "cljc" => Ok(tree_sitter_clojure_orchard::LANGUAGE.into()),
+        "yaml" | "yml" => Ok(tree_sitter_yaml::LANGUAGE.into()),
         other => Err(format!("unknown language: {other}")),
     }
 }
@@ -197,7 +198,7 @@ fn dispatch(var: &str, args: &[Value]) -> Result<Value, String> {
             "pod": "pod-kimun-treesitter",
             "version": VERSION,
             "tree_sitter": "0.26",
-            "languages": ["markdown", "markdown-inline", "python", "clojure", "javascript", "typescript", "tsx", "sql"],
+            "languages": ["markdown", "markdown-inline", "python", "clojure", "javascript", "typescript", "tsx", "sql", "yaml"],
         })),
         "parse" => {
             let text = arg_str(args, 0)?;

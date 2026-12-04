@@ -125,6 +125,9 @@
           (nil? text)
           {:ok? false :error (str "file not found: " path)}
 
+          (:steps t)
+          {:ok? false :error (str "a recursive anchor ({:in …}) is not validated by type yet: " (pr-str (:locator anchor)) " in " path)}
+
           (= :file kind)
           (cond
             (= :markdown (:language t))

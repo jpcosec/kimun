@@ -375,7 +375,12 @@
    :exact text}}` (or `{ref {:exact text}}` for Markdown `:span` anchors), `ref`
    the canonical reference of the anchor (the row's `:ref`), `[s e)` the 0-based
    half-open line range its language gives, and `:exact` the text of those
-   lines or grapheme span. An anchor is left out when it does not place one
+   lines or grapheme span. A recursive anchor (a row with `:in`, see
+   `kimun.kernel.anchoring.declared`) has the lines of the FILE where its innermost
+   part is, and `:exact` the innermost part's own text when its language gives one
+   (a cell, a YAML entry, a definition, a docstring), else the text of those lines.
+   The chain itself is not exported as `oa:refinedBy`: the lines are already
+   those of the file. An anchor is left out when it does not place one
    part of the file now (missing file, `:unresolved`, `:ambiguous`,
    `:unsupported`, any `:unknown`), or when it is the whole file. Pure: the
    texts arrive as data."
@@ -384,9 +389,15 @@
         (for [{r :ref :keys [anchor kind status lines] :as row} rows
               :when (and r (contains? resolved-statuses status) (not= :file kind))
               :let [text (get texts (:path anchor))
-                    res (if (= :span kind)
+                    res (cond
+                          (and (:in row) (string? (:text row)) lines)
+                          {:lines lines :exact (:text row)}
+
+                          (= :span kind)
                           (when-let [exact (span-exact-text row text)]
                             {:exact exact})
+
+                          :else
                           (when (and lines (string? text))
                             (when-let [exact (lines-text text lines)]
                               {:lines lines :exact exact})))]

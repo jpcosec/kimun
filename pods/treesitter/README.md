@@ -53,7 +53,7 @@ back to the in-process parser (`kimun.surface.models.blocks` native path,
 | `parse-block` | `(parse-block text)` | block CST as `[root]` (nodes with `:type :start_byte :end_byte :start_point :end_point :named :children?`) |
 | `parse` | `(parse text)` | combined block+inline CST |
 | `parse-inline` | `(parse-inline text)` | inline CST |
-| `parse-lang` | `(parse-lang text language)` | CST with `markdown`/`markdown-inline`/`python`/`clojure` |
+| `parse-lang` | `(parse-lang text language)` | CST with `markdown`/`markdown-inline`/`python`/`clojure`/`javascript`/`typescript`/`tsx`/`sql`/`yaml` |
 | `query` | `(query text query-string language)` | capture list |
 | `bench` | `(bench text iters)` | timings |
 

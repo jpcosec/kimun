@@ -23,6 +23,8 @@
     (is (= [":id must be a keyword, got \"toy\""] (language/problems (assoc toy :id "toy"))))
     (is (= [":parts must be a function"] (language/problems (assoc toy :parts []))))
     (is (= [":states must be a function"] (language/problems (assoc toy :states {}))))
+    (is (= [] (language/problems (assoc toy :content (fn [_ _] nil)))) "an optional :content function")
+    (is (= [":content must be a function"] (language/problems (assoc toy :content "body"))))
     (is (= [":unsupported must be a string"] (language/problems (assoc toy :unsupported :x))))
     (is (seq (language/problems nil))))
   (testing "check raises trees/bad-language"

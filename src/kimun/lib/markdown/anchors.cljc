@@ -178,11 +178,13 @@
      heading, as graphemes of its NFC text, with the block locator) and a
      `:digest-fn`, what `span-anchor` and the marks of kind `:span` (S2b-r) need.
      Off by default: the result is then exactly what it always was.
+   - `:nodes` when true, also `:nodes`, the neutral AST child of each block in
+     the order of `:blocks` (what `block-content` reads the inner text of).
 
    Section hashes are the digest of their blocks (heading and subsections
    included); a block hash is the digest of the block. Neither is an identity."
   ([host text] (anchors host text {}))
-  ([host text {:keys [spans parse-contract leaves]}]
+  ([host text {:keys [spans parse-contract leaves nodes]}]
    (let [blocks (:children (ast/parse host text))
          {:keys [sections block-sections]} (section-tree blocks)
          locators (block-locators blocks block-sections)
@@ -210,6 +212,7 @@
                                sections)]
      (cond-> {:sections section-anchors :blocks block-anchors}
        parse-contract (assoc :parse-contract parse-contract)
+       nodes (assoc :nodes blocks)
        leaves (assoc :leaves (text-leaves host blocks locators)
                      :digest-fn (fn [v] (canon/digest host v)))))))
 
@@ -416,14 +419,39 @@
   (let [s (first (mark-states now-an {0 target}))]
     (assoc s :candidates (mapv #(candidate-view now-an %) (:candidates s)))))
 
+(defn block-content
+  "The inner text of the block `part` of `anchors` (read with `:nodes` and aligned
+   spans) as `{:text s :line l}`, `l` the 0-based line of the document where `s`
+   starts, or nil (a section, a span, a block of another type, or no line range):
+   - a fenced code block: its body, without the fences (`l` the line after the
+     opening fence);
+   - the frontmatter (the `:opaque` block of format `markdown/frontmatter`, the
+     first block of the root section, `[] {:type :opaque :n 1}`): the YAML
+     between its `---` lines;
+   - any other `:opaque` block (a pipe table, HTML, what is outside the
+     profile): its text as it is."
+  [anchors part]
+  (let [i (first (keep-indexed #(when (= (:locator part) (:locator %2)) %1) (:blocks anchors)))
+        node (when i (get (:nodes anchors) i))
+        [ls] (:lines part)]
+    (when (and node ls)
+      (case (:type node)
+        :code {:text (:text node) :line (inc ls)}
+        :opaque (if (= "markdown/frontmatter" (:format node))
+                  {:text (str/join "\n" (butlast (rest (str/split (:blob node) #"\n" -1)))) :line (inc ls)}
+                  {:text (:blob node) :line ls})
+        nil))))
+
 (def language
   "Markdown (`.md`, `.markdown`) as a `kimun.kernel.trees.language` map: sections,
    blocks and spans of the SLDB-MD profile, read from the neutral AST with the
-   aligned line spans and the leaves, and candidates proposed by hash."
+   aligned line spans and the leaves, candidates proposed by hash, and the inner
+   text of code, frontmatter and opaque blocks (`block-content`) for `{:in id}`."
   {:id :markdown
    :accepts? markdown-path?
    :locator read-locator
-   :parts (fn [host text] (anchors host text {:spans (aligned-spans text) :leaves true}))
+   :parts (fn [host text] (anchors host text {:spans (aligned-spans text) :leaves true :nodes true}))
    :find find-parts
+   :content block-content
    :states states-of
    :unsupported "an inner locator needs a Markdown file; other file types can only be anchored whole: (at \"path\")"})

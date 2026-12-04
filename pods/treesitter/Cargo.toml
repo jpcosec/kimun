@@ -17,6 +17,7 @@ tree-sitter-typescript = "0.23.2"
 tree-sitter-sequel = "0.3.13"
 serde_json = "1"
 tree-sitter-clojure-orchard = "=0.2.9"
+tree-sitter-yaml = "0.7.2"
 
 [profile.release]
 opt-level = 3

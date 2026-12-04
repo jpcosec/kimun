@@ -359,10 +359,15 @@
 (def language
   "Clojure (`.clj`, `.cljc`) as a `kimun.kernel.trees.language` map: the top-level
    elements of `elements` selected by `{:defn :def :ns :docstring :ns-docstring}`,
-   none when the tree-sitter pod is not there; duplicates are ambiguous."
+   none when the tree-sitter pod is not there; duplicates are ambiguous. The inner
+   text of a docstring (`:content`) is its string, read, starting on the line of
+   its opening quote."
   {:id :clojure
    :accepts? clojure-path?
    :locator read-locator
    :parts (fn [host text] (when (ts/available?) (elements host text)))
    :find matching-elements
+   :content (fn [_ part]
+              (when (= :docstring (:kind part))
+                {:text (:text part) :line (first (:lines part))}))
    :unsupported "a Clojure file anchors whole or by {:defn :def :ns :docstring :ns-docstring}; this locator is not a structural Clojure anchor"})

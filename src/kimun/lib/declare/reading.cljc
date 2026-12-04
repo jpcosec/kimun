@@ -9,6 +9,7 @@
    `{:path \"desk/tasks/task-1.md\"
      :front {\"id\" \"task-1\" \"depends_on\" [\"task-0\"]}   ; the YAML frontmatter, string keys, or nil
      :sections [{:title \"Goal\" :level 2 :path [\"Task\" \"Goal\"] :text \"…\"}]
+     :tables [{:path [\"Task\" \"Goal\"] :line 12 :header [\"Id\" \"Estado\"] :rows [[\"t1\" \"hecho\"]]}]
      :text \"the body, without the frontmatter\"}`
    - `:front` is the frontmatter as a map with string keys at every level, vectors for lists,
      and nothing but strings, numbers, booleans and nil as scalars: a YAML date or timestamp
@@ -19,8 +20,15 @@
      ancestors and its own; `:text` is what lies between the heading and the NEXT heading of
      any level (its subsections are separate entries), without the heading, blank lines at both
      ends removed. The text before the first heading is in no section (it is in `:text`).
+   - `:tables` are the pipe tables that are blocks of the body (not inside a list or a
+     quote), in order, read from the tree-sitter CST (`kimun.lib.markdown.tables/read-table`):
+     `:path` the titles of the section that holds the table (`[]` before the first heading),
+     `:line` the 0-based line of the file where it starts, `:header` the header cells and
+     `:rows` the data rows, each a vector of cell strings (trimmed). A reader that wants a
+     proposition per row or per cell emits it from here; nothing is indexed unless a reader
+     does. `[]` when the pod is not there.
    - A file that is not Markdown (its name does not end in `.md` or `.markdown`) has
-     `:front nil`, `:sections []` and `:text` its content as it is. Markdown has its CRLF read as LF.
+     `:front nil`, `:sections []`, `:tables []` and `:text` its content as it is. Markdown has its CRLF read as LF.
    - A source file also has `:code` when the tree-sitter pod is there: for Clojure
      (`.clj`/`.cljc`) `kimun.lib.clojure.anchors/code-outline`; for a code language of
      `kimun.lib.code.grammars` (Python, JavaScript, TypeScript, TSX, SQL)
@@ -42,6 +50,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
             [kimun.lib.markdown.cst-ast :as cst-ast]
+            [kimun.lib.markdown.tables :as tables]
             [kimun.lib.markdown.lines :as md-lines]
             [kimun.lib.declare.propositions :as props]))
 
@@ -98,6 +107,23 @@
           (recur (rest bs) stack (when cur (update cur :text into (map md-lines/strip-cr (:lines b)))) out))
         (flush out)))))
 
+(defn- tables-of
+  "The `:tables` (see the namespace docstring) of the body `blocks` of a Markdown file."
+  [blocks]
+  (if-not (ts/available?)
+    []
+    (loop [bs blocks, stack [], out []]
+      (if-let [b (first bs)]
+        (if-let [[level title] (heading b)]
+          (recur (rest bs) (conj (vec (take-while #(< (:level %) level) stack)) {:level level :title title}) out)
+          (recur (rest bs) stack
+                 (if-let [t (when (= :table (:kind b))
+                              (tables/read-table (str/join "\n" (map md-lines/strip-cr (:lines b)))))]
+                   (conj out {:path (mapv :title stack) :line (:start b) :header (:header t)
+                              :rows (mapv :cells (:rows t))})
+                   out)))
+        out))))
+
 (defn- code-outline
   "The `:code` of a code file of grammar `table`, or nil when the pod cannot parse it."
   [table text]
@@ -121,12 +147,14 @@
       {:path path
        :front (when fm? (front-of (:lines (first blocks))))
        :sections (sections-of body)
+       :tables (tables-of body)
        :text (str/join "\n" (map md-lines/strip-cr (mapcat :lines body)))})
 
     (clojure-source? path)
     {:path path
      :front nil
      :sections []
+     :tables []
      :text text
      :code (when (ts/available?)
              (clojure-anchors/code-outline text))}
@@ -135,12 +163,13 @@
     {:path path
      :front nil
      :sections []
+     :tables []
      :text text
      :code (when (ts/available?)
              (code-outline (code-anchors/table-for path) text))}
 
     :else
-    {:path path :front nil :sections [] :text text}))
+    {:path path :front nil :sections [] :tables [] :text text}))
 
 ;; --- running --------------------------------------------------------------------------------
 

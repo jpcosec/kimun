@@ -47,7 +47,8 @@
 (defn- text-of
   "The text of the region `node` names, reading files through `read-now` and the anchors or
    Clojure elements of a path through `anchors-of` / `elements-of` (memoized by the caller);
-   nil when it does not resolve."
+   nil when it does not resolve, and for a recursive anchor (`{:in …}` steps), which this
+   reader does not follow yet."
   [read-now anchors-of elements-of node]
   (let [anchor (when (map? node) (:anchor node))
         _ (when-not (and (map? anchor) (string? (:path anchor)))
@@ -57,6 +58,8 @@
     (when text
       (cond
         (= :file (:kind t)) text
+
+        (:steps t) nil ; a recursive anchor ({:in …}) is not read as a region here yet
 
         (and (= :clojure (:language t)) (contains? #{:definition :ns :docstring} (:kind t)))
         (when (ts/available?)
