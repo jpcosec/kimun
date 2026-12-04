@@ -1347,6 +1347,11 @@
                            (err/raise :projection/unknown
                                       (str "no projection matches path `" norm "`")
                                       {:path norm})))
+                _ (when (and (= false (get-in proj [:spec :edit-policy :allow-direct?]))
+                             (not (:force? opts)))
+                    (err/raise :projection/policy-denied
+                               (str "direct write denied by `:edit-policy` on projection `" (:name proj) "` (pass {:force? true} to override)")
+                               {:projection (:name proj) :path norm :edit-policy (get-in proj [:spec :edit-policy])}))
                 _ (when-not (map? fields)
                     (err/raise :projection/bad-value
                                "write-projection! fields must be a map"
@@ -1921,8 +1926,18 @@
      (fn []
        (mapv (fn [{:keys [name doc spec by context at]}]
                (merge {:name name :doc doc :by by :context context :at at}
-                      (select-keys spec [:on :when :effect :scope])))
+                      (select-keys spec [:on :when :effect :scope :class :projection])))
              (db/hooks (current-db))))
+
+     'policy-for
+     (fn [target]
+       (let [arg (cond
+                   (map? target) target
+                   (symbol? target) {:a target}
+                   :else {:a (str target)})
+             resolved (hooks/policy-for (current-db) arg)]
+         (cond-> (dissoc resolved :hook)
+           (:hook resolved) (assoc :hook (:name (:hook resolved))))))
 
      'declaration-errors
      (fn []

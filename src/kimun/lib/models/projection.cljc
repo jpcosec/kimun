@@ -247,25 +247,27 @@
                             (str "unknown projection `" pname "`")
                             {:projection pname}))]
     (validate-projection! db proj)
-    (let [specs (field-specs db proj)]
-      {:projection pname
-       :class (get-in proj [:spec :class])
-       :shape (get-in proj [:spec :shape])
-       :rules (mapv (fn [f]
-                      (cond-> {:path (:path f)
-                               :key (:key f)
-                               :placement (:placement f)
-                               :required? (:required? f)
-                               :single? (:single? f)}
-                        (:title f) (assoc :title (:title f))
-                        (:datatype f) (assoc :datatype (:datatype f))
-                        (seq (:in f)) (assoc :in (mapv :label (:in f)))
-                        (:class f) (assoc :class (:class f))
-                        (:pattern f) (assoc :pattern (:pattern f))))
-                    specs)
-       :conserves [:class-membership :field-values :field-multiplicity :skos-concepts :document-references]
-       :lost known-losses
-       :check :roundtrip})))
+    (let [specs (field-specs db proj)
+          ep (get-in proj [:spec :edit-policy])]
+      (cond-> {:projection pname
+               :class (get-in proj [:spec :class])
+               :shape (get-in proj [:spec :shape])
+               :rules (mapv (fn [f]
+                              (cond-> {:path (:path f)
+                                       :key (:key f)
+                                       :placement (:placement f)
+                                       :required? (:required? f)
+                                       :single? (:single? f)}
+                                (:title f) (assoc :title (:title f))
+                                (:datatype f) (assoc :datatype (:datatype f))
+                                (seq (:in f)) (assoc :in (mapv :label (:in f)))
+                                (:class f) (assoc :class (:class f))
+                                (:pattern f) (assoc :pattern (:pattern f))))
+                            specs)
+               :conserves [:class-membership :field-values :field-multiplicity :skos-concepts :document-references]
+               :lost known-losses
+               :check :roundtrip}
+        ep (assoc :edit-policy ep)))))
 
 (defn- valid-scalar-value?
   "Checks and normalizes a single value `v` against field spec `f`, returning

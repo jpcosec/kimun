@@ -441,51 +441,187 @@
   [db]
   (filterv #(= :decide (get-in % [:spec :effect])) (db/hooks db)))
 
+(defn policy-scope-key
+  "Scope key of a `:decide` hook: `[:projection p]`, `[:class c]`, or `:global`."
+  [hook]
+  (let [sp (:spec hook)]
+    (cond
+      (:projection sp) [:projection (str (:projection sp))]
+      (:class sp)      [:class (str (:class sp))]
+      :else            :global)))
+
 (defn check-policy!
-  "Returns the single contribution policy of `db`, or nil when none is declared;
-   more than one `:decide` hook raises `:action/ambiguous-policy` with their
-   names (one policy decides, or nobody knows who decided)."
+  "Validates contribution policies in `db`: each scope (`:global`,
+   `[:class c]`, or `[:projection p]`) may have at most one `:decide` hook,
+   raising `:action/ambiguous-policy` if a scope declares more than one.
+   Returns the global `:decide` hook of `db`, or nil."
   [db]
-  (let [ps (policies db)]
-    (when (> (count ps) 1)
+  (let [grouped (group-by policy-scope-key (policies db))]
+    (doseq [[scope hs] (sort-by (comp pr-str key) grouped)
+            :when (> (count hs) 1)]
       (err/raise :action/ambiguous-policy
-                 (str "more than one contribution policy (:decide hook) is declared: "
-                      (str/join ", " (map :name ps)) "; declare exactly one")
-                 {:hooks (mapv :name ps)}))
-    (first ps)))
+                 (str "more than one contribution policy (:decide hook) is declared for "
+                      (pr-str scope) ": " (str/join ", " (map :name hs)) "; declare at most one per scope")
+                 (cond-> {:hooks (mapv :name hs)}
+                   (not= :global scope) (assoc :scope scope))))
+    (first (get grouped :global))))
 
 (def no-policy
   "The `:decided-by` of a decision no policy made: with no `:decide` hook a
    contribution waits for a person (nothing is accepted alone by default)."
   "no policy (kimun default: propose)")
 
+(def ^:private class-relations
+  "Relations asserting class membership of a node in `db`."
+  #{"isa" "rdf:type" "vocab.rdf/type" "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"})
+
+(defn- class-relation?
+  "True when relation `r` asserts class membership (`isa`, `*/isa`,
+   `vocab.rdf/type`, or `rdf:type`)."
+  [r]
+  (let [s (str r)]
+    (or (contains? class-relations s)
+        (str/ends-with? s "/isa"))))
+
+(defn- node-name-str
+  "Extracts term or scalar string from node `x`, or nil."
+  [x]
+  (cond
+    (symbol? x) (str x)
+    (and (map? x) (contains? x :term)) (:term x)
+    (string? x) x
+    :else nil))
+
+(defn- class-matches?
+  "True when declared class/projection selector `sel` matches candidate class `c`
+   exactly or by local name when unqualified."
+  [sel c]
+  (let [s (str sel)
+        cand (str c)]
+    (or (= s cand)
+        (and (not (str/includes? s "/"))
+             (= s (last (str/split cand #"/" -1))))
+        (and (not (str/includes? cand "/"))
+             (= cand (last (str/split s #"/" -1)))))))
+
+(defn subject-classes
+  "Set of class strings associated with `contribution` from its optional
+   `:class` key plus `isa` / `vocab.rdf/type` propositions on `:a` in `db`."
+  [db contribution]
+  (let [subj (node-name-str (:a contribution))
+        explicit (cond
+                   (nil? (:class contribution)) #{}
+                   (coll? (:class contribution)) (into #{} (keep node-name-str) (:class contribution))
+                   :else (if-let [c (node-name-str (:class contribution))] #{c} #{}))
+        in-db (if subj
+                (into #{}
+                      (keep (fn [p]
+                              (when (and (class-relation? (:r p))
+                                         (= subj (node-name-str (:a p))))
+                                (node-name-str (:b p)))))
+                      (:propositions db))
+                #{})]
+    (into explicit in-db)))
+
+(defn policy-for
+  "Resolves the effective contribution/editing policy descriptor for
+   `contribution` against `db` following precedence:
+   1. `:decide` hook scoped to a matching `:projection`;
+   2. `:decide` hook scoped to a matching `:class`;
+   3. matching `def-projection` `:edit-policy`;
+   4. global `:decide` hook;
+   5. none (`{:kind :none}`).
+   Conflicting hooks/projections at the same tier yield `{:kind :ambiguous :reason ...}`."
+  [db contribution]
+  (check-policy! db)
+  (let [ps (policies db)
+        classes (subject-classes db contribution)
+        explicit-proj (when-let [p (:projection contribution)] (str p))
+        matching-projs (->> (db/projections db)
+                            (filter (fn [proj]
+                                      (if explicit-proj
+                                        (= explicit-proj (:name proj))
+                                        (let [pc (get-in proj [:spec :class])]
+                                          (and pc (some #(class-matches? pc %) classes))))))
+                            vec)
+        proj-names (into (if explicit-proj #{explicit-proj} #{})
+                         (map :name)
+                         matching-projs)
+        proj-hooks (filterv #(contains? proj-names (str (get-in % [:spec :projection]))) ps)
+        class-hooks (filterv (fn [h]
+                               (when-let [hc (get-in h [:spec :class])]
+                                 (some #(class-matches? hc %) classes)))
+                             ps)
+        ep-projs (filterv #(some? (get-in % [:spec :edit-policy])) matching-projs)
+        global-hook (first (filter #(= :global (policy-scope-key %)) ps))]
+    (cond
+      (> (count proj-hooks) 1)
+      {:kind :ambiguous
+       :reason (str "ambiguous projection policies matched (" (str/join ", " (map :name proj-hooks)) "): waits for a person")}
+
+      (= 1 (count proj-hooks))
+      {:kind :hook :scope :projection :hook (first proj-hooks)}
+
+      (> (count class-hooks) 1)
+      {:kind :ambiguous
+       :reason (str "ambiguous class policies matched (" (str/join ", " (map :name class-hooks)) "): waits for a person")}
+
+      (= 1 (count class-hooks))
+      {:kind :hook :scope :class :hook (first class-hooks)}
+
+      (> (count ep-projs) 1)
+      {:kind :ambiguous
+       :reason (str "ambiguous projection edit policies matched (" (str/join ", " (map :name ep-projs)) "): waits for a person")}
+
+      (= 1 (count ep-projs))
+      (let [pr (first ep-projs)]
+        {:kind :projection-policy
+         :projection (:name pr)
+         :policy (get-in pr [:spec :edit-policy])})
+
+      global-hook
+      {:kind :hook :scope :global :hook global-hook}
+
+      :else
+      {:kind :none})))
+
 (defn decide
-  "The decision over the model contribution `contribution` (already checked) of
-   the policy of `db` (`check-policy!`), run through `opts` `:execute` as `run!`
-   runs any hook, its code getting `{:event :contribution :subject contribution
-   :db-summary}`. Returns `{:decision :accept|:propose|:discard :reason s
-   :decided-by s}`, `:decided-by` being `\"hook <name> (declared by <by>)\"`.
-   With no policy, or when its `:when` (a Datalog condition that receives the
-   contribution as `?subject` when it declares `:in $ ?subject`) answers
-   nothing or fails, the decision is `:propose`: nobody accepts alone by
-   omission. An answer that is not `{:decision :reason}` is
-   `:action/bad-result`."
+  "Resolves and executes the effective contribution policy of `db` for
+   `contribution` (`policy-for`), supporting per-projection `:decide` hooks,
+   per-class `:decide` hooks, `def-projection` `:edit-policy` defaults, and the
+   global `:decide` hook. Returns `{:decision :accept|:propose|:discard :reason s
+   :decided-by s}`."
   [db contribution opts]
-  (if-let [hook (check-policy! db)]
-    (let [by (origin hook)
-          cond-state (err/rescue-any (fn [e] {:failed (or (ex-message e) (str e))})
-                                     (if (condition-holds? db hook contribution) :holds :empty))]
-      (cond
-        (map? cond-state)
-        {:decision :propose :decided-by by
-         :reason (str "its condition failed (" (:failed cond-state) "): it waits for a person")}
+  (let [resolved (policy-for db contribution)]
+    (case (:kind resolved)
+      :hook
+      (let [hook (:hook resolved)
+            by (origin hook)
+            cond-state (err/rescue-any (fn [e] {:failed (or (ex-message e) (str e))})
+                                       (if (condition-holds? db hook contribution) :holds :empty))]
+        (cond
+          (map? cond-state)
+          {:decision :propose :decided-by by
+           :reason (str "its condition failed (" (:failed cond-state) "): it waits for a person")}
 
-        (= :empty cond-state)
-        {:decision :propose :decided-by by
-         :reason "its condition answered nothing: it waits for a person"}
+          (= :empty cond-state)
+          {:decision :propose :decided-by by
+           :reason "its condition answered nothing: it waits for a person"}
 
-        :else
-        (let [ctx {:event :contribution :subject contribution :db-summary (db/summary db)}
-              res (judge db hook (call-executor (:execute opts) hook ctx) opts)]
-          {:decision (:decision res) :reason (:reason res) :decided-by by})))
-    {:decision :propose :reason "no contribution policy is declared" :decided-by no-policy}))
+          :else
+          (let [ctx {:event :contribution :subject contribution :db-summary (db/summary db)}
+                res (judge db hook (call-executor (:execute opts) hook ctx) opts)]
+            {:decision (:decision res) :reason (:reason res) :decided-by by})))
+
+      :projection-policy
+      (let [{:keys [projection policy]} resolved]
+        {:decision (:decision policy)
+         :reason (or (:reason policy) (str "projection `" projection "` edit policy"))
+         :decided-by (str "projection " projection)})
+
+      :ambiguous
+      {:decision :propose
+       :reason (:reason resolved)
+       :decided-by "ambiguous class policies (kimun default: propose)"}
+
+      {:decision :propose :reason "no contribution policy is declared" :decided-by no-policy})))

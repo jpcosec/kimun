@@ -387,20 +387,23 @@
   #{:calculate :write-inside})
 
 (defn check-hook-spec
-  "Returns the hook `spec` when it is valid, else raises `:action/invalid-hook`.
-   A spec is a map with `:on`, a non-empty set of `hook-triggers`; `:effect`,
-   one of `hook-effects`; `:scope`, one of `hook-scopes`; `:run`, a function
-   of one argument (kept out of the database); and optionally `:when`, a
-   Datalog query as a vector or a map. No other key is accepted. An `:observe`
-   or `:propose` hook must have `:scope :calculate` (in this cut neither writes
-   anywhere), else `:action/out-of-scope`. A `:decide` hook (a contribution
-   policy) must have `:scope :calculate` too and `:on #{:contribution}`, and the
-   `:contribution` trigger only fires `:decide` hooks."
+  "Returns normalized hook `spec` when it is valid, else raises
+   `:action/invalid-hook`. A spec is a map with `:on`, a non-empty set of
+   `hook-triggers`; `:effect`, one of `hook-effects`; `:scope`, one of
+   `hook-scopes`; `:run`, a function of one argument (kept out of the
+   database); optional `:when`, a Datalog query as a vector or a map; and
+   optional `:class` OR `:projection` (only valid on `:decide` hooks, scoping
+   that policy to subjects of a class or `def-projection`). No other key is
+   accepted. An `:observe` or `:propose` hook must have `:scope :calculate` (in
+   this cut neither writes anywhere), else `:action/out-of-scope`. A `:decide`
+   hook (a contribution policy) must have `:scope :calculate` too and `:on
+   #{:contribution}`, and the `:contribution` trigger only fires `:decide`
+   hooks."
   [spec]
   (let [bad (fn [msg] (err/raise :action/invalid-hook (str "invalid hook spec: " msg) {:spec (pr-str (dissoc spec :run))}))]
     (when-not (map? spec)
       (err/raise :action/invalid-hook (str "a hook spec is a map, got " (pr-str spec)) {:spec (pr-str spec)}))
-    (when-let [extra (seq (remove #{:on :when :effect :scope :run} (keys spec)))]
+    (when-let [extra (seq (remove #{:on :when :effect :scope :run :class :projection} (keys spec)))]
       (bad (str "unknown keys " (pr-str (vec (sort extra))))))
     (let [on (:on spec)]
       (when-not (and (set? on) (seq on) (every? hook-triggers on))
@@ -409,6 +412,11 @@
       (bad (str ":effect must be one of " (pr-str (sort hook-effects)) ", got " (pr-str (:effect spec)))))
     (when-not (contains? hook-scopes (:scope spec))
       (bad (str ":scope must be one of " (pr-str (sort hook-scopes)) ", got " (pr-str (:scope spec)))))
+    (when (and (or (contains? spec :class) (contains? spec :projection))
+               (not= :decide (:effect spec)))
+      (bad ":class and :projection are only valid on :decide hooks"))
+    (when (and (contains? spec :class) (contains? spec :projection))
+      (bad "a :decide hook cannot set both :class and :projection"))
     (when (and (= :decide (:effect spec)) (not= #{:contribution} (:on spec)))
       (bad (str "a :decide hook (a contribution policy) has :on #{:contribution}, got " (pr-str (:on spec)))))
     (when (and (contains? (:on spec) :contribution) (not= :decide (:effect spec)))
@@ -421,7 +429,13 @@
       (bad (str ":when must be a Datalog query, a vector or a map, got " (pr-str (:when spec)))))
     (when-not (fn? (:run spec))
       (bad (str ":run must be a function (fn [ctx] ...), got " (pr-str (:run spec)))))
-    spec))
+    (cond-> spec
+      (contains? spec :class) (assoc :class (try (name-str (:class spec) ":class")
+                                                 (catch clojure.lang.ExceptionInfo e
+                                                   (bad (ex-message e)))))
+      (contains? spec :projection) (assoc :projection (try (name-str (:projection spec) ":projection")
+                                                           (catch clojure.lang.ExceptionInfo e
+                                                             (bad (ex-message e))))))))
 
 (defn- apply-def-hook
   "Registers a declared hook `{:name :doc :spec :context :at :how :by}` under
@@ -433,10 +447,10 @@
     (when-not (and (string? doc) (not (str/blank? doc)))
       (err/raise :action/invalid-hook (str "hook `" hook-name "` requires a non-empty docstring")
                  {:name hook-name :at at}))
-    (check-hook-spec spec)
-    (assoc-in db [:hooks hook-name]
-              (merge {:name hook-name :doc doc :spec (dissoc spec :run) :context (opt-context context) :at at}
-                     prov))))
+    (let [checked (check-hook-spec spec)]
+      (assoc-in db [:hooks hook-name]
+                (merge {:name hook-name :doc doc :spec (dissoc checked :run) :context (opt-context context) :at at}
+                       prov)))))
 
 (defn- apply-def-context
   "Registers the metadata of context `:context` under `:contexts`: today its
@@ -493,22 +507,54 @@
   "Valid `:placement` locations of a document projection field."
   #{:frontmatter :section :title})
 
+(defn- normalize-edit-policy
+  "Validates and normalizes `:edit-policy` on a `def-projection` spec."
+  [bad ep]
+  (let [decisions #{:accept :propose :discard}]
+    (cond
+      (keyword? ep)
+      (do
+        (when-not (contains? decisions ep)
+          (bad (str ":edit-policy keyword must be one of " (pr-str (sort decisions)) ", got " (pr-str ep))))
+        {:decision ep})
+
+      (map? ep)
+      (do
+        (when-let [extra (seq (remove #{:decision :reason :allow-direct?} (keys ep)))]
+          (bad (str ":edit-policy has unknown keys " (pr-str (vec (sort extra))))))
+        (let [d (:decision ep)]
+          (when-not (contains? decisions d)
+            (bad (str ":edit-policy :decision must be one of " (pr-str (sort decisions)) ", got " (pr-str d))))
+          (when (and (contains? ep :reason)
+                     (not (and (string? (:reason ep)) (not (str/blank? (:reason ep))))))
+            (bad ":edit-policy :reason must be a non-blank string"))
+          (when (and (contains? ep :allow-direct?) (not (boolean? (:allow-direct? ep))))
+            (bad ":edit-policy :allow-direct? must be a boolean"))
+          (cond-> {:decision d}
+            (:reason ep) (assoc :reason (:reason ep))
+            (contains? ep :allow-direct?) (assoc :allow-direct? (:allow-direct? ep)))))
+
+      :else
+      (bad (str ":edit-policy must be :accept|:propose|:discard or a policy map, got " (pr-str ep))))))
+
 (defn check-projection-spec
-  "Validates and normalizes `{:class C :shape S :template str :fields {path opts}}`
-   for `(def-projection ...)` or raises `:projection/invalid`."
+  "Validates and normalizes `{:class C :shape S :template str :fields {path opts}
+   :edit-policy ...}` for `(def-projection ...)` or raises `:projection/invalid`."
   [spec]
   (let [bad (fn [msg]
               (err/raise :projection/invalid (str "invalid projection spec: " msg) {:spec spec}))]
     (when-not (map? spec)
       (bad (str "must be a map, got " (pr-str spec))))
-    (when-let [extra (seq (remove #{:class :shape :template :fields} (keys spec)))]
+    (when-let [extra (seq (remove #{:class :shape :template :fields :edit-policy} (keys spec)))]
       (bad (str "unknown keys " (pr-str (vec (sort extra))))))
     (when-not (:class spec) (bad ":class is required"))
     (when-not (:shape spec) (bad ":shape is required"))
     (let [cls (name-str (:class spec) ":class")
           shp (name-str (:shape spec) ":shape")
           tpl (:template spec)
-          fields (:fields spec)]
+          fields (:fields spec)
+          edit-policy (when (contains? spec :edit-policy)
+                        (normalize-edit-policy bad (:edit-policy spec)))]
       (when-not (and (string? tpl) (not (str/blank? tpl)))
         (bad ":template must be a non-blank string"))
       (when-not (map? fields)
@@ -531,10 +577,11 @@
                                  (not (and (string? (:key fspec)) (not (str/blank? (:key fspec))))))
                         (bad (str "field `" p-str "` :key must be a non-blank string")))
                       [p-str fspec])))]
-        {:class cls
-         :shape shp
-         :template tpl
-         :fields norm-fields}))))
+        (cond-> {:class cls
+                 :shape shp
+                 :template tpl
+                 :fields norm-fields}
+          edit-policy (assoc :edit-policy edit-policy))))))
 
 (defn- apply-def-projection
   "Registers a declared document projection `{:name :doc :spec :context :at :how :by}`
