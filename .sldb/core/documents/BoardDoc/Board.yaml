@@ -1,6 +1,6 @@
 name: Board
 path: desk/tasks/Board.md
-source_hash: 4df65249c579f83bbbd5e7b1b4ed3189134a46e82608906cee1daf74fc3270b5
+source_hash: fb85bc739ce95dfeea52a3dcad829a54c77054b04526b7722fb2818b8df4a3ac
 content_hash: 21bb5c0f2a55789ec5d43ddca63a9fd964cfa919bd1eb095e2b803e238fc8785
 field_hashes:
   title: 166fe710a5d851056edfab71b1b6aae27a7631ca0172ab96626d410d88c19563
@@ -24,6 +24,6 @@ semantic_tags:
 - workspace.desk
 provenance:
   by: agent
-  at: '2026-12-04T02:58:42Z'
+  at: '2026-12-04T03:39:34Z'
   authority: generated
   via: save_document_payload
