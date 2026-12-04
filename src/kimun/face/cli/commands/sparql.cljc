@@ -60,6 +60,7 @@
         limit (parse-limit (:limit opts))
         sopts (cond-> {:read-only true :memory true}
                 (:datalevin opts) (assoc :datalevin true :memory false)
+                (:engine opts) (assoc :engine (:engine opts) :memory false)
                 (:no-reading opts) (assoc :no-reading true))]
     (plugins/with-project-session cwd sopts
       (fn [{:keys [session]}]

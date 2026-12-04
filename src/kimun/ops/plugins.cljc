@@ -20,7 +20,8 @@
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
-            [kimun.lib.models.projection :as projection]))
+            [kimun.lib.models.projection :as projection]
+            [kimun.lib.session.engine :as engine]))
 
 (def project-dir
   "Convention directory holding governed declarations and plugins (`kimun/`)."
@@ -31,6 +32,7 @@
    and `types` plugin groups."
   {:datalevin {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}
    :memory {:desc "Force pure in-memory Ring 0 Datalog backend instead of Datalevin pod" :coerce :boolean}
+   :engine {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
@@ -175,29 +177,34 @@
               :reading-errors errors})))))))
 
 (defn- reading-assert-ops
-  "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`."
-  [root sources]
-  (when (seq sources)
-    (let [results (declare/read-project host/host sources {})
-          rs (declare/readers results)]
-      (when (seq rs)
-        (let [ps (repo-files root)
-              rcache (reading-cache/open-cache root sources)
-              {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                          :exclude (into #{} (map :path) (declare/recipes results))
-                                                          :cache (:cache-opt rcache)})
-              _ ((:flush! rcache))
-              ops (mapv (fn [p]
-                          {:op :assert
-                           :r (:r p)
-                           :a (:a p)
-                           :b (:b p)
-                           :context (:context p)
-                           :at (:at p)
-                           :how (:how p)
-                           :by (:by p)})
-                        emitted)]
-          {:ops ops :reading-errors errors})))))
+  "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
+   When `file-paths` is supplied, limits inspection to those project paths."
+  ([root sources] (reading-assert-ops root sources nil))
+  ([root sources file-paths]
+   (when (seq sources)
+     (let [results (declare/read-project host/host sources {})
+           rs (declare/readers results)]
+       (when (seq rs)
+         (let [ps (if (some? file-paths) (vec file-paths) (repo-files root))]
+           (when (seq ps)
+             (let [rcache (reading-cache/open-cache root sources)
+                   {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
+                                                               :exclude (into #{} (map :path) (declare/recipes results))
+                                                               :cache (:cache-opt rcache)})
+                   _ ((:flush! rcache))
+                   ops (mapv (fn [p]
+                               (cond-> {:op :assert
+                                        :r (:r p)
+                                        :a (:a p)
+                                        :b (:b p)
+                                        :context (:context p)
+                                        :at (:at p)
+                                        :how (:how p)
+                                        :by (:by p)}
+                                 (:source p) (assoc :source (:source p))
+                                 (:sources p) (assoc :sources (:sources p))))
+                             emitted)]
+               {:ops ops :reading-errors errors}))))))))
 
 (defn- projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -209,26 +216,142 @@
         {:ops (:ops ing)
          :state-extra {:projection-report (dissoc ing :ops :docs)}}))))
 
+(defn- resolve-engine-choice
+  "Resolves Ring 2 engine selection from `opts` (`:engine`, `:memory`,
+   `:datalevin`) and existing `<root>/.kimun/datalevin` state."
+  [root opts]
+  (let [raw-eng (:engine opts)
+        dtlv-dir (fs/path root ".kimun" "datalevin")]
+    (cond
+      (satisfies? engine/EngineStore raw-eng)
+      {:engine-obj raw-eng
+       :kind (engine/engine-kind raw-eng)
+       :dir nil}
+
+      (or (keyword? raw-eng) (and (string? raw-eng) (not (str/blank? raw-eng))))
+      (let [ename (if (keyword? raw-eng) (name raw-eng) (str/trim (str raw-eng)))
+            ekey (keyword (str/lower-case ename))]
+        (case ekey
+          :memory {:kind :memory :dir nil}
+          :datalevin {:kind :datalevin :dir (str dtlv-dir)}
+          :auto {:kind (if (engine/datalevin-available?) :datalevin :memory) :dir nil}
+          (let [cfgs (engine/load-engine-configs)
+                cfg (or (get cfgs ekey) (get cfgs ename))]
+            (case (:kind cfg)
+              :datalevin {:kind :datalevin :dir (or (:dir cfg) (str dtlv-dir))}
+              :memory {:kind :memory :dir nil}
+              (err/raise :engine/unsupported
+                         (if cfg
+                           (str "Engine `" ename "` has kind " (:kind cfg) " with no runtime adapter registered in this build")
+                           (str "Unknown engine `" ename "`. Use memory, datalevin, auto, or configure ~/.config/kimun/engines.edn"))
+                         {:engine ename :config cfg})))))
+
+      (:memory opts)
+      {:kind :memory :dir nil}
+
+      (or (:datalevin opts) (fs/directory? dtlv-dir))
+      {:kind :datalevin :dir (str dtlv-dir)}
+
+      :else
+      {:kind :auto :dir nil})))
+
+(defn- open-warm-datalevin-session!
+  "Opens a persistent Datalevin session under `dir-opt`, comparing the current
+   git-blob watermark against the stored watermark to short-circuit on `:noop`,
+   update only changed/deleted files on `:incremental-files`, or perform a full
+   `:rebuild`."
+  [root sources dir-opt opts session-box base-opts]
+  (let [eng (engine/open-warm! (engine/make-datalevin-engine {:dir dir-opt :host host/host})
+                               {:dir dir-opt})]
+    (try
+      (let [all-files (repo-files root)
+            new-wm (engine/compute-watermark host/host root sources all-files)
+            old-wm (engine/read-watermark eng)
+            diff (engine/diff-watermarks old-wm new-wm)
+            mode (:mode diff)
+            hdb (when (not= :rebuild mode) (engine/hydrate-db eng))]
+        (cond
+          (and (= :noop mode) hdb)
+          (let [s (session/open (assoc base-opts
+                                       :engine eng
+                                       :datalevin-dir dir-opt
+                                       :hydrated-db hdb
+                                       :skip-sync? true
+                                       :state-extra {:engine-mode :noop
+                                                     :watermark new-wm}))]
+            (reset! session-box s)
+            {:root root :reading-errors [] :session s})
+
+          (and (= :incremental-files mode) hdb)
+          (let [retract-set (into (:deleted-files diff) (:changed-files diff))
+                changed-vec (vec (sort (:changed-files diff)))
+                db-retracted (db/retract-source-files hdb retract-set)
+                rdata (when (seq changed-vec)
+                        (reading-assert-ops root sources changed-vec))
+                ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
+                      (projection/ingest-project db-retracted changed-vec (project-reader root) {:roundtrip? false}))
+                delta-ops (vec (concat (:ops rdata) (:ops ing)))
+                db-after (db/transact db-retracted host/host delta-ops)
+                delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
+                delta-db (db/transact delta-seed host/host delta-ops)
+                activity (engine/prov-activity host/host
+                                               {:actor (or (:actor opts) "kimun")
+                                                :retract-sources retract-set
+                                                :asserted-ids (mapv :id (:propositions delta-db))
+                                                :used-hashes (select-keys (:files new-wm) (vec retract-set))})
+                _ (engine/apply-delta! eng {:retract-sources retract-set
+                                            :db-after db-after
+                                            :delta-db delta-db
+                                            :activity activity
+                                            :watermark new-wm
+                                            :seq-offset (count (:propositions db-retracted))})
+                state-extra (cond-> {:engine-mode :incremental-files
+                                     :changed-files changed-vec
+                                     :deleted-files (vec (sort (:deleted-files diff)))
+                                     :watermark new-wm}
+                              ing (assoc :projection-report (dissoc ing :ops :docs)))
+                s (session/open (assoc base-opts
+                                       :engine eng
+                                       :datalevin-dir dir-opt
+                                       :hydrated-db db-after
+                                       :skip-sync? true
+                                       :state-extra state-extra))]
+            (reset! session-box s)
+            {:root root
+             :reading-errors (vec (or (:reading-errors rdata) []))
+             :session s})
+
+          :else
+          (let [rdata (reading-assert-ops root sources all-files)
+                s (session/open (assoc base-opts
+                                       :engine eng
+                                       :datalevin-dir dir-opt
+                                       :sources sources
+                                       :post-source-ops (:ops rdata)
+                                       :post-db-fn (projection-post-db-fn root)
+                                       :watermark new-wm
+                                       :state-extra {:engine-mode :rebuild
+                                                     :watermark new-wm}))]
+            (reset! session-box s)
+            {:root root
+             :reading-errors (vec (or (:reading-errors rdata) []))
+             :session s})))
+      (catch Throwable t
+        (try (engine/close-engine! eng) (catch Throwable _ nil))
+        (throw t)))))
+
 (defn open-project-session
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
    (unless `:no-reading` option is set), and the full Ring 3 S-expression SDK
-   (`kimun.ops.sdk`). Chooses `:datalevin-dir` when `--datalevin` or
-   existing `.kimun/datalevin` is present, `:memory` when `--memory` is passed,
-   else `:auto` (Datalevin pod when installed)."
+   (`kimun.ops.sdk`). Chooses persistent Datalevin warm/incremental open when
+   `--datalevin`, `--engine datalevin`, or existing `.kimun/datalevin` is active;
+   `:memory` when `--memory` / `--engine memory` is passed; else `:auto`."
   ([cwd] (open-project-session cwd {}))
   ([cwd opts]
    (let [root (project-root cwd)
          sources (project-sources root)
-         reading-data (when-not (:no-reading opts)
-                        (reading-assert-ops root sources))
-         dtlv-dir (fs/path root ".kimun" "datalevin")
-         backend (cond
-                   (:memory opts) :memory
-                   (or (:datalevin opts) (fs/directory? dtlv-dir)) :datalevin
-                   :else :auto)
-         dir-opt (when (or (:datalevin opts) (fs/directory? dtlv-dir))
-                   (str dtlv-dir))
+         {:keys [engine-obj kind dir]} (resolve-engine-choice root opts)
          allow-writes? (not (:read-only opts))
          post-db-fn (when-not (:no-reading opts)
                       (projection-post-db-fn root))
@@ -245,20 +368,26 @@
                                             :session-box session-box
                                             :allow-writes? allow-writes?
                                             :reload-fn reload-fn})
-         session (session/open {:host host/host
-                                :root (str root)
-                                :base-plugins base-plugins
-                                :sources sources
-                                :post-source-ops (:ops reading-data)
-                                :post-db-fn post-db-fn
-                                :extra-fns extra-fns
-                                :allow-writes? allow-writes?
-                                :datalevin-dir dir-opt
-                                :backend backend})]
-     (reset! session-box session)
-     {:root root
-      :reading-errors (vec (or (:reading-errors reading-data) []))
-      :session session})))
+         base-opts {:host host/host
+                    :root (str root)
+                    :base-plugins base-plugins
+                    :extra-fns extra-fns
+                    :allow-writes? allow-writes?}]
+     (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
+       (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+       (let [reading-data (when-not (:no-reading opts)
+                            (reading-assert-ops root sources))
+             session (session/open (cond-> (assoc base-opts
+                                                  :sources sources
+                                                  :post-source-ops (:ops reading-data)
+                                                  :post-db-fn post-db-fn
+                                                  :datalevin-dir dir
+                                                  :backend kind)
+                                     engine-obj (assoc :engine engine-obj)))]
+         (reset! session-box session)
+         {:root root
+          :reading-errors (vec (or (:reading-errors reading-data) []))
+          :session session})))))
 
 (defn with-project-session
   "Opens a project session via `open-project-session`, invokes `(f info)`, and
@@ -285,9 +414,12 @@
    v))
 
 (defn session-backend
-  "Returns keyword `:datalevin` or `:memory` describing the active session DB."
+  "Returns keyword `:datalevin`, `:memory`, or active engine kind describing
+   the session DB."
   [session]
-  (if (:datalevin-conn @(:state session)) :datalevin :memory))
+  (if-let [eng (:engine @(:state session))]
+    (engine/engine-kind eng)
+    :memory))
 
 (defn eval-command
   "Evaluates expression `args` (or `-f FILE`, or `--stdin`) against a live

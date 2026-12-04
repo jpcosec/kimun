@@ -597,6 +597,7 @@
                    :b {:term cls}
                    :context ctx
                    :at {:file rel-path :line 1}
+                   :source {:path rel-path}
                    :how :observed
                    :by by-str}
          field-ops
@@ -613,6 +614,7 @@
             :b (value->node f item id->path)
             :context ctx
             :at {:file rel-path :line 1}
+            :source {:path rel-path}
             :how :observed
             :by by-str})]
      {:path rel-path
