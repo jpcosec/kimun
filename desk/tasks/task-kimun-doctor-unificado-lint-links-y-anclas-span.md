@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T15:52:56Z'
+  at: '2026-12-04T15:53:03Z'
   authority: generated
   via: save_document_payload
 id: task-kimun-doctor-unificado-lint-links-y-anclas-span
@@ -13,7 +13,9 @@ summary: 'kimun doctor: junta anclas (como stores health), SHACL, pkg check, inc
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- f3c36c19
+- test/kimun/ops/doctor_test.cljc
 depends_on: []
 pills: []
 files: []

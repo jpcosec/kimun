@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T04:53:58Z'
+  at: '2026-12-04T04:54:42Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,7 +9,8 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks: []
+tasks:
+- desk/tasks/task-kimun-doctor-unificado-lint-links-y-anclas-span.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -45,3 +46,5 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
+
+- kimun doctor unificado, /lint links y anclas span [draft] -

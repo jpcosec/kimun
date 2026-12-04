@@ -734,9 +734,18 @@ include:
     name: review-task-un-solo-parser-de-markdown-con-tree-sitter-evidence-commit-1
   - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/evidence-atom-1.md
     name: review-task-un-solo-parser-de-markdown-con-tree-sitter-evidence-atom-1
+  - path: desk/reviews/task-kimun-doctor-unificado-lint-links-y-anclas-span/evidence-tests-1.md
+    name: review-task-kimun-doctor-unificado-lint-links-y-anclas-span-evidence-tests-1
+  - path: desk/reviews/task-kimun-doctor-unificado-lint-links-y-anclas-span/evidence-commit-1.md
+    name: review-task-kimun-doctor-unificado-lint-links-y-anclas-span-evidence-commit-1
+  - path: desk/reviews/task-kimun-doctor-unificado-lint-links-y-anclas-span/evidence-atom-1.md
+    name: review-task-kimun-doctor-unificado-lint-links-y-anclas-span-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-kimun-doctor-unificado-lint-links-y-anclas-span.md
 graph_backend: networkx
 policy: {}
 tag_models:
