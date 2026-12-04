@@ -36,9 +36,10 @@
     (fs/create-dirs (fs/path dir "kimun"))
     (fs/create-dirs (fs/path dir "docs"))
     (spit (str (fs/path dir "kimun" "rules.clj"))
-          "(ns s.rules)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Intro\"] {:type :paragraph :n 1}))\n")
+          ;; the paragraph carries a [[link]] (outside the SLDB-MD profile), so it is an :opaque block
+          "(ns s.rules)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Intro\"] {:type :opaque :n 1}))\n")
     (spit (str (fs/path dir "docs" "target.md")) "# Target\n\nok\n")
-    (spit (str (fs/path dir "docs" "a.md")) "# Intro\n\nThe claim.\n\nSee [[target]].\n")
+    (spit (str (fs/path dir "docs" "a.md")) "# Intro\n\nSee [[target]].\n")
     (init-git! dir)
     dir))
 
