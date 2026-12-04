@@ -21,7 +21,7 @@
 
 (def ^:private ref-kinds
   "Reference kinds that render canonically through `kimun.kernel.base.ref/render`."
-  #{:term :anchor :doc :files :generated :proposition :relation :view})
+  #{:term :anchor :doc :files :generated :proposition :relation :view :struct :semantic})
 
 (defn- decode-double
   "Parses XSD double lexical string `lex`."
