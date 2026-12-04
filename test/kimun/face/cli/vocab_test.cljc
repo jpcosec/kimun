@@ -73,3 +73,10 @@
       (is (= "W3C PROVenance Interchange Ontology (PROV-O) Recommendation version 2013-04-30"
              (:by (first prov-props))))
       (is (= 1 (count (db/q d {:context "prov.demo" :r "vocab.prov/wasDerivedFrom"})))))))
+
+(deftest a-declared-vocabulary-is-neither-compiled-nor-checked
+  (let [dir (ktu/temp-dir "kimun-vocab-declared-")]
+    (spit (str (fs/path dir "x.ttl")) "")
+    (testing "SCXML publishes no RDF: vocab.scxml is declared by hand (sources.edn :declared)"
+      (is (= "vocab/declared" (get-in (run-cli dir "vocab" "check" "scxml") [:error :type])))
+      (is (= "vocab/declared" (get-in (run-cli dir "vocab" "compile" "x.ttl" "--prefix" "scxml") [:error :type]))))))

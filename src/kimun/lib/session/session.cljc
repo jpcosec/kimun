@@ -10,6 +10,7 @@
    dispatches dynamic plugin commands."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
+            [kimun.kernel.ports.datalevin :as datalevin]
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.action.hooks :as hooks]
@@ -20,7 +21,6 @@
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
             [kimun.lib.models.projection :as projection]
-            [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]
             [sci.core :as sci]))
@@ -138,20 +138,21 @@
     [(subs s 0 idx) (subs s (inc idx))]
     [(str default-plugin) s]))
 
-(defn- sync-engine!
-  "Synchronizes kernel `db` into attached `EngineStore` `eng` (without clearing
-   unrelated state unless `opts` asks for `:full-sync?` / `:retract-sources`)."
-  ([_host eng db] (sync-engine! eng db {}))
-  ([eng db opts]
-   (when (and eng (not= :memory (engine/engine-kind eng)))
-     (engine/apply-delta! eng (assoc opts :db-after db)))))
+(defn- sync-datalevin!
+  "Translates kernel `db` into Datomic tx-data under `host` and transacts it into
+   Datalevin `conn`; returns the number of tx items."
+  [host conn db]
+  (let [tx (datalog/db->tx-data host db)]
+    (datalevin/transact! conn tx)
+    (count tx)))
 
 (defn- transact-one!
   "Applies `op` to `:db` inside `state` atom under `host`, syncing attached
-   `EngineStore` when present."
+   Datalevin connection when present."
   [state host op]
-  (let [{:keys [db engine]} (swap! state update :db #(db/transact % host [op]))]
-    (sync-engine! engine db {})
+  (let [{:keys [db datalevin-conn]} (swap! state update :db #(db/transact % host [op]))]
+    (when datalevin-conn
+      (sync-datalevin! host datalevin-conn db))
     db))
 
 (defn- last-prop-of
@@ -579,47 +580,46 @@
         (fn
           ([] (db/q (:db @state) nil))
           ([pattern & inputs]
-           (let [{:keys [db engine]} @state]
+           (let [{:keys [db datalevin-conn]} @state]
              (if (and (vector? pattern) (some #{:find} pattern))
-               (if (and engine (not= :memory (engine/engine-kind engine)))
-                 (engine/query-engine engine pattern inputs)
+               (if datalevin-conn
+                 (apply datalevin/q pattern datalevin-conn inputs)
                  (apply datalog/datalog-q db pattern inputs))
                (db/q db (resolve/resolve-query-pattern db @active-scope pattern))))))
         d-q-fn
         (fn [query & inputs]
-          (let [{:keys [db engine]} @state]
-            (if (and engine (not= :memory (engine/engine-kind engine)))
-              (engine/query-engine engine query inputs)
+          (let [{:keys [db datalevin-conn]} @state]
+            (if datalevin-conn
+              (apply datalevin/q query datalevin-conn inputs)
               (apply datalog/datalog-q db query inputs))))
         d-pull-fn
         (fn [pattern eid]
-          (let [{:keys [db engine]} @state]
-            (if (and engine (not= :memory (engine/engine-kind engine)))
-              (engine/pull-engine engine pattern eid)
+          (let [{:keys [db datalevin-conn]} @state]
+            (if datalevin-conn
+              (datalevin/pull datalevin-conn pattern eid)
               (datalog/db-pull db pattern eid))))
         d-schema-fn
         (fn []
-          (if-let [eng (:engine @state)]
-            (engine/engine-schema eng)
+          (if-let [conn (:datalevin-conn @state)]
+            (datalevin/schema conn)
             datalog/kimun-schema))
         d-backend-fn
         (fn []
-          (if-let [eng (:engine @state)]
-            (engine/engine-kind eng)
-            :memory))
+          (if (:datalevin-conn @state) :datalevin :memory))
         d-transact-fn
         (fn [tx]
           (ensure-writable!)
           (let [items (vec tx)
-                eng (:engine @state)
-                kind (if eng (engine/engine-kind eng) :memory)]
+                {:keys [datalevin-conn]} @state]
             (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
               (let [{:keys [db]} (swap! state update :db #(db/transact % host items))]
-                (sync-engine! eng db {})
-                {:backend kind
+                (when datalevin-conn
+                  (sync-datalevin! host datalevin-conn db))
+                {:backend (if datalevin-conn :datalevin :memory)
                  :propositions (count (:propositions db))})
-              (if eng
-                (engine/transact-raw! eng items)
+              (if datalevin-conn
+                (do (datalevin/transact! datalevin-conn items)
+                    {:backend :datalevin :tx-count (count items)})
                 (err/raise :session/invalid-arg
                            "in-memory `d-transact!` expects kernel op maps `{:op ...}`"
                            {:tx tx})))))]
@@ -683,8 +683,8 @@
    'generated  (fn ([path] {:generated {:path (str path)}})
                  ([path _recipe] {:generated {:path (str path)}}))
    'reading    (fn [_conjunto _reader] nil)
-   'd-schema   (fn [] (if-let [eng (:engine @state)] (engine/engine-schema eng) datalog/kimun-schema))
-   'd-backend  (fn [] (if-let [eng (:engine @state)] (engine/engine-kind eng) :memory))
+   'd-schema   (fn [] (if-let [conn (:datalevin-conn @state)] (datalevin/schema conn) datalog/kimun-schema))
+   'd-backend  (fn [] (if (:datalevin-conn @state) :datalevin :memory))
    'd-transact! (fn [tx]
                   (throw (ex-info "d-transact! must be invoked through session impl" {:tx tx})))
    'about      (fn ([target] (db/about (:db @state) (if (symbol? target) (str target) target)))
@@ -794,64 +794,19 @@
         (when (seq state-extra)
           (swap! target-state merge state-extra))))))
 
-(defn- resolve-engine
-  "Selects and opens an `EngineStore` for `session/open` from `:engine`,
-   `:engine-kind`, `:datalevin-dir`, or `:backend` (`:memory`, `:datalevin`, `:auto`)."
-  [host {:keys [engine engine-kind datalevin-dir backend]}]
-  (let [eff-kind (or engine-kind
-                     (when (some? datalevin-dir) :datalevin)
-                     backend
-                     :memory)
-        eng (cond
-              engine engine
-              (or (= :datalevin eff-kind)
-                  (and (= :auto eff-kind) (engine/datalevin-available?)))
-              (engine/make-datalevin-engine {:dir datalevin-dir :host host})
-              :else
-              (engine/make-memory-engine host))]
-    (engine/open-warm! eng (when datalevin-dir {:dir (str datalevin-dir)}))))
-
-(defn- hydrate-closures!
-  "Registers runtime handler and hook closures into `state` from `base-plugins`
-   and `sources` without overwriting pre-hydrated `hydrated-db` propositions."
-  [state host root extra-m base-plugins sources hydrated-db]
-  (let [base-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil})]
-    (when (seq base-plugins)
-      (load-base-plugins! base-staging host base-plugins))
-    (swap! state update :handlers merge (:handlers @base-staging))
-    (let [needs-source-fns? (and (seq sources)
-                                  (or (seq (:hooks hydrated-db))
-                                      (some #(not= "base" (:context (val %))) (:commands hydrated-db))))]
-      (when needs-source-fns?
-        (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :engine nil})]
-          (load-sources! {:state src-staging :host host :extra-fns extra-m} sources)
-          (swap! state (fn [s]
-                         (-> s
-                             (update :handlers merge (:handlers @src-staging))
-                             (update :hook-fns merge (:hook-fns @src-staging))))))))))
-
 (defn open
   "Creates a live stateful Kernel REPL session holding an isolated state atom
    and pinned `sci` context. `opts`: `:host`, `:root`, `:base-plugins`,
    `:sources`, `:include-files`, `:post-source-ops`, `:post-db-fn`, `:extra-fns`
    (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
-   `:engine` (`EngineStore`), `:engine-kind` (`:memory` default, `:datalevin`, `:auto`),
-   `:datalevin-dir`, `:backend`, `:hydrated-db`, `:watermark`, `:skip-sync?`."
+   `:datalevin-dir`, `:backend` (`:memory` default, `:datalevin`, or `:auto`
+   which uses Datalevin when locally available)."
   ([] (open {}))
-  ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn
-            extra-fns allow-writes? datalevin-dir backend engine engine-kind
-            hydrated-db watermark skip-sync? state-extra]
-     :or {allow-writes? true}
-     :as opts}]
+  ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn extra-fns allow-writes? datalevin-dir backend]
+     :or {allow-writes? true}}]
    (let [h (or host host-default/host)
          extra-m (or extra-fns {})
-         eng (resolve-engine h opts)
-         state (atom (cond-> {:db (or hydrated-db (db/empty-db))
-                              :handlers {}
-                              :hook-fns {}
-                              :engine (when hydrated-db eng)
-                              :datalevin-dir (when datalevin-dir (str datalevin-dir))}
-                       (seq state-extra) (merge state-extra)))
+         state (atom {:db (db/empty-db) :handlers {} :hook-fns {} :datalevin-conn nil})
          active-ctx (atom "kimun.session")
          active-at (atom nil)
          {:keys [ctx eval-ns ns-sym]} (make-sci-session state h active-ctx active-at extra-m (boolean allow-writes?))
@@ -864,48 +819,47 @@
                   :eval-ns eval-ns
                   :ns-sym ns-sym
                   :active-ctx active-ctx
-                  :active-at active-at}]
-     (if hydrated-db
-       (hydrate-closures! state h root extra-m base-plugins sources hydrated-db)
-       (populate-state! state h root extra-m
-                        {:base-plugins base-plugins
-                         :sources sources
-                         :include-files include-files
-                         :post-source-ops post-source-ops
-                         :post-db-fn post-db-fn}))
-     (when-not hydrated-db
-       (swap! state assoc :engine eng))
-     (when (and (not skip-sync?)
-                (not= :memory (engine/engine-kind eng)))
-       (sync-engine! eng (:db @state) (cond-> {:full-sync? true}
-                                        watermark (assoc :watermark watermark))))
+                  :active-at active-at}
+         use-dtlv? (or (some? datalevin-dir)
+                       (= :datalevin backend)
+                       (and (= :auto backend) (datalevin/available?)))]
+     (populate-state! state h root extra-m
+                      {:base-plugins base-plugins
+                       :sources sources
+                       :include-files include-files
+                       :post-source-ops post-source-ops
+                       :post-db-fn post-db-fn})
+     (when use-dtlv?
+       (let [conn (datalevin/open-conn datalevin-dir datalog/kimun-schema)]
+         (swap! state assoc :datalevin-conn conn :datalevin-dir (when datalevin-dir (str datalevin-dir)))
+         (sync-datalevin! h conn (:db @state))))
      session)))
 
 (defn reload!
   "Rebuilds the kernel DB and handlers of live `session` from its stored
    `:base-plugins` plus new `:sources`, `:include-files`, `:post-source-ops`, and
-   `:post-db-fn`, syncing the attached `EngineStore` and keeping interactive
-   session vars intact."
+   `:post-db-fn`, syncing Datalevin if attached and keeping interactive session vars intact."
   ([session] (reload! session {}))
   ([{:keys [state host root base-plugins extra-fns]} opts]
-   (let [staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil})]
+   (let [staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :datalevin-conn nil})]
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins))
-     (let [{:keys [db engine]}
+     (let [{:keys [db datalevin-conn]}
            (swap! state assoc
                   :db (:db @staging)
                   :handlers (:handlers @staging)
                   :hook-fns (:hook-fns @staging)
                   :projection-report (:projection-report @staging))]
-       (sync-engine! engine db {:full-sync? true})
+       (when datalevin-conn
+         (sync-datalevin! host datalevin-conn db))
        (db/summary db)))))
 
 (defn close!
-  "Closes any attached `EngineStore` connection/handles on `session`."
+  "Closes any attached Datalevin LMDB connection on `session`."
   [session]
-  (when-let [eng (:engine @(:state session))]
-    (engine/close-engine! eng)
-    (swap! (:state session) assoc :engine nil))
+  (when-let [conn (:datalevin-conn @(:state session))]
+    (datalevin/close-conn conn)
+    (swap! (:state session) assoc :datalevin-conn nil))
   nil)
 
 (defn snapshot
@@ -1334,15 +1288,16 @@
                       sources)
         {:keys [by-ctx vocab user]} (resolve-source-entries entries)
         ordered (concat vocab (topo-order by-ctx user))
-        staging (atom (dissoc @state :engine))]
+        staging (atom (dissoc @state :datalevin-conn))]
     (eval-entries-into! staging host extra-fns vocab ordered)
     ;; One contribution policy or none: two :decide hooks would leave nobody
     ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
     (hooks/check-policy! (:db @staging))
     (projection/validate-projections! (:db @staging))
-    (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
-                                     :hook-fns (:hook-fns @staging))]
-      (sync-engine! engine db {:full-sync? true}))
+    (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
+                                             :hook-fns (:hook-fns @staging))]
+      (when datalevin-conn
+        (sync-datalevin! host datalevin-conn db)))
     {:files (mapv :file entries)
      :summary (db/summary (:db @state))}))
 
@@ -1364,11 +1319,12 @@
                                  [(symbol c-str) :loaded]))
               {:keys [vocab]} (resolve-vocab-closure {} [c-sym])
               missing (vec (remove #(contains? already (get-in % [:info :context])) vocab))
-              staging (atom (dissoc @state :engine))]
+              staging (atom (dissoc @state :datalevin-conn))]
           (when (seq missing)
             (eval-entries-into! staging host extra-fns missing missing)
-            (let [{:keys [db engine]} (swap! state assoc :db (:db @staging))]
-              (sync-engine! engine db {})))
+            (let [{:keys [db datalevin-conn]} (swap! state assoc :db (:db @staging))]
+              (when datalevin-conn
+                (sync-datalevin! host datalevin-conn db))))
           (boolean (seq missing)))))))
 
 (defn hook-fn
@@ -1380,12 +1336,13 @@
 
 (defn transact!
   "Applies kernel `ops` (`{:op :assert ...}` maps, e.g. the `:calculated`
-   propositions of a hook) to the live db of `session`, syncing the attached
-   `EngineStore`; returns the new db. Nothing is written to disk and a `reload!`
-   drops them."
+   propositions of a hook) to the live db of `session`, syncing an attached
+   Datalevin connection; returns the new db. Nothing is written to disk and a
+   `reload!` drops them."
   [{:keys [state host]} ops]
-  (let [{:keys [db engine]} (swap! state update :db #(db/transact % host ops))]
-    (sync-engine! engine db {})
+  (let [{:keys [db datalevin-conn]} (swap! state update :db #(db/transact % host ops))]
+    (when datalevin-conn
+      (sync-datalevin! host datalevin-conn db))
     db))
 
 (defn dispatch!

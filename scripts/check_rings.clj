@@ -48,13 +48,14 @@
    "kimun.lib.languages."     #{}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
+   "kimun.lib.scxml."         #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
   #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
-    "markdown" "clojure" "languages" "rdf" "pkg"})
+    "markdown" "clojure" "languages" "rdf" "pkg" "scxml"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt

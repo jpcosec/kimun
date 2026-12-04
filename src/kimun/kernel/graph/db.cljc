@@ -155,10 +155,10 @@
 (def proposition-notes
   "Keys an `:assert` op may carry onto its proposition, outside its `:id`: `:why`
    (the reason of a `:proposed` one), `:fingerprint` (the hash of the anchored
-   part an `:observed` one was read from), `:reason` and `:replaces` (the id
-   of the proposition it revises, principle 7), and `:source`/`:sources` (the
-   originating source file(s) of an `:observed` proposition for incremental updates)."
-  [:why :fingerprint :reason :replaces :source :sources])
+   part an `:observed` one was read from), and `:reason` and `:replaces` (the id
+   of the proposition it revises, principle 7), as `kimun.lib.declare` reads them
+   from the metadata of a form."
+  [:why :fingerprint :reason :replaces])
 
 (def ^:private builtin-relations
   "Kernel built-in relations implicitly available without `:def-relation`."
@@ -580,31 +580,6 @@
    the updated database value. Raises `:db/*` on invalid operations."
   [db host ops]
   (reduce (fn [cur op] (apply-op cur host op)) db ops))
-
-(defn prop-source-file
-  "Returns the originating file path of proposition `p` for incremental engine
-   deltas: `:at :file` when `:declared`, else `:source :path` (falling back to
-   `:at :file`), or nil."
-  [p]
-  (if (= :declared (:how p))
-    (get-in p [:at :file])
-    (or (get-in p [:source :path]) (get-in p [:at :file]))))
-
-(defn retract-source-files
-  "Returns `db` with every `:observed` proposition originating from a path in
-   `paths` removed and `:prop-index` rebuilt cleanly (leaving `:declared`
-   propositions untouched)."
-  [db paths]
-  (let [drop-set (set paths)]
-    (if (empty? drop-set)
-      db
-      (let [kept (into []
-                       (remove (fn [p]
-                                 (and (= :observed (:how p))
-                                      (contains? drop-set (prop-source-file p)))))
-                       (:propositions db))
-            idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)]
-        (assoc db :propositions kept :prop-index idx)))))
 
 (defn relations
   "Returns the registered relations map of `db`."

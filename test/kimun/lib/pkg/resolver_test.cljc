@@ -119,8 +119,8 @@
             (pr-str [{:id 'ext/view :path (str ext-dir) :sha256 ext-sha}]))
       (let [ok-res (resolver/check-project (str root))]
         (is (true? (:ok ok-res)) (pr-str (:findings ok-res)))
-        (is (= 22 (:checked ok-res)))
-        (is (= {:bundled 19 :project 2 :locked 1} (:by-origin ok-res))))
+        (is (= 23 (:checked ok-res)))
+        (is (= {:bundled 20 :project 2 :locked 1} (:by-origin ok-res))))
 
       (testing "modifying entry triggers :pkg/sha256-mismatch"
         (spit (str (fs/path onto-dir "onto.clj")) "; mutated\n" :append true)
@@ -151,9 +151,9 @@
 (deftest live-repository-bundled-vocab-packages-pass
   (let [res (resolver/check-project repo)]
     (is (true? (:ok res)) (pr-str (:findings res)))
-    (is (= 23 (:checked res)))
-    (is (= {1 20 2 0 3 1 4 2} (:by-ring res)))
-    (is (= {:bundled 19 :project 4 :locked 0} (:by-origin res)))
+    (is (= 24 (:checked res)))
+    (is (= {1 21 2 0 3 1 4 2} (:by-ring res)))
+    (is (= {:bundled 20 :project 4 :locked 0} (:by-origin res)))
     (is (= [] (:findings res)))))
 
 (deftest deduplicate-identical-manifests-and-detect-incompatible-iri-kind

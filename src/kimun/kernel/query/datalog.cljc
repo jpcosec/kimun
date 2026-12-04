@@ -4,11 +4,9 @@
    Kimun entities, propositions, relations, universal types, plugins,
    commands and hooks onto a canonical Datomic attribute model compatible with
    `kimun.kernel.ports.datalevin`."
-  (:require [clojure.edn :as edn]
-            [clojure.string :as str]
+  (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))
 
@@ -39,47 +37,25 @@
    :prop/context       {:db/valueType :db.type/string}
    :prop/at-file       {:db/valueType :db.type/string}
    :prop/at-line       {:db/valueType :db.type/long}
-   :prop/source-file   {:db/valueType :db.type/string}
-   :prop/seq           {:db/valueType :db.type/long}
-   :prop/edn           {:db/valueType :db.type/string}
    :proposition/how    {:db/valueType :db.type/keyword}
    :proposition/by     {:db/valueType :db.type/string}
    :rel/name           {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :rel/local          {:db/valueType :db.type/string}
    :rel/context        {:db/valueType :db.type/string}
    :rel/doc            {:db/valueType :db.type/string}
-   :rel/edn            {:db/valueType :db.type/string}
    :type/name          {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :type/kind          {:db/valueType :db.type/keyword}
    :type/spec-edn      {:db/valueType :db.type/string}
-   :type/edn           {:db/valueType :db.type/string}
-   :binding/key        {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :binding/edn        {:db/valueType :db.type/string}
-   :view/name          {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :view/edn           {:db/valueType :db.type/string}
-   :projection/name    {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :projection/edn     {:db/valueType :db.type/string}
-   :context/name       {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :context/edn        {:db/valueType :db.type/string}
    :plugin/name        {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :plugin/doc         {:db/valueType :db.type/string}
    :plugin/spec-edn    {:db/valueType :db.type/string}
-   :plugin/edn         {:db/valueType :db.type/string}
    :command/key        {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :command/plugin     {:db/valueType :db.type/string}
    :command/name       {:db/valueType :db.type/string}
    :command/doc        {:db/valueType :db.type/string}
    :command/spec-edn   {:db/valueType :db.type/string}
-   :command/edn        {:db/valueType :db.type/string}
    :hook/name          {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :hook/spec-edn      {:db/valueType :db.type/string}
-   :hook/edn           {:db/valueType :db.type/string}
-   :meta/key           {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :meta/edn           {:db/valueType :db.type/string}
-   :activity/id        {:db/valueType :db.type/string :db/unique :db.unique/identity}
-   :activity/actor     {:db/valueType :db.type/string}
-   :activity/at        {:db/valueType :db.type/string}
-   :activity/edn       {:db/valueType :db.type/string}})
+   :hook/spec-edn      {:db/valueType :db.type/string}})
 
 (def ^:private many-attrs
   "Schema attributes with `:db.cardinality/many`."
@@ -206,11 +182,9 @@
    (docs/v2/principios.md, principle 6): `:proposition/how`, the keyword
    `kimun.kernel.graph.db` stores (`:declared`, `:observed`, …), and
    `:proposition/by`, its author string when it has one."
-  ([db] (db->tx-data nil db {}))
-  ([host db] (db->tx-data host db {}))
-  ([_host db {:keys [seq-offset] :or {seq-offset 0}}]
-   (let [seq-base (long seq-offset)
-         hidx (hierarchy/db-index db)
+  ([db] (db->tx-data nil db))
+  ([_host db]
+   (let [hidx (hierarchy/db-index db)
          by-eid (bindings-by-eid db)
          declared-prop-ids (into #{} (map (fn [p] (str "prop:" (:id p)))) (:propositions db))
          non-prop-nodes (reduce
@@ -236,43 +210,19 @@
                           (clean-map {:rel/name qname
                                       :rel/local (:name r)
                                       :rel/context (:context r)
-                                      :rel/doc (:doc r)
-                                      :rel/edn (pr-str r)})))
+                                      :rel/doc (:doc r)})))
                       (sort (keys (:relations db))))
          type-tx (mapv (fn [tname]
                          (let [t (get-in db [:types tname])]
                            (clean-map {:type/name tname
                                        :type/kind (get-in t [:spec :kind])
-                                       :type/spec-edn (pr-str (:spec t))
-                                       :type/edn (pr-str t)})))
+                                       :type/spec-edn (pr-str (:spec t))})))
                        (sort (keys (:types db))))
-         binding-tx (mapv (fn [[target tname]]
-                            (let [entry (get-in db [:type-bindings [target tname]])]
-                              {:binding/key (cap-entity-id "bind:" (str (node-entity-id target) "|" tname))
-                               :binding/edn (pr-str {:key [target tname] :entry entry})}))
-                          (sort-by #(vector (node-entity-id (first %)) (second %))
-                                   (keys (:type-bindings db))))
-         view-tx (mapv (fn [vname]
-                         (let [v (get-in db [:views vname])]
-                           {:view/name vname
-                            :view/edn (pr-str v)}))
-                       (sort (keys (:views db))))
-         proj-tx (mapv (fn [pname]
-                         (let [pr (get-in db [:projections pname])]
-                           {:projection/name pname
-                            :projection/edn (pr-str pr)}))
-                       (sort (keys (:projections db))))
-         ctx-tx (mapv (fn [cname]
-                        (let [c (get-in db [:contexts cname])]
-                          {:context/name cname
-                           :context/edn (pr-str c)}))
-                      (sort (keys (:contexts db))))
          plugin-tx (mapv (fn [pname]
                            (let [pl (get-in db [:plugins pname])]
                              (clean-map {:plugin/name pname
                                          :plugin/doc (get-in pl [:spec :doc])
-                                         :plugin/spec-edn (pr-str (:spec pl))
-                                         :plugin/edn (pr-str pl)})))
+                                         :plugin/spec-edn (pr-str (:spec pl))})))
                          (sort (keys (:plugins db))))
          cmd-tx (mapv (fn [ckey]
                         (let [c (get-in db [:commands ckey])]
@@ -280,28 +230,17 @@
                                       :command/plugin (:plugin c)
                                       :command/name (:name c)
                                       :command/doc (get-in c [:spec :doc])
-                                      :command/spec-edn (pr-str (:spec c))
-                                      :command/edn (pr-str c)})))
+                                      :command/spec-edn (pr-str (:spec c))})))
                       (sort (keys (:commands db))))
          hook-tx (mapv (fn [hname]
                          (let [h (get-in db [:hooks hname])]
                            {:hook/name hname
-                            :hook/spec-edn (pr-str (assoc (:spec h) :doc (:doc h)))
-                            :hook/edn (pr-str h)}))
+                            :hook/spec-edn (pr-str (assoc (:spec h) :doc (:doc h)))}))
                        (sort (keys (:hooks db))))
-         meta-tx (cond-> []
-                   (:store-namespace db)
-                   (conj {:meta/key "kimun:store-namespace"
-                          :meta/edn (pr-str (:store-namespace db))})
-                   (seq (:store-links db))
-                   (conj {:meta/key "kimun:store-links"
-                          :meta/edn (pr-str (:store-links db))}))
-         prop-tx (vec (map-indexed
-                       (fn [idx {:keys [id r a b context at how by source] :as p}]
+         prop-tx (mapv (fn [{:keys [id r a b context at how by]}]
                          (let [eid (str "prop:" id)
                                aid (node-entity-id a)
-                               bid (node-entity-id b)
-                               src-file (db/prop-source-file p)]
+                               bid (node-entity-id b)]
                            (clean-map {:entity/id eid
                                        :entity/kind :proposition
                                        :entity/label (str "(" r " " (node-entity-id a) " " (node-entity-id b) ")")
@@ -315,61 +254,10 @@
                                        :prop/context context
                                        :prop/at-file (:file at)
                                        :prop/at-line (when (integer? (:line at)) (long (:line at)))
-                                       :prop/source-file src-file
-                                       :prop/seq (+ seq-base (long idx))
-                                       :prop/edn (pr-str p)
                                        :proposition/how how
                                        :proposition/by by})))
-                       (:propositions db)))]
-     (vec (concat entity-tx rel-tx type-tx binding-tx view-tx proj-tx ctx-tx plugin-tx cmd-tx hook-tx meta-tx prop-tx)))))
-
-(defn tx-maps->db
-  "Losslessly hydrates a pure canonical Ring 0 kernel `db` map from a sequence
-   of `db->tx-data` entity maps (e.g. pulled from Datalevin LMDB)."
-  [tx-maps]
-  (let [raw-props (->> tx-maps
-                       (filter :prop/edn)
-                       (sort-by (juxt #(or (:prop/seq %) Long/MAX_VALUE)
-                                      #(or (:prop/id %) "")))
-                       (mapv #(edn/read-string (:prop/edn %))))
-        prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) raw-props)
-        relations (into {} (keep (fn [m] (when-let [s (:rel/edn m)]
-                                           [(:rel/name m) (edn/read-string s)]))) tx-maps)
-        types (into {} (keep (fn [m] (when-let [s (:type/edn m)]
-                                       [(:type/name m) (edn/read-string s)]))) tx-maps)
-        type-bindings (into {} (keep (fn [m]
-                                       (when-let [s (:binding/edn m)]
-                                         (let [{:keys [key entry]} (edn/read-string s)]
-                                           [key entry]))))
-                            tx-maps)
-        views (into {} (keep (fn [m] (when-let [s (:view/edn m)]
-                                       [(:view/name m) (edn/read-string s)]))) tx-maps)
-        projections (into {} (keep (fn [m] (when-let [s (:projection/edn m)]
-                                             [(:projection/name m) (edn/read-string s)]))) tx-maps)
-        contexts (into {} (keep (fn [m] (when-let [s (:context/edn m)]
-                                          [(:context/name m) (edn/read-string s)]))) tx-maps)
-        plugins (into {} (keep (fn [m] (when-let [s (:plugin/edn m)]
-                                         [(:plugin/name m) (edn/read-string s)]))) tx-maps)
-        commands (into {} (keep (fn [m] (when-let [s (:command/edn m)]
-                                          [(:command/key m) (edn/read-string s)]))) tx-maps)
-        hooks (into {} (keep (fn [m] (when-let [s (:hook/edn m)]
-                                       [(:hook/name m) (edn/read-string s)]))) tx-maps)
-        metas (into {} (keep (fn [m] (when (and (:meta/key m) (:meta/edn m))
-                                       [(:meta/key m) (edn/read-string (:meta/edn m))]))) tx-maps)
-        base {:relations relations
-              :propositions raw-props
-              :prop-index prop-index
-              :types types
-              :type-bindings type-bindings
-              :views views
-              :projections projections
-              :plugins plugins
-              :commands commands}]
-    (cond-> base
-      (seq hooks) (assoc :hooks hooks)
-      (seq contexts) (assoc :contexts contexts)
-      (get metas "kimun:store-namespace") (assoc :store-namespace (get metas "kimun:store-namespace"))
-      (seq (get metas "kimun:store-links")) (assoc :store-links (get metas "kimun:store-links")))))
+                       (:propositions db))]
+     (vec (concat entity-tx rel-tx type-tx plugin-tx cmd-tx hook-tx prop-tx)))))
 
 (defn- tx-map->datoms
   "Flattens a single `tx-data` map into `[eid attr val]` datom triples."
@@ -377,15 +265,9 @@
   (let [eid (or (:entity/id m)
                 (some-> (:rel/name m) #(str "rel:" %))
                 (some-> (:type/name m) #(str "type:" %))
-                (:binding/key m)
-                (some-> (:view/name m) #(str "view:" %))
-                (some-> (:projection/name m) #(str "proj:" %))
-                (some-> (:context/name m) #(str "ctx:" %))
                 (some-> (:plugin/name m) #(str "plugin:" %))
                 (some-> (:command/key m) #(str "cmd:" %))
-                (some-> (:hook/name m) #(str "hook:" %))
-                (:meta/key m)
-                (:activity/id m))]
+                (some-> (:hook/name m) #(str "hook:" %)))]
     (for [[k v] m
           val (if (contains? many-attrs k) v [v])
           :let [resolved (if (and (contains? #{:prop/a :prop/b} k)

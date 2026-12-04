@@ -89,7 +89,7 @@
         order-idx (into {} (map-indexed (fn [i id] [id i])) (:order chk))
         by-id (into {} (map (juxt :id identity)) (:packages chk))]
     (is (true? (:ok chk)) (pr-str (:findings chk)))
-    (is (= {:bundled 19 :project 4 :locked 0} (:by-origin chk)))
+    (is (= {:bundled 20 :project 4 :locked 0} (:by-origin chk)))
     (is (< (get order-idx 'sldb/onto) (get order-idx 'sldb/docs)))
     (is (< (get order-idx 'sldb/docs) (get order-idx 'sldb/cli)))
     (is (< (get order-idx 'sldb/docs) (get order-idx 'sldb/migrate)))

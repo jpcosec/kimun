@@ -127,6 +127,8 @@
                    (cli-args/usage! "vocab" "compile" "--prefix PREFIX is required" {}))
         manifest (read-manifest cwd)
         entry (get manifest (keyword prefix))
+        _ (when (true? (:declared entry))
+            (err/raise :vocab/declared (str "vocabulary `" prefix "` is declared by hand (sources.edn :declared), not compiled from RDF") {:prefix prefix}))
         iri (or (:iri opts)
                 (:iri entry)
                 (cli-args/usage! "vocab" "compile" (str "--iri IRI is required (not in sources.edn for `" prefix "`)") {:prefix prefix}))
@@ -267,16 +269,23 @@
 
 (defn check-cmd
   "`vocab check [PREFIX]`: checks source sha256 freshness (`:vocab/stale`) and
-   roundtrip isomorphism with categorized losses."
+   roundtrip isomorphism with categorized losses. A vocabulary declared by hand
+   (`:declared true` in `sources.edn`, e.g. SCXML, which publishes no RDF) has no
+   source: it is skipped, and naming it is `:vocab/declared`."
   [args _opts {:keys [cwd]}]
   (let [vocab-dir (fs/path cwd "resources/kimun/vocab")
         manifest (read-manifest cwd)
+        declared? (fn [p] (true? (:declared (get manifest (keyword p)))))
+        _ (when-let [p (get args 0)]
+            (when (declared? p)
+              (err/raise :vocab/declared (str "vocabulary `" p "` is declared by hand (sources.edn :declared), not compiled: there is no source to check") {:prefix p})))
         prefixes (if-let [p (get args 0)]
                    [p]
                    (when (fs/directory? vocab-dir)
                      (->> (fs/glob vocab-dir "*.clj")
                           (map #(first (fs/split-ext (fs/file-name %))))
                           (filter #(contains? manifest (keyword %)))
+                          (remove declared?)
                           sort
                           vec)))
         _ (when (empty? prefixes)
