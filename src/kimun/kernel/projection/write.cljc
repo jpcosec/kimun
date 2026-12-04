@@ -11,7 +11,50 @@
             [clojure.string :as str]
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.projection.merge :as merge]))
+            [kimun.kernel.projection.merge :as merge])
+  (:import [java.nio.channels FileChannel]
+           [java.nio.file Files StandardOpenOption]))
+
+(def ^:private default-lock-timeout-ms
+  "Default timeout (ms) waiting for cooperative multi-file write lock."
+  5000)
+
+(defn- remaining-ms
+  "Milliseconds remaining until `deadline-ms`."
+  [deadline-ms]
+  (- deadline-ms (System/currentTimeMillis)))
+
+(defn with-write-lock!
+  "Acquires a cooperative OS + intra-process file lock at `lock-path` (creating
+   parents; default `:timeout-ms` 5000) and invokes `(f)`. Raises
+   `:write/lock-timeout` if the lock cannot be obtained before the timeout expires."
+  [lock-path {:keys [timeout-ms] :or {timeout-ms default-lock-timeout-ms}} f]
+  (let [lp (fs/absolutize lock-path)
+        lkey (str lp)
+        timeout (long (or timeout-ms default-lock-timeout-ms))
+        deadline (+ (System/currentTimeMillis) timeout)]
+    (fs/create-dirs (fs/parent lp))
+    (with-open [ch (FileChannel/open (.toPath (fs/file lp))
+                                     (into-array StandardOpenOption
+                                                 [StandardOpenOption/CREATE StandardOpenOption/WRITE]))]
+      (let [_flock
+            (loop []
+              (let [acquired (try (.tryLock ch)
+                                  (catch Throwable t
+                                    (if (= "java.nio.channels.OverlappingFileLockException"
+                                           (.getName (.getClass t)))
+                                      nil
+                                      (throw t))))]
+                (cond
+                  acquired acquired
+                  (<= (remaining-ms deadline) 0)
+                  (err/raise :write/lock-timeout
+                             (str "timed out acquiring file lock `" lkey "` after " timeout " ms")
+                             {:lock-path lkey :timeout-ms timeout})
+                  :else (do (Thread/sleep (min 25 (max 1 (remaining-ms deadline))))
+                            (recur)))))]
+        ;; `with-open` closing `FileChannel` releases the OS/JVM `FileLock`.
+        (f)))))
 
 (defn content-hash
   "Lower-case hex SHA-256 of the exact `bytes`, the value a later write passes
@@ -26,19 +69,24 @@
   (when (fs/regular-file? abs-path)
     (content-hash (fs/read-all-bytes abs-path))))
 
-(defn write-atomic!
-  "Atomically writes UTF-8 `text` to `abs-path` creating parent directories."
-  [abs-path text]
+(defn- write-bytes-atomic!
+  "Atomically writes exact byte array `bs` to `abs-path` creating parent directories."
+  [abs-path ^bytes bs]
   (fs/create-dirs (fs/parent abs-path))
   (let [tmp (fs/path (fs/parent abs-path) (str "." (fs/file-name abs-path) ".tmp-" (System/nanoTime)))]
     (try
-      (spit (str tmp) text)
+      (Files/write (.toPath (fs/file tmp)) bs (into-array StandardOpenOption []))
       (try
         (fs/move tmp abs-path {:replace-existing true :atomic-move true})
         (catch Exception _
           (fs/move tmp abs-path {:replace-existing true})))
       (finally
         (fs/delete-if-exists tmp)))))
+
+(defn write-atomic!
+  "Atomically writes UTF-8 `text` to `abs-path` creating parent directories."
+  [abs-path text]
+  (write-bytes-atomic! abs-path (.getBytes (str text) "UTF-8")))
 
 (defn check-expected-hash!
   "Raises `:authoring/conflict` with `{:path :expected :actual}` when
@@ -93,3 +141,94 @@
      :merged? merged?
      :bytes (alength (.getBytes ^String final-text "UTF-8"))
      :line-count (if (empty? final-text) 0 (count (str/split-lines final-text)))}))
+
+(defn save-many!
+  "Atomically prepares, validates, and commits multiple file specs under `root`
+   while holding the cooperative write lock (`<root>/.kimun/write.lock` by
+   default). Each spec is `{:abs :rel :text :expected-hash :base :before-write
+   :delete?}`. No disk writes occur until every file validates and optional
+   `(:before-commit opts)` returns. Any failure during apply or
+   `(:after-commit opts)` restores all modified/created files in reverse order
+   to their exact pre-transaction bytes."
+  ([root specs] (save-many! root specs {}))
+  ([root specs {:keys [lock-path timeout-ms before-commit after-commit]}]
+   (if (empty? specs)
+     {:ok true :files [] :before-hashes {} :after-hashes {}}
+     (let [seen-dups (frequencies (map :rel specs))
+           dups (vec (sort (keep (fn [[rel n]] (when (> n 1) rel)) seen-dups)))]
+       (when (seq dups)
+         (err/raise :write/duplicate-path
+                    (str "save-many! received duplicate paths: " (str/join ", " dups))
+                    {:paths dups}))
+       (let [eff-lock (or lock-path (fs/path root ".kimun" "write.lock"))]
+         (with-write-lock! eff-lock {:timeout-ms timeout-ms}
+           (fn []
+             ;; Phase 1: snapshot + validate in memory without mutating disk.
+             (let [prepared
+                   (mapv (fn [{:keys [abs rel text expected-hash base before-write delete?]}]
+                           (let [existed? (boolean (fs/regular-file? abs))
+                                 orig-bytes (when existed? (fs/read-all-bytes abs))
+                                 orig-hash (when orig-bytes (content-hash orig-bytes))
+                                 snap {:abs abs :rel rel :existed? existed? :bytes orig-bytes :hash orig-hash}]
+                             (if delete?
+                               (do
+                                 (check-expected-hash! abs rel expected-hash)
+                                 (when before-write (before-write nil false))
+                                 {:abs abs
+                                  :rel rel
+                                  :snap snap
+                                  :deleted? true
+                                  :merged? false
+                                  :before-hash orig-hash
+                                  :after-hash nil})
+                               (let [{final-text :text merged? :merged?}
+                                     (over-seen-version abs rel expected-hash base text)
+                                     bs (.getBytes (str final-text) "UTF-8")
+                                     ahash (content-hash bs)]
+                                 (when before-write (before-write final-text merged?))
+                                 {:abs abs
+                                  :rel rel
+                                  :snap snap
+                                  :deleted? false
+                                  :merged? merged?
+                                  :final-text final-text
+                                  :final-bytes bs
+                                  :bytes (alength bs)
+                                  :line-count (if (empty? final-text) 0 (count (str/split-lines final-text)))
+                                  :before-hash orig-hash
+                                  :after-hash ahash}))))
+                         specs)]
+               (when before-commit
+                 (before-commit (mapv #(select-keys % [:rel :deleted? :merged? :final-text :before-hash :after-hash])
+                                      prepared)))
+               ;; Phase 2: apply all changes with exact reverse rollback on failure.
+               (let [applied (atom [])]
+                 (try
+                   (doseq [{:keys [abs deleted? final-bytes] :as item} prepared]
+                     (if deleted?
+                       (fs/delete-if-exists abs)
+                       (write-bytes-atomic! abs final-bytes))
+                     (swap! applied conj item))
+                   (let [files (mapv (fn [{:keys [rel deleted? merged? bytes line-count before-hash after-hash]}]
+                                       (cond-> {:path rel
+                                                :deleted? deleted?
+                                                :merged? merged?
+                                                :before-hash before-hash
+                                                :after-hash after-hash}
+                                         (not deleted?) (assoc :bytes bytes :line-count line-count)))
+                                     prepared)
+                         result {:ok true
+                                 :files files
+                                 :before-hashes (into {} (map (juxt :rel :before-hash)) prepared)
+                                 :after-hashes (into {} (map (juxt :rel :after-hash)) prepared)}]
+                     (when after-commit
+                       (after-commit result))
+                     result)
+                   (catch Throwable t
+                     (doseq [{:keys [abs snap]} (reverse @applied)]
+                       (try
+                         (if (:existed? snap)
+                           (write-bytes-atomic! abs (:bytes snap))
+                           (fs/delete-if-exists abs))
+                         (catch Throwable _ nil)))
+                     (throw t))))))))))))

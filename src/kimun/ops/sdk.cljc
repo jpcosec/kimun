@@ -11,6 +11,7 @@
             [clojure.set :as set]
             [clojure.string :as str]
             [kimun.lib.analysis.ast-compact :as ast-compact]
+            [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.lib.analysis.analysis :as analysis]
             [kimun.lib.views.traversal :as traversal]
@@ -585,6 +586,37 @@
     (when-let [ops (seq (hooks/session-ops @sink))]
       (session/transact! session ops))
     res))
+
+(defn- guarded-save-many!
+  "Atomically saves multiple document `entries` through `authoring/save-documents!`,
+   running `:before-write` hooks on every pending file before any disk mutation,
+   then reloading, transacting hook session ops, and recording a `prov:Activity`
+   when `session` has an attached `EngineStore`."
+  [session reload-fn root entries {:keys [actor timeout-ms lock-path]}]
+  (let [sink (atom [])
+        guard (when session
+                (fn [rel' text]
+                  (let [db (:db (session/snapshot session))]
+                    (when (seq (hooks/select db :before-write))
+                      (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
+        res (authoring/save-documents! root entries (cond-> {}
+                                                     guard (assoc :guard guard)
+                                                     timeout-ms (assoc :timeout-ms timeout-ms)
+                                                     lock-path (assoc :lock-path lock-path)))]
+    (when reload-fn (reload-fn))
+    (when (and session (seq @sink))
+      (when-let [ops (seq (hooks/session-ops @sink))]
+        (session/transact! session ops)))
+    (if-let [eng (and session (:engine @(:state session)))]
+      (let [paths (mapv :path (:files res))
+            act (engine/prov-activity host/host
+                                      {:actor (or actor "kimun")
+                                       :retract-sources paths
+                                       :asserted-ids paths
+                                       :used-hashes (:before-hashes res)})]
+        (engine/apply-delta! eng {:activity act})
+        (assoc res :activity act))
+      res)))
 
 (defn- repo-file-list
   "Sorted regular files inside `root`, excluding `.git` and `.kimun`."
@@ -1328,9 +1360,13 @@
                                       {:path path
                                        :status (cond (nil? old) :missing (= old text) :same :else :differs)}))
                                   texts)
-                            (mapv (fn [{:keys [path text]}]
-                                    (guarded-save! @session-box nil root path {:content text}))
-                                  texts))))
+                            (if (seq texts)
+                              (:files (guarded-save-many! @session-box nil root
+                                                          (mapv (fn [{:keys [path text]}]
+                                                                  {:path path :content text})
+                                                                texts)
+                                                          {:actor "kimun/generate"}))
+                              []))))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
                              norm (authoring/normalize-rel-path rel-path)
@@ -1975,6 +2011,15 @@
      (fn
        ([] (run-generate! false))
        ([{:keys [check]}] (run-generate! check)))
+
+     'save-many!
+     (fn
+       ([entries]
+        (ensure-writable! "save-many!")
+        (guarded-save-many! @session-box reload-fn root entries {}))
+       ([entries opts]
+        (ensure-writable! "save-many!")
+        (guarded-save-many! @session-box reload-fn root entries (or opts {}))))
 
      'ref
      (fn [x]

@@ -510,6 +510,79 @@
                     others)]
     (declare/read-project files)))
 
+(defn- check-declarations-batch!
+  "Validates a coherent batch of pending `kimun/**/*.clj` updates (`upserts`:
+   `rel -> text`, `deletes`: `#{rel ...}`) against remaining files via
+   `declare/read-project` without touching disk."
+  [root upserts deletes]
+  (let [touched (into (set (keys upserts)) deletes)
+        existing (remove #(contains? touched %) (declaration-files root))
+        files (vec (concat (for [[rel txt] (sort-by key upserts)]
+                             {:file rel :text txt})
+                           (for [f existing]
+                             {:file f :text (slurp (str (fs/path root f)))})))]
+    (when (seq files)
+      (declare/read-project files))))
+
+(defn save-documents!
+  "Atomically prepares, validates, and writes multiple document `entries`
+   (`[{:path :content :blocks :expected-hash :base :declarations-checked :delete?}]`)
+   under `root` with cooperative write locking and exact rollback on failure.
+   Declaration targets (`kimun/**/*.clj`) are validated together via
+   `declare/read-project` before any file is modified, and optional `:guard`
+   runs across every pending file before commit."
+  [root entries {:keys [guard lock-path timeout-ms before-commit after-commit]}]
+  (let [prepared
+        (mapv (fn [{:keys [path content blocks expected-hash base declarations-checked delete?]}]
+                (let [{:keys [abs rel kind]} (safe-project-path root path {:must-exist? false})
+                      own-text (when-not delete?
+                                 (cond
+                                   (string? content) content
+                                   (sequential? blocks) (recompose-document kind blocks)
+                                   :else (err/raise :author/invalid-body
+                                                    "save-documents! requires string :content or sequential :blocks"
+                                                    {:path rel})))]
+                  {:abs abs
+                   :rel rel
+                   :kind kind
+                   :text own-text
+                   :expected-hash expected-hash
+                   :base base
+                   :declarations-checked (boolean declarations-checked)
+                   :delete? (boolean delete?)}))
+              entries)
+        by-rel (into {} (map (fn [p] [(:rel p) p])) prepared)
+        res (write-seen/save-many!
+             root
+             prepared
+             {:lock-path lock-path
+              :timeout-ms timeout-ms
+              :after-commit after-commit
+              :before-commit
+              (fn [resolved]
+                (let [decl-items (filter #(declaration-target? (:rel %)) resolved)
+                      needs-decl? (some (fn [{:keys [rel merged? deleted?]}]
+                                          (or deleted? merged? (not (:declarations-checked (get by-rel rel)))))
+                                        decl-items)]
+                  (when (and (seq decl-items) needs-decl?)
+                    (let [upserts (into {} (keep (fn [{:keys [rel deleted? final-text]}]
+                                                   (when-not deleted? [rel final-text])))
+                                        decl-items)
+                          deletes (into #{} (keep (fn [{:keys [rel deleted?]}]
+                                                    (when deleted? rel)))
+                                        decl-items)]
+                      (check-declarations-batch! root upserts deletes)))
+                  (when guard
+                    (doseq [{:keys [rel deleted? final-text]} resolved
+                            :when (not deleted?)]
+                      (guard rel final-text)))
+                  (when before-commit
+                    (before-commit resolved))))})]
+    (assoc res :files
+           (mapv (fn [f]
+                   (assoc f :kind (:kind (get by-rel (:path f)))))
+                 (:files res)))))
+
 (defn save-document!
   "Safely saves `:content` or `:blocks` to `rel-path` under `root`. Rejects path
    escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
