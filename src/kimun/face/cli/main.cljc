@@ -65,7 +65,7 @@
              "       kimun --version | --help"
              ""
              "kernel & plugins:"
-             "  '(...)' | eval [EXPR | -f FILE | --stdin] [--datalevin|--memory|--engine ENGINE] [--read-only] [--no-reading]  evaluate Clojure / Datalog / SDK S-expressions over kernel DB"
+             "  '(...)' | eval [EXPR | -f FILE | --stdin] [--datalevin|--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]  evaluate Clojure / Datalog / SDK S-expressions over kernel DB"
              "  repl [--datalevin|--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout"
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"

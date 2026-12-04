@@ -702,6 +702,7 @@
    'projections (fn [] (db/projections (:db @state)))
    'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
                        ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
+   'declaration-errors (fn [] (vec (or (:declaration-errors @state) [])))
    'summary    (fn [] (db/summary (:db @state)))
    'help       (fn [] repl/help-entries)})
 
@@ -763,25 +764,43 @@
 (declare eval! load-sources!)
 
 (defn- include-file-sources
-  "Reads existing `:include-files` relative to `root` as `{:file :text}` maps."
+  "Splits `:include-files` relative to `root` into `{:sources [...] :missing [...]}`
+   so existing files are loaded and missing ones become `:include/missing` findings."
   [root include-files]
-  (when (and root (seq include-files))
-    (vec (for [f include-files
-               :let [p (if (fs/absolute? f) (fs/path f) (fs/path root f))]
-               :when (fs/regular-file? p)]
-           {:file (str f) :text (slurp (str p))}))))
+  (if (and root (seq include-files))
+    (reduce (fn [acc f]
+              (let [p (if (fs/absolute? f) (fs/path f) (fs/path root f))]
+                (if (fs/regular-file? p)
+                  (update acc :sources conj {:file (str f) :text (slurp (str p))})
+                  (update acc :missing conj {:kind :include/missing
+                                             :file (str f)
+                                             :line 0
+                                             :message (str "included file not found: " f)
+                                             :data {:file (str f)}}))))
+            {:sources [] :missing []}
+            include-files)
+    {:sources [] :missing []}))
 
 (defn- populate-state!
   "Populates `target-state` atom with `base-plugins`, `sources`, `include-files`,
-   `post-source-ops`, and optional `post-db-fn` under `host`."
-  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops post-db-fn]}]
-  (let [target-session {:state target-state :host host :extra-fns extra-m}]
+   `post-source-ops`, and optional `post-db-fn` under `host`. When `:tolerant?`
+   is true, broken/missing files are isolated in `:declaration-errors`."
+  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops post-db-fn tolerant?]}]
+  (let [target-session {:state target-state :host host :extra-fns extra-m}
+        opts {:tolerant? (boolean tolerant?)}]
+    (swap! target-state assoc :declaration-errors [])
     (when (seq base-plugins)
       (load-base-plugins! target-state host base-plugins))
     (when (seq sources)
-      (load-sources! target-session sources))
-    (when-let [inc-sources (seq (include-file-sources root include-files))]
-      (load-sources! target-session inc-sources))
+      (load-sources! target-session sources opts))
+    (let [{inc-sources :sources inc-missing :missing} (include-file-sources root include-files)]
+      (when (and tolerant? (seq inc-missing))
+        (swap! target-state update :declaration-errors (fnil into []) inc-missing))
+      (when (and (not tolerant?) (seq inc-missing))
+        (let [m (first inc-missing)]
+          (err/raise :include/missing (:message m) (:data m))))
+      (when (seq inc-sources)
+        (load-sources! target-session inc-sources opts)))
     (when (or (seq sources) (seq include-files))
       (when-let [h-ops (seq (hierarchy/calculated-ops (:db @target-state)))]
         (swap! target-state update :db #(db/transact % host h-ops))))
@@ -814,34 +833,42 @@
 (defn- hydrate-closures!
   "Registers runtime handler and hook closures into `state` from `base-plugins`
    and `sources` without overwriting pre-hydrated `hydrated-db` propositions."
-  [state host root extra-m base-plugins sources hydrated-db]
-  (let [base-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil})]
+  [state host root extra-m base-plugins sources include-files hydrated-db tolerant?]
+  (let [base-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil :declaration-errors []})]
     (when (seq base-plugins)
       (load-base-plugins! base-staging host base-plugins))
     (swap! state update :handlers merge (:handlers @base-staging))
-    (let [needs-source-fns? (and (seq sources)
-                                  (or (seq (:hooks hydrated-db))
-                                      (some #(not= "base" (:context (val %))) (:commands hydrated-db))))]
+    (let [{inc-missing :missing} (include-file-sources root include-files)
+          _ (when (and tolerant? (seq inc-missing))
+              (swap! state update :declaration-errors (fnil into []) inc-missing))
+          needs-source-fns? (and (seq sources)
+                                 (or (seq (:hooks hydrated-db))
+                                     (some #(not= "base" (:context (val %))) (:commands hydrated-db))))]
       (when needs-source-fns?
-        (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :engine nil})]
-          (load-sources! {:state src-staging :host host :extra-fns extra-m} sources)
+        (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :engine nil :declaration-errors []})]
+          (load-sources! {:state src-staging :host host :extra-fns extra-m}
+                         sources
+                         {:tolerant? (boolean tolerant?)})
           (swap! state (fn [s]
                          (-> s
                              (update :handlers merge (:handlers @src-staging))
-                             (update :hook-fns merge (:hook-fns @src-staging))))))))))
+                             (update :hook-fns merge (:hook-fns @src-staging))
+                             (update :declaration-errors (fnil into []) (:declaration-errors @src-staging))))))))))
 
 (defn open
   "Creates a live stateful Kernel REPL session holding an isolated state atom
    and pinned `sci` context. `opts`: `:host`, `:root`, `:base-plugins`,
    `:sources`, `:include-files`, `:post-source-ops`, `:post-db-fn`, `:extra-fns`
    (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
-   `:engine` (`EngineStore`), `:engine-kind` (`:memory` default, `:datalevin`, `:auto`),
-   `:datalevin-dir`, `:backend`, `:hydrated-db`, `:watermark`, `:skip-sync?`."
+   `:tolerant?` (default false — isolate broken declarations and missing
+   `:include-files` into `:declaration-errors`), `:engine` (`EngineStore`),
+   `:engine-kind` (`:memory` default, `:datalevin`, `:auto`), `:datalevin-dir`,
+   `:backend`, `:hydrated-db`, `:watermark`, `:skip-sync?`."
   ([] (open {}))
   ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn
             extra-fns allow-writes? datalevin-dir backend engine engine-kind
-            hydrated-db watermark skip-sync? state-extra]
-     :or {allow-writes? true}
+            hydrated-db watermark skip-sync? state-extra tolerant?]
+     :or {allow-writes? true tolerant? false}
      :as opts}]
    (let [h (or host host-default/host)
          extra-m (or extra-fns {})
@@ -849,6 +876,8 @@
          state (atom (cond-> {:db (or hydrated-db (db/empty-db))
                               :handlers {}
                               :hook-fns {}
+                              :declaration-errors []
+                              :tolerant? (boolean tolerant?)
                               :engine (when hydrated-db eng)
                               :datalevin-dir (when datalevin-dir (str datalevin-dir))}
                        (seq state-extra) (merge state-extra)))
@@ -866,13 +895,14 @@
                   :active-ctx active-ctx
                   :active-at active-at}]
      (if hydrated-db
-       (hydrate-closures! state h root extra-m base-plugins sources hydrated-db)
+       (hydrate-closures! state h root extra-m base-plugins sources include-files hydrated-db (boolean tolerant?))
        (populate-state! state h root extra-m
                         {:base-plugins base-plugins
                          :sources sources
                          :include-files include-files
                          :post-source-ops post-source-ops
-                         :post-db-fn post-db-fn}))
+                         :post-db-fn post-db-fn
+                         :tolerant? (boolean tolerant?)}))
      (when-not hydrated-db
        (swap! state assoc :engine eng))
      (when (and (not skip-sync?)
@@ -888,14 +918,16 @@
    session vars intact."
   ([session] (reload! session {}))
   ([{:keys [state host root base-plugins extra-fns]} opts]
-   (let [staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil})]
+   (let [tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) (boolean (:tolerant? @state)))
+         staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil :declaration-errors [] :tolerant? tol?})]
      (populate-state! staging host root extra-fns
-                      (assoc opts :base-plugins base-plugins))
+                      (assoc opts :base-plugins base-plugins :tolerant? tol?))
      (let [{:keys [db engine]}
            (swap! state assoc
                   :db (:db @staging)
                   :handlers (:handlers @staging)
                   :hook-fns (:hook-fns @staging)
+                  :declaration-errors (:declaration-errors @staging)
                   :projection-report (:projection-report @staging))]
        (sync-engine! engine db {:full-sync? true})
        (db/summary db)))))
@@ -909,11 +941,13 @@
   nil)
 
 (defn snapshot
-  "Returns a pure immutable snapshot `{:db db :handlers #{cmd-keys}}` of `session`."
+  "Returns a pure immutable snapshot `{:db db :handlers #{cmd-keys}
+   :declaration-errors [...]}` of `session`."
   [session]
-  (let [{:keys [db handlers]} @(:state session)]
+  (let [{:keys [db handlers declaration-errors]} @(:state session)]
     {:db db
-     :handlers (into #{} (keys handlers))}))
+     :handlers (into #{} (keys handlers))
+     :declaration-errors (vec (or declaration-errors []))}))
 
 (defn- unwrap-error
   "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
@@ -1128,223 +1162,288 @@
                   ["(defmacro NodeShape [& args] (kimun.session.impl/expand-node-shape '" c " #{} &form &env args resolve))"])]
     (str/join "\n" (concat rel-lines sh-line))))
 
+(defn- unwrap-domain
+  "Returns the domain `ex-info` wrapped inside `e` without throwing."
+  [e]
+  (try
+    (unwrap-error e)
+    (catch Throwable u u)))
+
 (defn- eval-entries-into!
-  "Evaluates `vocab` and ordered `user` entries into `staging` atom under `host`."
-  [staging host extra-fns vocab ordered]
-  (let [active-ctx (atom nil)
-        active-at (atom nil)
-        active-aliases (atom {})
-        active-ns-meta (atom {})
-        active-canon (atom #{})
-        active-scope (atom nil)
-        active-shape-aliases (atom nil)
-        extra-m (or extra-fns {})
-        extra-syms (set (keys extra-m))
-        reserved-syms (into gate/vocabulary-symbols extra-syms)
-        impl (session-impl-fns staging host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
-        q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
-        db0 (:db @staging)
-        db0-props (group-by :context (:propositions db0))
-        db0-rels (group-by :context (vals (:relations db0)))
-        ctx-exports (atom (into {}
-                                (for [[c-str _] (db/contexts db0)
-                                      :when (str/starts-with? c-str "vocab.")
-                                      :let [rel-m (into {} (map (fn [rel] [(:name rel) rel])) (get db0-rels c-str))
-                                            terms (resolve/defined-terms-of c-str {:relations rel-m :propositions (get db0-props c-str)})]]
-                                  [(symbol c-str)
-                                   {:helpers {}
-                                    :relations (set (keys rel-m))
-                                    :terms terms}])))
-        ctx-prefixes (atom (into {}
-                                 (keep (fn [{:keys [info]}]
-                                         (when-let [p (:default-prefix info)]
-                                           [(str (:context info)) p])))
-                                 (concat vocab ordered)))]
-    ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
-    ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
-    (doseq [{:keys [file text info]} vocab
-            :let [c-sym (:context info)]
-            :when (not (contains? (db/contexts (:db @staging)) (str c-sym)))]
-      (let [how (or (:how info) :declared)
-            by (:by info)
-            rel-forms (scan-vocab-rel-forms text)
-            rel-ops (for [{:keys [relation doc kind line] rel-by :by} rel-forms]
-                      {:op :def-relation
-                       :relation relation
-                       :doc doc
-                       :kind kind
-                       :context (str c-sym)
-                       :at {:file file :line line}
-                       :how how
-                       :by (or rel-by by)})
-            ops (cond-> (vec rel-ops)
-                  (some? (:iri info))
-                  (into [{:op :def-context :context (str c-sym) :iri (:iri info)
-                          :at {:file file :line 1} :how how :by by}]))
-            rel-set (into #{} (map :relation) rel-forms)]
-        (when (seq ops)
-          (swap! staging update :db db/transact host ops))
-        (swap! ctx-exports assoc c-sym {:helpers {}
-                                        :relations rel-set
-                                        :terms rel-set})))
-    (doseq [{:keys [file text info]} ordered]
-      (let [c-sym (:context info)
-            aliases (into {} (keep (fn [{:keys [context as]}]
-                                     (when as [(str as) (str context)])))
-                          (:requires info))
-            ns-meta {:how (or (:how info) :declared) :by (:by info)}
-            canon-info (if (gate/vocab-context? c-sym)
-                         {:active-canon #{} :uses-canon? false}
-                         (gate/scan-canon-usage text))
-            file-canon (if (:uses-canon? canon-info) (:active-canon canon-info) #{})
-            extra-ns (into {}
-                           (keep (fn [{req-c :context}]
-                                   (when-let [ex (get @ctx-exports req-c)]
-                                     [req-c (:helpers ex)])))
-                           (:requires info))
-            rel-sets (into {}
-                           (map (fn [{req-c :context}]
-                                  [req-c (get-in @ctx-exports [req-c :relations] #{})]))
-                           (:requires info))
-            term-sets (into {}
-                            (map (fn [{req-c :context}]
-                                   [req-c (get-in @ctx-exports [req-c :terms]
-                                                  (get-in @ctx-exports [req-c :relations] #{}))]))
-                            (:requires info))
-            referred-rels (into {}
-                                (for [{req-c :context rs :refer} (:requires info)
-                                      :let [rels (get rel-sets req-c #{})]
-                                      r rs
-                                      :when (contains? rels (str r))]
-                                  [(str r) (str req-c)]))
-            referred-helpers (into #{}
-                                   (for [{req-c :context rs :refer} (:requires info)
-                                         :let [rels (get rel-sets req-c #{})
-                                               hs (get extra-ns req-c {})]
-                                         r rs
-                                         :when (and (not (contains? rels (str r)))
-                                                    (contains? hs r))]
-                                     r))
-            vocab? (gate/vocab-context? c-sym)
-            local-scan (if vocab?
-                         {:local-rels #{} :local-types #{} :local-defs #{}}
-                         (resolve/scan-local-defs text))
-            pkg-prefixes (resolve/load-default-prefixes @ctx-prefixes)
-            scope (resolve/build-scope
-                   {:context c-sym
-                    :local (:local-rels local-scan)
-                    :local-types (:local-types local-scan)
-                    :refer referred-rels
-                    :aliases aliases
-                    :vocab (:vocab info)
-                    :required (into {} (for [[rc ts] term-sets] [(str rc) ts]))
-                    :relations (into {} (for [[rc rs] rel-sets] [(str rc) rs]))
-                    :pkg-prefixes pkg-prefixes
-                    :active-canon file-canon})
-            scoped (if vocab?
-                     {:implicit-aliases {} :ambiguous-prefixes {} :auto-rels {} :ambiguous-rels {}}
-                     (resolve/scoped-bindings scope (:local-defs local-scan)))
-            shape-aliases (merge (into {} (map (fn [[k v]] [(str k) (str v)])) (:implicit-aliases scoped)) aliases)
-            file-canon-rels (filterv (fn [r]
-                                       (and (contains? gate/canonical-relations r)
-                                            (not (contains? (:auto-rels scoped) r))
-                                            (not (contains? (:ambiguous-rels scoped) r))
-                                            (not (contains? referred-rels r))))
-                                     file-canon)
-            rel-by-ctx (:relations scope)
-            sci-ctx (sci/init {:classes {:allow []}
-                               :readers literal/tag-reader
-                               :deny gate/denied-symbols
-                               :namespaces (merge extra-ns
-                                                  {c-sym q-fns
-                                                   'kimun.session.impl impl})})
-            eval-ns (sci/create-ns c-sym nil)]
-        (try
-          (reset! active-ctx (str c-sym))
-          (reset! active-at {:file file :line 1})
-          (reset! active-aliases aliases)
-          (reset! active-ns-meta ns-meta)
-          (reset! active-canon file-canon)
-          (reset! active-scope scope)
-          (reset! active-shape-aliases shape-aliases)
-          (when (and (not (gate/vocab-context? c-sym)) (some? (:iri info)))
-            (swap! staging update :db db/transact host
-                   [{:op :def-context :context (str c-sym) :iri (:iri info)
-                     :at {:file file :line 1} :how (:how ns-meta) :by (:by ns-meta)}]))
-          (doseq [{req-c :context} (:requires info)
-                  :let [rels (get rel-sets req-c)]]
-            (sci/create-ns req-c nil)
-            (when (or (seq rels) (= 'vocab.sh req-c))
-              (sci/eval-string+ sci-ctx (imported-rel-prelude req-c rels) {:ns (sci/create-ns req-c nil)})))
-          (when (seq file-canon-rels)
-            (sci/eval-string+ sci-ctx (canon-rel-prelude file-canon-rels) {:ns eval-ns}))
-          (doseq [[p-sym target-sym] (:implicit-aliases scoped)]
-            (sci/create-ns target-sym nil)
-            (sci/eval-string+ sci-ctx (str "(clojure.core/alias '" p-sym " '" target-sym ")") {:ns eval-ns}))
-          (doseq [[p cands] (:ambiguous-prefixes scoped)
-                  :when (not (contains? rel-by-ctx p))
-                  :let [pre-rels (into #{} (mapcat #(get rel-by-ctx %)) cands)]
-                  :when (seq pre-rels)]
-            (sci/eval-string+ sci-ctx
-                              (resolve/ambiguous-prefix-prelude 'kimun.session.impl/ambiguous-prefix p cands pre-rels)
-                              {:ns (sci/create-ns (symbol p) nil)}))
-          (let [ap (resolve/auto-rel-prelude 'kimun.session.impl/expand-rel-as 'kimun.session.impl/ambiguous-name scoped)]
-            (when-not (str/blank? ap)
-              (sci/eval-string+ sci-ctx ap {:ns eval-ns})))
-          (sci/eval-string+ sci-ctx (vocab-macros-src c-sym referred-helpers) {:ns eval-ns})
-          (sci/eval-string+ sci-ctx (str text) {:ns eval-ns})
-          (let [pubs (:val (sci/eval-string+ sci-ctx (str "(ns-publics '" c-sym ")") {:ns eval-ns}))
-                helpers (into {}
-                              (keep (fn [[sym v]]
-                                      (when (and (not (contains? reserved-syms sym))
-                                                 (not (:macro (meta v)))
-                                                 (fn? @v))
-                                        [sym @v])))
-                              pubs)
-                db-now (:db @staging)
-                own-rel-map (into {}
-                                  (for [[_ rel] (db/relations db-now)
-                                        :when (= (str c-sym) (:context rel))]
-                                    [(:name rel) rel]))
-                own-rels (set (keys own-rel-map))
-                own-props (filter #(= (str c-sym) (:context %)) (:propositions db-now))
-                own-types (into {} (filter (fn [[_ t]] (= (str c-sym) (:context t))) (:types db-now)))
-                own-terms (resolve/defined-terms-of (str c-sym) {:relations own-rel-map :types own-types :propositions own-props})]
-            (swap! ctx-exports assoc c-sym {:helpers helpers :relations own-rels :terms own-terms}))
-          (catch Throwable e
-            (unwrap-error e))
-          (finally
-            (reset! active-ctx nil)
-            (reset! active-at nil)
-            (reset! active-aliases {})
-            (reset! active-ns-meta {})
-            (reset! active-canon #{})
-            (reset! active-scope nil)
-            (reset! active-shape-aliases nil)))))))
+  "Evaluates `vocab` and ordered `user` entries into `staging` atom under `host`.
+   When `{:tolerant? true}` is set, isolates per-file failures, rolls back only
+   the failing file's staging state, blocks transitive `:require` dependents, and
+   returns structured declaration error maps."
+  ([staging host extra-fns vocab ordered]
+   (eval-entries-into! staging host extra-fns vocab ordered {}))
+  ([staging host extra-fns vocab ordered {:keys [tolerant?]}]
+   (let [active-ctx (atom nil)
+         active-at (atom nil)
+         active-aliases (atom {})
+         active-ns-meta (atom {})
+         active-canon (atom #{})
+         active-scope (atom nil)
+         active-shape-aliases (atom nil)
+         extra-m (or extra-fns {})
+         extra-syms (set (keys extra-m))
+         reserved-syms (into gate/vocabulary-symbols extra-syms)
+         impl (session-impl-fns staging host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
+         q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
+         db0 (:db @staging)
+         db0-props (group-by :context (:propositions db0))
+         db0-rels (group-by :context (vals (:relations db0)))
+         ctx-exports (atom (into {}
+                                 (for [[c-str _] (db/contexts db0)
+                                       :when (str/starts-with? c-str "vocab.")
+                                       :let [rel-m (into {} (map (fn [rel] [(:name rel) rel])) (get db0-rels c-str))
+                                             terms (resolve/defined-terms-of c-str {:relations rel-m :propositions (get db0-props c-str)})]]
+                                   [(symbol c-str)
+                                    {:helpers {}
+                                     :relations (set (keys rel-m))
+                                     :terms terms}])))
+         ctx-prefixes (atom (into {}
+                                  (keep (fn [{:keys [info]}]
+                                          (when-let [p (:default-prefix info)]
+                                            [(str (:context info)) p])))
+                                  (concat vocab ordered)))
+         failed-ctxs (atom #{})
+         eval-errs (atom [])]
+     ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
+     ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
+     (doseq [{:keys [file text info]} vocab
+             :let [c-sym (:context info)]
+             :when (not (contains? (db/contexts (:db @staging)) (str c-sym)))]
+       (let [run-phase1 (fn []
+                          (let [how (or (:how info) :declared)
+                                by (:by info)
+                                rel-forms (scan-vocab-rel-forms text)
+                                rel-ops (for [{:keys [relation doc kind line] rel-by :by} rel-forms]
+                                          {:op :def-relation
+                                           :relation relation
+                                           :doc doc
+                                           :kind kind
+                                           :context (str c-sym)
+                                           :at {:file file :line line}
+                                           :how how
+                                           :by (or rel-by by)})
+                                ops (cond-> (vec rel-ops)
+                                      (some? (:iri info))
+                                      (into [{:op :def-context :context (str c-sym) :iri (:iri info)
+                                              :at {:file file :line 1} :how how :by by}]))
+                                rel-set (into #{} (map :relation) rel-forms)]
+                            (when (seq ops)
+                              (swap! staging update :db db/transact host ops))
+                            (swap! ctx-exports assoc c-sym {:helpers {}
+                                                            :relations rel-set
+                                                            :terms rel-set})))]
+         (if tolerant?
+           (try (run-phase1)
+                (catch Throwable e
+                  (swap! failed-ctxs conj c-sym)
+                  (swap! eval-errs conj (gate/ex->decl-error file (unwrap-domain e)))))
+           (run-phase1))))
+     (doseq [{:keys [file text info]} ordered
+             :let [c-sym (:context info)]]
+       (let [blocked (when tolerant?
+                       (first (filter #(contains? @failed-ctxs (:context %)) (:requires info))))]
+         (if blocked
+           (do
+             (swap! failed-ctxs conj c-sym)
+             (swap! eval-errs conj {:kind :declare/blocked-by-dependency
+                                    :file file
+                                    :line (or (:line blocked) (:line info) 0)
+                                    :blocked-by (str (:context blocked))
+                                    :message (str file ":" (or (:line blocked) (:line info) 0)
+                                                  ": skipped because required context `" (:context blocked) "` failed")
+                                    :data {:file file :context (str (:context blocked))}}))
+           (let [stage-snap (when tolerant? @staging)
+                 exports-snap (when tolerant? @ctx-exports)
+                 aliases (into {} (keep (fn [{:keys [context as]}]
+                                          (when as [(str as) (str context)])))
+                               (:requires info))
+                 ns-meta {:how (or (:how info) :declared) :by (:by info)}
+                 canon-info (if (gate/vocab-context? c-sym)
+                              {:active-canon #{} :uses-canon? false}
+                              (gate/scan-canon-usage text))
+                 file-canon (if (:uses-canon? canon-info) (:active-canon canon-info) #{})
+                 extra-ns (into {}
+                                (keep (fn [{req-c :context}]
+                                        (when-let [ex (get @ctx-exports req-c)]
+                                          [req-c (:helpers ex)])))
+                                (:requires info))
+                 rel-sets (into {}
+                                (map (fn [{req-c :context}]
+                                       [req-c (get-in @ctx-exports [req-c :relations] #{})]))
+                                (:requires info))
+                 term-sets (into {}
+                                 (map (fn [{req-c :context}]
+                                        [req-c (get-in @ctx-exports [req-c :terms]
+                                                       (get-in @ctx-exports [req-c :relations] #{}))]))
+                                 (:requires info))
+                 referred-rels (into {}
+                                     (for [{req-c :context rs :refer} (:requires info)
+                                           :let [rels (get rel-sets req-c #{})]
+                                           r rs
+                                           :when (contains? rels (str r))]
+                                       [(str r) (str req-c)]))
+                 referred-helpers (into #{}
+                                        (for [{req-c :context rs :refer} (:requires info)
+                                              :let [rels (get rel-sets req-c #{})
+                                                    hs (get extra-ns req-c {})]
+                                              r rs
+                                              :when (and (not (contains? rels (str r)))
+                                                         (contains? hs r))]
+                                          r))
+                 vocab? (gate/vocab-context? c-sym)
+                 local-scan (if vocab?
+                              {:local-rels #{} :local-types #{} :local-defs #{}}
+                              (resolve/scan-local-defs text))
+                 pkg-prefixes (resolve/load-default-prefixes @ctx-prefixes)
+                 scope (resolve/build-scope
+                        {:context c-sym
+                         :local (:local-rels local-scan)
+                         :local-types (:local-types local-scan)
+                         :refer referred-rels
+                         :aliases aliases
+                         :vocab (:vocab info)
+                         :required (into {} (for [[rc ts] term-sets] [(str rc) ts]))
+                         :relations (into {} (for [[rc rs] rel-sets] [(str rc) rs]))
+                         :pkg-prefixes pkg-prefixes
+                         :active-canon file-canon})
+                 scoped (if vocab?
+                          {:implicit-aliases {} :ambiguous-prefixes {} :auto-rels {} :ambiguous-rels {}}
+                          (resolve/scoped-bindings scope (:local-defs local-scan)))
+                 shape-aliases (merge (into {} (map (fn [[k v]] [(str k) (str v)])) (:implicit-aliases scoped)) aliases)
+                 file-canon-rels (filterv (fn [r]
+                                            (and (contains? gate/canonical-relations r)
+                                                 (not (contains? (:auto-rels scoped) r))
+                                                 (not (contains? (:ambiguous-rels scoped) r))
+                                                 (not (contains? referred-rels r))))
+                                          file-canon)
+                 rel-by-ctx (:relations scope)
+                 sci-ctx (sci/init {:classes {:allow []}
+                                    :readers literal/tag-reader
+                                    :deny gate/denied-symbols
+                                    :namespaces (merge extra-ns
+                                                       {c-sym q-fns
+                                                        'kimun.session.impl impl})})
+                 eval-ns (sci/create-ns c-sym nil)]
+             (try
+               (reset! active-ctx (str c-sym))
+               (reset! active-at {:file file :line 1})
+               (reset! active-aliases aliases)
+               (reset! active-ns-meta ns-meta)
+               (reset! active-canon file-canon)
+               (reset! active-scope scope)
+               (reset! active-shape-aliases shape-aliases)
+               (when (and (not (gate/vocab-context? c-sym)) (some? (:iri info)))
+                 (swap! staging update :db db/transact host
+                        [{:op :def-context :context (str c-sym) :iri (:iri info)
+                          :at {:file file :line 1} :how (:how ns-meta) :by (:by ns-meta)}]))
+               (doseq [{req-c :context} (:requires info)
+                       :let [rels (get rel-sets req-c)]]
+                 (sci/create-ns req-c nil)
+                 (when (or (seq rels) (= 'vocab.sh req-c))
+                   (sci/eval-string+ sci-ctx (imported-rel-prelude req-c rels) {:ns (sci/create-ns req-c nil)})))
+               (when (seq file-canon-rels)
+                 (sci/eval-string+ sci-ctx (canon-rel-prelude file-canon-rels) {:ns eval-ns}))
+               (doseq [[p-sym target-sym] (:implicit-aliases scoped)]
+                 (sci/create-ns target-sym nil)
+                 (sci/eval-string+ sci-ctx (str "(clojure.core/alias '" p-sym " '" target-sym ")") {:ns eval-ns}))
+               (doseq [[p cands] (:ambiguous-prefixes scoped)
+                       :when (not (contains? rel-by-ctx p))
+                       :let [pre-rels (into #{} (mapcat #(get rel-by-ctx %)) cands)]
+                       :when (seq pre-rels)]
+                 (sci/eval-string+ sci-ctx
+                                   (resolve/ambiguous-prefix-prelude 'kimun.session.impl/ambiguous-prefix p cands pre-rels)
+                                   {:ns (sci/create-ns (symbol p) nil)}))
+               (let [ap (resolve/auto-rel-prelude 'kimun.session.impl/expand-rel-as 'kimun.session.impl/ambiguous-name scoped)]
+                 (when-not (str/blank? ap)
+                   (sci/eval-string+ sci-ctx ap {:ns eval-ns})))
+               (sci/eval-string+ sci-ctx (vocab-macros-src c-sym referred-helpers) {:ns eval-ns})
+               (sci/eval-string+ sci-ctx (str text) {:ns eval-ns})
+               (let [pubs (:val (sci/eval-string+ sci-ctx (str "(ns-publics '" c-sym ")") {:ns eval-ns}))
+                     helpers (into {}
+                                   (keep (fn [[sym v]]
+                                           (when (and (not (contains? reserved-syms sym))
+                                                      (not (:macro (meta v)))
+                                                      (fn? @v))
+                                             [sym @v])))
+                                   pubs)
+                     db-now (:db @staging)
+                     own-rel-map (into {}
+                                       (for [[_ rel] (db/relations db-now)
+                                             :when (= (str c-sym) (:context rel))]
+                                         [(:name rel) rel]))
+                     own-rels (set (keys own-rel-map))
+                     own-props (filter #(= (str c-sym) (:context %)) (:propositions db-now))
+                     own-types (into {} (filter (fn [[_ t]] (= (str c-sym) (:context t))) (:types db-now)))
+                     own-terms (resolve/defined-terms-of (str c-sym) {:relations own-rel-map :types own-types :propositions own-props})]
+                 (swap! ctx-exports assoc c-sym {:helpers helpers :relations own-rels :terms own-terms}))
+               (catch Throwable e
+                 (if tolerant?
+                   (do
+                     (reset! staging stage-snap)
+                     (reset! ctx-exports exports-snap)
+                     (swap! failed-ctxs conj c-sym)
+                     (swap! eval-errs conj (gate/ex->decl-error file (unwrap-domain e))))
+                   (unwrap-error e)))
+               (finally
+                 (reset! active-ctx nil)
+                 (reset! active-at nil)
+                 (reset! active-aliases {})
+                 (reset! active-ns-meta {})
+                 (reset! active-canon #{})
+                 (reset! active-scope nil)
+                 (reset! active-shape-aliases nil)))))))
+     @eval-errs)))
 
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
    (with on-demand classpath loading of `vocab.*` and `vocab.canon`
    requirements) into `session`, atomically committing new DB assertions, types,
-   plugins, commands, and handlers. More than one contribution policy (`:decide`
-   hook) raises `:action/ambiguous-policy` and commits nothing."
-  [{:keys [state host extra-fns]} sources]
-  (let [entries (mapv (fn [{:keys [file text]}]
-                        {:file file :text text :info (parse-ns-header file text)})
-                      sources)
-        {:keys [by-ctx vocab user]} (resolve-source-entries entries)
-        ordered (concat vocab (topo-order by-ctx user))
-        staging (atom (dissoc @state :engine))]
-    (eval-entries-into! staging host extra-fns vocab ordered)
-    ;; One contribution policy or none: two :decide hooks would leave nobody
-    ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
-    (hooks/check-policy! (:db @staging))
-    (projection/validate-projections! (:db @staging))
-    (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
-                                     :hook-fns (:hook-fns @staging))]
-      (sync-engine! engine db {:full-sync? true}))
-    {:files (mapv :file entries)
-     :summary (db/summary (:db @state))}))
+   plugins, commands, and handlers. Pass `{:tolerant? true}` to isolate broken
+   files and record structured `:declaration-errors` instead of aborting."
+  ([session sources] (load-sources! session sources {}))
+  ([{:keys [state host extra-fns]} sources {:keys [tolerant?]}]
+   (if tolerant?
+     (let [{:keys [vocab ordered-user errors]} (gate/plan-tolerant-sources sources #(parse-ns-header %2 %1))
+           ordered (concat vocab ordered-user)
+           staging (atom (dissoc @state :engine))
+           eval-errs (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? true})
+           extra-errs (atom (into (vec errors) eval-errs))
+           _ (try (hooks/check-policy! (:db @staging))
+                  (catch Throwable e
+                    (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
+           _ (try (projection/validate-projections! (:db @staging))
+                  (catch Throwable e
+                    (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
+           {:keys [db engine]} (swap! state (fn [s]
+                                              (-> s
+                                                  (assoc :db (:db @staging)
+                                                         :handlers (:handlers @staging)
+                                                         :hook-fns (:hook-fns @staging))
+                                                  (update :declaration-errors (fnil into []) @extra-errs))))]
+       (sync-engine! engine db {:full-sync? true})
+       {:files (mapv :file ordered-user)
+        :declaration-errors (vec @extra-errs)
+        :summary (db/summary (:db @state))})
+     (let [entries (mapv (fn [{:keys [file text]}]
+                           {:file file :text text :info (parse-ns-header file text)})
+                         sources)
+           {:keys [by-ctx vocab user]} (resolve-source-entries entries)
+           ordered (concat vocab (topo-order by-ctx user))
+           staging (atom (dissoc @state :engine))]
+       (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? false})
+       ;; One contribution policy or none: two :decide hooks would leave nobody
+       ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
+       (hooks/check-policy! (:db @staging))
+       (projection/validate-projections! (:db @staging))
+       (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
+                                        :hook-fns (:hook-fns @staging))]
+         (sync-engine! engine db {:full-sync? true}))
+       {:files (mapv :file entries)
+        :summary (db/summary (:db @state))}))))
 
 (defn ensure-vocab!
   "Loads compiled vocabulary `vocab.<prefix>` (including `vocab.canon`) and its

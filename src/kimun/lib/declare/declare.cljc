@@ -1455,6 +1455,71 @@
        (check-generated-conflicts! out)
        out))))
 
+(defn read-project-tolerant
+  "Evaluates `files` (`[{:file :text} ...]`) in dependency order like
+   `read-project`, isolating broken files (syntax, header, unknown/cyclic
+   require, evaluation error) and their transitive `:require` dependents without
+   aborting healthy siblings. Returns `{:results [...] :errors [...] :broken-files #{...}}`."
+  ([files] (read-project-tolerant host-default/host files {}))
+  ([host files] (read-project-tolerant host files {}))
+  ([host files {:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
+   (let [{:keys [by-ctx vocab ordered-user errors broken-files]}
+         (gate/plan-tolerant-sources files scan)
+         vocab-sigs (into {} (map (fn [{:keys [text info]}]
+                                    [(:context info)
+                                     (try (scan-vocab-relations text)
+                                          (catch Throwable _ {}))]))
+                          vocab)
+         canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
+         vocab-step (reduce (fn [{:keys [acc failed errs]} {:keys [file text info]}]
+                              (let [c (:context info)]
+                                (try
+                                  (let [imports (build-imports acc by-ctx vocab-sigs file info)
+                                        res (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                                   :file file)]
+                                    {:acc (assoc acc c res) :failed failed :errs errs})
+                                  (catch Throwable t
+                                    {:acc acc
+                                     :failed (conj failed c)
+                                     :errs (conj errs (gate/ex->decl-error file t))}))))
+                            {:acc {} :failed #{} :errs (vec errors)}
+                            vocab)
+         user-step (reduce (fn [{:keys [acc failed errs broken]} {:keys [file text info]}]
+                             (let [c (:context info)
+                                   blocked (first (filter #(contains? failed (:context %)) (:requires info)))]
+                               (if blocked
+                                 (let [dep-c (:context blocked)]
+                                   {:acc acc
+                                    :failed (conj failed c)
+                                    :errs (conj errs {:kind :declare/blocked-by-dependency
+                                                      :file file
+                                                      :line (or (:line blocked) (:line info) 0)
+                                                      :blocked-by (str dep-c)
+                                                      :message (str file ":" (or (:line blocked) (:line info) 0)
+                                                                    ": skipped because required context `" dep-c "` failed")
+                                                      :data {:file file :context (str dep-c)}})
+                                    :broken (conj broken file)})
+                                 (try
+                                   (let [imports (build-imports acc by-ctx vocab-sigs file info)
+                                         res (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                                    :file file)]
+                                     {:acc (assoc acc c res) :failed failed :errs errs :broken broken})
+                                   (catch Throwable t
+                                     {:acc acc
+                                      :failed (conj failed c)
+                                      :errs (conj errs (gate/ex->decl-error file t))
+                                      :broken (conj broken file)})))))
+                           {:acc (:acc vocab-step)
+                            :failed (:failed vocab-step)
+                            :errs (:errs vocab-step)
+                            :broken (set broken-files)}
+                           ordered-user)
+         by-file (into {} (keep (fn [[_ v]] (when (:file v) [(:file v) v]))) (:acc user-step))
+         ordered-results (vec (keep #(get by-file (:file %)) files))]
+     {:results ordered-results
+      :errors (:errs user-step)
+      :broken-files (:broken user-step)})))
+
 (defn header-of
   "`{:context \"c\" :requires [\"other\" …]}` of the declaration file `text` (named `file`): its
    `ns` form read, nothing evaluated. Raises the declared errors of reading (`syntax`,

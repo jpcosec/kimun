@@ -1972,6 +1972,10 @@
                       (select-keys spec [:on :when :effect :scope])))
              (db/hooks (current-db))))
 
+     'declaration-errors
+     (fn []
+       (vec (or (:declaration-errors @(:state @session-box)) [])))
+
      'run-hook
      (fn
        ([hook-name] (run-hook hook-name nil))

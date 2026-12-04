@@ -36,6 +36,7 @@
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
+   :tolerant {:desc "Isolate broken declaration files and missing includes instead of aborting" :coerce :boolean}
    :stdin {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
    :file {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
    :min-run {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
@@ -178,15 +179,20 @@
 
 (defn- reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
-   When `file-paths` is supplied, limits inspection to those project paths."
-  ([root sources] (reading-assert-ops root sources nil))
-  ([root sources file-paths]
+   When `file-paths` is supplied, limits inspection to those project paths.
+   When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting."
+  ([root sources] (reading-assert-ops root sources nil false))
+  ([root sources file-paths] (reading-assert-ops root sources file-paths false))
+  ([root sources file-paths tolerant?]
    (when (seq sources)
-     (let [results (declare/read-project host/host sources {})
+     (let [t-res (when tolerant? (declare/read-project-tolerant host/host sources {}))
+           results (if tolerant?
+                     (:results t-res)
+                     (declare/read-project host/host sources {}))
            rs (declare/readers results)]
-       (when (seq rs)
+       (if (seq rs)
          (let [ps (if (some? file-paths) (vec file-paths) (repo-files root))]
-           (when (seq ps)
+           (if (seq ps)
              (let [rcache (reading-cache/open-cache root sources)
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
                                                                :exclude (into #{} (map :path) (declare/recipes results))
@@ -204,7 +210,11 @@
                                  (:source p) (assoc :source (:source p))
                                  (:sources p) (assoc :sources (:sources p))))
                              emitted)]
-               {:ops ops :reading-errors errors}))))))))
+               {:ops ops
+                :reading-errors errors
+                :decl-errors (vec (:errors t-res))})
+             {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))}))
+         {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))})))))
 
 (defn- projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -269,6 +279,7 @@
             old-wm (engine/read-watermark eng)
             diff (engine/diff-watermarks old-wm new-wm)
             mode (:mode diff)
+            tol? (boolean (:tolerant? base-opts))
             hdb (when (not= :rebuild mode) (engine/hydrate-db eng))]
         (cond
           (and (= :noop mode) hdb)
@@ -280,14 +291,17 @@
                                        :state-extra {:engine-mode :noop
                                                      :watermark new-wm}))]
             (reset! session-box s)
-            {:root root :reading-errors [] :session s})
+            {:root root
+             :reading-errors []
+             :declaration-errors (:declaration-errors (session/snapshot s))
+             :session s})
 
           (and (= :incremental-files mode) hdb)
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
                 db-retracted (db/retract-source-files hdb retract-set)
                 rdata (when (seq changed-vec)
-                        (reading-assert-ops root sources changed-vec))
+                        (reading-assert-ops root sources changed-vec tol?))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                       (projection/ingest-project db-retracted changed-vec (project-reader root) {:roundtrip? false}))
                 delta-ops (vec (concat (:ops rdata) (:ops ing)))
@@ -319,10 +333,11 @@
             (reset! session-box s)
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
+             :declaration-errors (:declaration-errors (session/snapshot s))
              :session s})
 
           :else
-          (let [rdata (reading-assert-ops root sources all-files)
+          (let [rdata (reading-assert-ops root sources all-files tol?)
                 s (session/open (assoc base-opts
                                        :engine eng
                                        :datalevin-dir dir-opt
@@ -335,6 +350,7 @@
             (reset! session-box s)
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
+             :declaration-errors (:declaration-errors (session/snapshot s))
              :session s})))
       (catch Throwable t
         (try (engine/close-engine! eng) (catch Throwable _ nil))
@@ -353,6 +369,7 @@
          sources (project-sources root)
          {:keys [engine-obj kind dir]} (resolve-engine-choice root opts)
          allow-writes? (not (:read-only opts))
+         tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
          post-db-fn (when-not (:no-reading opts)
                       (projection-post-db-fn root))
          session-box (atom nil)
@@ -360,10 +377,11 @@
                      (when-let [s @session-box]
                        (let [srcs (project-sources root)
                              rdata (when-not (:no-reading opts)
-                                     (reading-assert-ops root srcs))]
+                                     (reading-assert-ops root srcs nil tol?))]
                          (session/reload! s {:sources srcs
                                              :post-source-ops (:ops rdata)
-                                             :post-db-fn post-db-fn}))))
+                                             :post-db-fn post-db-fn
+                                             :tolerant? tol?}))))
          extra-fns (sexpr-sdk/make-sdk-fns {:root root
                                             :session-box session-box
                                             :allow-writes? allow-writes?
@@ -372,11 +390,12 @@
                     :root (str root)
                     :base-plugins base-plugins
                     :extra-fns extra-fns
-                    :allow-writes? allow-writes?}]
+                    :allow-writes? allow-writes?
+                    :tolerant? tol?}]
      (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
        (open-warm-datalevin-session! root sources dir opts session-box base-opts)
        (let [reading-data (when-not (:no-reading opts)
-                            (reading-assert-ops root sources))
+                            (reading-assert-ops root sources nil tol?))
              session (session/open (cond-> (assoc base-opts
                                                   :sources sources
                                                   :post-source-ops (:ops reading-data)
@@ -387,6 +406,7 @@
          (reset! session-box session)
          {:root root
           :reading-errors (vec (or (:reading-errors reading-data) []))
+          :declaration-errors (:declaration-errors (session/snapshot session))
           :session session})))))
 
 (defn with-project-session
@@ -443,7 +463,7 @@
     (when (str/blank? code)
       (err/raise :cli/usage "`eval` needs a Clojure S-expression (inline, -f FILE, or --stdin), e.g. `kimun '(summary)'`" {:group "eval"}))
     (with-project-session cwd opts
-      (fn [{:keys [root session]}]
+      (fn [{:keys [root session declaration-errors]}]
         (let [before (:db (session/snapshot session))
               {:keys [value db]} (session/eval! session code)
               backend (session-backend session)]
@@ -453,10 +473,12 @@
                               {:backend backend}
                               3)
             (envelope/ok "eval"
-                         {:data {:root (str root)
-                                 :backend backend
-                                 :value (safe-data value)
-                                 :summary (db/summary db)}})))))))
+                         {:data (cond-> {:root (str root)
+                                         :backend backend
+                                         :value (safe-data value)
+                                         :summary (db/summary db)}
+                                  (seq declaration-errors)
+                                  (assoc :declaration-errors (safe-data declaration-errors)))})))))))
 
 (defn- sanitize-tool-part
   "Normalizes a plugin or command name segment into an MCP-safe identifier."
