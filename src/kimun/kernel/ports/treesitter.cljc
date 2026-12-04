@@ -102,7 +102,8 @@
 
 (defn parse-lang
   "CST of `text` as `[root]` under `language` (`\"markdown\"`,
-   `\"markdown-inline\"`, `\"python\"` or `\"clojure\"`): the pod's generic
+   `\"markdown-inline\"`, `\"python\"`, `\"clojure\"`, `\"javascript\"`, `\"typescript\"`,
+   `\"tsx\"` or `\"sql\"`): the pod's generic
    `parse-lang`, the entry point of the code-anchor adapters."
   [text language]
   (call "parse-lang" text language))

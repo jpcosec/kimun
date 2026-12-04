@@ -42,9 +42,9 @@ Origen: la absorción de sldb en kimun, `SLDB_1/sala/2026-12-02-migracion-kimun/
 
 | Estándar | Rol en kimun | Estado | Reemplaza en sldb |
 |---|---|---|---|
-| **Web Annotation Data Model** (W3C, `oa:`) | La forma estándar de `(at archivo trozo)`: `oa:SpecificResource` con `oa:hasSource` y `oa:hasSelector`. `TextQuoteSelector` sirve para un símbolo o bloque, `TextPositionSelector` o `FragmentSelector` (RFC 5147, `#line=`) para un rango, y `refinedBy` para componer. Sostén guarda por dentro sus huellas por nodo AST | acordado; falta compilar el vocabulario `oa:` | `AnchorDoc`, `CodeAnchorDoc`, `code_ref`, `doc_anchor_value` |
+| **Web Annotation Data Model** (W3C, `oa:`) | La forma estándar de `(at archivo trozo)`: `oa:SpecificResource` con `oa:hasSource` y `oa:hasSelector`. `TextQuoteSelector` sirve para un símbolo o bloque, `TextPositionSelector` o `FragmentSelector` (RFC 5147, `#line=`) para un rango, y `refinedBy` para componer. Sostén guarda por dentro sus huellas por nodo AST | acordado; vocabulario `oa:` compilado (`resources/kimun/vocab/oa.clj`, desde `https://www.w3.org/ns/oa.ttl`, sin `:lost`); falta la proyección de `(at …)` | `AnchorDoc`, `CodeAnchorDoc`, `code_ref`, `doc_anchor_value` |
 | **RFC 3986 (URI) / RFC 3987 (IRI)** (IETF) | Identidad de todo término bajo el `store-namespace`, incluidas las direcciones `st/…` y `se/…` de la gramática de sldb (`one-address-grammar-two-spaces.md`) | en uso (`lib/rdf/iri.cljc`); acordado para `st/` y `se/` | las cuatro grafías de dirección de sldb |
-| **tree-sitter** (no es W3C: es el parser común) | Una sola capa de lectura de código y Markdown: un adaptador genérico más una tabla por gramática, con salida en Web Annotation | en uso para Markdown y Clojure; acordado para Python, TS/JS y SQL | lectores `code/` de sldb |
+| **tree-sitter** (no es W3C: es el parser común) | Una sola capa de lectura de código y Markdown: un adaptador genérico más una tabla por gramática, con salida en Web Annotation | en uso para Markdown y Clojure; para Python, JS/TS/TSX y SQL por un solo adaptador genérico (`lib/code/anchors.cljc` + una tabla por gramática en `lib/code/grammars.cljc`); falta la salida en Web Annotation | lectores `code/` de sldb |
 
 ## 4. Comportamiento
 

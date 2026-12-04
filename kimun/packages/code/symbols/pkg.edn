@@ -1,0 +1,1 @@
+{:id code/symbols, :ring 1, :version "0.1.0", :iri "urn:kimun:pkg:code:symbols:", :default-prefix "code", :requires #:vocab{rdf "1.0.0", rdfs "1.0.0", dcterms "1.0.0"}, :provides {:ontologies [code.symbols]}, :entry "src/code/symbols.clj", :sha256 "4fbaeb5dd6afdcbc16fd28d130a5c16fabffc9946a9bcd119824740aa9699da3"}

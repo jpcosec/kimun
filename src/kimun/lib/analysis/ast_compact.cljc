@@ -7,6 +7,7 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
+            [kimun.lib.code.anchors :as code]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
 
@@ -17,12 +18,15 @@
   #"^ {0,3}(#{1,6})(?: (.*)|)$")
 
 (defn- format-of
-  "Classifies `path` as `:markdown`, `:clojure`, or `:other`."
+  "Classifies `path` as `:markdown`, `:clojure`, the id of a code grammar of
+   `kimun.lib.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
+   `:sql`), or `:other`."
   [path]
   (let [p (str path)]
     (cond
       (re-find #"(?i)\.(md|markdown)$" p) :markdown
       (re-find #"(?i)\.(clj|cljc|cljs)$" p) :clojure
+      (code/table-for p) (:id (code/table-for p))
       :else :other)))
 
 (defn- utf8-bytes
@@ -178,13 +182,24 @@
                          :bytes (- e s)}))))
             (:children root)))))
 
+(defn- code-blocks
+  "Summarizes the top-level nodes of a code file of grammar `table` through the
+   generic tree-sitter adapter, falling back to `line-blocks`."
+  [host table text]
+  (or (when (ts/available?)
+        (try (code/top-level-blocks host table text)
+             (catch #?(:clj Exception :cljs :default) _ nil)))
+      (line-blocks host text)))
+
 (defn- segment-blocks
   "Segments `text` according to `path` format without preserving raw block bodies."
   [host path text]
   (case (format-of path)
     :markdown (markdown-blocks host text)
     :clojure (clojure-blocks host text)
-    (line-blocks host text)))
+    (if-let [table (code/table-for path)]
+      (code-blocks host table text)
+      (line-blocks host text))))
 
 (defn- collapsible?
   "True when block `b` may participate in a compacted homogeneous sibling run."

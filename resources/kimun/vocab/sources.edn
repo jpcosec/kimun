@@ -19,4 +19,5 @@
  :schema {:file "resources/kimun/vocab/sources/schema.ttl" :url "https://schema.org/version/latest/schemaorg-current-https.ttl" :sha256 "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f" :iri "https://schema.org/" :format :turtle :author "SCHEMA 7f15ca89"}
  :sh {:file "resources/kimun/vocab/sources/sh.ttl" :url "https://www.w3.org/ns/shacl.ttl" :sha256 "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69" :iri "http://www.w3.org/ns/shacl#" :format :turtle :author "W3C Shapes Constraint Language (SHACL) Vocabulary 2017-07-20"}
  :scxml {:declared true :url "https://www.w3.org/TR/2015/REC-scxml-20150901/" :iri "http://www.w3.org/2005/07/scxml#" :author "kimun" :note "SCXML publishes no RDF vocabulary: vocab.scxml is declared by hand with the names of its elements and attributes (docs/v2/17-estandares.md §4, §6.2); no source to compile or check"}
+ :oa {:file "resources/kimun/vocab/sources/oa.ttl" :url "https://www.w3.org/ns/oa.ttl" :sha256 "f661e37d33bf29176390101687711734a7e33a716bdecfb66b90c732373d7af5" :iri "http://www.w3.org/ns/oa#" :format :turtle :author "Web Annotation Ontology"}
 }
