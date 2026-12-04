@@ -1,0 +1,69 @@
+# Estándares que usa kimun
+
+Coordinador de SLDB_1, 2026-12-03, a pedido del dueño: *"acá estaría bueno dejar un manual con todo lo que hay en W3C"*. Su regla para todo: *"no veo pa' qué inventar algo que ya está escrito, y eso vale para absolutamente todo"*.
+
+Este manual dice qué estándar cumple cada rol en kimun, en qué estado está y qué pieza de sldb reemplaza. Antes de diseñar un formato, un vocabulario, un lenguaje de reglas o un mapeo, se busca aquí. Si ningún estándar calza, se dice por qué en el diseño.
+
+Origen: la absorción de sldb en kimun, `SLDB_1/sala/2026-12-02-migracion-kimun/` (`como-funciona.md` §2 y §4, y las rondas `coordinador-a-kimun*.md` / `kimun-a-coordinador*.md`).
+
+**Estados:**
+- **en uso:** compilado y usado por el código;
+- **compilado:** el vocabulario está en `resources/kimun/vocab/packages/`, pero ningún código depende de él todavía;
+- **acordado:** decidido el 2026-12-03 para la absorción de sldb, aún sin implementar;
+- **puerta abierta:** no se implementa ahora, pero el diseño no debe cerrarla.
+
+## 1. Datos y significado
+
+| Estándar | Rol en kimun | Estado | Reemplaza en sldb |
+|---|---|---|---|
+| **RDF 1.1** (W3C) | Una proposición `(R A B)` es una tripleta: R es el predicado, A el sujeto y B el objeto (`drafts/diseno-modelo-semantico-del-grafo.md` §3) | en uso (`lib/rdf/turtle.cljc`) | aristas del índice, `RelationDoc` |
+| **RDF 1.2 / RDF-star** (W3C) | Proposiciones sobre proposiciones (`prop:<id>` con `:by`, `:how`, `:replaces`) | acordado como forma de llevar la reificación a otros motores | — |
+| **Turtle, TriG, N-Quads, N-Triples, RDF/XML** (W3C) | Formatos de intercambio. TriG es la proyección determinista que leen el adaptador semántico y SPARQL | en uso (`lib/rdf/engine.cljc`) | — |
+| **RDFS** (W3C) | Clases, subclases y jerarquía por puntos (`UI.view.dashboard` bajo `UI.view` es `rdfs:subClassOf`) | en uso | herencia de modelos |
+| **OWL 2** (W3C) | Axiomas de los vocabularios importados, razonados con `owlrl`. No es el lenguaje de los modelos propios | en uso (`lib/rdf/reason.cljc`) | — |
+| **SKOS** (W3C) | Etiquetas, conceptos, esquemas de estados, equivalencias entre stores (`broader`, `exactMatch`, `closeMatch`) | en uso (`kimun/desk.clj`, `TaskStatus`) | `KnowledgeTag`, DAG semántico, equivalencias |
+| **Dublin Core Terms** (DCMI) | Campos comunes de un documento: `identifier`, `title`, `abstract`, `created`, `requires`, `subject` | en uso (`kimun/desk.clj`) | campos base de `StructuredNLDoc` |
+| **PROV-O** (W3C) | Quién escribió qué y en qué actividad: `prov:wasAttributedTo`, `wasGeneratedBy`, `wasRevisionOf`. Una escritura es una `prov:Activity` con `wasAssociatedWith`, `used`, `generated`, `startedAtTime` y `endedAtTime` | en uso para atribución (`turtle.cljc`); acordado para las actividades de escritura | bloque `Provenance`, journal, actor de escritura |
+| **OWL-Time** (W3C) | Instantes, intervalos y duraciones | compilado | fechas sueltas en frontmatter |
+| **ODRL 2.2** (W3C) | Permisos y obligaciones, si una política de edición o de aportes necesita expresar quién puede qué | compilado | — |
+| **DCAT 3, ORG, FOAF, vCard, SIOC, QUDT, GeoSPARQL, schema.org, VANN, DC Elements** | Vocabularios disponibles para los paquetes que los necesiten | compilado | — |
+
+## 2. Validar, consultar y razonar
+
+| Estándar | Rol en kimun | Estado | Reemplaza en sldb |
+|---|---|---|---|
+| **SHACL Core** (W3C) | Forma de cada clase: campos, cardinalidad, tipo, patrón y valores permitidos. `def-projection` lee sus facetas para la plantilla y los formularios | en uso (`lib/rdf/shapes.cljc`, `lib/models/projection.cljc`) | validadores pydantic, `field_schema` |
+| **SHACL-SPARQL y SHACL-AF** (W3C) | Restricciones entre campos y entre nodos, unicidad, agregaciones y reglas. Ya están encendidos: `pyshacl.validate(..., advanced=True)` en `adapters/semantic/kimun_semantic/ops.py` | disponible; acordado como el lugar de lo que SHACL Core no expresa, sin dialecto propio | `RuleDoc` |
+| Hooks de kimun (`def-hook`) | Lo que depende de estado fuera del grafo (disco, git, tests) o que debe rechazar en caliente al escribir. No es un estándar: es la extensión prevista | en uso (`kernel/action/hooks.cljc`) | reglas procedimentales |
+| **SPARQL 1.1** (W3C) | Consulta portable entre motores, con *property paths* (`rdfs:subClassOf+`, `skos:broader*`) | en uso (`lib/rdf/sparql.cljc`, `pyoxigraph`); acordado como la consulta portable del Anillo 2 | consultas del store |
+| Datalog | Consulta del Anillo 0 sobre la DB en memoria, la que usan `support` y `action` sin I/O. No es un estándar W3C: queda como consulta interna | en uso (`kernel/query/datalog.cljc`) | — |
+
+## 3. Anclar y direccionar
+
+| Estándar | Rol en kimun | Estado | Reemplaza en sldb |
+|---|---|---|---|
+| **Web Annotation Data Model** (W3C, `oa:`) | La forma estándar de `(at archivo trozo)`: `oa:SpecificResource` con `oa:hasSource` y `oa:hasSelector`. `TextQuoteSelector` sirve para un símbolo o bloque, `TextPositionSelector` o `FragmentSelector` (RFC 5147, `#line=`) para un rango, y `refinedBy` para componer. Sostén guarda por dentro sus huellas por nodo AST | acordado; falta compilar el vocabulario `oa:` | `AnchorDoc`, `CodeAnchorDoc`, `code_ref`, `doc_anchor_value` |
+| **RFC 3986 (URI) / RFC 3987 (IRI)** (IETF) | Identidad de todo término bajo el `store-namespace`, incluidas las direcciones `st/…` y `se/…` de la gramática de sldb (`one-address-grammar-two-spaces.md`) | en uso (`lib/rdf/iri.cljc`); acordado para `st/` y `se/` | las cuatro grafías de dirección de sldb |
+| **tree-sitter** (no es W3C: es el parser común) | Una sola capa de lectura de código y Markdown: un adaptador genérico más una tabla por gramática, con salida en Web Annotation | en uso para Markdown y Clojure; acordado para Python, TS/JS y SQL | lectores `code/` de sldb |
+
+## 4. Comportamiento
+
+| Estándar | Rol en kimun | Estado | Reemplaza en sldb |
+|---|---|---|---|
+| **SCXML** (W3C, *State Chart XML*) | Modelo de las máquinas de estados de una clase. Se toma la semántica (`state`, `initial`, `final`, `transition` con `event`, `cond` y `target`), no el XML ejecutable: `<script>`, `<invoke>` y `<send>` no entran. `final` es el `terminal` de sldb. `on_delete` es la transición de cierre que dispara una retractación. Deshacer es una transición inversa o un `:replaces`, nunca un borrado de historia | acordado; SCXML no publica un vocabulario RDF, así que los términos se toman de los nombres de sus elementos y atributos, bajo el namespace `http://www.w3.org/2005/07/scxml` | `RelationDoc.attributes` (`sets`, `terminal`), `transitions evaluate` |
+
+## 5. Motores del Anillo 2 (puerta abierta)
+
+El dueño pidió que la base persistente pueda montarse algún día sobre Postgres, Neo4j u otro motor. Los mapeos ya están escritos:
+
+| Estándar | Para qué |
+|---|---|
+| **R2RML / Direct Mapping** (W3C) | De RDF a tablas relacionales (Postgres): una tabla de proposiciones con sus metadatos |
+| **RDF-star a grafo de propiedades** (el mapeo de `neosemantics`) | De RDF a Neo4j: cada proposición es un nodo con aristas `SUBJECT` y `OBJECT`, así una proposición puede ser extremo de otra |
+| **ISO GQL (ISO/IEC 39075) y SQL/PGQ (SQL:2023)** (ISO) | Consulta de grafos en motores de grafo y en SQL. Es la vía nativa del motor; la portable sigue siendo SPARQL |
+
+## 6. Cómo se agrega un estándar
+
+1. Si es un vocabulario RDF, se compila con `kimun.lib.rdf.vocab` (Turtle o RDF/XML a `vocab.<p>`, con comprobación de vuelta y `:lost`) y queda como paquete en `resources/kimun/vocab/packages/`.
+2. Si no publica RDF (SCXML), se declaran sus términos con los nombres del estándar, bajo su namespace oficial, y la fila de este manual dice de dónde salen.
+3. Se agrega la fila aquí, con su estado.
