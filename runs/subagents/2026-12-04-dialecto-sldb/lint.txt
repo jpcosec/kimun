@@ -1,0 +1,1 @@
+rings and docstrings ok: 134 files, 27 packages

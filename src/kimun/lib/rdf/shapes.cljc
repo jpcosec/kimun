@@ -143,7 +143,7 @@
           (str/starts-with? s sh-ns) (str "sh:" (subs s (count sh-ns)))
           (str/starts-with? s (iri/vocab "")) (str "kimun:" (subs s (count (iri/vocab ""))))
           :else (let [r (iri/iri->ref iris s)]
-                  (if (#{:term :anchor :doc :files :generated :proposition :relation :view :struct :semantic} (:kind r))
+                  (if (#{:term :anchor :doc :files :generated :proposition :relation :view} (:kind r))
                     (ref/render r)
                     s))))
 

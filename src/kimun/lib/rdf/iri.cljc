@@ -5,7 +5,6 @@
 
    | thing                                   | IRI                                          |
    |-----------------------------------------|----------------------------------------------|
-   | address `[store:]st/…`, `[store:]se/…`  | `<store IRI>` + `address-path`               |
    | term `ctx/local`, `ctx` with an `:iri I` | `I` + `local`                                |
    | any other term `t`                      | `urn:kimun:term:<pct t>`                     |
    | other reference (`at:`, `files:`, …)    | `urn:kimun:ref:<pct (ref/render ref)>`       |
@@ -13,14 +12,6 @@
    | author `:by`                            | `urn:kimun:agent:<pct by>`                   |
    | context `c`                             | `urn:kimun:context:<pct c>`                  |
    | kimun's own vocabulary                  | `kimun:` = `urn:kimun:vocab:`                |
-
-   An address of sldb's grammar (`kimun.kernel.base.ref/address`) lives under
-   the IRI of the store that owns it: the `store-namespace` when it names no
-   store or names the local one, the `store-link` of its `store:` otherwise; a
-   model is therefore qualified by its store (`deskops:st/TaskDoc` and
-   `kimun:st/TaskDoc` are two IRIs). `address-path` keeps the grammar's `/`,
-   `@` and `#` and writes every segment as `<pct segment>`, so the IRI (RFC
-   3987) reads back. Without a known store IRI it falls back to the term rule.
 
    `<pct s>` is `s` with every byte of its UTF-8 outside the RFC 3986 unreserved
    set (`A-Z a-z 0-9 - . _ ~`) written `%XX`, upper-case hex. A literal is an RDF
@@ -94,83 +85,27 @@
 
 (defn context-iris
   "Context name → namespace IRI of the contexts of `db` that declare one
-   (`kimun.kernel.graph.db/contexts`), plus `:store-iri` and `:store-prefix`
-   when `db` declares a `store-namespace`, and `:store-links` (prefix → IRI)
-   when it declares `store-link`s."
+   (`kimun.kernel.graph.db/contexts`), plus `:store-iri` when `db` declares a
+   `store-namespace`."
   [db]
-  (let [links (into {} (keep (fn [[p m]] (when (:iri m) [p (:iri m)]))) (:store-links db))]
-    (cond-> (into {} (keep (fn [[c m]] (when (:iri m) [c (:iri m)]))) (:contexts db))
-      (:iri (:store-namespace db)) (assoc :store-iri (:iri (:store-namespace db))
-                                          :store-prefix (:prefix (:store-namespace db)))
-      (seq links) (assoc :store-links links))))
-
-(defn address-path
-  "The IRI path of address map `m` (`:struct` or `:semantic`) under its
-   store IRI: `st/<pct M>[/@<pct f>|/<pct d>[/<pct f>…][#<pct s>]]` or
-   `se/<pct tag>`."
-  [m]
-  (if (= :semantic (:kind m))
-    (str "se/" (pct (:tag m)))
-    (let [{:keys [model field-schema doc field-path section]} m]
-      (str "st/" (pct model)
-           (cond field-schema (str "/@" (pct field-schema))
-                 doc (str "/" (pct doc) (apply str (map #(str "/" (pct %)) field-path))
-                          (when section (str "#" (pct section)))))))))
-
-(defn- store-base
-  "The IRI the address map `m` lives under, or nil: the local store's for no
-   `:store` or the local prefix, the linked store's otherwise."
-  [iris m]
-  (let [s (:store m)]
-    (if (or (nil? s) (= s (:store-prefix iris)))
-      (:store-iri iris)
-      (get (:store-links iris) s))))
-
-(defn address-iri
-  "The IRI of address map `m` under `iris` (`context-iris`): its store IRI +
-   `address-path`, else `urn:kimun:term:<pct rendered address>`."
-  [iris m]
-  (if-let [base (store-base iris m)]
-    (str base (address-path m))
-    (str term-prefix (pct (ref/render m)))))
-
-(defn address-term
-  "The term name a graph node carries for address map `m`: its canonical
-   string (`kimun.kernel.base.ref/render`)."
-  [m]
-  (ref/render m))
-
-(defn- read-address-path
-  "The address map of IRI path `x` (inverse of `address-path`) with `store`
-   (nil = local), or nil when `x` is not one."
-  [store x]
-  (let [unpath (fn [p] (str/join "/" (map unpct (str/split p #"/" -1))))
-        x (cond
-            (str/starts-with? x "se/") (str "se/" (unpct (subs x 3)))
-            (str/starts-with? x "st/") (let [i (str/index-of x "#")]
-                                         (str (unpath (if i (subs x 0 i) x))
-                                              (when i (str "#" (unpct (subs x (inc i)))))))
-            :else nil)]
-    (when x
-      (some-> (try (ref/address x) (catch Exception _ nil))
-              (cond-> store (assoc :store store))))))
+  (cond-> (into {} (keep (fn [[c m]] (when (:iri m) [c (:iri m)]))) (:contexts db))
+    (:iri (:store-namespace db)) (assoc :store-iri (:iri (:store-namespace db)))))
 
 (defn term-iri
   "The IRI of term (or relation) name `t` under `iris` (context → namespace
-   IRI plus optional `:store-iri`): an address of sldb's grammar is
-   `address-iri`; `ctx/local` with an IRI for `ctx` is that IRI + `local`,
-   else `<store-iri><pct t>` when `:store-iri` is set, else
+   IRI plus optional `:store-iri`): `ctx/local` with an IRI for `ctx` is that
+   IRI + `local`, else `<store-iri><pct t>` when `:store-iri` is set, else
    `urn:kimun:term:<pct t>`."
   [iris t]
   (let [t (str t)
-        r (ref/term-ref t)
         i (str/index-of t "/")
-        ns-iri (when (and i (pos? i)) (get iris (subs t 0 i)))]
-    (cond
-      (not= :term (:kind r)) (address-iri iris r)
-      (and ns-iri (< (inc i) (count t))) (str ns-iri (subs t (inc i)))
-      (:store-iri iris) (str (:store-iri iris) (pct t))
-      :else (str term-prefix (pct t)))))
+        ns-iri (when (and i (pos? i) (string? (subs t 0 i)))
+                 (get iris (subs t 0 i)))]
+    (if (and ns-iri (< (inc i) (count t)))
+      (str ns-iri (subs t (inc i)))
+      (if-let [s-iri (:store-iri iris)]
+        (str s-iri (pct t))
+        (str term-prefix (pct t))))))
 
 (defn prop-iri
   "The IRI of proposition `id`."
@@ -255,7 +190,7 @@
   ([iris s]
    (let [s (str s)]
      (if-let [x (strip s term-prefix)]
-       (ref/term-ref (unpct x))
+       {:kind :term :name (unpct x)}
        (if-let [x (strip s ref-prefix)]
          (ref/parse (unpct x))
          (if-let [x (strip s prop-prefix)]
@@ -267,15 +202,7 @@
                (if-let [x (strip s vocab-prefix)]
                  {:kind :vocab :name x}
                  (let [store-iri (:store-iri iris)
-                       ctx-iris (keep (fn [[c i]] (when (string? c) [c i])) iris)
-                       below (fn [base] (when (and (string? base) (str/starts-with? s base)
-                                                   (< (count base) (count s)))
-                                          (subs s (count base))))
-                       addr (or (some-> (below store-iri) (->> (read-address-path nil)))
-                                (some (fn [[p base]] (some->> (below base) (read-address-path p)))
-                                      (sort (:store-links iris))))]
-                   (if addr
-                     addr
+                       ctx-iris (keep (fn [[c i]] (when (string? c) [c i])) iris)]
                    (if-let [[c ns-iri] (->> ctx-iris
                                             (filter (fn [[_ i]] (and (str/starts-with? s i) (< (count i) (count s)))))
                                             (sort-by (fn [[c i]] [(- (count i)) c]))
@@ -283,7 +210,7 @@
                      {:kind :term :name (str c "/" (subs s (count ns-iri)))}
                      (if (and (string? store-iri) (str/starts-with? s store-iri) (< (count store-iri) (count s)))
                        {:kind :term :name (unpct (subs s (count store-iri)))}
-                       {:kind :iri :iri s})))))))))))))
+                       {:kind :iri :iri s}))))))))))))
 
 (defn disambiguate-prefixes
   "Returns `{prefix-str iri-str}` merging `base-prefixes` with deterministic

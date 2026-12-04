@@ -69,31 +69,3 @@
            (iri/literal {:literal "POINT(1 2)" :datatype "http://www.opengis.net/ont/geosparql#wktLiteral"})))
     (is (nil? (iri/literal 1/3)))
     (is (nil? (iri/literal nil)))))
-
-(deftest addresses-live-under-the-store-that-owns-them
-  (let [iris {:store-iri "urn:kimun:store:kimun:" :store-prefix "kimun"
-              :store-links {"desk" "urn:kimun:store:desk:"}}]
-    (testing "a model is qualified by its store"
-      (is (= "urn:kimun:store:kimun:st/TaskDoc" (iri/term-iri iris "st/TaskDoc")))
-      (is (= "urn:kimun:store:kimun:st/TaskDoc" (iri/term-iri iris "kimun:st/TaskDoc")))
-      (is (= "urn:kimun:store:desk:st/TaskDoc" (iri/term-iri iris "desk:st/TaskDoc"))))
-    (testing "every form keeps the grammar's / @ # and encodes its segments"
-      (is (= "urn:kimun:store:kimun:st/TaskDoc/@status" (iri/term-iri iris "st/TaskDoc/@status")))
-      (is (= "urn:kimun:store:kimun:st/TaskDoc/t-1/history/0" (iri/term-iri iris "st/TaskDoc/t-1/history/0")))
-      (is (= "urn:kimun:store:kimun:st/TaskDoc/t-1#Plan%20de%20trabajo"
-             (iri/term-iri iris "st/TaskDoc/t-1#Plan de trabajo")))
-      (is (= "urn:kimun:store:desk:se/UI.view" (iri/term-iri iris "desk:se/UI.view")))
-      (is (= "urn:kimun:store:kimun:se/UI.view" (iri/node-iri iris {:term "se/UI.view"}))))
-    (testing "iri->ref reads every address back; the local store drops its prefix"
-      (doseq [s ["st/TaskDoc" "st/TaskDoc/@status" "st/TaskDoc/t-1/history/0"
-                 "st/TaskDoc/t-1#Plan de trabajo" "se/UI.view" "desk:st/TaskDoc/t-1#Goal"
-                 "desk:se/UI.view"]]
-        (is (= (ref/parse s) (iri/iri->ref iris (iri/term-iri iris s))) s))
-      (is (= (ref/parse "st/TaskDoc") (iri/iri->ref iris (iri/term-iri iris "kimun:st/TaskDoc")))))
-    (testing "a plain term under the store IRI stays a term"
-      (is (= "urn:kimun:store:kimun:Local" (iri/term-iri iris "Local")))
-      (is (= {:kind :term :name "Local"} (iri/iri->ref iris "urn:kimun:store:kimun:Local")))))
-  (testing "without a known store IRI the term rule applies and reads back"
-    (is (= "urn:kimun:term:st%2FTaskDoc" (iri/term-iri {} "st/TaskDoc")))
-    (is (= {:kind :struct :model "TaskDoc"} (iri/iri->ref {} "urn:kimun:term:st%2FTaskDoc")))
-    (is (= "urn:kimun:term:other%3Ast%2FM" (iri/term-iri {} "other:st/M")))))

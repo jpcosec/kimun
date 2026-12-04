@@ -46,11 +46,8 @@
   (into canonical-relations canonical-classes))
 
 (def fixed-reserved-store-namespaces
-  "Built-in `ref` and canonical prefixes reserved against `store-namespace`/`store-link`,
-   plus `st` and `se`, the heads of the two address spaces of sldb's grammar
-   (`kimun.kernel.base.ref/address-spaces`): a store named `st` would make
-   `st:st/Model` read as two different things."
-  #{"term" "at" "doc" "files" "generated" "prop" "rel" "view" "canon" "st" "se"})
+  "Built-in `ref` and canonical prefixes reserved against `store-namespace`/`store-link`."
+  #{"term" "at" "doc" "files" "generated" "prop" "rel" "view" "canon"})
 
 (defn vocab-context?
   "True when context symbol `ctx-sym` belongs to the compiled vocabulary namespace `vocab.*`."

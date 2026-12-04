@@ -1,6 +1,6 @@
 (ns kimun.sldb-packages-test
   "Integration tests verifying SLDB multi-ring packaging over Kimun core
-   (`sldb/onto`, `sldb/docs`, `sldb/cli`, `sldb/migrate`), ring order, package-local
+   (`sldb/onto`, `sldb/addresses`, `sldb/docs`, `sldb/cli`, `sldb/migrate`), ring order, package-local
    contract suites, synthetic SLDB_1 corpus round-trips, and quarantined JSON migrations."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
@@ -19,6 +19,7 @@
 (load-file "kimun/packages/sldb/migrate/src/sldb/migrate.cljc")
 
 (load-file "kimun/packages/sldb/onto/test/sldb/onto_test.cljc")
+(load-file "kimun/packages/sldb/addresses/test/sldb/addresses_test.cljc")
 (load-file "kimun/packages/sldb/docs/test/sldb/docs_test.cljc")
 (load-file "kimun/packages/sldb/cli/test/sldb/cli_test.cljc")
 (load-file "kimun/packages/sldb/migrate/test/sldb/migrate_test.cljc")
@@ -89,7 +90,8 @@
         order-idx (into {} (map-indexed (fn [i id] [id i])) (:order chk))
         by-id (into {} (map (juxt :id identity)) (:packages chk))]
     (is (true? (:ok chk)) (pr-str (:findings chk)))
-    (is (= {:bundled 21 :project 5 :locked 0} (:by-origin chk)))
+    (is (= {:bundled 21 :project 6 :locked 0} (:by-origin chk)))
+    (is (= 1 (get-in by-id ['sldb/addresses :ring])))
     (is (< (get order-idx 'sldb/onto) (get order-idx 'sldb/docs)))
     (is (< (get order-idx 'sldb/docs) (get order-idx 'sldb/cli)))
     (is (< (get order-idx 'sldb/docs) (get order-idx 'sldb/migrate)))
@@ -103,9 +105,14 @@
     (is (true? (some? (find-ns 'sldb.cli-test))))
     (is (true? (some? (find-ns 'sldb.migrate-test))))
     (sldb.onto-test/ring-1-contract-test)
+    (sldb.addresses-test/ring-1-contract-test)
     (sldb.docs-test/ring-3-contract-test)
     (sldb.cli-test/ring-4-contract-test)
     (sldb.migrate-test/ring-4-contract-test)))
+
+(deftest sldb-address-dialect-is-declared-by-sldb-and-checked-by-shacl
+  (sldb.addresses-test/kimun-reads-an-address-as-a-plain-term)
+  (sldb.addresses-test/shacl-keeps-the-addresses-consistent))
 
 (deftest sldb-synthetic-corpus-ingestion-shacl-and-roundtrip
   (let [dir (ktu/temp-dir "kimun-sldb-eval-")

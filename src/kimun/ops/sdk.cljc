@@ -20,8 +20,7 @@
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.lib.rdf.iri :as iri]
+            [kimun.lib.typing.members :as members-of]
             [kimun.lib.links.core :as links]
             [kimun.lib.links.recovery :as links-recovery]
             [kimun.kernel.action.hooks :as hooks]
@@ -150,7 +149,13 @@
     :read-only true
     :doc "Rank central nodes in the Kernel DB graph using pagerank, degree, in_degree, out_degree, or betweenness."
     :example "(graph-central {:metric \"degree\" :limit 10})"}
-   ;; ---- graph analysis, text links and addresses (como-funciona.md §4 points 11-12)
+   ;; ---- graph analysis, text links and concept members (como-funciona.md §4 points 11-12)
+   {:name "members-under"
+    :signature "(members-under concept)"
+    :category "graph"
+    :read-only true
+    :doc "The members of a concept or class and of every concept under it, sorted: the A of each isa/rdf:type proposition whose B falls under the concept by the dotted hierarchy, rdfs:subClassOf, skos:broader/narrower (transitively) or skos:exactMatch (kimun.lib.typing.members)."
+    :example "(members-under \"UI.view\")"}
    {:name "graph-path"
     :signature "(graph-path from to) | (graph-path from to {:directed true :relations [r]})"
     :category "graph"
@@ -187,7 +192,7 @@
     :read-only true
     :doc "Broken [[links]] across the project Markdown files matching pattern (default **/*.md) (sldb links_lint): {:count n :problems [{:doc :kind \"links/unresolved\" :target :reason :predicate}]}; :reason is missing or ambiguous."
     :example "(links-lint \"docs/**/*.md\")"}
-   ;; ---- end graph analysis, text links and addresses
+   ;; ---- end graph analysis, text links and concept members
    {:name "decompose-doc"
     :signature "(decompose-doc path)"
     :category "authoring"
@@ -956,12 +961,15 @@
               (subs ref 6)))
           matches)))
 
-(defn- resolve-plain-reference
+(defn resolve-reference
   "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
    `ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`, and
    optional `:load-vocab-db` `(fn [prefixes] read-only-vocab-db)`. Supports
    `ns:nombre` cross-store references (`store-namespace`, `store-link`,
-   `vocab.<p>`, `canon`) with SKOS `:matches` and `:canonical`."
+   `vocab.<p>`, `canon`) with SKOS `:matches` and `:canonical`. A local term
+   that names a `def-projection` exists and carries its `:projection` and
+   `:class`, whatever dialect its name is written in. A concept's members are
+   asked with the `members-under` op, not computed here (it walks the graph)."
   [db {:keys [file? members generated-paths anchor-state load-vocab-db]} r]
   (let [m (ref/parse (if (string? r) r (ref/render r)))
         k (:kind m)
@@ -1018,12 +1026,13 @@
                  :matches matches}
           canon-name (assoc :canonical canon-name)))
       (let [term-exists? (fn [n]
-                           (some (fn [d]
-                                   (or (contains? (db/types d) n)
-                                       (contains? (db/relations d) n)
-                                       (some #(= n (:type %)) (vals (:type-bindings d)))
-                                       (some #(and (= n (:term %)) (not (:implicit %))) (db/terms d))))
-                                 dbs))
+                           (or (contains? (:projections db) n)
+                               (some (fn [d]
+                                       (or (contains? (db/types d) n)
+                                           (contains? (db/relations d) n)
+                                           (some #(= n (:type %)) (vals (:type-bindings d)))
+                                           (some #(and (= n (:term %)) (not (:implicit %))) (db/terms d))))
+                                     dbs)))
             exists? (case k
                       :term (term-exists? target)
                       (:anchor :doc) (file? (:path m))
@@ -1038,7 +1047,8 @@
           (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
                      {:ref s :kind k}))
         (let [matches (when (= :term k) (skos-matches dbs #{target}))
-              canon-name (when (= :term k) (canonical-for target matches))]
+              canon-name (when (= :term k) (canonical-for target matches))
+              proj (when (= :term k) (get-in db [:projections target]))]
           (cond-> {:ref s
                    :kind k
                    :label (ref/label m)
@@ -1054,137 +1064,12 @@
             (some? ns-str) (assoc :ns ns-str)
             (seq matches) (assoc :matches matches)
             canon-name (assoc :canonical canon-name)
+            proj (assoc :projection (:name proj) :class (str (get-in proj [:spec :class])))
             (= :anchor k) (assoc :status (support/anchor-status (anchor-state (:path m) (:locator m))))
             (= :doc k) (assoc :generated (contains? (set (generated-paths)) (:path m)))
             (= :view k) (assoc :doc (get-in db [:views (:name m) :doc]))
             (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
                                                    [:how :by]))))))))
-
-;; ---------------------------------------------------- addresses (sldb grammar)
-;; `[store:]st/…` and `[store:]se/…` (SLDB_1/sldb/docs/architecture/
-;; one-address-grammar-two-spaces.md; como-funciona.md §4 point 11).
-
-(def ^:private isa-relations
-  "Relations that say `A` is a member of class (or concept) `B`."
-  #{"isa" "rdf/type" "vocab.rdf/type"})
-
-(def ^:private narrower-edges
-  "`[relation side-of-the-narrower]`: a concept reaches the ones below it
-   through these (SKOS `broader`/`narrower`); `exactMatch` joins both ways."
-  {"vocab.skos/broader" :a "vocab.skos/narrower" :b})
-
-(defn- concept-closure
-  "Every concept that falls under `tag` in `db`, `tag` included: its dotted
-   and `rdfs:subClassOf` descendants (`kimun.kernel.graph.hierarchy`), the
-   concepts `skos:broader` it (or that it `skos:narrower`s), transitively, and
-   the ones `skos:exactMatch` joins to any of them, in either direction."
-  [db tag]
-  (let [props (:propositions db)
-        hidx (hierarchy/db-index db)
-        term-of (fn [x] (when (map? x) (some-> (:term x) str)))
-        terms (into #{} (comp (mapcat (fn [p] [(term-of (:a p)) (term-of (:b p))])) (remove nil?)) props)
-        step (fn [known]
-               (into known
-                     (concat
-                      (filter (fn [t] (some #(hierarchy/descends? hidx % false t) known)) terms)
-                      (for [p props
-                            :let [a (term-of (:a p)) b (term-of (:b p)) r (:r p)]
-                            :when (and a b)
-                            x (cond
-                                (= "vocab.skos/exactMatch" r) (cond (known a) [b] (known b) [a])
-                                (= :a (narrower-edges r)) (when (known b) [a])
-                                (= :b (narrower-edges r)) (when (known a) [b]))]
-                        x))))]
-    (loop [known #{tag}]
-      (let [next-known (step known)]
-        (if (= next-known known) known (recur next-known))))))
-
-(defn- address-members
-  "The members of every concept in `concepts`: the A of each `isa`/`rdf:type`
-   proposition whose B is one of them, as canonical references, sorted."
-  [db concepts]
-  (->> (:propositions db)
-       (keep (fn [p]
-               (when (and (contains? isa-relations (:r p))
-                          (map? (:b p))
-                          (contains? concepts (some-> (:term (:b p)) str)))
-                 (ref/endpoint-ref (:a p)))))
-       distinct sort vec))
-
-(defn- projection-of-model
-  "The `def-projection` named `model` in `db`, or nil."
-  [db model]
-  (get-in db [:projections model]))
-
-(defn- address-store
-  "`[:local nil]`, `[:external link]` or raises `:ref/unknown-namespace`, for the
-   `:store` of address map `m` under `db`."
-  [db m s]
-  (let [st (:store m)
-        own (:prefix (db/store-namespace db))
-        link (get (db/store-links db) st)]
-    (cond
-      (or (nil? st) (= st own)) [:local nil]
-      link [:external link]
-      :else (err/raise :ref/unknown-namespace
-                       (str "unknown namespace `" st "` in reference " (pr-str s))
-                       {:ref s :ns st}))))
-
-(defn- resolve-address
-  "Resolves the structural or semantic address map `m` against `db`.
-   A local `st/<Model>` exists when a `def-projection` of that name does,
-   `st/<Model>/@<field>` when the projection has a field of that `:key`;
-   below the model, when a proposition of the graph names it. A local
-   `se/<tag>` resolves to `:addresses`, the sorted `st/…` addresses that are
-   members (`isa`) of the tag or of a concept under it (`concept-closure`),
-   plus `:unaddressed`, the members that have no `st/…` address yet. An
-   address of a linked store (`store-link`) is `:origin :external`: this
-   store does not resolve another one (K7)."
-  [db m]
-  (let [s (ref/render m)
-        local (ref/render (dissoc m :store))
-        [where link] (address-store db m s)
-        base {:ref s :kind (:kind m) :label (ref/label m)}
-        named? (fn [n] (some #(= n (:term %)) (db/terms db)))]
-    (if (= :external where)
-      (assoc base :origin :external :store (:store m) :iri (str (:iri link) (iri/address-path m))
-             :exists false :views ["graph"])
-      (let [m (dissoc m :store)
-            proj (when (= :struct (:kind m)) (projection-of-model db (:model m)))
-            field (when (and proj (:field-schema m))
-                    (some (fn [[rel f]] (when (= (:field-schema m) (:key f)) [(str rel) f]))
-                          (get-in proj [:spec :fields])))
-            exists? (if (= :semantic (:kind m))
-                      (boolean (named? (:tag m)))
-                      (cond
-                        (:field-schema m) (some? field)
-                        (:doc m) (boolean (named? local))
-                        :else (some? proj)))]
-        (when-not exists?
-          (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
-                     {:ref s :kind (:kind m)}))
-        (cond-> (assoc base :ref local :origin :own :exists true :views ["graph"])
-          (and proj (nil? (:doc m))) (assoc :projection (:name proj) :class (str (get-in proj [:spec :class])))
-          field (assoc :relation (first field))
-          (= :semantic (:kind m))
-          (merge (let [members (address-members db (concept-closure db (:tag m)))
-                       addressed? #(= :struct (:kind (ref/parse %)))]
-                   {:addresses (filterv addressed? members)
-                    :unaddressed (filterv (complement addressed?) members)})))))))
-
-(defn resolve-reference
-  "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
-   An address of sldb's grammar (`[store:]st/…`, `[store:]se/…`) goes through
-   `resolve-address`; any other reference through `resolve-plain-reference`
-   (`ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`
-   and optional `:load-vocab-db`)."
-  [db ctx r]
-  (let [m (ref/parse (if (string? r) r (ref/render r)))]
-    (if (contains? #{:struct :semantic} (:kind m))
-      (resolve-address db m)
-      (resolve-plain-reference db ctx r))))
-
-;; ------------------------------------------------ end addresses (sldb grammar)
 
 ;; ------------------------------------------ graph analysis and text links
 ;; The FALTA operations of taxonomia-vs-kimun.md that kimun already had as
@@ -1906,6 +1791,9 @@
                             :limit (or limit 20)))))
 
 ;; ---- graph analysis and text links (como-funciona.md §4 point 12)
+     'members-under
+     (fn [concept] (members-of/members-under (current-db) (str concept)))
+
      'graph-path
      (fn
        ([from to] (analysis/path-between (graph-db/db->graph (current-db)) (str from) (str to)))

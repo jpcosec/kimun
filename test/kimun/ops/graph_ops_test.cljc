@@ -1,14 +1,18 @@
-(ns kimun.ops.addresses-test
-  "Tests for the addresses of sldb's grammar in the SDK (`resolve-reference`
-   over `st/…` and `se/…`, the `st`/`se` reservation of the gate) and for the
-   graph-analysis and text-link operations the SDK exposes
-   (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4 points 11-12)."
+(ns kimun.ops.graph-ops-test
+  "Tests for what the SDK resolves of a term whatever dialect its name is
+   written in (a term that names a `def-projection`, the members under a
+   concept: `resolve-reference`, `members-under`) and for the graph-analysis
+   and text-link operations it exposes
+   (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4 points 11-12).
+   sldb's `st/`/`se/` addresses are plain terms here: their dialect is declared
+   by the `sldb/onto` package, not known by kimun."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
+            [kimun.kernel.base.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
-            [kimun.lib.declare.declare :as declare]
+            [kimun.lib.typing.members :as members]
             [kimun.ops.sdk :as sdk]))
 
 (defn- err-type [f]
@@ -35,46 +39,42 @@
 
 (def ^:private resolve-ref #(sdk/resolve-reference sample-db {} %))
 
-(deftest structural-addresses-resolve-against-projections-and-the-graph
-  (testing "a model is a def-projection of that name"
-    (is (= {:ref "st/TaskDoc" :kind :struct :label "st/TaskDoc" :origin :own :exists true
-            :views ["graph"] :projection "TaskDoc" :class "desk/Task"}
-           (resolve-ref "st/TaskDoc")))
-    (is (= "st/TaskDoc" (:ref (resolve-ref "kimun:st/TaskDoc"))) "the local store drops its prefix"))
-  (testing "a schema field is a field of the projection, by its key"
-    (is (= "desk/status" (:relation (resolve-ref "st/TaskDoc/@status"))))
-    (is (= :ref/unknown (err-type #(resolve-ref "st/TaskDoc/@nope")))))
-  (testing "below the model, an address exists when the graph names it"
-    (is (true? (:exists (resolve-ref "st/TaskDoc/t1"))))
-    (is (= :ref/unknown (err-type #(resolve-ref "st/TaskDoc/t9"))))
-    (is (= :ref/unknown (err-type #(resolve-ref "st/Missing")))))
+(deftest kimun-knows-no-address-dialect
+  (testing "an sldb address is a plain term name"
+    (is (= {:kind :term :name "st/TaskDoc/t1"} (ref/parse "st/TaskDoc/t1")))
+    (is (= {:kind :term :ns "desk" :name "st/TaskDoc"} (ref/parse "desk:st/TaskDoc")))
+    (is (= "se/UI.view" (ref/render (ref/parse "se/UI.view"))))))
+
+(deftest a-term-naming-a-projection-resolves-to-it
+  (is (= {:ref "TaskDoc" :kind :term :label "TaskDoc" :origin :own :exists true :types []
+          :views ["graph"] :projection "TaskDoc" :class "desk/Task"}
+         (select-keys (resolve-ref "TaskDoc")
+                      [:ref :kind :label :origin :exists :types :views :projection :class])))
+  (is (= "TaskDoc" (:projection (resolve-ref "kimun:TaskDoc"))) "the local store drops its prefix")
+  (is (= :ref/unknown (err-type #(resolve-ref "Missing")))))
+
+(deftest a-term-of-any-dialect-resolves-against-the-graph
+  (is (true? (:exists (resolve-ref "st/TaskDoc/t1"))))
+  (is (= :ref/unknown (err-type #(resolve-ref "st/TaskDoc/t9"))))
   (testing "a linked store is external and is not resolved here (K7)"
-    (is (= {:ref "desk:st/TaskDoc" :kind :struct :label "desk:st/TaskDoc" :origin :external
-            :store "desk" :iri "urn:kimun:store:desk:st/TaskDoc" :exists false :views ["graph"]}
-           (resolve-ref "desk:st/TaskDoc")))
-    (is (= :ref/unknown-namespace (err-type #(resolve-ref "nowhere:st/TaskDoc"))))))
+    (is (= :external (:origin (resolve-ref "desk:st/TaskDoc")))))
+  (is (= :ref/unknown-namespace (err-type #(resolve-ref "nowhere:st/TaskDoc")))))
 
-(deftest a-semantic-address-resolves-to-the-structural-addresses-under-it
+(deftest members-under-a-concept
   (testing "dotted hierarchy, skos:broader and skos:exactMatch, transitively"
-    (is (= {:addresses ["st/NoteDoc/n1" "st/TaskDoc/t1" "st/TaskDoc/t2"]
-            :unaddressed ["Lonely"]}
-           (select-keys (resolve-ref "se/UI.view") [:addresses :unaddressed]))))
-  (testing "a narrower tag gets only what is under it"
-    (is (= ["st/TaskDoc/t1"] (:addresses (resolve-ref "se/UI.view.dashboard"))))
-    (is (= (:addresses (resolve-ref "se/UI.view")) (:addresses (resolve-ref "se/UI")))
+    (is (= ["Lonely" "st/NoteDoc/n1" "st/TaskDoc/t1" "st/TaskDoc/t2"]
+           (members/members-under sample-db "UI.view")))
+    (is (nil? (:members (resolve-ref "UI.view"))) "resolve does not walk the graph for members"))
+  (testing "a narrower concept gets only what is under it"
+    (is (= ["st/TaskDoc/t1"] (members/members-under sample-db "UI.view.dashboard")))
+    (is (= (members/members-under sample-db "UI.view") (members/members-under sample-db "UI"))
         "UI.view is the dotted child of UI, so everything under it is under UI"))
-  (testing "a tag the graph never names is unknown"
-    (is (= :ref/unknown (err-type #(resolve-ref "se/Nothing.here"))))))
-
-(deftest st-and-se-are-reserved-store-namespaces
-  (doseq [p ["st" "se"]]
-    (is (= :declare/reserved-namespace
-           (err-type #(declare/read-declarations
-                       (str "(ns bad.r)\n(store-namespace " p " {:iri \"urn:x:\"})\n") "bad.clj")))
-        p)))
+  (testing "a concept the graph never names has no members"
+    (is (= [] (members/members-under sample-db "Nothing.here")))
+    (is (nil? (:members (resolve-ref "st/TaskDoc/t1"))))))
 
 (defn- sample-project []
-  (let [dir (fs/create-temp-dir {:prefix "kimun-addresses-"})]
+  (let [dir (fs/create-temp-dir {:prefix "kimun-graph-ops-"})]
     (fs/create-dirs (fs/path dir "kimun"))
     (fs/create-dirs (fs/path dir "docs" "sub"))
     (spit (str (fs/path dir "kimun" "model.clj"))
@@ -109,7 +109,8 @@
         (is (= [["A" "B" "C"] ["D" "E"] ["T1"] ["T2"]] (:components comps)))
         (is (vector? (:isolated comps)))
         (is (= [["D" 2] ["E" 1]] similar))
-        (is (every? catalog ["graph-path" "graph-order" "graph-components" "graph-similar"
+        (is (= [] (run-eval dir "(members-under \"T1\")")) "tagged is not isa: no members")
+        (is (every? catalog ["members-under" "graph-path" "graph-order" "graph-components" "graph-similar"
                              "links-recover" "links-lint"])))
       (finally (fs/delete-tree dir)))))
 

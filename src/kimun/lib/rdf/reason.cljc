@@ -62,7 +62,6 @@
     (let [r (iri/iri->ref iris (:iri t))]
       (case (:kind r)
         :term {:term (:name r)}
-        (:struct :semantic) {:term (iri/address-term r)}
         :anchor {:anchor (:anchor r)}
         :files {:files (:pattern r)}
         :generated {:generated {:path (:path r)}}
