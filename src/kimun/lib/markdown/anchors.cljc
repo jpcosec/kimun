@@ -11,7 +11,9 @@
      or a higher level; sections nest by level. What comes before the first
      heading (frontmatter included) belongs to the root section (empty path).
    - A BLOCK is each direct child of the document (`:heading :paragraph :list
-     :code :quote :opaque`). Nothing inside a block is anchored here.
+     :code :quote :opaque`). This reader anchors blocks, not their insides;
+     how deep a model goes (re-parsing a block with its own grammar) is
+     declared per model (docs/v2/04 §7.1).
    - A section locator is its path of titles with the ordinal among sisters
      that share the title: `[{:title \"A\" :n 0} {:title \"B\" :n 0}]`.
    - A block locator is `{:section <path> :type <type> :n <ordinal among the

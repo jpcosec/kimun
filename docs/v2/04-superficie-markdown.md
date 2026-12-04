@@ -235,7 +235,7 @@ determinista de una pasada con una pila de delimitadores:
 
 ## 7. Regiones opacas (addressability; `docs/v2/01` §4, principio 7)
 
-Se conservan como `:sign/:opaque`, hash sobre el blob, y no se descienden:
+Por defecto, el perfil las conserva como `:sign/:opaque`, con hash sobre el blob y sin bajar a su contenido. Un modelo puede declarar que se baje (§7.1). Son estas:
 
 - bloques `:html` → `"markdown/html"`; bloques `:table` → `"markdown/table"`;
 - un frontmatter inicial → `"markdown/frontmatter"` (bloque completo, `---` incluidos;
@@ -249,6 +249,42 @@ Se conservan como `:sign/:opaque`, hash sobre el blob, y no se descienden:
 
 Las regiones opacas se re-emiten byte a byte, así que un documento fuera del perfil
 sigue cumpliendo `parse(render(parse(s))) == parse(s)`.
+
+### 7.1 Profundidad declarada: lo opaco y la recursión (JP, 2026-12-04)
+
+Que el perfil deje un bloque como `:opaque` no fija hasta dónde llega el modelo, y
+tampoco es un hueco que haya que llenar. Las dos lecturas son a priori, y en kimun no
+hay a prioris: **cada caso o modelo declara** hasta dónde se baja y qué se rastrea.
+
+- **El AST es recursivo.** Son solo grafos de la misma forma, a cualquier profundidad.
+  Un archivo no es "un tipo por archivo": un Markdown puede llevar un bloque Python, ese
+  bloque un docstring, el docstring Markdown, y así hacia abajo, con un tipo y un
+  lenguaje por nodo.
+- **Dejar un bloque opaco es una opción válida.** Muchas veces no interesa saber qué
+  hay adentro. Entonces el bloque es un solo nodo, se ancla entero y su contenido es
+  texto. Un párrafo con un `[[link]]` puede quedar así si el modelo no necesita tratar
+  ese link como algo propio, por ejemplo cuando no le importa que el link cambie.
+- **Bajar un nivel es otra opción.** Cuando el modelo lo declara, el contenido del
+  bloque se vuelve a parsear con la gramática que le corresponde, y sus partes pasan a
+  ser nodos del grafo, que se pueden recorrer y anclar. Ejemplos: los campos de un
+  frontmatter, las filas y celdas de una tabla, un `wiki_link` dentro de un párrafo.
+  Un caso existente: la superficie de modelos parsea el frontmatter con `clj-yaml`
+  (`07` §5).
+- **Qué se rastrea también se declara.** Un modelo puede indexar todos los campos de
+  un frontmatter y rastrear solo algunos.
+
+El estándar para pasar de una gramática a otra es el de las **inyecciones de
+tree-sitter** (`injections.scm`). `tree-sitter-md` 0.5.3, que ya usa el pod, declara
+estas inyecciones:
+
+- yaml en el frontmatter `---` y toml en `+++`;
+- html en los bloques html;
+- en el código con cerca, el lenguaje de su info string;
+- `markdown_inline` en el texto, con el nodo `wiki_link`.
+
+Las tablas son `pipe_table` en la gramática de bloques. Hoy el pod parsea Markdown,
+`markdown_inline`, Python, JS/TS/TSX, SQL y Clojure, pero no yaml ni html. La
+declaración por modelo de la profundidad no está implementada todavía.
 
 ## 8. Mapeo al pool (docs/v2/02 §2.1)
 

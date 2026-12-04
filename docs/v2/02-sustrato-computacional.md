@@ -44,7 +44,7 @@ Node {
   class     : :sign | :symbol | :fact
   kind      : tipo dentro de la clase            ; :paragraph, :cst-block, :proposition, :triple …
   content   : datos canónicos del nodo           ; texto plano + offsets, forma lógica, (s p o)
-  address   : :structural | :opaque | :external  ; clase de direccionabilidad (01 §4, principio 7)
+  address   : :structural | :opaque | :external  ; clase de direccionabilidad, declarada por caso/modelo (01 §4, principio 7; 04 §7.1)
 }
 ```
 

@@ -86,9 +86,18 @@ como stores separados): en v2 un índice G es *otro árbol* sobre el mismo pool.
    alguien es transacción.** Fronteras de grafema/palabra/oración (Unicode UAX #29) y
    markup son deterministas. Sintaxis, morfología y extracción de hechos dependen de un
    motor y una versión. Una relación afirmada por un humano o un agente tiene autor.
-7. **La herramienta sabe sus límites.** No todo lenguaje estructurado es dato tratable.
-   Cada nodo *deriva* su clase de direccionabilidad de su `kind` (`structural`, `opaque` o
-   `external`); las regiones opacas se conservan y se anclan por evidencia, pero no se operan.
+7. **La herramienta sabe sus límites, y los límites se declaran.** No todo lenguaje
+   estructurado interesa como dato. La clase de direccionabilidad de un nodo
+   (`structural`, `opaque` o `external`) **la declara cada caso o modelo**; no se deriva
+   de su `kind` ni hay un a priori. El árbol es recursivo: un bloque puede tener adentro
+   otro lenguaje, y adentro de ese otro más (un Markdown con un bloque Python con un
+   docstring en Markdown…), y todo es grafo de la misma forma. Que un nodo sea opaco es
+   una decisión del modelo: el bloque se conserva entero, se ancla entero y su contenido
+   es texto. Si el modelo declara bajar, el contenido se vuelve a parsear con su
+   gramática y sus partes son nodos que se operan y se anclan (`04` §7.1).
+   *Corregido el 2026-12-04 (JP). La versión anterior decía que cada nodo deriva su
+   direccionabilidad de su `kind` y que las regiones opacas no se operan; eso hacía
+   del perfil un límite del modelo.*
 
 ## 5. Qué garantías tiene sentido pedir
 
