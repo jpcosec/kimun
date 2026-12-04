@@ -8,11 +8,19 @@
    `(scxml/assign t a)`) and an attribute the relation named after it
    (`(scxml/initial M s)`, `(scxml/event t \"close\")`, `(scxml/cond t q)`,
    `(scxml/target t s)`, `(scxml/location a r)`, `(scxml/expr a v)`,
-   `(scxml/datamodel M \"datalog\")`). Its states are terms, usually the SKOS
-   concepts of the scheme a class shape allows (`desk/TaskStatus`): a machine
-   governs every proposition whose object is one of its states, and the state
-   of a subject is the standing one of those (not replaced by another,
-   principle 7). Nothing here writes: answers say what to write.
+   `(scxml/datamodel M \"datalog\")`).
+
+   A machine is the lifecycle of a NODE: it is bound to the nodes it governs
+   with SHACL's own terms (`vocab.sh`), as a property shape is. `(sh/targetClass
+   M C)` says it applies to every SHACL instance of class `C` (a node typed
+   `rdf/type` `C` or a subclass of it, `rdfs/subClassOf` and the calculated
+   dotted rule, `kimun.kernel.graph.hierarchy`), and `(sh/path M r)` names the
+   property `r` of the node that holds its current state. The node's state is
+   the object of its single standing `(r node s)` (not replaced by another,
+   principle 7), and a transition answers the mutations of the node's
+   properties: the state property and the `<assign>`s. Its states are terms,
+   usually the SKOS concepts of a scheme. Nothing here writes: answers say what
+   to write.
 
    The parts of SCXML that are taken, and how:
    - `final` is sldb's `terminal`: a final state takes no transition;
@@ -42,6 +50,7 @@
             [clojure.string :as str]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.support.support :as support]))
 
@@ -59,6 +68,15 @@
 
 (def ^:private rdf-type "vocab.rdf/type")
 (def ^:private root-class "vocab.scxml/scxml")
+
+(def target-class-relation
+  "The relation that binds a machine to the class of the nodes it governs
+   (SHACL `sh:targetClass`)."
+  "vocab.sh/targetClass")
+
+(def path-relation
+  "The relation that names the node property holding the state (SHACL `sh:path`)."
+  "vocab.sh/path")
 
 (defn- rel
   "The relation name of SCXML term `local`."
@@ -93,6 +111,11 @@
   "The term names of `(objects idx r a)`."
   [idx r a]
   (into [] (keep term-of) (objects idx r a)))
+
+(defn- binding-terms
+  "The term names of the objects of `(r m …)` in `idx`, `r` a full relation name."
+  [idx r m]
+  (into [] (keep (comp term-of :b)) (get idx [r m])))
 
 (defn- event-tokens
   "The event descriptors written on a transition: its `event` strings split on
@@ -131,6 +154,8 @@
   (let [states (object-terms idx "state" id)
         finals (object-terms idx "final" id)]
     {:id id
+     :target-class (binding-terms idx target-class-relation id)
+     :path (binding-terms idx path-relation id)
      :initial (object-terms idx "initial" id)
      :datamodel (filterv string? (objects idx "datamodel" id))
      :states states
@@ -140,8 +165,8 @@
                          (read-transition idx s t)))}))
 
 (defn machine
-  "The state machine `id` of `db` as data: `{:id :initial [s…] :datamodel [s…]
-   :states [s…] :finals [s…] :transitions [{:id :source :event [d…] :conds
+  "The state machine `id` of `db` as data: `{:id :target-class [C…] :path [r…]
+   :initial [s…] :datamodel [s…] :states [s…] :finals [s…] :transitions [{:id :source :event [d…] :conds
    [q…] :targets [s…] :assign [{:id :location [r…] :expr [v…]}]}]}`, every
    list in document order (vectors because SCXML allows one value where the
    graph may hold several: `check-machine` says when). Nil when `id` is not
@@ -179,6 +204,18 @@
         finals (set (:finals m))
         all-states (into states finals)]
     (concat
+     (case (count (:target-class m))
+       1 nil
+       0 [(finding m :scxml/no-target-class
+                   (str "machine " (:id m) " is bound to no class: declare (sh/targetClass " (:id m) " C)"))]
+       [(finding m :scxml/many-target-classes (str "machine " (:id m) " declares several target classes")
+                 {:classes (:target-class m)})])
+     (case (count (:path m))
+       1 nil
+       0 [(finding m :scxml/no-path
+                   (str "machine " (:id m) " names no state property: declare (sh/path " (:id m) " r)"))]
+       [(finding m :scxml/many-paths (str "machine " (:id m) " declares several state properties")
+                 {:paths (:path m)})])
      (when (and (empty? states) (empty? finals))
        [(finding m :scxml/no-states (str "machine " (:id m) " declares no state"))])
      (case (count (:initial m))
@@ -229,7 +266,8 @@
       (:transitions m)))))
 
 (defn check-machine
-  "The structural findings of machine `m` (a `machine` map): exactly one
+  "The structural findings of machine `m` (a `machine` map): the binding to
+   its nodes, exactly one `sh/targetClass` and one `sh/path`; exactly one
    initial state that is a state; final states with no transition (sldb
    `terminal`); one target per transition, a state of the machine; at most one
    `cond`, readable as a Datalog query; a supported datamodel; one location
@@ -241,17 +279,25 @@
 
 (defn check-machines
   "`check-machine` over every machine of `db`, plus `:scxml/shared-state` for a
-   state two machines declare (its transitions would be both machines')."
+   state two machines declare (its transitions would be both machines') and
+   `:scxml/shared-binding` for two machines bound to the same class and state
+   property (a node would have two lifecycles on one property)."
   [db]
   (let [ms (machines db)
         owners (reduce (fn [acc m]
                          (reduce #(update %1 %2 (fnil conj []) (:id m))
                                  acc (distinct (concat (:states m) (:finals m)))))
-                       {} ms)]
+                       {} ms)
+        bound (group-by (juxt (comp first :target-class) (comp first :path))
+                        (filter #(and (= 1 (count (:target-class %))) (= 1 (count (:path %)))) ms))]
     (vec (concat (mapcat check-machine ms)
                  (for [[s ids] (sort-by key owners) :when (> (count ids) 1)]
                    {:code :scxml/shared-state :machine (first ids) :machines ids :state s
-                    :message (str "state " s " belongs to machines " (str/join ", " ids))})))))
+                    :message (str "state " s " belongs to machines " (str/join ", " ids))})
+                 (for [[[c r] same] (sort-by key bound) :when (> (count same) 1)
+                       :let [ids (mapv :id same)]]
+                   {:code :scxml/shared-binding :machine (first ids) :machines ids :class c :path r
+                    :message (str "machines " (str/join ", " ids) " are all bound to " c " by " r)})))))
 
 (defn- as-machine
   "Machine map of `machine` (an id or a `machine` map) in `db`; raises
@@ -261,35 +307,76 @@
       (err/raise :scxml/unknown-machine (str "no state machine " (pr-str machine-or-id))
                  {:machine machine-or-id})))
 
-(defn- scxml-relation?
-  "Whether relation name `r` is a term of `vocab.scxml` (the machine itself)."
-  [r]
-  (str/starts-with? (str r) "vocab.scxml/"))
+(defn- bound-path
+  "The state property of machine `m` (its single `sh/path`), or nil."
+  [m]
+  (when (= 1 (count (:path m))) (first (:path m))))
 
-(defn- state-prop?
-  "Whether `p` says that its subject is in one of `states` (and is not part of
-   the machine's own declaration)."
-  [states p]
-  (and (term-of (:a p)) (contains? states (term-of (:b p))) (not (scxml-relation? (:r p)))))
+(defn- bound-class
+  "The class of the nodes machine `m` governs (its single `sh/targetClass`), or nil."
+  [m]
+  (when (= 1 (count (:target-class m))) (first (:target-class m))))
+
+(defn- types-of
+  "`{node #{class…}}` of the standing `(rdf/type node class)` among `props`."
+  [props]
+  (reduce (fn [acc p]
+            (let [a (term-of (:a p)) b (term-of (:b p))]
+              (if (and (= rdf-type (:r p)) a b) (update acc a (fnil conj #{}) b) acc)))
+          {} props))
+
+(defn- target-of?
+  "Whether `node` is a SHACL instance of the class of machine `m`: typed that
+   class or one of its subclasses (`hierarchy/descends?` over `hidx`), by the
+   `{node #{class}}` `types`."
+  [types hidx m node]
+  (when-let [c (bound-class m)]
+    (boolean (some #(hierarchy/descends? hidx c false %) (get types node)))))
+
+(defn targets?
+  "Whether the node named `node` is governed by machine `m` (an id or a
+   `machine` map) of `db`: a SHACL instance of its `sh/targetClass`."
+  [db m node]
+  (let [m (if (map? m) m (machine db m))
+        props (standing db)]
+    (boolean (and m (target-of? (types-of props) (hierarchy/index props) m node)))))
 
 (defn- state-props
-  "The standing propositions `(R subject s)` with `s` a state or final state of `m`."
-  [db m subject]
-  (let [states (into (set (:states m)) (:finals m))]
-    (filterv #(and (= subject (term-of (:a %))) (state-prop? states %))
-             (standing db))))
+  "The standing propositions `(path node …)` of the state property of `m`."
+  [props m node]
+  (let [r (bound-path m)]
+    (filterv #(and r (= r (:r %)) (= node (term-of (:a %)))) props)))
+
+(defn- state-of
+  "The state of `node` in `m` among the standing `props`, `types` and `hidx`
+   (see `current-state`)."
+  [props types hidx m node]
+  (cond
+    (not (and (bound-class m) (bound-path m))) {:unbound true}
+    (not (target-of? types hidx m node)) {:not-target true}
+    :else
+    (let [ps (state-props props m node)
+          states (into (set (:states m)) (:finals m))]
+      (case (count ps)
+        0 {:none true}
+        1 (let [v (term-of (:b (first ps)))]
+            (if (contains? states v)
+              {:state v :proposition (first ps)}
+              {:not-a-state (:b (first ps)) :proposition (first ps)}))
+        {:ambiguous ps}))))
 
 (defn current-state
-  "The state of `subject` (a term name) in machine `m` of `db`: `{:state s
-   :proposition p}` for its single standing state proposition, `{:none true}`
-   when it has none, `{:ambiguous [p…]}` when it has several."
-  [db m subject]
+  "The state of `node` (a term name) in machine `m` of `db`: what its state
+   property (the machine's `sh/path`) holds. `{:state s :proposition p}` for
+   its single standing value when it is a state of `m`; `{:none true}` when the
+   node has no value; `{:ambiguous [p…]}` when it has several;
+   `{:not-a-state v :proposition p}` when its value is not a state of `m`;
+   `{:not-target true}` when the node is not an instance of the machine's
+   `sh/targetClass`; `{:unbound true}` when `m` lacks a single binding."
+  [db m node]
   (let [m (as-machine db m)
-        ps (state-props db m subject)]
-    (case (count ps)
-      0 {:none true}
-      1 {:state (term-of (:b (first ps))) :proposition (first ps)}
-      {:ambiguous ps})))
+        props (standing db)]
+    (state-of props (types-of props) (hierarchy/index props) m node)))
 
 (defn- descriptor-matches?
   "SCXML §3.12.1: descriptor `d` matches event name `e` when it is `*`, equal to
@@ -360,6 +447,23 @@
                 (assoc acc (first (:location a)) (if (= 1 (count vals)) (first vals) vals)))))
           {} (:assign t)))
 
+(defn- mutations-of
+  "The mutations of `subject`'s properties a transition from the state
+   proposition `prop` to `target` makes, with `sets` its assigns: one
+   `{:property r :node subject :values [b…] :replaces [id…]}` per property,
+   `:values` its new values (graph endpoints: `{:term s}` or a literal) and
+   `:replaces` the ids of the standing propositions `(r subject …)` they replace
+   (append-only, principle 7). The state property comes first, and only when the
+   state changes; then the assigns in document order."
+  [idx subject prop from target sets assign-order]
+  (let [old-ids (fn [r] (mapv :id (get idx [r subject])))]
+    (vec (concat
+          (when (not= from target)
+            [{:property (:r prop) :node subject :values [{:term target}] :replaces [(:id prop)]}])
+          (for [r (distinct assign-order)
+                :let [v (get sets r)]]
+            {:property r :node subject :values (if (vector? v) v [v]) :replaces (old-ids r)})))))
+
 (defn transition
   "Evaluates, without writing, `event` (a string; nil for eventless
    transitions) on `subject` (a term name) in `machine` (an id or a `machine`
@@ -369,13 +473,19 @@
    taken.
 
    Allowed: `{:allowed? true :machine :subject :event :from :transition
-   :target :final? :state-relation :replaces :sets}`: `:target` is the new
-   state (`:from` for a targetless transition), `:final?` whether it is final,
-   `:state-relation` the relation that holds the state and `:replaces` the id
-   of the proposition the new state must replace (append-only), and `:sets`
-   the `{relation value}` the transition assigns (sldb `sets`).
+   :target :final? :state-relation :replaces :sets :mutations}`: `:target` is
+   the new state (`:from` for a targetless transition), `:final?` whether it
+   is final, `:state-relation` the node property that holds the state (the
+   machine's `sh/path`) and `:replaces` the id of the proposition the new
+   state must replace (append-only), `:sets` the `{relation value}` the
+   transition assigns (sldb `sets`), and `:mutations` the changes of the
+   node's properties (`mutations-of`): the state property, when the state
+   changes, and each assigned property.
 
-   Not allowed: `{:allowed? false :reason r …}`, `r` one of `:no-state`,
+   Not allowed: `{:allowed? false :reason r …}`, `r` one of `:unbound` (the
+   machine lacks its `sh/targetClass` or `sh/path`), `:not-target` (the node is
+   not an instance of the target class), `:not-a-state` (the state property
+   holds a value that is not a state of the machine), `:no-state`,
    `:ambiguous-state`, `:final` (a final state takes no transition, sldb
    `terminal`), `:no-transition` (none matches the event) or `:blocked` (each
    matching one failed; `:blocked` lists `{:transition :why}`, `:why` one of
@@ -385,6 +495,9 @@
         base {:machine (:id m) :subject subject :event event}
         cur (current-state db m subject)]
     (cond
+      (:unbound cur) (assoc base :allowed? false :reason :unbound)
+      (:not-target cur) (assoc base :allowed? false :reason :not-target)
+      (contains? cur :not-a-state) (assoc base :allowed? false :reason :not-a-state :value (:not-a-state cur))
       (:none cur) (assoc base :allowed? false :reason :no-state)
       (:ambiguous cur) (assoc base :allowed? false :reason :ambiguous-state
                               :states (mapv (comp term-of :b) (:ambiguous cur)))
@@ -415,7 +528,9 @@
                                :final? (boolean (some #{target} (:finals m)))
                                :state-relation (:r prop)
                                :replaces (:id prop)
-                               :sets sets)))))))))))))
+                               :sets sets
+                               :mutations (mutations-of idx subject prop from target sets
+                                                        (map (comp first :location) (:assign t))))))))))))))))
 
 (defn on-retract
   "`transition` on `retract-event`: what the retraction of `subject` closes it
@@ -428,12 +543,25 @@
   [db id]
   (some #(when (= id (:id %)) %) (:propositions db)))
 
+(defn- not-in-state
+  "The `:reason` (and extra keys) of a `current-state` answer `cur` that names
+   no state, or nil when it names one."
+  [cur]
+  (cond
+    (:unbound cur) {:reason :unbound}
+    (:not-target cur) {:reason :not-target}
+    (contains? cur :not-a-state) {:reason :not-a-state :value (:not-a-state cur)}
+    (:none cur) {:reason :no-state}
+    (:ambiguous cur) {:reason :ambiguous-state}
+    :else nil))
+
 (defn undo
   "How to undo the last state change of `subject` in `machine` without
    deleting history: `{:allowed? true :target s :replaces id :state-relation r}`
    says to write `(r subject s)` replacing the current state proposition `id`,
    `s` being the state that proposition had replaced. `{:allowed? false
-   :reason r}` with `r` `:no-state`, `:ambiguous-state` or `:nothing-to-undo`
+   :reason r}` with `r` `:unbound`, `:not-target`, `:not-a-state`,
+   `:no-state`, `:ambiguous-state` (as in `transition`) or `:nothing-to-undo`
    (the current state replaced no other state of the machine; an inverse
    transition, if declared, is taken with `transition`). Propositions are
    content-addressed: written again in the same context, `(r subject s)` is the
@@ -444,10 +572,8 @@
         base {:machine (:id m) :subject subject}
         cur (current-state db m subject)
         states (into (set (:states m)) (:finals m))]
-    (cond
-      (:none cur) (assoc base :allowed? false :reason :no-state)
-      (:ambiguous cur) (assoc base :allowed? false :reason :ambiguous-state)
-      :else
+    (if-let [no (not-in-state cur)]
+      (merge base {:allowed? false} no)
       (let [p (:proposition cur)
             prev (some->> (:replaces p) (prop-by-id db))]
         (if (and prev (= (:r prev) (:r p)) (= (:a prev) (:a p)) (contains? states (term-of (:b prev))))
@@ -455,36 +581,36 @@
                  :replaces (:id p) :state-relation (:r p))
           (assoc base :allowed? false :reason :nothing-to-undo :from (:state cur)))))))
 
-(defn- machine-of-state
-  "The first machine of `ms` that has state or final state `s`."
-  [ms s]
-  (some #(when (some #{s} (concat (:states %) (:finals %))) %) ms))
+(defn- change-ctx
+  "What `check-change` reads of `db`, computed once: its machines, the standing
+   propositions, the types of every node and the class hierarchy."
+  [db]
+  (let [props (standing db)]
+    {:db db :machines (machines db) :props props
+     :types (types-of props) :hidx (hierarchy/index props)}))
 
-(defn check-change
-  "Whether proposition `new` of `db`, which `:replaces` the proposition `old`
-   of the same relation and subject, is a valid change of state. Nil when it
-   is not a change of state of any machine (neither object is a state).
-   Valid: `{:valid? true :kind :transition :transitions [t…]}` when the
-   machine declares a transition from the old state to the new one (its event
-   and cond are not evaluated: they belong to the moment it is taken), or
-   `{:valid? true :kind :undo}` when `new` restores the state `old` had
-   replaced (undo by `:replaces`, history kept). Otherwise `{:valid? false
-   :reason r}`, `r` one of `:final` (the old state is final, sldb `terminal`),
-   `:other-machine` (the new object is not a state of the same machine) or
-   `:no-transition`."
-  [db new]
+(defn- governing
+  "The machines of `ctx` whose state property is relation `r` and whose target
+   class has `node` as an instance."
+  [{:keys [machines types hidx]} r node]
+  (filterv #(and (= r (bound-path %)) (target-of? types hidx % node)) machines))
+
+(defn- check-change*
+  "`check-change` of `new` over `ctx` (`change-ctx`)."
+  [{:keys [db] :as ctx} new]
   (let [old (some->> (:replaces new) (prop-by-id db))
-        ms (machines db)
-        from (some-> old :b term-of)
-        to (term-of (:b new))
-        m (or (when from (machine-of-state ms from)) (when to (machine-of-state ms to)))]
-    (when (and old m (= (:r old) (:r new)) (= (:a old) (:a new)) (not (scxml-relation? (:r new))))
-      (let [base {:machine (:id m) :proposition (:id new) :replaces (:id old) :from from :to to}
+        node (term-of (:a new))
+        m (when (and old node (= (:r old) (:r new)) (= (:a old) (:a new)))
+            (first (governing ctx (:r new) node)))]
+    (when m
+      (let [from (some-> old :b term-of)
+            to (term-of (:b new))
+            base {:machine (:id m) :proposition (:id new) :replaces (:id old) :from from :to to}
             states (set (concat (:states m) (:finals m)))
             before (some->> (:replaces old) (prop-by-id db))]
         (cond
           (not (and (contains? states from) (contains? states to)))
-          (assoc base :valid? false :reason :other-machine)
+          (assoc base :valid? false :reason :not-a-state)
 
           (and before (= (:r before) (:r old)) (= (:a before) (:a old)) (= to (term-of (:b before))))
           (assoc base :valid? true :kind :undo)
@@ -498,21 +624,40 @@
               (assoc base :valid? true :kind :transition :transitions (mapv :id ts))
               (assoc base :valid? false :reason :no-transition))))))))
 
+(defn check-change
+  "Whether proposition `new` of `db`, which `:replaces` the proposition `old`
+   of the same relation and subject, is a valid change of state. It is one
+   when its relation is the state property (`sh/path`) of a machine whose
+   `sh/targetClass` has its subject as an instance; nil otherwise.
+   Valid: `{:valid? true :kind :transition :transitions [t…]}` when the
+   machine declares a transition from the old state to the new one (its event
+   and cond are not evaluated: they belong to the moment it is taken), or
+   `{:valid? true :kind :undo}` when `new` restores the state `old` had
+   replaced (undo by `:replaces`, history kept). Otherwise `{:valid? false
+   :reason r}`, `r` one of `:final` (the old state is final, sldb `terminal`),
+   `:not-a-state` (the old or the new value is not a state of the machine) or
+   `:no-transition`."
+  [db new]
+  (check-change* (change-ctx db) new))
+
 (defn check-changes
   "Every invalid change of state in `db`: `check-change` of each proposition
    that `:replaces` another, kept when not valid, plus
-   `{:valid? false :reason :ambiguous-state}` for a subject with several
-   standing state propositions in one machine."
+   `{:valid? false :reason :ambiguous-state}` for a node with several standing
+   values of a machine's state property."
   [db]
-  (let [ms (machines db)
+  (let [{:keys [machines props types hidx] :as ctx} (change-ctx db)
         bad (for [p (:propositions db)
                   :when (:replaces p)
-                  :let [c (check-change db p)]
+                  :let [c (check-change* ctx p)]
                   :when (and c (not (:valid? c)))]
               c)
-        amb (for [m ms
-                  :let [states (set (concat (:states m) (:finals m)))
-                        by-subject (group-by (comp term-of :a) (filter #(state-prop? states %) (standing db)))]
+        amb (for [m machines
+                  :let [r (bound-path m)
+                        by-subject (group-by (comp term-of :a)
+                                             (filter #(and r (= r (:r %)) (term-of (:a %))
+                                                           (target-of? types hidx m (term-of (:a %))))
+                                                     props))]
                   [subject ps] (sort-by key by-subject)
                   :when (> (count ps) 1)]
               {:machine (:id m) :subject subject :valid? false :reason :ambiguous-state

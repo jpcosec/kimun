@@ -70,3 +70,26 @@
       (is (true? (:isomorphic r2)))
       (is (= 1 (- (count (:lost r2)) (count (:lost r)))) "Turtle says it joined the graphs")
       (is (= "7.6.0" (:rdflib h))))))
+
+(deftest export-rdf-carries-the-web-annotation-selectors-of-anchors
+  (let [dir (sample-project)]
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "docs" "a.md")) "# Intro\n\nHello world.\n\n# Other\n\nMore.\n")
+    (spit (str (fs/path dir "kimun" "notes.clj"))
+          (str "(ns notes)\n"
+               "(relation about \"A is about B.\")\n"
+               "(about notes/x (at \"docs/a.md\" [\"Intro\"] {:type :paragraph :n 1}))\n"
+               "(about notes/y (at \"docs/gone.md\" [\"Gone\"]))\n"))
+    (let [out (value dir "(export-rdf {:format :trig})")
+          text (:text out)]
+      (testing "a block anchor that resolves carries both selectors"
+        (is (str/includes? text "rdf:type oa:SpecificResource"))
+        (is (str/includes? text "rdf:type oa:TextQuoteSelector"))
+        (is (str/includes? text "oa:exact \"Hello world.\\n\""))
+        (is (str/includes? text "rdf:type oa:FragmentSelector"))
+        (is (str/includes? text "rdf:value \"line=2,3\""))
+        (is (str/includes? text "dcterms:conformsTo <http://tools.ietf.org/rfc/rfc5147>")))
+      (testing "an anchor into a missing file has only oa:hasSource and is listed in :lost"
+        (is (str/includes? text "<urn:kimun:ref:at%3Adocs%2Fgone.md>"))
+        (is (= ["at:docs/gone.md#[[\"Gone\"]]"]
+               (mapv :id (filter #(= "anchor-selector" (name (:what %))) (:lost out)))))))))

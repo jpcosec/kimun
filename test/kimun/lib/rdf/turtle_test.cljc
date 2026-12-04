@@ -6,8 +6,10 @@
    reference."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.anchoring.declared :as declared]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host-default]
+            [kimun.lib.languages :as languages]
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.turtle :as t]
             [kimun.lib.session.session :as session]))
@@ -166,7 +168,7 @@
   (is (vector? t/rules))
   (is (every? #(and (keyword? (:id %)) (contains? % :from) (vector? (:to %)) (boolean? (:reversible %))) t/rules))
   (is (= #{:proposition :type-of :relation :def-type :reification :how :by :observed :replaces
-           :at :notes :proposition-as-term :literal}
+           :at :anchor :notes :proposition-as-term :literal}
          (set (map :id t/rules)))))
 
 (deftest vocab-features-iri-typed-bnode-collection-and-no-provenance
@@ -225,3 +227,71 @@
       (is (str/includes? out-1 "@prefix onto_2: <https://beta.example.org/ns#> ."))
       (is (str/includes? out-1 "onto:A"))
       (is (str/includes? out-1 "onto_2:B")))))
+
+;; ------------------------------------------------ Web Annotation of anchors
+
+(def ^:private anchored-src
+  "(ns notes)
+
+(relation about \"A is about B.\")
+
+(about notes/x (at \"docs/a.md\" [\"Intro\"]))
+(about notes/y (at \"docs/gone.md\" [\"Gone\"]))
+(about notes/z (at \"docs/a.md\"))
+")
+
+(def ^:private a-md
+  "# Intro\n\nHello world.\n\n# Other\n\nMore.\n")
+
+(defn- anchored-db
+  "A session whose propositions anchor a section, a section of a missing file
+   and a whole file."
+  []
+  (:db (session/snapshot (session/open {:sources [{:file "kimun/notes.clj" :text anchored-src}]}))))
+
+(defn- resolution
+  "`t/resolved-anchors` of the anchors of `d` over the files `texts`."
+  [d texts]
+  (t/resolved-anchors (declared/states host-default/host (:propositions d)
+                                       {:read-now #(get texts %) :languages languages/default})
+                      texts))
+
+(deftest anchors-are-web-annotation-specific-resources
+  (let [d (anchored-db)
+        texts {"docs/a.md" a-md}
+        res (resolution d texts)
+        sec "at:docs/a.md#[[\"Intro\"]]"
+        gone "at:docs/gone.md#[[\"Gone\"]]"]
+    (testing "the resolution gives the full text of the anchor and its line range"
+      (is (= {sec {:lines [0 3] :exact "# Intro\n\nHello world.\n"}} res)
+          "the missing file and the whole-file anchor have no range"))
+    (testing "each anchor of a part of a file is an oa:SpecificResource with its file as oa:hasSource"
+      (let [out (t/compile-db d {:format :trig :anchors res})
+            text (:text out)
+            nq (:text (t/compile-nquads d {:format :trig :anchors res}))
+            A (fn [r] (str "<" (iri/ref-iri r) ">"))]
+        (is (str/includes? text "@prefix oa: <http://www.w3.org/ns/oa#> ."))
+        (is (str/includes? text "@prefix dcterms: <http://purl.org/dc/terms/> ."))
+        (doseq [r [sec gone]]
+          (is (str/includes? nq (str (A r) " <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/oa#SpecificResource>")) r))
+        (is (str/includes? nq (str (A sec) " <http://www.w3.org/ns/oa#hasSource> " (A "at:docs/a.md"))))
+        (is (str/includes? nq (str (A gone) " <http://www.w3.org/ns/oa#hasSource> " (A "at:docs/gone.md"))))
+        (is (not (str/includes? nq (str (A "at:docs/a.md") " <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/oa#SpecificResource>")))
+            "a whole-file anchor is the source itself")
+        (testing "the resolved one carries a TextQuoteSelector and an RFC 5147 FragmentSelector"
+          (is (str/includes? text "oa:exact \"# Intro\\n\\nHello world.\\n\""))
+          (is (str/includes? text "rdf:type oa:TextQuoteSelector"))
+          (is (str/includes? text "rdf:type oa:FragmentSelector"))
+          (is (str/includes? text "rdf:value \"line=0,3\""))
+          (is (str/includes? text "dcterms:conformsTo <http://tools.ietf.org/rfc/rfc5147>"))
+          (is (= 2 (count (re-seq #"<http://www.w3.org/ns/oa#hasSelector>" nq))) "only the resolved anchor has selectors"))
+        (testing "the unresolved one is said in :lost"
+          (is (= [{:what :anchor-selector :id gone}]
+                 (mapv #(select-keys % [:what :id]) (filter #(= :anchor-selector (:what %)) (:lost out))))))
+        (testing "deterministic"
+          (is (= text (:text (t/compile-db (update d :propositions (comp vec reverse)) {:format :trig :anchors res})))))))
+    (testing "without a resolution only oa:hasSource is projected and nothing is reported"
+      (let [out (t/compile-db d {:format :trig})]
+        (is (str/includes? (:text out) "oa:hasSource"))
+        (is (not (str/includes? (:text out) "oa:hasSelector")))
+        (is (empty? (filter #(= :anchor-selector (:what %)) (:lost out))))))))

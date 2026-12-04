@@ -16,6 +16,7 @@
    characters as `\\uXXXX`); lines end in `\\n`; no date or version in the output."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.base.ref :as ref]
             [kimun.lib.rdf.iri :as iri]))
 
 (def provenance-context
@@ -84,6 +85,18 @@
     :from '{:at {:file f :line n}}
     :to [["P" "kimun:at" "\"f:n\"" "G"]]
     :reversible true}
+   {:id :anchor
+    :from '{:anchor {:path p :locator l}}
+    :to [["<at:p#l>" "rdf:type" "oa:SpecificResource" "urn:kimun:context:<context>"]
+         ["<at:p#l>" "oa:hasSource" "<at:p>" "urn:kimun:context:<context>"]
+         ["<at:p#l>" "oa:hasSelector" "_:q" "urn:kimun:context:<context>"]
+         ["_:q" "rdf:type" "oa:TextQuoteSelector" "urn:kimun:context:<context>"]
+         ["_:q" "oa:exact" "\"text\"" "urn:kimun:context:<context>"]
+         ["<at:p#l>" "oa:hasSelector" "_:f" "urn:kimun:context:<context>"]
+         ["_:f" "rdf:type" "oa:FragmentSelector" "urn:kimun:context:<context>"]
+         ["_:f" "rdf:value" "\"line=s,e\"" "urn:kimun:context:<context>"]
+         ["_:f" "dcterms:conformsTo" "<http://tools.ietf.org/rfc/rfc5147>" "urn:kimun:context:<context>"]]
+    :reversible false}
    {:id :notes
     :from '{:why w :reason r :fingerprint h}
     :to [["P" "kimun:why" "\"w\"" "G"] ["P" "kimun:reason" "\"r\"" "G"] ["P" "kimun:fingerprint" "\"h\"" "G"]]
@@ -157,6 +170,20 @@
 (def ^:private sh-ns
   "W3C SHACL vocabulary namespace IRI."
   "http://www.w3.org/ns/shacl#")
+
+(def ^:private oa-ns
+  "W3C Web Annotation vocabulary namespace IRI."
+  "http://www.w3.org/ns/oa#")
+
+(def ^:private dcterms-ns
+  "DCMI Metadata Terms namespace IRI."
+  "http://purl.org/dc/terms/")
+
+(def rfc5147
+  "The IRI the Web Annotation Data Model (§4.2.1) names for a fragment of plain
+   text: RFC 5147, whose `line=s,e` scheme selects the lines between line
+   positions `s` and `e` (0-based positions between lines)."
+  "http://tools.ietf.org/rfc/rfc5147")
 
 (defn- ttl-iri
   "The Turtle form of IRI `s`: `prefix:local` when a namespace of
@@ -300,6 +327,94 @@
                  [{:what :also-at :id (:id p)
                    :reason (str (count (:also-at p)) " repeated position(s) with their own :how/:by; only the first :how/:by/:at is projected")}])}))))
 
+(defn- line-starts
+  "The 0-based offset (in characters) where each line of `text` starts."
+  [^String text]
+  (loop [i 0 acc [0]]
+    (if (>= i (count text))
+      acc
+      (recur (inc i) (if (= \newline (.charAt text i)) (conj acc (inc i)) acc)))))
+
+(defn- lines-text
+  "The text of lines `[s e)` (0-based, half open) of `text`, line ends included,
+   or nil when `text` has fewer lines."
+  [text [s e]]
+  (let [starts (line-starts text)
+        n (count starts)]
+    (when (and (int? s) (int? e) (<= 0 s e) (<= e n))
+      (subs text (nth starts s) (if (< e n) (nth starts e) (count text))))))
+
+(def ^:private resolved-statuses
+  "The `kimun.kernel.anchoring.declared/states` statuses that place an anchor
+   in the file as it is now."
+  #{:resolved :anchored :mutated})
+
+(defn resolved-anchors
+  "The resolution of the anchors of `rows` (as `kimun.kernel.anchoring.declared/states`
+   returns them) over `texts` (`{path text}`, the files as they are now), the
+   value of option `:anchors` of `quads`/`compile-db`: `{ref {:lines [s e]
+   :exact text}}`, `ref` the canonical reference of the anchor (the row's
+   `:ref`), `[s e)` the 0-based half-open line range its language gives (the
+   `:lines` of Markdown, Clojure and code anchors) and `:exact` the text of
+   those lines. An anchor is left out when it does not place one range of the
+   file now (missing file, `:unresolved`, `:ambiguous`, `:unsupported`, any
+   `:unknown`), when it is the whole file (it is its own source) or a Markdown
+   `:span` (its `:lines` are those of its enclosing block, not its own).
+   Pure: the texts arrive as data."
+  [rows texts]
+  (into (sorted-map)
+        (for [{r :ref :keys [anchor kind status lines]} rows
+              :when (and r (contains? resolved-statuses status) lines
+                         (not (#{:file :span} kind)))
+              :let [text (get texts (:path anchor))
+                    exact (when (string? text) (lines-text text lines))]
+              :when exact]
+          [r {:lines lines :exact exact}])))
+
+(defn- anchor-nodes
+  "The `{:anchor …}` endpoints of `p` with a locator (a part of a file)."
+  [p]
+  (filter #(and (map? %) (:anchor %) (seq (get-in % [:anchor :locator])))
+          [(:a p) (:b p)]))
+
+(defn- oa
+  "The IRI term of Web Annotation term `word`."
+  [word]
+  (I (str oa-ns word)))
+
+(defn- anchor-quads
+  "`{:quads :lost}` of the anchors `p` uses as endpoints (rule `:anchor`), in
+   the graph of its context: each an `oa:SpecificResource` whose
+   `oa:hasSource` is its file (the whole-file anchor `at:<path>`), with an
+   `oa:TextQuoteSelector` (`oa:exact`, the text of its lines) and an
+   `oa:FragmentSelector` (`rdf:value` `line=s,e`, `dcterms:conformsTo` RFC 5147)
+   when `resolutions` (`resolved-anchors`) has it. When `resolutions` is given
+   and lacks an anchor, its selectors are reported in `:lost`."
+  [iris p resolutions]
+  (let [g (graph-of (:context p))]
+    (reduce
+     (fn [acc node]
+       (let [r (ref/endpoint-ref node)
+             A (I (iri/node-iri iris node))
+             src (I (iri/ref-iri (ref/render {:kind :anchor :path (get-in node [:anchor :path]) :locator []})))
+             {:keys [lines exact]} (get resolutions r)
+             q {:bnode (str "a" (sha256-hex16 (str r "\nquote")))}
+             f {:bnode (str "a" (sha256-hex16 (str r "\nlines")))}]
+         (cond-> (update acc :quads into [[A (W "rdf:type") (oa "SpecificResource") g]
+                                          [A (oa "hasSource") src g]])
+           exact (update :quads into [[A (oa "hasSelector") q g]
+                                      [q (W "rdf:type") (oa "TextQuoteSelector") g]
+                                      [q (oa "exact") {:lex exact} g]
+                                      [A (oa "hasSelector") f g]
+                                      [f (W "rdf:type") (oa "FragmentSelector") g]
+                                      [f (W "rdf:value") {:lex (str "line=" (first lines) "," (second lines))} g]
+                                      [f (I (str dcterms-ns "conformsTo")) (I rfc5147) g]])
+           (and resolutions (not exact))
+           (update :lost conj {:what :anchor-selector :id r
+                               :reason "the anchor was not resolved to one range of its file now; only oa:hasSource is projected"}))))
+     {:quads [] :lost []}
+     (anchor-nodes p))))
+
 (defn- relation-quads
   "The triples of declared relation `rel` under `iris`."
   [iris rel]
@@ -412,7 +527,7 @@
 
 (defn quads
   "`{:quads [[s p o g] …] :lost [...]}` of `db` under `opts`
-   `{:contexts :provenance? :relation-meta? :shapes?}`: every quad once, sorted
+   `{:contexts :provenance? :relation-meta? :shapes? :anchors}`: every quad once, sorted
    by graph and N-Triples form (`g` nil is the default graph). The pure core of
    `compile-db` and `compile-nquads`."
   [db opts]
@@ -421,8 +536,10 @@
         prov? (get opts :provenance? true)
         rel-meta? (get opts :relation-meta? true)
         shapes? (get opts :shapes? true)
-        props (for [p (:propositions db) :when (keep-context? only (:context p))]
-                (proposition-quads iris p prov?))
+        anchors (:anchors opts)
+        props (for [p (:propositions db) :when (keep-context? only (:context p))
+                    x [(proposition-quads iris p prov?) (anchor-quads iris p anchors)]]
+                x)
         rels (when rel-meta?
                (for [[_ rel] (sort-by key (:relations db)) :when (keep-context? only (:context rel))]
                  (relation-quads iris rel)))
@@ -434,7 +551,7 @@
         k (fn [[s p o g]] [(or g "") (nt-term s) (nt-term p) (nt-term o)])]
     {:quads (sorted-by-key k all)
      :lost (vec (sort-by (juxt (comp str :what) (comp str :id))
-                         (concat (mapcat :lost props) (when rel-meta? (unruled db only)))))}))
+                         (distinct (concat (mapcat :lost props) (when rel-meta? (unruled db only))))))}))
 
 ;; ---------------------------------------------------------------- writers
 
@@ -461,15 +578,18 @@
 
 (defn- export-namespaces
   "Sorted `[prefix ns-iri]` list for the export, adding `sh` when any quad uses
-   SHACL or `vocab.sh` is loaded, plus deterministic disambiguated context prefixes
+   SHACL or `vocab.sh` is loaded, `oa` and `dcterms` when a quad uses them, plus deterministic disambiguated context prefixes
    referenced in `qs`."
   [db qs]
-  (let [sh-used? (or (contains? (:contexts db) "vocab.sh")
-                     (some (fn [[s p o _]]
-                             (some #(when-let [i (:iri %)] (str/starts-with? i sh-ns)) [s p o]))
-                           qs))
+  (let [uses? (fn [ns-iri]
+                (some (fn [[s p o _]]
+                        (some #(when-let [i (:iri %)] (str/starts-with? i ns-iri)) [s p o]))
+                      qs))
+        sh-used? (or (contains? (:contexts db) "vocab.sh") (uses? sh-ns))
         base-ns (cond-> iri/namespaces
-                  sh-used? (assoc "sh" sh-ns))
+                  sh-used? (assoc "sh" sh-ns)
+                  (uses? oa-ns) (assoc "oa" oa-ns)
+                  (uses? dcterms-ns) (assoc "dcterms" dcterms-ns))
         all-ns (iri/disambiguate-prefixes base-ns (or (:contexts db) {}))
         quad-iris (into #{}
                         (for [[s p o _] qs
@@ -531,7 +651,8 @@
 (defn compile-db
   "Compiles `db` to `{:format :text :triples n :rules rules :lost [...]}`. `opts`:
    `:format` `:turtle` (default) or `:trig`, `:contexts` a set of context names
-   or nil for all. `:trig` writes each context as its `GRAPH` block; `:turtle`
+   or nil for all, `:anchors` the resolution of the anchors (`resolved-anchors`;
+   without it an anchor of a part of a file is projected with no selector). `:trig` writes each context as its `GRAPH` block; `:turtle`
    writes the union of the graphs (the provenance keeps each context by
    reification) and says in `:lost` that the separation was lost when there was
    more than one graph. `:triples` counts the triples written (quads for TriG)."

@@ -276,7 +276,7 @@
     :signature "(export-rdf) | (export-rdf {:format :turtle|:trig :contexts [ctx ...]})"
     :category "semantic"
     :read-only true
-    :doc "Compile the session to Turtle (default) or TriG with the public, deterministic rules of kimun.lib.rdf.turtle/rules (same bytes for the same session): each proposition (R A B) a triple in the named graph urn:kimun:context:<context>; type-of rdf:type; relation rdf:Property with rdfs:comment; its provenance by reification in urn:kimun:context:kimun.provenance (kimun:how, prov:wasAttributedTo the author, prov:wasGeneratedBy a reading when :observed, prov:wasRevisionOf for :replaces); typed literals as XSD. :contexts keeps only those contexts. What has no rule is listed in :lost as {:what :id :reason}; Turtle joins the graphs and says so in :lost. Returns {:format :text :triples :lost}."
+    :doc "Compile the session to Turtle (default) or TriG with the public, deterministic rules of kimun.lib.rdf.turtle/rules (same bytes for the same session): each proposition (R A B) a triple in the named graph urn:kimun:context:<context>; type-of rdf:type; relation rdf:Property with rdfs:comment; its provenance by reification in urn:kimun:context:kimun.provenance (kimun:how, prov:wasAttributedTo the author, prov:wasGeneratedBy a reading when :observed, prov:wasRevisionOf for :replaces); typed literals as XSD; each anchor (at path locator) of a part of a file an oa:SpecificResource with oa:hasSource its file and, when it resolves now, an oa:TextQuoteSelector (oa:exact, the full text of its lines) and an oa:FragmentSelector (rdf:value line=s,e, RFC 5147). :contexts keeps only those contexts. What has no rule is listed in :lost as {:what :id :reason}; Turtle joins the graphs and says so in :lost. Returns {:format :text :triples :lost}."
     :example "(export-rdf {:format :trig})"}
    {:name "export-rdf-check"
     :signature "(export-rdf-check) | (export-rdf-check {:format :turtle|:trig :contexts [ctx ...]})"
@@ -1221,11 +1221,30 @@
 
 ;; -------------------------------------- end graph analysis and text links
 
+(defn- anchor-resolution
+  "The resolution of the anchors of `db` as the RDF export takes it (option
+   `:anchors`, `kimun.lib.rdf.turtle/resolved-anchors`): their states now
+   (`kimun.kernel.anchoring.declared/states` with `languages/default` over
+   `read-now`) and the text of their files. A declaration whose locator does
+   not read leaves every anchor without selectors (the export lists them in
+   `:lost`) instead of failing the export."
+  [db read-now]
+  (let [ps (filterv (fn [p] (some #(and (map? %) (:anchor %)) [(:a p) (:b p)])) (:propositions db))
+        rows (err/rescue-any (fn [_] [])
+                             (declared-anchors/states host/host ps {:read-now read-now :languages languages/default}))
+        texts (into {} (for [path (distinct (keep (comp :path :anchor) rows))
+                             :let [t (read-now path)]
+                             :when t]
+                         [path t]))]
+    (rdf/resolved-anchors rows texts)))
+
 (defn- rdf-opts
   "The options of `kimun.lib.rdf.turtle/compile-db` from SDK `opts`: `:format`
-   as a keyword (a string from JSON clients too), `:contexts` as a set."
-  [opts]
-  (cond-> {}
+   as a keyword (a string from JSON clients too), `:contexts` as a set, and
+   `:anchors` the resolution of the anchors of `db` over `read-now`
+   (`anchor-resolution`), so each one carries its Web Annotation selectors."
+  [db read-now opts]
+  (cond-> {:anchors (anchor-resolution db read-now)}
     (:format opts) (assoc :format (keyword (name (:format opts))))
     (some? (:contexts opts)) (assoc :contexts (set (map str (:contexts opts))))))
 
@@ -1777,13 +1796,13 @@
 
      'export-rdf
      (fn
-       ([] (select-keys (rdf/compile-db (current-db) {}) [:format :text :triples :lost]))
-       ([opts] (select-keys (rdf/compile-db (current-db) (rdf-opts opts)) [:format :text :triples :lost])))
+       ([] (let [d (current-db)] (select-keys (rdf/compile-db d (rdf-opts d read-now {})) [:format :text :triples :lost])))
+       ([opts] (let [d (current-db)] (select-keys (rdf/compile-db d (rdf-opts d read-now opts)) [:format :text :triples :lost]))))
 
      'export-rdf-check
      (fn
-       ([] (rdf-check (current-db) {}))
-       ([opts] (rdf-check (current-db) (rdf-opts opts))))
+       ([] (let [d (current-db)] (rdf-check d (rdf-opts d read-now {}))))
+       ([opts] (let [d (current-db)] (rdf-check d (rdf-opts d read-now opts)))))
 
      'semantic-health
      (fn [] (rdf-engine/health (rdf-process/engine)))
