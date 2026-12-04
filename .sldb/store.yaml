@@ -737,6 +737,9 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-detector-residente-de-mutaciones-cache-de-proyecciones-y-tabla-de-reglas.md
 graph_backend: networkx
 policy: {}
 tag_models:

@@ -23,6 +23,7 @@
             [kimun.face.errors :as errors]
             [kimun.face.http.guard :as guard]
             [kimun.face.http.routes :as routes]
+            [kimun.ops.detector :as detector]
             #?(:clj [org.httpkit.server :as hk])))
 
 ;; ---------------------------------------------------------------- envelope -> status
@@ -192,7 +193,9 @@
    that is not `application/json`, 400 invalid JSON body or an input that
    leaves the project, `serve/path-outside-project`)."
   [routes config]
-  (let [ctx (assoc config :lock (Object.))
+  (let [ctx (assoc config
+                   :lock (Object.)
+                   :detector-box (or (:detector-box config) (atom nil)))
         cors? (:cors? config)
         port #(let [p (:port config)] (if (and (integer? p) (pos? p)) p (some-> (:bound-port config) deref)))
         forbidden (fn [e] (respond (status-of e) e cors?))]
@@ -240,10 +243,19 @@
    #?(:clj (let [host (or (:host config) "127.0.0.1")
                  _ (guard/check-config! config)
                  bound (atom nil)
-                 srv (hk/run-server (handler routes (assoc config :bound-port bound))
+                 detector-box (or (:detector-box config) (atom nil))
+                 srv (hk/run-server (handler routes (assoc config :bound-port bound :detector-box detector-box))
                                     {:ip host :port (or (:port config) 0) :legacy-return-value? false})]
              (reset! bound (hk/server-port srv))
-             {:host host :port (hk/server-port srv) :stop! (fn [] (hk/server-stop! srv {:timeout 100}))})
+             {:host host
+              :port (hk/server-port srv)
+              :stop! (fn []
+                       (try
+                         (hk/server-stop! srv {:timeout 100})
+                         (finally
+                           (when-let [det @detector-box]
+                             (try (detector/close-detector! det) (catch Throwable _ nil))
+                             (reset! detector-box nil)))))})
       :cljs (throw (ex-info "serve needs the JVM" {})))))
 
 (defn stop!

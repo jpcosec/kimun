@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T03:39:34Z'
+  at: '2026-12-04T03:40:52Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,7 +9,8 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks: []
+tasks:
+- desk/tasks/task-detector-residente-de-mutaciones-cache-de-proyecciones-y-tabla-de-reglas.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -45,3 +46,5 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
+
+- Detector residente de mutaciones, caché de proyecciones y tabla de reglas [draft] - Mantener sesión viva con detección incremental de 5 eventos, caché por blob en proyecciones, tabla cerrada mutación x clase -> acción con idempotencia, puente SCXML y deshacer append-only

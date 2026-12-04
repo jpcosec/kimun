@@ -20,6 +20,8 @@
     'projection-rules 'projection-report 'write-projection! 'pkg-check 'pkg-new!
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands 'declaration-errors
+    'scxml-machines 'scxml-current-state 'scxml-transition 'scxml-on-retract
+    'scxml-undo 'scxml-check-change
     'relations 'summary 'help})
 
 (def no-local-macro-syms

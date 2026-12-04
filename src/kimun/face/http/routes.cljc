@@ -11,6 +11,7 @@
             [kimun.lib.models.projection :as projection]
             [kimun.lib.models.render :as render]
             [kimun.ops.author :as author]
+            [kimun.ops.detector :as detector]
             [kimun.ops.envelope :as env]
             [kimun.ops.plugins :as plugins]))
 
@@ -212,6 +213,56 @@
                       :findings [{:kind (get-in e [:error :type])
                                   :message (get-in e [:error :message])}]}}))))
 
+(defn- ensure-detector!
+  "Lazily opens and caches one resident `kimun.ops.detector` in `(:detector-box ctx)`."
+  [ctx]
+  (let [box (:detector-box ctx)]
+    (if (instance? clojure.lang.IAtom box)
+      (locking (:lock ctx)
+        (or @box
+            (let [det (detector/open-detector (v/project-root-of ctx) {:tolerant? true})]
+              (reset! box det)
+              det)))
+      (detector/open-detector (v/project-root-of ctx) {:tolerant? true}))))
+
+(defn- detector-status
+  "`GET /detector/status`: snapshot of the server's resident mutation detector."
+  [_request ctx]
+  (let [det (ensure-detector! ctx)]
+    (try
+      (env/ok "detector status" {:data (detector/detector-status det)})
+      (finally
+        (when-not (:detector-box ctx)
+          (detector/close-detector! det))))))
+
+(defn- normalize-json-rule
+  "Normalizes keyword fields (`:mutation`, `:action`, `:class`) in a JSON rule map."
+  [r]
+  (let [kw #(cond (keyword? %) %
+                  (string? %) (keyword (str/replace % #"^:" ""))
+                  :else %)]
+    (cond-> r
+      (contains? r :mutation) (update :mutation kw)
+      (contains? r :action) (update :action kw)
+      (and (contains? r :class) (contains? #{":*" "*"} (:class r))) (assoc :class :*))))
+
+(defn- detector-tick
+  "`POST /detector/tick`: advances the server's resident mutation detector by one
+   cycle with optional `{:full? :dry-run? :execute? :rules}` JSON body."
+  [request ctx]
+  (let [body (or (:json request) {})
+        det (ensure-detector! ctx)
+        opts (cond-> {}
+               (contains? body :full?) (assoc :full? (boolean (:full? body)))
+               (contains? body :dry-run?) (assoc :dry-run? (boolean (:dry-run? body)))
+               (contains? body :execute?) (assoc :execute? (boolean (:execute? body)))
+               (contains? body :rules) (assoc :rules (mapv normalize-json-rule (:rules body))))]
+    (try
+      (env/ok "detector tick" {:data (detector/tick! det opts)})
+      (finally
+        (when-not (:detector-box ctx)
+          (detector/close-detector! det))))))
+
 (def routes
   "The routing table: a vector of `{:method :path :write? :paths :handler}`.
    `:paths` lists the parameters (body or query) that name a file of the
@@ -220,6 +271,8 @@
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}
    {:method :get :path "/stores/health" :handler (command-route ["stores" "health"])}
+   {:method :get :path "/detector/status" :handler detector-status}
+   {:method :post :path "/detector/tick" :write? true :handler detector-tick}
    {:method :get :path "/schema" :handler v/schema}
    {:method :get :path "/graph" :handler v/graph}
    {:method :get :path "/lint" :handler v/lint}

@@ -65,9 +65,54 @@
             now-rows cmp-rows))))
 
 (defn replaced-ids
-  "The set of proposition ids that some proposition of `propositions` `:replaces`."
+  "The set of proposition ids that some proposition of `propositions` `:replaces`
+   more recently than the latest assertion of that proposition (supporting
+   append-only undo/redo over content-addressed proposition IDs)."
   [propositions]
-  (into #{} (keep :replaces) propositions))
+  (let [props (vec propositions)
+        has-rev? (some #(or (some? (:rev %))
+                            (some :rev (:also-at %)))
+                       props)]
+    (if-not has-rev?
+      (into #{} (keep :replaces) props)
+      (let [assert-rev (reduce-kv (fn [m idx p]
+                                    (let [r0 (max (long idx) (long (or (:rev p) idx)))
+                                          rmax (reduce (fn [acc e]
+                                                         (max acc (long (or (:rev e) -1))))
+                                                       r0
+                                                       (:also-at p))]
+                                      (update m (:id p) (fnil max -1) rmax)))
+                                  {}
+                                  props)
+            replace-rev (reduce-kv (fn [m idx p]
+                                     (let [m1 (if-let [rep (:replaces p)]
+                                                (update m rep (fnil max -1) (long (or (:rev p) idx)))
+                                                m)]
+                                       (reduce (fn [acc e]
+                                                 (if-let [rep (:replaces e)]
+                                                   (update acc rep (fnil max -1) (long (or (:rev e) idx)))
+                                                   acc))
+                                               m1
+                                               (:also-at p))))
+                                   {}
+                                   props)]
+        (into #{}
+              (keep (fn [[tid rrev]]
+                      (when (>= rrev (get assert-rev tid -1))
+                        tid)))
+              replace-rev)))))
+
+(defn latest-replaces
+  "Latest proposition id that `p` `:replaces`, checking the highest-`:rev`
+   `:also-at` entry before top-level `:replaces` (so content-addressed redo in
+   the same context preserves the most recent `:replaces` target)."
+  [p]
+  (let [entries (filter :replaces (:also-at p))
+        best (when (seq entries)
+               (apply max-key #(long (or (:rev %) -1)) entries))]
+    (if (and best (>= (long (or (:rev best) -1)) (long (or (:rev p) -1))))
+      (:replaces best)
+      (:replaces p))))
 
 (defn standing
   "The anchor `rows` whose proposition no proposition of `propositions` replaces:

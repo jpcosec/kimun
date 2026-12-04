@@ -674,17 +674,30 @@
         :exact? (= orig-text rendered)
         :losses (classify-roundtrip-diff orig-text rendered)}))))
 
+(defn- projection-cache-key
+  "Builds a deterministic cache key map for projection `proj` + `extra` tag."
+  [proj extra]
+  {:pattern (str "proj:" (:name proj) ":" extra)
+   :at (pr-str (:spec proj))
+   :context (:context proj)})
+
 (defn ingest-project
   "Two-pass projection reader over all `(def-projection ...)` declarations in `db`.
    Matches linked files from `repo-paths`, reads via `read-now`, resolves document
    references (`id->path`), and emits `:ops`, `:files`, `:read`, `:findings`
    (including `:projection/unreadable`), `:per-projection`, and `:docs`.
-   `opts`: `:roundtrip?` (default true) controls whether `compare-roundtrip` runs per doc."
+   `opts`: `:roundtrip?` (default true) controls whether `compare-roundtrip` runs
+   per doc; `:cache` (from `reading-cache/open-cache`) caches unchanged clean git
+   blobs by `[spec-key path blob-sha]`."
   ([db repo-paths read-now] (ingest-project db repo-paths read-now {}))
-  ([db repo-paths read-now {:keys [roundtrip?] :or {roundtrip? true}}]
+  ([db repo-paths read-now {:keys [roundtrip? cache] :or {roundtrip? true}}]
    (let [projs (db/projections db)
          _ (validate-projections! db)
          assigned (assign-projection-files db repo-paths projs)
+         blob-hashes (:blob-hashes cache)
+         rkey-fn (:reader-key cache)
+         cget (:get cache)
+         cput (:put! cache)
          proj-infos (into {}
                           (map (fn [proj]
                                  [(:name proj)
@@ -695,27 +708,46 @@
          pass1 (reduce (fn [acc proj]
                          (let [pname (:name proj)
                                files (get-in proj-infos [pname :files])
-                               tpl (get-in proj [:spec :template])]
+                               tpl (get-in proj [:spec :template])
+                               rk (cond (fn? rkey-fn) (rkey-fn (projection-cache-key proj "pass1"))
+                                        (some? rkey-fn) (str rkey-fn ":" (:name proj))
+                                        :else nil)]
                            (reduce (fn [a rel]
                                      (try
-                                       (let [txt (read-now rel)]
-                                         (if-not (string? txt)
-                                           (update a :findings conj {:code :projection/unreadable
-                                                                     :projection pname
-                                                                     :path rel
-                                                                     :message (str "unreadable linked file: " rel)})
-                                           (let [raw (extract/extract-raw tpl txt)
-                                                 doc-id (let [idv (get raw "id")]
-                                                          (when (and (string? idv) (not (str/blank? idv)))
-                                                            idv))]
-                                             (if (every? #(or (nil? %) (= "" %) (and (coll? %) (empty? %))) (vals raw))
+                                       (let [blob (when (and rk blob-hashes) (get blob-hashes rel))
+                                             ckey (when blob [rk rel blob])
+                                             cached (when (and cget ckey) (cget ckey))]
+                                         (if (map? cached)
+                                           (cond
+                                             (:finding cached)
+                                             (update a :findings conj (:finding cached))
+                                             :else
+                                             (-> a
+                                                 (update :raw-docs conj {:proj proj :path rel :text (:text cached) :payload (:payload cached) :blob blob})
+                                                 (cond-> (:doc-id cached) (assoc-in [:id->path (:doc-id cached)] rel))))
+                                           (let [txt (read-now rel)]
+                                             (if-not (string? txt)
                                                (update a :findings conj {:code :projection/unreadable
                                                                          :projection pname
                                                                          :path rel
-                                                                         :message (str "template extracted no fields: " rel)})
-                                               (-> a
-                                                   (update :raw-docs conj {:proj proj :path rel :text txt :payload raw})
-                                                   (cond-> doc-id (assoc-in [:id->path doc-id] rel)))))))
+                                                                         :message (str "unreadable linked file: " rel)})
+                                               (let [raw (extract/extract-raw tpl txt)
+                                                     doc-id (let [idv (get raw "id")]
+                                                              (when (and (string? idv) (not (str/blank? idv)))
+                                                                idv))]
+                                                 (if (every? #(or (nil? %) (= "" %) (and (coll? %) (empty? %))) (vals raw))
+                                                   (let [f {:code :projection/unreadable
+                                                            :projection pname
+                                                            :path rel
+                                                            :message (str "template extracted no fields: " rel)}]
+                                                     (when (and cput ckey) (cput ckey {:finding f}))
+                                                     (update a :findings conj f))
+                                                   (do
+                                                     (when (and cput ckey)
+                                                       (cput ckey {:text txt :payload raw :doc-id doc-id}))
+                                                     (-> a
+                                                         (update :raw-docs conj {:proj proj :path rel :text txt :payload raw :blob blob})
+                                                         (cond-> doc-id (assoc-in [:id->path doc-id] rel))))))))))
                                        (catch Throwable e
                                          (update a :findings conj {:code :projection/unreadable
                                                                    :projection pname
@@ -726,14 +758,24 @@
                        {:raw-docs [] :id->path {} :findings []}
                        projs)
          id->path (:id->path pass1)
-         docs (mapv (fn [{:keys [proj path text payload]}]
-                      (let [specs (get-in proj-infos [(:name proj) :specs])
-                            rd (read-document db proj path text {:id->path id->path
-                                                                :specs specs
-                                                                :payload payload})]
-                        (if roundtrip?
-                          (assoc rd :roundtrip (compare-roundtrip db proj path text payload specs))
-                          rd)))
+         id-fp (when (seq id->path) (pr-str (sort id->path)))
+         docs (mapv (fn [{:keys [proj path text payload blob]}]
+                      (let [pname (:name proj)
+                            specs (get-in proj-infos [pname :specs])
+                            rk2 (when (and rkey-fn blob)
+                                  (rkey-fn (projection-cache-key proj (str "pass2:" (boolean roundtrip?) ":" id-fp))))
+                            ckey2 (when rk2 [rk2 path blob])
+                            cached2 (when (and cget ckey2) (cget ckey2))]
+                        (or (:doc cached2)
+                            (let [rd (read-document db proj path text {:id->path id->path
+                                                                        :specs specs
+                                                                        :payload payload})
+                                  full (if roundtrip?
+                                         (assoc rd :roundtrip (compare-roundtrip db proj path text payload specs))
+                                         rd)]
+                              (when (and cput ckey2)
+                                (cput ckey2 {:doc full}))
+                              full))))
                     (:raw-docs pass1))
          all-ops (vec (mapcat :ops docs))
          per-proj (mapv (fn [proj]

@@ -61,6 +61,7 @@
             [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.rdf.turtle :as rdf]
             [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.lib.scxml.machine :as scxml]
             [kimun.ops.pkg :as ops-pkg]))
 
 (def sdk-catalog-entries
@@ -1356,7 +1357,8 @@
                     (err/raise :projection/bad-value
                                "write-projection! fields must be a map"
                                {:path norm :fields (pr-str fields)}))
-                patch (into {} (map (fn [[k v]] [(str-key k) v])) fields)
+                patch (into {} (map (fn [[k v]] [(str-key k) v])) (or fields {}))
+                remove-keys (map str-key (or (:remove opts) []))
                 base-src (cond
                            (string? (:base opts)) (:base opts)
                            :else (read-now norm))
@@ -1365,9 +1367,10 @@
                                 (remove (fn [[_ v]] (or (nil? v) (= "" v))))
                                 (into {}))
                            {})
+                base-cleaned (reduce dissoc base-raw remove-keys)
                 merged (reduce-kv (fn [m k v]
                                     (if (nil? v) (dissoc m k) (assoc m k v)))
-                                  base-raw
+                                  base-cleaned
                                   patch)
                 new-text (projection/render db (:name proj) merged)
                 save-res (guarded-save! @session-box reload-fn root norm
@@ -1611,6 +1614,52 @@
      (fn
        ([rel-path fields] (write-projection-fn rel-path fields {}))
        ([rel-path fields opts] (write-projection-fn rel-path fields (or opts {}))))
+
+     'fields-remove!
+     (fn
+       ([rel-path remove-keys]
+        (let [ks (if (coll? remove-keys) remove-keys [remove-keys])]
+          (write-projection-fn rel-path {} {:remove ks})))
+       ([rel-path remove-keys opts]
+        (let [ks (if (coll? remove-keys) remove-keys [remove-keys])]
+          (write-projection-fn rel-path {} (assoc (or opts {}) :remove ks)))))
+
+     'scxml-machines
+     (fn [] (scxml/machines (current-db)))
+
+     'scxml-current-state
+     (fn
+       ([node]
+        (let [db (current-db)]
+          (first (keep (fn [mid]
+                         (when-let [s (scxml/current-state db mid node)]
+                           {:machine mid :state s}))
+                       (scxml/machine-ids db)))))
+       ([machine-id node]
+        (scxml/current-state (current-db) machine-id node)))
+
+     'scxml-transition
+     (fn
+       ([machine-id node event]
+        (scxml/transition (current-db) machine-id node event {}))
+       ([machine-id node event opts]
+        (scxml/transition (current-db) machine-id node event (or opts {}))))
+
+     'scxml-on-retract
+     (fn
+       ([machine-id node]
+        (scxml/on-retract (current-db) machine-id node {}))
+       ([machine-id node opts]
+        (scxml/on-retract (current-db) machine-id node (or opts {}))))
+
+     'scxml-undo
+     (fn
+       ([prop] (scxml/undo (current-db) prop nil))
+       ([prop opts] (scxml/undo (current-db) prop opts)))
+
+     'scxml-check-change
+     (fn [before after]
+       (scxml/check-changes before after))
 
      'pkg-new!
      (fn [opts]

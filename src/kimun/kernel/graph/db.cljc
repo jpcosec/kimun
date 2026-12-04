@@ -199,11 +199,23 @@
                      {:relation r-str :kind k :object b' :object-kind b-kind :at at}))
         :property nil))))
 
+(defn- max-prop-rev
+  "Highest revision index assigned across `(:propositions db)` and their
+   `:also-at` history entries (`-1` when empty)."
+  [db]
+  (reduce-kv (fn [mx idx p]
+               (let [m1 (max mx (long idx) (long (or (:rev p) -1)))]
+                 (reduce (fn [m entry] (max m (long (or (:rev entry) -1))))
+                         m1
+                         (:also-at p))))
+             -1
+             (vec (:propositions db))))
+
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
-   one keeps its first `:at`, `:how` and `:by`, and appends the new position,
-   with its own `:how` and `:by`, to `:also-at`. Enforces R/A/B against declared
-   relations and their `:kind`."
+   one keeps its first `:at`, `:how` and `:by`, and appends the new position (and
+   any `:replaces` / `:reason` with monotonic `:rev`) to `:also-at`. Enforces
+   R/A/B against declared relations and their `:kind`."
   [db host {:keys [r a b context at] :as op}]
   (let [r-str (name-str r "relation")
         {:keys [how by] :as prov} (provenance op)
@@ -213,12 +225,19 @@
         _ (check-assert-rab! db r-str ctx-str b' at)
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
-      (if (some? at)
-        (update-in db [:propositions idx :also-at] (fnil conj []) (assoc at :how how :by by))
+      (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
+        (let [next-rev (inc (max-prop-rev db))
+              entry (cond-> (merge (or at {}) {:how how :by by})
+                      (:replaces op) (assoc :replaces (:replaces op) :rev next-rev)
+                      (:reason op) (assoc :reason (:reason op)))]
+          (update-in db [:propositions idx :also-at] (fnil conj []) entry))
         db)
-      (let [prop (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
-                        (into {} (filter (comp some? val)) (select-keys op proposition-notes)))
-            idx (count (:propositions db))]
+      (let [idx (count (:propositions db))
+            max-rev (max-prop-rev db)
+            prop (cond-> (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
+                                (into {} (filter (comp some? val)) (select-keys op proposition-notes)))
+                   (and (:replaces op) (>= max-rev idx))
+                   (assoc :rev (inc max-rev)))]
         (-> db
             (update :propositions conj prop)
             (assoc-in [:prop-index id] idx))))))

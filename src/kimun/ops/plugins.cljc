@@ -177,7 +177,7 @@
               :propositions (reading/combine declared emitted)
               :reading-errors errors})))))))
 
-(defn- reading-assert-ops
+(defn reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
    When `file-paths` is supplied, limits inspection to those project paths.
    When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting."
@@ -216,15 +216,21 @@
              {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))}))
          {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))})))))
 
-(defn- projection-post-db-fn
+(defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
-   that ingests linked projection documents when `def-projection` specs exist."
-  [root]
-  (fn [db]
-    (when (seq (db/projections db))
-      (let [ing (projection/ingest-project db (repo-files root) (project-reader root) {:roundtrip? false})]
-        {:ops (:ops ing)
-         :state-extra {:projection-report (dissoc ing :ops :docs)}}))))
+   that ingests linked projection documents when `def-projection` specs exist,
+   reusing git-blob cache when available."
+  ([root] (projection-post-db-fn root nil))
+  ([root sources]
+   (fn [db]
+     (when (seq (db/projections db))
+       (let [rcache (when sources (reading-cache/open-cache root sources))
+             ing (projection/ingest-project db (repo-files root) (project-reader root)
+                                            (cond-> {:roundtrip? false}
+                                              (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
+         (when rcache ((:flush! rcache)))
+         {:ops (:ops ing)
+          :state-extra {:projection-report (dissoc ing :ops :docs)}})))))
 
 (defn- resolve-engine-choice
   "Resolves Ring 2 engine selection from `opts` (`:engine`, `:memory`,
@@ -302,8 +308,13 @@
                 db-retracted (db/retract-source-files hdb retract-set)
                 rdata (when (seq changed-vec)
                         (reading-assert-ops root sources changed-vec tol?))
+                rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
+                         (reading-cache/open-cache root sources))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                      (projection/ingest-project db-retracted changed-vec (project-reader root) {:roundtrip? false}))
+                      (projection/ingest-project db-retracted changed-vec (project-reader root)
+                                                 (cond-> {:roundtrip? false}
+                                                   (:cache-opt rcache) (assoc :cache (:cache-opt rcache)))))
+                _ (when rcache ((:flush! rcache)))
                 delta-ops (vec (concat (:ops rdata) (:ops ing)))
                 db-after (db/transact db-retracted host/host delta-ops)
                 delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
@@ -343,7 +354,7 @@
                                        :datalevin-dir dir-opt
                                        :sources sources
                                        :post-source-ops (:ops rdata)
-                                       :post-db-fn (projection-post-db-fn root)
+                                       :post-db-fn (projection-post-db-fn root sources)
                                        :watermark new-wm
                                        :state-extra {:engine-mode :rebuild
                                                      :watermark new-wm}))]
@@ -371,7 +382,7 @@
          allow-writes? (not (:read-only opts))
          tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
          post-db-fn (when-not (:no-reading opts)
-                      (projection-post-db-fn root))
+                      (projection-post-db-fn root sources))
          session-box (atom nil)
          reload-fn (fn []
                      (when-let [s @session-box]

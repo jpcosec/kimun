@@ -20,6 +20,7 @@
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
             [kimun.lib.models.projection :as projection]
+            [kimun.lib.scxml.machine :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]
@@ -703,6 +704,16 @@
    'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
                        ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
    'declaration-errors (fn [] (vec (or (:declaration-errors @state) [])))
+   'scxml-machines (fn [] (scxml/machines (:db @state)))
+   'scxml-current-state (fn [machine subject] (scxml/current-state (:db @state) machine subject))
+   'scxml-transition (fn
+                       ([machine subject event] (scxml/transition (:db @state) machine subject event))
+                       ([machine subject event opts] (scxml/transition (:db @state) machine subject event opts)))
+   'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @state) machine subject))
+   'scxml-undo (fn [machine subject] (scxml/undo (:db @state) machine subject))
+   'scxml-check-change (fn
+                         ([] (scxml/check-changes (:db @state)))
+                         ([prop-or-id] (scxml/check-change (:db @state) prop-or-id)))
    'summary    (fn [] (db/summary (:db @state)))
    'help       (fn [] repl/help-entries)})
 
@@ -1186,9 +1197,9 @@
          active-shape-aliases (atom nil)
          extra-m (or extra-fns {})
          extra-syms (set (keys extra-m))
-         reserved-syms (into gate/vocabulary-symbols extra-syms)
          impl (session-impl-fns staging host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
          q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
+         reserved-syms (into (into gate/vocabulary-symbols extra-syms) (keys q-fns))
          db0 (:db @staging)
          db0-props (group-by :context (:propositions db0))
          db0-rels (group-by :context (vals (:relations db0)))
@@ -1366,6 +1377,7 @@
                      helpers (into {}
                                    (keep (fn [[sym v]]
                                            (when (and (not (contains? reserved-syms sym))
+                                                      (instance? clojure.lang.IDeref v)
                                                       (not (:macro (meta v)))
                                                       (fn? @v))
                                              [sym @v])))
@@ -1486,6 +1498,17 @@
   (let [{:keys [db engine]} (swap! state update :db #(db/transact % host ops))]
     (sync-engine! engine db {})
     db))
+
+(defn apply-incremental!
+  "Replaces the live `db` in `session` with `db-after` from an incremental
+   source-file update, applying `delta` (`{:retract-sources :delta-db :activity
+   :watermark :seq-offset}`) to any attached `EngineStore` without reloading
+   declarations."
+  [{:keys [state]} db-after delta]
+  (let [{:keys [engine]} (swap! state assoc :db db-after)]
+    (when engine
+      (engine/apply-delta! engine (assoc (or delta {}) :db-after db-after)))
+    db-after))
 
 (defn dispatch!
   "Invokes a registered dynamic command handler for `plugin-or-group` and `sub`,

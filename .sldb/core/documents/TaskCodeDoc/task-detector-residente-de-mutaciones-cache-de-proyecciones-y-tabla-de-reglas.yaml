@@ -1,0 +1,38 @@
+name: task-detector-residente-de-mutaciones-cache-de-proyecciones-y-tabla-de-reglas
+path: desk/tasks/task-detector-residente-de-mutaciones-cache-de-proyecciones-y-tabla-de-reglas.md
+source_hash: cab68b1aa939fe2155779918d4e715baf7ae9e89e60b4139bf463066c3c04ea5
+content_hash: 5769d1fa3e34030d03e4cde9e4227b4dc376775f9b7fd18b87bb6725db264f87
+field_hashes:
+  title: 60276314e747203298fbde250fbebf121a52cca1fc485e215030d71f69f3549a
+  id: b8eb20aaf6f14dd3012afea6630224e297859ff8b17160d6987c8295522535a9
+  status: 6ae048f08fcab44bfbc8463f074bfdb40f94c6bdf56d3aad9a7e1c05e5d5b5c1
+  summary: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  tags: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  current_node: ff5161892aac34735bf10c411f7230b62b7b56446e230a5d26fb75afde4704b6
+  history: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  why: 2fe639165b51649c12979fec3b12e035fd3fa44a0502e308bff627d945ee00e0
+  goal: dbf82b851d65fe6ab2f9c332d626f91d379648712ce2c20a17d0bdc979123809
+  scope: 5f65cbfcca86d8b5115065e4a5a275d4313d1020576863ef06960e78c9b87465
+  references: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  depends_on: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pills: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  files: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  pointers: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  implementation_path: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  validation: fb2a747280af65cd66b5ee3da6065a08286229eb758fd35f80b43f22a4effd40
+  done_when: 12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126
+  task_type: 430e281fc3506e5a61bf187bc4220dab834ca38806ca4f603f817cc82f9791bb
+  inherits_from: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+  inherit_acceptance_context: fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa
+  atoms: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+semantic_tags:
+- board.tareas
+- representation.markdown
+- source.document.markdown
+- type.workflow.task
+- workspace.desk
+provenance:
+  by: agent
+  at: '2026-12-04T03:40:52Z'
+  authority: generated
+  via: create_document

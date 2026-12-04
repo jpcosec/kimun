@@ -575,7 +575,7 @@
     (if-let [no (not-in-state cur)]
       (merge base {:allowed? false} no)
       (let [p (:proposition cur)
-            prev (some->> (:replaces p) (prop-by-id db))]
+            prev (some->> (support/latest-replaces p) (prop-by-id db))]
         (if (and prev (= (:r prev) (:r p)) (= (:a prev) (:a p)) (contains? states (term-of (:b prev))))
           (assoc base :allowed? true :from (:state cur) :target (term-of (:b prev))
                  :replaces (:id p) :state-relation (:r p))
@@ -598,7 +598,7 @@
 (defn- check-change*
   "`check-change` of `new` over `ctx` (`change-ctx`)."
   [{:keys [db] :as ctx} new]
-  (let [old (some->> (:replaces new) (prop-by-id db))
+  (let [old (some->> (support/latest-replaces new) (prop-by-id db))
         node (term-of (:a new))
         m (when (and old node (= (:r old) (:r new)) (= (:a old) (:a new)))
             (first (governing ctx (:r new) node)))]
@@ -607,7 +607,7 @@
             to (term-of (:b new))
             base {:machine (:id m) :proposition (:id new) :replaces (:id old) :from from :to to}
             states (set (concat (:states m) (:finals m)))
-            before (some->> (:replaces old) (prop-by-id db))]
+            before (some->> (support/latest-replaces old) (prop-by-id db))]
         (cond
           (not (and (contains? states from) (contains? states to)))
           (assoc base :valid? false :reason :not-a-state)

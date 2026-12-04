@@ -13,6 +13,7 @@
             [kimun.kernel.ports.seen :as seen]
             [kimun.lib.session.session :as session]
             [kimun.ops.author :as author]
+            [kimun.ops.detector :as detector]
             [kimun.ops.plugins :as plugins]))
 
 (defn- seen-dir
@@ -183,9 +184,26 @@
     (not (.checkError System/out))
     (catch java.io.IOException _ false)))
 
+(defn- beat-data
+  "Computes one heartbeat observation from the resident `detector` (`tick!`)
+   plus optional git change summary, keeping `stores sense` `:data` identical."
+  [detector root sdir full?]
+  (let [t (detector/tick! detector {:full? full?})
+        chg (safe-git-changed root sdir)]
+    {:data (cond-> {:mode :once
+                    :observed-at (:observed-at t)
+                    :certainty (:certainty t)
+                    :consequences (:consequences t)}
+             (some? chg) (assoc :changed chg))
+     :detector {:mode (:mode t)
+                :ticks (:ticks t)
+                :events (:events t)
+                :actions (:actions t)}}))
+
 (defn heartbeat
-  "`stores heartbeat [--interval SECONDS] [--beats N] [--full]`: repeats `stores sense`
-   as NDJSON (`started`, `beat`|`error`, `stopped`) with `{:streamed true}` metadata."
+  "`stores heartbeat [--interval SECONDS] [--beats N] [--full]`: repeats resident
+   detector observations as NDJSON (`started`, `beat`|`error`, `stopped`) with
+   `{:streamed true}` metadata."
   [_args opts {:keys [env cwd]}]
   (let [interval-ms (or (parse-interval (:interval opts))
                         (err/raise :cli/usage
@@ -199,6 +217,8 @@
                   b))
         root (plugins/project-root (or cwd "."))
         sdir (seen-dir root opts env)
+        full? (boolean (:full opts))
+        detector-box (atom nil)
         stop (promise)
         done (promise)
         hook (Thread. (fn [] (deliver stop true) (deref done 2000 nil)))
@@ -206,23 +226,34 @@
     (.addShutdownHook runtime hook)
     (try
       (emit-line! {:event "started" :started-at (author/now-iso) :interval-ms interval-ms :beats beats})
-      (loop [n 0 errors 0]
-        (if (or (realized? stop) (and beats (>= n beats)))
-          (do
-            (emit-line! {:event "stopped" :stopped-at (author/now-iso) :beats n :errors errors :reason "completed"})
-            (with-meta (out/ok "stores heartbeat" {:data {:beats n :errors errors}})
-              {:streamed true}))
-          (let [res (errors/wrap #(out/ok "stores sense" {:data (sense-data root sdir)}))
-                ok? (:ok res)
-                _ (emit-line! (if ok?
-                                {:event "beat" :beat (inc n) :at (author/now-iso) :data (:data res)}
-                                {:event "error" :beat (inc n) :at (author/now-iso) :error (:error res)}))
-                errs' (if ok? errors (inc errors))
-                n' (inc n)]
-            (when-not (and beats (>= n' beats))
-              (deref stop interval-ms false))
-            (recur n' errs'))))
+      (let [det (detector/open-detector root {:tolerant? true :memory? true})]
+        (reset! detector-box det)
+        (loop [n 0 errors 0]
+          (if (or (realized? stop) (and beats (>= n beats)))
+            (do
+              (emit-line! {:event "stopped" :stopped-at (author/now-iso) :beats n :errors errors :reason "completed"})
+              (with-meta (out/ok "stores heartbeat" {:data {:beats n :errors errors}})
+                {:streamed true}))
+            (let [b-box (atom nil)
+                  res (errors/wrap #(let [b (beat-data det root sdir full?)]
+                                      (reset! b-box b)
+                                      (out/ok "stores sense" {:data (:data b)})))
+                  ok? (:ok res)
+                  _ (emit-line! (if ok?
+                                  {:event "beat"
+                                   :beat (inc n)
+                                   :at (author/now-iso)
+                                   :data (:data res)
+                                   :detector (:detector @b-box)}
+                                  {:event "error" :beat (inc n) :at (author/now-iso) :error (:error res)}))
+                  errs' (if ok? errors (inc errors))
+                  n' (inc n)]
+              (when-not (and beats (>= n' beats))
+                (deref stop interval-ms false))
+              (recur n' errs')))))
       (finally
+        (when-let [d @detector-box]
+          (try (detector/close-detector! d) (catch Throwable _ nil)))
         (deliver done true)
         (try (.removeShutdownHook runtime hook) (catch IllegalStateException _ nil))))))
 
