@@ -19,6 +19,10 @@
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.graph.db :as db]
+            [kimun.kernel.graph.hierarchy :as hierarchy]
+            [kimun.lib.rdf.iri :as iri]
+            [kimun.lib.links.core :as links]
+            [kimun.lib.links.recovery :as links-recovery]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.action.contributions :as contributions]
             [kimun.kernel.ports.contributor :as contributor]
@@ -145,6 +149,44 @@
     :read-only true
     :doc "Rank central nodes in the Kernel DB graph using pagerank, degree, in_degree, out_degree, or betweenness."
     :example "(graph-central {:metric \"degree\" :limit 10})"}
+   ;; ---- graph analysis, text links and addresses (como-funciona.md §4 points 11-12)
+   {:name "graph-path"
+    :signature "(graph-path from to) | (graph-path from to {:directed true :relations [r]})"
+    :category "graph"
+    :read-only true
+    :doc "Shortest path [from ... to] between two node ids of the Kernel DB graph, or nil (sldb graph_path). Undirected unless :directed; walks the authored relations unless :relations (or :relation) names others, \"*\" for all."
+    :example "(graph-path \"term:A\" \"term:B\")"}
+   {:name "graph-order"
+    :signature "(graph-order) | (graph-order {:relations [r]})"
+    :category "graph"
+    :read-only true
+    :doc "Dependency layers of the Kernel DB graph (sldb graph_order): first the nodes pointing at nothing, then those pointing only at earlier layers. Fails with graph/cycle when the relations walked are not acyclic."
+    :example "(graph-order {:relation \"requires-ns\"})"}
+   {:name "graph-components"
+    :signature "(graph-components) | (graph-components {:relations [r] :node-types [t]})"
+    :category "graph"
+    :read-only true
+    :doc "Weakly connected components (largest first) and isolated nodes of the Kernel DB graph (sldb graph_components): {:components [[id ...] ...] :isolated [id ...]}."
+    :example "(graph-components)"}
+   {:name "graph-similar"
+    :signature "(graph-similar id) | (graph-similar id {:relations [r] :limit n :node-types [t]})"
+    :category "graph"
+    :read-only true
+    :doc "Nodes that share targets with id along the relations walked (default the authored ones), as [[id shared-count] ...], most shared first (sldb graph_similar)."
+    :example "(graph-similar \"term:A\" {:relation \"isa\"})"}
+   {:name "links-recover"
+    :signature "(links-recover path) | (links-recover path {:depth n})"
+    :category "links"
+    :read-only true
+    :doc "The [[links]], ![[transclusions]] and [pred:: [[links]]] of a project Markdown file, each resolved or not (sldb documents_links_resolve / docs recover): {:root :path :links [{:target :kind :resolved :path :source :predicate :reason}] :unresolved [target ...]}. A target resolves to the project file whose name without extension it is, else to the path next to the document, else to the path from the root; a #Section suffix is ignored for resolving. With :depth > 1 resolved targets are followed."
+    :example "(links-recover \"README.md\")"}
+   {:name "links-lint"
+    :signature "(links-lint) | (links-lint pattern)"
+    :category "links"
+    :read-only true
+    :doc "Broken [[links]] across the project Markdown files matching pattern (default **/*.md) (sldb links_lint): {:count n :problems [{:doc :kind \"links/unresolved\" :target :reason :predicate}]}; :reason is missing or ambiguous."
+    :example "(links-lint \"docs/**/*.md\")"}
+   ;; ---- end graph analysis, text links and addresses
    {:name "decompose-doc"
     :signature "(decompose-doc path)"
     :category "authoring"
@@ -882,7 +924,7 @@
               (subs ref 6)))
           matches)))
 
-(defn resolve-reference
+(defn- resolve-plain-reference
   "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
    `ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`, and
    optional `:load-vocab-db` `(fn [prefixes] read-only-vocab-db)`. Supports
@@ -985,6 +1027,199 @@
             (= :view k) (assoc :doc (get-in db [:views (:name m) :doc]))
             (= :proposition k) (merge (select-keys (nth (:propositions db) (get-in db [:prop-index (:id m)]))
                                                    [:how :by]))))))))
+
+;; ---------------------------------------------------- addresses (sldb grammar)
+;; `[store:]st/…` and `[store:]se/…` (SLDB_1/sldb/docs/architecture/
+;; one-address-grammar-two-spaces.md; como-funciona.md §4 point 11).
+
+(def ^:private isa-relations
+  "Relations that say `A` is a member of class (or concept) `B`."
+  #{"isa" "rdf/type" "vocab.rdf/type"})
+
+(def ^:private narrower-edges
+  "`[relation side-of-the-narrower]`: a concept reaches the ones below it
+   through these (SKOS `broader`/`narrower`); `exactMatch` joins both ways."
+  {"vocab.skos/broader" :a "vocab.skos/narrower" :b})
+
+(defn- concept-closure
+  "Every concept that falls under `tag` in `db`, `tag` included: its dotted
+   and `rdfs:subClassOf` descendants (`kimun.kernel.graph.hierarchy`), the
+   concepts `skos:broader` it (or that it `skos:narrower`s), transitively, and
+   the ones `skos:exactMatch` joins to any of them, in either direction."
+  [db tag]
+  (let [props (:propositions db)
+        hidx (hierarchy/db-index db)
+        term-of (fn [x] (when (map? x) (some-> (:term x) str)))
+        terms (into #{} (comp (mapcat (fn [p] [(term-of (:a p)) (term-of (:b p))])) (remove nil?)) props)
+        step (fn [known]
+               (into known
+                     (concat
+                      (filter (fn [t] (some #(hierarchy/descends? hidx % false t) known)) terms)
+                      (for [p props
+                            :let [a (term-of (:a p)) b (term-of (:b p)) r (:r p)]
+                            :when (and a b)
+                            x (cond
+                                (= "vocab.skos/exactMatch" r) (cond (known a) [b] (known b) [a])
+                                (= :a (narrower-edges r)) (when (known b) [a])
+                                (= :b (narrower-edges r)) (when (known a) [b]))]
+                        x))))]
+    (loop [known #{tag}]
+      (let [next-known (step known)]
+        (if (= next-known known) known (recur next-known))))))
+
+(defn- address-members
+  "The members of every concept in `concepts`: the A of each `isa`/`rdf:type`
+   proposition whose B is one of them, as canonical references, sorted."
+  [db concepts]
+  (->> (:propositions db)
+       (keep (fn [p]
+               (when (and (contains? isa-relations (:r p))
+                          (map? (:b p))
+                          (contains? concepts (some-> (:term (:b p)) str)))
+                 (ref/endpoint-ref (:a p)))))
+       distinct sort vec))
+
+(defn- projection-of-model
+  "The `def-projection` named `model` in `db`, or nil."
+  [db model]
+  (get-in db [:projections model]))
+
+(defn- address-store
+  "`[:local nil]`, `[:external link]` or raises `:ref/unknown-namespace`, for the
+   `:store` of address map `m` under `db`."
+  [db m s]
+  (let [st (:store m)
+        own (:prefix (db/store-namespace db))
+        link (get (db/store-links db) st)]
+    (cond
+      (or (nil? st) (= st own)) [:local nil]
+      link [:external link]
+      :else (err/raise :ref/unknown-namespace
+                       (str "unknown namespace `" st "` in reference " (pr-str s))
+                       {:ref s :ns st}))))
+
+(defn- resolve-address
+  "Resolves the structural or semantic address map `m` against `db`.
+   A local `st/<Model>` exists when a `def-projection` of that name does,
+   `st/<Model>/@<field>` when the projection has a field of that `:key`;
+   below the model, when a proposition of the graph names it. A local
+   `se/<tag>` resolves to `:addresses`, the sorted `st/…` addresses that are
+   members (`isa`) of the tag or of a concept under it (`concept-closure`),
+   plus `:unaddressed`, the members that have no `st/…` address yet. An
+   address of a linked store (`store-link`) is `:origin :external`: this
+   store does not resolve another one (K7)."
+  [db m]
+  (let [s (ref/render m)
+        local (ref/render (dissoc m :store))
+        [where link] (address-store db m s)
+        base {:ref s :kind (:kind m) :label (ref/label m)}
+        named? (fn [n] (some #(= n (:term %)) (db/terms db)))]
+    (if (= :external where)
+      (assoc base :origin :external :store (:store m) :iri (str (:iri link) (iri/address-path m))
+             :exists false :views ["graph"])
+      (let [m (dissoc m :store)
+            proj (when (= :struct (:kind m)) (projection-of-model db (:model m)))
+            field (when (and proj (:field-schema m))
+                    (some (fn [[rel f]] (when (= (:field-schema m) (:key f)) [(str rel) f]))
+                          (get-in proj [:spec :fields])))
+            exists? (if (= :semantic (:kind m))
+                      (boolean (named? (:tag m)))
+                      (cond
+                        (:field-schema m) (some? field)
+                        (:doc m) (boolean (named? local))
+                        :else (some? proj)))]
+        (when-not exists?
+          (err/raise :ref/unknown (str "reference " (pr-str s) " names nothing in this project")
+                     {:ref s :kind (:kind m)}))
+        (cond-> (assoc base :ref local :origin :own :exists true :views ["graph"])
+          (and proj (nil? (:doc m))) (assoc :projection (:name proj) :class (str (get-in proj [:spec :class])))
+          field (assoc :relation (first field))
+          (= :semantic (:kind m))
+          (merge (let [members (address-members db (concept-closure db (:tag m)))
+                       addressed? #(= :struct (:kind (ref/parse %)))]
+                   {:addresses (filterv addressed? members)
+                    :unaddressed (filterv (complement addressed?) members)})))))))
+
+(defn resolve-reference
+  "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
+   An address of sldb's grammar (`[store:]st/…`, `[store:]se/…`) goes through
+   `resolve-address`; any other reference through `resolve-plain-reference`
+   (`ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`
+   and optional `:load-vocab-db`)."
+  [db ctx r]
+  (let [m (ref/parse (if (string? r) r (ref/render r)))]
+    (if (contains? #{:struct :semantic} (:kind m))
+      (resolve-address db m)
+      (resolve-plain-reference db ctx r))))
+
+;; ------------------------------------------------ end addresses (sldb grammar)
+
+;; ------------------------------------------ graph analysis and text links
+;; The FALTA operations of taxonomia-vs-kimun.md that kimun already had as
+;; libraries (`kimun.lib.analysis.analysis`, `kimun.lib.links`).
+
+(defn- walked-relations
+  "The relations an analysis walks from SDK `opts`: `:relations` (a
+   collection, or \"*\" for all), else `[:relation]`, else nil (the authored ones)."
+  [opts]
+  (let [{:keys [relations relation]} opts]
+    (cond
+      (= "*" relations) "*"
+      (some? relations) (mapv str relations)
+      (some? relation) [(str relation)]
+      :else nil)))
+
+(defn- graph-components
+  "`{:components :isolated}` of graph `g` under SDK `opts`."
+  [g opts]
+  (let [rels (walked-relations opts)
+        tys (some->> (:node-types opts) (mapv str))]
+    {:components (analysis/components g :relations rels :node-types tys)
+     :isolated (analysis/isolated g :relations rels :node-types tys)}))
+
+(defn- link-lookup
+  "The `kimun.lib.links.resolver` lookup over the project files `files`: a
+   target (its `#Section` dropped) names the files whose name without
+   extension it is (`:store`, the files kimun sees through git), else the
+   file at that path next to the linking document or from the root (`:path`)."
+  [files]
+  (let [present (set files)
+        by-stem (group-by links-recovery/stem files)]
+    (fn [{:keys [target from]}]
+      (let [base (first (str/split (str target) #"#" 2))
+            near (when from
+                   (some-> (fs/parent from) (fs/path base) fs/normalize str
+                           authoring/normalize-rel-path))]
+        (concat (map (fn [p] {:path p :source :store}) (get by-stem base))
+                (for [p (distinct (remove nil? [near (authoring/normalize-rel-path base)]))
+                      :when (contains? present p)]
+                  {:path p :source :path}))))))
+
+(defn- recover-links
+  "`kimun.lib.links.core/recover-links` of project file `path` over `files`."
+  [root read-now files path {:keys [depth]}]
+  (let [rel (authoring/normalize-rel-path (str path))]
+    (authoring/safe-project-path root rel {:must-exist? true})
+    (links/recover-links rel {:lookup (link-lookup files)
+                              :content #(or (read-now %) "")
+                              :depth (or depth 1)})))
+
+(defn- lint-links
+  "`{:count :problems}`: one problem per unresolved link of each file of
+   `files` matching glob `pattern`."
+  [read-now files pattern]
+  (let [lookup (link-lookup files)
+        problems (vec (for [f (props/members pattern files)
+                            :let [text (read-now f)]
+                            :when (string? text)
+                            l (:links (links/recover-links f {:lookup lookup :content #(or (read-now %) "")}))
+                            :when (not (:resolved l))]
+                        (cond-> {:doc f :kind "links/unresolved" :target (:target l)
+                                 :reason (some-> (:reason l) name)}
+                          (:predicate l) (assoc :predicate (:predicate l)))))]
+    {:count (count problems) :problems problems}))
+
+;; -------------------------------------- end graph analysis and text links
 
 (defn- rdf-opts
   "The options of `kimun.lib.rdf.turtle/compile-db` from SDK `opts`: `:format`
@@ -1614,6 +1849,45 @@
                             :kind (or metric "pagerank")
                             :relations (when relation [relation])
                             :limit (or limit 20)))))
+
+;; ---- graph analysis and text links (como-funciona.md §4 point 12)
+     'graph-path
+     (fn
+       ([from to] (analysis/path-between (graph-db/db->graph (current-db)) (str from) (str to)))
+       ([from to opts]
+        (analysis/path-between (graph-db/db->graph (current-db)) (str from) (str to)
+                               :relations (walked-relations opts)
+                               :directed (boolean (:directed opts)))))
+
+     'graph-order
+     (fn
+       ([] (analysis/layers (graph-db/db->graph (current-db))))
+       ([opts] (analysis/layers (graph-db/db->graph (current-db)) :relations (walked-relations opts))))
+
+     'graph-components
+     (fn
+       ([] (graph-components (graph-db/db->graph (current-db)) {}))
+       ([opts] (graph-components (graph-db/db->graph (current-db)) (or opts {}))))
+
+     'graph-similar
+     (fn
+       ([id] (analysis/similar-to (graph-db/db->graph (current-db)) (str id) :relations nil))
+       ([id opts]
+        (analysis/similar-to (graph-db/db->graph (current-db)) (str id)
+                             :relations (walked-relations opts)
+                             :limit (or (:limit opts) 10)
+                             :node-types (some->> (:node-types opts) (mapv str)))))
+
+     'links-recover
+     (fn
+       ([path] (recover-links root read-now (repo-file-list root) path {}))
+       ([path opts] (recover-links root read-now (repo-file-list root) path (or opts {}))))
+
+     'links-lint
+     (fn
+       ([] (lint-links read-now (repo-file-list root) "**/*.md"))
+       ([pattern] (lint-links read-now (repo-file-list root) (str pattern))))
+     ;; ---- end graph analysis and text links
 
      'decompose-doc decompose-fn
 
