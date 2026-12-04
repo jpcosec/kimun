@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T17:55:29Z'
+  at: '2026-12-04T17:55:54Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-anclaje-recursivo-anclas-con-in-lenguaje-lenguaje-yaml-y-tablas-como-filas-y-celdas.md
+tasks: []
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -46,5 +45,3 @@ _Add short operational notes about the current routed set._
 ## Task Details
 
 _Generated from the task references above._
-
-- Anclaje recursivo: anclas con {:in lenguaje}, lenguaje YAML y tablas como filas y celdas [draft] - Un (at …) puede bajar a un bloque con {:in <lenguaje>} sin límite de niveles; frontmatter y .yaml anclables por clave; tablas Markdown anclables por fila y celda y legibles por (reading …) como :tables.

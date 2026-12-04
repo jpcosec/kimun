@@ -74,3 +74,4 @@
 {"task_id": "task-politica-de-edicion-por-clase-y-por-def-projection", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-detector-residente-de-mutaciones-cache-de-proyecciones-y-tabla-de-reglas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-kimun-doctor-unificado-lint-links-y-anclas-span", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
+{"task_id": "task-anclaje-recursivo-anclas-con-in-lenguaje-lenguaje-yaml-y-tablas-como-filas-y-celdas", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "superseded", "commit": null}
