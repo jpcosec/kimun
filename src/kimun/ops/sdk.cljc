@@ -710,6 +710,14 @@
                                                      (disj nil))}))]
     (support/compared-rows propositions now cmp)))
 
+(defn anchor-standing
+  "The Sostén rows of `propositions` (resolved now, compared with the seen
+   baseline, standing after re-anchoring) that `(certainty)` and
+   `(consequences)` measure, for propositions a caller already holds (the
+   tolerant session of `kimun doctor`)."
+  [root propositions]
+  (support/standing propositions (support-rows root (project-reader root) propositions)))
+
 (defn- node-label
   "Compact human-readable label for a `kimun.lib.views.model` node entry."
   [id {:keys [type semantics]}]
@@ -1136,6 +1144,14 @@
                                  :reason (some-> (:reason l) name)}
                           (:predicate l) (assoc :predicate (:predicate l)))))]
     {:count (count problems) :problems problems}))
+
+(defn lint-links-project
+  "Lints unresolved `[[links]]` across project Markdown files matching `pattern`
+   (default `**/*.md`) under project directory `root`."
+  ([root] (lint-links-project root "**/*.md"))
+  ([root pattern]
+   (let [r (str root)]
+     (lint-links (project-reader r) (repo-file-list r) (str pattern)))))
 
 ;; -------------------------------------- end graph analysis and text links
 

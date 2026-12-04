@@ -9,6 +9,7 @@
             [kimun.face.cli.commands.code :as code]
             [kimun.face.cli.commands.declare :as declare]
             [kimun.face.cli.commands.direct :as direct]
+            [kimun.face.cli.commands.doctor :as doctor]
             [kimun.face.cli.commands.fields :as fields]
             [kimun.face.cli.commands.include :as include]
             [kimun.face.cli.commands.mcp :as mcp]
@@ -45,6 +46,7 @@
    "mcp" (fn [sub args opts ctx] (mcp/dispatch run (:version (version-data)) sub args opts ctx))
    "pkg" pkg/dispatch
    "include" include/dispatch
+   "doctor" doctor/dispatch
    "extract" (direct/dispatcher "extract")
    "render" (direct/dispatcher "render")
    "validate" (direct/dispatcher "validate")})
@@ -53,7 +55,7 @@
   "The option spec of every group, merged: a group declares its own options
    in its `spec` var, so adding a group never edits `kimun.face.cli.args`. Two
    groups may share an option name only with the same meaning."
-  (merge stores/spec serve/spec code/spec mcp/spec pkg/spec sparql/spec include/spec direct/spec vocab/spec fields/spec declare/spec core-plugins/spec repl/spec))
+  (merge stores/spec serve/spec code/spec mcp/spec pkg/spec sparql/spec include/spec doctor/spec direct/spec vocab/spec fields/spec declare/spec core-plugins/spec repl/spec))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -70,6 +72,7 @@
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
              "  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id>   validate pkg.edn manifests, list in ring order, or scaffold per-ring package"
+             "  doctor [--strict] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error"
              "  sparql QUERY | -f FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
              ""

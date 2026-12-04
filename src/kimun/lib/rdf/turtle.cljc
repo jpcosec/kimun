@@ -17,6 +17,8 @@
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
+            [kimun.kernel.ports.default :as default-host]
+            [kimun.lib.markdown.anchors :as md-anchors]
             [kimun.lib.rdf.iri :as iri]))
 
 (def provenance-context
@@ -349,27 +351,47 @@
    in the file as it is now."
   #{:resolved :anchored :mutated})
 
+(defn- span-exact-text
+  "Plain-text extract for Markdown `:span` anchor row `row` using its precomputed
+   `:text` or `markdown/span-anchor` against `text`."
+  [row text]
+  (or (when (string? (:text row)) (:text row))
+      (when (string? text)
+        (let [loc (get-in row [:anchor :locator])
+              p (get-in row [:anchor :path])
+              parsed (when (vector? loc)
+                       (try (:locator (md-anchors/read-locator {:file (or p "") :line 0} (or p "") loc))
+                            (catch Exception _ nil)))]
+          (when parsed
+            (let [an (md-anchors/anchors default-host/host text {:spans (md-anchors/aligned-spans text) :leaves true})
+                  sa (md-anchors/span-anchor an parsed)]
+              (when (string? (:text sa))
+                (:text sa))))))))
+
 (defn resolved-anchors
   "The resolution of the anchors of `rows` (as `kimun.kernel.anchoring.declared/states`
    returns them) over `texts` (`{path text}`, the files as they are now), the
    value of option `:anchors` of `quads`/`compile-db`: `{ref {:lines [s e]
-   :exact text}}`, `ref` the canonical reference of the anchor (the row's
-   `:ref`), `[s e)` the 0-based half-open line range its language gives (the
-   `:lines` of Markdown, Clojure and code anchors) and `:exact` the text of
-   those lines. An anchor is left out when it does not place one range of the
-   file now (missing file, `:unresolved`, `:ambiguous`, `:unsupported`, any
-   `:unknown`), when it is the whole file (it is its own source) or a Markdown
-   `:span` (its `:lines` are those of its enclosing block, not its own).
-   Pure: the texts arrive as data."
+   :exact text}}` (or `{ref {:exact text}}` for Markdown `:span` anchors), `ref`
+   the canonical reference of the anchor (the row's `:ref`), `[s e)` the 0-based
+   half-open line range its language gives, and `:exact` the text of those
+   lines or grapheme span. An anchor is left out when it does not place one
+   part of the file now (missing file, `:unresolved`, `:ambiguous`,
+   `:unsupported`, any `:unknown`), or when it is the whole file. Pure: the
+   texts arrive as data."
   [rows texts]
   (into (sorted-map)
-        (for [{r :ref :keys [anchor kind status lines]} rows
-              :when (and r (contains? resolved-statuses status) lines
-                         (not (#{:file :span} kind)))
+        (for [{r :ref :keys [anchor kind status lines] :as row} rows
+              :when (and r (contains? resolved-statuses status) (not= :file kind))
               :let [text (get texts (:path anchor))
-                    exact (when (string? text) (lines-text text lines))]
-              :when exact]
-          [r {:lines lines :exact exact}])))
+                    res (if (= :span kind)
+                          (when-let [exact (span-exact-text row text)]
+                            {:exact exact})
+                          (when (and lines (string? text))
+                            (when-let [exact (lines-text text lines)]
+                              {:lines lines :exact exact})))]
+              :when res]
+          [r res])))
 
 (defn- anchor-nodes
   "The `{:anchor …}` endpoints of `p` with a locator (a part of a file)."
@@ -404,11 +426,11 @@
                                           [A (oa "hasSource") src g]])
            exact (update :quads into [[A (oa "hasSelector") q g]
                                       [q (W "rdf:type") (oa "TextQuoteSelector") g]
-                                      [q (oa "exact") {:lex exact} g]
-                                      [A (oa "hasSelector") f g]
-                                      [f (W "rdf:type") (oa "FragmentSelector") g]
-                                      [f (W "rdf:value") {:lex (str "line=" (first lines) "," (second lines))} g]
-                                      [f (I (str dcterms-ns "conformsTo")) (I rfc5147) g]])
+                                      [q (oa "exact") {:lex exact} g]])
+           (and exact lines) (update :quads into [[A (oa "hasSelector") f g]
+                                                  [f (W "rdf:type") (oa "FragmentSelector") g]
+                                                  [f (W "rdf:value") {:lex (str "line=" (first lines) "," (second lines))} g]
+                                                  [f (I (str dcterms-ns "conformsTo")) (I rfc5147) g]])
            (and resolutions (not exact))
            (update :lost conj {:what :anchor-selector :id r
                                :reason "the anchor was not resolved to one range of its file now; only oa:hasSource is projected"}))))

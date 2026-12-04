@@ -271,6 +271,7 @@
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}
    {:method :get :path "/stores/health" :handler (command-route ["stores" "health"])}
+   {:method :get :path "/doctor" :handler (command-route ["doctor"] :query {:only "--only"})}
    {:method :get :path "/detector/status" :handler detector-status}
    {:method :post :path "/detector/tick" :write? true :handler detector-tick}
    {:method :get :path "/schema" :handler v/schema}

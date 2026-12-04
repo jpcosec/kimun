@@ -89,11 +89,13 @@
                  :unsupported (or (:unsupported (or own reader)) generic-unsupported)))))))
 
 (defn- first-found
-  "`{:hash :lines}` of the one part `found` holds, or `{:why s}` (the reason the
-   language attached to an empty answer) when it holds none."
+  "`{:hash :lines}` (plus `:text` when present, e.g. Markdown `:span`) of the
+   one part `found` holds, or `{:why s}` (the reason the language attached to an
+   empty answer) when it holds none."
   [found]
   (if-let [r (first found)]
-    {:hash (:hash r) :lines (:lines r)}
+    (cond-> {:hash (:hash r) :lines (:lines r)}
+      (string? (:text r)) (assoc :text (:text r)))
     {:why (:why (meta found))}))
 
 (defn- found-candidate
@@ -145,9 +147,11 @@
       (let [b (first found-before)
             n (first found-now)]
         (if compare?
-          {:status (if (= (:hash b) (:hash n)) :anchored :mutated)
-           :hash (:hash n) :before (:hash b) :lines (:lines n) :candidates [] :opened true}
-          {:status :resolved :hash (:hash n) :lines (:lines n) :candidates [] :opened true})))))
+          (cond-> {:status (if (= (:hash b) (:hash n)) :anchored :mutated)
+                   :hash (:hash n) :before (:hash b) :lines (:lines n) :candidates [] :opened true}
+            (string? (:text n)) (assoc :text (:text n)))
+          (cond-> {:status :resolved :hash (:hash n) :lines (:lines n) :candidates [] :opened true}
+            (string? (:text n)) (assoc :text (:text n))))))))
 
 (defn- states-state
   "The state of `t` in a language with `:states` (its own candidates, by hash): the
@@ -163,7 +167,8 @@
           (let [r (resolve-in (now-parts path))]
             (if (:hash r)
               (cond-> {:status :resolved :hash (:hash r) :candidates [] :opened true}
-                (:lines r) (assoc :lines (:lines r)))
+                (:lines r) (assoc :lines (:lines r))
+                (string? (:text r)) (assoc :text (:text r)))
               (cond-> {:status :unresolved :candidates [] :opened true}
                 (:why r) (assoc :why (:why r)))))))
       (let [before-text (then path)
@@ -181,7 +186,8 @@
             (cond-> {:status (:status s) :before (:hash before)
                      :candidates (vec (:candidates s)) :opened true}
               (:hash now-a) (assoc :hash (:hash now-a))
-              (:lines now-a) (assoc :lines (:lines now-a)))))))))
+              (:lines now-a) (assoc :lines (:lines now-a))
+              (string? (:text now-a)) (assoc :text (:text now-a)))))))))
 
 (defn- file-state
   "The state of a whole-file anchor `t`: the hash of its text, now and at `:since`."

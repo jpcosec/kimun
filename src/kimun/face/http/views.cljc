@@ -15,7 +15,8 @@
             [kimun.lib.models.projection :as projection]
             [kimun.lib.session.session :as session]
             [kimun.ops.envelope :as env]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.plugins :as plugins]
+            [kimun.ops.sdk :as sdk]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -233,10 +234,13 @@
 ;; ------------------------------------------------------------------ lint / ast
 
 (defn lint
-  "`GET /lint`: the `stores health` verdict formatted in `{:count :problems [{:kind :severity :doc :detail}]}`."
+  "`GET /lint`: `stores health` anchor findings merged with unresolved Markdown
+   `[[links]]` from `sdk/lint-links-project`, formatted as `{:count :problems
+   [{:kind :severity :doc :detail}]}`."
   [_request ctx]
   (let [e (run-command ctx ["stores" "health"])
         d (:data e)
+        link-res (sdk/lint-links-project (project-root-of ctx))
         problems (vec
                   (concat
                    (when-not (:ok e)
@@ -249,7 +253,15 @@
                    (for [p (:moved d)]
                      {:kind "anchors/moved" :severity "warning" :doc p :detail (str "moved anchor lines: " p)})
                    (for [p (:loose d)]
-                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})))]
+                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})
+                   (for [lp (:problems link-res)]
+                     (cond-> {:kind (or (:kind lp) "links/unresolved")
+                              :severity "error"
+                              :doc (:doc lp)
+                              :target (:target lp)
+                              :reason (:reason lp)
+                              :detail (str "unresolved link [[" (:target lp) "]] (" (:reason lp) ")")}
+                       (:predicate lp) (assoc :predicate (:predicate lp))))))]
     (env/ok "lint" {:data {:count (count problems) :problems problems}})))
 
 (defn ast

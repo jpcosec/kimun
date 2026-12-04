@@ -86,6 +86,7 @@
    {:name "sections" :doc "List and query document sections" :commands {}}
    {:name "semantic" :doc "Inspect and mutate semantic tag DAGs" :commands {}}
    {:name "include" :doc "Check and materialize git-versioned include boundaries" :commands {}}
+   {:name "doctor" :doc "Unified project diagnostics classifying expected, repairable, and error findings" :commands {}}
    {:name "code" :doc "Sandboxed read-only SDK Clojure Code Mode" :commands {}}
    {:name "serve" :doc "Expose Kimun CLI and DB surfaces over HTTP" :commands {}}
    {:name "mcp" :doc "Serve JSON-RPC Model Context Protocol tools over stdio" :commands {}}])

@@ -1,0 +1,157 @@
+(ns kimun.ops.doctor-test
+  "Tests for Point 6 and follow-up fixes #6-#7:
+   - unified `kimun.ops.doctor/diagnose` classifying `:expected | :repairable | :error`
+   - CLI `kimun doctor [--strict] [--only ...]` and HTTP `GET /doctor`
+   - HTTP `GET /lint` merging `links-lint` unresolved `[[links]]`
+   - Markdown `:span` Web Annotation `oa:TextQuoteSelector` via `markdown/span-anchor`"
+  (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.face.cli.main :as main]
+            [kimun.face.http.support :refer [req with-server]]
+            [kimun.kernel.anchoring.declared :as declared]
+            [kimun.kernel.ports.default :as host]
+            [kimun.lib.languages :as languages]
+            [kimun.lib.rdf.turtle :as turtle]
+            [kimun.lib.session.session :as session]
+            [kimun.ops.doctor :as doctor]
+            [kimun.test-util :as ktu]))
+
+(defn- git! [dir & args]
+  (let [r (apply process/shell {:out :string :err :string :continue true :dir (str dir)} "git" args)]
+    (when-not (zero? (:exit r))
+      (throw (ex-info (str "git failed: " (:err r)) {:args args})))
+    (str/trim (:out r))))
+
+(defn- init-git! [dir]
+  (git! dir "init")
+  (git! dir "config" "user.email" "test@kimun.local")
+  (git! dir "config" "user.name" "Kimun Test")
+  (git! dir "add" "-A")
+  (git! dir "commit" "-m" "init"))
+
+(defn- make-healthy-project []
+  (let [dir (str (ktu/temp-dir "kimun-doctor-ok-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.rules)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Intro\"] {:type :paragraph :n 1}))\n")
+    (spit (str (fs/path dir "docs" "target.md")) "# Target\n\nok\n")
+    (spit (str (fs/path dir "docs" "a.md")) "# Intro\n\nThe claim.\n\nSee [[target]].\n")
+    (init-git! dir)
+    dir))
+
+(deftest doctor-reports-ok-on-healthy-git-project
+  (let [dir (make-healthy-project)
+        rep (doctor/diagnose dir)
+        cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
+    (is (= "ok" (:verdict rep)))
+    (is (true? (:ok? rep)))
+    ;; Without kimun.include.edn, only an :expected informational finding may appear
+    (is (zero? (get-in rep [:summary :error])))
+    (is (zero? (get-in rep [:summary :repairable])))
+    (is (true? (:ok cli-res)))
+    (is (= "ok" (get-in cli-res [:data :verdict])))))
+
+(deftest doctor-classifies-repairable-anchors-and-generated-docs
+  (let [dir (str (ktu/temp-dir "kimun-doctor-rep-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.rep)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/spec.md\" [\"Spec\" \"Status\"] {:type :paragraph :n 1}))\n(generated \"out/summary.md\" (fn [_] \"# Generated v1\\n\"))\n")
+    (spit (str (fs/path dir "docs" "spec.md")) "# Spec\n\n## Status\n\nopen\n")
+    (init-git! dir)
+    ;; Change the anchored paragraph -> its only support no longer resolves the
+    ;; same, the node is :loose (:repairable); out/summary.md missing -> :repairable
+    (spit (str (fs/path dir "docs" "spec.md")) "# Spec\n\n## Status\n\nclosed\n")
+    (let [rep (doctor/diagnose dir)
+          rep-codes (set (map :code (get-in rep [:by-severity :repairable])))
+          cli-default (:envelope (main/run ["doctor"] {"USER" "tester"} dir))
+          cli-strict (:envelope (main/run ["doctor" "--strict"] {"USER" "tester"} dir))]
+      (is (= "repairable" (:verdict rep)))
+      (is (true? (:ok? rep)))
+      (is (contains? rep-codes "anchors/loose"))
+      (is (contains? rep-codes "generated/missing"))
+      (is (every? :repair (get-in rep [:by-severity :repairable])))
+      (is (true? (:ok cli-default)))
+      (is (false? (:ok cli-strict)))
+      (is (= 3 (:exit cli-strict))))))
+
+(deftest doctor-isolates-broken-declarations-and-reports-link-errors
+  (let [dir (make-healthy-project)]
+    (spit (str (fs/path dir "docs" "broken.md")) "# Broken\n\nLink to [[does-not-exist]].\n")
+    (spit (str (fs/path dir "kimun" "broken.clj")) "(ns s.broken\n(relation bad")
+    (let [rep (doctor/diagnose dir)
+          only-err (doctor/diagnose dir {:only :error})
+          err-cats (set (map :category (get-in rep [:by-severity :error])))
+          cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
+      (is (= "error" (:verdict rep)))
+      (is (false? (:ok? rep)))
+      (is (contains? err-cats :declarations))
+      (is (contains? err-cats :links))
+      (is (every? #(= :error (:severity %)) (:findings only-err)))
+      (is (false? (:ok cli-res)))
+      (is (= 3 (:exit cli-res))))))
+
+(deftest http-lint-includes-broken-links-and-doctor-route-responds
+  (with-server
+    (fn [proj]
+      (fs/create-dirs (fs/path proj "kimun"))
+      (fs/create-dirs (fs/path proj "docs"))
+      (spit (str (fs/path proj "kimun" "rules.clj"))
+            "(ns s.web)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Title\"] {:type :paragraph :n 1}))\n")
+      (spit (str (fs/path proj "docs" "a.md")) "# Title\n\nSee [[missing-target]].\n"))
+    (fn [base _proj]
+      (let [lint-res (req :get (str base "/lint"))
+            problems (get-in lint-res [:json :data :problems])
+            doc-res (req :get (str base "/doctor"))]
+        (is (= 200 (:status lint-res)))
+        (is (some #(and (= "links/unresolved" (:kind %))
+                        (= "missing-target" (:target %)))
+                  problems)
+            "GET /lint surfaces unresolved Markdown [[links]]")
+        (is (= 422 (:status doc-res)))
+        (is (= "error" (get-in doc-res [:json :error :data :verdict])))))))
+
+(deftest markdown-span-anchor-exports-web-annotation-text-quote-selector
+  (let [text "# Intro\n\nHello world from kimun.\n"
+        src "(ns s.span)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Intro\"] {:type :paragraph :n 1} [6 11]))\n"
+        db (:db (session/snapshot (session/open {:sources [{:file "kimun/span.clj" :text src}]})))
+        texts {"docs/a.md" text}
+        rows (declared/states host/host (:propositions db)
+                              {:read-now #(get texts %) :languages languages/default})
+        res (turtle/resolved-anchors rows texts)
+        span-ref (:ref (first rows))
+        compiled (turtle/compile-db db {:format :trig :anchors res})]
+    (is (= :span (:kind (first rows))))
+    (is (= "world" (:text (first rows))))
+    (is (= {span-ref {:exact "world"}} res))
+    (is (str/includes? (:text compiled) "rdf:type oa:TextQuoteSelector"))
+    (is (str/includes? (:text compiled) "oa:exact \"world\""))
+    (is (not (str/includes? (:text compiled) "rdf:type oa:FragmentSelector"))
+        "Markdown :span emits TextQuoteSelector without enclosing block line range")
+    (is (empty? (filter #(= :anchor-selector (:what %)) (:lost compiled)))
+        ":span anchor is no longer dropped into :lost")))
+
+(deftest doctor-reports-shacl-violations-as-errors
+  (let [dir (str (ktu/temp-dir "kimun-doctor-shacl-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "docs" "good.md")) "# Good\n\nDetailed description here.\n")
+    (spit (str (fs/path dir "docs" "short.md")) "tiny")
+    (spit (str (fs/path dir "kimun" "shapes.clj"))
+          (str "(ns demo.shapes\n"
+               "  (:require [vocab.sh :as sh]))\n"
+               "(sh/NodeShape DirectDocShape\n"
+               "  {sh/targetClass DirectDoc\n"
+               "   sh/property [{sh/path kimun/text sh/minCount 1 sh/pattern \"^# \"}]})\n"
+               "(type-of (at \"docs/good.md\") DirectDoc)\n"
+               "(type-of (at \"docs/short.md\") DirectDoc)\n"))
+    (init-git! dir)
+    (let [rep (doctor/diagnose dir)
+          shacl (filterv #(= :shapes (:category %)) (:findings rep))]
+      (is (= "error" (:verdict rep)))
+      (is (= 1 (count shacl)))
+      (is (= {:severity :error :code "shapes/Violation" :doc "at:docs/short.md"}
+             (select-keys (first shacl) [:severity :code :doc]))))))
