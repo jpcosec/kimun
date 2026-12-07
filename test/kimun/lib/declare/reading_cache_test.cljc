@@ -68,7 +68,7 @@
               cold (reading/run rs paths {:read-now (fn [p] (swap! opened1 conj p) (slurp (str (fs/path root p))))
                                           :cache (:cache-opt rc1)})]
           (is (true? ((:flush! rc1))))
-          (is (fs/regular-file? (fs/path root ".kimun" "reading-cache" "v1.edn.gz")))
+          (is (fs/regular-file? (fs/path root ".kimun" "reading-cache" "v2.edn.gz")))
           (is (= paths @opened1))
           (is (= (canonical-emitted uncached) (canonical-emitted cold)))
           (is (= [{:cache-hits 0 :cache-misses 2}]
@@ -115,7 +115,7 @@
             (git! root "checkout" "--" "kimun/r.clj"))))
 
       (testing "corrupt cache file and KIMUN_NO_READING_CACHE=1 degrade safely"
-        (let [cache-path (fs/path root ".kimun" "reading-cache" "v1.edn.gz")]
+        (let [cache-path (fs/path root ".kimun" "reading-cache" "v2.edn.gz")]
           (spit (str cache-path) "not-gzip-bytes")
           (let [sources [{:file "kimun/r.clj" :text base-decl}]
                 rs (declare/readers (declare/read-project host/host sources {}))
@@ -180,6 +180,34 @@
                                    :cache (:cache-opt rc2)})]
             (is (= [] @opened) "unrelated kimun/other.clj change keeps desk.r reader cached")
             (is (= [{:cache-hits 2 :cache-misses 0}]
-                   (map #(select-keys % [:cache-hits :cache-misses]) (:readings out2)))))))
+                   (map #(select-keys % [:cache-hits :cache-misses]) (:readings out2))))))
+
+      (testing "v2 packing preserves exact propositions while omitting :id, and flush! prunes excess stale entries"
+        (let [cf (fs/path root ".kimun" "reading-cache" "prune-test.edn.gz")
+              stale-entries (into {}
+                                  (for [i (range 6)]
+                                    [[(str "old-r-" i) (str "docs/stale-" i ".md") (str "deadsha-" i)]
+                                     {:emitted [{:r "desk.r/isa"
+                                                 :a {:term (str "doc-" i)}
+                                                 :b {:term "Doc"}
+                                                 :context "desk.r"
+                                                 :at {:file "kimun/r.clj" :line 3}
+                                                 :id (str "fake-id-" i)
+                                                 :how :observed
+                                                 :by "reading kimun/r.clj:3"
+                                                 :source {:path (str "docs/stale-" i ".md")}}]}]))]
+          (reading-cache/save-entries! cf stale-entries)
+          (let [loaded-all (reading-cache/load-entries cf)]
+            (is (= 6 (count loaded-all))))
+          (let [sources [{:file "kimun/r.clj" :text base-decl}]
+                rs (declare/readers (declare/read-project host/host sources {}))
+                rc (reading-cache/open-cache root sources {:cache-file cf :write? true :max-stale 2})
+                out (reading/run rs ["docs/a.md" "docs/b.md"]
+                                 {:read-now #(slurp (str (fs/path root %)))
+                                  :cache (:cache-opt rc)})]
+            (is (true? ((:flush! rc))))
+            (let [after-prune (reading-cache/load-entries cf)]
+              (is (= 4 (count after-prune)) "keeps 2 touched active entries + max 2 stale entries")
+              (is (= 0 (count (:errors out)))))))))
       (finally
         (fs/delete-tree root)))))

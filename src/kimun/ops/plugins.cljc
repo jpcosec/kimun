@@ -199,7 +199,8 @@
            (if (seq ps)
              (let [rcache (reading-cache/open-cache root sources
                                                     (cond-> {}
-                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))))
+                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                      (:no-disk-write? opts) (assoc :no-disk-write? true)))
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
                                                                :exclude (into #{} (map :path) (declare/recipes results))
                                                                :cache (:cache-opt rcache)})
@@ -234,7 +235,8 @@
        (let [rcache (when sources
                       (reading-cache/open-cache root sources
                                                 (cond-> {}
-                                                  (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
+                                                  (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                  (:no-disk-write? opts) (assoc :no-disk-write? true))))
              ing (projection/ingest-project db (repo-files root) (project-reader root)
                                             (cond-> {:roundtrip? false}
                                               (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
@@ -316,12 +318,12 @@
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
                 db-retracted (db/retract-source-files hdb retract-set)
-                cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
+                cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (when (seq changed-vec)
                         (reading-assert-ops root sources changed-vec tol? cache-opts))
                 rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                          (reading-cache/open-cache root sources
-                                                   (cond-> {}
+                                                   (cond-> {:no-disk-write? true}
                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                       (projection/ingest-project db-retracted changed-vec (project-reader root)
@@ -361,7 +363,7 @@
              :session s})
 
           :else
-          (let [cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
+          (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 s (session/open (assoc base-opts
                                        :engine eng

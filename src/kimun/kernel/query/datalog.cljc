@@ -6,6 +6,7 @@
    `kimun.kernel.ports.datalevin`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
+            [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
             [kimun.kernel.graph.db :as db]
@@ -830,3 +831,555 @@
    database `db` (`db->datoms`)."
   [db pattern eid-or-ref]
   (pull (db->datoms db) pattern eid-or-ref))
+
+;; ---------------------------------------------------------------------------
+;; Compact v3 Storage Projection, Lossless Hydration & Query Rewriter (Ring 0)
+;; ---------------------------------------------------------------------------
+
+(def compact-base-schema
+  "Minimal Datalevin v3 schema for compact dual-plane persistence: omits
+   redundant `:prop/edn`, `:entity/label`, `:prop/a-id`, `:prop/b-id`,
+   `:term/ancestor`, and per-edge provenance strings, interning provenance
+   under `:prov/id` and pairing with dynamic `:kimun.rel.*` direct datoms."
+  {:entity/id          {:db/valueType :db.type/string :db/unique :db.unique/identity}
+   :entity/kind        {:db/valueType :db.type/keyword}
+   :entity/types       {:db/valueType :db.type/string :db/cardinality :db.cardinality/many}
+   :entity/edn         {:db/valueType :db.type/string}
+   :term/name          {:db/valueType :db.type/string}
+   :anchor/path        {:db/valueType :db.type/string}
+   :anchor/locator-edn {:db/valueType :db.type/string}
+   :files/pattern      {:db/valueType :db.type/string}
+   :generated/path     {:db/valueType :db.type/string}
+   :literal/lexical    {:db/valueType :db.type/string}
+   :literal/datatype   {:db/valueType :db.type/string}
+   :literal/lang       {:db/valueType :db.type/string}
+   :prop/id            {:db/valueType :db.type/string :db/unique :db.unique/identity}
+   :prop/r             {:db/valueType :db.type/string}
+   :prop/a             {:db/valueType :db.type/ref}
+   :prop/b             {:db/valueType :db.type/ref}
+   :prop/prov          {:db/valueType :db.type/ref}
+   :prop/at-line       {:db/valueType :db.type/long}
+   :prop/seq           {:db/valueType :db.type/long}
+   :prop/extra-edn     {:db/valueType :db.type/string}
+   :prov/id            {:db/valueType :db.type/string :db/unique :db.unique/identity}
+   :prov/file          {:db/valueType :db.type/string}
+   :prov/at-file       {:db/valueType :db.type/string}
+   :prov/context       {:db/valueType :db.type/string}
+   :prov/how           {:db/valueType :db.type/keyword}
+   :prov/by            {:db/valueType :db.type/string}})
+
+(def compact-pull-attrs
+  "Entity attributes pulled when hydrating reified propositions from Datalevin v3."
+  [:entity/id :entity/kind :entity/edn :term/name :anchor/path :anchor/locator-edn
+   :files/pattern :generated/path :literal/lexical :literal/datatype :literal/lang :prop/id])
+
+(defn encode-rel-attr
+  "Bijectively encodes relation name `rel-name` into a valid keyword in
+   `kimun.rel.ref` (`:ref`) or `kimun.rel.str` (`:str`)."
+  [kind rel-name]
+  (let [ns-str (case kind
+                 :ref "kimun.rel.ref"
+                 :str "kimun.rel.str"
+                 (err/raise :datalog/invalid-rel-kind
+                            (str "unknown direct rel kind: " (pr-str kind))
+                            {:kind kind :relation rel-name}))
+        s (str rel-name)
+        sb (StringBuilder.)]
+    (dotimes [i (.length s)]
+      (let [ch (.charAt s i)
+            code (int ch)]
+        (if (or (and (>= code (int \a)) (<= code (int \z)))
+                (and (>= code (int \A)) (<= code (int \Z)))
+                (and (>= code (int \0)) (<= code (int \9)))
+                (= ch \.)
+                (= ch \-))
+          (.append sb ch)
+          (.append sb (str "_" (Integer/toHexString code) "_")))))
+    (let [local (let [res (str sb)]
+                  (if (or (str/blank? res) (= \. (.charAt res 0)) (= \- (.charAt res 0)))
+                    (str "r" res)
+                    res))]
+      (keyword ns-str local))))
+
+(defn direct-observable?
+  "True when proposition `p` carries no per-proposition history/notes and can be
+   stored as a direct datom under its originating file manifest."
+  [p]
+  (and (= :observed (:how p))
+       (not (contains? p :replaces))
+       (not (contains? p :reason))
+       (not (contains? p :why))
+       (not (contains? p :fingerprint))
+       (not (contains? p :probability))
+       (not (contains? p :also-at))
+       (not (contains? p :rev))
+       (<= (count (:sources p)) 1)
+       (not= :proposition (types/node-kind (:a p)))
+       (not= :proposition (types/node-kind (:b p)))))
+
+(defn plain-string-node?
+  "True when object node `b` is an untyped plain string eligible for `:kimun.rel.str/*`."
+  [b]
+  (string? b))
+
+(defn- node-entity-compact-map
+  "Builds a minimal entity map without `:entity/label` or `:term/ancestor` for
+   compact Datalevin v3 persistence, attaching `:entity/edn` only when needed for
+   lossless reconstruction."
+  [node bound-types]
+  (let [eid (node-entity-id node)
+        kind (types/node-kind node)
+        base (cond-> {:entity/id eid :entity/kind kind}
+               (seq bound-types) (assoc :entity/types (vec (sort bound-types))))
+        extra
+        (case kind
+          :term
+          (if (or (:iri node) (not= #{:term} (set (keys node))))
+            {:term/name (:term node) :entity/edn (pr-str node)}
+            {:term/name (:term node)})
+
+          :anchor
+          (let [a (:anchor node)
+                {:keys [path locator]} a]
+            (if (not (every? #{:path :locator} (keys a)))
+              {:anchor/path path :entity/edn (pr-str node)}
+              (cond-> {:anchor/path path}
+                (contains? a :locator) (assoc :anchor/locator-edn (pr-str locator)))))
+
+          :files
+          (if (= #{:files} (set (keys node)))
+            {:files/pattern (:files node)}
+            {:entity/edn (pr-str node)})
+
+          :generated
+          (if (= #{:generated} (set (keys node)))
+            {:generated/path (get-in node [:generated :path])}
+            {:entity/edn (pr-str node)})
+
+          :proposition
+          {:prop/id (:proposition node)}
+
+          :literal
+          (if (and (map? node)
+                   (contains? node :literal)
+                   (every? #{:literal :datatype :lang} (keys node)))
+            (clean-map {:literal/lexical (:literal node)
+                        :literal/datatype (:datatype node)
+                        :literal/lang (:lang node)})
+            {:entity/edn (pr-str node)})
+
+          {:entity/edn (pr-str node)})]
+    (merge base extra)))
+
+(defn- entity-map->node
+  "Losslessly reconstructs a canonical Ring 0 node map/scalar from a pulled compact
+   Datalevin entity map."
+  [m]
+  (cond
+    (nil? m) nil
+    (contains? m :entity/edn) (edn/read-string (:entity/edn m))
+    :else
+    (case (:entity/kind m)
+      :term {:term (:term/name m)}
+      :anchor (let [a (cond-> {:path (:anchor/path m)}
+                        (contains? m :anchor/locator-edn)
+                        (assoc :locator (edn/read-string (:anchor/locator-edn m))))]
+                {:anchor a})
+      :files {:files (:files/pattern m)}
+      :generated {:generated {:path (:generated/path m)}}
+      :proposition {:proposition (:prop/id m)}
+      :literal (clean-map {:literal (:literal/lexical m)
+                           :datatype (:literal/datatype m)
+                           :lang (:literal/lang m)})
+      nil)))
+
+(defn db->compact-storage
+  "Projects immutable `db` into compact v3 storage structures:
+   `{:schema :tx-data :meta-kv :files-kv :direct-rels :reified-rels}`.
+   Simple `:observed` propositions become direct datoms + per-file manifests in
+   `:files-kv`; remaining propositions are reified with interned `:prov/id`."
+  ([db] (db->compact-storage nil db {}))
+  ([host db] (db->compact-storage host db {}))
+  ([_host db {:keys [seq-offset] :or {seq-offset 0}}]
+   (let [seq-base (long seq-offset)
+         by-eid (bindings-by-eid db)
+         declared-prop-ids (into #{} (map (fn [p] (str "prop:" (:id p)))) (:propositions db))
+         indexed-props (map-indexed (fn [idx p] [(+ seq-base (long idx)) p]) (:propositions db))
+         direct-items (filter (comp direct-observable? second) indexed-props)
+         reified-items (remove (comp direct-observable? second) indexed-props)
+         direct-rels (reduce (fn [m [_ p]]
+                               (let [k (if (plain-string-node? (:b p)) :str :ref)]
+                                 (update m (:r p) (fnil conj #{}) k)))
+                             {}
+                             direct-items)
+         reified-rels (into #{} (map (comp :r second)) reified-items)
+         dyn-schema (reduce-kv (fn [s r kinds]
+                                 (cond-> s
+                                   (contains? kinds :ref)
+                                   (assoc (encode-rel-attr :ref r) {:db/valueType :db.type/ref :db/cardinality :db.cardinality/many})
+                                   (contains? kinds :str)
+                                   (assoc (encode-rel-attr :str r) {:db/valueType :db.type/string :db/cardinality :db.cardinality/many})))
+                               {}
+                               direct-rels)
+         ;; Track entities needed in Datalog (all endpoints of direct/reified/bindings)
+         all-ref-nodes (reduce (fn [acc [_ p]]
+                                 (let [a (:a p)
+                                       b (:b p)
+                                       aid (node-entity-id a)
+                                       bid (node-entity-id b)]
+                                   (cond-> acc
+                                     (not (contains? declared-prop-ids aid)) (assoc aid a)
+                                     (and (not (direct-observable? p)) (not (contains? declared-prop-ids bid))) (assoc bid b)
+                                     (and (direct-observable? p) (not (plain-string-node? b))) (assoc bid b))))
+                               (into {}
+                                     (for [{:keys [target]} (vals (:type-bindings db))
+                                           :let [eid (node-entity-id target)]
+                                           :when (not (contains? declared-prop-ids eid))]
+                                       [eid target]))
+                               indexed-props)
+         referenced-prop-eids (into #{}
+                                    (concat
+                                     (keep (fn [[_ p]]
+                                             (let [aid (node-entity-id (:a p))]
+                                               (when (contains? declared-prop-ids aid) aid)))
+                                           reified-items)
+                                     (keep (fn [[_ p]]
+                                             (let [bid (node-entity-id (:b p))]
+                                               (when (contains? declared-prop-ids bid) bid)))
+                                           reified-items)
+                                     (keep (fn [{:keys [target]}]
+                                             (let [eid (node-entity-id target)]
+                                               (when (contains? declared-prop-ids eid) eid)))
+                                           (vals (:type-bindings db)))))
+         direct-by-subj (reduce (fn [m [_ p]]
+                                  (let [aid (node-entity-id (:a p))
+                                        b (:b p)
+                                        attr (encode-rel-attr (if (plain-string-node? b) :str :ref) (:r p))
+                                        val (if (plain-string-node? b) b [:entity/id (node-entity-id b)])]
+                                    (update-in m [aid attr] (fnil conj []) val)))
+                                {}
+                                direct-items)
+         entity-base-tx (mapv (fn [eid]
+                                (node-entity-compact-map (get all-ref-nodes eid) (get by-eid eid)))
+                              (sort (keys all-ref-nodes)))
+         direct-slot-tx (mapv (fn [eid]
+                                (reduce-kv (fn [em attr vs] (assoc em attr (vec (distinct vs))))
+                                           {:entity/id eid}
+                                           (get direct-by-subj eid)))
+                              (sort (keys direct-by-subj)))
+         prov-key-fn (fn [p]
+                       {:file (get-in p [:source :path])
+                        :at-file (get-in p [:at :file])
+                        :context (:context p)
+                        :how (:how p)
+                        :by (:by p)})
+         prov-id-fn (fn [pk]
+                      (canon/digest _host pk))
+         prov-maps (into {}
+                         (map (fn [[_ p]]
+                                (let [pk (prov-key-fn p)
+                                      pid (prov-id-fn pk)]
+                                  [pid (clean-map {:prov/id pid
+                                                   :prov/file (:file pk)
+                                                   :prov/at-file (:at-file pk)
+                                                   :prov/context (:context pk)
+                                                   :prov/how (:how pk)
+                                                   :prov/by (:by pk)})])))
+                         reified-items)
+         prov-tx (mapv #(get prov-maps %) (sort (keys prov-maps)))
+         reified-tx (mapv (fn [[seq-n p]]
+                            (let [pid-str (:id p)
+                                  eid (str "prop:" pid-str)
+                                  pk (prov-key-fn p)
+                                  pid (prov-id-fn pk)
+                                  line (get-in p [:at :line])
+                                  extra (cond-> (select-keys p [:why :fingerprint :reason :replaces :probability :rev :also-at])
+                                          (not= (:source p) (when (:file pk) {:path (:file pk)}))
+                                          (cond-> (contains? p :source) (assoc :source (:source p)))
+                                          (or (> (count (:sources p)) 1)
+                                              (and (contains? p :sources) (not= (:sources p) [{:path (:file pk)}]))
+                                              (and (not (contains? p :sources)) (some? (:file pk))))
+                                          (cond-> (contains? p :sources) (assoc :sources (:sources p))
+                                                  (not (contains? p :sources)) (assoc :no-sources? true))
+                                          (and (some? (:at p))
+                                               (or (not (integer? line))
+                                                   (not= (:at p) {:file (:at-file pk) :line line})))
+                                          (assoc :at-raw (:at p)))
+                                  aid (node-entity-id (:a p))
+                                  bid (node-entity-id (:b p))]
+                              (clean-map (cond-> {:prop/id pid-str
+                                                  :prop/r (:r p)
+                                                  :prop/a [:entity/id aid]
+                                                  :prop/b [:entity/id bid]
+                                                  :prop/prov [:prov/id pid]
+                                                  :prop/at-line (when (integer? line) (long line))
+                                                  :prop/seq seq-n
+                                                  :prop/extra-edn (when (seq extra) (pr-str extra))}
+                                           (contains? referenced-prop-eids eid)
+                                           (assoc :entity/id eid
+                                                  :entity/kind :proposition
+                                                  :entity/types (vec (sort (get by-eid eid))))))))
+                          reified-items)
+         files-kv (reduce (fn [m [seq-n p]]
+                            (let [f (or (db/prop-source-file p) "")
+                                  grp-key {:ctx (:context p)
+                                           :by (:by p)
+                                           :at (:at p)
+                                           :src-kind (cond
+                                                       (and (contains? p :source) (contains? p :sources)) :both
+                                                       (contains? p :source) :source-only
+                                                       (contains? p :sources) :sources-only
+                                                       :else :none)}]
+                              (update-in m [f grp-key] (fnil conj []) [seq-n (:r p) (:a p) (:b p)])))
+                          {}
+                          direct-items)
+         files-kv' (into {}
+                         (for [[f grp-map] files-kv]
+                           [f {:groups (mapv (fn [[gk facts]] (assoc gk :facts facts)) grp-map)
+                               :direct-datoms (vec
+                                               (distinct
+                                                (for [[_ r a b] (mapcat val grp-map)]
+                                                  [(node-entity-id a)
+                                                   (encode-rel-attr (if (plain-string-node? b) :str :ref) r)
+                                                   (if (plain-string-node? b) b [:entity/id (node-entity-id b)])])))}]))
+         meta-kv (cond-> {:relations (:relations db)
+                          :types (:types db)
+                          :type-bindings (:type-bindings db)
+                          :views (:views db)
+                          :projections (:projections db)
+                          :plugins (:plugins db)
+                          :commands (:commands db)
+                          :direct-rels direct-rels
+                          :reified-rels reified-rels}
+                   (seq (:hooks db)) (assoc :hooks (:hooks db))
+                   (seq (:contexts db)) (assoc :contexts (:contexts db))
+                   (some? (:store-namespace db)) (assoc :store-namespace (:store-namespace db))
+                   (seq (:store-links db)) (assoc :store-links (:store-links db)))]
+     {:schema dyn-schema
+      :tx-data (vec (concat entity-base-tx direct-slot-tx prov-tx reified-tx))
+      :meta-kv meta-kv
+      :files-kv files-kv'
+      :direct-rels direct-rels
+      :reified-rels reified-rels})))
+
+(defn compact-storage->db
+  "Losslessly hydrates a canonical Ring 0 `db` map from compact v3 `:meta-kv`,
+   per-file KV entries `files-kv`, and pulled Datalevin reified proposition maps."
+  [host meta-kv files-kv reified-prop-maps]
+  (let [direct-seq-props
+        (for [[src-file {:keys [groups]}] files-kv
+              {:keys [ctx by at src-kind facts]} groups
+              [seq-n r a b] facts]
+          (let [id (canon/digest host {:r r :a a :b b :context ctx})
+                f-src (when-not (str/blank? src-file) {:path src-file})
+                base (cond-> {:r r :a a :b b :context ctx :at at :id id :how :observed :by by}
+                       (and f-src (or (= :both src-kind) (= :source-only src-kind)))
+                       (assoc :source f-src)
+                       (and f-src (or (= :both src-kind) (= :sources-only src-kind)))
+                       (assoc :sources [f-src]))]
+            [seq-n base]))
+        reified-seq-props
+        (for [m reified-prop-maps
+              :let [pv (:prop/prov m)
+                    extra (when-let [s (:prop/extra-edn m)] (edn/read-string s))
+                    f (:prov/file pv)
+                    at-file (:prov/at-file pv)
+                    at-line (:prop/at-line m)
+                    at-val (cond
+                             (contains? extra :at-raw) (:at-raw extra)
+                             (or at-file at-line) (clean-map {:file at-file :line at-line})
+                             :else nil)
+                    base {:r (:prop/r m)
+                          :a (entity-map->node (:prop/a m))
+                          :b (entity-map->node (:prop/b m))
+                          :context (:prov/context pv)
+                          :at at-val
+                          :id (:prop/id m)
+                          :how (:prov/how pv)
+                          :by (:prov/by pv)}
+                    notes (dissoc (or extra {}) :at-raw :no-sources?)
+                    with-notes (merge base notes)
+                    with-src (cond-> with-notes
+                               (and f (not (contains? notes :source)) (not (contains? notes :sources)))
+                               (cond-> true (assoc :source {:path f})
+                                       (not (:no-sources? extra)) (assoc :sources [{:path f}])))]]
+          [(or (:prop/seq m) Long/MAX_VALUE) with-src])
+        raw-props (->> (concat direct-seq-props reified-seq-props)
+                       (sort-by (juxt first (comp :id second)))
+                       (mapv second))
+        prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) raw-props)
+        base {:relations (or (:relations meta-kv) {})
+              :propositions raw-props
+              :prop-index prop-index
+              :types (or (:types meta-kv) {})
+              :type-bindings (or (:type-bindings meta-kv) {})
+              :views (or (:views meta-kv) {})
+              :projections (or (:projections meta-kv) {})
+              :plugins (or (:plugins meta-kv) {})
+              :commands (or (:commands meta-kv) {})}]
+    (cond-> base
+      (seq (:hooks meta-kv)) (assoc :hooks (:hooks meta-kv))
+      (seq (:contexts meta-kv)) (assoc :contexts (:contexts meta-kv))
+      (some? (:store-namespace meta-kv)) (assoc :store-namespace (:store-namespace meta-kv))
+      (seq (:store-links meta-kv)) (assoc :store-links (:store-links meta-kv)))))
+
+(def ^:private hydrated-only-attrs
+  "Attributes only materialized on hydrated Ring 0 `db`, never in compact v3 LMDB."
+  #{:entity/label :term/ancestor :proposition/how :proposition/by :prop/id :prop/seq
+    :prop/source-file :prop/at-file :prop/context :prop/edn
+    :rel/name :rel/local :rel/context :rel/doc :rel/edn
+    :type/name :type/kind :type/spec-edn :type/edn
+    :binding/key :binding/edn :view/name :view/edn
+    :projection/name :projection/edn :context/name :context/edn
+    :plugin/name :plugin/doc :plugin/spec-edn :plugin/edn
+    :command/key :command/plugin :command/name :command/doc :command/spec-edn :command/edn
+    :hook/name :hook/spec-edn :hook/edn :meta/key :meta/edn
+    :activity/id :activity/actor :activity/at :activity/edn})
+
+(defn- query->map
+  "Normalizes vector or map Datalog `query` into `{:vec? bool :map m}`."
+  [query]
+  (if (map? query)
+    {:vec? false :map query}
+    (loop [xs query cur nil acc {}]
+      (if-not (seq xs)
+        {:vec? true :map acc}
+        (let [x (first xs)]
+          (if (keyword? x)
+            (recur (rest xs) x (assoc acc x []))
+            (recur (rest xs) cur (update acc cur (fnil conj []) x))))))))
+
+(defn- map->query-vec
+  "Rebuilds vector-form Datalog query from parsed map sections."
+  [m]
+  (let [order [:find :keys :strs :syms :in :where]
+        ks (concat (filter #(contains? m %) order)
+                   (remove (set order) (keys m)))]
+    (vec (mapcat (fn [k] (cons k (get m k))) ks))))
+
+(defn- flatten-find-vars
+  "Collects all query variable symbols appearing inside `:find` forms."
+  [find-forms]
+  (into #{} (filter qvar?) (tree-seq coll? seq find-forms)))
+
+(defn rewrite-query-for-compact
+  "Inspects Datalog `query` against `direct-rels` (`{r #{:ref|:str}}`) and
+   `reified-rels` (`#{r...}`), returning either `{:mode :datalevin :query q}`
+   (when executable directly against compact v3 LMDB) or `{:mode :hydrated}`."
+  [query direct-rels reified-rels]
+  (try
+    (let [{:keys [vec? map]} (query->map query)
+          where (vec (or (:where map) []))
+          in-list (vec (or (:in map) []))
+          has-rules? (some #(= '% %) in-list)
+          used-attrs (into #{}
+                           (keep (fn [form]
+                                   (when (and (vector? form) (keyword? (second form)))
+                                     (second form))))
+                           (tree-seq list? seq where))]
+      (cond
+        has-rules? {:mode :hydrated}
+        (some hydrated-only-attrs used-attrs) {:mode :hydrated}
+        (some #(not (vector? %)) where) {:mode :hydrated}
+        :else
+        (let [find-vars (flatten-find-vars (:find map))
+              prop-clauses (filter #(contains? #{:prop/r :prop/a :prop/b :prop/a-id :prop/b-id} (second %)) where)
+              pvars (into #{} (map first) prop-clauses)]
+          (if (or (some #(not (qvar? %)) pvars)
+                  (some find-vars pvars))
+            {:mode :hydrated}
+            (let [by-p (group-by first prop-clauses)
+                  other-clauses (remove #(contains? #{:prop/r :prop/a :prop/b :prop/a-id :prop/b-id} (second %)) where)
+                  other-vars (into #{} (filter qvar?) (tree-seq coll? seq other-clauses))
+                  other-clauses-use-p? (some other-vars pvars)]
+              (if other-clauses-use-p?
+                {:mode :hydrated}
+                (let [cnt (atom 0)
+                      fresh-v (fn [pfx] (symbol (str "?__cmp_" pfx "_" (swap! cnt inc))))
+                      id-ent-vars (atom {})
+                      ent-var-for (fn [x]
+                                    (if (qvar? x)
+                                      (or (get @id-ent-vars x)
+                                          (let [ev (fresh-v "e")]
+                                            (swap! id-ent-vars assoc x ev)
+                                            ev))
+                                      (fresh-v "e")))
+                      res (reduce
+                           (fn [acc pv]
+                             (if (= :hydrated (:mode acc))
+                               (reduced acc)
+                               (let [cs (get by-p pv)
+                                     r-cs (filter #(= :prop/r (second %)) cs)
+                                     r-val (when (= 1 (count r-cs)) (nth (first r-cs) 2 nil))]
+                                 (if-not (string? r-val)
+                                   (reduced {:mode :hydrated})
+                                   (let [d-kinds (get direct-rels r-val)
+                                         in-direct? (boolean (seq d-kinds))
+                                         in-reified? (contains? reified-rels r-val)]
+                                     (cond
+                                       ;; Unobserved/non-existent relation: keep [?p :prop/r r-val] + other attrs -> empty fast
+                                       (and (not in-direct?) (not in-reified?))
+                                       (let [extra (atom [])
+                                             mapped (mapv (fn [[_ a v]]
+                                                            (case a
+                                                              :prop/a-id (let [ev (ent-var-for v)]
+                                                                           (swap! extra conj [ev :entity/id v])
+                                                                           [pv :prop/a ev])
+                                                              :prop/b-id (let [ev (ent-var-for v)]
+                                                                           (swap! extra conj [ev :entity/id v])
+                                                                           [pv :prop/b ev])
+                                                              [pv a v]))
+                                                          cs)]
+                                         (update acc :clauses into (concat mapped @extra)))
+
+                                       ;; Exclusively reified
+                                       (and in-reified? (not in-direct?))
+                                       (let [extra (atom [])
+                                             mapped (mapv (fn [[_ a v]]
+                                                            (case a
+                                                              :prop/a-id (let [ev (ent-var-for v)]
+                                                                           (swap! extra conj [ev :entity/id v])
+                                                                           [pv :prop/a ev])
+                                                              :prop/b-id (let [ev (ent-var-for v)]
+                                                                           (swap! extra conj [ev :entity/id v])
+                                                                           [pv :prop/b ev])
+                                                              [pv a v]))
+                                                          cs)]
+                                         (update acc :clauses into (concat mapped @extra)))
+
+                                       ;; Exclusively direct :ref
+                                       (and (= #{:ref} d-kinds) (not in-reified?))
+                                       (let [a-cs (filter #(= :prop/a (second %)) cs)
+                                             aid-cs (filter #(= :prop/a-id (second %)) cs)
+                                             b-cs (filter #(= :prop/b (second %)) cs)
+                                             bid-cs (filter #(= :prop/b-id (second %)) cs)
+                                             ae (cond
+                                                  (seq a-cs) (nth (first a-cs) 2)
+                                                  (seq aid-cs) (ent-var-for (nth (first aid-cs) 2))
+                                                  :else (fresh-v "a"))
+                                             be (cond
+                                                  (seq b-cs) (nth (first b-cs) 2)
+                                                  (seq bid-cs) (ent-var-for (nth (first bid-cs) 2))
+                                                  :else (fresh-v "b"))
+                                             rel-attr (encode-rel-attr :ref r-val)
+                                             new-cs (cond-> [[ae rel-attr be]]
+                                                      (seq aid-cs) (into (for [[_ _ v] aid-cs] [ae :entity/id v]))
+                                                      (seq a-cs)   (into (for [[_ _ v] (rest a-cs)] [v :entity/id (fresh-v "dup")] ))
+                                                      (seq bid-cs) (into (for [[_ _ v] bid-cs] [be :entity/id v])))]
+                                         (if (> (+ (count a-cs) (count aid-cs)) 1)
+                                           (reduced {:mode :hydrated})
+                                           (if (> (+ (count b-cs) (count bid-cs)) 1)
+                                             (reduced {:mode :hydrated})
+                                             (update acc :clauses into new-cs))))
+
+                                       :else
+                                       (reduced {:mode :hydrated})))))))
+                           {:mode :datalevin :clauses (vec other-clauses)}
+                           (sort-by str pvars))]
+                  (if (= :hydrated (:mode res))
+                    {:mode :hydrated}
+                    (let [new-map (assoc map :where (vec (distinct (:clauses res))))]
+                      {:mode :datalevin
+                       :query (if vec? (map->query-vec new-map) new-map)})))))))))
+    (catch Exception _
+      {:mode :hydrated})))
