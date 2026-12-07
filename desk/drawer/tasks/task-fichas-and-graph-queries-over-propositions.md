@@ -1,7 +1,7 @@
 ---
 id: task-fichas-and-graph-queries-over-propositions
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en stage 4 (fichas, graph queries y declare about sobre proposiciones)'
 tags:
 - workspace:desk
 - artifact:task

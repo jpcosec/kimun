@@ -1,7 +1,7 @@
 ---
 id: task-declaration-files-cannot-share-helper-functions
-status: deferred
-summary: ''
+status: done
+summary: 'Resuelto con export/import ::helpers entre archivos declare (pendiente deduplicar readers)'
 tags:
 - workspace:desk
 - artifact:task

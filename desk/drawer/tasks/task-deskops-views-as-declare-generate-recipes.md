@@ -1,7 +1,7 @@
 ---
 id: task-deskops-views-as-declare-generate-recipes
-status: deferred
-summary: ''
+status: superseded
+summary: 'Superseded por la arquitectura actual de declare/query + proyeccion neutra EDN'
 tags:
 - workspace:desk
 - artifact:task

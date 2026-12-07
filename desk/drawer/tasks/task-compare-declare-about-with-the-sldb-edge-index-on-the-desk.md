@@ -1,7 +1,7 @@
 ---
 id: task-compare-declare-about-with-the-sldb-edge-index-on-the-desk
-status: deferred
-summary: ''
+status: done
+summary: 'Comparado en scripts/deskops_compare.py (592 proposiciones, 0 errores, 0 drift)'
 tags:
 - workspace:desk
 - artifact:task
