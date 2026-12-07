@@ -128,6 +128,16 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   congelan; regenerarlos exige una nota en el propio fichero con el motivo (norma de
   revisión, no comprobada por `bb lint`).
 - Cada corrida de cierre queda en `runs/subagents/<run>/validation.log`.
+- **Datos sintéticos, nunca archivos de trabajo** (JP, 2026-12-07). Ningún test ni
+  comparación lee el desk, el `.sldb/` o los documentos de un proyecto real (deskops, IR,
+  graph_ui, kimun mismo). Portar una librería (su código: modelos, reglas, transiciones,
+  CLI) no es portar sus archivos de trabajo. La prueba construye en un directorio temporal
+  un corpus sintético **útil**: los modelos reales de la librería, con documentos generados
+  que cubren cada clase, cada relación y los casos borde (referencia rota, campo opcional
+  ausente, documento fuera de perfil). Es la misma regla que el principio 1 de
+  `sldb/docs/spec/mecanismos/disciplina-de-tests.md`.
+- Un test no deja nada fuera de su directorio temporal: las bases efímeras
+  (Datalevin) se borran al cerrarse (`kimun.kernel.ports.datalevin/close-conn`).
 
 ## 6. Aplicación
 
