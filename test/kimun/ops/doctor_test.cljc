@@ -79,6 +79,27 @@
       (is (false? (:ok cli-strict)))
       (is (= 3 (:exit cli-strict))))))
 
+(deftest doctor-names-the-file-whose-anchor-changed-when-a-node-has-several
+  ;; one node anchored in two files; only beta.md changes -> the finding names
+  ;; beta.md, never gamma.md (found by sldb's tests/eval on 2026-12-07)
+  (let [dir (str (ktu/temp-dir "kimun-doctor-multi-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          (str "(ns s.multi)\n(relation supports \"Supports\" {:kind :object})\n"
+               "(supports claim (at \"docs/beta.md\" [\"Beta\"] {:type :paragraph :n 1}))\n"
+               "(supports claim (at \"docs/gamma.md\" [\"Gamma\"] {:type :paragraph :n 1}))\n"))
+    (spit (str (fs/path dir "docs" "beta.md")) "# Beta\n\nuno\n")
+    (spit (str (fs/path dir "docs" "gamma.md")) "# Gamma\n\ndos\n")
+    (init-git! dir)
+    (spit (str (fs/path dir "docs" "beta.md")) "# Beta\n\notro\n")
+    (let [rep (doctor/diagnose dir)
+          anchor-docs (->> (get-in rep [:by-severity :repairable])
+                           (filter #(str/starts-with? (:code %) "anchors/"))
+                           (map :doc))]
+      (is (seq anchor-docs))
+      (is (every? #(= "docs/beta.md" %) anchor-docs)))))
+
 (deftest doctor-isolates-broken-declarations-and-reports-link-errors
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "broken.md")) "# Broken\n\nLink to [[does-not-exist]].\n")
