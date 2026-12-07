@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
-"""Compare Kimun's TaskDoc reader output against SLDB's TaskDoc family extraction.
+"""Compare kimun's reading of the deskops desk against sldb's store and edge index (E1).
 
-Separates pure normalization/extraction/diffing functions from temporary-copy
-execution and subprocess I/O so every comparison invariant can be unit-tested
-without touching SLDB_1 or spawning Babashka.
+On a fresh clone of the desk's HEAD, sldb builds its store and edge index and kimun runs the
+readers of `scripts/deskops_readers/` (`declare read`). The comparison covers every document
+class sldb tracks, the fields that hold references, and every edge sldb indexes for those
+documents; each difference carries a category (reader gap, sldb artifact, out of profile, real
+kimun bug, or unexplained). The TaskDoc comparison of 2026-11-25 still runs as one part.
+
+Pure normalization/extraction/diffing functions are separate from the clone and subprocess I/O
+so every comparison invariant can be unit-tested without touching SLDB_1 or spawning Babashka.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
+import gzip
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -21,21 +28,22 @@ from typing import Any, Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SOURCE_ROOT = Path("/mnt/ssd/proyectos/SLDB_1/deskops")
-DEFAULT_READERS_DIR = REPO_ROOT / "runs" / "subagents" / "2026-11-16-lectores-desk" / "readers"
+DEFAULT_SOURCE_ROOT = Path("/home/jp/proyectos/SLDB_1/deskops")
+DEFAULT_READERS_DIR = REPO_ROOT / "scripts" / "deskops_readers"
 DEFAULT_KIMUN_BIN = REPO_ROOT / "bin" / "kimun"
-DEFAULT_POD_PATH = Path("/mnt/ssd/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter")
+DEFAULT_POD_PATH = Path(os.environ.get("KIMUN_POD") or "/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter")
 DEFAULT_MEMCAP_BIN = Path.home() / "bin" / "memcap"
 DEFAULT_LOCK_FILE = Path("/tmp/kimun-bb.lock")
-DEFAULT_SLDB_PYTHON = Path("/mnt/ssd/proyectos/SLDB_1/.venv/bin/python")
-DEFAULT_OUT_DIR = REPO_ROOT / "runs" / "subagents" / "2026-11-25-comparar-taskdoc"
+DEFAULT_SLDB_PYTHON = Path(shutil.which("python") or sys.executable)
+DEFAULT_OUT_DIR = REPO_ROOT / "runs" / "subagents" / "2026-12-07-e1-sombra-deskops"
 
 _LEADING_DOT_SLASH_RE = re.compile(r"^(?:\./)+")
 _REF_RE = re.compile(r"^(?:doc:)?[A-Z][A-Za-z0-9]*:([^@\s]+)(?:@sha256:[0-9a-fA-F]+)?$")
 _FENCE_RE = re.compile(r"---[ \t]*")
 
-_SLDB_EXTRACT_CODE = r"""
+_SLDB_GRAPH_CODE = r"""
 import json
+from collections import Counter
 from pathlib import Path
 import sys
 import yaml
@@ -43,69 +51,128 @@ import yaml
 copy_root = Path(sys.argv[1])
 store_dir = copy_root / ".sldb"
 
-from deskops.models import TaskDoc
-from deskops.models.task_types import TASK_TYPE_MODELS
-from sldb.api import select_documents
+from sldb.api import load_edge_index, select_documents
 from sldb.api.edges.edge_reading import model_type_of
-from sldb.runtime.validation import extract_model_data
+from sldb.store.semantic_tags import flatten_model_semantics
 
-def resolve_model_cls(model_name, md_text):
-    candidates = []
-    model_yaml = store_dir / "core" / "models" / f"{model_name}.yaml"
-    if model_yaml.is_file():
-        meta = yaml.safe_load(model_yaml.read_text(encoding="utf-8")) or {}
-        if isinstance(meta, dict) and meta.get("model_ref"):
-            candidates.append(str(meta["model_ref"]))
-    candidates.extend([f"deskops.models:{model_name}", f"deskops.models.task_types:{model_name}"])
-    for ref in candidates:
-        cls = model_type_of(ref, copy_root)
-        if cls is not None:
-            return cls
-    normalized_md = md_text.replace("\r\n", "\n")
-    if normalized_md.startswith("---\n"):
-        parts = normalized_md.split("\n---\n", 1)
-        if len(parts) == 2:
-            fm = yaml.safe_load(parts[0][4:]) or {}
-            if isinstance(fm, dict):
-                tt = str(fm.get("task_type") or "").strip()
-                if tt in TASK_TYPE_MODELS:
-                    return TASK_TYPE_MODELS[tt]
-    return TASK_TYPE_MODELS.get(model_name, TaskDoc)
+DOC = "sldb://document/"
+SEC = "sldb://section/"
+TAG = "sldb://semantic_tag/"
+RT = "sldb://relation_type/"
 
-records = []
-if store_dir.exists():
-    rows = select_documents(store_dir, {"model": "TaskDoc", "include_linked": False})
-    for row in rows:
-        rel_path = row["path"]
-        doc_path = copy_root / rel_path
-        if not doc_path.is_file():
-            continue
-        md_text = doc_path.read_text(encoding="utf-8")
-        model_name = str(row.get("model") or "TaskDoc")
-        cls = resolve_model_cls(model_name, md_text)
-        extracted = extract_model_data(cls, md_text)
-        records.append({
-            "path": rel_path,
-            "model": model_name,
-            "id": extracted.get("id", ""),
-            "depends_on": extracted.get("depends_on") or [],
-            "current_node": extracted.get("current_node") or "",
+def front(path):
+    text = (copy_root / path).read_text(encoding="utf-8").replace("\r\n", "\n")
+    if not text.startswith("---\n"):
+        return {}
+    parts = text[4:].split("\n---\n", 1)
+    if len(parts) != 2:
+        return {}
+    try:
+        data = yaml.safe_load(parts[0]) or {}
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+store_yaml = yaml.safe_load((store_dir / "store.yaml").read_text(encoding="utf-8")) or {}
+model_refs = {m["name"]: m.get("model_ref") for m in store_yaml.get("models") or []}
+includes = []
+for inc in store_yaml.get("include") or []:
+    if inc.get("glob"):
+        includes.append({"model": inc["model"], "glob": inc["glob"]})
+    for p in inc.get("paths") or []:
+        includes.append({"model": inc["model"], "path": p if isinstance(p, str) else p.get("path")})
+
+model_cls = {}
+model_tags = {}
+ref_fields = {}
+reference_models = {}
+for name, ref in model_refs.items():
+    cls = model_type_of(ref, copy_root) if ref else None
+    model_cls[name] = cls
+    model_tags[name] = sorted(flatten_model_semantics(cls)) if cls is not None else []
+    if cls is not None:
+        fields = list(getattr(cls, "__references__", None) or [])
+        fields += list((getattr(cls, "__containment__", None) or {}).keys())
+        ref_fields[name] = sorted(set(fields))
+        reference_models[name] = {k: list(v) for k, v in (getattr(cls, "__reference_models__", None) or {}).items()}
+
+ix = load_edge_index(store_dir, include_linked=False)
+rows = select_documents(store_dir, {"include_linked": False})
+
+documents = []
+for row in rows:
+    node = ix.nodes.get(DOC + row["export_id"])
+    payload = dict(node.payload) if node is not None and node.payload else front(row["path"])
+    documents.append({
+        "export_id": row["export_id"],
+        "model": row["model"],
+        "name": row["name"],
+        "path": row["path"],
+        "indexed": node is not None,
+        "payload": {k: v for k, v in payload.items() if isinstance(v, (str, list, int, float, bool)) or v is None},
+    })
+
+by_export = {d["export_id"]: d for d in documents}
+
+def ref_of(node_id):
+    for prefix, kind in ((DOC, "document"), (SEC, "section"), (TAG, "semantic_tag"), (RT, "relation_type")):
+        if node_id.startswith(prefix):
+            return kind, node_id[len(prefix):]
+    rest = node_id.split("://", 1)[-1]
+    return rest.split("/", 1)[0], rest
+
+doc_edges = []
+tagged = {}
+sections = {}
+other = Counter()
+for e in ix.edges:
+    sk, sv = ref_of(e.source)
+    tk, tv = ref_of(e.target)
+    md = e.metadata or {}
+    if sk == "document" and tk == "document":
+        s = by_export.get(sv) or {}
+        t = by_export.get(tv) or {}
+        doc_edges.append({
+            "relation": e.relation, "field": md.get("field") or "", "origin": md.get("origin") or "",
+            "relation_doc": md.get("relation_doc") or "",
+            "source": sv, "source_model": s.get("model") or sv.split(":", 1)[0], "source_name": s.get("name") or sv.split(":", 1)[-1], "source_path": s.get("path") or "",
+            "target": tv, "target_model": t.get("model") or tv.split(":", 1)[0], "target_name": t.get("name") or tv.split(":", 1)[-1], "target_path": t.get("path") or "",
         })
-else:
-    tasks_dir = copy_root / "desk" / "tasks"
-    for doc_path in sorted(tasks_dir.rglob("task-*.md")):
-        md_text = doc_path.read_text(encoding="utf-8")
-        cls = resolve_model_cls("TaskDoc", md_text)
-        extracted = extract_model_data(cls, md_text)
-        records.append({
-            "path": doc_path.relative_to(copy_root).as_posix(),
-            "model": cls.__name__,
-            "id": extracted.get("id", ""),
-            "depends_on": extracted.get("depends_on") or [],
-            "current_node": extracted.get("current_node") or "",
-        })
+    elif e.relation == "tagged_as" and sk == "document":
+        tagged.setdefault(sv, []).append(tv)
+    elif e.relation == "has_section" and sk == "document" and tk == "section":
+        node = ix.nodes.get(e.target)
+        crumbs = (node.semantics or {}).get("breadcrumbs") if node is not None else None
+        sections.setdefault(sv, []).append(" > ".join(crumbs) if crumbs else tv.split("#", 1)[-1])
+    else:
+        other[(e.relation, sk, tk)] += 1
 
-print(json.dumps(records, ensure_ascii=False))
+try:
+    from deskops.models.task_types import TASK_TYPE_MODELS
+    task_type_models = {str(k): v.__name__ for k, v in TASK_TYPE_MODELS.items()}
+except Exception:
+    task_type_models = {}
+
+relation_types = sorted(v for k, v in (ref_of(i) for i in ix.nodes) if k == "relation_type")
+unresolved = [{"source": u.source, "model": u.model, "field": u.field, "target": u.target, "reason": u.reason, "source_path": u.source_path}
+              for u in ix.unresolved_references]
+
+print(json.dumps({
+    "documents": documents,
+    "doc_edges": doc_edges,
+    "tagged": {k: sorted(v) for k, v in tagged.items()},
+    "sections": sections,
+    "relation_types": relation_types,
+    "unresolved": unresolved,
+    "other_edges": [{"relation": r, "source_kind": s, "target_kind": t, "count": n} for (r, s, t), n in sorted(other.items())],
+    "model_tags": model_tags,
+    "task_type_models": task_type_models,
+    "reference_models": reference_models,
+    "ref_fields": ref_fields,
+    "includes": includes,
+    "problems": list(ix.problems),
+    "stale": list(ix.stale),
+}, ensure_ascii=False, default=str))
 """
 
 
@@ -236,8 +303,9 @@ def extract_kimun_tasks(read_json_data: dict[str, Any]) -> dict[str, dict[str, A
 
         rel_full = str(prop.get("r") or "")
         rel_name = rel_full.rsplit("/", 1)[-1]
-        a_term = (prop.get("a") or {}).get("term")
-        b_term = (prop.get("b") or {}).get("term")
+        a_raw, b_raw = prop.get("a"), prop.get("b")
+        a_term = a_raw.get("term") if isinstance(a_raw, dict) else a_raw
+        b_term = b_raw.get("term") if isinstance(b_raw, dict) else b_raw
 
         for path in paths:
             entry = tasks.setdefault(path, {"id": "", "depends_on": set(), "current_node": ""})
@@ -499,6 +567,513 @@ def compare_task_maps(
 
 
 # ---------------------------------------------------------------------------
+# E1: every class of the desk and every edge sldb indexes for it (pure)
+# ---------------------------------------------------------------------------
+
+# sldb model -> the kimun class its reader declares (`isa id Class`). The task family is one
+# kimun class; its sldb model is checked apart, through `has-type` and deskops' task types.
+CLASS_MAP: dict[str, str] = {
+    "AtomDoc": "Atom",
+    "AtomAdrDoc": "AtomAdr",
+    "CrossroadDoc": "Crossroad",
+    "BoardDoc": "Board",
+    "InboxNoteDoc": "InboxNote",
+    "MaterializationContractDoc": "Materialization",
+    "PillDoc": "Pill",
+    "RepositoryDoc": "Repository",
+    "ReviewDoc": "Review",
+    "RitualDoc": "Ritual",
+    "RoleDoc": "Role",
+    "RuleDoc": "LifecycleRule",
+    "RunDoc": "Run",
+    "RuntimeProfileDoc": "Runtime",
+    "ViewDoc": "View",
+    "RelationDoc": "LifecycleRelation",
+    "RelationTypeDoc": "RelationType",
+    "TaskDoc": "Task",
+    "TaskCodeDoc": "Task",
+    "TaskDocsDoc": "Task",
+    "TaskDebugDoc": "Task",
+    "TaskRefactorDoc": "Task",
+    "TaskDecisionDoc": "Task",
+    "TaskAggregateDoc": "Task",
+    "TaskExternalDoc": "Task",
+}
+
+# (sldb model or "*", field that holds a reference) -> kimun relation the reader emits for it.
+FIELD_RELATIONS: dict[tuple[str, str], str] = {
+    ("BoardDoc", "tasks"): "has-tasks",
+    ("BoardDoc", "pills"): "has-pills",
+    ("BoardDoc", "rituals"): "has-rituals",
+    # The composed field renders the tasks the Board contains: same pairs as `tasks`.
+    ("BoardDoc", "task_summaries"): "has-tasks",
+    ("AtomAdrDoc", "supersedes"): "adr-supersedes",
+    ("AtomAdrDoc", "partial_supersedes"): "adr-partially-supersedes",
+    ("RelationDoc", "source_id"): "relation-source",
+    ("RelationDoc", "target_id"): "relation-target",
+    ("*", "depends_on"): "depends-on",
+    ("*", "current_node"): "at-node",
+    ("*", "atoms"): "uses",
+    ("*", "pills"): "has-pill",
+    ("*", "inherits_from"): "inherits-from",
+    ("*", "references"): "cites",
+    ("*", "subject"): "has-subject",
+    ("*", "task_id"): "run-of-task",
+    ("*", "role_id"): "run-by-role",
+    ("*", "notation"): "has-notation",
+}
+
+CATEGORIES = ("reader gap", "sldb artifact", "out of profile", "real kimun bug", "unexplained")
+
+# The explanation of each kind of difference that the comparison classifies by rule. A
+# difference no rule explains is "unexplained" and must be investigated, never hidden.
+EXPLANATIONS: dict[str, tuple[str, str]] = {
+    "kimun_doc_outside_sldb_include": (
+        "out of profile",
+        "kimun reads the file by its glob; sldb's store.yaml includes no rule that reaches it, so it is not a document of the sldb store",
+    ),
+    "kimun_doc_untracked_in_sldb": (
+        "sldb artifact",
+        "store.yaml lists this model's documents one path at a time (or by a glob that reaches the file) and this file is not tracked; kimun reads it by glob",
+    ),
+    "edge_bare_id_not_indexed": (
+        "sldb artifact",
+        "the field is in `__references__` without `__reference_models__` and holds a bare id; sldb indexes an edge only for `Model:id`, a path or a field with allowed models, so it indexes none (and reports none unresolved); kimun's proposition names the same tracked document",
+    ),
+    "tag_dropped_by_model_validator": (
+        "out of profile",
+        "the file carries the tag; deskops' pydantic validator (`canonical_tags`) drops a flat `ns:value` tag that restates a model tag before sldb indexes it. A validator SHACL does not express is a Ring 1 dialect (E2); kimun reads the file as written",
+    ),
+    "edge_target_unresolved": (
+        "sldb artifact",
+        "the field names a document that is not in the store (sldb lists it in `edges unresolved` and indexes no edge); kimun keeps the claim as written",
+    ),
+    "edge_target_not_a_document": (
+        "sldb artifact",
+        "the value is not the id or path of a tracked document (a URL, a file, a plan); sldb indexes only document-to-document edges, kimun keeps the value",
+    ),
+    "tag_from_model_semantics": (
+        "out of profile",
+        "sldb copies the model's `__semantics__` (and its representation tags) onto every document; in kimun that is a fact of the class (rdfs:subClassOf / SKOS), compiled in E2, not of each document",
+    ),
+    "section_tagged_as": (
+        "out of profile",
+        "sldb copies the document's tags onto each of its sections; kimun does not repeat a document's tags per section",
+    ),
+    "model_level_edge": (
+        "out of profile",
+        "an edge between models, fields, tags or stores, from the pydantic classes and store.yaml: the E2 compilers (pydantic -> Ring 1, store.yaml -> package) produce it, not the reading of documents",
+    ),
+}
+
+
+def kimun_value(term_or_literal: Any) -> str:
+    """The text of a kimun proposition side: `{"term": t}` -> t, a literal -> its string."""
+    if isinstance(term_or_literal, dict):
+        if "term" in term_or_literal:
+            return str(term_or_literal["term"])
+        if "value" in term_or_literal:
+            return str(term_or_literal["value"])
+        return json.dumps(term_or_literal, sort_keys=True, ensure_ascii=False)
+    if term_or_literal is None:
+        return ""
+    return str(term_or_literal)
+
+
+def canonical_ref(value: Any) -> str:
+    """`normalize_ref`, and a Markdown path reduced to its file name without `.md`."""
+    text = normalize_ref(value)
+    if text.endswith(".md"):
+        text = PurePosixPath(text).name[:-3]
+    return text
+
+
+def kimun_propositions(read_json_data: dict[str, Any]) -> list[dict[str, Any]]:
+    """`[{rel, a, b, context, paths}]` from `declare read --format json` (relation by short name)."""
+    data = _unwrap_declare_read_data(read_json_data)
+    out: list[dict[str, Any]] = []
+    for prop in data.get("read-propositions") or []:
+        if not isinstance(prop, dict):
+            continue
+        sources = prop.get("sources")
+        if not isinstance(sources, list) or not sources:
+            src = prop.get("source")
+            sources = [src] if isinstance(src, dict) else []
+        paths = sorted({normalize_rel_path(str(s["path"])) for s in sources if isinstance(s, dict) and s.get("path")})
+        out.append({
+            "rel": str(prop.get("r") or "").rsplit("/", 1)[-1],
+            "a": kimun_value(prop.get("a")),
+            "b": kimun_value(prop.get("b")),
+            "context": prop.get("context") or "",
+            "paths": paths,
+        })
+    return out
+
+
+def _by_path(props: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    index: dict[str, list[dict[str, Any]]] = {}
+    for p in props:
+        for path in p["paths"]:
+            index.setdefault(path, []).append(p)
+    return index
+
+
+def field_relation(model: str, field: str) -> str | None:
+    """The kimun relation the readers emit for `field` of `model`, or None."""
+    return FIELD_RELATIONS.get((model, field)) or FIELD_RELATIONS.get(("*", field))
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [v for v in value if v not in (None, "")]
+    if isinstance(value, str) and not value.strip():
+        return []
+    return [value]
+
+
+def _matches_include(path: str, includes: list[dict[str, Any]]) -> bool:
+    from fnmatch import fnmatchcase
+
+    for inc in includes:
+        if inc.get("path") and normalize_rel_path(inc["path"]) == path:
+            return True
+        if inc.get("glob") and fnmatchcase(path, normalize_rel_path(inc["glob"])):
+            return True
+    return False
+
+
+def _bare_id_not_indexed(model: str, field: str, raw: Any, target: str, sldb: dict[str, Any]) -> bool:
+    """Whether sldb skips `target` in `field` because it is a bare id with no allowed models."""
+    allowed = ((sldb.get("reference_models") or {}).get(model) or {}).get(field)
+    if allowed:
+        return False
+    for value in _as_list(raw):
+        text = str(value).strip()
+        if canonical_ref(text) == target:
+            return ":" not in text and "/" not in text and not text.endswith(".md")
+    return False
+
+
+def restates_model_tag(tag: str, model_tags: Iterable[str]) -> bool:
+    """A flat `ns:value` tag that says what a dotted model tag (`ns.value…`) already says."""
+    namespace, colon, value = str(tag).partition(":")
+    if not colon or not namespace or not value:
+        return False
+    dotted = f"{namespace}.{value}".replace("-", "_")
+    return any(t.replace("-", "_") == dotted or t.replace("-", "_").startswith(dotted + ".") for t in model_tags)
+
+
+def _diff(kind: str, path: str, detail: dict[str, Any], *, category: str | None = None, explanation: str | None = None) -> dict[str, Any]:
+    cat, why = EXPLANATIONS.get(kind, (category or "unexplained", explanation or ""))
+    return {"kind": kind, "path": path, "category": category or cat, "explanation": explanation or why, **detail}
+
+
+def compare_desk(
+    sldb: dict[str, Any],
+    props: list[dict[str, Any]],
+    *,
+    explained: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compare sldb's documents, relation fields and edge index against kimun's readings.
+
+    `sldb` is what `_SLDB_GRAPH_CODE` prints; `props` is `kimun_propositions`. `explained`
+    maps a difference key (`"<kind>|<path>|<detail>"`) to `{"category", "explanation"}` for
+    the differences an investigation explained one by one. Returns `{"classes", "edges",
+    "differences", "other_edges", "totals"}`.
+    """
+    explained = explained or {}
+    documents = sldb.get("documents") or []
+    includes = sldb.get("includes") or []
+    task_type_models = sldb.get("task_type_models") or {}
+    model_tags = sldb.get("model_tags") or {}
+    unresolved = {
+        (normalize_rel_path(u.get("source_path") or ""), u.get("field") or "", canonical_ref(u.get("target")))
+        for u in sldb.get("unresolved") or []
+    }
+    by_path = _by_path(props)
+    doc_names = {canonical_ref(d["name"]) for d in documents} | {canonical_ref(d["path"]) for d in documents}
+
+    differences: list[dict[str, Any]] = []
+
+    def add(kind: str, path: str, detail: dict[str, Any], **kw: Any) -> dict[str, Any]:
+        item = _diff(kind, path, detail, **kw)
+        key = f"{kind}|{path}|{json.dumps(detail, sort_keys=True, ensure_ascii=False)}"
+        if key in explained:
+            item["category"] = explained[key]["category"]
+            item["explanation"] = explained[key]["explanation"]
+        item["key"] = key
+        differences.append(item)
+        return item
+
+    # --- documents per class -------------------------------------------------------------
+    classes: dict[str, dict[str, Any]] = {}
+    sldb_paths: set[str] = set()
+    kimun_class_of: dict[str, set[str]] = {}
+    kimun_id_of: dict[str, set[str]] = {}
+    kimun_classes = set(CLASS_MAP.values())
+    for p in props:
+        if p["rel"] == "isa" and p["b"] in kimun_classes:
+            for path in p["paths"]:
+                kimun_class_of.setdefault(path, set()).add(p["b"])
+                kimun_id_of.setdefault(path, set()).add(p["a"])
+
+    def row(model: str) -> dict[str, Any]:
+        return classes.setdefault(model, {"model": model, "kimun_class": CLASS_MAP.get(model, ""), "sldb": 0, "kimun": 0, "matches": 0, "differences": 0})
+
+    for d in sorted(documents, key=lambda x: (x["model"], x["path"])):
+        model, path = d["model"], normalize_rel_path(d["path"])
+        sldb_paths.add(path)
+        r = row(model)
+        r["sldb"] += 1
+        want = CLASS_MAP.get(model)
+        got = kimun_class_of.get(path, set())
+        payload = d.get("payload") or {}
+        if not got:
+            add("doc_missing_in_kimun", path, {"model": model, "kimun_class": want})
+            r["differences"] += 1
+            continue
+        r["kimun"] += 1
+        problems = []
+        if want not in got:
+            problems.append(add("doc_class_differs", path, {"model": model, "kimun_class": want, "kimun": sorted(got)}))
+        ids = {canonical_ref(d["name"]), canonical_ref(payload.get("id")), canonical_ref(payload.get("name"))} - {""}
+        if not (kimun_id_of.get(path, set()) & ids):
+            problems.append(add("doc_identity_differs", path, {"model": model, "sldb": sorted(ids), "kimun": sorted(kimun_id_of.get(path, set()))}))
+        if want == "Task":
+            types = sorted({p["b"] for p in by_path.get(path, []) if p["rel"] == "has-type"})
+            typed = sorted({task_type_models.get(t, "") for t in types} - {""})
+            if typed != [model]:
+                problems.append(add("task_model_differs", path, {"model": model, "kimun_task_type": types, "kimun_model": typed}))
+        if problems:
+            r["differences"] += 1
+        else:
+            r["matches"] += 1
+
+    for path in sorted(kimun_class_of):
+        if path in sldb_paths:
+            continue
+        kclasses = sorted(kimun_class_of[path])
+        inv = sorted({m for m, c in CLASS_MAP.items() if c in kclasses and not m.startswith("Task")} or {"TaskDoc"})
+        model = inv[0] if len(inv) == 1 else "/".join(inv)
+        r = row(model)
+        r["kimun"] += 1
+        r["differences"] += 1
+        listed = {i["model"] for i in includes if i.get("path")}
+        untracked = _matches_include(path, includes) or any(m in listed for m in inv)
+        kind = "kimun_doc_untracked_in_sldb" if untracked else "kimun_doc_outside_sldb_include"
+        add(kind, path, {"kimun_class": kclasses})
+
+    # --- relation fields (payload values) and edges --------------------------------------
+    edges: dict[str, dict[str, Any]] = {}
+
+    def erow(relation: str, model: str, field: str) -> dict[str, Any]:
+        key = f"{relation}|{model}|{field}"
+        return edges.setdefault(key, {"relation": relation, "source_model": model, "field": field, "kimun_relation": "", "sldb": 0, "kimun": 0, "matches": 0, "differences": 0})
+
+    doc_by_path = {normalize_rel_path(d["path"]): d for d in documents}
+    edges_by_source: dict[tuple[str, str], set[str]] = {}
+    for e in sldb.get("doc_edges") or []:
+        if e.get("origin") == "relation_doc":
+            continue
+        rel = field_relation(e["source_model"], e.get("field") or "")
+        if rel is None:
+            continue
+        edges_by_source.setdefault((normalize_rel_path(e["source_path"]), e.get("field") or ""), set()).add(canonical_ref(e["target_name"]))
+
+    observed_fields: dict[str, set[str]] = {}
+    for m, fields in (sldb.get("ref_fields") or {}).items():
+        observed_fields.setdefault(m, set()).update(fields)
+    for e in sldb.get("doc_edges") or []:
+        if e.get("field"):
+            observed_fields.setdefault(e["source_model"], set()).add(e["field"])
+    for u in sldb.get("unresolved") or []:
+        if u.get("field") and u.get("model"):
+            observed_fields.setdefault(u["model"], set()).add(u["field"])
+
+    for path, d in sorted(doc_by_path.items()):
+        model = d["model"]
+        payload = d.get("payload") or {}
+        kprops = by_path.get(path, [])
+        for field in sorted(observed_fields.get(model, set())):
+            rel = field_relation(model, field)
+            if rel is None:
+                add("field_without_kimun_relation", path, {"model": model, "field": field})
+                continue
+            src_val = payload.get(field)
+            if field == "task_summaries":
+                continue  # composed: rendered from `tasks`, checked as the `composes` edge below
+            sldb_vals = sorted({canonical_ref(v) for v in _as_list(src_val)} - {""})
+            kim_vals = sorted({canonical_ref(p["b"]) for p in kprops if p["rel"] == rel} - {""})
+            r = erow("field", model, field)
+            r["kimun_relation"] = rel
+            r["sldb"] += len(sldb_vals)
+            r["kimun"] += len(kim_vals)
+            both = set(sldb_vals) & set(kim_vals)
+            r["matches"] += len(both)
+            only_s = sorted(set(sldb_vals) - both)
+            only_k = sorted(set(kim_vals) - both)
+            if only_s or only_k:
+                r["differences"] += len(only_s) + len(only_k)
+                add("field_values_differ", path, {"model": model, "field": field, "relation": rel, "only_sldb": only_s, "only_kimun": only_k})
+            # the edges sldb indexed for this field, against the same kimun values
+            if field in ("source_id", "target_id"):
+                continue
+            er = erow("references" if model != "BoardDoc" else "contains", model, field)
+            er["kimun_relation"] = rel
+            indexed = edges_by_source.get((path, field), set())
+            er["sldb"] += len(indexed)
+            er["kimun"] += len(kim_vals)
+            got = indexed & set(kim_vals)
+            er["matches"] += len(got)
+            for t in sorted(indexed - set(kim_vals)):
+                er["differences"] += 1
+                add("edge_missing_in_kimun", path, {"model": model, "field": field, "relation": rel, "target": t})
+            for t in sorted(set(kim_vals) - indexed):
+                er["differences"] += 1
+                if (path, field, t) in unresolved:
+                    add("edge_target_unresolved", path, {"model": model, "field": field, "target": t})
+                elif t not in doc_names:
+                    add("edge_target_not_a_document", path, {"model": model, "field": field, "target": t})
+                elif _bare_id_not_indexed(model, field, src_val, t, sldb):
+                    add("edge_bare_id_not_indexed", path, {"model": model, "field": field, "target": t})
+                else:
+                    add("edge_only_in_kimun", path, {"model": model, "field": field, "relation": rel, "target": t})
+
+    # composes: the Board renders each contained task; the pair must be one kimun has-tasks
+    for e in sldb.get("doc_edges") or []:
+        if e["relation"] != "composes":
+            continue
+        rel = field_relation(e["source_model"], e.get("field") or "") or ""
+        r = erow("composes", e["source_model"], e.get("field") or "")
+        r["kimun_relation"] = rel
+        r["sldb"] += 1
+        src = normalize_rel_path(e["source_path"])
+        t = canonical_ref(e["target_name"])
+        if any(p["rel"] == rel and canonical_ref(p["b"]) == t for p in by_path.get(src, [])):
+            r["kimun"] += 1
+            r["matches"] += 1
+        else:
+            r["differences"] += 1
+            add("edge_missing_in_kimun", src, {"model": e["source_model"], "field": e.get("field"), "relation": rel, "target": t})
+
+    # edges a RelationDoc declares: (R A B) in kimun, R from the relation type's name
+    rel_props = {(p["rel"], canonical_ref(p["a"]), canonical_ref(p["b"])) for p in props}
+    for e in sldb.get("doc_edges") or []:
+        if e.get("origin") != "relation_doc":
+            continue
+        rel = e["relation"].replace("_", "-")
+        r = erow(e["relation"], e["source_model"], "")
+        r["kimun_relation"] = rel
+        r["sldb"] += 1
+        key = (rel, canonical_ref(e["source_name"]), canonical_ref(e["target_name"]))
+        if key in rel_props:
+            r["kimun"] += 1
+            r["matches"] += 1
+        else:
+            r["differences"] += 1
+            add("edge_missing_in_kimun", e.get("relation_doc") or "", {"relation": e["relation"], "source": key[1], "target": key[2]})
+
+    # tagged_as: the document's own `tags` against kimun `tagged`; the rest sldb derives
+    model_derived: dict[str, int] = {}
+    for path, d in sorted(doc_by_path.items()):
+        if not d.get("indexed"):
+            continue
+        model = d["model"]
+        payload = d.get("payload") or {}
+        own = {str(t) for t in _as_list(payload.get("tags"))}
+        sldb_tags = set((sldb.get("tagged") or {}).get(d["export_id"], []))
+        kim = {p["b"] for p in by_path.get(path, []) if p["rel"] == "tagged"}
+        r = erow("tagged_as", model, "tags")
+        r["kimun_relation"] = "tagged"
+        own_indexed = sldb_tags & own
+        r["sldb"] += len(own_indexed)
+        r["kimun"] += len(kim)
+        r["matches"] += len(own_indexed & kim)
+        for t in sorted(own_indexed - kim):
+            r["differences"] += 1
+            add("tag_missing_in_kimun", path, {"model": model, "tag": t})
+        for t in sorted(kim - own_indexed):
+            r["differences"] += 1
+            if restates_model_tag(t, model_tags.get(model) or []):
+                add("tag_dropped_by_model_validator", path, {"model": model, "tag": t})
+            else:
+                add("tag_only_in_kimun", path, {"model": model, "tag": t})
+        derived = sldb_tags - own
+        mt = set(model_tags.get(model) or [])
+        dr = erow("tagged_as (derived)", model, "")
+        dr["sldb"] += len(derived)
+        from_model = derived & mt
+        dr["differences"] += len(derived)
+        model_derived[model] = model_derived.get(model, 0) + len(from_model)
+        for t in sorted(derived - mt):
+            add("tag_derived_unexplained", path, {"model": model, "tag": t})
+    for model, n in sorted(model_derived.items()):
+        if n:
+            add("tag_from_model_semantics", model, {"model": model, "count": n})
+
+    # has_section: the breadcrumbs of each section against kimun has-section
+    for path, d in sorted(doc_by_path.items()):
+        if not d.get("indexed"):
+            continue
+        model = d["model"]
+        s_list = Counter((sldb.get("sections") or {}).get(d["export_id"], []))
+        k_list = Counter(p["b"] for p in by_path.get(path, []) if p["rel"] == "has-section")
+        r = erow("has_section", model, "")
+        r["kimun_relation"] = "has-section"
+        r["sldb"] += sum(s_list.values())
+        r["kimun"] += sum(k_list.values())
+        both = s_list & k_list
+        r["matches"] += sum(both.values())
+        only_s = sorted((s_list - both).elements())
+        only_k = sorted((k_list - both).elements())
+        if only_s or only_k:
+            r["differences"] += len(only_s) + len(only_k)
+            add("sections_differ", path, {"model": model, "only_sldb": only_s, "only_kimun": only_k})
+
+    # relation types: the relation_type nodes against kimun `isa X RelationType`
+    k_rt = {p["a"] for p in props if p["rel"] == "isa" and p["b"] == "RelationType"}
+    s_rt = set(sldb.get("relation_types") or [])
+    r = erow("relation_type node", "RelationTypeDoc", "")
+    r["kimun_relation"] = "isa RelationType"
+    r["sldb"], r["kimun"], r["matches"] = len(s_rt), len(k_rt), len(s_rt & k_rt)
+    for t in sorted(s_rt - k_rt):
+        r["differences"] += 1
+        add("relation_type_missing_in_kimun", t, {"name": t})
+    for t in sorted(k_rt - s_rt):
+        r["differences"] += 1
+        add("relation_type_only_in_kimun", t, {"name": t})
+
+    other = []
+    for o in sldb.get("other_edges") or []:
+        if o["relation"] == "has_document":
+            other.append({**o, "category": "compared", "explanation": "class membership: every document of each model, compared document by document in `classes`"})
+            continue
+        kind = "section_tagged_as" if (o["relation"] == "tagged_as" and o["source_kind"] == "section") else "model_level_edge"
+        cat, why = EXPLANATIONS[kind]
+        other.append({**o, "category": cat, "explanation": why})
+
+    totals = Counter(d["category"] for d in differences)
+    return {
+        "classes": [classes[k] for k in sorted(classes)],
+        "edges": [edges[k] for k in sorted(edges)],
+        "differences": differences,
+        "other_edges": other,
+        "totals": {c: totals.get(c, 0) for c in CATEGORIES},
+    }
+
+
+def summarize_categories(differences: list[dict[str, Any]], group: str) -> dict[str, dict[str, int]]:
+    """Counts of differences per `group` key (e.g. `model`) and category."""
+    out: dict[str, Counter] = {}
+    for d in differences:
+        key = str(d.get(group) or "")
+        out.setdefault(key, Counter())[d["category"]] += 1
+    return {k: {c: v[c] for c in CATEGORIES if v[c]} for k, v in sorted(out.items())}
+
+
+# ---------------------------------------------------------------------------
 # I/O and subprocess orchestration
 # ---------------------------------------------------------------------------
 
@@ -517,34 +1092,44 @@ def scan_blank_frontmatter_paths(copy_root: Path) -> list[str]:
     return flagged
 
 
-def prepare_temp_copy(source_root: Path, readers_dir: Path, tmp_dir: Path) -> None:
-    """Copy `desk/` (and `.sldb/` if present) into `tmp_dir`, install readers, and commit."""
-    source_desk = source_root / "desk"
-    if not source_desk.is_dir():
-        raise FileNotFoundError(f"Source desk directory not found: {source_desk}")
-    shutil.copytree(source_desk, tmp_dir / "desk")
+def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, check=False, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd[:4])} failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
+    return proc
 
-    source_sldb = source_root / ".sldb"
-    if source_sldb.is_dir():
-        shutil.copytree(source_sldb, tmp_dir / ".sldb")
 
-    (tmp_dir / ".gitignore").write_text(".sldb/\n.sldb_cache/\n", encoding="utf-8")
+def prepare_clone(source_root: Path, readers_dir: Path, tmp_dir: Path, sldb_python: Path) -> dict[str, Any]:
+    """Clone the HEAD of `source_root` into `tmp_dir/desk-copy`, let sldb build its store and edge
+    index there, and install the kimun readers under `kimun/`. Nothing is written in `source_root`."""
+    clone = tmp_dir / "desk-copy"
+    _run(["git", "clone", "--quiet", "--no-hardlinks", str(source_root), str(clone)], tmp_dir)
+    head = _run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(clone) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    env.setdefault("TMPDIR", str(tmp_dir))
+    build = _run([str(sldb_python), "-m", "sldb", "stores", "build", "--store", ".sldb", "--format", "json"], clone, env)
+    rebuild = _run([str(sldb_python), "-m", "sldb", "edges", "rebuild", "--store", ".sldb", "--pythonpath", str(clone)], clone, env)
+    build_diff = _run(["git", "status", "--short", "--", ".sldb"], clone).stdout.splitlines()
 
-    kimun_dir = tmp_dir / "kimun"
-    kimun_dir.mkdir(parents=True, exist_ok=True)
+    kimun_dir = clone / "kimun"
+    if kimun_dir.exists():
+        raise FileExistsError(f"the copy already has a kimun/ folder: {kimun_dir}")
+    kimun_dir.mkdir()
     readers = sorted(readers_dir.glob("*.clj"))
     if not readers:
         raise FileNotFoundError(f"No .clj readers found in {readers_dir}")
     for clj in readers:
         shutil.copy2(clj, kimun_dir / clj.name)
-
-    subprocess.run(["git", "init", "-q"], cwd=tmp_dir, check=True)
-    subprocess.run(["git", "add", "-A"], cwd=tmp_dir, check=True)
-    subprocess.run(
-        ["git", "-c", "user.name=compare", "-c", "user.email=compare@local", "commit", "-qm", "copy"],
-        cwd=tmp_dir,
-        check=True,
-    )
+    _run(["git", "add", "kimun"], clone)
+    _run(["git", "-c", "user.name=compare", "-c", "user.email=compare@local", "commit", "-qm", "kimun readers"], clone)
+    return {
+        "source_head": head,
+        "sldb_build": json.loads(build.stdout) if build.stdout.strip().startswith("{") else build.stdout.strip(),
+        "sldb_edges_rebuild": rebuild.stdout.strip(),
+        "sldb_build_changed": build_diff,
+        "copy": str(clone),
+    }
 
 
 def run_kimun_declare_read(
@@ -576,22 +1161,37 @@ def run_kimun_declare_read(
     return json.loads(proc.stdout)
 
 
-def read_sldb_task_records(copy_root: Path, sldb_python: Path) -> list[dict[str, Any]]:
-    """Invoke `sldb_python` read-only on `copy_root` to extract TaskDoc family payloads."""
-    if not sldb_python.is_file():
-        raise FileNotFoundError(f"SLDB Python interpreter not found: {sldb_python}")
-    proc = subprocess.run(
-        [str(sldb_python), "-c", _SLDB_EXTRACT_CODE, str(copy_root)],
-        cwd=copy_root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(
-            f"SLDB extraction failed (exit {proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"
-        )
+def read_sldb_graph(copy_root: Path, sldb_python: Path) -> dict[str, Any]:
+    """Run `_SLDB_GRAPH_CODE` with `sldb_python` on the copy: sldb's documents and edge index."""
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(copy_root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    proc = _run([str(sldb_python), "-c", _SLDB_GRAPH_CODE, str(copy_root)], copy_root, env)
     return json.loads(proc.stdout)
+
+
+def sldb_task_records(sldb_graph: dict[str, Any]) -> list[dict[str, Any]]:
+    """The TaskDoc family of `read_sldb_graph`, in the record shape of `extract_sldb_tasks`."""
+    out = []
+    for d in sldb_graph.get("documents") or []:
+        if not str(d.get("model", "")).startswith("Task"):
+            continue
+        payload = d.get("payload") or {}
+        out.append({
+            "path": d["path"],
+            "model": d["model"],
+            "id": payload.get("id", d.get("name", "")),
+            "depends_on": payload.get("depends_on") or [],
+            "current_node": payload.get("current_node") or "",
+        })
+    return out
+
+
+def load_explained(path: Path | None) -> dict[str, dict[str, Any]]:
+    """The differences explained one by one after investigating them (`explained.json`)."""
+    if path is None or not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {item["key"]: item for item in data}
 
 
 def run_comparison(
@@ -604,43 +1204,57 @@ def run_comparison(
     lock_file: Path = DEFAULT_LOCK_FILE,
     sldb_python: Path = DEFAULT_SLDB_PYTHON,
     out_dir: Path | None = None,
+    explained_file: Path | None = None,
+    keep: bool = False,
 ) -> dict[str, Any]:
-    """Execute the full Kimun vs SLDB TaskDoc comparison on an isolated temp copy."""
-    tmp_dir = Path(tempfile.mkdtemp(prefix="kimun-deskops-cmp-"))
+    """Clone the desk, read it with sldb and with kimun, and compare every class and edge."""
+    tmp_dir = Path(tempfile.mkdtemp(prefix="kimun-deskops-cmp-", dir=os.environ.get("KIMUN_CMP_TMP") or "/dev/shm"))
     try:
-        prepare_temp_copy(source_root, readers_dir, tmp_dir)
-        blank_fm_paths = scan_blank_frontmatter_paths(tmp_dir)
-        kimun_json = run_kimun_declare_read(tmp_dir, kimun_bin, pod_path, memcap_bin, lock_file)
-        kimun_tasks = extract_kimun_tasks(kimun_json)
-        reading_errors = extract_kimun_reading_errors(kimun_json)
-        sldb_records = read_sldb_task_records(tmp_dir, sldb_python)
-        sldb_tasks = extract_sldb_tasks(sldb_records)
-        result = compare_task_maps(
-            kimun_tasks,
-            sldb_tasks,
-            blank_fm_paths,
-            reading_errors=reading_errors,
+        copy = prepare_clone(source_root, readers_dir, tmp_dir, sldb_python)
+        clone = Path(copy["copy"])
+        kimun_json = run_kimun_declare_read(clone, kimun_bin, pod_path, memcap_bin, lock_file)
+        sldb_graph = read_sldb_graph(clone, sldb_python)
+        props = kimun_propositions(kimun_json)
+        result = compare_desk(sldb_graph, props, explained=load_explained(explained_file))
+        tasks = compare_task_maps(
+            extract_kimun_tasks(kimun_json),
+            extract_sldb_tasks(sldb_task_records(sldb_graph)),
+            scan_blank_frontmatter_paths(clone),
+            reading_errors=extract_kimun_reading_errors(kimun_json),
         )
-        summary = (kimun_json.get("data") or {}).get("summary") or {}
-        result["counts"]["kimun_declare_read_summary"] = summary
+        data = kimun_json.get("data") or {}
+        result["run"] = {
+            "source_root": str(source_root),
+            "source_head": copy["source_head"],
+            "sldb_build_changed": copy["sldb_build_changed"],
+            "sldb_edges_rebuild": copy["sldb_edges_rebuild"],
+            "kimun_summary": data.get("summary") or {},
+            "kimun_readings": data.get("readings") or [],
+            "kimun_reading_errors": data.get("reading-errors") or [],
+            "sldb_problems": sldb_graph.get("problems") or [],
+            "sldb_stale": sldb_graph.get("stale") or [],
+            "sldb_unresolved": len(sldb_graph.get("unresolved") or []),
+        }
+        result["taskdoc_legacy"] = tasks["counts"]
         if out_dir is not None:
             out_dir.mkdir(parents=True, exist_ok=True)
-            (out_dir / "counts.json").write_text(
-                json.dumps(result["counts"], indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
-            (out_dir / "diff.json").write_text(
-                json.dumps(result["diff"], indent=2, ensure_ascii=False) + "\n",
-                encoding="utf-8",
-            )
+            (out_dir / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+            # the two raw sides, compact and gzipped (mtime 0: the same input gives the same bytes)
+            for name, value in (("sldb-graph.json.gz", sldb_graph), ("kimun-propositions.json.gz", props)):
+                raw = (json.dumps(value, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+                with open(out_dir / name, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=0) as gz:
+                    gz.write(raw)
         return result
     finally:
-        shutil.rmtree(tmp_dir)
+        if keep:
+            print(f"copy kept at {tmp_dir}", file=sys.stderr)
+        else:
+            shutil.rmtree(tmp_dir)
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Compare Kimun TaskDoc reader propositions against SLDB TaskDoc extraction."
+        description="Compare kimun's reading of the deskops desk against sldb's documents and edge index, class by class."
     )
     parser.add_argument("--source-root", type=Path, default=DEFAULT_SOURCE_ROOT)
     parser.add_argument("--readers-dir", type=Path, default=DEFAULT_READERS_DIR)
@@ -650,12 +1264,17 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
     parser.add_argument("--sldb-python", type=Path, default=DEFAULT_SLDB_PYTHON)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--explained", type=Path, default=None, help="explained.json: differences explained one by one")
+    parser.add_argument("--keep", action="store_true", help="keep the temporary copy")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint."""
     args = _parse_args(argv)
+    explained = args.explained
+    if explained is None and args.out_dir is not None and (args.out_dir / "explained.json").is_file():
+        explained = args.out_dir / "explained.json"
     result = run_comparison(
         source_root=args.source_root,
         readers_dir=args.readers_dir,
@@ -665,8 +1284,10 @@ def main(argv: list[str] | None = None) -> int:
         lock_file=args.lock_file,
         sldb_python=args.sldb_python,
         out_dir=args.out_dir,
+        explained_file=explained,
+        keep=args.keep,
     )
-    print(json.dumps(result["counts"], indent=2, ensure_ascii=False))
+    print(json.dumps({"classes": result["classes"], "edges": result["edges"], "totals": result["totals"]}, indent=1, ensure_ascii=False))
     return 0
 
 
