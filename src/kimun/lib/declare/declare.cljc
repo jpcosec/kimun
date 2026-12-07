@@ -1411,6 +1411,78 @@
                              (:requires info))]
     (with-meta imports {::helpers helpers-by-ctx})))
 
+(def ^:private max-eval-cache-entries
+  "Maximum number of entries retained in `eval-cache*`."
+  512)
+
+(def eval-cache*
+  "Bounded in-memory cache of evaluated declaration files keyed by
+   `[file text-digest dep-keys canon-kinds timeout-ms]`."
+  (atom {}))
+
+(defn clear-eval-cache!
+  "Clears the in-memory declaration evaluation cache (`eval-cache*`)."
+  []
+  (reset! eval-cache* {}))
+
+(defn- eval-cache-get
+  "Fetches a cached evaluation entry for `k` from `cache-atom` if present."
+  [cache-atom k]
+  (when cache-atom
+    (get @cache-atom k)))
+
+(defn- eval-cache-put!
+  "Stores `v` under `k` in bounded `cache-atom`."
+  [cache-atom k v]
+  (when cache-atom
+    (swap! cache-atom
+           (fn [m]
+             (let [m' (if (>= (count m) max-eval-cache-entries)
+                        (dissoc m (first (keys m)))
+                        m)]
+               (assoc m' k v)))))
+  v)
+
+(defn- transitive-closure
+  "Computes transitive closure over `adj` map `{node -> seq-of-nodes}` starting from `seeds`."
+  [adj seeds]
+  (loop [seen (set seeds)
+         q (vec seeds)]
+    (if (empty? q)
+      seen
+      (let [cur (peek q)
+            q' (pop q)
+            nbrs (remove seen (get adj cur))]
+        (recur (into seen nbrs) (into q' nbrs))))))
+
+(defn- evaluate-seq
+  "Evaluates `eval-seq` in topological order using `eval-cache` (when supplied or
+   using `eval-cache*` for `host-default/host`), returning `{:results-by-ctx :dep-keys}`."
+  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom]
+  (reduce
+   (fn [{:keys [results-by-ctx dep-keys]} {:keys [file text info]}]
+     (let [ctx (:context info)
+           vocab? (gate/vocab-context? ctx)
+           req-keys (into {}
+                          (for [{rc :context} (:requires info)]
+                            [rc (get dep-keys rc)]))
+           text-dig (canon/digest host text)
+           ckey (when cache-atom
+                  [file text-dig req-keys (when-not vocab? canon-kinds) timeout-ms])
+           cached (when ckey (eval-cache-get cache-atom ckey))
+           res (or cached
+                   (let [imports (build-imports results-by-ctx by-ctx vocab-sigs file info)
+                         evaluated (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                          :file file)]
+                     (when ckey
+                       (eval-cache-put! cache-atom ckey evaluated))
+                     evaluated))
+           entry-dig (or ckey [file text-dig req-keys])]
+       {:results-by-ctx (assoc results-by-ctx ctx res)
+        :dep-keys (assoc dep-keys ctx entry-dig)}))
+   {:results-by-ctx {} :dep-keys {}}
+   eval-seq))
+
 (defn read-project
   "Evaluates a set of declaration files `[{:file name :text text} …]` as one
    project: a file may `(:require [other :refer [relation …]])` or
@@ -1424,26 +1496,25 @@
    `declare/duplicate-context`, `declare/unknown-context`,
    `declare/require-cycle`, `declare/unknown-relation`, `declare/relation-conflict`
    (an own relation named like one imported with `:refer`), `declare/reserved-context`,
-   `declare/timeout`. `host` defaults to the standard host; `opts` is `{:timeout-ms n}`, the
-   limit for EACH file (default `default-timeout-ms`)."
+   `declare/timeout`. `host` defaults to the standard host; `opts` accepts
+   `{:timeout-ms n :eval-cache atom-or-false}`, `:timeout-ms` being the limit for
+   EACH file (default `default-timeout-ms`)."
   ([files] (read-project host-default/host files {}))
   ([host files] (read-project host files {}))
-  ([host files {:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
-   (let [scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
          {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
          vocab-sigs (into {} (map (fn [{:keys [text info]}]
                                     [(:context info) (scan-vocab-relations text)]))
                           vocab)
          eval-seq (concat vocab (order-user by-ctx user))
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         results (reduce
-                  (fn [acc {:keys [file text info]}]
-                    (let [imports (build-imports acc by-ctx vocab-sigs file info)]
-                      (assoc acc (:context info)
-                             (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
-                                    :file file))))
-                  {} eval-seq)]
-     (let [out (mapv #(get results (get-in % [:info :context])) scanned)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)]
+     (let [out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
            sns (keep :store-namespace out)]
        (when (> (count sns) 1)
          (let [first-sn (first sns)
@@ -1454,6 +1525,62 @@
                  (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
        (check-generated-conflicts! out)
        out))))
+
+(defn read-project-affected
+  "Evaluates only the contexts of `files` affected by `changed-files` (the
+   changed files themselves, their transitive `:require` dependencies, and any
+   contexts that transitively `:require` them), while still checking header/context
+   uniqueness, unknown contexts, and cycles across the whole `files` set.
+   Returns `{:results [res-for-changed-in-order ...] :affected-files #{...}}`.
+   Falls back to full conflict checking if any changed result declares
+   `:store-namespace` or `:generated`."
+  ([files changed-files] (read-project-affected host-default/host files changed-files {}))
+  ([host files changed-files] (read-project-affected host files changed-files {}))
+  ([host files changed-files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         changed-set (set changed-files)
+         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+         {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
+         ordered-user (order-user by-ctx user)
+         vocab-sigs (into {} (map (fn [{:keys [text info]}]
+                                    [(:context info) (scan-vocab-relations text)]))
+                          vocab)
+         canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
+         target-ctxs (into #{}
+                           (comp (filter #(contains? changed-set (:file %)))
+                                 (map #(get-in % [:info :context])))
+                           scanned)
+         req-adj (into {}
+                       (for [[c {:keys [info]}] by-ctx]
+                         [c (mapv :context (:requires info))]))
+         rev-adj (reduce (fn [m [c reqs]]
+                           (reduce (fn [m2 r] (update m2 r (fnil conj #{}) c)) m reqs))
+                         {} req-adj)
+         downstream (transitive-closure rev-adj target-ctxs)
+         needed (transitive-closure req-adj (into target-ctxs downstream))
+         all-seq (concat vocab ordered-user)
+         affected-seq (filterv #(contains? needed (get-in % [:info :context])) all-seq)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom)
+         scanned-by-file (into {} (map (fn [e] [(:file e) e])) scanned)
+         target-results (mapv #(get results-by-ctx (get-in (get scanned-by-file %) [:info :context])) changed-files)
+         needs-global-check? (some #(or (:store-namespace %) (seq (:generated %))) target-results)]
+     (when needs-global-check?
+       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom))
+             out (mapv #(get full-by-ctx (get-in % [:info :context])) scanned)
+             sns (keep :store-namespace out)]
+         (when (> (count sns) 1)
+           (let [first-sn (first sns)
+                 second-sn (second sns)]
+             (fail :declare/duplicate-namespace
+                   (str (:file (:at second-sn)) ":" (:line (:at second-sn))
+                        ": duplicate `store-namespace` `" (:prefix second-sn) "` (already declared `" (:prefix first-sn) "` at " (:file (:at first-sn)) ")")
+                   (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
+         (check-generated-conflicts! out)))
+     {:results target-results
+      :affected-files (into #{} (map :file) affected-seq)})))
 
 (defn read-project-tolerant
   "Evaluates `files` (`[{:file :text} ...]`) in dependency order like

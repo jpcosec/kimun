@@ -139,7 +139,8 @@
                (dependencies (:root rt) texts)
                [])
         all-sources (into texts deps)
-        results (declare/read-project host/host all-sources (timeout-opts ctx))]
+        eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
+        results (declare/read-project host/host all-sources eval-opts)]
     {:results (vec (take (count texts) results)) :required (mapv :file deps) :sources all-sources}))
 
 (declare gather)
@@ -313,8 +314,9 @@
                         (declare/authored (str/trim form) by (author/now-iso)) "\n")
           others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
           other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
-          after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) (timeout-opts ctx)))
-          before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) (timeout-opts ctx))))
+          eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
+          after (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))
+          before (when exists? (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
           news (new-keys (or before {}) after)
           added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
       (when added?
@@ -361,7 +363,8 @@
        :reading-errors []}
       (let [root (:root rt)
             ps (or paths (:files (repo-files root)))
-            rcache (reading-cache/open-cache root sources {:env (:env ctx)})
+            rcache (reading-cache/open-cache root sources (cond-> {:env (:env ctx)}
+                                                            (:reading-mem-cache ctx) (assoc :mem-cache (:reading-mem-cache ctx))))
             {:keys [emitted errors readings]}
             (reading/run rs ps (assoc (timeout-opts ctx)
                                       :read-now (project-reader root)

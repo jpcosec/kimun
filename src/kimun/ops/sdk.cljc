@@ -893,15 +893,68 @@
         appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
         others (remove #(= rel %) (kimun-files root))
         other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
-        after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) {}))
-        before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) {})))
+        after-res (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] {:eval-cache declare/eval-cache*})
+        after (first (:results after-res))
+        before (when exists?
+                 (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] {:eval-cache declare/eval-cache*}))))
         prev-ids (into #{} (map :id) (:propositions before))
         prev-rels (set (keys (:relations before)))
         new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
-        added? (boolean (or (seq new-props) (seq new-rels)))]
+        added? (boolean (or (seq new-props) (seq new-rels)))
+        leaf-inc? (boolean
+                   (and added?
+                        session
+                        exists?
+                        (let [db (:db (session/snapshot session))]
+                          (and (empty? (hooks/select db :before-write))
+                               (not-any? #(= :calculated (:how %)) (:propositions db))))
+                        (empty? (:readings after))
+                        (empty? (:projections after))
+                        (empty? (:hooks after))
+                        (empty? (:commands after))
+                        (empty? (:plugins after))
+                        (empty? (:views after))
+                        (empty? (:types after))
+                        (empty? (:generated after))
+                        (nil? (:store-namespace after))
+                        (empty? (:store-links after))
+                        (not-any? (fn [{:keys [file text]}]
+                                    (try
+                                      (let [reqs (:requires (declare/header-of text file))]
+                                        (some #{(:context after)} reqs))
+                                      (catch Throwable _ true)))
+                                  other-texts)))]
     (when added?
-      (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}))
+      (if leaf-inc?
+        (let [ctx-str (:context after)
+              rel-ops (mapv (fn [r-name]
+                              (let [spec (get-in after [:relations r-name])]
+                                {:op :def-relation
+                                 :relation r-name
+                                 :doc (:doc spec)
+                                 :kind (or (:kind spec) :property)
+                                 :context ctx-str
+                                 :at {:file rel :line 1}
+                                 :how (:how spec)
+                                 :by (:by spec)}))
+                            new-rels)
+              prop-ops (mapv (fn [p]
+                               (cond-> {:op :assert
+                                        :r (:r p)
+                                        :a (:a p)
+                                        :b (:b p)
+                                        :context (:context p)
+                                        :at (:at p)
+                                        :how (:how p)
+                                        :by (:by p)}
+                                 (:reason p) (assoc :reason (:reason p))
+                                 (:replaces p) (assoc :replaces (:replaces p))
+                                 (some? (:probability p)) (assoc :probability (:probability p))))
+                             new-props)]
+          (guarded-save! session nil root rel {:content appended :declarations-checked true})
+          (session/transact! session (into rel-ops prop-ops)))
+        (guarded-save! session reload-fn root rel {:content appended :declarations-checked true})))
     {:root (str root)
      :file rel
      :added added?

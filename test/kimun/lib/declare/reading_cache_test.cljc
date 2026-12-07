@@ -159,5 +159,27 @@
                 (is (= ["docs/x.md" "docs/y.md"] (mapv #(get-in % [:source :path]) (:emitted warm))))))
             (finally
               (fs/delete-tree same-dir)))))
+
+      (testing "per-context reader cache ignores unrelated declaration changes and supports content-hash"
+        (let [r2 "(ns desk.other)\n(relation tag \"A tag B.\")\n(tag p q)"
+              sources1 [{:file "kimun/r.clj" :text base-decl} {:file "kimun/other.clj" :text r2}]
+              sources2 [{:file "kimun/r.clj" :text base-decl} {:file "kimun/other.clj" :text (str r2 "\n(tag p r)")}]
+              mem (atom {})
+              rs1 (declare/readers (declare/read-project host/host sources1 {}))
+              rc1 (reading-cache/open-cache root sources1 {:mem-cache mem})
+              out1 (reading/run rs1 ["docs/a.md" "docs/b.md"]
+                                {:read-now #(slurp (str (fs/path root %)))
+                                 :cache (:cache-opt rc1)})]
+          (is (= [{:cache-hits 0 :cache-misses 2}]
+                 (map #(select-keys % [:cache-hits :cache-misses]) (:readings out1))))
+          (let [opened (atom [])
+                rs2 (declare/readers (declare/read-project host/host sources2 {}))
+                rc2 (reading-cache/open-cache root sources2 {:mem-cache mem})
+                out2 (reading/run rs2 ["docs/a.md" "docs/b.md"]
+                                  {:read-now (fn [p] (swap! opened conj p) (slurp (str (fs/path root p))))
+                                   :cache (:cache-opt rc2)})]
+            (is (= [] @opened) "unrelated kimun/other.clj change keeps desk.r reader cached")
+            (is (= [{:cache-hits 2 :cache-misses 0}]
+                   (map #(select-keys % [:cache-hits :cache-misses]) (:readings out2)))))))
       (finally
         (fs/delete-tree root)))))

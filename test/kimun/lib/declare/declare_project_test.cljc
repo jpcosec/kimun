@@ -4,6 +4,7 @@
    `:as`, the relation belonging to the context that defines it, dependency
    order, and every declared error with file and line."
   (:require [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]))
 
 (def a-file {:file "kimun/a.clj" :text "(ns a)\n(relation isa \"A is of class B.\")\n(relation anchors \"A is in B.\")\n(def z 5)\n(isa own Thing)"})
@@ -88,3 +89,19 @@
   (let [in-other (binding [*ns* (create-ns 'some.other.ns)] (declare/read-project [b-file a-file c-file]))]
     (is (= (declare/read-project [b-file a-file c-file]) in-other))
     (is (= 4 (count (:propositions (first in-other)))))))
+
+(deftest eval-cache-and-affected-evaluation-skip-unrelated-files
+  (let [leaf-file {:file "kimun/leaf.clj" :text "(ns leaf)\n(relation note \"A note.\")\n(note x \"v1\")"}
+        leaf-v2 {:file "kimun/leaf.clj" :text "(ns leaf)\n(relation note \"A note.\")\n(note x \"v1\")\n(note x \"v2\")"}
+        cache (atom {})
+        calls (atom [])
+        real @#'declare/evaluate-file]
+    (with-redefs [declare/evaluate-file (fn [host text file & more] (swap! calls conj file) (apply real host text file more))]
+      (declare/read-project host/host [a-file c-file b-file leaf-file] {:eval-cache cache})
+      (is (= 4 (count @calls)))
+      (reset! calls [])
+      (let [{:keys [results affected-files]}
+            (declare/read-project-affected host/host [a-file c-file b-file leaf-v2] ["kimun/leaf.clj"] {:eval-cache cache})]
+        (is (= ["kimun/leaf.clj"] @calls) "only the changed leaf file is evaluated")
+        (is (= #{"kimun/leaf.clj"} affected-files))
+        (is (= 2 (count (:propositions (first results)))))))))
