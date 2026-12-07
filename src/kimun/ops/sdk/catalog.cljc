@@ -437,5 +437,5 @@
     :signature "(diagram-amend-form prop action args)"
     :category "views"
     :read-only true
-    :doc "Build an append-only declarative amendment (`:retract`, `:redirect`, `:retype`, `:rename`) with `:replaces`/`:retracts` and `:reason` without rewriting history."
+    :doc "Build an append-only declarative amendment (`:redirect`, `:retype`, `:rename`) with `:replaces` and `:reason` without rewriting history. There is no `:retract`: to take a proposition out, remove the form that declares it (`kimun declare remove --to FILE 'FORM'`); any other action is amend/unknown-action."
     :example "(diagram-amend-form prop :retype {:relation \"refines\" :reason \"more specific\"})"}])

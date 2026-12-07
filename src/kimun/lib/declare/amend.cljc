@@ -1,9 +1,12 @@
 (ns kimun.lib.declare.amend
   "Pure append-only diagram/declaration amendment builders
    (`task-editar-diagramas-con-notacion-y-que-vuelva-al-grafo`, `00-nucleo §6.4`).
-   Never mutates or deletes prior declarations: every retraction, redirection,
-   retyping, or rename emits a new form carrying `:retracts` or `:replaces` and
-   an explicit `:reason`."
+   Never mutates or deletes prior declarations: every redirection, retyping, or
+   rename emits a new form carrying `:replaces` and an explicit `:reason`.
+   There is no retraction form: taking a proposition out is removing the form
+   that declares it from its file (`kimun declare remove prop:ID`), and git
+   keeps the history; retraction with dependency maintenance is open
+   (docs/v2/14 §5, findings F04/F17)."
   (:require [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]))
@@ -60,19 +63,6 @@
   (if (and (string? to) (not (str/blank? to)))
     to
     (get-in prop [:at :file])))
-
-(defn retract-form
-  "Builds an append-only retraction form `{:action :retract :to :retracts :reason
-   :form}` referencing `prop:` without deleting existing declaration text."
-  ([prop reason] (retract-form prop reason nil))
-  ([prop reason {:keys [to]}]
-   (require-prop-id! prop)
-   (require-reason! reason)
-   {:action :retract
-    :to (default-target-file prop to)
-    :retracts (:id prop)
-    :reason reason
-    :form (str "(retract prop:" (:id prop) " " (pr-str reason) ")")}))
 
 (defn redirect-form
   "Builds an append-only replacement form changing endpoints `:a` and/or `:b` of

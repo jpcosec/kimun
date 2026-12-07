@@ -1223,7 +1223,6 @@
      'diagram-amend-form
      (fn [prop action args]
        (case action
-         :retract (amend/retract-form prop (:reason args) args)
          :redirect (amend/redirect-form prop args (:reason args))
          :retype (amend/retype-form prop (:relation args) (:reason args) args)
          :rename (amend/rename-form prop args (:reason args))
