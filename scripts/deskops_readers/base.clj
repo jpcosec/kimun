@@ -1,7 +1,7 @@
 ;; Lectores del desk de deskops, uno por clase, que usa scripts/deskops_compare.py (E1 de la
 ;; migracion sldb -> kimun). Vienen de runs/subagents/2026-11-16-lectores-desk/readers y se
 ;; extendieron el 2026-12-07 a cada clase y arista que sldb indexa para el desk
-;; (runs/subagents/2026-12-07-e1-sombra-deskops/REPORT.md). El bloque de helpers se copia igual en
+;; (hoy sobre un desk sintetico: runs/subagents/2026-12-07-e1-sintetico/REPORT.md). El bloque de helpers se copia igual en
 ;; cada lector: un contexto de declaraciones solo importa relaciones de otro, no funciones.
 (ns desk.base)
 

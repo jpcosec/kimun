@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Compare kimun's reading of the deskops desk against sldb's store and edge index (E1).
+"""Compare kimun's reading of a synthetic deskops desk against sldb's store and edge index (E1).
 
-On a fresh clone of the desk's HEAD, sldb builds its store and edge index and kimun runs the
-readers of `scripts/deskops_readers/` (`declare read`). The comparison covers every document
-class sldb tracks, the fields that hold references, and every edge sldb indexes for those
-documents; each difference carries a category (reader gap, sldb artifact, out of profile, real
-kimun bug, or unexplained). The TaskDoc comparison of 2026-11-25 still runs as one part.
+The desk is generated from nothing under /dev/shm by the deskops library itself
+(`scripts/deskops_synthetic_desk.py`): no real desk, `.sldb/` or project document is read.
+On it, sldb builds its store and edge index and kimun runs the readers of
+`scripts/deskops_readers/` (`declare read`). The comparison covers every document class sldb
+tracks, the fields that hold references, and every edge sldb indexes for those documents; each
+difference carries a category (reader gap, sldb artifact, out of profile, real kimun bug, or
+unexplained). The TaskDoc comparison of 2026-11-25 still runs as one part.
 
-Pure normalization/extraction/diffing functions are separate from the clone and subprocess I/O
-so every comparison invariant can be unit-tested without touching SLDB_1 or spawning Babashka.
+Pure normalization/extraction/diffing functions are separate from the generation and subprocess
+I/O so every comparison invariant can be unit-tested without spawning Babashka.
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import Counter
-import gzip
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -28,14 +29,13 @@ from typing import Any, Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SOURCE_ROOT = Path("/home/jp/proyectos/SLDB_1/deskops")
+DEFAULT_DESKOPS_REPO = Path("/home/jp/proyectos/SLDB_1/deskops")  # its code only: `git archive HEAD deskops`
 DEFAULT_READERS_DIR = REPO_ROOT / "scripts" / "deskops_readers"
 DEFAULT_KIMUN_BIN = REPO_ROOT / "bin" / "kimun"
 DEFAULT_POD_PATH = Path(os.environ.get("KIMUN_POD") or "/home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter")
 DEFAULT_MEMCAP_BIN = Path.home() / "bin" / "memcap"
 DEFAULT_LOCK_FILE = Path("/tmp/kimun-bb.lock")
-DEFAULT_SLDB_PYTHON = Path(shutil.which("python") or sys.executable)
-DEFAULT_OUT_DIR = REPO_ROOT / "runs" / "subagents" / "2026-12-07-e1-sombra-deskops"
+DEFAULT_SLDB_PYTHON = Path("/home/jp/proyectos/SLDB_1/sldb/.venv/bin/python")
 
 _LEADING_DOT_SLASH_RE = re.compile(r"^(?:\./)+")
 _REF_RE = re.compile(r"^(?:doc:)?[A-Z][A-Za-z0-9]*:([^@\s]+)(?:@sha256:[0-9a-fA-F]+)?$")
@@ -170,6 +170,7 @@ print(json.dumps({
     "reference_models": reference_models,
     "ref_fields": ref_fields,
     "includes": includes,
+    "links": store_yaml.get("links") or [],
     "problems": list(ix.problems),
     "stale": list(ix.stale),
 }, ensure_ascii=False, default=str))
@@ -644,6 +645,10 @@ EXPLANATIONS: dict[str, tuple[str, str]] = {
         "out of profile",
         "the file carries the tag; deskops' pydantic validator (`canonical_tags`) drops a flat `ns:value` tag that restates a model tag before sldb indexes it. A validator SHACL does not express is a Ring 1 dialect (E2); kimun reads the file as written",
     ),
+    "edge_target_by_file_stem": (
+        "reader gap",
+        "the field holds the path of a tracked document whose id is not its file name (`desk/rituals/phase.md` is `ritual-phase`); the reader reduces the path to its file name, so kimun's proposition names a term that is not the document's id, while sldb resolves the path to the document",
+    ),
     "edge_target_unresolved": (
         "sldb artifact",
         "the field names a document that is not in the store (sldb lists it in `edges unresolved` and indexes no edge); kimun keeps the claim as written",
@@ -794,6 +799,12 @@ def compare_desk(
     }
     by_path = _by_path(props)
     doc_names = {canonical_ref(d["name"]) for d in documents} | {canonical_ref(d["path"]) for d in documents}
+    # a document whose file name is not its name: the stem a path reduces to -> the name sldb resolves
+    name_by_stem = {
+        canonical_ref(d["path"]): canonical_ref(d["name"])
+        for d in documents
+        if canonical_ref(d["path"]) != canonical_ref(d["name"])
+    }
 
     differences: list[dict[str, Any]] = []
 
@@ -927,10 +938,17 @@ def compare_desk(
             er["kimun"] += len(kim_vals)
             got = indexed & set(kim_vals)
             er["matches"] += len(got)
-            for t in sorted(indexed - set(kim_vals)):
+            only_indexed = indexed - set(kim_vals)
+            only_kimun = set(kim_vals) - indexed
+            # the same document, named by sldb with its id and by the reader with its file name
+            by_stem = {t: name_by_stem[t] for t in only_kimun if name_by_stem.get(t) in only_indexed}
+            for t, name in sorted(by_stem.items()):
+                er["differences"] += 1
+                add("edge_target_by_file_stem", path, {"model": model, "field": field, "relation": rel, "kimun": t, "sldb": name})
+            for t in sorted(only_indexed - set(by_stem.values())):
                 er["differences"] += 1
                 add("edge_missing_in_kimun", path, {"model": model, "field": field, "relation": rel, "target": t})
-            for t in sorted(set(kim_vals) - indexed):
+            for t in sorted(only_kimun - set(by_stem)):
                 er["differences"] += 1
                 if (path, field, t) in unresolved:
                     add("edge_target_unresolved", path, {"model": model, "field": field, "target": t})
@@ -1099,36 +1117,42 @@ def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> subpro
     return proc
 
 
-def prepare_clone(source_root: Path, readers_dir: Path, tmp_dir: Path, sldb_python: Path) -> dict[str, Any]:
-    """Clone the HEAD of `source_root` into `tmp_dir/desk-copy`, let sldb build its store and edge
-    index there, and install the kimun readers under `kimun/`. Nothing is written in `source_root`."""
-    clone = tmp_dir / "desk-copy"
-    _run(["git", "clone", "--quiet", "--no-hardlinks", str(source_root), str(clone)], tmp_dir)
-    head = _run(["git", "rev-parse", "HEAD"], clone).stdout.strip()
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(clone) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-    env.setdefault("TMPDIR", str(tmp_dir))
-    build = _run([str(sldb_python), "-m", "sldb", "stores", "build", "--store", ".sldb", "--format", "json"], clone, env)
-    rebuild = _run([str(sldb_python), "-m", "sldb", "edges", "rebuild", "--store", ".sldb", "--pythonpath", str(clone)], clone, env)
-    build_diff = _run(["git", "status", "--short", "--", ".sldb"], clone).stdout.splitlines()
+def prepare_synthetic(deskops_repo: Path, readers_dir: Path, tmp_dir: Path, sldb_python: Path) -> dict[str, Any]:
+    """Generate the synthetic desk in `tmp_dir/desk` with the deskops package of `deskops_repo`'s
+    HEAD (exported to `tmp_dir/code`), let sldb build its store and edge index there, and install
+    the kimun readers under `kimun/`. Only the package leaves `deskops_repo`: no desk, no store."""
+    import deskops_synthetic_desk as synth
 
-    kimun_dir = clone / "kimun"
-    if kimun_dir.exists():
-        raise FileExistsError(f"the copy already has a kimun/ folder: {kimun_dir}")
+    code = tmp_dir / "code"
+    head = synth.export_deskops_code(deskops_repo, code)
+    corpus = tmp_dir / "desk"
+    manifest = synth.generate(corpus, code=code, work=tmp_dir / "work", python=sldb_python)
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(code)
+    env["HOME"] = str(tmp_dir / "work" / "home")
+    env["TMPDIR"] = str(tmp_dir)
+    build = _run([str(sldb_python), "-m", "sldb", "stores", "build", "--store", ".sldb", "--format", "json"], corpus, env)
+    rebuild = _run([str(sldb_python), "-m", "sldb", "edges", "rebuild", "--store", ".sldb", "--pythonpath", str(code)], corpus, env)
+    build_diff = _run(["git", "status", "--short", "--", ".sldb"], corpus).stdout.splitlines()
+
+    kimun_dir = corpus / "kimun"
     kimun_dir.mkdir()
     readers = sorted(readers_dir.glob("*.clj"))
     if not readers:
         raise FileNotFoundError(f"No .clj readers found in {readers_dir}")
     for clj in readers:
         shutil.copy2(clj, kimun_dir / clj.name)
-    _run(["git", "add", "kimun"], clone)
-    _run(["git", "-c", "user.name=compare", "-c", "user.email=compare@local", "commit", "-qm", "kimun readers"], clone)
+    _run(["git", "add", "kimun"], corpus)
+    _run(["git", "-c", "user.name=compare", "-c", "user.email=compare@local", "commit", "-qm", "kimun readers"], corpus)
     return {
-        "source_head": head,
+        "deskops_code_head": head,
+        "generator_commands": manifest["commands"],
+        "edge_cases": manifest["edge_cases"],
         "sldb_build": json.loads(build.stdout) if build.stdout.strip().startswith("{") else build.stdout.strip(),
         "sldb_edges_rebuild": rebuild.stdout.strip(),
         "sldb_build_changed": build_diff,
-        "copy": str(clone),
+        "copy": str(corpus),
+        "code": str(code),
     }
 
 
@@ -1161,10 +1185,10 @@ def run_kimun_declare_read(
     return json.loads(proc.stdout)
 
 
-def read_sldb_graph(copy_root: Path, sldb_python: Path) -> dict[str, Any]:
-    """Run `_SLDB_GRAPH_CODE` with `sldb_python` on the copy: sldb's documents and edge index."""
+def read_sldb_graph(copy_root: Path, sldb_python: Path, code: Path) -> dict[str, Any]:
+    """Run `_SLDB_GRAPH_CODE` with `sldb_python` on the corpus: sldb's documents and edge index."""
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(copy_root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    env["PYTHONPATH"] = str(code)
     proc = _run([str(sldb_python), "-c", _SLDB_GRAPH_CODE, str(copy_root)], copy_root, env)
     return json.loads(proc.stdout)
 
@@ -1196,7 +1220,7 @@ def load_explained(path: Path | None) -> dict[str, dict[str, Any]]:
 
 def run_comparison(
     *,
-    source_root: Path = DEFAULT_SOURCE_ROOT,
+    deskops_repo: Path = DEFAULT_DESKOPS_REPO,
     readers_dir: Path = DEFAULT_READERS_DIR,
     kimun_bin: Path = DEFAULT_KIMUN_BIN,
     pod_path: Path = DEFAULT_POD_PATH,
@@ -1207,30 +1231,33 @@ def run_comparison(
     explained_file: Path | None = None,
     keep: bool = False,
 ) -> dict[str, Any]:
-    """Clone the desk, read it with sldb and with kimun, and compare every class and edge."""
+    """Generate the synthetic desk, read it with sldb and with kimun, and compare every class and edge."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="kimun-deskops-cmp-", dir=os.environ.get("KIMUN_CMP_TMP") or "/dev/shm"))
     try:
-        copy = prepare_clone(source_root, readers_dir, tmp_dir, sldb_python)
-        clone = Path(copy["copy"])
-        kimun_json = run_kimun_declare_read(clone, kimun_bin, pod_path, memcap_bin, lock_file)
-        sldb_graph = read_sldb_graph(clone, sldb_python)
+        copy = prepare_synthetic(deskops_repo, readers_dir, tmp_dir, sldb_python)
+        corpus = Path(copy["copy"])
+        kimun_json = run_kimun_declare_read(corpus, kimun_bin, pod_path, memcap_bin, lock_file)
+        sldb_graph = read_sldb_graph(corpus, sldb_python, Path(copy["code"]))
         props = kimun_propositions(kimun_json)
         result = compare_desk(sldb_graph, props, explained=load_explained(explained_file))
         tasks = compare_task_maps(
             extract_kimun_tasks(kimun_json),
             extract_sldb_tasks(sldb_task_records(sldb_graph)),
-            scan_blank_frontmatter_paths(clone),
+            scan_blank_frontmatter_paths(corpus),
             reading_errors=extract_kimun_reading_errors(kimun_json),
         )
         data = kimun_json.get("data") or {}
         result["run"] = {
-            "source_root": str(source_root),
-            "source_head": copy["source_head"],
+            "corpus": "synthetic (scripts/deskops_synthetic_desk.py)",
+            "deskops_code_head": copy["deskops_code_head"],
+            "generator_commands": copy["generator_commands"],
+            "edge_cases": copy["edge_cases"],
             "sldb_build_changed": copy["sldb_build_changed"],
             "sldb_edges_rebuild": copy["sldb_edges_rebuild"],
             "kimun_summary": data.get("summary") or {},
             "kimun_readings": data.get("readings") or [],
             "kimun_reading_errors": data.get("reading-errors") or [],
+            "sldb_links": sldb_graph.get("links") or [],
             "sldb_problems": sldb_graph.get("problems") or [],
             "sldb_stale": sldb_graph.get("stale") or [],
             "sldb_unresolved": len(sldb_graph.get("unresolved") or []),
@@ -1239,33 +1266,28 @@ def run_comparison(
         if out_dir is not None:
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-            # the two raw sides, compact and gzipped (mtime 0: the same input gives the same bytes)
-            for name, value in (("sldb-graph.json.gz", sldb_graph), ("kimun-propositions.json.gz", props)):
-                raw = (json.dumps(value, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
-                with open(out_dir / name, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=0) as gz:
-                    gz.write(raw)
         return result
     finally:
         if keep:
-            print(f"copy kept at {tmp_dir}", file=sys.stderr)
+            print(f"synthetic desk kept at {tmp_dir}", file=sys.stderr)
         else:
             shutil.rmtree(tmp_dir)
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Compare kimun's reading of the deskops desk against sldb's documents and edge index, class by class."
+        description="Compare kimun's reading of a synthetic deskops desk against sldb's documents and edge index, class by class."
     )
-    parser.add_argument("--source-root", type=Path, default=DEFAULT_SOURCE_ROOT)
+    parser.add_argument("--deskops-repo", type=Path, default=DEFAULT_DESKOPS_REPO, help="where the deskops CODE is exported from (git archive HEAD deskops)")
     parser.add_argument("--readers-dir", type=Path, default=DEFAULT_READERS_DIR)
     parser.add_argument("--kimun-bin", type=Path, default=DEFAULT_KIMUN_BIN)
     parser.add_argument("--pod-path", type=Path, default=DEFAULT_POD_PATH)
     parser.add_argument("--memcap-bin", type=Path, default=DEFAULT_MEMCAP_BIN)
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
     parser.add_argument("--sldb-python", type=Path, default=DEFAULT_SLDB_PYTHON)
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--out-dir", type=Path, default=None, help="write result.json here (default: nothing written)")
     parser.add_argument("--explained", type=Path, default=None, help="explained.json: differences explained one by one")
-    parser.add_argument("--keep", action="store_true", help="keep the temporary copy")
+    parser.add_argument("--keep", action="store_true", help="keep the generated desk")
     return parser.parse_args(argv)
 
 
@@ -1276,7 +1298,7 @@ def main(argv: list[str] | None = None) -> int:
     if explained is None and args.out_dir is not None and (args.out_dir / "explained.json").is_file():
         explained = args.out_dir / "explained.json"
     result = run_comparison(
-        source_root=args.source_root,
+        deskops_repo=args.deskops_repo,
         readers_dir=args.readers_dir,
         kimun_bin=args.kimun_bin,
         pod_path=args.pod_path,
