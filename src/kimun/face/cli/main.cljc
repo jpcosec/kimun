@@ -6,56 +6,49 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.face.cli.args :as args]
-            [kimun.face.cli.commands.code :as code]
-            [kimun.face.cli.commands.declare :as declare]
-            [kimun.face.cli.commands.direct :as direct]
-            [kimun.face.cli.commands.doctor :as doctor]
-            [kimun.face.cli.commands.fields :as fields]
-            [kimun.face.cli.commands.include :as include]
-            [kimun.face.cli.commands.mcp :as mcp]
-            [kimun.face.cli.commands.pkg :as pkg]
-            [kimun.face.cli.commands.serve :as serve]
-            [kimun.face.cli.commands.sparql :as sparql]
-            [kimun.face.cli.commands.stores :as stores]
-            [kimun.face.cli.commands.vocab :as vocab]
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
-            [kimun.face.cli.repl :as repl]
-            [kimun.ops.plugins :as core-plugins]))
+            [kimun.face.cli.specs :as specs]))
 
 (declare run version-data)
 
+(defn- lazy-call
+  "Resolves `sym` lazily on demand and invokes it with `args`."
+  [sym & call-args]
+  (apply (requiring-resolve sym) call-args))
+
 (def groups
   "First token → group dispatch `(fn [subcommand args opts ctx] envelope)`,
-   where `args` are the positional tokens after the subcommand."
-  {"eval" (fn [sub args opts ctx]
-            (core-plugins/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
-   "repl" repl/dispatch
-   "plugins" core-plugins/plugins-dispatch
-   "types" core-plugins/types-dispatch
-   "view" core-plugins/view-dispatch
-   "stores" stores/dispatch
-   "declare" declare/dispatch
-   "fields" fields/dispatch
-   "sparql" sparql/dispatch
-   "vocab" vocab/dispatch
+   where `args` are the positional tokens after the subcommand. Command
+   namespaces are loaded lazily so `--help` and single commands avoid loading
+   unrelated groups."
+  {"eval"     (fn [sub args opts ctx]
+                (lazy-call 'kimun.ops.plugins/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
+   "repl"     (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.repl/dispatch sub args opts ctx))
+   "plugins"  (fn [sub args opts ctx] (lazy-call 'kimun.ops.plugins/plugins-dispatch sub args opts ctx))
+   "types"    (fn [sub args opts ctx] (lazy-call 'kimun.ops.plugins/types-dispatch sub args opts ctx))
+   "view"     (fn [sub args opts ctx] (lazy-call 'kimun.ops.plugins/view-dispatch sub args opts ctx))
+   "stores"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.stores/dispatch sub args opts ctx))
+   "declare"  (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.declare/dispatch sub args opts ctx))
+   "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.fields/dispatch sub args opts ctx))
+   "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.sparql/dispatch sub args opts ctx))
+   "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.vocab/dispatch sub args opts ctx))
    ;; `run` is injected: the HTTP surface cannot require this namespace
-   "serve" (fn [sub args opts ctx] (serve/dispatch sub args opts (assoc ctx :run run)))
-   "code" code/dispatch
+   "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.serve/dispatch sub args opts (assoc ctx :run run)))
+   "code"     (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.code/dispatch sub args opts ctx))
    ;; `run` and the version are injected: the command cannot require this namespace
-   "mcp" (fn [sub args opts ctx] (mcp/dispatch run (:version (version-data)) sub args opts ctx))
-   "pkg" pkg/dispatch
-   "include" include/dispatch
-   "doctor" doctor/dispatch
-   "extract" (direct/dispatcher "extract")
-   "render" (direct/dispatcher "render")
-   "validate" (direct/dispatcher "validate")})
+   "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.mcp/dispatch run (:version (version-data)) sub args opts ctx))
+   "pkg"      (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.pkg/dispatch sub args opts ctx))
+   "include"  (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.include/dispatch sub args opts ctx))
+   "doctor"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.doctor/dispatch sub args opts ctx))
+   "extract"  (fn [sub args opts ctx] (((requiring-resolve 'kimun.face.cli.commands.direct/dispatcher) "extract") sub args opts ctx))
+   "render"   (fn [sub args opts ctx] (((requiring-resolve 'kimun.face.cli.commands.direct/dispatcher) "render") sub args opts ctx))
+   "validate" (fn [sub args opts ctx] (((requiring-resolve 'kimun.face.cli.commands.direct/dispatcher) "validate") sub args opts ctx))})
 
 (def group-specs
-  "The option spec of every group, merged: a group declares its own options
-   in its `spec` var, so adding a group never edits `kimun.face.cli.args`. Two
-   groups may share an option name only with the same meaning."
-  (merge stores/spec serve/spec code/spec mcp/spec pkg/spec sparql/spec include/spec doctor/spec direct/spec vocab/spec fields/spec declare/spec core-plugins/spec repl/spec))
+  "The option spec of every group, defined in `kimun.face.cli.specs` so option
+   parsing never requires loading all command namespaces."
+  specs/group-specs)
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -145,10 +138,10 @@
       ((groups group) sub (vec (drop 2 args)) opts ctx)
 
       (and (string? group) (str/starts-with? (str/triml group) "("))
-      (core-plugins/eval-command (vec args) opts ctx)
+      (lazy-call 'kimun.ops.plugins/eval-command (vec args) opts ctx)
 
       :else
-      (or (core-plugins/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
+      (or (lazy-call 'kimun.ops.plugins/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
           (out/failure :eval/not-available
                        (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
                        {:tokens (vec args)}

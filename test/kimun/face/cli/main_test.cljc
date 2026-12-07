@@ -6,7 +6,8 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.face.cli.main :as main]
-            [kimun.face.cli.out :as out]))
+            [kimun.face.cli.out :as out]
+            [kimun.face.cli.specs :as specs]))
 
 (def env {"USER" "tester"})
 (def cwd (System/getProperty "user.dir"))
@@ -78,3 +79,22 @@
         s (out/emit envelope "json")]
     (is (str/includes? s "\"eval/not-available\""))
     (is (not (str/includes? s "Exception")))))
+
+(deftest specs-stay-in-sync-with-command-namespaces
+  (let [nses ['kimun.face.cli.commands.stores
+              'kimun.face.cli.commands.serve
+              'kimun.face.cli.commands.code
+              'kimun.face.cli.commands.mcp
+              'kimun.face.cli.commands.pkg
+              'kimun.face.cli.commands.sparql
+              'kimun.face.cli.commands.include
+              'kimun.face.cli.commands.doctor
+              'kimun.face.cli.commands.direct
+              'kimun.face.cli.commands.vocab
+              'kimun.face.cli.commands.fields
+              'kimun.face.cli.commands.declare
+              'kimun.ops.plugins
+              'kimun.face.cli.repl]
+        merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
+    (doseq [[k v] merged]
+      (is (= v (get specs/group-specs k)) (str "group-specs entry for " k)))))
