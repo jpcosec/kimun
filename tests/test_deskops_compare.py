@@ -546,10 +546,148 @@ class TestCompareDesk(unittest.TestCase):
         item = next(d for d in res["differences"] if d["key"] == key)
         self.assertEqual((item["category"], item["explanation"]), ("reader gap", "x"))
 
+    def test_a_path_reduced_to_a_file_stem_that_is_not_the_id_is_a_reader_gap(self) -> None:
+        sldb = self._sldb()
+        sldb["documents"].append({"export_id": "BoardDoc:board-001", "model": "BoardDoc", "name": "board-001",
+                                  "path": "desk/tasks/Board.md", "indexed": True,
+                                  "payload": {"id": "board-001", "rituals": ["desk/rituals/execution.md"]}})
+        sldb["doc_edges"].append({"relation": "contains", "field": "rituals", "origin": "containment",
+                                  "source": "BoardDoc:board-001", "source_model": "BoardDoc", "source_name": "board-001",
+                                  "source_path": "desk/tasks/Board.md", "target": "RitualDoc:ritual-execution",
+                                  "target_model": "RitualDoc", "target_name": "ritual-execution",
+                                  "target_path": "desk/rituals/execution.md"})
+        sldb["ref_fields"]["BoardDoc"] = ["rituals"]
+        board = "desk/tasks/Board.md"
+        props = self._props() + [_prop("isa", "board-001", "Board", board), _prop("has-rituals", "board-001", "execution", board)]
+        res = dc.compare_desk(sldb, props)
+        gaps = [d for d in res["differences"] if d["kind"] == "edge_target_by_file_stem"]
+        self.assertEqual([(d["kimun"], d["sldb"], d["category"]) for d in gaps], [("execution", "ritual-execution", "reader gap")])
+        self.assertEqual(res["totals"]["unexplained"], 0, res["differences"])
+
     def test_restates_model_tag(self) -> None:
         self.assertTrue(dc.restates_model_tag("workspace:desk", ["workspace.desk.runs"]))
         self.assertFalse(dc.restates_model_tag("system:deskops", ["workspace.desk.runs"]))
         self.assertFalse(dc.restates_model_tag("plain", ["plain"]))
+
+
+# --- the comparison itself, on the synthetic desk -------------------------------------------
+
+_NEEDS = (dc.DEFAULT_SLDB_PYTHON, dc.DEFAULT_KIMUN_BIN, dc.DEFAULT_POD_PATH, dc.DEFAULT_MEMCAP_BIN, dc.DEFAULT_DESKOPS_REPO / ".git")
+
+# every class the generator writes: (sldb documents, kimun documents, matches). kimun reads one
+# file more than sldb tracks where a file is outside store.yaml's lists (see UNTRACKED).
+EXPECTED_CLASSES = {
+    "AtomAdrDoc": (3, 3, 3), "AtomDoc": (2, 2, 2), "BoardDoc": (1, 1, 1), "CrossroadDoc": (2, 2, 2),
+    "InboxNoteDoc": (2, 2, 2), "MaterializationContractDoc": (1, 1, 1), "PillDoc": (1, 2, 1),
+    "RelationDoc": (6, 6, 6), "RelationTypeDoc": (20, 20, 20), "RepositoryDoc": (1, 1, 1),
+    "ReviewDoc": (2, 2, 2), "RitualDoc": (4, 4, 4), "RoleDoc": (1, 1, 1), "RuleDoc": (18, 18, 18),
+    "RunDoc": (2, 3, 2), "RuntimeProfileDoc": (1, 2, 1), "TaskAggregateDoc": (1, 1, 1),
+    "TaskCodeDoc": (3, 3, 3), "TaskDebugDoc": (1, 1, 1), "TaskDecisionDoc": (1, 1, 1),
+    "TaskDocsDoc": (1, 1, 1), "TaskExternalDoc": (1, 1, 1), "TaskRefactorDoc": (1, 1, 1), "ViewDoc": (1, 1, 1),
+}
+
+UNTRACKED = {
+    "desk/contexts/pills.md",  # written by `deskops init`, not tracked by it
+    "desk/runtimes/runtime-pi-deepseek-flash.md",  # written by `deskops init`, not tracked by it
+    "runs/subagents/run-synth-untracked/run.md",  # rendered with `sldb render`, never tracked
+}
+
+# (relation, source model, field) -> (sldb, kimun, matches, differences)
+EXPECTED_EDGES = {
+    ("composes", "BoardDoc", "task_summaries"): (9, 9, 9, 0),
+    ("contains", "BoardDoc", "tasks"): (9, 9, 9, 0),
+    ("contains", "BoardDoc", "rituals"): (4, 4, 0, 4),
+    ("contains", "BoardDoc", "pills"): (0, 1, 0, 1),
+    ("references", "TaskCodeDoc", "depends_on"): (2, 3, 2, 1),
+    ("references", "TaskCodeDoc", "current_node"): (3, 3, 3, 0),
+    ("references", "TaskCodeDoc", "atoms"): (1, 1, 1, 0),
+    ("references", "TaskCodeDoc", "references"): (1, 3, 1, 2),
+    ("references", "AtomAdrDoc", "supersedes"): (1, 1, 1, 0),
+    ("references", "AtomAdrDoc", "partial_supersedes"): (1, 1, 1, 0),
+    ("references", "ReviewDoc", "subject"): (2, 2, 2, 0),
+    ("references", "RunDoc", "task_id"): (0, 2, 0, 2),
+    ("references", "RunDoc", "role_id"): (0, 2, 0, 2),
+    ("supersedes", "AtomAdrDoc", ""): (2, 2, 2, 0),
+    ("task_activates", "RitualDoc", ""): (1, 1, 1, 0),
+    ("task_completes", "RitualDoc", ""): (1, 1, 1, 0),
+    ("task_hands_to_closeout", "RitualDoc", ""): (1, 1, 1, 0),
+    ("task_returns_to_execution", "RitualDoc", ""): (1, 1, 1, 0),
+    ("relation_type node", "RelationTypeDoc", ""): (20, 20, 20, 0),
+    ("tagged_as", "ReviewDoc", "tags"): (1, 2, 1, 1),
+    ("tagged_as", "TaskCodeDoc", "tags"): (1, 1, 1, 0),
+    ("tagged_as", "AtomAdrDoc", "tags"): (3, 3, 3, 0),
+    ("tagged_as", "RunDoc", "tags"): (1, 1, 1, 0),
+    ("has_section", "ReviewDoc", ""): (6, 6, 6, 0),
+    ("has_section", "TaskCodeDoc", ""): (21, 21, 21, 0),
+}
+
+# every difference the synthetic desk produces, by kind: each one has a category other than
+# unexplained, and any other difference fails the test
+EXPECTED_DIFFERENCES = {
+    ("tag_from_model_semantics", "out of profile"): 22,
+    ("tag_dropped_by_model_validator", "out of profile"): 1,
+    ("kimun_doc_untracked_in_sldb", "sldb artifact"): 3,
+    ("edge_target_unresolved", "sldb artifact"): 3,
+    ("edge_target_not_a_document", "sldb artifact"): 3,
+    ("edge_bare_id_not_indexed", "sldb artifact"): 2,
+    ("edge_target_by_file_stem", "reader gap"): 4,
+}
+
+
+@unittest.skipUnless(all(p.exists() for p in _NEEDS), "needs the sldb venv, bin/kimun, the treesitter pod, memcap and the deskops code")
+class TestSyntheticDeskComparison(unittest.TestCase):
+    """`run_comparison` on the desk `deskops_synthetic_desk` writes: per class, per edge, per difference."""
+
+    result: dict
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.result = dc.run_comparison()
+
+    def test_the_corpus_is_synthetic(self) -> None:
+        run = self.result["run"]
+        self.assertEqual(run["corpus"], "synthetic (scripts/deskops_synthetic_desk.py)")
+        self.assertEqual(run["sldb_links"], [], "the generated store must not link the deskops owner store")
+        self.assertEqual(run["kimun_reading_errors"], [])
+        self.assertEqual(run["sldb_problems"], [])
+
+    def test_per_class(self) -> None:
+        rows = {r["model"]: (r["sldb"], r["kimun"], r["matches"]) for r in self.result["classes"]}
+        self.assertEqual(rows, EXPECTED_CLASSES)
+
+    def test_per_edge(self) -> None:
+        rows = {(e["relation"], e["source_model"], e["field"]): (e["sldb"], e["kimun"], e["matches"], e["differences"])
+                for e in self.result["edges"]}
+        for key, want in EXPECTED_EDGES.items():
+            self.assertEqual(rows.get(key), want, key)
+        sections = [v for k, v in rows.items() if k[0] == "has_section"]
+        self.assertEqual(len(sections), len(EXPECTED_CLASSES) - 2)  # RelationDoc and RelationTypeDoc have none
+        self.assertTrue(all(s == m and d == 0 for s, _, m, d in sections))
+        fields = [v for k, v in rows.items() if k[0] == "field"]
+        self.assertTrue(fields and all(d == 0 for *_, d in fields), "every reference field holds the same values")
+
+    def test_every_difference_is_explained(self) -> None:
+        from collections import Counter
+
+        diffs = self.result["differences"]
+        self.assertEqual([d for d in diffs if d["category"] == "unexplained"], [])
+        self.assertEqual(dict(Counter((d["kind"], d["category"]) for d in diffs)), EXPECTED_DIFFERENCES)
+        self.assertEqual(self.result["totals"], {"reader gap": 4, "sldb artifact": 11, "out of profile": 23,
+                                                 "real kimun bug": 0, "unexplained": 0})
+
+    def test_the_edge_cases_show_up(self) -> None:
+        by_kind: dict[str, set[str]] = {}
+        for d in self.result["differences"]:
+            by_kind.setdefault(d["kind"], set()).add(d["path"])
+        self.assertEqual(by_kind["kimun_doc_untracked_in_sldb"], UNTRACKED)
+        self.assertIn("desk/tasks/task-delta-missing-dep.md", by_kind["edge_target_unresolved"])
+        self.assertIn("desk/tasks/task-gamma-uses-all.md", by_kind["edge_target_unresolved"])
+        self.assertEqual(by_kind["tag_dropped_by_model_validator"], {"desk/reviews/task-synth-docs/preflight-1.md"})
+        self.assertEqual(by_kind["edge_target_by_file_stem"], {"desk/tasks/Board.md"})
+        # the review whose frontmatter has a blank line is read by both sides with all its fields
+        self.assertNotIn("desk/reviews/task-alpha-base/owner-1.md", {d["path"] for d in self.result["differences"]})
+        self.assertEqual(self.result["taskdoc_legacy"]["total_discrepancies"], 0)
+        self.assertEqual(self.result["taskdoc_legacy"]["exact_matches"], 9)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 (ns kimun.deskops-readers-test
   "The readers of the deskops desk (`scripts/deskops_readers/`, used by
    `scripts/deskops_compare.py` for E1) over a throwaway desk with one file of each case the
-   E1 comparison against sldb exposed (runs/subagents/2026-12-07-e1-sombra-deskops): the
+   E1 comparison against sldb exposed (now run on a synthetic desk: runs/subagents/2026-12-07-e1-sintetico): the
    classes sldb tracks that the readers did not read (RunDoc, ViewDoc, RelationTypeDoc,
    AtomAdrDoc, CrossroadDoc), the edge a RelationDoc declares, the Board's pills, rituals and
    tags, a task's `references` and `inherits_from`, a review's `subject` apart from its
