@@ -285,3 +285,30 @@
                    (is (= :action/rejected (:type (ex-data e))))
                    (throw e)))))
           (is (= orig (slurp (str (fs/path tmp "notes/note-alpha.md"))))))))))
+
+(def ^:private special-forms
+  "A projection over a subclass of note.model/Note whose own shape only adds `extra`."
+  (str "\n(relation extra \"Extra.\" {:kind :datatype})\n"
+       "(rdfs/subClassOf note.model/Special note.model/Note)\n"
+       "(sh/NodeShape note.model/SpecialShape {sh/targetClass note.model/Special "
+       "sh/property [{sh/path note.model/extra sh/maxCount 1 sh/datatype xsd/integer}]})\n"
+       "(def-projection SpecialDoc \"A note with an extra.\" {:class note.model/Special :shape note.model/SpecialShape "
+       ":template \"---\\nid: ⸢rev•id⸥\\nstatus: ⸢rev•status⸥\\n---\\n\\n# ⸢rev•title⸥\\n\\n## Body\\n\\n⸢rev•body⸥\\n\\n## Extra\\n\\n⸢optrev•extra⸥\\n\" "
+       ":fields {note.model/id {:key \"id\" :placement :frontmatter} note.model/status {:key \"status\" :placement :frontmatter} "
+       "dcterms/title {:key \"title\" :placement :title} note.model/body {:key \"body\" :placement :section :title \"Body\"} "
+       "note.model/extra {:key \"extra\" :placement :section :title \"Extra\"}}})\n"))
+
+(deftest a-projection-over-a-subclass-takes-the-fields-of-the-base-shape
+  ;; SHACL: a shape whose sh:targetClass is Note applies to the instances of its subclasses
+  (let [src (str (slurp (str fixture-root "/kimun/note.clj")) special-forms)
+        s (session/open {:host host/host :sources [{:file "kimun/note.clj" :text src}]})
+        db (:db (session/snapshot s))
+        proj (get-in db [:projections "SpecialDoc"])
+        paths (set (map :path (projection/projection-shape-fields db proj)))]
+    (is (contains? paths "note.model/extra"))
+    (is (contains? paths "note.model/body") "the base shape's property")
+    (is (= "note.model/extra" (:path (first (projection/projection-shape-fields db proj)))) "own shape first")
+    (testing "a required property of the base shape cannot be left out of the projection"
+      (let [bad (str/replace src "note.model/body {:key \"body\" :placement :section :title \"Body\"} note.model/extra" "note.model/extra")]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"omits it from :fields"
+                              (session/open {:host host/host :sources [{:file "kimun/note.clj" :text bad}]})))))))

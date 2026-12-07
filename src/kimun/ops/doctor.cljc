@@ -79,9 +79,14 @@
    the declarations again: a node `:moved` or `:loose` is `:repairable`, an
    anchor whose inner locator its language does not support is `:expected`, and
    any other anchor that does not resolve now (missing file, unresolved,
-   ambiguous) is an `:error`."
-  [root ps read-now]
-  (let [anchor-ps (filterv (fn [p] (some #(and (map? %) (:anchor %)) [(:a p) (:b p)])) ps)]
+   ambiguous) is an `:error`. An anchor whose proposition another one `:replaces`
+   (`reanchor!`, principle 7) no longer supports anything: it stays declared and
+   is not a finding. The session keeps no `:replaces`, so `replaced` (the ids
+   replaced in the declarations as read, `support/replaced-ids`) says which ones."
+  [root ps read-now replaced]
+  (let [anchor-ps (filterv (fn [p] (and (not (contains? replaced (:id p)))
+                                        (some #(and (map? %) (:anchor %)) [(:a p) (:b p)])))
+                           ps)]
     (if (empty? anchor-ps)
       []
       (let [cert (support/certainty (sdk/anchor-standing root anchor-ps))
@@ -351,7 +356,11 @@
                                :doc (:file e)
                                :detail (or (:message e) (pr-str e))}))
              all-findings (vec (concat decl-findings
-                                       (check-anchors root (:propositions db) read-now)
+                                       (check-anchors root (:propositions db) read-now
+                                                      (support/replaced-ids
+                                                       (mapcat :propositions
+                                                               (:results (declare/read-project-tolerant
+                                                                          host/host (plugins/project-sources root) {})))))
                                        (check-shapes sess db)
                                        (check-packages root)
                                        (check-include root)

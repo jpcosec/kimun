@@ -243,13 +243,33 @@
          (fs/move tmp path {:replace-existing true :atomic-move true})
          (finally (fs/delete-if-exists tmp)))))
 
+(def ^:private named-declarations
+  "Keys of a declaration result that map a name to what the form declares."
+  [:types :plugins :commands :views :projections :hooks])
+
+(def ^:private listed-declarations
+  "Keys of a declaration result that list what the forms declare, `{:key k :by name-fn}`."
+  [{:key :generated :by :path} {:key :readings :by :pattern} {:key :type-bindings :by #(dissoc % :at :by)}
+   {:key :store-links :by #(dissoc % :at :by)}])
+
 (defn- new-keys
-  "The propositions of `after` whose id is not in `before`, and the relations of `after`
-   not in `before`."
+  "The propositions of `after` whose id is not in `before`, the relations of `after`
+   not in `before`, and the other declarations of `after` (projections, views, hooks,
+   types, plugins, commands, generated recipes, readers, type bindings, store links)
+   not in `before`, as `{:kind k :name n}`."
   [before after]
-  (let [ids (into #{} (map :id) (:propositions before))]
+  (let [ids (into #{} (map :id) (:propositions before))
+        named (for [k named-declarations
+                    n (sort (remove #(contains? (get before k) %) (keys (get after k))))]
+                {:kind (name k) :name (str n)})
+        listed (for [{k :key f :by} listed-declarations
+                     :let [seen (into #{} (map f) (get before k))]
+                     e (get after k)
+                     :when (not (contains? seen (f e)))]
+                 {:kind (name k) :name (str (f e))})]
     {:propositions (vec (remove #(contains? ids (:id %)) (:propositions after)))
-     :relations (vec (sort (remove #(contains? (:relations before) %) (keys (:relations after)))))}))
+     :relations (vec (sort (remove #(contains? (:relations before) %) (keys (:relations after)))))
+     :declarations (vec (concat named listed))}))
 
 (defn add-form
   "`declare add --to FILE 'FORM' [--context NAME]`: appends the text of FORM (one form, as
@@ -258,12 +278,13 @@
    `--context NAME` a missing FILE is created with `(ns NAME)`. Before writing, the set is
    evaluated in memory with the form added (the project when FILE is a `*.clj` under the
    project folder, else FILE alone): if it does not evaluate the `declare/*` error is the
-   answer and nothing is written; if the form adds no proposition and no relation the answer
-   is `:added false` with a `:reason` and nothing is written. The write is atomic and is the
+   answer and nothing is written; if the form adds no proposition, no relation and no other
+   declaration (projection, view, hook, type, plugin, command, generated recipe, reader, type
+   binding, store link) the answer is `:added false` with a `:reason` and nothing is written. The write is atomic and is the
    only one of the group. The form is signed `^{:by AUTHOR :at NOW} FORM` (principle 6: what an
    entry writes carries an explicit author): AUTHOR is `--by`, else $KIMUN_AUTHOR, else
    `git config user.name`, else `kimun-<--entry>` (`kimun-cli` by default). Data `{:root
-   :file :added :propositions [new] :relations [new names] :by}`."
+   :file :added :propositions [new] :relations [new names] :declarations [{:kind :name}] :by}`."
   [args opts {:keys [cwd env] :as ctx}]
   (let [[form & more] args
         to (:to opts)
@@ -295,13 +316,14 @@
           after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) (timeout-opts ctx)))
           before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) (timeout-opts ctx))))
           news (new-keys (or before {}) after)
-          added? (boolean (or (seq (:propositions news)) (seq (:relations news))))]
+          added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
       (when added?
         (fs/create-dirs (fs/parent abs))
         (write-atomic! abs appended))
       (out/ok "declare add"
-              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news) :by by}
-                       (not added?) (assoc :reason "the form adds no proposition and no relation: it was already declared"))}))))
+              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
+                               :declarations (:declarations news) :by by}
+                       (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}))))
 
 ;; --- cut 3b: asking (docs/v2/drafts/diseno-evaluar.md §9, §11) ----------------------------
 
