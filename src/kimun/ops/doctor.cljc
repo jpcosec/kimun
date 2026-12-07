@@ -89,11 +89,19 @@
                            ps)]
     (if (empty? anchor-ps)
       []
-      (let [cert (support/certainty (sdk/anchor-standing root anchor-ps))
+      (let [standing (sdk/anchor-standing root anchor-ps)
+            cert (support/certainty standing)
             rows (declared-anchors/states host/host anchor-ps
                                           {:read-now read-now :languages languages/default})
-            path-of (into {} (for [r rows :let [p (get-in r [:anchor :path])] :when p]
-                               [(:other-ref r) p]))
+            ;; a node can be anchored in several files: name the files of the
+            ;; anchors that are not :resolved, the ones that made it :moved/:loose
+            path-of (->> standing
+                         (filter #(and (:other-ref %) (get-in % [:anchor :path])
+                                       (not= :resolved (support/anchor-status (:status %)))))
+                         (group-by :other-ref)
+                         (into {} (map (fn [[node rs]]
+                                         [node (->> rs (map #(get-in % [:anchor :path])) distinct sort
+                                                    (str/join ", "))]))))
             cert-findings (for [[node st] (sort-by (comp str key) cert)
                                 :when (#{:moved :loose} st)
                                 :let [p (get path-of node)]]
