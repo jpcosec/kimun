@@ -6,6 +6,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.face.cli.args :as args]
+            [kimun.face.cli.client :as client]
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
             [kimun.face.cli.specs :as specs]))
@@ -35,6 +36,7 @@
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.vocab/dispatch sub args opts ctx))
    ;; `run` is injected: the HTTP surface cannot require this namespace
    "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.serve/dispatch sub args opts (assoc ctx :run run)))
+   "resident" (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.resident/dispatch sub args opts ctx))
    "code"     (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.code/dispatch sub args opts ctx))
    ;; `run` and the version are injected: the command cannot require this namespace
    "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.mcp/dispatch run (:version (version-data)) sub args opts ctx))
@@ -97,6 +99,7 @@
              "  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
              "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"
              "  mcp                         MCP server over stdio (JSON-RPC, one message per line): the declare and stores read commands as tools"
+             "  resident [status|stop|start]  inspect, stop, or start the per-project resident session server"
              ""
              "options:"
              "  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up"
@@ -164,14 +167,28 @@
          :debug (boolean (get-in parsed [:opts :debug]))}))))
 
 (defn -main
-  "Prints the envelope of `run` to stdout and exits with its code; with
-   `--debug` the stacktrace of a failure goes to stderr. An envelope whose
+  "Prints the envelope of `run` to stdout and exits with its code; forwards
+   eligible commands to the per-project resident unless `KIMUN_NO_RESIDENT=1`.
+   With `--debug` the stacktrace of a failure goes to stderr. An envelope whose
    metadata says `:streamed` already wrote its output and is not printed."
   [& argv]
-  (let [{:keys [envelope fmt debug]} (run argv (System/getenv) (System/getProperty "user.dir"))]
-    (when-not (:streamed (meta envelope))
-      (println (out/emit envelope fmt)))
-    (when-let [t (and debug (:throwable (meta envelope)))]
-      (binding [*out* *err*] (.printStackTrace ^Throwable t (java.io.PrintWriter. *out* true))))
-    (flush)
-    (System/exit (out/exit-code envelope))))
+  (let [env (System/getenv)
+        cwd (System/getProperty "user.dir")
+        fwd (client/try-forward argv env cwd)]
+    (if (:forwarded fwd)
+      (do
+        (when (and (not (:streamed fwd)) (some? (:output fwd)))
+          (println (:output fwd))
+          (flush))
+        (when-let [err (:err fwd)]
+          (binding [*out* *err*]
+            (print err)
+            (flush)))
+        (System/exit (:exit fwd)))
+      (let [{:keys [envelope fmt debug]} (run argv env cwd)]
+        (when-not (:streamed (meta envelope))
+          (println (out/emit envelope fmt)))
+        (when-let [t (and debug (:throwable (meta envelope)))]
+          (binding [*out* *err*] (.printStackTrace ^Throwable t (java.io.PrintWriter. *out* true))))
+        (flush)
+        (System/exit (out/exit-code envelope))))))

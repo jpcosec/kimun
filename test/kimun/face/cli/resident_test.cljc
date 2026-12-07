@@ -1,0 +1,123 @@
+(ns kimun.face.cli.resident-test
+  "End-to-end tests for the thin CLI client (`kimun.face.cli.client`) and
+   per-project resident server (`kimun.face.cli.resident`): transparent
+   forwarding, single-instance lock, external file edit invalidation, idle
+   shutdown, `resident status|stop`, `KIMUN_NO_RESIDENT=1` bypass, storeless
+   invariants, and non-inheritance of caller file locks."
+  (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [cheshire.core :as json]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.face.cli.client :as client]
+            [kimun.test-util :as ktu]))
+
+(def ^:private repo-root
+  (System/getProperty "user.dir"))
+
+(def ^:private kimun-bin
+  (str (fs/path repo-root "bin" "kimun")))
+
+(defn- run-cli
+  "Invokes `bin/kimun` in `cwd` with `extra-env`."
+  [cwd extra-env & argv]
+  (let [env (merge (into {} (System/getenv)) extra-env)
+        res (apply process/shell {:dir (str cwd) :extra-env env :out :string :err :string :continue true}
+                   kimun-bin argv)]
+    (assoc res :json (try (json/parse-string (:out res) true) (catch Throwable _ nil)))))
+
+(defn- setup-project!
+  "Creates a minimal storeless project with one declaration and one Markdown doc."
+  []
+  (let [root (ktu/temp-dir "kimun-res-proj-")
+        rdir (ktu/temp-dir "kimun-res-run-")]
+    (fs/create-dirs (fs/path root "kimun"))
+    (fs/create-dirs (fs/path root "docs"))
+    (spit (str (fs/path root "kimun" "tasks.clj"))
+          "(ns desk.tasks)\n(relation isa \"A is a B.\")\n(reading (files \"docs/*.md\")\n  (fn [doc]\n    (when-let [id (get (:front doc) \"id\")]\n      (isa (symbol id) Task))))\n")
+    (spit (str (fs/path root "docs" "t1.md")) "---\nid: task-one\n---\n# One\n")
+    {:root root :rdir rdir :env {"KIMUN_RESIDENT_DIR" (str rdir)}}))
+
+(deftest transparent-resident-lifecycle-and-invalidation
+  (let [{:keys [root rdir env]} (setup-project!)]
+    (try
+      (testing "initial resident status is not running"
+        (let [st (run-cli root env "resident" "status")]
+          (is (= 0 (:exit st)))
+          (is (false? (get-in st [:json :data :running])))))
+
+      (testing "declare read auto-spawns resident and does not create .kimun/"
+        (let [r1 (run-cli root env "declare" "read" "--format" "json")]
+          (is (= 0 (:exit r1)) (:err r1))
+          (is (true? (get-in r1 [:json :ok])))
+          (is (= 1 (count (get-in r1 [:json :data :read-propositions]))))
+          (is (not (fs/exists? (fs/path root ".kimun"))) "storeless project stays storeless")
+          (let [st (run-cli root env "resident" "status")]
+            (is (true? (get-in st [:json :data :running]))))))
+
+      (testing "second resident start fails with conflict because of single-instance lock"
+        (let [dup (run-cli root env "resident" "start")]
+          (is (= 4 (:exit dup)))
+          (is (= "resident/already-running" (get-in dup [:json :error :type])))))
+
+      (testing "eval forwards to resident session and reflects external disk edits"
+        (let [e1 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.tasks/isa\"}))")]
+          (is (= 0 (:exit e1)) (:err e1))
+          (is (= 1 (get-in e1 [:json :data :value]))))
+        (spit (str (fs/path root "docs" "t2.md")) "---\nid: task-two\n---\n# Two\n")
+        (let [r2 (run-cli root env "declare" "read" "--format" "json")
+              e2 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.tasks/isa\"}))")]
+          (is (= 2 (count (get-in r2 [:json :data :read-propositions]))))
+          (is (= 2 (get-in e2 [:json :data :value])))))
+
+      (testing "declare add updates disk and resident session"
+        (let [a1 (run-cli root env "declare" "add" "--to" "kimun/notes.clj" "--context" "desk.notes" "(relation note \"A note.\")")
+              a2 (run-cli root env "declare" "add" "--to" "kimun/notes.clj" "(note task-one \"hello\")")
+              e3 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.notes/note\"}))")]
+          (is (= 0 (:exit a1)) (:err a1))
+          (is (true? (get-in a1 [:json :data :added])))
+          (is (= 0 (:exit a2)) (:err a2))
+          (is (true? (get-in a2 [:json :data :added])))
+          (is (= 1 (get-in e3 [:json :data :value])))))
+
+      (testing "resident stop shuts down the daemon and removes the socket"
+        (let [stop (run-cli root env "resident" "stop")
+              _ (Thread/sleep 100)
+              st (run-cli root env "resident" "status")]
+          (is (= 0 (:exit stop)))
+          (is (true? (get-in stop [:json :data :stopped])))
+          (is (false? (get-in st [:json :data :running])))))
+
+      (testing "KIMUN_NO_RESIDENT=1 bypasses resident spawning"
+        (let [r (run-cli root (assoc env "KIMUN_NO_RESIDENT" "1") "declare" "read" "--format" "json")
+              st (run-cli root env "resident" "status")]
+          (is (= 0 (:exit r)))
+          (is (false? (get-in st [:json :data :running])))))
+
+      (finally
+        (run-cli root env "resident" "stop")
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))
+
+(deftest resident-idle-shutdown-and-flock-non-leakage
+  (let [{:keys [root rdir env]} (setup-project!)
+        idle-env (assoc env "KIMUN_RESIDENT_IDLE_MS" "400")
+        lock-file (str (fs/path rdir "caller.lock"))]
+    (try
+      (testing "flock around bin/kimun does not deadlock consecutive calls"
+        (let [c1 (process/shell {:dir (str root) :extra-env idle-env :out :string :err :string :continue true}
+                                "flock" "-w" "2" lock-file kimun-bin "declare" "read" "--format" "json")
+              c2 (process/shell {:dir (str root) :extra-env idle-env :out :string :err :string :continue true}
+                                "flock" "-w" "2" lock-file kimun-bin "eval" "--memory" "(summary)")]
+          (is (= 0 (:exit c1)) (:err c1))
+          (is (= 0 (:exit c2)) (:err c2))))
+
+      (testing "resident exits automatically after idle timeout"
+        (Thread/sleep 700)
+        (let [st (run-cli root env "resident" "status")]
+          (is (false? (get-in st [:json :data :running])))))
+
+      (finally
+        (run-cli root env "resident" "stop")
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))

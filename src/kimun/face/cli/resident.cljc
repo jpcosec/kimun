@@ -1,0 +1,499 @@
+(ns kimun.face.cli.resident
+  "Per-project resident daemon for the `kimun` CLI: holds one warm process per
+   project root (guarded by an exclusive `FileLock`), listens on a Unix domain
+   socket for newline-delimited JSON requests, caches evaluated declarations,
+   parsed documents, `(declare read)` responses, and live `open-project-session`
+   instances keyed by fast filesystem stat signatures, and shuts down cleanly
+   after an inactivity timeout."
+  (:require [babashka.fs :as fs]
+            [cheshire.core :as json]
+            [clojure.java.io :as io]
+            [clojure.string :as str]
+            [kimun.face.cli.args :as args]
+            [kimun.face.cli.client :as client]
+            [kimun.face.cli.commands.declare :as declare-cmd]
+            [kimun.face.cli.errors :as errors]
+            [kimun.face.cli.main :as main]
+            [kimun.face.cli.out :as out]
+            [kimun.face.cli.specs :as specs]
+            [kimun.kernel.graph.db :as db]
+            [kimun.kernel.ports.default :as host]
+            [kimun.lib.declare.declare :as declare]
+            [kimun.lib.session.engine :as engine]
+            [kimun.lib.session.session :as session]
+            [kimun.ops.plugins :as core-plugins])
+  (:import [java.io BufferedReader BufferedWriter File PrintWriter StringWriter]
+           [java.net StandardProtocolFamily UnixDomainSocketAddress]
+           [java.nio.channels Channels FileChannel ServerSocketChannel]
+           [java.nio.file Paths StandardOpenOption]))
+
+(def ^:private ignored-dir-names
+  "Directory names skipped during fast filesystem stat signature scans."
+  #{".git" ".kimun" ".sldb" ".venv" "__pycache__" "node_modules" "target"})
+
+(defn- collect-stat-sig
+  "Fast pure-Java filesystem stat walk under `root` returning
+   `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]}}`."
+  [root]
+  (let [root-file (File. (str root))
+        decl-acc (transient {})
+        file-acc (transient {})]
+    (letfn [(walk-dir [^File dir ^String prefix]
+              (when-let [children (.listFiles dir)]
+                (doseq [^File f children
+                        :let [nm (.getName f)
+                              rel (if (str/blank? prefix) nm (str prefix "/" nm))]]
+                  (if (.isDirectory f)
+                    (when-not (contains? ignored-dir-names nm)
+                      (walk-dir f rel))
+                    (when (.isFile f)
+                      (let [st [(.lastModified f) (.length f)]]
+                        (if (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
+                          (assoc! decl-acc rel st)
+                          (assoc! file-acc rel st))))))))]
+      (walk-dir root-file ""))
+    {:decl-stats (persistent! decl-acc)
+     :file-stats (persistent! file-acc)}))
+
+(defn- backend-key-for
+  "Resolves cache key for a session's backend and read-only/tolerant flags."
+  [root opts]
+  (let [kind (cond
+               (:memory opts) :memory
+               (or (:datalevin opts) (fs/directory? (fs/path root ".kimun" "datalevin"))) :datalevin
+               :else :auto)]
+    {:kind kind
+     :read-only (boolean (:read-only opts))
+     :no-reading (boolean (:no-reading opts))
+     :tolerant (boolean (or (:tolerant opts) (:tolerant? opts)))}))
+
+(defn- eval-code-of
+  "Extracts S-expression string for `eval` from positional `tokens` and `opts`."
+  [tokens opts cwd]
+  (let [file-arg (or (:file opts) (:f opts))]
+    (cond
+      (and (string? file-arg) (not (str/blank? file-arg)))
+      (let [raw (fs/path file-arg)
+            p (if (fs/absolute? raw) raw (fs/path cwd raw))]
+        (when-not (fs/regular-file? p)
+          (throw (ex-info (str "S-expression file not found: " file-arg)
+                          {:type :file/not-found :file file-arg})))
+        (str/trim (slurp (str p))))
+
+      :else
+      (str/trim (str/join " " tokens)))))
+
+(defn- eval-session-envelope
+  "Evaluates `code` against live `session` and builds the exact `eval` envelope."
+  [root session declaration-errors opts code]
+  (let [before (:db (session/snapshot session))
+        {:keys [value db]} (session/eval! session code)
+        backend (core-plugins/session-backend session)]
+    (if (and (:read-only opts) (not= before db))
+      (out/failure :eval/read-only
+                   "expression attempted to mutate the DB in --read-only mode"
+                   {:backend backend}
+                   3)
+      (out/ok "eval"
+              {:data (cond-> {:root (str root)
+                              :backend backend
+                              :value (core-plugins/safe-data value)
+                              :summary (db/summary db)}
+                       (seq declaration-errors)
+                       (assoc :declaration-errors (core-plugins/safe-data declaration-errors)))}))))
+
+(defn- update-session-for-files!
+  "Incrementally updates `session` when only non-declaration files changed, or
+   reloads/reopens when declarations or projections changed. Returns updated entry."
+  [root state-atom sess-key entry stat-sig opts]
+  (let [{:keys [eval-cache reading-mem-cache]} @state-atom
+        old-sig (:stat-sig entry)
+        session (:session entry)
+        tol? (:tolerant sess-key)
+        no-read? (:no-reading sess-key)]
+    (cond
+      (= old-sig stat-sig)
+      entry
+
+      (or no-read?
+          (and (= (:decl-stats old-sig) (:decl-stats stat-sig))
+               (let [db (:db (session/snapshot session))]
+                 (empty? (db/projections db)))))
+      (if no-read?
+        (let [updated (assoc entry :stat-sig stat-sig)]
+          (swap! state-atom assoc-in [:sessions sess-key] updated)
+          updated)
+        (let [old-files (:file-stats old-sig)
+              new-files (:file-stats stat-sig)
+              deleted (into #{} (remove #(contains? new-files %)) (keys old-files))
+              changed (into #{} (filter #(not= (get old-files %) (get new-files %))) (keys new-files))
+              retract-set (into deleted changed)
+              changed-vec (vec (sort changed))
+              db0 (:db (session/snapshot session))
+              db-retracted (db/retract-source-files db0 retract-set)
+              srcs (core-plugins/project-sources root)
+              cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}
+              rdata (when (seq changed-vec)
+                      (core-plugins/reading-assert-ops root srcs changed-vec tol? cache-opts))
+              delta-ops (vec (:ops rdata))
+              db-after (if (seq delta-ops)
+                         (db/transact db-retracted host/host delta-ops)
+                         db-retracted)
+              delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
+              delta-db (when (seq delta-ops)
+                         (db/transact delta-seed host/host delta-ops))
+              _ (session/apply-incremental! session db-after
+                                            {:retract-sources retract-set
+                                             :delta-db delta-db
+                                             :seq-offset (count (:propositions db-retracted))})
+              updated (assoc entry :stat-sig stat-sig)]
+          (swap! state-atom assoc-in [:sessions sess-key] updated)
+          updated))
+
+      :else
+      (do
+        (session/close! session)
+        (let [info (core-plugins/open-project-session root (assoc opts
+                                                                  :eval-cache eval-cache
+                                                                  :reading-mem-cache reading-mem-cache))
+              fresh {:session (:session info)
+                     :declaration-errors (:declaration-errors info)
+                     :stat-sig stat-sig}]
+          (swap! state-atom assoc-in [:sessions sess-key] fresh)
+          fresh)))))
+
+(defn- handle-eval
+  "Handles `eval` / `'(...)'` inside the resident using a warm session."
+  [root state-atom tokens opts cwd]
+  (let [code (eval-code-of tokens opts cwd)]
+    (if (str/blank? code)
+      (main/run (into ["eval"] tokens) {} cwd)
+      (let [sess-key (backend-key-for root opts)
+            stat-sig (collect-stat-sig root)
+            {:keys [eval-cache reading-mem-cache sessions]} @state-atom
+            entry (if-let [existing (get sessions sess-key)]
+                    (update-session-for-files! root state-atom sess-key existing stat-sig opts)
+                    (let [info (core-plugins/open-project-session root (assoc opts
+                                                                              :eval-cache eval-cache
+                                                                              :reading-mem-cache reading-mem-cache))
+                          fresh {:session (:session info)
+                                 :declaration-errors (:declaration-errors info)
+                                 :stat-sig stat-sig}]
+                      (swap! state-atom assoc-in [:sessions sess-key] fresh)
+                      fresh))
+            env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)]
+        {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
+
+(defn- handle-declare-read
+  "Handles project-wide `declare read` via cached envelope + stat signature."
+  [root state-atom ctx opts]
+  (let [stat-sig (collect-stat-sig root)
+        cached (:declare-read-cache @state-atom)]
+    (if (and cached (= stat-sig (:stat-sig cached)))
+      {:envelope (:envelope cached) :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}
+      (let [{:keys [eval-cache reading-mem-cache]} @state-atom
+            env (declare-cmd/read-files [] opts (assoc ctx
+                                                        :eval-cache eval-cache
+                                                        :reading-mem-cache reading-mem-cache))]
+        (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
+        {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
+
+(defn- sync-sessions-after-add!
+  "Updates open resident sessions after `declare add` succeeded on `rel-file`."
+  [root state-atom add-data]
+  (swap! state-atom assoc :declare-read-cache nil)
+  (let [rel (:file add-data)
+        new-props (:propositions add-data)
+        new-rels (:relations add-data)
+        new-decls (:declarations add-data)
+        stat-sig (collect-stat-sig root)
+        {:keys [eval-cache reading-mem-cache sessions]} @state-atom
+        prop-ops (mapv (fn [p]
+                         (cond-> {:op :assert
+                                  :r (:r p)
+                                  :a (:a p)
+                                  :b (:b p)
+                                  :context (:context p)
+                                  :at (:at p)
+                                  :how (:how p)
+                                  :by (:by p)}
+                           (:reason p) (assoc :reason (:reason p))
+                           (:replaces p) (assoc :replaces (:replaces p))
+                           (some? (:probability p)) (assoc :probability (:probability p))))
+                       new-props)
+        srcs (when (seq sessions) (core-plugins/project-sources root))
+        rel-ops (when (and (seq sessions) (empty? new-decls) (seq new-rels))
+                  (let [after (first (:results (declare/read-project-affected host/host srcs [rel] {:eval-cache eval-cache})))
+                        ctx-str (:context after)]
+                    (mapv (fn [r-name]
+                            (let [spec (get-in after [:relations r-name])]
+                              {:op :def-relation
+                               :relation r-name
+                               :doc (:doc spec)
+                               :kind (or (:kind spec) :property)
+                               :context ctx-str
+                               :at {:file rel :line 1}
+                               :how (:how spec)
+                               :by (:by spec)}))
+                          new-rels)))
+        inc-ops (into (vec rel-ops) prop-ops)
+        can-inc? (and (empty? new-decls) (seq inc-ops))]
+    (doseq [[sess-key {:keys [session]}] sessions]
+      (if (and can-inc?
+               (not (:read-only sess-key))
+               (let [db (:db (session/snapshot session))]
+                 (not-any? #(= :calculated (:how %)) (:propositions db))))
+        (do
+          (session/transact! session inc-ops)
+          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] stat-sig))
+        (let [tol? (:tolerant sess-key)
+              rdata (when-not (:no-reading sess-key)
+                      (core-plugins/reading-assert-ops root srcs nil tol?
+                                                       {:eval-cache eval-cache
+                                                        :reading-mem-cache reading-mem-cache}))]
+          (session/reload! session {:sources srcs
+                                    :post-source-ops (:ops rdata)
+                                    :post-db-fn (when-not (:no-reading sess-key)
+                                                  (core-plugins/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
+                                    :tolerant? tol?})
+          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] stat-sig))))))
+
+(defn- handle-declare-add
+  "Handles `declare add` inside the resident with eval-cache and incremental
+   session sync."
+  [root state-atom pos-args opts ctx]
+  (let [{:keys [eval-cache]} @state-atom
+        env (declare-cmd/add-form pos-args opts (assoc ctx :eval-cache eval-cache))]
+    (when (true? (get-in env [:data :added]))
+      (sync-sessions-after-add! root state-atom (:data env)))
+    {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
+
+(defn- render-run-result
+  "Converts `{:envelope :fmt :debug}` into `{:output :err :exit :streamed}`."
+  [{:keys [envelope fmt debug]}]
+  (let [err-str (when-let [t (and debug (:throwable (meta envelope)))]
+                  (let [sw (StringWriter.)]
+                    (.printStackTrace ^Throwable t (PrintWriter. sw true))
+                    (str sw)))
+        streamed? (boolean (:streamed (meta envelope)))
+        output (if streamed? "" (out/emit envelope fmt))]
+    (cond-> {:output output
+             :exit (out/exit-code envelope)
+             :streamed streamed?}
+      err-str (assoc :err err-str))))
+
+(defn- run-in-resident
+  "Executes one forwarded CLI request `{:argv :env :cwd}` inside the resident."
+  [root state-atom {:keys [argv env cwd]}]
+  (let [argv (vec argv)
+        env-m (into {} (for [[k v] env] [(name k) (str v)]))
+        cwd-str (or cwd root)
+        parsed (errors/wrap #(args/parse argv env-m specs/group-specs))]
+    (if (false? (:ok parsed))
+      (render-run-result {:envelope parsed
+                          :fmt (let [v (second (drop-while #(not= "--format" %) argv))]
+                                 (if (contains? args/formats v) v "json"))
+                          :debug false})
+      (let [{:keys [args opts]} parsed
+            [group sub] args
+            ctx {:env env-m :cwd cwd-str}
+            res (errors/wrap
+                 #(cond
+                    (and (= "eval" group) (not (:stdin opts)))
+                    (handle-eval root state-atom (if (some? sub) (vec (cons sub (drop 2 args))) (vec (drop 2 args))) opts cwd-str)
+
+                    (and (string? group) (str/starts-with? (str/triml group) "(") (not (:stdin opts)))
+                    (handle-eval root state-atom (vec args) opts cwd-str)
+
+                    (and (= "declare" group) (= "read" sub) (empty? (drop 2 args)) (not (:declared-only opts)))
+                    (handle-declare-read root state-atom ctx opts)
+
+                    (and (= "declare" group) (= "add" sub))
+                    (handle-declare-add root state-atom (vec (drop 2 args)) opts ctx)
+
+                    :else
+                    (main/run argv env-m cwd-str)))]
+        (if (contains? res :envelope)
+          (render-run-result res)
+          (render-run-result {:envelope res :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))))
+
+(defn- close-all-sessions!
+  "Closes every open session held in `state-atom` (Datalevin included)."
+  [state-atom]
+  (let [sessions (:sessions @state-atom)]
+    (swap! state-atom assoc :sessions {})
+    (doseq [[_ {:keys [session]}] sessions]
+      (try (session/close! session) (catch Throwable _ nil)))))
+
+(defn serve-loop
+  "Starts and runs the single-instance Unix socket server for `root` until
+   stopped or idle for `idle-ms`. Returns 0 on clean exit or 1 if another
+   resident already owns `lock-path`."
+  [{:keys [root socket-path lock-path meta-path idle-ms]}]
+  (let [root (str (fs/real-path (fs/absolutize (or root "."))))
+        sock-file (fs/path socket-path)
+        lock-file (fs/path lock-path)
+        meta-file (when meta-path (fs/path meta-path))
+        idle-ms (long (or idle-ms client/default-idle-ms))]
+    (fs/create-dirs (fs/parent lock-file))
+    (fs/create-dirs (fs/parent sock-file))
+    (let [lock-ch (FileChannel/open (Paths/get (str lock-file) (into-array String []))
+                                    (into-array StandardOpenOption [StandardOpenOption/CREATE StandardOpenOption/WRITE]))
+          flock (.tryLock lock-ch)]
+      (if-not flock
+        (do (.close lock-ch) 1)
+        (let [state-atom (atom {:eval-cache (atom {})
+                                :reading-mem-cache (atom {})
+                                :declare-read-cache nil
+                                :sessions {}
+                                :last-active (System/currentTimeMillis)
+                                :running true})
+              _ (fs/delete-if-exists sock-file)
+              server (ServerSocketChannel/open StandardProtocolFamily/UNIX)
+              cleanup! (fn []
+                         (swap! state-atom assoc :running false)
+                         (try (.close server) (catch Throwable _ nil))
+                         (close-all-sessions! state-atom)
+                         (try (fs/delete-if-exists sock-file) (catch Throwable _ nil))
+                         (when meta-file
+                           (try (fs/delete-if-exists meta-file) (catch Throwable _ nil)))
+                         (try (.release flock) (catch Throwable _ nil))
+                         (try (.close lock-ch) (catch Throwable _ nil)))]
+          (try
+            (.bind server (UnixDomainSocketAddress/of (str sock-file)))
+            (when meta-file
+              (spit (str meta-file) (pr-str {:pid (.pid (java.lang.ProcessHandle/current))
+                                             :root root
+                                             :socket (str sock-file)
+                                             :started-at (str (java.time.Instant/now))
+                                             :idle-ms idle-ms})))
+            (.addShutdownHook (Runtime/getRuntime) (Thread. ^Runnable cleanup!))
+            (doto (Thread. ^Runnable
+                           (fn []
+                             (loop []
+                               (Thread/sleep (max 50 (min 1000 (quot idle-ms 4))))
+                               (when (:running @state-atom)
+                                 (let [elapsed (- (System/currentTimeMillis) (:last-active @state-atom))]
+                                   (if (>= elapsed idle-ms)
+                                     (cleanup!)
+                                     (recur))))))
+                           "kimun-resident-idle")
+              (.setDaemon true)
+              (.start))
+            (loop []
+              (when (:running @state-atom)
+                (let [conn (try (.accept server) (catch Throwable _ nil))]
+                  (when conn
+                    (try
+                      (swap! state-atom assoc :last-active (System/currentTimeMillis))
+                      (let [r (BufferedReader. (Channels/newReader conn "UTF-8"))
+                            w (BufferedWriter. (Channels/newWriter conn "UTF-8"))
+                            line (.readLine r)
+                            req (when line (json/parse-string line true))
+                            op (:op req)]
+                        (cond
+                          (= "ping" op)
+                          (do (.write w (str (json/generate-string {:ok true :pid (.pid (java.lang.ProcessHandle/current))}) "\n"))
+                              (.flush w))
+
+                          (= "status" op)
+                          (let [{:keys [sessions last-active]} @state-atom]
+                            (.write w (str (json/generate-string
+                                            {:ok true
+                                             :pid (.pid (java.lang.ProcessHandle/current))
+                                             :root root
+                                             :sessions (count sessions)
+                                             :idle-ms idle-ms
+                                             :idle-elapsed-ms (- (System/currentTimeMillis) last-active)})
+                                           "\n"))
+                            (.flush w))
+
+                          (= "stop" op)
+                          (do (.write w (str (json/generate-string {:ok true :stopped true}) "\n"))
+                              (.flush w)
+                              (swap! state-atom assoc :running false))
+
+                          (= "run" op)
+                          (let [resp (run-in-resident root state-atom req)]
+                            (.write w (str (json/generate-string resp) "\n"))
+                            (.flush w))
+
+                          :else
+                          (do (.write w (str (json/generate-string {:ok false :exit 6 :error "unknown resident op"}) "\n"))
+                              (.flush w))))
+                      (catch Throwable t
+                        (try
+                          (let [w (BufferedWriter. (Channels/newWriter conn "UTF-8"))]
+                            (.write w (str (json/generate-string {:ok false :exit 70 :error (or (ex-message t) (str t))}) "\n"))
+                            (.flush w))
+                          (catch Throwable _ nil)))
+                      (finally
+                        (try (.close conn) (catch Throwable _ nil))
+                        (swap! state-atom assoc :last-active (System/currentTimeMillis))))
+                    (when (:running @state-atom)
+                      (recur))))))
+            0
+            (finally
+              (cleanup!))))))))
+
+(defn- resolve-paths
+  "Computes resident root and runtime paths from `opts` and `ctx`."
+  [opts {:keys [env cwd]}]
+  (let [root (or (when-let [r (:root opts)]
+                   (str (fs/real-path (fs/absolutize r))))
+                 (client/project-root-fast [] (or cwd ".")))
+        paths (client/runtime-paths (or env {}) root)]
+    {:root root
+     :socket (or (:socket opts) (:socket paths))
+     :lock (or (:lock opts) (:lock paths))
+     :meta (when-not (:socket opts) (:meta paths))}))
+
+(defn dispatch
+  "Dispatches `kimun resident [status|stop|start]`."
+  [sub _args opts ctx]
+  (let [action (or sub "status")
+        {:keys [root socket lock meta]} (resolve-paths opts ctx)]
+    (case action
+      "status"
+      (let [resp (try (client/send-request socket {:op "status"}) (catch Throwable _ nil))]
+        (out/ok "resident status"
+                {:data (if resp
+                         (assoc resp :running true :socket socket)
+                         {:running false :root root :socket socket})}))
+
+      "stop"
+      (let [resp (try (client/send-request socket {:op "stop"}) (catch Throwable _ nil))]
+        (out/ok "resident stop"
+                {:data (if resp
+                         {:stopped true :root root :socket socket}
+                         {:stopped false :running false :root root :socket socket})}))
+
+      "start"
+      (let [idle-ms (if-let [v (:idle-ms opts)]
+                      (Long/parseLong (str v))
+                      client/default-idle-ms)
+            code (serve-loop {:root root :socket-path socket :lock-path lock :meta-path meta :idle-ms idle-ms})]
+        (if (zero? code)
+          (out/ok "resident start" {:data {:root root :socket socket :stopped true}})
+          (out/failure :resident/already-running
+                       (str "a resident is already running for " root)
+                       {:root root :socket socket :lock lock}
+                       4)))
+
+      (out/failure :cli/usage
+                   (str "unknown subcommand `resident " action "`; expected: status, stop, start")
+                   {:group "resident" :subcommand action :known ["status" "stop" "start"]}
+                   6))))
+
+(defn -main
+  "CLI entry point when spawned as `bb -m kimun.face.cli.resident`."
+  [& argv]
+  (let [env (System/getenv)
+        cwd (System/getProperty "user.dir")
+        {:keys [opts]} (args/parse (vec argv) env specs/group-specs)
+        {:keys [root socket lock meta]} (resolve-paths opts {:env env :cwd cwd})
+        idle-ms (if-let [v (:idle-ms opts)]
+                  (Long/parseLong (str v))
+                  client/default-idle-ms)
+        code (serve-loop {:root root :socket-path socket :lock-path lock :meta-path meta :idle-ms idle-ms})]
+    (System/exit code)))
