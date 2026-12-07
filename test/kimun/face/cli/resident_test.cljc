@@ -70,14 +70,16 @@
           (is (= 2 (count (get-in r2 [:json :data :read-propositions]))))
           (is (= 2 (get-in e2 [:json :data :value])))))
 
-      (testing "declare add updates disk and resident session"
+      (testing "declare add updates disk, declare-read cache, and resident session"
         (let [a1 (run-cli root env "declare" "add" "--to" "kimun/notes.clj" "--context" "desk.notes" "(relation note \"A note.\")")
               a2 (run-cli root env "declare" "add" "--to" "kimun/notes.clj" "(note task-one \"hello\")")
+              r3 (run-cli root env "declare" "read" "--format" "json")
               e3 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.notes/note\"}))")]
           (is (= 0 (:exit a1)) (:err a1))
           (is (true? (get-in a1 [:json :data :added])))
           (is (= 0 (:exit a2)) (:err a2))
           (is (true? (get-in a2 [:json :data :added])))
+          (is (= 1 (get-in r3 [:json :data :summary :propositions])) "declare read cache patched incrementally")
           (is (= 1 (get-in e3 [:json :data :value])))))
 
       (testing "resident stop shuts down the daemon and removes the socket"

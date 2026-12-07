@@ -31,13 +31,71 @@
   "Directory names skipped during fast filesystem stat signature scans."
   #{".git" ".kimun" ".sldb" ".venv" "__pycache__" "node_modules" "target"})
 
+(defn- decl-dir-stats
+  "Fast pure-Java stat walk of `kimun/**/*.clj` under `root`, returning
+   `{rel-path [mtime len]}` without reading file contents."
+  [root]
+  (let [kimun-dir (File. (str root) "kimun")
+        acc (volatile! (transient {}))]
+    (when (.isDirectory kimun-dir)
+      (letfn [(walk-decl [^File dir ^String prefix]
+                (when-let [children (.listFiles dir)]
+                  (doseq [^File f children
+                          :let [nm (.getName f)
+                                rel (str prefix "/" nm)]]
+                    (cond
+                      (.isDirectory f) (walk-decl f rel)
+                      (and (.isFile f) (str/ends-with? nm ".clj"))
+                      (vswap! acc assoc! rel [(.lastModified f) (.length f)])))))]
+        (walk-decl kimun-dir "kimun")))
+    (persistent! @acc)))
+
+(defn- file-stat
+  "Returns `[mtime len]` for relative path `rel` under `root`."
+  [root rel]
+  (let [f (File. (str root) (str rel))]
+    [(.lastModified f) (.length f)]))
+
+(defn- ensure-decl-graph!
+  "Returns an up-to-date declaration dependency graph for `root` from
+   `state-atom`, rebuilding or patching only when `kimun/**/*.clj` stats changed."
+  [root state-atom]
+  (let [cur-stats (decl-dir-stats root)
+        {:keys [decl-graph decl-graph-stats eval-cache]} @state-atom]
+    (if (and decl-graph (= cur-stats decl-graph-stats))
+      decl-graph
+      (let [changed-files (when decl-graph
+                            (into []
+                                  (for [[rel st] cur-stats
+                                        :when (not= st (get decl-graph-stats rel))]
+                                    rel)))
+            deleted-files (when decl-graph
+                            (into []
+                                  (remove #(contains? cur-stats %))
+                                  (keys decl-graph-stats)))
+            g (if (and decl-graph (empty? deleted-files) (<= (count changed-files) 2))
+                (try
+                  (reduce (fn [g-acc rel]
+                            (:graph (declare/validate-file-in-graph
+                                     host/host g-acc rel (slurp (str (fs/path root rel)))
+                                     {:eval-cache eval-cache})))
+                          decl-graph
+                          (sort changed-files))
+                  (catch Throwable _
+                    (let [srcs (core-plugins/project-sources root)]
+                      (declare/build-decl-graph host/host srcs {:eval-cache eval-cache}))))
+                (let [srcs (core-plugins/project-sources root)]
+                  (declare/build-decl-graph host/host srcs {:eval-cache eval-cache})))]
+        (swap! state-atom assoc :decl-graph g :decl-graph-stats cur-stats)
+        g))))
+
 (defn- collect-stat-sig
   "Fast pure-Java filesystem stat walk under `root` returning
    `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]}}`."
   [root]
   (let [root-file (File. (str root))
-        decl-acc (transient {})
-        file-acc (transient {})]
+        decl-acc (volatile! (transient {}))
+        file-acc (volatile! (transient {}))]
     (letfn [(walk-dir [^File dir ^String prefix]
               (when-let [children (.listFiles dir)]
                 (doseq [^File f children
@@ -49,11 +107,11 @@
                     (when (.isFile f)
                       (let [st [(.lastModified f) (.length f)]]
                         (if (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
-                          (assoc! decl-acc rel st)
-                          (assoc! file-acc rel st))))))))]
+                          (vswap! decl-acc assoc! rel st)
+                          (vswap! file-acc assoc! rel st))))))))]
       (walk-dir root-file ""))
-    {:decl-stats (persistent! decl-acc)
-     :file-stats (persistent! file-acc)}))
+    {:decl-stats (persistent! @decl-acc)
+     :file-stats (persistent! @file-acc)}))
 
 (defn- backend-key-for
   "Resolves cache key for a session's backend and read-only/tolerant flags."
@@ -198,15 +256,49 @@
         (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
+(defn- patch-declare-read-cache!
+  "Updates `:declare-read-cache` in place for `rel` when `after-res` added only
+   relations/propositions with no warnings and affected only `rel`; otherwise clears it."
+  [state-atom rel new-st add-data after-res affected-files]
+  (if-let [cached (:declare-read-cache @state-atom)]
+    (let [old-env (:envelope cached)
+          new-decls (:declarations add-data)
+          can-patch? (and after-res
+                          (empty? new-decls)
+                          (= #{rel} affected-files)
+                          (empty? (:warnings after-res))
+                          (empty? (:warnings old-env)))]
+      (if-not can-patch?
+        (swap! state-atom assoc :declare-read-cache nil)
+        (let [old-files (get-in old-env [:data :files])
+              replaced? (atom false)
+              files1 (mapv (fn [entry]
+                             (if (= rel (:file entry))
+                               (do (reset! replaced? true) after-res)
+                               entry))
+                           old-files)
+              files2 (if @replaced?
+                       files1
+                       (vec (sort-by :file (conj files1 after-res))))
+              new-summary (merge (get-in old-env [:data :summary])
+                                 {:files (count files2)
+                                  :relations (transduce (map (comp count :relations)) + files2)
+                                  :propositions (transduce (map (comp count :propositions)) + files2)})
+              new-env (-> old-env
+                          (assoc-in [:data :files] files2)
+                          (assoc-in [:data :summary] new-summary))
+              new-stat-sig (assoc-in (:stat-sig cached) [:decl-stats rel] new-st)]
+          (swap! state-atom assoc :declare-read-cache {:stat-sig new-stat-sig :envelope new-env}))))
+    nil))
+
 (defn- sync-sessions-after-add!
-  "Updates open resident sessions after `declare add` succeeded on `rel-file`."
-  [root state-atom add-data]
-  (swap! state-atom assoc :declare-read-cache nil)
+  "Updates open resident sessions after `declare add` succeeded on `rel-file`,
+   using `after-res` and `new-st` directly without scanning or reading other `.clj` files."
+  [root state-atom add-data after-res new-st affected-files]
   (let [rel (:file add-data)
         new-props (:propositions add-data)
         new-rels (:relations add-data)
         new-decls (:declarations add-data)
-        stat-sig (collect-stat-sig root)
         {:keys [eval-cache reading-mem-cache sessions]} @state-atom
         prop-ops (mapv (fn [p]
                          (cond-> {:op :assert
@@ -221,9 +313,10 @@
                            (:replaces p) (assoc :replaces (:replaces p))
                            (some? (:probability p)) (assoc :probability (:probability p))))
                        new-props)
-        srcs (when (seq sessions) (core-plugins/project-sources root))
         rel-ops (when (and (seq sessions) (empty? new-decls) (seq new-rels))
-                  (let [after (first (:results (declare/read-project-affected host/host srcs [rel] {:eval-cache eval-cache})))
+                  (let [after (or after-res
+                                  (let [srcs (core-plugins/project-sources root)]
+                                    (first (:results (declare/read-project-affected host/host srcs [rel] {:eval-cache eval-cache})))))
                         ctx-str (:context after)]
                     (mapv (fn [r-name]
                             (let [spec (get-in after [:relations r-name])]
@@ -237,16 +330,19 @@
                                :by (:by spec)}))
                           new-rels)))
         inc-ops (into (vec rel-ops) prop-ops)
-        can-inc? (and (empty? new-decls) (seq inc-ops))]
-    (doseq [[sess-key {:keys [session]}] sessions]
+        can-inc? (and (empty? new-decls)
+                      (or (nil? affected-files) (= #{rel} affected-files))
+                      (seq inc-ops))]
+    (doseq [[sess-key {:keys [session] :as entry}] sessions]
       (if (and can-inc?
                (not (:read-only sess-key))
                (let [db (:db (session/snapshot session))]
                  (not-any? #(= :calculated (:how %)) (:propositions db))))
         (do
           (session/transact! session inc-ops)
-          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] stat-sig))
-        (let [tol? (:tolerant sess-key)
+          (swap! state-atom assoc-in [:sessions sess-key :stat-sig :decl-stats rel] new-st))
+        (let [srcs (core-plugins/project-sources root)
+              tol? (:tolerant sess-key)
               rdata (when-not (:no-reading sess-key)
                       (core-plugins/reading-assert-ops root srcs nil tol?
                                                        {:eval-cache eval-cache
@@ -256,16 +352,30 @@
                                     :post-db-fn (when-not (:no-reading sess-key)
                                                   (core-plugins/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
                                     :tolerant? tol?})
-          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] stat-sig))))))
+          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (collect-stat-sig root)))))))
 
 (defn- handle-declare-add
-  "Handles `declare add` inside the resident with eval-cache and incremental
-   session sync."
+  "Handles `declare add` inside the resident using the local `decl-graph`,
+   incremental `:declare-read-cache` patching, and incremental session sync."
   [root state-atom pos-args opts ctx]
-  (let [{:keys [eval-cache]} @state-atom
-        env (declare-cmd/add-form pos-args opts (assoc ctx :eval-cache eval-cache))]
+  (let [graph (ensure-decl-graph! root state-atom)
+        {:keys [eval-cache]} @state-atom
+        env (declare-cmd/add-form pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
     (when (true? (get-in env [:data :added]))
-      (sync-sessions-after-add! root state-atom (:data env)))
+      (let [m (meta env)
+            add-data (:data env)
+            rel (:file add-data)
+            new-st (file-stat root rel)
+            after-res (:kimun.declare/after m)
+            updated-graph (:kimun.declare/graph m)
+            affected-files (:kimun.declare/affected-files m)]
+        (when updated-graph
+          (swap! state-atom (fn [s]
+                              (-> s
+                                  (assoc :decl-graph updated-graph)
+                                  (assoc-in [:decl-graph-stats rel] new-st)))))
+        (patch-declare-read-cache! state-atom rel new-st add-data after-res affected-files)
+        (sync-sessions-after-add! root state-atom add-data after-res new-st affected-files)))
     {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
 
 (defn- render-run-result
@@ -344,6 +454,8 @@
         (do (.close lock-ch) 1)
         (let [state-atom (atom {:eval-cache (atom {})
                                 :reading-mem-cache (atom {})
+                                :decl-graph nil
+                                :decl-graph-stats nil
                                 :declare-read-cache nil
                                 :sessions {}
                                 :last-active (System/currentTimeMillis)

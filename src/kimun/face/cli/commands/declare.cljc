@@ -304,6 +304,7 @@
           exists? (fs/regular-file? abs)
           _ (when-not (or exists? (and (string? context) (seq context)))
               (args/usage! "declare" "add" (str "`" to "` does not exist: create it with --context NAME") {:file to}))
+          graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
           current (if exists? (slurp (str abs)) (str "(ns " context ")\n"))
           _ (when (and exists? (string? context) (seq context))
               (let [actual (:context (declare/header-of current rel))]
@@ -312,20 +313,30 @@
           by (author/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
                         (declare/authored (str/trim form) by (author/now-iso)) "\n")
-          others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
-          other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
           eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
-          after (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))
-          before (when exists? (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
+          graph-res (when graph
+                      (declare/validate-file-in-graph host/host graph rel appended eval-opts))
+          [before after] (if graph-res
+                           [(:before graph-res) (:after graph-res)]
+                           (let [others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
+                                 other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)]
+                             [(when exists?
+                                (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
+                              (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))]))
           news (new-keys (or before {}) after)
           added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
       (when added?
         (fs/create-dirs (fs/parent abs))
         (write-atomic! abs appended))
-      (out/ok "declare add"
-              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
-                               :declarations (:declarations news) :by by}
-                       (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}))))
+      (cond-> (out/ok "declare add"
+                      {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
+                                      :declarations (:declarations news) :by by}
+                               (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))})
+        (and added? graph-res)
+        (vary-meta assoc
+                   :kimun.declare/after after
+                   :kimun.declare/graph (:graph graph-res)
+                   :kimun.declare/affected-files (:affected-files graph-res))))))
 
 ;; --- cut 3b: asking (docs/v2/drafts/diseno-evaluar.md §9, §11) ----------------------------
 
