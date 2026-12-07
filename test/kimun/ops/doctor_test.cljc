@@ -156,3 +156,24 @@
       (is (= 1 (count shacl)))
       (is (= {:severity :error :code "shapes/Violation" :doc "at:docs/short.md"}
              (select-keys (first shacl) [:severity :code :doc]))))))
+
+(deftest doctor-does-not-report-an-anchor-that-was-re-anchored
+  ;; A file moved with `git mv` and re-anchored with (reanchor! …): the old anchor stays
+  ;; declared (principle 7) but another proposition :replaces it, so it is not a finding.
+  (let [dir (str (ktu/temp-dir "kimun-doctor-moved-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.moved)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\"))\n")
+    (spit (str (fs/path dir "docs" "a.md")) "# A\n\nok\n")
+    (init-git! dir)
+    (fs/create-dirs (fs/path dir "docs" "sub"))
+    (git! dir "mv" "docs/a.md" "docs/sub/a.md")
+    (let [missing (doctor/diagnose dir)]
+      (is (contains? (set (map :code (get-in missing [:by-severity :error]))) "anchors/file-missing")))
+    (let [moved (:envelope (main/run ["eval" "(reanchor! {:node \"claim\" :at \"at:docs/sub/a.md\" :reason \"moved\"})"]
+                                     {"USER" "tester"} dir))
+          rep (doctor/diagnose dir)]
+      (is (true? (:ok moved)) (pr-str moved))
+      (is (empty? (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))) (pr-str (:findings rep)))
+      (is (true? (:ok? rep))))))

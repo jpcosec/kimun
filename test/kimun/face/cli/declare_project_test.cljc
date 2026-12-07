@@ -109,6 +109,24 @@
     (is (string? (get-in e [:data :reason])))
     (is (= before (listing dir)))))
 
+(deftest add-of-a-declaration-without-propositions-writes-it-once
+  ;; a (generated …) recipe or a (def-view …) emits no proposition and no relation, but it
+  ;; is new: it is written; the same form again is refused (a second recipe for one path, a
+  ;; redefined view) and writes nothing
+  (let [dir (project)
+        recipe "(generated \"out/r.md\" (fn [_] \"r\\n\"))"]
+    (doseq [[form kind nm] [[recipe "generated" "out/r.md"]
+                            ["(def-view vista \"A view.\" {:hierarchy \"a\"})" "views" "vista"]]]
+      (let [before (listing dir)
+            e (run dir "declare" "add" "--to" "kimun/a.clj" form)]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= {:added true :declarations [{:kind kind :name nm}]} (select-keys (:data e) [:added :declarations])))
+        (is (not= before (listing dir)))))
+    (let [before (listing dir)
+          again (run dir "declare" "add" "--to" "kimun/a.clj" recipe)]
+      (is (= "declare/generated-conflict" (get-in again [:error :type])) (pr-str again))
+      (is (= before (listing dir))))))
+
 (deftest add-with-context-creates-the-file
   (let [dir (project)]
     (testing "without the file and without --context it is usage"
