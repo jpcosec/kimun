@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T17:55:54Z'
+  at: '2026-12-07T15:27:06Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,7 +9,8 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks: []
+tasks:
+- desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -47,3 +48,5 @@ Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
 ## Task Details
 
 _Generated from the task references above._
+
+- Residente transparente y cache por archivo: la CLI de kimun le habla a una sesion viva y una escritura reevalua solo el archivo que cambio [draft] - (1) La CLI de kimun reenvia el comando a una sesion residente por proyecto (repl/sesion que ya existe) por un socket local, levantandola bajo demanda; (2) la lectura de cada archivo (.clj evaluado, fuente leida con tree-sitter) se guarda por hash de contenido y una escritura reevalua solo el archivo que cambio y lo que depende de el; (3) carga perezosa: cada comando carga solo sus namespaces.
