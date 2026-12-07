@@ -125,26 +125,68 @@
   [sym args & [opts]]
   (apply (pod-var sym opts) args))
 
+;; Datalevin has no in-memory store: `(create-conn nil …)` creates an LMDB store
+;; in a fresh `java.io.tmpdir/datalevin-<uuid>` that nothing deletes, so every
+;; ephemeral session left one behind (a full disk on 2026-12-07). kimun owns its
+;; ephemeral stores instead: one directory per connection under `ephemeral-root`,
+;; named with the owning process id, deleted by `close-conn`; the ones a process
+;; left when it died without closing (killed by memcap, a timeout) are swept on
+;; the next ephemeral open.
+
+(defn ephemeral-root
+  "Directory holding kimun's ephemeral Datalevin stores (`$TMPDIR/kimun-datalevin`)."
+  []
+  (str (fs/path (System/getProperty "java.io.tmpdir") "kimun-datalevin")))
+
+(defonce ^:private ephemeral-dirs (atom {}))
+
+(defn- pid-alive? [pid]
+  (try (.isPresent (java.lang.ProcessHandle/of (long pid))) (catch Exception _ true)))
+
+(defn- sweep-orphans!
+  "Deletes the ephemeral stores whose owning process no longer exists."
+  []
+  (let [root (ephemeral-root)]
+    (when (fs/directory? root)
+      (doseq [d (fs/list-dir root)
+              :let [[_ pid] (re-find #"^(\d+)-" (str (fs/file-name d)))]
+              :when (and pid (not (pid-alive? (parse-long pid))))]
+        (fs/delete-tree d)))))
+
+(defn- new-ephemeral-dir []
+  (sweep-orphans!)
+  (let [root (ephemeral-root)]
+    (fs/create-dirs root)
+    (str (fs/create-temp-dir {:dir root
+                              :prefix (str (.pid (java.lang.ProcessHandle/current)) "-")}))))
+
 (defn open-conn
   "Opens (or creates) a Datalevin connection with the already-translated Datomic
    `schema` map (the caller builds it, e.g. from `kimun.kernel.query.datalog/kimun-schema`).
-   When `dir` is nil/blank, opens an ephemeral in-memory pod connection
-   (`create-conn`); when `dir` is given, opens a durable LMDB store at `dir`
-   (`get-conn`)."
+   When `dir` is given, opens a durable LMDB store at `dir` (`get-conn`). When
+   `dir` is nil/blank, opens an ephemeral store in a directory kimun owns under
+   `ephemeral-root`, which `close-conn` deletes."
   ([schema] (open-conn nil schema {}))
   ([dir schema] (open-conn dir schema {}))
   ([dir schema opts]
    (if (and dir (not (str/blank? (str dir))))
      (do (fs/create-dirs dir)
          (call 'get-conn [(str dir) schema] opts))
-     (call 'create-conn [nil schema] opts))))
+     (let [d (new-ephemeral-dir)
+           conn (call 'get-conn [d schema] opts)]
+       (swap! ephemeral-dirs assoc conn d)
+       conn))))
 
 (defn close-conn
-  "Closes Datalevin connection `conn` when non-nil and still open."
+  "Closes Datalevin connection `conn` when non-nil and still open; an ephemeral
+   one (opened without `dir`) also has its store directory deleted."
   [conn]
   (when (and conn (available?))
     (when-not (call 'closed? [conn])
-      (call 'close [conn]))))
+      (call 'close [conn]))
+    (when-let [d (get @ephemeral-dirs conn)]
+      (swap! ephemeral-dirs dissoc conn)
+      (fs/delete-tree d))))
 
 (defn db-of
   "Returns a point-in-time Datalevin DB value when passed a connection, or `x`
