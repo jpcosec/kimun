@@ -152,3 +152,18 @@
             (is (= 2 (get-in j-q [:data :value]))))
           (finally
             (h/stop! server)))))))
+
+(deftest governed-command-sees-reading-propositions
+  (let [dir2 (setup-governed-project!)]
+    (testing "governed plugin command sees propositions emitted by (reading ...)"
+      (spit (str (fs/path dir2 "kimun" "obs.clj"))
+            (str "(ns project.obs (:require [project.model]))\n"
+                 "(relation flagged \"Doc A has flag B.\")\n"
+                 "(reading (files \"docs/*.md\")\n"
+                 "  (fn [doc] (when-let [id (get (:front doc) \"id\")] (flagged (symbol id) \"yes\"))))\n"
+                 "(def-plugin reader-audit {:doc \"Reader audit\"})\n"
+                 "(def-command reader-audit count-flagged {:doc \"Count observed flagged docs\" :read-only true}\n"
+                 "  (fn [_args _opts _ctx] {:flagged (count (q {:r \"project.obs/flagged\"}))}))\n"))
+      (let [res (run dir2 "reader-audit" "count-flagged")]
+        (is (true? (:ok res)) (pr-str res))
+        (is (= {:flagged 1} (:data res)))))))

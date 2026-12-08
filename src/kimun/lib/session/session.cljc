@@ -211,11 +211,13 @@
 
 (defn- session-impl-fns
   "Builds the `kimun.session.impl` runtime functions bound to `state`, `host`,
-   and dynamic `*ctx*`, `*at*`, `*aliases*`, `*ns-meta*`, `*canon*`, and `*scope*` atoms."
+   and dynamic `*ctx*`, `*at*`, `*aliases*`, `*ns-meta*`, `*canon*`, and `*scope*` atoms.
+   `state` may be an atom or a zero-arg thunk returning the active state atom."
   ([state host active-ctx active-at qualify-rel? extra-syms allow-writes?]
    (session-impl-fns state host active-ctx active-at (atom {}) (atom {}) (atom #{}) (atom nil) (atom nil) qualify-rel? extra-syms allow-writes?))
   ([state host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases qualify-rel? extra-syms allow-writes?]
-   (let [reserved-syms (into gate/vocabulary-symbols extra-syms)
+   (let [get-state (if (fn? state) state (constantly state))
+         reserved-syms (into gate/vocabulary-symbols extra-syms)
          ensure-writable! (fn []
                             (when-not allow-writes?
                               (err/raise :eval/read-only
@@ -233,16 +235,17 @@
          assert-fn
          (fn [line r a b & [by]]
            (ensure-writable!)
-           (let [r-raw (name-str r "relation")
+           (let [cur-st (get-state)
+                 r-raw (name-str r "relation")
                  ctx-str (ctx-now)
                  r-str (if (and qualify-rel? ctx-str (not (str/includes? r-raw "/")))
                          (let [q (str ctx-str "/" r-raw)]
-                           (if (contains? (db/relations (:db @state)) q) q r-raw))
+                           (if (contains? (db/relations (:db @cur-st)) q) q r-raw))
                          r-raw)
                  a' (node-of a)
                  b' (node-of b)
-                 prev-n (count (:propositions (:db @state)))
-                 db' (transact-one! state host
+                 prev-n (count (:propositions (:db @cur-st)))
+                 db' (transact-one! cur-st host
                                     {:op :assert :r r-str :a a' :b b'
                                      :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by by)})
                  p (last-prop-of db' prev-n r-str a' b' ctx-str)]
@@ -261,7 +264,7 @@
                                 (str "the options of relation `" r-str "` must be a map, got " (pr-str opts))
                                 {:relation r-str :line line}))
                  kind (or (:kind opts) :property)
-                 db' (transact-one! state host
+                 db' (transact-one! (get-state) host
                                     {:op :def-relation :relation r-str :doc doc :kind kind
                                      :context rel-ctx :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (when (and qualify-rel? @active-scope)
@@ -271,7 +274,7 @@
          (fn [line nm spec & [by]]
            (ensure-writable!)
            (let [k (name-str nm "type name")
-                 db' (transact-one! state host
+                 db' (transact-one! (get-state) host
                                     {:op :def-type :name k :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (when @active-scope
@@ -280,11 +283,12 @@
          type-of-fn
          (fn [line target type-nm & [by]]
            (ensure-writable!)
-           (let [t-node (node-of target)
+           (let [cur-st (get-state)
+                 t-node (node-of target)
                  type-str (name-str type-nm "type name")
                  ctx-str (ctx-now)
-                 prev-n (count (:propositions (:db @state)))
-                 db' (transact-one! state host
+                 prev-n (count (:propositions (:db @cur-st)))
+                 db' (transact-one! cur-st host
                                     {:op :bind-type :target t-node :type type-str
                                      :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by by)})
                  p (last-prop-of db' prev-n "isa" t-node {:term type-str} ctx-str)]
@@ -293,7 +297,7 @@
          (fn [line nm doc spec & [by]]
            (ensure-writable!)
            (let [k (name-str nm "view name")
-                 db' (transact-one! state host
+                 db' (transact-one! (get-state) host
                                     {:op :def-view :name k :doc doc :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (get-in db' [:views k])))
@@ -301,7 +305,7 @@
          (fn [line nm doc spec & [by]]
            (ensure-writable!)
            (let [k (name-str nm "projection name")
-                 db' (transact-one! state host
+                 db' (transact-one! (get-state) host
                                     {:op :def-projection :name k :doc doc :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (get-in db' [:projections k])))
@@ -309,23 +313,25 @@
          (fn [line nm spec & [by]]
            (ensure-writable!)
            (let [k (name-str nm "plugin name")
-                 db' (transact-one! state host
+                 db' (transact-one! (get-state) host
                                     {:op :def-plugin :name k :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
              (get-in db' [:plugins k])))
          def-hook-fn
          (fn [line nm doc spec & [by]]
            (ensure-writable!)
-           (let [k (name-str nm "hook name")
-                 db' (transact-one! state host
+           (let [cur-st (get-state)
+                 k (name-str nm "hook name")
+                 db' (transact-one! cur-st host
                                     {:op :def-hook :name k :doc doc :spec spec
                                      :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})]
-             (swap! state assoc-in [:hook-fns k] (:run spec))
+             (swap! cur-st assoc-in [:hook-fns k] (:run spec))
              (get-in db' [:hooks k])))
          def-cmd-fn
          (fn [line args & [by]]
            (ensure-writable!)
-           (let [ctx-str (or (ctx-now) "default")
+           (let [cur-st (get-state)
+                 ctx-str (or (ctx-now) "default")
                  [p-str c-str spec handler]
                  (case (count args)
                    2 (let [[t sp] args
@@ -353,17 +359,17 @@
                (err/raise :session/invalid-arg
                           (str "`def-command` handler must be a function, got " (pr-str handler))
                           {:plugin p-str :name c-str}))
-             (let [db' (transact-one! state host
+             (let [db' (transact-one! cur-st host
                                       {:op :def-command :plugin p-str :name c-str
                                        :spec spec :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})
                    cmd-key (str p-str "/" c-str)]
                (when handler
-                 (swap! state assoc-in [:handlers cmd-key] handler))
+                 (swap! cur-st assoc-in [:handlers cmd-key] handler))
                (get-in db' [:commands cmd-key]))))
          expand-rel
          (fn [ns-sym referred-helpers r form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
              (when-not (= 2 (count args))
                (err/raise :session/arity
                           (str "relation `" r "` takes 2 arguments, got " (count args))
@@ -377,7 +383,7 @@
          expand-def-rel
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts-r (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                 opts-r (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
              (when-not (<= 2 (count args) 3)
                (err/raise :session/arity
                           (str "`def-relation` takes 2 or 3 arguments (name, docstring, optional {:kind ...}), got " (count args))
@@ -402,7 +408,7 @@
          expand-assert
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
              (when-not (= 3 (count args))
                (err/raise :session/arity
                           (str "`assert-prop` takes 3 arguments (r a b), got " (count args))
@@ -425,7 +431,7 @@
          expand-def-type
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
              (when-not (= 2 (count args))
                (err/raise :session/arity "`def-type` takes 2 arguments (name spec)" {:arity (count args) :line line}))
              (list 'kimun.session.impl/def-type
@@ -436,7 +442,7 @@
          expand-type-of
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) true)]
+                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) true)]
              (when-not (= 2 (count args))
                (err/raise :session/arity "`type-of` takes 2 arguments (target type-name)" {:arity (count args) :line line}))
              (list 'kimun.session.impl/type-of
@@ -448,7 +454,7 @@
          (fn [op line prefix opts & [by]]
            (ensure-writable!)
            (let [[p iri] (gate/check-store-ns-args line prefix opts)]
-             (transact-one! state host
+             (transact-one! (get-state) host
                             {:op op :prefix p :iri iri
                              :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})))
          emit-shape-kv!
@@ -480,7 +486,7 @@
          expand-node-shape
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
-                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                 opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
              (when-not (= 2 (count args))
                (err/raise :session/arity (str "`sh/NodeShape` takes 2 arguments (shape spec-map), got " (count args))
                           {:arity (count args) :line line}))
@@ -504,7 +510,7 @@
         expand-def-view
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
-                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
             (when-not (= 3 (count args))
               (err/raise :session/arity "`def-view` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-view
@@ -516,7 +522,7 @@
         expand-def-projection
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
-                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
             (when-not (= 3 (count args))
               (err/raise :session/arity "`def-projection` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-projection
@@ -528,7 +534,7 @@
         expand-def-plugin
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
-                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
             (when-not (= 2 (count args))
               (err/raise :session/arity "`def-plugin` takes 2 arguments (name spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-plugin
@@ -539,7 +545,7 @@
         expand-def-hook
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
-                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)]
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)]
             (when-not (= 3 (count args))
               (err/raise :session/arity "`def-hook` takes 3 arguments (name doc spec)" {:arity (count args) :line line}))
             (list 'kimun.session.impl/def-hook
@@ -551,7 +557,7 @@
         expand-def-cmd
         (fn [ns-sym referred-helpers form env args resolver]
           (let [line (or (:line (meta form)) 0)
-                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @state) false)
+                opts (session-resolve-opts ns-sym referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases (:db @(get-state)) false)
                 n (count args)]
             (when-not (<= 2 n 4)
               (err/raise :session/arity "`def-command` takes 2 to 4 arguments" {:arity n :line line}))
@@ -602,9 +608,9 @@
             (list 'kimun.session.impl/d-pull qpat eid)))
         q-dispatch
         (fn
-          ([] (db/q (:db @state) nil))
+          ([] (db/q (:db @(get-state)) nil))
           ([pattern & inputs]
-           (let [{:keys [db engine]} @state]
+           (let [{:keys [db engine]} @(get-state)]
              (if (and (vector? pattern) (some #{:find} pattern))
                (if (and engine (not= :memory (engine/engine-kind engine)))
                  (engine/query-engine engine pattern inputs)
@@ -612,34 +618,35 @@
                (db/q db (resolve/resolve-query-pattern db @active-scope pattern))))))
         d-q-fn
         (fn [query & inputs]
-          (let [{:keys [db engine]} @state]
+          (let [{:keys [db engine]} @(get-state)]
             (if (and engine (not= :memory (engine/engine-kind engine)))
               (engine/query-engine engine query inputs)
               (apply datalog/datalog-q db query inputs))))
         d-pull-fn
         (fn [pattern eid]
-          (let [{:keys [db engine]} @state]
+          (let [{:keys [db engine]} @(get-state)]
             (if (and engine (not= :memory (engine/engine-kind engine)))
               (engine/pull-engine engine pattern eid)
               (datalog/db-pull db pattern eid))))
         d-schema-fn
         (fn []
-          (if-let [eng (:engine @state)]
+          (if-let [eng (:engine @(get-state))]
             (engine/engine-schema eng)
             datalog/kimun-schema))
         d-backend-fn
         (fn []
-          (if-let [eng (:engine @state)]
+          (if-let [eng (:engine @(get-state))]
             (engine/engine-kind eng)
             :memory))
         d-transact-fn
         (fn [tx]
           (ensure-writable!)
-          (let [items (vec tx)
-                eng (:engine @state)
+          (let [cur-st (get-state)
+                items (vec tx)
+                eng (:engine @cur-st)
                 kind (if eng (engine/engine-kind eng) :memory)]
             (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
-              (let [{:keys [db]} (swap! state update :db #(db/transact % host items))]
+              (let [{:keys [db]} (swap! cur-st update :db #(db/transact % host items))]
                 (sync-engine! eng db {})
                 {:backend kind
                  :propositions (count (:propositions db))})
@@ -695,51 +702,53 @@
      'expand-d-pull     expand-d-pull})))
 
 (defn- query-fns
-  "Builds read-only DB query and node constructor functions bound to `state`."
+  "Builds read-only DB query and node constructor functions bound to `state`.
+   `state` may be an atom or a zero-arg thunk returning the active state atom."
   [state]
-  {'at         (fn [path & locator]
-                 (when-not (string? path)
-                   (err/raise :session/invalid-arg "`at` needs a string path" {:path path}))
-                 {:anchor {:path path :locator (vec locator)}})
-   'files      (fn [pattern]
-                 (when-not (and (string? pattern) (not (str/blank? pattern)))
-                   (err/raise :session/invalid-arg "`files` needs a non-empty string pattern" {:pattern pattern}))
-                 {:files pattern})
-   'generated  (fn ([path] {:generated {:path (str path)}})
-                 ([path _recipe] {:generated {:path (str path)}}))
-   'reading    (fn [_conjunto _reader] nil)
-   'd-schema   (fn [] (if-let [eng (:engine @state)] (engine/engine-schema eng) datalog/kimun-schema))
-   'd-backend  (fn [] (if-let [eng (:engine @state)] (engine/engine-kind eng) :memory))
-   'd-transact! (fn [tx]
-                  (throw (ex-info "d-transact! must be invoked through session impl" {:tx tx})))
-   'about      (fn ([target] (db/about (:db @state) (if (symbol? target) (str target) target)))
-                 ([target opts] (db/about (:db @state) (if (symbol? target) (str target) target) opts)))
-   'about-path (fn [path] (db/about-path (:db @state) path match-glob?))
-   'terms      (fn [] (db/terms (:db @state)))
-   'typed      (fn ([] (db/typed-nodes (:db @state)))
-                 ([opts] (db/typed-nodes (:db @state) opts)))
-   'types      (fn [] (db/types (:db @state)))
-   'plugins    (fn [] (db/plugins (:db @state)))
-   'commands   (fn ([] (db/commands (:db @state)))
-                 ([plugin] (db/commands (:db @state) plugin)))
-   'relations  (fn [] (db/relations (:db @state)))
-   'views      (fn [] (db/views (:db @state)))
-   'projections (fn [] (db/projections (:db @state)))
-   'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
-                       ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
-   'declaration-errors (fn [] (vec (or (:declaration-errors @state) [])))
-   'scxml-machines (fn [] (scxml/machines (:db @state)))
-   'scxml-current-state (fn [machine subject] (scxml/current-state (:db @state) machine subject))
-   'scxml-transition (fn
-                       ([machine subject event] (scxml/transition (:db @state) machine subject event))
-                       ([machine subject event opts] (scxml/transition (:db @state) machine subject event opts)))
-   'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @state) machine subject))
-   'scxml-undo (fn [machine subject] (scxml/undo (:db @state) machine subject))
-   'scxml-check-change (fn
-                         ([] (scxml/check-changes (:db @state)))
-                         ([prop-or-id] (scxml/check-change (:db @state) prop-or-id)))
-   'summary    (fn [] (db/summary (:db @state)))
-   'help       (fn [] repl/help-entries)})
+  (let [get-state (if (fn? state) state (constantly state))]
+    {'at         (fn [path & locator]
+                   (when-not (string? path)
+                     (err/raise :session/invalid-arg "`at` needs a string path" {:path path}))
+                   {:anchor {:path path :locator (vec locator)}})
+     'files      (fn [pattern]
+                   (when-not (and (string? pattern) (not (str/blank? pattern)))
+                     (err/raise :session/invalid-arg "`files` needs a non-empty string pattern" {:pattern pattern}))
+                   {:files pattern})
+     'generated  (fn ([path] {:generated {:path (str path)}})
+                   ([path _recipe] {:generated {:path (str path)}}))
+     'reading    (fn [_conjunto _reader] nil)
+     'd-schema   (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-schema eng) datalog/kimun-schema))
+     'd-backend  (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-kind eng) :memory))
+     'd-transact! (fn [tx]
+                    (throw (ex-info "d-transact! must be invoked through session impl" {:tx tx})))
+     'about      (fn ([target] (db/about (:db @(get-state)) (if (symbol? target) (str target) target)))
+                   ([target opts] (db/about (:db @(get-state)) (if (symbol? target) (str target) target) opts)))
+     'about-path (fn [path] (db/about-path (:db @(get-state)) path match-glob?))
+     'terms      (fn [] (db/terms (:db @(get-state))))
+     'typed      (fn ([] (db/typed-nodes (:db @(get-state))))
+                   ([opts] (db/typed-nodes (:db @(get-state)) opts)))
+     'types      (fn [] (db/types (:db @(get-state))))
+     'plugins    (fn [] (db/plugins (:db @(get-state))))
+     'commands   (fn ([] (db/commands (:db @(get-state))))
+                   ([plugin] (db/commands (:db @(get-state)) plugin)))
+     'relations  (fn [] (db/relations (:db @(get-state))))
+     'views      (fn [] (db/views (:db @(get-state))))
+     'projections (fn [] (db/projections (:db @(get-state))))
+     'shape-violations (fn ([ctx] (if *shape-violations-fn* (*shape-violations-fn* ctx nil) []))
+                         ([ctx shape-name] (if *shape-violations-fn* (*shape-violations-fn* ctx shape-name) [])))
+     'declaration-errors (fn [] (vec (or (:declaration-errors @(get-state)) [])))
+     'scxml-machines (fn [] (scxml/machines (:db @(get-state))))
+     'scxml-current-state (fn [machine subject] (scxml/current-state (:db @(get-state)) machine subject))
+     'scxml-transition (fn
+                         ([machine subject event] (scxml/transition (:db @(get-state)) machine subject event))
+                         ([machine subject event opts] (scxml/transition (:db @(get-state)) machine subject event opts)))
+     'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @(get-state)) machine subject))
+     'scxml-undo (fn [machine subject] (scxml/undo (:db @(get-state)) machine subject))
+     'scxml-check-change (fn
+                           ([] (scxml/check-changes (:db @(get-state))))
+                           ([prop-or-id] (scxml/check-change (:db @(get-state)) prop-or-id)))
+     'summary    (fn [] (db/summary (:db @(get-state))))
+     'help       (fn [] repl/help-entries)}))
 
 (defn- vocab-macros-src
   "SCI source registering DSL macros in `ns-sym`."
@@ -820,8 +829,8 @@
   "Populates `target-state` atom with `base-plugins`, `sources`, `include-files`,
    `post-source-ops`, and optional `post-db-fn` under `host`. When `:tolerant?`
    is true, broken/missing files are isolated in `:declaration-errors`."
-  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops post-db-fn tolerant?]}]
-  (let [target-session {:state target-state :host host :extra-fns extra-m}
+  [target-state host root extra-m {:keys [base-plugins sources include-files post-source-ops post-db-fn tolerant? live-state]}]
+  (let [target-session {:state target-state :live-state (or live-state target-state) :host host :extra-fns extra-m}
         opts {:tolerant? (boolean tolerant?)}]
     (swap! target-state assoc :declaration-errors [])
     (when (seq base-plugins)
@@ -881,7 +890,7 @@
                                      (some #(not= "base" (:context (val %))) (:commands hydrated-db))))]
       (when needs-source-fns?
         (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :engine nil :declaration-errors []})]
-          (load-sources! {:state src-staging :host host :extra-fns extra-m}
+          (load-sources! {:state src-staging :live-state state :host host :extra-fns extra-m}
                          sources
                          {:tolerant? (boolean tolerant?)})
           (swap! state (fn [s]
@@ -956,7 +965,7 @@
    (let [tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) (boolean (:tolerant? @state)))
          staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil :declaration-errors [] :tolerant? tol?})]
      (populate-state! staging host root extra-fns
-                      (assoc opts :base-plugins base-plugins :tolerant? tol?))
+                      (assoc opts :base-plugins base-plugins :tolerant? tol? :live-state state))
      (let [{:keys [db engine]}
            (swap! state assoc
                   :db (:db @staging)
@@ -1211,7 +1220,7 @@
    returns structured declaration error maps."
   ([staging host extra-fns vocab ordered]
    (eval-entries-into! staging host extra-fns vocab ordered {}))
-  ([staging host extra-fns vocab ordered {:keys [tolerant?]}]
+  ([staging host extra-fns vocab ordered {:keys [tolerant? live-state]}]
    (let [active-ctx (atom nil)
          active-at (atom nil)
          active-aliases (atom {})
@@ -1219,10 +1228,13 @@
          active-canon (atom #{})
          active-scope (atom nil)
          active-shape-aliases (atom nil)
+         eval-active? (atom true)
+         target-live (or live-state staging)
+         state-fn (fn [] (if @eval-active? staging target-live))
          extra-m (or extra-fns {})
          extra-syms (set (keys extra-m))
-         impl (session-impl-fns staging host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
-         q-fns (merge extra-m (query-fns staging) {'d-transact! (get impl 'd-transact!)})
+         impl (session-impl-fns state-fn host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
+         q-fns (merge extra-m (query-fns state-fn) {'d-transact! (get impl 'd-transact!)})
          reserved-syms (into (into gate/vocabulary-symbols extra-syms) (keys q-fns))
          db0 (:db @staging)
          db0-props (group-by :context (:propositions db0))
@@ -1243,7 +1255,8 @@
                                   (concat vocab ordered)))
          failed-ctxs (atom #{})
          eval-errs (atom [])]
-     ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
+     (try
+       ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
      ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
      (doseq [{:keys [file text info]} vocab
              :let [c-sym (:context info)]
@@ -1432,7 +1445,9 @@
                  (reset! active-canon #{})
                  (reset! active-scope nil)
                  (reset! active-shape-aliases nil)))))))
-     @eval-errs)))
+     @eval-errs
+       (finally
+         (reset! eval-active? false))))))
 
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
@@ -1441,45 +1456,46 @@
    plugins, commands, and handlers. Pass `{:tolerant? true}` to isolate broken
    files and record structured `:declaration-errors` instead of aborting."
   ([session sources] (load-sources! session sources {}))
-  ([{:keys [state host extra-fns]} sources {:keys [tolerant?]}]
-   (if tolerant?
-     (let [{:keys [vocab ordered-user errors]} (gate/plan-tolerant-sources sources #(parse-ns-header %2 %1))
-           ordered (concat vocab ordered-user)
-           staging (atom (dissoc @state :engine))
-           eval-errs (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? true})
-           extra-errs (atom (into (vec errors) eval-errs))
-           _ (try (hooks/check-policy! (:db @staging))
-                  (catch Throwable e
-                    (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
-           _ (try (projection/validate-projections! (:db @staging))
-                  (catch Throwable e
-                    (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
-           {:keys [db engine]} (swap! state (fn [s]
-                                              (-> s
-                                                  (assoc :db (:db @staging)
-                                                         :handlers (:handlers @staging)
-                                                         :hook-fns (:hook-fns @staging))
-                                                  (update :declaration-errors (fnil into []) @extra-errs))))]
-       (sync-engine! engine db {:full-sync? true})
-       {:files (mapv :file ordered-user)
-        :declaration-errors (vec @extra-errs)
-        :summary (db/summary (:db @state))})
-     (let [entries (mapv (fn [{:keys [file text]}]
-                           {:file file :text text :info (parse-ns-header file text)})
-                         sources)
-           {:keys [by-ctx vocab user]} (resolve-source-entries entries)
-           ordered (concat vocab (topo-order by-ctx user))
-           staging (atom (dissoc @state :engine))]
-       (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? false})
-       ;; One contribution policy or none: two :decide hooks would leave nobody
-       ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
-       (hooks/check-policy! (:db @staging))
-       (projection/validate-projections! (:db @staging))
-       (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
-                                        :hook-fns (:hook-fns @staging))]
-         (sync-engine! engine db {:full-sync? true}))
-       {:files (mapv :file entries)
-        :summary (db/summary (:db @state))}))))
+  ([{:keys [state live-state host extra-fns]} sources {:keys [tolerant?]}]
+   (let [live (or live-state state)]
+     (if tolerant?
+       (let [{:keys [vocab ordered-user errors]} (gate/plan-tolerant-sources sources #(parse-ns-header %2 %1))
+             ordered (concat vocab ordered-user)
+             staging (atom (dissoc @state :engine))
+             eval-errs (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? true :live-state live})
+             extra-errs (atom (into (vec errors) eval-errs))
+             _ (try (hooks/check-policy! (:db @staging))
+                    (catch Throwable e
+                      (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
+             _ (try (projection/validate-projections! (:db @staging))
+                    (catch Throwable e
+                      (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
+             {:keys [db engine]} (swap! state (fn [s]
+                                                (-> s
+                                                    (assoc :db (:db @staging)
+                                                           :handlers (:handlers @staging)
+                                                           :hook-fns (:hook-fns @staging))
+                                                    (update :declaration-errors (fnil into []) @extra-errs))))]
+         (sync-engine! engine db {:full-sync? true})
+         {:files (mapv :file ordered-user)
+          :declaration-errors (vec @extra-errs)
+          :summary (db/summary (:db @state))})
+       (let [entries (mapv (fn [{:keys [file text]}]
+                             {:file file :text text :info (parse-ns-header file text)})
+                           sources)
+             {:keys [by-ctx vocab user]} (resolve-source-entries entries)
+             ordered (concat vocab (topo-order by-ctx user))
+             staging (atom (dissoc @state :engine))]
+         (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? false :live-state live})
+         ;; One contribution policy or none: two :decide hooks would leave nobody
+         ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
+         (hooks/check-policy! (:db @staging))
+         (projection/validate-projections! (:db @staging))
+         (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
+                                          :hook-fns (:hook-fns @staging))]
+           (sync-engine! engine db {:full-sync? true}))
+         {:files (mapv :file entries)
+          :summary (db/summary (:db @state))})))) )
 
 (defn ensure-vocab!
   "Loads compiled vocabulary `vocab.<prefix>` (including `vocab.canon`) and its
