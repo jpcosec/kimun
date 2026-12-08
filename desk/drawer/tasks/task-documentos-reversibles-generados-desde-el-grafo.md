@@ -1,7 +1,7 @@
 ---
 id: task-documentos-reversibles-generados-desde-el-grafo
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en generate/writeback-plan + authoring/apply-writeback! con rechazo explicito de edicion no invertible (:author/uninvertible) y pruebas de ida y vuelta.'
 tags:
 - source:inbox
 current_node: ''

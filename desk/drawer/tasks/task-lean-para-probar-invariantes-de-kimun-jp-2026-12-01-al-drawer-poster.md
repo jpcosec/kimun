@@ -1,7 +1,7 @@
 ---
 id: task-lean-para-probar-invariantes-de-kimun-jp-2026-12-01-al-drawer-poster
-status: deferred
-summary: ''
+status: done
+summary: 'Cubierto en formal/lean/Kimun/ (Canon, Anchoring, Rings, Projection y Classes.lean con 0 sorrys via bb lean).'
 tags:
 - source:inbox
 current_node: ''

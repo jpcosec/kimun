@@ -14,6 +14,7 @@
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.lib.analysis.analysis :as analysis]
+            [kimun.lib.analysis.search :as text-search]
             [kimun.lib.views.traversal :as traversal]
             [kimun.ops.author :as author]
             [kimun.kernel.ports.default :as host]
@@ -193,6 +194,24 @@
     :read-only true
     :doc "Broken [[links]] across the project Markdown files matching pattern (default **/*.md) (sldb links_lint): {:count n :problems [{:doc :kind \"links/unresolved\" :target :reason :predicate}]}; :reason is missing or ambiguous."
     :example "(links-lint \"docs/**/*.md\")"}
+   {:name "sections-find"
+    :signature "(sections-find query) | (sections-find query {:limit n :path-prefix p})"
+    :category "search"
+    :read-only true
+    :doc "Find Markdown sections matching query by phrase and normalized heading tokens across the project."
+    :example "(sections-find \"Goal\")"}
+   {:name "text-search"
+    :signature "(text-search query) | (text-search query {:case-sensitive? bool :regex? bool :path-prefix p :limit n})"
+    :category "search"
+    :read-only true
+    :doc "Deterministic line-level text or regex search across workspace files."
+    :example "(text-search \"compact-dir!\")"}
+   {:name "corpus-rank"
+    :signature "(corpus-rank query) | (corpus-rank query {:limit n :path-prefix p :graph-boost x})"
+    :category "search"
+    :read-only true
+    :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
+    :example "(corpus-rank \"datalevin compact\" {:limit 10})"}
    ;; ---- end graph analysis, text links and concept members
    {:name "decompose-doc"
     :signature "(decompose-doc path)"
@@ -1998,6 +2017,51 @@
      (fn
        ([] (lint-links read-now (repo-file-list root) "**/*.md"))
        ([pattern] (lint-links read-now (repo-file-list root) (str pattern))))
+
+     'sections-find
+     (fn
+       ([query]
+        (let [md-docs (keep (fn [p]
+                              (when (or (str/ends-with? p ".md") (str/ends-with? p ".markdown"))
+                                (when-let [t (read-now p)] {:path p :text t})))
+                            (repo-file-list root))]
+          (text-search/sections-find md-docs query {})))
+       ([query opts]
+        (let [md-docs (keep (fn [p]
+                              (when (or (str/ends-with? p ".md") (str/ends-with? p ".markdown"))
+                                (when-let [t (read-now p)] {:path p :text t})))
+                            (repo-file-list root))]
+          (text-search/sections-find md-docs query (or opts {})))))
+
+     'text-search
+     (fn
+       ([query]
+        (text-search/repo-text-search
+         (keep (fn [p] (when-let [t (read-now p)] {:path p :text t})) (repo-file-list root))
+         query {}))
+       ([query opts]
+        (text-search/repo-text-search
+         (keep (fn [p] (when-let [t (read-now p)] {:path p :text t})) (repo-file-list root))
+         query (or opts {}))))
+
+     'corpus-rank
+     (let [run-rank (fn [query opts]
+                      (let [docs (keep (fn [p] (when-let [t (read-now p)] {:path p :text t})) (repo-file-list root))
+                            props (:propositions (current-db))
+                            neighbors (reduce (fn [m p]
+                                                (let [pa (get-in p [:a :anchor :path])
+                                                      pb (get-in p [:b :anchor :path])]
+                                                  (if (and pa pb (not= pa pb))
+                                                    (-> m
+                                                        (update pa (fnil conj #{}) pb)
+                                                        (update pb (fnil conj #{}) pa))
+                                                    m)))
+                                              {}
+                                              props)]
+                        (text-search/corpus-rank docs query (assoc (or opts {}) :graph-neighbors neighbors))))]
+       (fn
+         ([query] (run-rank query {}))
+         ([query opts] (run-rank query opts))))
      ;; ---- end graph analysis and text links
 
      'decompose-doc decompose-fn

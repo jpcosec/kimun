@@ -1,6 +1,6 @@
 ---
 id: task-compiladores-neutros-anillo-1-y-renderizado-subgrafo
-status: ready_for_testing
+status: closed
 summary: 'Compiladores neutros deterministas en sldb.migrate (store.yaml, relations, rules) con reporte de :lost y proyeccion determinista project-subgraph->markdown.'
 tags:
 - workspace:desk

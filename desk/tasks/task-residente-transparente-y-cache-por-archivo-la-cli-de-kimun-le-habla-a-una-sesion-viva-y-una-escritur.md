@@ -5,8 +5,8 @@ sldb:
   authority: generated
   via: create_document
 id: task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur
-status: ready_for_testing
-summary: 'Gates de residente verificados en verde (lint, oracle, pkg check, include check, lean y re-run focalizados; bundle-repl/release requieren pod compilado en el worktree).'
+status: closed
+summary: 'Integrado en main (2d63018f) y verificado en verde incluyendo bundle-repl-test y release-test con pod local.'
 tags: []
 current_node: ritual-execution
 history: []

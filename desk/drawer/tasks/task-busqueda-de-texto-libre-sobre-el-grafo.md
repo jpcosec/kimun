@@ -1,7 +1,7 @@
 ---
 id: task-busqueda-de-texto-libre-sobre-el-grafo
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en kimun.lib.analysis.search (sections-find, repo-text-search, corpus-rank BM25 + boost de vecinos del grafo) expuesto en SDK.'
 tags:
 - source:inbox
 current_node: ''

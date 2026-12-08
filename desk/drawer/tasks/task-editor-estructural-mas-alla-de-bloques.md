@@ -1,7 +1,7 @@
 ---
 id: task-editor-estructural-mas-alla-de-bloques
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en authoring/apply-structural-edit! (:move :wrap :unwrap :extract) y SDK con hash esperado; validado por authoring-structural-test (4 tests, 43 assertions).'
 tags:
 - source:inbox
 current_node: ''

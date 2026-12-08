@@ -1,7 +1,7 @@
 ---
 id: task-propagar-ediciones-de-markdown-y-codigo-con-nodos-de-correccion
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en kimun.lib.declare.propagate (propagation-plan y correction-form append-only con :reason) y conectado al SDK y authoring-structural-test.'
 tags:
 - source:inbox
 current_node: ''

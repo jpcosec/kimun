@@ -1,7 +1,7 @@
 ---
 id: task-first-release-ci-run-pod-published-version-tagged
 status: deferred
-summary: ''
+summary: 'Hashes de Babashka ya fijados en release.edn; solo resta taggear una release en GitHub Actions para publicar y fijar sha256 del pod multi-plataforma.'
 tags:
 - workspace:desk
 - artifact:task

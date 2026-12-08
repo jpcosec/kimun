@@ -1,6 +1,6 @@
 ---
 id: task-remates-residente-disco-v3-y-clases-edn
-status: ready_for_testing
+status: closed
 summary: 'Implementados sync tras eval mutante, doctor --compact, declare remove, deduplicacion de helpers en deskops_readers y benchmark de escala sobre 2.500 docs.'
 tags:
 - workspace:desk

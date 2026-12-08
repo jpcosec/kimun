@@ -1,7 +1,7 @@
 ---
 id: task-editar-diagramas-con-notacion-y-que-vuelva-al-grafo
-status: deferred
-summary: ''
+status: done
+summary: 'Cubierto por declare.amend (retract/redirect/retype/rename append-only con :replaces/:retracts sin reescribir historia), declare remove y project-subgraph->markdown.'
 tags:
 - source:inbox
 current_node: ''
