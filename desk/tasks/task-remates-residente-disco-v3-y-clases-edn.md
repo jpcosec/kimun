@@ -1,6 +1,6 @@
 ---
 id: task-remates-residente-disco-v3-y-clases-edn
-status: in_progress
+status: active
 summary: 'Remates de residente, compactación de disco Datalevin v3, declare remove, deduplicación de helpers en readers y benchmark de escala (~2.500 docs).'
 tags:
 - workspace:desk

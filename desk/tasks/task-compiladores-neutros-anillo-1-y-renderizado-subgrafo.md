@@ -1,6 +1,6 @@
 ---
 id: task-compiladores-neutros-anillo-1-y-renderizado-subgrafo
-status: in_progress
+status: active
 summary: 'Compiladores neutros de sldb (store.yaml, relations, rules) a EDN declarativo en Ring 1 y proyección a Markdown desde subgrafo EDN.'
 tags:
 - workspace:desk

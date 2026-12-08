@@ -5,8 +5,8 @@ sldb:
   authority: generated
   via: create_document
 id: task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur
-status: draft
-summary: ''
+status: ready_for_testing
+summary: 'Gates de residente verificados en verde (lint, oracle, pkg check, include check, lean y re-run focalizados; bundle-repl/release requieren pod compilado en el worktree).'
 tags: []
 current_node: ritual-execution
 history: []
@@ -51,7 +51,17 @@ _Outline the expected implementation route or affected surface._
 
 _List the checks required before this task can close._
 
-- 
+- `bb lint`: ok (144 files, 27 packages).
+- `bb oracle`: ok (14 rows, 0 mismatches).
+- `bin/kimun pkg check`: ok (27 packages).
+- `bin/kimun include check`: ok.
+- `bb lean`: ok (Build completed successfully, 12 jobs).
+- `bb test` completo (122 namespaces, 1347 s): `:test 752, :pass 6999, :fail 19, :error 7`.
+- Re-ejecución focalizada con `KIMUN_POD` y `KIMUN_SEMANTIC_PYTHON`:
+  - `kimun.face.cli.pkg-test`, `kimun.ops.doctor-test`, `kimun.lib.rdf.reason-test`, `kimun.lib.rdf.shapes-test`, `kimun.sldb-packages-test`: `:test 28, :pass 164, :fail 0, :error 0`.
+  - `kimun.lib.models.projection-test`: `:test 7, :pass 70, :fail 0, :error 0`.
+  - `kimun.face.cli.resident-test` (focalizado): `:test 2, :pass 27, :fail 0, :error 0` (dentro del `bb test` monolítico bajo `memcap 3` falló por contención/spawn).
+  - Nota de worktree: `bundle-repl-test` y el humo aislado de `release-test` fallan porque este worktree no tiene compilado localmente `pods/treesitter/target/release/pod-kimun-treesitter`.
 
 ## Done When
 
