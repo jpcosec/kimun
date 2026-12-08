@@ -36,7 +36,10 @@
                                              (System/exit 1)))
                     p (shell {:dir "formal/lean" :continue true} lake-bin "build")]
                 (System/exit (:exit p)))}
-  test {:doc "Run the kernel test suite on Babashka (clojure.test + test.check) after lint. Times every namespace, prints the slowest, and exits 1 on any failure."
+  coverage {:doc "Audit namespace/var test coverage per architectural ring across src/kimun/**/*.cljc."
+            :task (let [p (apply shell {:continue true} "bb" "scripts/check_coverage.clj" *command-line-args*)]
+                    (System/exit (:exit p)))}
+  test {:doc "Run the kernel test suite (or matching namespaces when args are passed) on Babashka after lint."
         :depends [lint]
         :task (let [root (str (fs/create-temp-dir {:prefix (str "kimun-test-" (System/currentTimeMillis) "-" (System/nanoTime) "-")}))
                     ;; every test temporary lands inside this run's root (kimun.test-util),
@@ -48,7 +51,17 @@
                                (str/replace "_" "-")
                                (str/replace fs/file-separator ".")
                                symbol))
-                    nses (sort (map ->ns (fs/glob "test" "**/*_test.cljc")))
+                    all-nses (sort (map ->ns (fs/glob "test" "**/*_test.cljc")))
+                    filters (vec *command-line-args*)
+                    nses (if (seq filters)
+                           (filterv (fn [n]
+                                      (let [s (str n)]
+                                        (some (fn [f] (str/includes? s f)) filters)))
+                                    all-nses)
+                           all-nses)
+                    _ (when (and (seq filters) (empty? nses))
+                        (println "no test namespaces matched filters:" (pr-str filters))
+                        (System/exit 1))
                     _ (println (if (ts/available?)
                                  "tree-sitter pod: available"
                                  (str "tree-sitter pod: NOT available — run `bb pod`; pod tests are skipped ("

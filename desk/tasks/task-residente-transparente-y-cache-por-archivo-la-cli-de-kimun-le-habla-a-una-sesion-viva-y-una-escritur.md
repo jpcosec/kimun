@@ -62,6 +62,7 @@ _List the checks required before this task can close._
   - `kimun.lib.models.projection-test`: `:test 7, :pass 70, :fail 0, :error 0`.
   - `kimun.face.cli.resident-test` (focalizado): `:test 2, :pass 27, :fail 0, :error 0` (dentro del `bb test` monolítico bajo `memcap 3` falló por contención/spawn).
   - Nota de worktree: `bundle-repl-test` y el humo aislado de `release-test` fallan porque este worktree no tiene compilado localmente `pods/treesitter/target/release/pod-kimun-treesitter`.
+  - Post-merge en `main` (`2d63018f`, con pod compilado local): `bundle-repl-test` + `release-test` pasaron (`6 tests, 95 assertions, 0 failures, 0 errors`).
 
 ## Done When
 

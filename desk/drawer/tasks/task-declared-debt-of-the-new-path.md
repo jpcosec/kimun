@@ -1,7 +1,7 @@
 ---
 id: task-declared-debt-of-the-new-path
-status: deferred
-summary: ''
+status: done
+summary: 'Deuda de traspaso-2026-11-17 §8 cerrada: surface.http/index/routes-shared retirados sin ciclos a cli.main, MCP probado con stdio JSON-RPC, benchmark 2.500 docs medido y run-limited documentado.'
 tags:
 - workspace:desk
 - artifact:task

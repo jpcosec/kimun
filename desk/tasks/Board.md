@@ -45,7 +45,7 @@ Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
 - Unreachable objects report and GC groundwork [obsolete] - el inventario se sacó en `e1fccc5b` y el object store se retiró en `bc64debd` (`docs/v2/12`, K5).
 - ULID monotonicity and clock adapter [superseded → drawer] - El dueño definió que ULID monotónico no es el identificador necesario; decisión archivada en `desk/drawer/tasks/task-ulid-descartado-retirar-puerto.md`.
 - Node host parity for the v2 kernel [deferred] - postergado por la decisión 14; `kimun.host.*` hoy es `kernel.ports.*` (`183fc7e9`). No hay runner cljs.
-- Test coverage and lint tooling for Babashka [open] - `bb lint` (`scripts/check_rings.clj`), test y oracle en `ci.yml`. Falta herramienta de cobertura y correr en JVM (el alias `:test` de `deps.edn` no lo usa ninguna tarea).
+- Test coverage and lint tooling for Babashka [open] - `bb lint` (`scripts/check_rings.clj`), `bb coverage` (`scripts/check_coverage.clj`), `bb test [filtro...]` y `bb oracle` en `ci.yml`. Solo falta ejecutar `:test` en JVM (`deps.edn`; requiere Clojure CLI además de Java).
 
 ## Task Details
 
