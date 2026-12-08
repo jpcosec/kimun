@@ -19,6 +19,7 @@
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]
+            [kimun.lib.pkg.resolver :as pkg-resolver]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as core-plugins])
@@ -31,9 +32,20 @@
   "Directory names skipped during fast filesystem stat signature scans."
   #{".git" ".kimun" ".sldb" ".venv" "__pycache__" "node_modules" "target"})
 
+(defn- locked-decl-stats!
+  "Records mtime/len stats for `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
+  [root acc!]
+  (let [lock-file (File. (str root) "kimun.lock.edn")]
+    (when (.isFile lock-file)
+      (vswap! acc! assoc! "kimun.lock.edn" [(.lastModified lock-file) (.length lock-file)])
+      (doseq [{:keys [abs rel]} (pkg-resolver/locked-clj-entries root)
+              :let [f (File. (str abs))]
+              :when (.isFile f)]
+        (vswap! acc! assoc! rel [(.lastModified f) (.length f)])))))
+
 (defn- decl-dir-stats
-  "Fast pure-Java stat walk of `kimun/**/*.clj` under `root`, returning
-   `{rel-path [mtime len]}` without reading file contents."
+  "Fast pure-Java stat walk of `kimun/**/*.clj` plus `kimun.lock.edn` locked
+   entries under `root`, returning `{rel-path [mtime len]}`."
   [root]
   (let [kimun-dir (File. (str root) "kimun")
         acc (volatile! (transient {}))]
@@ -48,6 +60,7 @@
                       (and (.isFile f) (str/ends-with? nm ".clj"))
                       (vswap! acc assoc! rel [(.lastModified f) (.length f)])))))]
         (walk-decl kimun-dir "kimun")))
+    (locked-decl-stats! root acc)
     (persistent! @acc)))
 
 (defn- file-stat
@@ -110,6 +123,7 @@
                           (vswap! decl-acc assoc! rel st)
                           (vswap! file-acc assoc! rel st))))))))]
       (walk-dir root-file ""))
+    (locked-decl-stats! root decl-acc)
     {:decl-stats (persistent! @decl-acc)
      :file-stats (persistent! @file-acc)}))
 

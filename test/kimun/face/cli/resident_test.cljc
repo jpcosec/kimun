@@ -30,7 +30,7 @@
   "Creates a minimal storeless project with one declaration and one Markdown doc."
   []
   (let [root (ktu/temp-dir "kimun-res-proj-")
-        rdir (ktu/temp-dir "kimun-res-run-")]
+        rdir (ktu/temp-dir "kr-")]
     (fs/create-dirs (fs/path root "kimun"))
     (fs/create-dirs (fs/path root "docs"))
     (spit (str (fs/path root "kimun" "tasks.clj"))

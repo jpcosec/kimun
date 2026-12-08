@@ -41,7 +41,7 @@
                     (System/exit (:exit p)))}
   test {:doc "Run the kernel test suite (or matching namespaces when args are passed) on Babashka after lint."
         :depends [lint]
-        :task (let [root (str (fs/create-temp-dir {:prefix (str "kimun-test-" (System/currentTimeMillis) "-" (System/nanoTime) "-")}))
+        :task (let [root (str (fs/create-temp-dir {:prefix "kt-"}))
                     ;; every test temporary lands inside this run's root (kimun.test-util),
                     ;; so a run deletes only its own and parallel runs never collide
                     _ (System/setProperty "kimun.test.tmp" root)

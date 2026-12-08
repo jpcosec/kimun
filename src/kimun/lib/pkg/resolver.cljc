@@ -126,29 +126,34 @@
                         :manifest-path "kimun.lock.edn"
                         :message (str "invalid kimun.lock.edn entry: " (pr-str entry))})
                (let [mpath (resolve-lock-manifest-path root (:path entry))
-                     rel (str/replace (str (:path entry)) "\\" "/")]
+                     manifest-rel (let [nm (fs/normalize (fs/absolutize mpath))
+                                        nr (when root (fs/normalize (fs/absolutize root)))]
+                                    (str/replace (str (if (and nr (fs/starts-with? nm nr))
+                                                        (fs/relativize nr nm)
+                                                        nm))
+                                                 "\\" "/"))]
                  (if-not (fs/regular-file? mpath)
                    (update acc :findings conj
                            {:code :pkg/lock-missing
                             :pkg (:id entry)
                             :origin :locked
-                            :manifest-path rel
+                            :manifest-path manifest-rel
                             :message (str "locked package manifest not found at " mpath)})
-                   (let [{:keys [manifest finding]} (load-manifest-text (slurp (str mpath)) :locked rel)]
+                   (let [{:keys [manifest finding]} (load-manifest-text (slurp (str mpath)) :locked manifest-rel)]
                      (if finding
                        (update acc :findings conj finding)
                        (let [id-err (when (not= (:id entry) (:id manifest))
                                       {:code :pkg/lock-id-mismatch
                                        :pkg (:id entry)
                                        :origin :locked
-                                       :manifest-path rel
+                                       :manifest-path manifest-rel
                                        :message (str "lock :id " (:id entry) " does not match manifest :id " (:id manifest))})
                              sha-err (when (and (:sha256 entry)
                                                 (not= (:sha256 entry) (:sha256 manifest)))
                                        {:code :pkg/lock-sha256-mismatch
                                         :pkg (:id manifest)
                                         :origin :locked
-                                        :manifest-path rel
+                                        :manifest-path manifest-rel
                                         :expected (:sha256 entry)
                                         :actual (:sha256 manifest)
                                         :message (str "lock sha256 mismatch for " (:id manifest))})
@@ -475,3 +480,33 @@
       :packages (mapv public-pkg-summary filtered)
       :mutual-ring1 (:mutual-ring1 resolved)
       :findings all-findings})))
+
+(defn locked-clj-entries
+  "Returns Ring-ordered `[{:abs path :real path :rel label :pkg-id sym}]` for
+   `.clj` entry files pinned via `<root>/kimun.lock.edn` that exist on disk."
+  [root]
+  (let [{:keys [manifests]} (discover-locked root)
+        ordered (sort-by (fn [m] [(long (or (:ring m) 99)) (str (:id m))]) manifests)]
+    (first
+     (reduce
+      (fn [[acc seen] m]
+        (let [entry (:entry m)
+              mpath (:manifest-path m)]
+          (if (and (string? entry) (str/ends-with? entry ".clj") mpath)
+            (let [pkg-dir (fs/parent (if (fs/absolute? mpath)
+                                       (fs/path mpath)
+                                       (fs/path root mpath)))
+                  abs (fs/normalize (fs/absolutize (fs/path pkg-dir entry)))]
+              (if (fs/regular-file? abs)
+                (let [rp (str (fs/real-path abs))]
+                  (if (contains? seen rp)
+                    [acc seen]
+                    [(conj acc {:abs abs
+                                :real rp
+                                :rel (str "locked:" (:id m) "/" entry)
+                                :pkg-id (:id m)})
+                     (conj seen rp)]))
+                [acc seen]))
+            [acc seen])))
+      [[] #{}]
+      ordered))))

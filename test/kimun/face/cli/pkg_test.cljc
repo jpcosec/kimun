@@ -3,6 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
+            [kimun.lib.pkg.manifest :as manifest]
             [kimun.test-util :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
@@ -73,3 +74,44 @@
     (is (= [] (get-in chk [:data :findings])))
     (is (true? (:ok lst)))
     (is (false? (:ok bad)))))
+
+(deftest cli-locked-package-directory-and-declare-read-eval
+  (testing "kimun.lock.edn with package directory :path passes pkg check and loads .clj entry in declare read + eval"
+    (let [root (ktu/temp-dir "kimun-locked-use-")
+          ext-pkg (ktu/temp-dir "kimun-locked-ext-")
+          ext-src (fs/path ext-pkg "src" "ext")
+          onto-clj (str "(ns ext.onto (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n"
+                        "(rdf/type ext.onto/Widget rdfs/Class)\n"
+                        "(relation widget-title \"Widget title\" {:kind :property})\n")
+          _ (fs/create-dirs ext-src)
+          _ (spit (str (fs/path ext-src "onto.clj")) onto-clj)
+          ext-sha (manifest/sha256-str onto-clj)]
+      (spit (str (fs/path ext-pkg "pkg.edn"))
+            (pr-str {:id 'ext/onto
+                     :ring 1
+                     :version "0.1.0"
+                     :default-prefix "ext"
+                     :iri "urn:kimun:test:ext:onto:"
+                     :entry "src/ext/onto.clj"
+                     :sha256 ext-sha
+                     :requires {'vocab/rdf "1.0.0" 'vocab/rdfs "1.0.0"}
+                     :provides {:ontologies ['ext.onto]}}))
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'ext/onto :path (str ext-pkg)}]))
+      (fs/create-dirs (fs/path root "kimun"))
+      (spit (str (fs/path root "kimun" "app.clj"))
+            (str "(ns app.main (:require [ext.onto :as ext] [vocab.rdf :as rdf]))\n"
+                 "(rdf/type btn-save ext/Widget)\n"
+                 "(ext/widget-title btn-save \"Save\")\n"))
+      (let [chk (run-cli root "pkg" "check")
+            rd (run-cli root "declare" "read")
+            rd-one (run-cli root "declare" "read" "kimun/app.clj")
+            ev (run-cli root "eval" "--read-only" "--memory" "--" "(count (q {:r \"ext.onto/widget-title\"}))")]
+        (is (true? (:ok chk)) (pr-str chk))
+        (is (= {:bundled 21 :project 0 :locked 1} (get-in chk [:data :by-origin])))
+        (is (true? (:ok rd)) (pr-str rd))
+        (is (= #{"ext.onto" "app.main"} (set (map :context (get-in rd [:data :files])))))
+        (is (true? (:ok rd-one)) (pr-str rd-one))
+        (is (= ["locked:ext/onto/src/ext/onto.clj"] (get-in rd-one [:data :required])))
+        (is (true? (:ok ev)) (pr-str ev))
+        (is (= 1 (get-in ev [:data :value])))))))

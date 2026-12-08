@@ -23,7 +23,8 @@
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
-            [kimun.lib.declare.reading-cache :as reading-cache]))
+            [kimun.lib.declare.reading-cache :as reading-cache]
+            [kimun.lib.pkg.resolver :as pkg-resolver]))
 
 (def spec
   "Options of the `declare` group (merged by `kimun.face.cli.main`): `--context`,
@@ -100,15 +101,38 @@
   [file text]
   (try (declare/header-of text file) (catch clojure.lang.ExceptionInfo _ nil)))
 
+(defn- all-project-items
+  "Combines `.clj` entries pinned in `kimun.lock.edn` and local `kimun/**/*.clj`
+   files under `root`, skipping locked entries already present locally by real-path."
+  [root]
+  (let [local-rels (project-files root)
+        local-items (mapv (fn [f]
+                            (let [abs (fs/path root f)]
+                              {:abs abs
+                               :real (str (fs/real-path abs))
+                               :rel f
+                               :given f
+                               :inside? true}))
+                          local-rels)
+        local-reals (into #{} (map :real) local-items)
+        locked-items (->> (pkg-resolver/locked-clj-entries root)
+                          (remove #(contains? local-reals (:real %)))
+                          (mapv #(assoc % :given (:rel %) :inside? true)))]
+    (into locked-items local-items)))
+
 (defn- dependencies
-  "Of the project files not in `named` (`[{:file :text}]`), the ones that define, directly or
-   through each other, a context the `named` ones require and no named one defines; `[{:file
-   :text}]` in path order. Contexts nobody defines are left for the evaluator to report."
+  "Of the project and locked declaration files not in `named` (`[{:file :text}]`),
+   the ones that define, directly or through each other, a context the `named`
+   ones require and no named one defines; `[{:file :text}]` in path order.
+   Contexts nobody defines are left for the evaluator to report."
   [root named]
   (let [named-files (into #{} (map :file) named)
-        candidates (delay (into [] (keep (fn [f] (let [text (slurp (str (fs/path root f)))]
-                                                   (when-let [h (header f text)] (assoc h :file f :text text)))))
-                                (remove named-files (project-files root))))
+        candidates (delay (into [] (keep (fn [{:keys [abs rel]}]
+                                           (when-not (contains? named-files rel)
+                                             (let [text (slurp (str abs))]
+                                               (when-let [h (header rel text)]
+                                                 (assoc h :file rel :text text))))))
+                                (all-project-items root)))
         headers (keep #(header (:file %) (:text %)) named)]
     (loop [defined (set (map :context headers))
            needed (set (mapcat :requires headers))
@@ -120,16 +144,17 @@
 
 (defn- read-set
   "The declaration set as one project: `files` (as given, relative to the working directory)
-   or, when none, the files of the project folder of the root. Returns `{:results [{:file
-   :context :relations :propositions}] :required [file…]}` with the files named relative to
-   the root; a missing file is `declare/missing`. When every FILE is under the project folder
-   the contexts they require that no FILE defines are looked for in the rest of the project
-   and loaded as dependencies: they take part in the evaluation, are listed in `:required`
-   and are not in `:results`."
+   or, when none, locked `.clj` entries from `kimun.lock.edn` plus the files of the project
+   folder of the root. Returns `{:results [{:file :context :relations :propositions}]
+   :required [file…]}` with the files named relative to the root; a missing file is
+   `declare/missing`. When every FILE is under the project folder the contexts they require
+   that no FILE defines are looked for in the rest of the project (including locked
+   packages) and loaded as dependencies: they take part in the evaluation, are listed in
+   `:required` and are not in `:results`."
   [rt files ctx]
   (let [items (if (seq files)
                 (mapv #(assoc (named rt %) :given %) files)
-                (mapv (fn [f] {:abs (fs/path (:root rt) f) :rel f :given f :inside? true}) (project-files (:root rt))))
+                (all-project-items (:root rt)))
         texts (mapv (fn [{:keys [abs rel given]}]
                       (when-not (fs/regular-file? abs)
                         (err/raise :declare/missing (str "declaration file not found: " given) {:file given}))

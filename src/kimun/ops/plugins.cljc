@@ -21,6 +21,7 @@
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.models.projection :as projection]
+            [kimun.lib.pkg.resolver :as pkg-resolver]
             [kimun.lib.session.engine :as engine]))
 
 (def project-dir
@@ -116,10 +117,21 @@
       [])))
 
 (defn project-sources
-  "Reads `{:file rel :text ...}` entries for all `*.clj` under `<root>/kimun/`."
+  "Reads `{:file rel :text ...}` entries for all `.clj` entries pinned via
+   `kimun.lock.edn` (deduplicated against local files) and all `*.clj` under
+   `<root>/kimun/`."
   [root]
-  (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))})
-        (project-files root)))
+  (let [local-rels (project-files root)
+        local-reals (into #{}
+                          (map (fn [f] (str (fs/real-path (fs/path root f)))))
+                          local-rels)
+        locked-items (->> (pkg-resolver/locked-clj-entries root)
+                          (remove #(contains? local-reals (:real %))))]
+    (into (mapv (fn [{:keys [abs rel]}]
+                  {:file rel :text (slurp (str abs))})
+                locked-items)
+          (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+               local-rels))))
 
 (defn project-reader
   "Returns `(fn [relative-path] text-or-nil)` safely scoped under `root`."
