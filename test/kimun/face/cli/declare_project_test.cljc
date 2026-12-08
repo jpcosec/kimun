@@ -139,3 +139,27 @@
         (is (= ["r"] (get-in e [:data :relations])))))
     (testing "no --to is usage"
       (is (= 6 (:exit (run dir "declare" "add" "(isa q r)")))))))
+
+(deftest remove-deletes-signed-form-and-rejects-breaking-removal
+  (let [dir (project)
+        added (run dir "declare" "add" "--to" "kimun/sub/b.clj" "--by" "t" "(isa new Thing)")
+        _ (is (true? (get-in added [:data :added])))
+        after-add (slurp (str (fs/path dir "kimun/sub/b.clj")))]
+    (testing "removes signed form ignoring ^{:by ... :at ...} metadata and returns removed diff"
+      (let [rem (run dir "declare" "remove" "--to" "kimun/sub/b.clj" "(isa new Thing)")]
+        (is (true? (:ok rem)) (pr-str rem))
+        (is (true? (get-in rem [:data :removed])))
+        (is (= ["Thing"] (mapv #(get-in % [:b :term]) (get-in rem [:data :propositions]))))
+        (is (not (clojure.string/includes? (slurp (str (fs/path dir "kimun/sub/b.clj"))) "Thing")))))
+    (testing "removing absent form is a no-op with :removed false"
+      (let [before-noop (slurp (str (fs/path dir "kimun/sub/b.clj")))
+            noop (run dir "declare" "remove" "--to" "kimun/sub/b.clj" "(isa new Thing)")]
+        (is (true? (:ok noop)))
+        (is (false? (get-in noop [:data :removed])))
+        (is (= before-noop (slurp (str (fs/path dir "kimun/sub/b.clj")))))))
+    (testing "refuses removing a relation used in the file/project and leaves disk untouched"
+      (let [before-a (slurp (str (fs/path dir "kimun/a.clj")))
+            bad (run dir "declare" "remove" "--to" "kimun/a.clj" "(relation isa \"d\")")]
+        (is (false? (:ok bad)))
+        (is (= "declare/unresolved" (get-in bad [:error :type])))
+        (is (= before-a (slurp (str (fs/path dir "kimun/a.clj")))))))))

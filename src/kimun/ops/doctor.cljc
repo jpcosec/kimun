@@ -23,6 +23,7 @@
             [kimun.lib.pkg.resolver :as resolver]
             [kimun.lib.rdf.shapes :as rdf-shapes]
             [kimun.lib.scxml.machine :as scxml]
+            [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.lib.typing.typing :as typing]
             [kimun.ops.plugins :as plugins]
@@ -325,6 +326,13 @@
                    {:only only}))
       k)))
 
+(defn compact!
+  "Compacts `.kimun/datalevin` under project `cwd` via `engine/compact-dir!`."
+  [cwd]
+  (let [root (plugins/project-root (or cwd "."))
+        dtlv-dir (str (fs/path root ".kimun" "datalevin"))]
+    (engine/compact-dir! {:dir dtlv-dir})))
+
 (defn diagnose
   "Runs unified diagnostics across project directory `cwd` without mutating disk:
    - `:declarations` (broken `.clj` declaration files & readers)
@@ -337,11 +345,14 @@
    - `:generated` (stale or missing `(generated ...)` outputs)
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
-   hint), or `:error`. Option `:only` filters `:findings` to one severity."
+   hint), or `:error`. Option `:only` filters `:findings` to one severity;
+   `:compact` compacts `.kimun/datalevin` atomically into v3 before diagnosing."
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
          root (plugins/project-root (or cwd "."))
+         compact-res (when (:compact opts)
+                       (engine/compact-dir! {:dir (str (fs/path root ".kimun" "datalevin"))}))
          read-now (plugins/project-reader root)
          repo-paths (plugins/repo-files root)
          info (plugins/open-project-session (str root) {:memory true :read-only true :tolerant? true})]
@@ -389,11 +400,12 @@
                        (pos? (:error summary)) "error"
                        (pos? (:repairable summary)) "repairable"
                        :else "ok")]
-         {:root (str root)
-          :verdict verdict
-          :ok? (zero? (:error summary))
-          :summary summary
-          :by-severity grouped
-          :findings filtered})
+         (cond-> {:root (str root)
+                  :verdict verdict
+                  :ok? (zero? (:error summary))
+                  :summary summary
+                  :by-severity grouped
+                  :findings filtered}
+           compact-res (assoc :compact compact-res)))
        (finally
          (session/close! (:session info)))))))

@@ -12,6 +12,7 @@
    :by          {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
    :cluster     {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
+   :compact     {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout (`doctor --compact`)" :coerce :boolean}
    :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
    :cors        {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
    :data        {:alias :d :ref "FILE" :desc "Payload file (.json, .yaml, .yml) to render or validate"}
@@ -58,7 +59,7 @@
    :staged      {:desc "Check the staged set instead of the whole index (pre-commit)" :coerce :boolean}
    :stdin       {:desc "Read S-expression code from stdin (`eval --stdin`)" :coerce :boolean}
    :strict      {:desc "Fail with exit code 3 when repairable findings are present" :coerce :boolean}
-   :to          {:ref "FILE" :desc "declare add: declaration file under the project to append the form to"}
+   :to          {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :token       {:ref "TOKEN" :desc "Require `Authorization: Bearer TOKEN` (else $KIMUN_SERVE_TOKEN; none = loopback only; empty is an error)"}
    :tolerant    {:desc "Isolate broken declaration files and missing includes instead of aborting" :coerce :boolean}
    :uninstall   {:desc "Remove the pre-commit hook" :coerce :boolean}

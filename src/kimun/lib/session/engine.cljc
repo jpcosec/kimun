@@ -570,3 +570,50 @@
               (if (map? m) m {}))
             (catch Exception _ {}))
        {}))))
+
+(defn- file-byte-len
+  "Returns byte length of regular file `path`, or 0 when absent."
+  [path]
+  (let [f (java.io.File. (str path))]
+    (if (.isFile f) (.length f) 0)))
+
+(defn compact-dir!
+  "Rebuilds durable Datalevin LMDB store `dir` atomically into a fresh compact v3
+   layout, dropping legacy DBIs and reclaiming LMDB free pages. Accepts `dir` path
+   or `{:dir path :host host}`."
+  [dir-or-opts]
+  (let [opts (if (map? dir-or-opts) dir-or-opts {:dir dir-or-opts})
+        h (or (:host opts) default-host/host)
+        dir (some-> (:dir opts) str)]
+    (if (or (str/blank? dir) (not (fs/exists? dir)))
+      {:compacted? false :reason :missing-dir :dir dir}
+      (let [mdb (fs/path dir "data.mdb")
+            bytes-before (file-byte-len mdb)
+            {:keys [conn schema]} (open-compact-conn! dir)
+            st (atom {:dir dir :conn conn :schema schema :hydrated-cache nil})]
+        (try
+          (let [kv (ensure-dbis! conn)
+                wm (datalevin/get-kv kv meta-dbi "watermark")
+                acts (datalevin/get-kv kv acts-dbi "list")
+                hdb (hydrate-db-from-disk h conn)]
+            (if (nil? hdb)
+              (do
+                (when-let [c (:conn @st)]
+                  (datalevin/close-conn c)
+                  (swap! st assoc :conn nil))
+                {:compacted? false :reason :uninitialized :dir dir :bytes-before bytes-before})
+              (do
+                (rebuild-store-atomically! h st dir hdb wm acts)
+                (when-let [c (:conn @st)]
+                  (datalevin/close-conn c)
+                  (swap! st assoc :conn nil))
+                (let [bytes-after (file-byte-len mdb)]
+                  {:compacted? true
+                   :dir dir
+                   :bytes-before bytes-before
+                   :bytes-after bytes-after
+                   :reclaimed (- bytes-before bytes-after)}))))
+          (catch Throwable t
+            (when-let [c (:conn @st)]
+              (try (datalevin/close-conn c) (catch Throwable _ nil)))
+            (throw t)))))))

@@ -1962,6 +1962,63 @@
                      (syntax-error e file rdr)))]
         (if (identical? f eof) n (recur (inc n)))))))
 
+(defn- line-start-offsets
+  "Returns a vector mapping 0-based line index to starting char offset in `s`."
+  [^String s]
+  (let [n (count s)]
+    (loop [i 0 acc [0]]
+      (if (>= i n)
+        acc
+        (if (= \newline (.charAt s i))
+          (recur (inc i) (conj acc (inc i)))
+          (recur (inc i) acc))))))
+
+(defn strip-matching-form
+  "Removes the last top-level form in `text` structurally equal to `form-str`
+   (ignoring Clojure metadata like `^{:by ... :at ...}`), preserving surrounding
+   comments and formatting. Returns nil when no matching top-level form exists."
+  [text form-str file]
+  (let [ctx (sci/init {:readers literal/tag-reader})
+        target-rdr (sci/reader (str form-str))
+        eof (Object.)
+        target (try (let [f (sci/parse-next ctx target-rdr {:eof eof})]
+                      (when (and (not (identical? f eof))
+                                 (identical? (sci/parse-next ctx target-rdr {:eof eof}) eof))
+                        f))
+                    (catch Exception _ nil))]
+    (when (some? target)
+      (let [rdr (sci/reader (str text))
+            last-match (loop [best nil]
+                         (let [f (try (sci/parse-next ctx rdr {:eof eof})
+                                      (catch Exception e
+                                        (syntax-error e file rdr)))]
+                           (if (identical? f eof)
+                             best
+                             (let [span (when (and (instance? clojure.lang.IObj f) (= target f))
+                                          (let [{:keys [line column]} (meta f)]
+                                            (when (and line column)
+                                              {:line line
+                                               :col column
+                                               :end-line (sci/get-line-number rdr)
+                                               :end-col (sci/get-column-number rdr)})))]
+                               (recur (or span best))))))]
+        (when-let [{:keys [line col end-line end-col]} last-match]
+          (let [offsets (line-start-offsets text)
+                s-len (count text)
+                start (+ (nth offsets (dec line)) (dec col))
+                end (+ (nth offsets (dec end-line)) (dec end-col))
+                l-start (nth offsets (dec line))
+                next-nl (.indexOf ^String text (int \newline) (int end))
+                l-end (if (neg? next-nl) s-len (inc next-nl))
+                before-on-line (subs text l-start start)
+                after-on-line (subs text end (if (neg? next-nl) s-len next-nl))]
+            (if (and (str/blank? before-on-line) (str/blank? after-on-line))
+              (str (subs text 0 l-start) (subs text l-end))
+              (let [trim-end (if (and (< end s-len) (= \space (.charAt ^String text end)))
+                               (inc end)
+                               end)]
+                (str (subs text 0 start) (subs text trim-end))))))))))
+
 (defn authored
   "The text of the declaration form `form-str` signed by `by` at the instant text `at`:
    `^{:by \"by\" :at \"at\"} form` on one line, the metadata the evaluator reads as the author

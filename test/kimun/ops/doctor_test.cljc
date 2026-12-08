@@ -198,3 +198,22 @@
       (is (true? (:ok moved)) (pr-str moved))
       (is (empty? (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))) (pr-str (:findings rep)))
       (is (true? (:ok? rep))))))
+
+(deftest doctor-compact-rebuilds-datalevin-store-v3
+  (let [dir (str (ktu/temp-dir "kimun-doctor-compact-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "docs"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.compact)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\"))\n")
+    (spit (str (fs/path dir "docs" "a.md")) "# A\n\nok\n")
+    (init-git! dir)
+    ;; Seed .kimun/datalevin store via eval --datalevin
+    (let [ev (:envelope (main/run ["eval" "--datalevin" "(summary)"] {"USER" "tester"} dir))]
+      (is (true? (:ok ev)) (pr-str ev)))
+    (let [cli-res (:envelope (main/run ["doctor" "--compact"] {"USER" "tester"} dir))
+          rep (:data cli-res)]
+      (is (true? (:ok cli-res)) (pr-str cli-res))
+      (is (= "ok" (:verdict rep)))
+      (is (true? (get-in rep [:compact :compacted?])))
+      (is (pos? (get-in rep [:compact :bytes-before])))
+      (is (pos? (get-in rep [:compact :bytes-after]))))))

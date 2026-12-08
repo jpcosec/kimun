@@ -239,7 +239,15 @@
                                  :stat-sig stat-sig}]
                       (swap! state-atom assoc-in [:sessions sess-key] fresh)
                       fresh))
-            env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)]
+            env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)
+            after-sig (collect-stat-sig root)]
+        (when (not= stat-sig after-sig)
+          (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))]
+            (swap! state-atom
+                   (fn [s]
+                     (cond-> (assoc s :declare-read-cache nil)
+                       decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
+            (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig stat-sig) after-sig opts)))
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-declare-read
@@ -291,6 +299,22 @@
           (swap! state-atom assoc :declare-read-cache {:stat-sig new-stat-sig :envelope new-env}))))
     nil))
 
+(defn- reload-session!
+  "Reloads open resident `session` from current disk `root` sources and syncs its `:stat-sig`."
+  [root state-atom sess-key session eval-cache reading-mem-cache]
+  (let [srcs (core-plugins/project-sources root)
+        tol? (:tolerant sess-key)
+        rdata (when-not (:no-reading sess-key)
+                (core-plugins/reading-assert-ops root srcs nil tol?
+                                                 {:eval-cache eval-cache
+                                                  :reading-mem-cache reading-mem-cache}))]
+    (session/reload! session {:sources srcs
+                              :post-source-ops (:ops rdata)
+                              :post-db-fn (when-not (:no-reading sess-key)
+                                            (core-plugins/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
+                              :tolerant? tol?})
+    (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (collect-stat-sig root))))
+
 (defn- sync-sessions-after-add!
   "Updates open resident sessions after `declare add` succeeded on `rel-file`,
    using `after-res` and `new-st` directly without scanning or reading other `.clj` files."
@@ -341,18 +365,7 @@
         (do
           (session/transact! session inc-ops)
           (swap! state-atom assoc-in [:sessions sess-key :stat-sig :decl-stats rel] new-st))
-        (let [srcs (core-plugins/project-sources root)
-              tol? (:tolerant sess-key)
-              rdata (when-not (:no-reading sess-key)
-                      (core-plugins/reading-assert-ops root srcs nil tol?
-                                                       {:eval-cache eval-cache
-                                                        :reading-mem-cache reading-mem-cache}))]
-          (session/reload! session {:sources srcs
-                                    :post-source-ops (:ops rdata)
-                                    :post-db-fn (when-not (:no-reading sess-key)
-                                                  (core-plugins/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
-                                    :tolerant? tol?})
-          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (collect-stat-sig root)))))))
+        (reload-session! root state-atom sess-key session eval-cache reading-mem-cache)))))
 
 (defn- handle-declare-add
   "Handles `declare add` inside the resident using the local `decl-graph`,
@@ -376,6 +389,31 @@
                                   (assoc-in [:decl-graph-stats rel] new-st)))))
         (patch-declare-read-cache! state-atom rel new-st add-data after-res affected-files)
         (sync-sessions-after-add! root state-atom add-data after-res new-st affected-files)))
+    {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
+
+(defn- handle-declare-remove
+  "Handles `declare remove` inside the resident using the local `decl-graph`,
+   `:declare-read-cache` patching/invalidation, and open-session reload."
+  [root state-atom pos-args opts ctx]
+  (let [graph (ensure-decl-graph! root state-atom)
+        {:keys [eval-cache reading-mem-cache sessions]} @state-atom
+        env (declare-cmd/remove-form pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
+    (when (true? (get-in env [:data :removed]))
+      (let [m (meta env)
+            rem-data (:data env)
+            rel (:file rem-data)
+            new-st (file-stat root rel)
+            after-res (:kimun.declare/after m)
+            updated-graph (:kimun.declare/graph m)
+            affected-files (:kimun.declare/affected-files m)]
+        (when updated-graph
+          (swap! state-atom (fn [s]
+                              (-> s
+                                  (assoc :decl-graph updated-graph)
+                                  (assoc-in [:decl-graph-stats rel] new-st)))))
+        (patch-declare-read-cache! state-atom rel new-st rem-data after-res affected-files)
+        (doseq [[sess-key {:keys [session]}] sessions]
+          (reload-session! root state-atom sess-key session eval-cache reading-mem-cache))))
     {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
 
 (defn- render-run-result
@@ -420,6 +458,9 @@
 
                     (and (= "declare" group) (= "add" sub))
                     (handle-declare-add root state-atom (vec (drop 2 args)) opts ctx)
+
+                    (and (= "declare" group) (= "remove" sub))
+                    (handle-declare-remove root state-atom (vec (drop 2 args)) opts ctx)
 
                     :else
                     (main/run argv env-m cwd-str)))]

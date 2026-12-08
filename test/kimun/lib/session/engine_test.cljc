@@ -312,9 +312,23 @@
             (is (= #{["declared-keep"]}
                    (engine/query-engine eng '[:find ?bl :where
                                               [?p :prop/r "v3.model/note"] [?p :prop/b ?b] [?b :term/name ?bl]]
-                                        [])))
-            (is (:ok (contracts/verify-ring2-engine eng db1
-                                                    '[:find [?a ...] :where [?p :prop/r "v3.model/has-status"] [?p :prop/a-id ?a]]))))
+                                        []))))
           (finally
             (session/close! session))))
+      (testing "engine/compact-dir! compacts populated v3 LMDB dir cleanly and keeps warm :noop"
+        (is (false? (:compacted? (engine/compact-dir! (str (fs/path dir ".kimun" "nope"))))))
+        (let [comp-res (engine/compact-dir! {:dir dtlv-dir :host host/host})]
+          (is (true? (:compacted? comp-res)))
+          (is (pos? (:bytes-before comp-res)))
+          (is (pos? (:bytes-after comp-res))))
+        (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+          (try
+            (let [eng (:engine @(:state session))
+                  db1 (:db (session/snapshot session))]
+              (is (= :noop (:engine-mode @(:state session))))
+              (is (contains? (prop-b-values (:propositions db1)) "Done"))
+              (is (:ok (contracts/verify-ring2-engine eng db1
+                                                      '[:find [?a ...] :where [?p :prop/r "v3.model/has-status"] [?p :prop/a-id ?a]]))))
+            (finally
+              (session/close! session)))))
       (is (fs/directory? dtlv-dir)))))

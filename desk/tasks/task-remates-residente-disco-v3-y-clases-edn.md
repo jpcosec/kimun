@@ -1,7 +1,7 @@
 ---
 id: task-remates-residente-disco-v3-y-clases-edn
-status: active
-summary: 'Remates de residente, compactación de disco Datalevin v3, declare remove, deduplicación de helpers en readers y benchmark de escala (~2.500 docs).'
+status: ready_for_testing
+summary: 'Implementados sync tras eval mutante, doctor --compact, declare remove, deduplicacion de helpers en deskops_readers y benchmark de escala sobre 2.500 docs.'
 tags:
 - workspace:desk
 - artifact:task
@@ -43,6 +43,10 @@ Con el almacenamiento Datalevin v3 (datoms directos + 3 DBIs KV), `reading-cache
 
 ## Validation
 
-- `bb lint` sin errores ni warnings.
-- Tests focalizados de `resident-test`, `engine-test`, `doctor-test`, `declare-project-test` en verde.
-- Benchmark `/dev/shm` ejecutado y tempdirs + residentes detenidos al finalizar.
+- `bb lint`: ok (144 files, 27 packages).
+- `kimun.lib.session.engine-test`, `kimun.ops.doctor-test`, `kimun.face.cli.declare-project-test`, `kimun.face.cli.resident-test`, `kimun.deskops-readers-test`: pass (`0 failures, 0 errors`).
+- Benchmark `/dev/shm` (2.500 docs Markdown sintéticos, 17.499 proposiciones, tempdirs eliminados y residente detenido):
+  - `eval --datalevin` inicial: 33.310,6 ms; `data.mdb`: 8.294.400 B (~7,91 MiB).
+  - Residente tibio `declare read`: 515,6 ms; `eval` consulta Datalog: 69,8 ms.
+  - `doctor --compact`: `compacted? true`, `8.294.400 B -> 8.294.400 B`.
+  - Compresión de instancias vía `kimun.lib.models.classes` (`compact-instance` vs `expand-instance` en 2.500 `Task`): 5.832 -> 19.999 triples (3,43x).

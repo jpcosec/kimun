@@ -82,6 +82,23 @@
           (is (= 1 (get-in r3 [:json :data :summary :propositions])) "declare read cache patched incrementally")
           (is (= 1 (get-in e3 [:json :data :value])))))
 
+      (testing "mutating eval that writes kimun/*.clj invalidates declare-read cache and reloads session"
+        (let [ev (run-cli root env "eval" "--memory" "(declare-add! \"kimun/notes.clj\" \"(note task-two \\\"from-eval\\\")\")")
+              r4 (run-cli root env "declare" "read" "--format" "json")
+              e4 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.notes/note\"}))")]
+          (is (= 0 (:exit ev)) (:err ev))
+          (is (= 2 (get-in r4 [:json :data :summary :propositions])))
+          (is (= 2 (get-in e4 [:json :data :value])))))
+
+      (testing "declare remove updates disk, declare-read cache, and resident session"
+        (let [rm (run-cli root env "declare" "remove" "--to" "kimun/notes.clj" "(note task-two \"from-eval\")")
+              r5 (run-cli root env "declare" "read" "--format" "json")
+              e5 (run-cli root env "eval" "--memory" "(count (q {:r \"desk.notes/note\"}))")]
+          (is (= 0 (:exit rm)) (:err rm))
+          (is (true? (get-in rm [:json :data :removed])))
+          (is (= 1 (get-in r5 [:json :data :summary :propositions])))
+          (is (= 1 (get-in e5 [:json :data :value])))))
+
       (testing "resident stop shuts down the daemon and removes the socket"
         (let [stop (run-cli root env "resident" "stop")
               _ (Thread/sleep 100)
