@@ -51,8 +51,8 @@ Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
 
 _Generated from the task references above._
 
-- `task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur`: en verificación final de gates (Frente 1).
-- `task-remates-residente-disco-v3-y-clases-edn`: remates del residente/v3/clases EDN y benchmark de escala (Frente 2).
-- `task-compiladores-neutros-anillo-1-y-renderizado-subgrafo`: compiladores neutros en Ring 1 y renderizado Markdown de subgrafo (Frente 3).
+- `task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur`: ready_for_testing (Frente 1 verificado).
+- `task-remates-residente-disco-v3-y-clases-edn`: ready_for_testing (Frente 2: eval sync, `doctor --compact`, `declare remove`, deduplicación readers y benchmark 2.500 docs).
+- `task-compiladores-neutros-anillo-1-y-renderizado-subgrafo`: ready_for_testing (Frente 3: compiladores neutros E2 y `project-subgraph->markdown`).
 
 - Residente transparente y cache por archivo: la CLI de kimun le habla a una sesion viva y una escritura reevalua solo el archivo que cambio [draft] - (1) La CLI de kimun reenvia el comando a una sesion residente por proyecto (repl/sesion que ya existe) por un socket local, levantandola bajo demanda; (2) la lectura de cada archivo (.clj evaluado, fuente leida con tree-sitter) se guarda por hash de contenido y una escritura reevalua solo el archivo que cambio y lo que depende de el; (3) carga perezosa: cada comando carga solo sus namespaces.

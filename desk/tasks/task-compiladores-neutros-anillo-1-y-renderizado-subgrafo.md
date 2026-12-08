@@ -1,7 +1,7 @@
 ---
 id: task-compiladores-neutros-anillo-1-y-renderizado-subgrafo
-status: active
-summary: 'Compiladores neutros de sldb (store.yaml, relations, rules) a EDN declarativo en Ring 1 y proyección a Markdown desde subgrafo EDN.'
+status: ready_for_testing
+summary: 'Compiladores neutros deterministas en sldb.migrate (store.yaml, relations, rules) con reporte de :lost y proyeccion determinista project-subgraph->markdown.'
 tags:
 - workspace:desk
 - artifact:task
@@ -37,6 +37,7 @@ atoms: []
 
 ## Validation
 
-- `bb lint` sin errores.
-- `bin/kimun pkg check` en verde.
-- `kimun.sldb-packages-test` y `kimun.lib.models.classes-test` en verde.
+- `bb lint`: ok (144 files, 27 packages).
+- `bin/kimun pkg check`: ok (27 packages, SHA-256 `sldb/migrate` actualizado en `pkg.edn`).
+- `bin/kimun include check`: ok.
+- `kimun.lib.models.classes-test`, `kimun.sldb-packages-test`, `sldb.migrate-test`: `Ran 17 tests containing 91 assertions. 0 failures, 0 errors.`

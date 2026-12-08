@@ -72,3 +72,23 @@
            (:values (first matches))))
     (is (= [] (:missing (first matches))))
     (is (= [] (classes/match-class sample-registry "Task" triples {:require-isa? true})))))
+
+(deftest project-subgraph-to-markdown-deterministic-test
+  (let [id {:term "task-42"}
+        md1 (classes/project-subgraph->markdown sample-registry ["Task" "Zettel"] id
+              {:links-to [{:term "note-2"} {:term "note-1"}]
+               :depends-on [{:term "task-41"}]})
+        md2 (classes/project-subgraph->markdown sample-registry ["Task" "Zettel"] id
+              {:depends-on [{:term "task-41"}]
+               :links-to [{:term "note-1"} {:term "note-2"}]})
+        md-no-fijas (classes/project-subgraph->markdown sample-registry "Task" id {}
+                      {:title "Task 42 Custom" :include-fijas? false})]
+    (is (= md1 md2))
+    (is (clojure.string/includes? md1 "# task-42"))
+    (is (clojure.string/includes? md1 "- **Classes:** Task, Zettel"))
+    (is (clojure.string/includes? md1 "- **Lineage:** Document -> WorkItem -> Task -> Zettel"))
+    (is (clojure.string/includes? md1 "- **status:** todo"))
+    (is (clojure.string/includes? md1 "- **links-to:** note-1, note-2"))
+    (is (clojure.string/includes? md1 "## Fixed Relations"))
+    (is (clojure.string/includes? md-no-fijas "# Task 42 Custom"))
+    (is (not (clojure.string/includes? md-no-fijas "## Fixed Relations")))))

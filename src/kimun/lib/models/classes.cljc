@@ -6,6 +6,7 @@
    `{:name \"Task\" :extends [\"WorkItem\"] :fijas [[\"desk.base/isa\" {:term \"WorkItem\"}] ...]
      :slots [{:key :status :rel \"desk.base/has-status\" :default {:term \"todo\"} :required? true}]}`."
   (:require [clojure.set :as set]
+            [clojure.string :as str]
             [kimun.kernel.base.err :as err]))
 
 (defn- resolve-order
@@ -186,3 +187,71 @@
                      :values (:vals extracted)
                      :missing (:missing extracted)}))))
             (sort-by pr-str candidates))))))
+
+(defn- format-node-text
+  "Deterministically formats a canonical Ring 0 node map or scalar into readable text."
+  [v]
+  (cond
+    (and (map? v) (:term v)) (str (:term v))
+    (and (map? v) (get-in v [:anchor :path])) (str "at:" (get-in v [:anchor :path]))
+    (and (map? v) (contains? v :literal)) (str (:literal v))
+    (sequential? v) (str/join ", " (sort (map format-node-text v)))
+    (set? v) (str/join ", " (sort (map format-node-text v)))
+    :else (str v)))
+
+(defn project-subgraph->markdown
+  "Deterministically renders an instance described by orthogonal EDN `class-names`,
+   subject `id`, and `slot-values` in `registry` into structured Markdown (heading,
+   class lineage, sorted slot values with inherited defaults, and optional fixed
+   relations section). Options: `{:title string :include-fijas? boolean}`."
+  ([registry class-names id slot-values]
+   (project-subgraph->markdown registry class-names id slot-values {}))
+  ([registry class-names id slot-values {:keys [title include-fijas?]
+                                         :or {include-fijas? true}}]
+   (let [cnames (normalize-classes class-names)
+         composed (mapv #(compose-class registry %) cnames)
+         lineage (vec (distinct (mapcat :lineage composed)))
+         seen-slots (atom #{})
+         slots-ordered (vec
+                        (mapcat (fn [c]
+                                  (keep (fn [s]
+                                          (when-not (contains? @seen-slots (:key s))
+                                            (swap! seen-slots conj (:key s))
+                                            s))
+                                        (:slots c)))
+                                composed))
+         resolved-slots (->> slots-ordered
+                             (keep (fn [s]
+                                     (let [k (:key s)
+                                           has-val? (contains? slot-values k)
+                                           has-def? (contains? s :default)
+                                           v (cond
+                                               has-val? (get slot-values k)
+                                               has-def? (:default s)
+                                               :else nil)]
+                                       (when (and (:required? s) (not has-val?) (not has-def?))
+                                         (err/raise :models/missing-slot
+                                                    (str "missing required slot `" k "` (" (:rel s) ")")
+                                                    {:slot k :rel (:rel s)}))
+                                       (when (some? v)
+                                         [(name k) (format-node-text v)]))))
+                             (sort-by first))
+         fija-lines (when include-fijas?
+                      (->> composed
+                           (mapcat :fijas)
+                           (map #(fija->triple id %))
+                           distinct
+                           (map (fn [[r a b]]
+                                  (str "- " r " `" (format-node-text a) "` -> `" (format-node-text b) "`")))
+                           sort))
+         heading (or title (format-node-text id))
+         sections (cond-> [(str "# " heading "\n\n"
+                                "- **Classes:** " (str/join ", " cnames) "\n"
+                                "- **Lineage:** " (str/join " -> " lineage))]
+                    (seq resolved-slots)
+                    (conj (str "## Slots\n\n"
+                               (str/join "\n" (map (fn [[k v]] (str "- **" k ":** " v)) resolved-slots))))
+                    (seq fija-lines)
+                    (conj (str "## Fixed Relations\n\n"
+                               (str/join "\n" fija-lines))))]
+     (str (str/join "\n\n" sections) "\n"))))
