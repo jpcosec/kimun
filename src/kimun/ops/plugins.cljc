@@ -712,14 +712,20 @@
                   (envelope/ok "view export" {:data (assoc data :out (:rel target))}))
               (envelope/ok "view export" {:data (assoc data :yaml yaml)}))))))))
 
+(defn- has-project-sources?
+  "True when `root` has local `kimun/**/*.clj` files or `.clj` entries pinned via `kimun.lock.edn`."
+  [root]
+  (boolean (or (seq (project-files root))
+               (seq (pkg-resolver/locked-clj-entries root)))))
+
 (defn dispatch-governed
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in
-   `<root>/kimun/`. First checks lightweight metadata (`:no-reading true :memory
-   true`) so unknown commands short-circuit to `nil` without spawning Datalevin
-   or scanning project files."
+   `<root>/kimun/` or pinned via `kimun.lock.edn`. First checks lightweight
+   metadata (`:no-reading true :memory true`) so unknown commands short-circuit
+   to `nil` without spawning Datalevin or scanning project files."
   [group sub args opts {:keys [cwd] :as ctx}]
   (let [root (project-root cwd)]
-    (when (seq (project-files root))
+    (when (has-project-sources? root)
       (let [exists? (with-project-session cwd (assoc opts :no-reading true :memory true)
                       (fn [{:keys [session]}]
                         (let [{:keys [db handlers]} (session/snapshot session)]
@@ -777,11 +783,12 @@
       (seq req) (assoc :required req))))
 
 (defn governed-mcp-tools
-  "Discovers governed plugin commands under `<cwd>/kimun/` marked `:mcp` truthy
-   and returns MCP tool table entries `{:name :read-only :description :inputSchema :argv}`."
+  "Discovers governed plugin commands under `<cwd>/kimun/` or `kimun.lock.edn`
+   marked `:mcp` truthy and returns MCP tool table entries
+   `{:name :read-only :description :inputSchema :argv}`."
   [cwd]
   (let [root (project-root cwd)]
-    (if (empty? (project-files root))
+    (if-not (has-project-sources? root)
       []
       (try
         (with-project-session cwd {:no-reading true :memory true}

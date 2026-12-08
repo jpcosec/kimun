@@ -118,4 +118,35 @@
         (is (true? (:ok ev)) (pr-str ev))
         (is (= 1 (get-in ev [:data :value])))
         (is (true? (:ok vd)) (pr-str vd))
-        (is (= [["btn-save"]] (get-in vd [:data :value :rows])))))))
+        (is (= [["btn-save"]] (get-in vd [:data :value :rows]))))))
+
+  (testing "Ring 4 governed CLI plugin pinned solely via kimun.lock.edn dispatches CLI and lists in plugins"
+    (let [root (ktu/temp-dir "kimun-locked-cli-use-")
+          ext-cli (ktu/temp-dir "kimun-locked-cli-ext-")
+          ext-src (fs/path ext-cli "src" "greeter")
+          cli-clj (str "(ns greeter.cli)\n"
+                       "(def-plugin greeter {:doc \"Locked greeter plugin\"})\n"
+                       "(def-command greeter hello\n"
+                       "  {:doc \"Greet caller\" :read-only true :mcp {:arg \"who\"}}\n"
+                       "  (fn [args _opts _ctx] {:hello (or (first args) \"world\")}))\n")
+          _ (fs/create-dirs ext-src)
+          _ (spit (str (fs/path ext-src "cli.clj")) cli-clj)
+          cli-sha (manifest/sha256-str cli-clj)]
+      (spit (str (fs/path ext-cli "pkg.edn"))
+            (pr-str {:id 'greeter/cli
+                     :ring 4
+                     :version "0.1.0"
+                     :entry "src/greeter/cli.clj"
+                     :sha256 cli-sha
+                     :provides {:faces ['greeter/cli] :commands ['greeter/hello]}}))
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'greeter/cli :path (str ext-cli) :sha256 cli-sha}]))
+      (let [chk (run-cli root "pkg" "check")
+            lst (run-cli root "plugins" "list")
+            cmd (run-cli root "greeter" "hello" "kimun")
+            by-name (into {} (map (juxt :name identity)) (get-in lst [:data :plugins]))]
+        (is (true? (:ok chk)) (pr-str chk))
+        (is (true? (:ok lst)) (pr-str lst))
+        (is (= :governed (get-in by-name ["greeter" :origin])))
+        (is (true? (:ok cmd)) (pr-str cmd))
+        (is (= {:hello "kimun"} (:data cmd)))))))
