@@ -853,6 +853,52 @@
       text
       (str (subs text 0 (dec end)) " (:require [" ctx "])" (subs text (dec end))))))
 
+(def ^:private decl-graph-cache*
+  "Per-root cache of declaration dependency graphs `{root {:stats :graph}}`
+   so `declare-add!` validates locally without re-reading sibling `.clj` files."
+  (atom {}))
+
+(defn- kimun-decl-stats
+  "Returns `{rel [mtime-ms size]}` for all `*.clj` under `<root>/kimun/`."
+  [root]
+  (into {}
+        (for [rel (kimun-files root)
+              :let [p (fs/path root rel)]]
+          [rel [(fs/file-time->millis (fs/last-modified-time p)) (fs/size p)]])))
+
+(defn- sdk-decl-graph!
+  "Returns an up-to-date declaration graph for `root` from `decl-graph-cache*`."
+  [root]
+  (let [rkey (str root)
+        cur-stats (kimun-decl-stats root)
+        cached (get @decl-graph-cache* rkey)]
+    (if (and cached (= cur-stats (:stats cached)))
+      {:graph (:graph cached) :stats cur-stats}
+      (let [old-g (:graph cached)
+            old-stats (:stats cached)
+            changed (when old-g
+                      (vec (for [[rel st] cur-stats :when (not= st (get old-stats rel))] rel)))
+            deleted (when old-g
+                      (vec (remove #(contains? cur-stats %) (keys old-stats))))
+            g (if (and old-g (empty? deleted) (<= (count changed) 2))
+                (try
+                  (reduce (fn [ga rel]
+                            (:graph (declare/validate-file-in-graph
+                                     host/host ga rel (slurp (str (fs/path root rel)))
+                                     {:eval-cache declare/eval-cache*})))
+                          old-g
+                          (sort changed))
+                  (catch Throwable _
+                    (let [srcs (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) (keys cur-stats))]
+                      (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*}))))
+                (let [srcs (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) (keys cur-stats))]
+                  (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*})))]
+        (swap! decl-graph-cache*
+               (fn [m]
+                 (let [m' (if (>= (count m) 32) (dissoc m (first (keys m))) m)]
+                   (assoc m' rkey {:stats cur-stats :graph g}))))
+        {:graph g :stats cur-stats}))))
+
 (defn- add-declaration!
   "Validates and atomically appends Clojure form string/data to `to-file` under
    `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
@@ -888,20 +934,72 @@
         exists? (fs/regular-file? abs)
         ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
                      (when-not exists? (default-decl-context rel)))
+        {:keys [graph stats]} (sdk-decl-graph! root)
         current (cond-> (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
                   require-context (with-require rel require-context))
         appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
-        others (remove #(= rel %) (kimun-files root))
-        other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
-        after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) {}))
-        before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) {})))
+        graph-res (declare/validate-file-in-graph host/host graph rel appended {:eval-cache declare/eval-cache*})
+        before (:before graph-res)
+        after (:after graph-res)
+        updated-graph (:graph graph-res)
         prev-ids (into #{} (map :id) (:propositions before))
         prev-rels (set (keys (:relations before)))
         new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
         new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
-        added? (boolean (or (seq new-props) (seq new-rels)))]
+        added? (boolean (or (seq new-props) (seq new-rels)))
+        leaf-inc? (boolean
+                   (and added?
+                        session
+                        exists?
+                        (= #{rel} (:affected-files graph-res))
+                        (let [db (:db (session/snapshot session))]
+                          (and (empty? (hooks/select db :before-write))
+                               (not-any? #(= :calculated (:how %)) (:propositions db))))
+                        (empty? (:readings after))
+                        (empty? (:projections after))
+                        (empty? (:hooks after))
+                        (empty? (:commands after))
+                        (empty? (:plugins after))
+                        (empty? (:views after))
+                        (empty? (:types after))
+                        (empty? (:generated after))
+                        (nil? (:store-namespace after))
+                        (empty? (:store-links after))
+                        (empty? (get-in updated-graph [:rev-adj (symbol (:context after))]))))]
     (when added?
-      (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}))
+      (if leaf-inc?
+        (let [ctx-str (:context after)
+              rel-ops (mapv (fn [r-name]
+                              (let [spec (get-in after [:relations r-name])]
+                                {:op :def-relation
+                                 :relation r-name
+                                 :doc (:doc spec)
+                                 :kind (or (:kind spec) :property)
+                                 :context ctx-str
+                                 :at {:file rel :line 1}
+                                 :how (:how spec)
+                                 :by (:by spec)}))
+                            new-rels)
+              prop-ops (mapv (fn [p]
+                               (cond-> {:op :assert
+                                        :r (:r p)
+                                        :a (:a p)
+                                        :b (:b p)
+                                        :context (:context p)
+                                        :at (:at p)
+                                        :how (:how p)
+                                        :by (:by p)}
+                                 (:reason p) (assoc :reason (:reason p))
+                                 (:replaces p) (assoc :replaces (:replaces p))
+                                 (some? (:probability p)) (assoc :probability (:probability p))))
+                             new-props)]
+          (guarded-save! session nil root rel {:content appended :declarations-checked true})
+          (session/transact! session (into rel-ops prop-ops)))
+        (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}))
+      (let [new-st [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]]
+        (swap! decl-graph-cache* assoc (str root)
+               {:stats (assoc stats rel new-st)
+                :graph updated-graph})))
     {:root (str root)
      :file rel
      :added added?

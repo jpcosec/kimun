@@ -181,20 +181,26 @@
 (defn reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
    When `file-paths` is supplied, limits inspection to those project paths.
-   When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting."
-  ([root sources] (reading-assert-ops root sources nil false))
-  ([root sources file-paths] (reading-assert-ops root sources file-paths false))
-  ([root sources file-paths tolerant?]
+   When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting.
+   Optional `opts`: `{:eval-cache atom :reading-mem-cache atom}`."
+  ([root sources] (reading-assert-ops root sources nil false {}))
+  ([root sources file-paths] (reading-assert-ops root sources file-paths false {}))
+  ([root sources file-paths tolerant?] (reading-assert-ops root sources file-paths tolerant? {}))
+  ([root sources file-paths tolerant? opts]
    (when (seq sources)
-     (let [t-res (when tolerant? (declare/read-project-tolerant host/host sources {}))
+     (let [eval-opts {:eval-cache (or (:eval-cache opts) declare/eval-cache*)}
+           t-res (when tolerant? (declare/read-project-tolerant host/host sources eval-opts))
            results (if tolerant?
                      (:results t-res)
-                     (declare/read-project host/host sources {}))
+                     (declare/read-project host/host sources eval-opts))
            rs (declare/readers results)]
        (if (seq rs)
          (let [ps (if (some? file-paths) (vec file-paths) (repo-files root))]
            (if (seq ps)
-             (let [rcache (reading-cache/open-cache root sources)
+             (let [rcache (reading-cache/open-cache root sources
+                                                    (cond-> {}
+                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                      (:no-disk-write? opts) (assoc :no-disk-write? true)))
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
                                                                :exclude (into #{} (map :path) (declare/recipes results))
                                                                :cache (:cache-opt rcache)})
@@ -221,11 +227,16 @@
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
    that ingests linked projection documents when `def-projection` specs exist,
    reusing git-blob cache when available."
-  ([root] (projection-post-db-fn root nil))
-  ([root sources]
+  ([root] (projection-post-db-fn root nil {}))
+  ([root sources] (projection-post-db-fn root sources {}))
+  ([root sources opts]
    (fn [db]
      (when (seq (db/projections db))
-       (let [rcache (when sources (reading-cache/open-cache root sources))
+       (let [rcache (when sources
+                      (reading-cache/open-cache root sources
+                                                (cond-> {}
+                                                  (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                  (:no-disk-write? opts) (assoc :no-disk-write? true))))
              ing (projection/ingest-project db (repo-files root) (project-reader root)
                                             (cond-> {:roundtrip? false}
                                               (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
@@ -307,10 +318,13 @@
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
                 db-retracted (db/retract-source-files hdb retract-set)
+                cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (when (seq changed-vec)
-                        (reading-assert-ops root sources changed-vec tol?))
+                        (reading-assert-ops root sources changed-vec tol? cache-opts))
                 rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                         (reading-cache/open-cache root sources))
+                         (reading-cache/open-cache root sources
+                                                   (cond-> {:no-disk-write? true}
+                                                     (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                       (projection/ingest-project db-retracted changed-vec (project-reader root)
                                                  (cond-> {:roundtrip? false}
@@ -349,13 +363,14 @@
              :session s})
 
           :else
-          (let [rdata (reading-assert-ops root sources all-files tol?)
+          (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
+                rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 s (session/open (assoc base-opts
                                        :engine eng
                                        :datalevin-dir dir-opt
                                        :sources sources
                                        :post-source-ops (:ops rdata)
-                                       :post-db-fn (projection-post-db-fn root sources)
+                                       :post-db-fn (projection-post-db-fn root sources cache-opts)
                                        :watermark new-wm
                                        :state-extra {:engine-mode :rebuild
                                                      :watermark new-wm}))]
@@ -382,17 +397,18 @@
          {:keys [engine-obj kind dir]} (resolve-engine-choice root opts)
          allow-writes? (not (:read-only opts))
          tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
+         cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
          post-db-fn (when-not (:no-reading opts)
-                      (projection-post-db-fn root sources))
+                      (projection-post-db-fn root sources cache-opts))
          session-box (atom nil)
          reload-fn (fn []
                      (when-let [s @session-box]
                        (let [srcs (project-sources root)
                              rdata (when-not (:no-reading opts)
-                                     (reading-assert-ops root srcs nil tol?))]
+                                     (reading-assert-ops root srcs nil tol? cache-opts))]
                          (session/reload! s {:sources srcs
                                              :post-source-ops (:ops rdata)
-                                             :post-db-fn post-db-fn
+                                             :post-db-fn (projection-post-db-fn root srcs cache-opts)
                                              :tolerant? tol?}))))
          extra-fns (sexpr-sdk/make-sdk-fns {:root root
                                             :session-box session-box
@@ -407,7 +423,7 @@
      (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
        (open-warm-datalevin-session! root sources dir opts session-box base-opts)
        (let [reading-data (when-not (:no-reading opts)
-                            (reading-assert-ops root sources nil tol?))
+                            (reading-assert-ops root sources nil tol? cache-opts))
              session (session/open (cond-> (assoc base-opts
                                                   :sources sources
                                                   :post-source-ops (:ops reading-data)

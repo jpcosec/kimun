@@ -1411,6 +1411,78 @@
                              (:requires info))]
     (with-meta imports {::helpers helpers-by-ctx})))
 
+(def ^:private max-eval-cache-entries
+  "Maximum number of entries retained in `eval-cache*`."
+  512)
+
+(def eval-cache*
+  "Bounded in-memory cache of evaluated declaration files keyed by
+   `[file text-digest dep-keys canon-kinds timeout-ms]`."
+  (atom {}))
+
+(defn clear-eval-cache!
+  "Clears the in-memory declaration evaluation cache (`eval-cache*`)."
+  []
+  (reset! eval-cache* {}))
+
+(defn- eval-cache-get
+  "Fetches a cached evaluation entry for `k` from `cache-atom` if present."
+  [cache-atom k]
+  (when cache-atom
+    (get @cache-atom k)))
+
+(defn- eval-cache-put!
+  "Stores `v` under `k` in bounded `cache-atom`."
+  [cache-atom k v]
+  (when cache-atom
+    (swap! cache-atom
+           (fn [m]
+             (let [m' (if (>= (count m) max-eval-cache-entries)
+                        (dissoc m (first (keys m)))
+                        m)]
+               (assoc m' k v)))))
+  v)
+
+(defn- transitive-closure
+  "Computes transitive closure over `adj` map `{node -> seq-of-nodes}` starting from `seeds`."
+  [adj seeds]
+  (loop [seen (set seeds)
+         q (vec seeds)]
+    (if (empty? q)
+      seen
+      (let [cur (peek q)
+            q' (pop q)
+            nbrs (remove seen (get adj cur))]
+        (recur (into seen nbrs) (into q' nbrs))))))
+
+(defn- evaluate-seq
+  "Evaluates `eval-seq` in topological order using `eval-cache` (when supplied or
+   using `eval-cache*` for `host-default/host`), returning `{:results-by-ctx :dep-keys}`."
+  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom]
+  (reduce
+   (fn [{:keys [results-by-ctx dep-keys]} {:keys [file text info]}]
+     (let [ctx (:context info)
+           vocab? (gate/vocab-context? ctx)
+           req-keys (into {}
+                          (for [{rc :context} (:requires info)]
+                            [rc (get dep-keys rc)]))
+           text-dig (canon/digest host text)
+           ckey (when cache-atom
+                  [file text-dig req-keys (when-not vocab? canon-kinds) timeout-ms])
+           cached (when ckey (eval-cache-get cache-atom ckey))
+           res (or cached
+                   (let [imports (build-imports results-by-ctx by-ctx vocab-sigs file info)
+                         evaluated (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                          :file file)]
+                     (when ckey
+                       (eval-cache-put! cache-atom ckey evaluated))
+                     evaluated))
+           entry-dig (or ckey [file text-dig req-keys])]
+       {:results-by-ctx (assoc results-by-ctx ctx res)
+        :dep-keys (assoc dep-keys ctx entry-dig)}))
+   {:results-by-ctx {} :dep-keys {}}
+   eval-seq))
+
 (defn read-project
   "Evaluates a set of declaration files `[{:file name :text text} …]` as one
    project: a file may `(:require [other :refer [relation …]])` or
@@ -1424,26 +1496,25 @@
    `declare/duplicate-context`, `declare/unknown-context`,
    `declare/require-cycle`, `declare/unknown-relation`, `declare/relation-conflict`
    (an own relation named like one imported with `:refer`), `declare/reserved-context`,
-   `declare/timeout`. `host` defaults to the standard host; `opts` is `{:timeout-ms n}`, the
-   limit for EACH file (default `default-timeout-ms`)."
+   `declare/timeout`. `host` defaults to the standard host; `opts` accepts
+   `{:timeout-ms n :eval-cache atom-or-false}`, `:timeout-ms` being the limit for
+   EACH file (default `default-timeout-ms`)."
   ([files] (read-project host-default/host files {}))
   ([host files] (read-project host files {}))
-  ([host files {:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
-   (let [scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
          {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
          vocab-sigs (into {} (map (fn [{:keys [text info]}]
                                     [(:context info) (scan-vocab-relations text)]))
                           vocab)
          eval-seq (concat vocab (order-user by-ctx user))
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         results (reduce
-                  (fn [acc {:keys [file text info]}]
-                    (let [imports (build-imports acc by-ctx vocab-sigs file info)]
-                      (assoc acc (:context info)
-                             (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
-                                    :file file))))
-                  {} eval-seq)]
-     (let [out (mapv #(get results (get-in % [:info :context])) scanned)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)]
+     (let [out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
            sns (keep :store-namespace out)]
        (when (> (count sns) 1)
          (let [first-sn (first sns)
@@ -1454,6 +1525,356 @@
                  (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
        (check-generated-conflicts! out)
        out))))
+
+(defn read-project-affected
+  "Evaluates only the contexts of `files` affected by `changed-files` (the
+   changed files themselves, their transitive `:require` dependencies, and any
+   contexts that transitively `:require` them), while still checking header/context
+   uniqueness, unknown contexts, and cycles across the whole `files` set.
+   Returns `{:results [res-for-changed-in-order ...] :affected-files #{...}}`.
+   Falls back to full conflict checking if any changed result declares
+   `:store-namespace` or `:generated`."
+  ([files changed-files] (read-project-affected host-default/host files changed-files {}))
+  ([host files changed-files] (read-project-affected host files changed-files {}))
+  ([host files changed-files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         changed-set (set changed-files)
+         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+         {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
+         ordered-user (order-user by-ctx user)
+         vocab-sigs (into {} (map (fn [{:keys [text info]}]
+                                    [(:context info) (scan-vocab-relations text)]))
+                          vocab)
+         canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
+         target-ctxs (into #{}
+                           (comp (filter #(contains? changed-set (:file %)))
+                                 (map #(get-in % [:info :context])))
+                           scanned)
+         req-adj (into {}
+                       (for [[c {:keys [info]}] by-ctx]
+                         [c (mapv :context (:requires info))]))
+         rev-adj (reduce (fn [m [c reqs]]
+                           (reduce (fn [m2 r] (update m2 r (fnil conj #{}) c)) m reqs))
+                         {} req-adj)
+         downstream (transitive-closure rev-adj target-ctxs)
+         needed (transitive-closure req-adj (into target-ctxs downstream))
+         all-seq (concat vocab ordered-user)
+         affected-seq (filterv #(contains? needed (get-in % [:info :context])) all-seq)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom)
+         scanned-by-file (into {} (map (fn [e] [(:file e) e])) scanned)
+         target-results (mapv #(get results-by-ctx (get-in (get scanned-by-file %) [:info :context])) changed-files)
+         needs-global-check? (some #(or (:store-namespace %) (seq (:generated %))) target-results)]
+     (when needs-global-check?
+       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom))
+             out (mapv #(get full-by-ctx (get-in % [:info :context])) scanned)
+             sns (keep :store-namespace out)]
+         (when (> (count sns) 1)
+           (let [first-sn (first sns)
+                 second-sn (second sns)]
+             (fail :declare/duplicate-namespace
+                   (str (:file (:at second-sn)) ":" (:line (:at second-sn))
+                        ": duplicate `store-namespace` `" (:prefix second-sn) "` (already declared `" (:prefix first-sn) "` at " (:file (:at first-sn)) ")")
+                   (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
+         (check-generated-conflicts! out)))
+     {:results target-results
+      :affected-files (into #{} (map :file) affected-seq)})))
+
+(defn- exported-signature
+  "Exported surface of an evaluated declaration result that downstream `:require`
+   dependents can observe."
+  [res]
+  (when res
+    [(:context res)
+     (:relations res)
+     (set (keys (::helpers (meta res))))
+     (:types res)
+     (:plugins res)
+     (:commands res)]))
+
+(defn- check-local-cycle!
+  "Detects any `:require` cycle reachable from `start-ctx` over `req-adj`."
+  [start-ctx file line req-adj]
+  (letfn [(dfs [path c]
+            (cond
+              (gate/vocab-context? c) nil
+              (some #{c} path)
+              (let [cyc (conj (vec (drop-while #(not= % c) path)) c)]
+                (fail :declare/require-cycle
+                      (str file ":" line ": contexts require each other: " (str/join " -> " cyc))
+                      line {:file file :cycle (mapv str cyc)}))
+              :else
+              (doseq [dep (get req-adj c)]
+                (dfs (conj path c) dep))))]
+    (dfs [] start-ctx)))
+
+(defn- topo-subset
+  "Topological ordering of `ctx-set` following dependencies in `req-adj`."
+  [ctx-set req-adj]
+  (letfn [(visit [{:keys [seen] :as acc} c]
+            (if (or (contains? seen c) (not (contains? ctx-set c)))
+              acc
+              (let [acc' (reduce visit acc (get req-adj c))]
+                (-> acc' (update :seen conj c) (update :out conj c)))))]
+    (:out (reduce visit {:seen #{} :out []} (sort ctx-set)))))
+
+(defn build-decl-graph
+  "Evaluates `files` (`[{:file :text} ...]`) and indexes the project's
+   declaration dependency graph for O(1) context/conflict lookups and local
+   incremental validation via `validate-file-in-graph`."
+  ([files] (build-decl-graph host-default/host files {}))
+  ([host files] (build-decl-graph host files {}))
+  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+         {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
+         vocab-sigs (into {} (map (fn [{:keys [text info]}]
+                                    [(:context info) (scan-vocab-relations text)]))
+                          vocab)
+         ordered-user (order-user by-ctx user)
+         eval-seq (concat vocab ordered-user)
+         canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
+         {:keys [results-by-ctx dep-keys]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)
+         out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
+         sns (keep :store-namespace out)]
+     (when (> (count sns) 1)
+       (let [first-sn (first sns)
+             second-sn (second sns)]
+         (fail :declare/duplicate-namespace
+               (str (:file (:at second-sn)) ":" (:line (:at second-sn))
+                    ": duplicate `store-namespace` `" (:prefix second-sn) "` (already declared `" (:prefix first-sn) "` at " (:file (:at first-sn)) ")")
+               (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
+     (check-generated-conflicts! out)
+     (let [files-map (into {}
+                           (for [{:keys [file text info]} user
+                                 :let [c (:context info)
+                                       res (get results-by-ctx c)]]
+                             [file {:file file :text text :info info :result res}]))
+           ctx->file (into {}
+                           (for [[rel {:keys [info]}] files-map]
+                             [(:context info) rel]))
+           vocab-by-ctx (into {}
+                              (for [{:keys [file text info]} vocab
+                                    :let [c (:context info)
+                                          res (get results-by-ctx c)]]
+                                [c {:file file :text text :info info :result res}]))
+           req-adj (into {}
+                         (for [[rel {:keys [info]}] files-map]
+                           [(:context info) (into #{} (map :context) (:requires info))]))
+           rev-adj (reduce (fn [m [c reqs]]
+                             (reduce (fn [m2 r] (update m2 r (fnil conj #{}) c)) m reqs))
+                           {} req-adj)
+           store-namespaces (into {}
+                                  (keep (fn [[rel {:keys [result]}]]
+                                          (when-let [sn (:store-namespace result)]
+                                            [rel sn])))
+                                  files-map)
+           generated-paths (into {}
+                                 (for [[rel {:keys [result]}] files-map
+                                       e (::recipes (meta result))]
+                                   [(:path e) {:file rel :entry e}]))]
+       {:files files-map
+        :ctx->file ctx->file
+        :vocab-by-ctx vocab-by-ctx
+        :vocab-sigs vocab-sigs
+        :canon-kinds canon-kinds
+        :dep-keys dep-keys
+        :req-adj req-adj
+        :rev-adj rev-adj
+        :store-namespaces store-namespaces
+        :generated-paths generated-paths}))))
+
+(defn validate-file-in-graph
+  "Validates and evaluates `new-text` for declaration file `rel` locally against
+   `graph` (from `build-decl-graph`), touching ONLY `rel`, its upstream `:requires`
+   from `graph`, and (if `rel`'s exported signature changed) its downstream
+   dependents. Never reads or scans unrelated files. Returns
+   `{:before :after :affected-files :graph}`."
+  ([graph rel new-text] (validate-file-in-graph host-default/host graph rel new-text {}))
+  ([host graph rel new-text] (validate-file-in-graph host graph rel new-text {}))
+  ([host graph rel new-text {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+   (let [cache-atom (cond
+                      (true? eval-cache) eval-cache*
+                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
+                      :else nil)
+         new-info (scan new-text rel)
+         new-ctx (:context new-info)
+         old-entry (get-in graph [:files rel])
+         old-ctx (get-in old-entry [:info :context])
+         before-res (:result old-entry)
+         existing-file (get-in graph [:ctx->file new-ctx])]
+     (when (and existing-file (not= existing-file rel))
+       (fail :declare/duplicate-context
+             (str rel ":" (:line new-info) ": context `" new-ctx "` is also defined in " existing-file)
+             (:line new-info) {:file rel :other existing-file :context (str new-ctx)}))
+     (when (and old-ctx (not= old-ctx new-ctx))
+       (when-let [dep-ctx (first (sort (get-in graph [:rev-adj old-ctx])))]
+         (let [dep-rel (get-in graph [:ctx->file dep-ctx])
+               dep-line (or (some #(when (= old-ctx (:context %)) (:line %))
+                                  (get-in graph [:files dep-rel :info :requires]))
+                            1)]
+           (fail :declare/unknown-context
+                 (str dep-rel ":" dep-line ": required context `" old-ctx "` is not defined by any declaration file of this set")
+                 dep-line {:file dep-rel :context (str old-ctx)}))))
+     (let [ctx->file' (cond-> (:ctx->file graph)
+                        (and old-ctx (not= old-ctx new-ctx)) (dissoc old-ctx)
+                        true (assoc new-ctx rel))
+           canon-needed? (and (not (gate/vocab-context? new-ctx))
+                              (:uses-canon? (gate/scan-canon-usage new-text)))
+           req-specs (cond-> (vec (:requires new-info))
+                       (and canon-needed? (not (some #(= 'vocab.canon (:context %)) (:requires new-info))))
+                       (conj {:context 'vocab.canon :line (:line new-info)}))
+           ;; Load any new vocab.* contexts transitively if needed
+           {:keys [vocab-by-ctx vocab-sigs canon-kinds new-vocab-seq]}
+           (loop [vb (:vocab-by-ctx graph)
+                  vs (:vocab-sigs graph)
+                  ck (:canon-kinds graph)
+                  new-vs []
+                  q (mapv (fn [{c :context ln :line}] [c rel ln]) req-specs)]
+             (if (empty? q)
+               {:vocab-by-ctx vb :vocab-sigs vs :canon-kinds ck :new-vocab-seq new-vs}
+               (let [[req-c src-file src-line] (peek q)
+                     q' (pop q)]
+                 (cond
+                   (or (contains? ctx->file' req-c) (contains? vb req-c))
+                   (recur vb vs ck new-vs q')
+
+                   (gate/vocab-context? req-c)
+                   (if-let [{vfile :file vtext :text} (gate/load-vocab-source req-c)]
+                     (let [vinfo (scan vtext vfile)
+                           vsig (scan-vocab-relations vtext)
+                           vs' (assoc vs req-c vsig)
+                           ck' (if (= 'vocab.canon req-c)
+                                 (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) vsig)
+                                 ck)
+                           ventry {:file vfile :text vtext :info vinfo}
+                           vb' (assoc vb req-c ventry)]
+                       (recur vb' vs' ck' (conj new-vs ventry)
+                              (into q' (map (fn [{c :context ln :line}] [c vfile ln]) (:requires vinfo)))))
+                     (fail :declare/unknown-context
+                           (str src-file ":" src-line ": required context `" req-c "` is not defined by any declaration file of this set")
+                           src-line {:file src-file :context (str req-c)}))
+
+                   :else
+                   (fail :declare/unknown-context
+                         (str src-file ":" src-line ": required context `" req-c "` is not defined by any declaration file of this set")
+                         src-line {:file src-file :context (str req-c)})))))
+           new-reqs (into #{} (map :context) (:requires new-info))
+           old-reqs (get-in graph [:req-adj old-ctx] #{})
+           req-adj' (cond-> (:req-adj graph)
+                      (and old-ctx (not= old-ctx new-ctx)) (dissoc old-ctx)
+                      true (assoc new-ctx new-reqs))
+           _ (check-local-cycle! new-ctx rel (:line new-info) req-adj')
+           rev-adj' (let [r1 (reduce (fn [m dep] (update m dep disj old-ctx))
+                                     (:rev-adj graph) old-reqs)]
+                      (reduce (fn [m dep] (update m dep (fnil conj #{}) new-ctx))
+                              r1 new-reqs))
+           ;; Build evaluation seed with existing upstream & vocab results
+           acc0 (merge (into {} (for [[c {:keys [result]}] vocab-by-ctx :when result] [c result]))
+                       (into {} (for [[_ {:keys [info result]}] (:files graph)
+                                      :when (and result (not= (:context info) old-ctx))]
+                                  [(:context info) result])))
+           by-ctx0 (merge vocab-by-ctx
+                          (into {} (for [[_ {:keys [file text info]}] (:files graph)
+                                         :when (not= (:context info) old-ctx)]
+                                     [(:context info) {:file file :text text :info info}]))
+                          {new-ctx {:file rel :text new-text :info new-info}})
+           dep-keys0 (or (:dep-keys graph) {})
+           eval-vocab (reduce
+                       (fn [{:keys [acc dk]} {:keys [file text info]}]
+                         (let [c (:context info)
+                               rks (into {} (for [{rc :context} (:requires info)] [rc (get dk rc)]))
+                               td (canon/digest host text)
+                               ck (when cache-atom [file td rks nil timeout-ms])
+                               res (or (when ck (eval-cache-get cache-atom ck))
+                                       (let [imports (build-imports acc by-ctx0 vocab-sigs file info)
+                                             ev (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                                       :file file)]
+                                         (when ck (eval-cache-put! cache-atom ck ev))
+                                         ev))]
+                           {:acc (assoc acc c res) :dk (assoc dk c (or ck [file td rks]))}))
+                       {:acc acc0 :dk dep-keys0}
+                       new-vocab-seq)
+           acc1 (:acc eval-vocab)
+           dk1 (:dk eval-vocab)
+           eval-one (fn [{:keys [acc dk]} {:keys [file text info]}]
+                      (let [c (:context info)
+                            rks (into {} (for [{rc :context} (:requires info)] [rc (get dk rc)]))
+                            td (canon/digest host text)
+                            ck (when cache-atom [file td rks canon-kinds timeout-ms])
+                            res (or (when ck (eval-cache-get cache-atom ck))
+                                    (let [imports (build-imports acc by-ctx0 vocab-sigs file info)
+                                          ev (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                                                    :file file)]
+                                      (when ck (eval-cache-put! cache-atom ck ev))
+                                      ev))]
+                        {:acc (assoc acc c res) :dk (assoc dk c (or ck [file td rks]))}))
+           step-rel (eval-one {:acc acc1 :dk dk1} {:file rel :text new-text :info new-info})
+           after-res (get (:acc step-rel) new-ctx)
+           sig-changed? (or (nil? before-res)
+                            (not= (exported-signature before-res) (exported-signature after-res)))
+           downstream-ctxs (if sig-changed?
+                             (disj (transitive-closure rev-adj' [new-ctx]) new-ctx)
+                             #{})
+           ordered-down (when (seq downstream-ctxs)
+                          (filterv downstream-ctxs (topo-subset downstream-ctxs req-adj')))
+           final-eval (reduce (fn [st c]
+                                (let [frel (get ctx->file' c)
+                                      {:keys [text info]} (get-in graph [:files frel])]
+                                  (eval-one st {:file frel :text text :info info})))
+                              step-rel
+                              ordered-down)]
+       (when-let [sn (:store-namespace after-res)]
+         (when-let [[other-rel other-sn] (first (dissoc (:store-namespaces graph) rel))]
+           (fail :declare/duplicate-namespace
+                 (str rel ":" (:line (:at sn))
+                      ": duplicate `store-namespace` `" (:prefix sn) "` (already declared `" (:prefix other-sn) "` at " other-rel ")")
+                 (:line (:at sn)) {:existing other-sn :duplicate sn})))
+       (doseq [e (::recipes (meta after-res))]
+         (when-let [prev (get-in graph [:generated-paths (:path e)])]
+           (when (and (not= (:file prev) rel)
+                      (not (identical? (:fn (:entry prev)) (:fn e))))
+             (let [at (:at e)
+                   pat (:at (:entry prev))]
+               (fail :declare/generated-conflict
+                     (str (:file at) ":" (:line at) ": `" (:path e) "` already has another recipe, declared at " (:file pat) ":" (:line pat))
+                     (:line at) {:file (:file at) :path (:path e) :positions [pat at]})))))
+       (let [files1 (assoc (:files graph) rel {:file rel :text new-text :info new-info :result after-res})
+             files2 (reduce (fn [m c]
+                              (let [frel (get ctx->file' c)]
+                                (assoc-in m [frel :result] (get (:acc final-eval) c))))
+                            files1 ordered-down)
+             vocab-by-ctx2 (reduce (fn [m {:keys [info] :as ve}]
+                                     (let [c (:context info)]
+                                       (assoc m c (assoc ve :result (get (:acc eval-vocab) c)))))
+                                   vocab-by-ctx new-vocab-seq)
+             sn2 (if-let [sn (:store-namespace after-res)]
+                   (assoc (:store-namespaces graph) rel sn)
+                   (dissoc (:store-namespaces graph) rel))
+             gp1 (into {} (remove (fn [[_ v]] (= rel (:file v)))) (:generated-paths graph))
+             gp2 (into gp1 (for [e (::recipes (meta after-res))]
+                             [(:path e) {:file rel :entry e}]))
+             updated-graph (assoc graph
+                                  :files files2
+                                  :ctx->file ctx->file'
+                                  :vocab-by-ctx vocab-by-ctx2
+                                  :vocab-sigs vocab-sigs
+                                  :canon-kinds canon-kinds
+                                  :dep-keys (:dk final-eval)
+                                  :req-adj req-adj'
+                                  :rev-adj rev-adj'
+                                  :store-namespaces sn2
+                                  :generated-paths gp2)
+             affected (into #{rel} (map #(get ctx->file' %)) ordered-down)]
+         {:before before-res
+          :after after-res
+          :affected-files affected
+          :graph updated-graph})))))
 
 (defn read-project-tolerant
   "Evaluates `files` (`[{:file :text} ...]`) in dependency order like
@@ -1540,6 +1961,63 @@
                    (catch Exception e
                      (syntax-error e file rdr)))]
         (if (identical? f eof) n (recur (inc n)))))))
+
+(defn- line-start-offsets
+  "Returns a vector mapping 0-based line index to starting char offset in `s`."
+  [^String s]
+  (let [n (count s)]
+    (loop [i 0 acc [0]]
+      (if (>= i n)
+        acc
+        (if (= \newline (.charAt s i))
+          (recur (inc i) (conj acc (inc i)))
+          (recur (inc i) acc))))))
+
+(defn strip-matching-form
+  "Removes the last top-level form in `text` structurally equal to `form-str`
+   (ignoring Clojure metadata like `^{:by ... :at ...}`), preserving surrounding
+   comments and formatting. Returns nil when no matching top-level form exists."
+  [text form-str file]
+  (let [ctx (sci/init {:readers literal/tag-reader})
+        target-rdr (sci/reader (str form-str))
+        eof (Object.)
+        target (try (let [f (sci/parse-next ctx target-rdr {:eof eof})]
+                      (when (and (not (identical? f eof))
+                                 (identical? (sci/parse-next ctx target-rdr {:eof eof}) eof))
+                        f))
+                    (catch Exception _ nil))]
+    (when (some? target)
+      (let [rdr (sci/reader (str text))
+            last-match (loop [best nil]
+                         (let [f (try (sci/parse-next ctx rdr {:eof eof})
+                                      (catch Exception e
+                                        (syntax-error e file rdr)))]
+                           (if (identical? f eof)
+                             best
+                             (let [span (when (and (instance? clojure.lang.IObj f) (= target f))
+                                          (let [{:keys [line column]} (meta f)]
+                                            (when (and line column)
+                                              {:line line
+                                               :col column
+                                               :end-line (sci/get-line-number rdr)
+                                               :end-col (sci/get-column-number rdr)})))]
+                               (recur (or span best))))))]
+        (when-let [{:keys [line col end-line end-col]} last-match]
+          (let [offsets (line-start-offsets text)
+                s-len (count text)
+                start (+ (nth offsets (dec line)) (dec col))
+                end (+ (nth offsets (dec end-line)) (dec end-col))
+                l-start (nth offsets (dec line))
+                next-nl (.indexOf ^String text (int \newline) (int end))
+                l-end (if (neg? next-nl) s-len (inc next-nl))
+                before-on-line (subs text l-start start)
+                after-on-line (subs text end (if (neg? next-nl) s-len next-nl))]
+            (if (and (str/blank? before-on-line) (str/blank? after-on-line))
+              (str (subs text 0 l-start) (subs text l-end))
+              (let [trim-end (if (and (< end s-len) (= \space (.charAt ^String text end)))
+                               (inc end)
+                               end)]
+                (str (subs text 0 start) (subs text trim-end))))))))))
 
 (defn authored
   "The text of the declaration form `form-str` signed by `by` at the instant text `at`:

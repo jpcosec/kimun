@@ -9,10 +9,11 @@
 (def spec
   "Options of the `doctor` group (merged by `kimun.face.cli.main`)."
   {:strict {:desc "Fail with exit code 3 when repairable findings are present" :coerce :boolean}
-   :only {:ref "SEVERITY" :desc "Filter findings to expected, repairable, or error"}})
+   :only {:ref "SEVERITY" :desc "Filter findings to expected, repairable, or error"}
+   :compact {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout" :coerce :boolean}})
 
 (defn dispatch
-  "Runs `kimun doctor [run|check] [--strict] [--only expected|repairable|error]`."
+  "Runs `kimun doctor [run|check] [--strict] [--only expected|repairable|error] [--compact]`."
   [sub args opts {:keys [cwd]}]
   (when (and (some? sub) (not (#{"run" "check"} sub)))
     (err/raise :cli/usage
@@ -21,7 +22,8 @@
   (when (seq args)
     (err/raise :cli/usage "`doctor` takes no positional arguments" {:group "doctor" :args args}))
   (let [rep (doctor/diagnose (or cwd ".") (cond-> {}
-                                           (:only opts) (assoc :only (:only opts))))
+                                           (:only opts) (assoc :only (:only opts))
+                                           (:compact opts) (assoc :compact true)))
         {:keys [error repairable]} (:summary rep)
         fail? (or (pos? error) (and (:strict opts) (pos? repairable)))]
     (if fail?

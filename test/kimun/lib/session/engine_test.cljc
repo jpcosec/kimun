@@ -199,3 +199,136 @@
       (is (= 2 (count prop-nodes)))
       (is (some #(= "DEPENDS_ON" (:type %)) (:relationships lpg)))
       (is (some #(= "WAS_ASSOCIATED_WITH" (:type %)) (:relationships lpg))))))
+
+(deftest compact-v3-lossless-storage-roundtrip-test
+  (testing "db->compact-storage -> compact-storage->db preserves full db across direct :ref/:str, reified :declared, and metadata"
+    (let [kdb0 (db/transact (db/empty-db) host/host
+                            [{:op :def-relation :relation "depends-on" :context "eng" :doc "Dep" :how :declared :by "jp"}
+                             {:op :def-relation :relation "tagged" :context "eng" :doc "Tag"}
+                             {:op :def-relation :relation "mentions" :context "eng" :doc "Mentions"}
+                             {:op :def-type :name "DocType" :spec {:kind :markdown} :context "eng"}
+                             {:op :def-view :name "arch" :doc "View" :spec {:hierarchy "svc" :relations ["depends-on"]} :context "eng"}
+                             {:op :def-projection :name "card" :doc "Card" :spec {:class "Card" :shape "CardShape" :template "# {{title}}\n" :fields {"eng/title" {:placement :frontmatter :key "title"}}} :context "eng"}
+                             {:op :def-plugin :name "audit" :spec {:doc "Audit"} :context "eng"}
+                             {:op :def-command :plugin "audit" :name "check" :spec {:doc "Check"} :context "eng"}
+                             {:op :def-hook :name "on-change" :doc "Hook" :spec {:on #{:manual} :effect :calculate :scope :calculate :run (fn [_] nil)} :context "eng"}
+                             {:op :def-context :context "eng" :iri "https://example.org/eng/"}
+                             {:op :def-store-namespace :prefix "st" :iri "https://example.org/st/" :context "eng"}
+                             {:op :def-store-link :prefix "ext" :iri "https://example.org/ext/" :context "eng"}
+                             {:op :assert :r "depends-on" :a 'web :b 'api :context "eng" :how :declared :by "jp"}
+                             {:op :assert :r "tagged" :a 'web :b "v2" :context "eng" :how :observed :by "reading r.clj:1" :source {:path "docs/a.md"}}
+                             {:op :assert :r "mentions" :a "docs/a.md" :b 'SvcOne :context "eng" :how :observed :by "reading r.clj:2" :source {:path "docs/a.md"} :sources [{:path "docs/a.md"}]}
+                             {:op :bind-type :target 'web :type "DocType" :context "eng"}])
+          p0 (first (:propositions kdb0))
+          kdb (db/transact kdb0 host/host
+                           [{:op :assert :r "depends-on" :a {:proposition (:id p0)} :b 'Core :replaces "old-1" :why "promoted" :context "eng"}])
+          compact (datalog/db->compact-storage host/host kdb)
+          hydrated (datalog/compact-storage->db host/host (:meta-kv compact) (:files-kv compact)
+                                                ;; simulate pulled reified props from tx-data
+                                                (let [ents-by-id (reduce (fn [m e]
+                                                                           (if-let [id (:entity/id e)]
+                                                                             (update m id #(merge (or % {}) e))
+                                                                             m))
+                                                                         {}
+                                                                         (:tx-data compact))
+                                                      provs-by-id (into {} (keep (fn [m] (when-let [id (:prov/id m)] [id m]))) (:tx-data compact))]
+                                                  (mapv (fn [m]
+                                                          (-> m
+                                                              (update :prop/a #(get ents-by-id (second %)))
+                                                              (update :prop/b #(get ents-by-id (second %)))
+                                                              (update :prop/prov #(get provs-by-id (second %)))))
+                                                        (filter :prop/r (:tx-data compact)))))]
+      (is (= kdb hydrated))
+      (is (= {"mentions" #{:ref} "tagged" #{:str}} (:direct-rels compact)))
+      (is (= #{"depends-on" "isa"} (:reified-rels compact)))
+      (is (not-any? :prop/edn (:tx-data compact)))
+      (is (not-any? :entity/label (:tx-data compact))))))
+
+(deftest compact-v3-shared-subject-retraction-query-rewrite-and-swap-test
+  (with-datalevin "compact-v3-shared-subject-and-swap"
+    (let [dir (ktu/temp-dir "kimun-v3-proj-")
+          dtlv-dir (fs/path dir ".kimun" "datalevin")]
+      (fs/create-dirs (fs/path dir "kimun"))
+      (fs/create-dirs (fs/path dir "docs"))
+      (spit (str (fs/path dir "kimun" "model.clj"))
+            (str "(ns v3.model)\n"
+                 "(relation isa \"A is a B.\")\n"
+                 "(relation has-status \"A status B.\")\n"
+                 "(relation note \"A note B.\")\n"
+                 "(note SharedNode declared-keep)\n"
+                 "(reading (files \"docs/*.md\")\n"
+                 "  (fn [{:keys [path text]}]\n"
+                 "    (isa SharedNode Doc)\n"
+                 "    (when (clojure.string/includes? text \"alpha\")\n"
+                 "      (has-status SharedNode Open))\n"
+                 "    (when (clojure.string/includes? text \"beta\")\n"
+                 "      (has-status SharedNode Closed))\n"
+                 "    (when (clojure.string/includes? text \"done2\")\n"
+                 "      (has-status SharedNode Done))))\n"))
+      (spit (str (fs/path dir "docs" "a.md")) "alpha\n")
+      (spit (str (fs/path dir "docs" "b.md")) "beta\n")
+      (git! dir "init")
+      (git! dir "config" "user.name" "Test")
+      (git! dir "config" "user.email" "test@example.com")
+      (git! dir "add" ".")
+      (git! dir "commit" "-m" "init")
+
+      (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+        (try
+          (let [eng (:engine @(:state session))
+                db0 (:db (session/snapshot session))]
+            ;; Direct Datalevin query rewrite returns both Open and Closed statuses
+            (is (= #{["term:SharedNode" "term:Open"] ["term:SharedNode" "term:Closed"]}
+                   (engine/query-engine eng '[:find ?t ?s :where
+                                              [?p1 :prop/r "v3.model/isa"] [?p1 :prop/a-id ?t] [?p1 :prop/b-id "term:Doc"]
+                                              [?p2 :prop/r "v3.model/has-status"] [?p2 :prop/a-id ?t] [?p2 :prop/b-id ?s]]
+                                        [])))
+            ;; Hydrated fallback query (uses :proposition/how) returns :declared + :observed
+            (is (= #{[:declared "declared-keep"]}
+                   (engine/query-engine eng '[:find ?how ?bl :where
+                                              [?p :prop/r "v3.model/note"] [?p :proposition/how ?how]
+                                              [?p :prop/b ?b] [?b :term/name ?bl]]
+                                        [])))
+            (is (:ok (contracts/verify eng db0))))
+          (finally
+            (session/close! session))))
+
+      ;; Verify atomic swap left NO leftover .next-* / .old-* dirs
+      (let [kimun-meta-names (mapv #(str (fs/file-name %)) (fs/list-dir (fs/path dir ".kimun")))]
+        (is (= ["datalevin"] kimun-meta-names)))
+
+      ;; Edit docs/a.md so Open retracts while shared (isa SharedNode Doc), beta's Closed, and declared note stay intact
+      (spit (str (fs/path dir "docs" "a.md")) "done2\n")
+      (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+        (try
+          (let [eng (:engine @(:state session))
+                db1 (:db (session/snapshot session))]
+            (is (= :incremental-files (:engine-mode @(:state session))))
+            (is (= #{["term:SharedNode" "term:Done"] ["term:SharedNode" "term:Closed"]}
+                   (engine/query-engine eng '[:find ?t ?s :where
+                                              [?p1 :prop/r "v3.model/isa"] [?p1 :prop/a-id ?t] [?p1 :prop/b-id "term:Doc"]
+                                              [?p2 :prop/r "v3.model/has-status"] [?p2 :prop/a-id ?t] [?p2 :prop/b-id ?s]]
+                                        [])))
+            (is (= #{["declared-keep"]}
+                   (engine/query-engine eng '[:find ?bl :where
+                                              [?p :prop/r "v3.model/note"] [?p :prop/b ?b] [?b :term/name ?bl]]
+                                        []))))
+          (finally
+            (session/close! session))))
+      (testing "engine/compact-dir! compacts populated v3 LMDB dir cleanly and keeps warm :noop"
+        (is (false? (:compacted? (engine/compact-dir! (str (fs/path dir ".kimun" "nope"))))))
+        (let [comp-res (engine/compact-dir! {:dir dtlv-dir :host host/host})]
+          (is (true? (:compacted? comp-res)))
+          (is (pos? (:bytes-before comp-res)))
+          (is (pos? (:bytes-after comp-res))))
+        (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+          (try
+            (let [eng (:engine @(:state session))
+                  db1 (:db (session/snapshot session))]
+              (is (= :noop (:engine-mode @(:state session))))
+              (is (contains? (prop-b-values (:propositions db1)) "Done"))
+              (is (:ok (contracts/verify-ring2-engine eng db1
+                                                      '[:find [?a ...] :where [?p :prop/r "v3.model/has-status"] [?p :prop/a-id ?a]]))))
+            (finally
+              (session/close! session)))))
+      (is (fs/directory? dtlv-dir)))))

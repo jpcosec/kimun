@@ -29,7 +29,7 @@
   "Options of the `declare` group (merged by `kimun.face.cli.main`): `--context`,
    `--to`, `--path`, `--by`, `--entry`, `--exact`, `--proposition`,
    `--declared-only`, and `--check`."
-  {:to {:ref "FILE" :desc "declare add: declaration file under the project to append the form to"}
+  {:to {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :path {:ref "PATH" :desc "declare about: project file path relative to working directory"}
    :context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
    :by {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
@@ -139,7 +139,8 @@
                (dependencies (:root rt) texts)
                [])
         all-sources (into texts deps)
-        results (declare/read-project host/host all-sources (timeout-opts ctx))]
+        eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
+        results (declare/read-project host/host all-sources eval-opts)]
     {:results (vec (take (count texts) results)) :required (mapv :file deps) :sources all-sources}))
 
 (declare gather)
@@ -303,6 +304,7 @@
           exists? (fs/regular-file? abs)
           _ (when-not (or exists? (and (string? context) (seq context)))
               (args/usage! "declare" "add" (str "`" to "` does not exist: create it with --context NAME") {:file to}))
+          graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
           current (if exists? (slurp (str abs)) (str "(ns " context ")\n"))
           _ (when (and exists? (string? context) (seq context))
               (let [actual (:context (declare/header-of current rel))]
@@ -311,19 +313,90 @@
           by (author/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
                         (declare/authored (str/trim form) by (author/now-iso)) "\n")
-          others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
-          other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
-          after (first (declare/read-project host/host (into [{:file rel :text appended}] other-texts) (timeout-opts ctx)))
-          before (when exists? (first (declare/read-project host/host (into [{:file rel :text current}] other-texts) (timeout-opts ctx))))
+          eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
+          graph-res (when graph
+                      (declare/validate-file-in-graph host/host graph rel appended eval-opts))
+          [before after] (if graph-res
+                           [(:before graph-res) (:after graph-res)]
+                           (let [others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
+                                 other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)]
+                             [(when exists?
+                                (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
+                              (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))]))
           news (new-keys (or before {}) after)
           added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
       (when added?
         (fs/create-dirs (fs/parent abs))
         (write-atomic! abs appended))
-      (out/ok "declare add"
-              {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
-                               :declarations (:declarations news) :by by}
-                       (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}))))
+      (cond-> (out/ok "declare add"
+                      {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
+                                      :declarations (:declarations news) :by by}
+                               (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))})
+        (and added? graph-res)
+        (vary-meta assoc
+                   :kimun.declare/after after
+                   :kimun.declare/graph (:graph graph-res)
+                   :kimun.declare/affected-files (:affected-files graph-res))))))
+
+(defn remove-form
+  "`declare remove --to FILE 'FORM'`: removes the matching top-level form (last
+   structural match, ignoring outer `^{:by ... :at ...}` signing metadata) from
+   declaration file FILE after verifying the resulting project evaluates cleanly.
+   When no match exists, writes nothing and returns `:removed false`. Data:
+   `{:root :file :removed :propositions :relations :declarations}`."
+  [args opts {:keys [cwd] :as ctx}]
+  (let [[form & more] args
+        to (:to opts)]
+    (when (or (str/blank? form) (seq more))
+      (args/usage! "declare" "remove" "`declare remove --to FILE 'FORM'` needs exactly one FORM" {}))
+    (let [n (try (declare/count-forms form "FORM") (catch clojure.lang.ExceptionInfo _ 1))]
+      (when-not (= 1 n)
+        (args/usage! "declare" "remove" (str "`declare remove` takes exactly one form, the text has " n) {:forms n})))
+    (when-not (and (string? to) (seq to))
+      (args/usage! "declare" "remove" "`declare remove` needs --to FILE" {}))
+    (let [rt (project-root cwd)
+          root (:root rt)
+          {:keys [abs rel]} (named rt to)]
+      (when-not (fs/regular-file? abs)
+        (err/raise :declare/missing (str "declaration file not found: " to) {:file to}))
+      (let [current (slurp (str abs))
+            graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
+            candidate (declare/strip-matching-form current (str/trim form) rel)]
+        (if-not candidate
+          (out/ok "declare remove"
+                  {:data {:root (str root)
+                          :file rel
+                          :removed false
+                          :propositions []
+                          :relations []
+                          :declarations []
+                          :reason "no matching top-level form found in file"}})
+          (let [eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
+                graph-res (when graph
+                            (declare/validate-file-in-graph host/host graph rel candidate eval-opts))
+                [before after] (if graph-res
+                                 [(:before graph-res) (:after graph-res)]
+                                 (let [others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
+                                       other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
+                                       read-rel (fn [t]
+                                                  (first (filter #(= rel (:file %))
+                                                                 (declare/read-project host/host (into [{:file rel :text t}] other-texts) eval-opts))))]
+                                   [(read-rel current)
+                                    (read-rel candidate)]))
+                diff (new-keys (or after {}) (or before {}))]
+            (write-atomic! abs candidate)
+            (cond-> (out/ok "declare remove"
+                            {:data {:root (str root)
+                                    :file rel
+                                    :removed true
+                                    :propositions (:propositions diff)
+                                    :relations (:relations diff)
+                                    :declarations (:declarations diff)}})
+              graph-res
+              (vary-meta assoc
+                         :kimun.declare/after after
+                         :kimun.declare/graph (:graph graph-res)
+                         :kimun.declare/affected-files (:affected-files graph-res)))))))))
 
 ;; --- cut 3b: asking (docs/v2/drafts/diseno-evaluar.md §9, §11) ----------------------------
 
@@ -361,7 +434,8 @@
        :reading-errors []}
       (let [root (:root rt)
             ps (or paths (:files (repo-files root)))
-            rcache (reading-cache/open-cache root sources {:env (:env ctx)})
+            rcache (reading-cache/open-cache root sources (cond-> {:env (:env ctx)}
+                                                            (:reading-mem-cache ctx) (assoc :mem-cache (:reading-mem-cache ctx))))
             {:keys [emitted errors readings]}
             (reading/run rs ps (assoc (timeout-opts ctx)
                                       :read-now (project-reader root)
@@ -641,8 +715,8 @@
 
 (def commands
   "Subcommand name → command fn `(fn [args opts ctx] envelope)`."
-  {"read" read-files "anchors" anchors-of "add" add-form "terms" terms-of "about" about-of "members" members-of
-   "generate" generate-of "preview" preview-of})
+  {"read" read-files "anchors" anchors-of "add" add-form "remove" remove-form
+   "terms" terms-of "about" about-of "members" members-of "generate" generate-of "preview" preview-of})
 
 (defn dispatch
   "Runs subcommand `sub` of the `declare` group. `args` are the tokens after
@@ -650,4 +724,4 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, terms, about, members, generate, preview") {})))
+    (args/usage! "declare" sub (str "unknown `declare` command: " (or sub "(none)") "; known: read, anchors, add, remove, terms, about, members, generate, preview") {})))

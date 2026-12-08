@@ -23,7 +23,7 @@
 
 (def engine-schema-version
   "Schema + extractor version included in every persisted `:kimun/watermark`."
-  "2")
+  "3")
 
 (defn datalevin-available?
   "True when the local Datalevin pod binary is discoverable via `ports.datalevin`."
@@ -217,72 +217,176 @@
          this)))))
 
 ;; ---------------------------------------------------------------------------
-;; Persistent Datalevin LMDB engine
+;; Persistent Datalevin LMDB engine (v3 compact storage + KV DBIs + atomic swap)
 
-(defn- pull-all-tx-maps
-  "Fetches persisted lossless entity maps from Datalevin connection `conn`."
+(def ^:private meta-dbi "kimun-meta")
+(def ^:private files-dbi "kimun-files")
+(def ^:private acts-dbi "kimun-acts")
+(def ^:private max-activities 500)
+(def ^:private compact-delta-threshold 500)
+
+(defn- ensure-dbis!
+  "Opens the three companion LMDB KV sub-databases on `conn` and returns `kv`."
   [conn]
-  (let [props (->> (datalevin/q '[:find ?seq ?s :where [?e :prop/edn ?s] [?e :prop/seq ?seq]] conn)
-                   (sort-by first)
-                   (mapv (fn [[seq-n s]] {:prop/seq seq-n :prop/edn s})))
-        rels (mapv (fn [[k s]] {:rel/name k :rel/edn s})
-                   (datalevin/q '[:find ?k ?s :where [?e :rel/name ?k] [?e :rel/edn ?s]] conn))
-        types (mapv (fn [[k s]] {:type/name k :type/edn s})
-                    (datalevin/q '[:find ?k ?s :where [?e :type/name ?k] [?e :type/edn ?s]] conn))
-        binds (mapv (fn [s] {:binding/edn s})
-                    (datalevin/q '[:find [?s ...] :where [_ :binding/edn ?s]] conn))
-        views (mapv (fn [[k s]] {:view/name k :view/edn s})
-                    (datalevin/q '[:find ?k ?s :where [?e :view/name ?k] [?e :view/edn ?s]] conn))
-        projs (mapv (fn [[k s]] {:projection/name k :projection/edn s})
-                    (datalevin/q '[:find ?k ?s :where [?e :projection/name ?k] [?e :projection/edn ?s]] conn))
-        ctxs (mapv (fn [[k s]] {:context/name k :context/edn s})
-                   (datalevin/q '[:find ?k ?s :where [?e :context/name ?k] [?e :context/edn ?s]] conn))
-        plugins (mapv (fn [[k s]] {:plugin/name k :plugin/edn s})
-                      (datalevin/q '[:find ?k ?s :where [?e :plugin/name ?k] [?e :plugin/edn ?s]] conn))
-        cmds (mapv (fn [[k s]] {:command/key k :command/edn s})
-                   (datalevin/q '[:find ?k ?s :where [?e :command/key ?k] [?e :command/edn ?s]] conn))
-        hooks (mapv (fn [[k s]] {:hook/name k :hook/edn s})
-                    (datalevin/q '[:find ?k ?s :where [?e :hook/name ?k] [?e :hook/edn ?s]] conn))
-        metas (mapv (fn [[k s]] {:meta/key k :meta/edn s})
-                    (datalevin/q '[:find ?k ?s :where [?e :meta/key ?k] [?e :meta/edn ?s]] conn))]
-    (concat props rels types binds views projs ctxs plugins cmds hooks metas)))
+  (let [kv (datalevin/datalog-kv conn)]
+    (datalevin/open-dbi! kv meta-dbi)
+    (datalevin/open-dbi! kv files-dbi)
+    (datalevin/open-dbi! kv acts-dbi)
+    kv))
+
+(defn- pull-reified-from-conn
+  "Pulls compact reified proposition maps + referenced nodes + provenance from `conn`."
+  [conn]
+  (let [pattern [:prop/id :prop/r :prop/at-line :prop/seq :prop/extra-edn
+                 {:prop/a datalog/compact-pull-attrs}
+                 {:prop/b datalog/compact-pull-attrs}
+                 {:prop/prov [:prov/file :prov/at-file :prov/context :prov/how :prov/by]}]]
+    (vec (datalevin/q [:find [(list 'pull '?p pattern) '...]
+                       :where ['?p :prop/id '_]]
+                      conn))))
+
+(defn- load-kv-files
+  "Reads all `{source-file manifest}` entries from the `kimun-files` KV DBI."
+  [kv]
+  (into {} (datalevin/get-kv-range kv files-dbi)))
+
+(defn- hydrate-db-from-disk
+  "Reads persisted compact v3 state from `conn` KV DBIs and Datalog into Ring 0 `db`,
+   returning nil when neither meta nor watermark is persisted."
+  [host conn]
+  (let [kv (ensure-dbis! conn)
+        meta-kv (datalevin/get-kv kv meta-dbi "meta")
+        wm (datalevin/get-kv kv meta-dbi "watermark")]
+    (when (or (some? meta-kv) (some? wm))
+      (datalog/compact-storage->db host
+                                   (or meta-kv {})
+                                   (load-kv-files kv)
+                                   (pull-reified-from-conn conn)))))
 
 (defn- retract-observed-eids
-  "Finds Datalevin entity IDs of `:observed` propositions from `sources`."
+  "Finds Datalevin entity IDs of reified `:observed` propositions from `sources`."
   [conn sources]
   (if (empty? sources)
     []
     (vec (datalevin/q '[:find [?e ...]
                         :in $ [?f ...]
                         :where
-                        [?e :prop/source-file ?f]
-                        [?e :proposition/how :observed]]
+                        [?e :prop/prov ?pv]
+                        [?pv :prov/file ?f]
+                        [?pv :prov/how :observed]]
                       conn (vec sources)))))
 
 (defn- all-derived-eids
-  "Finds all derived entity IDs (excluding `:activity/id` provenance) for full rebuilds."
+  "Finds all Datalevin entity IDs stored under compact v3 unique attributes."
   [conn]
-  (let [attrs [:prop/id :rel/name :type/name :binding/key :view/name
-               :projection/name :context/name :plugin/name :command/key :hook/name :entity/id]]
-    (->> attrs
-         (mapcat (fn [a] (datalevin/q (vector :find ['?e '...] :where ['?e a '_]) conn)))
-         distinct
-         vec)))
+  (->> [:prop/id :entity/id :prov/id]
+       (mapcat (fn [a] (datalevin/q (vector :find ['?e '...] :where ['?e a '_]) conn)))
+       distinct
+       vec))
+
+(defn- append-bounded-activity
+  "Appends `activity` (when non-nil) to `old-acts`, keeping at most `max-activities`."
+  [old-acts activity]
+  (let [acts (cond-> (vec (or old-acts []))
+               activity (conj activity))]
+    (if (> (count acts) max-activities)
+      (subvec acts (- (count acts) max-activities))
+      acts)))
+
+(defn- open-compact-conn!
+  "Opens `conn` at `dir` (or ephemeral when nil), initializes KV DBIs, and syncs
+   any persisted dynamic `:kimun.rel.*` schema attributes."
+  [dir]
+  (let [conn (datalevin/open-conn dir datalog/compact-base-schema)
+        kv (ensure-dbis! conn)
+        saved-schema (datalevin/get-kv kv meta-dbi "schema")]
+    (when (seq saved-schema)
+      (datalevin/update-schema! conn saved-schema))
+    {:conn conn
+     :schema (merge datalog/compact-base-schema saved-schema)}))
+
+(defn- write-compact-full!
+  "Writes a full `compact` projection (`meta-kv`, `files-kv`, `schema`, `watermark`,
+   `acts`, and `tx-data`) into an empty/clean `conn`."
+  [conn compact watermark acts]
+  (let [kv (ensure-dbis! conn)]
+    (when (seq (:schema compact))
+      (datalevin/update-schema! conn (:schema compact)))
+    (let [kv-ops (cond-> [[:put meta-dbi "meta" (:meta-kv compact)]
+                          [:put meta-dbi "schema" (:schema compact)]]
+                   watermark
+                   (conj [:put meta-dbi "watermark" (assoc watermark :deltas-since-compact 0)])
+                   (seq acts)
+                   (conj [:put acts-dbi "list" acts])
+                   true
+                   (into (for [[f mf] (:files-kv compact)] [:put files-dbi f mf])))]
+      (datalevin/transact-kv! kv kv-ops)
+      (when (seq (:tx-data compact))
+        (datalevin/transact! conn (:tx-data compact))))))
+
+(defn- rebuild-store-atomically!
+  "Rebuilds durable store `dir` via a sibling temporary directory + atomic rename
+   so LMDB pages are compacted cleanly; falls back to in-place reset for ephemeral
+   stores without `:dir`."
+  [host st dir payload-db watermark acts]
+  (let [pdb (or payload-db (db/empty-db))
+        max-seq (dec (count (:propositions pdb)))
+        compact (-> (datalog/db->compact-storage host pdb {:seq-offset 0})
+                    (update :meta-kv assoc :max-seq max-seq))
+        full-schema (merge datalog/compact-base-schema (:schema compact))]
+    (if (and dir (not (str/blank? (str dir))))
+      (let [pid (try (.pid (java.lang.ProcessHandle/current)) (catch Exception _ 0))
+            tmp-dir (str dir ".next-" pid "-" (System/nanoTime))
+            old-dir (when (fs/exists? dir) (str dir ".old-" (System/nanoTime)))]
+        (try
+          (let [tmp-conn (datalevin/open-conn tmp-dir full-schema)]
+            (try
+              (write-compact-full! tmp-conn compact watermark acts)
+              (finally
+                (datalevin/close-conn tmp-conn))))
+          (when-let [cur (:conn @st)]
+            (datalevin/close-conn cur)
+            (swap! st assoc :conn nil))
+          (when old-dir
+            (fs/move dir old-dir {:replace-existing true}))
+          (fs/move tmp-dir dir {:replace-existing true})
+          (when old-dir
+            (try (fs/delete-tree old-dir) (catch Exception _ nil)))
+          (let [{:keys [conn schema]} (open-compact-conn! dir)]
+            (swap! st assoc :conn conn :schema schema :hydrated-cache payload-db))
+          (catch Throwable t
+            (when (fs/exists? tmp-dir)
+              (try (fs/delete-tree tmp-dir) (catch Exception _ nil)))
+            (throw t))))
+      (let [conn (or (:conn @st)
+                     (let [{:keys [conn]} (open-compact-conn! nil)]
+                       (swap! st assoc :conn conn)
+                       conn))
+            kv (ensure-dbis! conn)
+            eids (all-derived-eids conn)]
+        (when (seq eids)
+          (datalevin/transact! conn (mapv #(vector :db/retractEntity %) eids)))
+        (datalevin/clear-dbi! kv meta-dbi)
+        (datalevin/clear-dbi! kv files-dbi)
+        (datalevin/clear-dbi! kv acts-dbi)
+        (write-compact-full! conn compact watermark acts)
+        (swap! st assoc :schema full-schema :hydrated-cache payload-db)))))
 
 (defn make-datalevin-engine
-  "Creates a Datalevin LMDB `EngineStore` + `contracts/DerivedEngine`.
+  "Creates a Datalevin LMDB v3 `EngineStore` + `contracts/DerivedEngine`.
    Accepts optional `{:dir path :host host}`; nil `:dir` creates an ephemeral
-   in-memory Datalevin pod connection."
+   Datalevin pod connection."
   ([] (make-datalevin-engine {}))
   ([{:keys [dir host]}]
    (let [h (or host default-host/host)
          st (atom {:dir (when (and dir (not (str/blank? (str dir)))) (str dir))
                    :conn nil
-                   :schema datalog/kimun-schema})]
+                   :schema datalog/compact-base-schema
+                   :hydrated-cache nil})]
      (letfn [(ensure-conn! []
                (or (:conn @st)
-                   (let [conn (datalevin/open-conn (:dir @st) (:schema @st))]
-                     (swap! st assoc :conn conn)
+                   (let [{:keys [conn schema]} (open-compact-conn! (:dir @st))]
+                     (swap! st assoc :conn conn :schema schema)
                      conn)))]
        (reify
          EngineStore
@@ -296,80 +400,145 @@
          (close-engine! [_]
            (when-let [conn (:conn @st)]
              (datalevin/close-conn conn)
-             (swap! st assoc :conn nil))
+             (swap! st assoc :conn nil :hydrated-cache nil))
            nil)
          (read-watermark [_]
            (let [conn (ensure-conn!)
-                 pulled (datalevin/pull conn '[:meta/key :meta/edn] [:meta/key "kimun:watermark"])]
-             (when-let [s (:meta/edn pulled)]
-               (edn/read-string s))))
+                 kv (ensure-dbis! conn)]
+             (datalevin/get-kv kv meta-dbi "watermark")))
          (hydrate-db [_]
-           (let [conn (ensure-conn!)
-                 maps (pull-all-tx-maps conn)]
-             (when (or (seq maps)
-                       (some? (:meta/edn (datalevin/pull conn '[:meta/edn] [:meta/key "kimun:watermark"]))))
-               (datalog/tx-maps->db maps))))
+           (or (:hydrated-cache @st)
+               (let [hdb (hydrate-db-from-disk h (ensure-conn!))]
+                 (when hdb
+                   (swap! st assoc :hydrated-cache hdb))
+                 hdb)))
          (apply-delta! [_ {:keys [retract-sources db-after delta-db activity watermark full-sync? seq-offset]}]
            (let [conn (ensure-conn!)
-                 retracts (cond
-                            full-sync?
-                            (mapv #(vector :db/retractEntity %) (all-derived-eids conn))
-
-                            (seq retract-sources)
-                            (mapv #(vector :db/retractEntity %) (retract-observed-eids conn retract-sources))
-
-                            :else [])
-                 payload-db (or delta-db db-after)
-                 upserts (if payload-db
-                           (datalog/db->tx-data h payload-db {:seq-offset (long (or seq-offset 0))})
-                           [])
-                 wm-tx (when watermark
-                         [{:meta/key "kimun:watermark"
-                           :meta/edn (pr-str watermark)}])
-                 act-tx (when activity
-                          [{:activity/id (:id activity)
-                            :activity/actor (:actor activity)
-                            :activity/at (:at activity)
-                            :activity/edn (pr-str activity)}])
-                 tx-writes (vec (concat upserts wm-tx act-tx))]
-             (when (seq retracts)
-               (datalevin/transact! conn retracts))
-             (when (seq tx-writes)
-               (datalevin/transact! conn tx-writes))
-             {:ok true :tx-count (+ (count retracts) (count tx-writes))}))
-         (query-engine [_ q-spec inputs]
-           (apply datalevin/q q-spec (ensure-conn!) inputs))
-         (pull-engine [_ pattern eid]
-           (datalevin/pull (ensure-conn!) pattern eid))
+                 kv (ensure-dbis! conn)
+                 old-acts (datalevin/get-kv kv acts-dbi "list")
+                 acts' (append-bounded-activity old-acts activity)
+                 old-wm (datalevin/get-kv kv meta-dbi "watermark")
+                 deltas-n (inc (long (or (:deltas-since-compact old-wm) 0)))]
+             (if (or full-sync?
+                     (and (:dir @st) db-after (>= deltas-n compact-delta-threshold)))
+               (do
+                 (rebuild-store-atomically! h st (:dir @st) (or db-after delta-db) watermark acts')
+                 {:ok true :rebuilt? true})
+               (let [retract-set (set retract-sources)
+                     old-files (if (seq retract-set) (load-kv-files kv) {})
+                     candidate-datoms (into #{}
+                                            (mapcat #(get-in old-files [% :direct-datoms]))
+                                            retract-set)
+                     remaining-datoms (if (seq candidate-datoms)
+                                        (into #{}
+                                              (mapcat (fn [[f mf]]
+                                                        (when-not (contains? retract-set f)
+                                                          (:direct-datoms mf))))
+                                              old-files)
+                                        #{})
+                     direct-retracts (for [[aid attr v] candidate-datoms
+                                           :when (not (contains? remaining-datoms [aid attr v]))]
+                                       [:db/retract [:entity/id aid] attr v])
+                     obs-eids (retract-observed-eids conn retract-set)
+                     eid-retracts (map #(vector :db/retractEntity %) obs-eids)
+                     retracts (vec (concat direct-retracts eid-retracts))
+                     payload-db (or delta-db db-after)
+                     old-meta (or (datalevin/get-kv kv meta-dbi "meta") {})
+                     old-max-seq (long (or (:max-seq old-meta) -1))
+                     eff-seq-offset (if delta-db
+                                      (max (long (or seq-offset 0)) (inc old-max-seq))
+                                      (long (or seq-offset 0)))
+                     new-max-seq (if (and payload-db (seq (:propositions payload-db)))
+                                   (+ eff-seq-offset (dec (count (:propositions payload-db))))
+                                   old-max-seq)
+                     compact (when payload-db
+                               (datalog/db->compact-storage h payload-db {:seq-offset eff-seq-offset}))
+                     old-schema (or (datalevin/get-kv kv meta-dbi "schema") {})
+                     new-schema-attrs (when compact
+                                        (into {}
+                                              (remove (fn [[k _]] (contains? old-schema k)))
+                                              (:schema compact)))
+                     merged-schema (merge old-schema new-schema-attrs)
+                     meta-source (or db-after delta-db)
+                     merged-meta (cond
+                                   compact
+                                   (let [mnew (:meta-kv compact)]
+                                     (cond-> (merge old-meta
+                                                    (when meta-source
+                                                      (cond-> (select-keys meta-source
+                                                                           [:relations :types :type-bindings :views :projections :plugins :commands])
+                                                        (seq (:hooks meta-source)) (assoc :hooks (:hooks meta-source))
+                                                        (seq (:contexts meta-source)) (assoc :contexts (:contexts meta-source))
+                                                        (some? (:store-namespace meta-source)) (assoc :store-namespace (:store-namespace meta-source))
+                                                        (seq (:store-links meta-source)) (assoc :store-links (:store-links meta-source)))))
+                                       true (assoc :max-seq new-max-seq
+                                                   :direct-rels (merge-with into
+                                                                            (or (:direct-rels old-meta) {})
+                                                                            (:direct-rels mnew))
+                                                   :reified-rels (into (or (:reified-rels old-meta) #{})
+                                                                       (:reified-rels mnew)))))
+                                   :else (assoc old-meta :max-seq new-max-seq))
+                     del-file-ops (for [f retract-set :when (contains? old-files f)] [:del files-dbi f])
+                     put-file-ops (for [[f mf] (:files-kv compact)] [:put files-dbi f mf])
+                     kv-ops (vec (concat
+                                  [[:put meta-dbi "meta" merged-meta]]
+                                  (when (seq new-schema-attrs)
+                                    [[:put meta-dbi "schema" merged-schema]])
+                                  (when watermark
+                                    [[:put meta-dbi "watermark" (assoc watermark :deltas-since-compact deltas-n)]])
+                                  (when (seq acts')
+                                    [[:put acts-dbi "list" acts']])
+                                  del-file-ops
+                                  put-file-ops))]
+                 (when (seq retracts)
+                   (datalevin/transact! conn retracts))
+                 (when (seq new-schema-attrs)
+                   (datalevin/update-schema! conn new-schema-attrs)
+                   (swap! st update :schema merge new-schema-attrs))
+                 (when (seq kv-ops)
+                   (datalevin/transact-kv! kv kv-ops))
+                 (when (seq (:tx-data compact))
+                   (datalevin/transact! conn (:tx-data compact)))
+                 (swap! st assoc :hydrated-cache db-after)
+                 {:ok true :tx-count (+ (count retracts) (count (:tx-data compact)))}))))
+         (query-engine [this q-spec inputs]
+           (let [conn (ensure-conn!)
+                 kv (ensure-dbis! conn)
+                 meta-kv (datalevin/get-kv kv meta-dbi "meta")
+                 rw (datalog/rewrite-query-for-compact q-spec (:direct-rels meta-kv) (:reified-rels meta-kv))]
+             (if (= :datalevin (:mode rw))
+               (apply datalevin/q (:query rw) conn inputs)
+               (apply datalog/datalog-q (or (hydrate-db this) (db/empty-db)) q-spec inputs))))
+         (pull-engine [this pattern eid]
+           (let [pvars (into #{} (filter keyword?) (tree-seq coll? seq pattern))]
+             (if (some #{:entity/label :term/ancestor :prop/edn} pvars)
+               (datalog/db-pull (or (hydrate-db this) (db/empty-db)) pattern eid)
+               (datalevin/pull (ensure-conn!) pattern eid))))
          (engine-schema [_]
-           (datalevin/schema (ensure-conn!)))
+           (ensure-conn!)
+           (datalevin/schema (:conn @st)))
          (transact-raw! [_ items]
            (let [conn (ensure-conn!)]
              (datalevin/transact! conn items)
+             (swap! st assoc :hydrated-cache nil)
              {:backend :datalevin :tx-count (count items)}))
          (list-activities [_]
-           (let [conn (ensure-conn!)]
-             (->> (datalevin/q '[:find [?s ...] :where [_ :activity/edn ?s]] conn)
-                  (map edn/read-string)
+           (let [conn (ensure-conn!)
+                 kv (ensure-dbis! conn)]
+             (->> (or (datalevin/get-kv kv acts-dbi "list") [])
                   (sort-by :at)
                   vec)))
 
          contracts/DerivedEngine
          (sync! [this db]
-           (let [conn (ensure-conn!)
-                 retracts (mapv #(vector :db/retractEntity %) (all-derived-eids conn))
-                 upserts (datalog/db->tx-data h db)]
-             (when (seq retracts)
-               (datalevin/transact! conn retracts))
-             (when (seq upserts)
-               (datalevin/transact! conn upserts))
-             this))
-         (query [_ q-spec]
-           (let [conn (ensure-conn!)]
-             (datalevin/q q-spec conn)))
+           (ensure-conn!)
+           (rebuild-store-atomically! h st (:dir @st) db nil nil)
+           this)
+         (query [this q-spec]
+           (query-engine this q-spec []))
          (verify [_ db]
            (let [conn (ensure-conn!)
-                 hydrated (datalog/tx-maps->db (pull-all-tx-maps conn))
+                 hydrated (or (hydrate-db-from-disk h conn) (db/empty-db))
                  fresh-tx (datalog/db->tx-data h db)
                  hyd-tx (datalog/db->tx-data h hydrated)]
              {:ok (= fresh-tx hyd-tx)
@@ -377,9 +546,14 @@
               :fresh-entities (count fresh-tx)}))
          (reset! [this]
            (let [conn (ensure-conn!)
+                 kv (ensure-dbis! conn)
                  eids (all-derived-eids conn)]
              (when (seq eids)
                (datalevin/transact! conn (mapv #(vector :db/retractEntity %) eids)))
+             (datalevin/clear-dbi! kv meta-dbi)
+             (datalevin/clear-dbi! kv files-dbi)
+             (datalevin/clear-dbi! kv acts-dbi)
+             (swap! st assoc :hydrated-cache nil)
              this)))))))
 
 (defn load-engine-configs
@@ -396,3 +570,50 @@
               (if (map? m) m {}))
             (catch Exception _ {}))
        {}))))
+
+(defn- file-byte-len
+  "Returns byte length of regular file `path`, or 0 when absent."
+  [path]
+  (let [f (java.io.File. (str path))]
+    (if (.isFile f) (.length f) 0)))
+
+(defn compact-dir!
+  "Rebuilds durable Datalevin LMDB store `dir` atomically into a fresh compact v3
+   layout, dropping legacy DBIs and reclaiming LMDB free pages. Accepts `dir` path
+   or `{:dir path :host host}`."
+  [dir-or-opts]
+  (let [opts (if (map? dir-or-opts) dir-or-opts {:dir dir-or-opts})
+        h (or (:host opts) default-host/host)
+        dir (some-> (:dir opts) str)]
+    (if (or (str/blank? dir) (not (fs/exists? dir)))
+      {:compacted? false :reason :missing-dir :dir dir}
+      (let [mdb (fs/path dir "data.mdb")
+            bytes-before (file-byte-len mdb)
+            {:keys [conn schema]} (open-compact-conn! dir)
+            st (atom {:dir dir :conn conn :schema schema :hydrated-cache nil})]
+        (try
+          (let [kv (ensure-dbis! conn)
+                wm (datalevin/get-kv kv meta-dbi "watermark")
+                acts (datalevin/get-kv kv acts-dbi "list")
+                hdb (hydrate-db-from-disk h conn)]
+            (if (nil? hdb)
+              (do
+                (when-let [c (:conn @st)]
+                  (datalevin/close-conn c)
+                  (swap! st assoc :conn nil))
+                {:compacted? false :reason :uninitialized :dir dir :bytes-before bytes-before})
+              (do
+                (rebuild-store-atomically! h st dir hdb wm acts)
+                (when-let [c (:conn @st)]
+                  (datalevin/close-conn c)
+                  (swap! st assoc :conn nil))
+                (let [bytes-after (file-byte-len mdb)]
+                  {:compacted? true
+                   :dir dir
+                   :bytes-before bytes-before
+                   :bytes-after bytes-after
+                   :reclaimed (- bytes-before bytes-after)}))))
+          (catch Throwable t
+            (when-let [c (:conn @st)]
+              (try (datalevin/close-conn c) (catch Throwable _ nil)))
+            (throw t)))))))

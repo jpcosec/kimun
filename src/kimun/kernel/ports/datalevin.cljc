@@ -218,3 +218,41 @@
   "Returns the active schema map of Datalevin `conn`."
   [conn]
   (call 'schema [conn]))
+
+(defn update-schema!
+  "Merges additional attribute definitions `schema-map` into live Datalevin `conn`."
+  [conn schema-map]
+  (if (seq schema-map)
+    (call 'update-schema [conn schema-map])
+    (schema conn)))
+
+(defn datalog-kv
+  "Returns the underlying LMDB KV store handle for Datalevin connection `conn`."
+  [conn]
+  (call 'datalog-kv [conn]))
+
+(defn open-dbi!
+  "Opens (or creates) named LMDB sub-database `dbi-name` on KV handle `kv`."
+  [kv dbi-name]
+  (call 'open-dbi [kv (str dbi-name)]))
+
+(defn transact-kv!
+  "Atomically applies KV write/delete ops `[:put dbi k v]` / `[:del dbi k]` on `kv`."
+  [kv ops]
+  (when (seq ops)
+    (call 'transact-kv [kv (vec ops)])))
+
+(defn get-kv
+  "Reads stored value for key `k` from `dbi-name` on KV handle `kv`, or nil."
+  [kv dbi-name k]
+  (call 'get-value [kv (str dbi-name) k]))
+
+(defn get-kv-range
+  "Reads all `[k v]` pairs from `dbi-name` on KV handle `kv`."
+  [kv dbi-name]
+  (call 'get-range [kv (str dbi-name) [:all]]))
+
+(defn clear-dbi!
+  "Clears all entries in `dbi-name` on KV handle `kv`."
+  [kv dbi-name]
+  (call 'clear-dbi [kv (str dbi-name)]))

@@ -147,12 +147,36 @@
    (when (and eng (not= :memory (engine/engine-kind eng)))
      (engine/apply-delta! eng (assoc opts :db-after db)))))
 
+(defn- delta-sync-opts
+  "Builds incremental `:delta-db` and `:seq-offset` options for `sync-engine!`
+   when `ops` only appends new `:assert` or `:def-relation` entries and
+   `prev-db` has no `:type-bindings`."
+  [prev-db db ops]
+  (let [before-n (count (:propositions prev-db))
+        after-n (count (:propositions db))
+        assert-n (count (filter #(= :assert (:op %)) ops))]
+    (if (and (seq ops)
+             (every? #(#{:assert :def-relation} (:op %)) ops)
+             (= (- after-n before-n) assert-n)
+             (empty? (:type-bindings prev-db)))
+      (let [new-props (subvec (:propositions db) before-n)
+            prev-rels (set (keys (:relations prev-db)))
+            new-rels (into {} (remove (comp prev-rels key)) (:relations db))
+            delta-db (assoc (db/empty-db)
+                            :propositions new-props
+                            :relations new-rels)]
+        {:delta-db delta-db :seq-offset before-n})
+      {})))
+
 (defn- transact-one!
   "Applies `op` to `:db` inside `state` atom under `host`, syncing attached
    `EngineStore` when present."
   [state host op]
-  (let [{:keys [db engine]} (swap! state update :db #(db/transact % host [op]))]
-    (sync-engine! engine db {})
+  (let [prev-box (volatile! nil)
+        {:keys [db engine]} (swap! state (fn [s]
+                                          (vreset! prev-box (:db s))
+                                          (update s :db #(db/transact % host [op]))))]
+    (sync-engine! engine db (delta-sync-opts @prev-box db [op]))
     db))
 
 (defn- last-prop-of
@@ -1495,8 +1519,11 @@
    `EngineStore`; returns the new db. Nothing is written to disk and a `reload!`
    drops them."
   [{:keys [state host]} ops]
-  (let [{:keys [db engine]} (swap! state update :db #(db/transact % host ops))]
-    (sync-engine! engine db {})
+  (let [prev-box (volatile! nil)
+        {:keys [db engine]} (swap! state (fn [s]
+                                          (vreset! prev-box (:db s))
+                                          (update s :db #(db/transact % host ops))))]
+    (sync-engine! engine db (delta-sync-opts @prev-box db ops))
     db))
 
 (defn apply-incremental!
