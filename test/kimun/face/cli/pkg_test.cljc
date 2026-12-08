@@ -106,7 +106,9 @@
       (let [chk (run-cli root "pkg" "check")
             rd (run-cli root "declare" "read")
             rd-one (run-cli root "declare" "read" "kimun/app.clj")
-            ev (run-cli root "eval" "--read-only" "--memory" "--" "(count (q {:r \"ext.onto/widget-title\"}))")]
+            ev (run-cli root "eval" "--read-only" "--memory" "--" "(count (q {:r \"ext.onto/widget-title\"}))")
+            vd (run-cli root "eval" "--read-only" "--memory" "--"
+                        "(view-data {:query \"[:find ?n :where [?p :prop/r \\\"ext.onto/widget-title\\\"] [?p :prop/a ?a] [?a :term/name ?n]]\"})")]
         (is (true? (:ok chk)) (pr-str chk))
         (is (= {:bundled 21 :project 0 :locked 1} (get-in chk [:data :by-origin])))
         (is (true? (:ok rd)) (pr-str rd))
@@ -114,4 +116,6 @@
         (is (true? (:ok rd-one)) (pr-str rd-one))
         (is (= ["locked:ext/onto/src/ext/onto.clj"] (get-in rd-one [:data :required])))
         (is (true? (:ok ev)) (pr-str ev))
-        (is (= 1 (get-in ev [:data :value])))))))
+        (is (= 1 (get-in ev [:data :value])))
+        (is (true? (:ok vd)) (pr-str vd))
+        (is (= [["btn-save"]] (get-in vd [:data :value :rows])))))))

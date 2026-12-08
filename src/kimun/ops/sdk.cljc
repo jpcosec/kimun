@@ -526,10 +526,20 @@
   (authoring/declaration-files root))
 
 (defn- project-sources
-  "Reads `{:file rel :text ...}` for every `*.clj` under `<root>/kimun/`."
+  "Reads `{:file rel :text ...}` for `.clj` entries pinned via `kimun.lock.edn`
+   (deduplicated against local files) and all `*.clj` under `<root>/kimun/`."
   [root]
-  (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))})
-        (kimun-files root)))
+  (let [local-rels (kimun-files root)
+        local-reals (into #{}
+                          (map (fn [f] (str (fs/real-path (fs/path root f)))))
+                          local-rels)
+        locked-items (->> (pkg-resolver/locked-clj-entries root)
+                          (remove #(contains? local-reals (:real %))))]
+    (into (mapv (fn [{:keys [abs rel]}]
+                  {:file rel :text (slurp (str abs))})
+                locked-items)
+          (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+               local-rels))))
 
 (defn- project-reader
   "Safe file reader `(fn [rel] text-or-nil)` scoped under `root`."

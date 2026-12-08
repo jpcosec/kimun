@@ -343,8 +343,10 @@
                       (declare/validate-file-in-graph host/host graph rel appended eval-opts))
           [before after] (if graph-res
                            [(:before graph-res) (:after graph-res)]
-                           (let [others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
-                                 other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)]
+                           (let [other-texts (if (under-project? root abs)
+                                               (mapv (fn [item] {:file (:rel item) :text (slurp (str (:abs item)))})
+                                                     (remove #(= rel (:rel %)) (all-project-items root)))
+                                               [])]
                              [(when exists?
                                 (first (:results (declare/read-project-affected host/host (into [{:file rel :text current}] other-texts) [rel] eval-opts))))
                               (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))]))
@@ -401,8 +403,10 @@
                             (declare/validate-file-in-graph host/host graph rel candidate eval-opts))
                 [before after] (if graph-res
                                  [(:before graph-res) (:after graph-res)]
-                                 (let [others (when (under-project? root abs) (remove #(= rel %) (project-files root)))
-                                       other-texts (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) others)
+                                 (let [other-texts (if (under-project? root abs)
+                                                     (mapv (fn [item] {:file (:rel item) :text (slurp (str (:abs item)))})
+                                                           (remove #(= rel (:rel %)) (all-project-items root)))
+                                                     [])
                                        read-rel (fn [t]
                                                   (first (filter #(= rel (:file %))
                                                                  (declare/read-project host/host (into [{:file rel :text t}] other-texts) eval-opts))))]
