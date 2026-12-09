@@ -98,10 +98,263 @@
                  {:prefix p :opts (pr-str opts) :line line}))
     [p iri]))
 
+(defn- binding-syms
+  "Extracts unqualified symbol names bound by Clojure destructuring pattern `pat`."
+  [pat]
+  (cond
+    (symbol? pat)
+    (if (and (nil? (namespace pat)) (not= '& pat))
+      #{(name pat)}
+      #{})
+
+    (vector? pat)
+    (loop [xs pat out #{}]
+      (if-not (seq xs)
+        out
+        (let [x (first xs)]
+          (cond
+            (= '& x) (recur (rest xs) out)
+            (= :as x) (let [alias-sym (second xs)]
+                        (recur (nnext xs)
+                               (if (symbol? alias-sym)
+                                 (into out (binding-syms alias-sym))
+                                 out)))
+            :else (recur (rest xs) (into out (binding-syms x)))))))
+
+    (map? pat)
+    (reduce-kv
+     (fn [out k v]
+       (if (keyword? k)
+         (let [kn (name k)]
+           (cond
+             (contains? #{"keys" "strs" "syms"} kn)
+             (into out (keep #(when (symbol? %) (name %))) (when (sequential? v) v))
+
+             (= "as" kn)
+             (if (symbol? v) (into out (binding-syms v)) out)
+
+             :else out))
+         (into out (binding-syms k))))
+     #{}
+     pat)
+
+    :else #{}))
+
+(defn- binding-default-exprs
+  "Collects `:or` default value expressions embedded in destructuring pattern `pat`."
+  [pat]
+  (cond
+    (vector? pat)
+    (mapcat binding-default-exprs pat)
+
+    (map? pat)
+    (concat
+     (when (map? (:or pat)) (vals (:or pat)))
+     (mapcat binding-default-exprs (remove keyword? (keys pat))))
+
+    :else nil))
+
+(declare collect-free-bare-syms)
+
+(defn- collect-seq-bindings
+  "Processes sequential binding vector `bindings` (`[p1 e1 p2 e2 ...]`), returning
+   `[free-syms final-bound]`."
+  [bindings bound]
+  (loop [pairs (partition 2 bindings)
+         cur-bound bound
+         out #{}]
+    (if-not (seq pairs)
+      [out cur-bound]
+      (let [[b-pat init-expr] (first pairs)
+            f1 (collect-free-bare-syms init-expr cur-bound)
+            f2 (reduce (fn [acc e] (into acc (collect-free-bare-syms e cur-bound)))
+                       #{}
+                       (binding-default-exprs b-pat))]
+        (recur (rest pairs)
+               (into cur-bound (binding-syms b-pat))
+               (-> out (into f1) (into f2)))))))
+
+(defn- collect-fn-arities
+  "Collects free bare symbols across single-arity `[params & body]` or multi-arity
+   `(([params & body]) ...)` forms under `fn-bound`."
+  [arities fn-bound]
+  (let [arity-list (cond
+                     (vector? (first arities)) [arities]
+                     :else (filter seq? arities))]
+    (reduce (fn [out arity]
+              (let [params (first arity)
+                    body (rest arity)
+                    b' (into fn-bound (binding-syms params))
+                    dflt-syms (reduce (fn [acc e] (into acc (collect-free-bare-syms e fn-bound)))
+                                      #{}
+                                      (binding-default-exprs params))]
+                (-> out
+                    (into dflt-syms)
+                    (into (mapcat #(collect-free-bare-syms % b')) body))))
+            #{}
+            arity-list)))
+
+(defn- collect-for-bindings
+  "Processes `for`/`doseq` binding vector `bindings`, returning `[free-syms final-bound]`."
+  [bindings bound]
+  (loop [xs bindings
+         cur-bound bound
+         out #{}]
+    (if-not (seq xs)
+      [out cur-bound]
+      (let [x (first xs)]
+        (cond
+          (= :let x)
+          (let [let-vec (second xs)]
+            (if (vector? let-vec)
+              (let [[f b'] (collect-seq-bindings let-vec cur-bound)]
+                (recur (nnext xs) b' (into out f)))
+              (recur (nnext xs) cur-bound out)))
+
+          (contains? #{:when :while} x)
+          (recur (nnext xs) cur-bound (into out (collect-free-bare-syms (second xs) cur-bound)))
+
+          (>= (count xs) 2)
+          (let [b-pat x
+                coll-expr (second xs)
+                f1 (collect-free-bare-syms coll-expr cur-bound)
+                f2 (reduce (fn [acc e] (into acc (collect-free-bare-syms e cur-bound)))
+                           #{}
+                           (binding-default-exprs b-pat))]
+            (recur (nnext xs)
+                   (into cur-bound (binding-syms b-pat))
+                   (-> out (into f1) (into f2))))
+
+          :else
+          [out cur-bound])))))
+
+(defn- collect-free-bare-syms
+  "Collects unqualified bare symbol names in `form` excluding locally bound
+   parameters and binding variables."
+  [form bound]
+  (cond
+    (symbol? form)
+    (if (and (nil? (namespace form)) (not (contains? bound (name form))))
+      #{(name form)}
+      #{})
+
+    (or (vector? form) (set? form))
+    (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} form)
+
+    (map? form)
+    (reduce-kv (fn [acc k v]
+                 (-> acc
+                     (into (collect-free-bare-syms k bound))
+                     (into (collect-free-bare-syms v bound))))
+               #{}
+               form)
+
+    (seq? form)
+    (let [head (first form)]
+      (cond
+        (contains? #{'relation 'def-relation 'def-type 'store-namespace 'store-link} head)
+        (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (drop 2 form))
+
+        (= 'def head)
+        (let [nm (second form)
+              b' (cond-> bound (and (symbol? nm) (nil? (namespace nm))) (conj (name nm)))]
+          (reduce (fn [acc x] (into acc (collect-free-bare-syms x b'))) #{} (drop 2 form)))
+
+        (contains? #{'defn 'defn- 'defmacro} head)
+        (let [nm (second form)
+              fn-bound (cond-> bound (and (symbol? nm) (nil? (namespace nm))) (conj (name nm)))
+              tail (drop 2 form)
+              tail (if (string? (first tail)) (rest tail) tail)
+              tail (if (map? (first tail)) (rest tail) tail)]
+          (collect-fn-arities tail fn-bound))
+
+        (contains? #{'fn 'fn*} head)
+        (let [maybe-nm (second form)
+              has-nm? (and (symbol? maybe-nm) (nil? (namespace maybe-nm)))
+              fn-bound (cond-> bound has-nm? (conj (name maybe-nm)))
+              tail (if has-nm? (drop 2 form) (rest form))]
+          (collect-fn-arities tail fn-bound))
+
+        (contains? #{'let 'let* 'loop 'loop* 'binding 'with-open} head)
+        (let [bindings (second form)
+              body (drop 2 form)]
+          (if (vector? bindings)
+            (let [[f b'] (collect-seq-bindings bindings bound)]
+              (reduce (fn [acc x] (into acc (collect-free-bare-syms x b'))) f body))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (contains? #{'when-let 'when-some 'when-first} head)
+        (let [bindings (second form)
+              body (drop 2 form)]
+          (if (and (vector? bindings) (>= (count bindings) 2))
+            (let [[f b'] (collect-seq-bindings (subvec bindings 0 2) bound)]
+              (reduce (fn [acc x] (into acc (collect-free-bare-syms x b'))) f body))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (contains? #{'if-let 'if-some} head)
+        (let [bindings (second form)
+              then-expr (nth form 2 nil)
+              else-expr (nth form 3 nil)]
+          (if (and (vector? bindings) (>= (count bindings) 2))
+            (let [[f b'] (collect-seq-bindings (subvec bindings 0 2) bound)]
+              (-> f
+                  (into (collect-free-bare-syms then-expr b'))
+                  (into (collect-free-bare-syms else-expr bound))))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (contains? #{'for 'doseq} head)
+        (let [bindings (second form)
+              body (drop 2 form)]
+          (if (vector? bindings)
+            (let [[f b'] (collect-for-bindings bindings bound)]
+              (reduce (fn [acc x] (into acc (collect-free-bare-syms x b'))) f body))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (= 'dotimes head)
+        (let [bindings (second form)
+              body (drop 2 form)]
+          (if (and (vector? bindings) (>= (count bindings) 2))
+            (let [f (collect-free-bare-syms (second bindings) bound)
+                  b' (into bound (binding-syms (first bindings)))]
+              (reduce (fn [acc x] (into acc (collect-free-bare-syms x b'))) f body))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (= 'letfn head)
+        (let [fnspecs (second form)
+              body (drop 2 form)]
+          (if (vector? fnspecs)
+            (let [fn-names (into #{}
+                                 (keep #(when (and (seq? %) (symbol? (first %)) (nil? (namespace (first %))))
+                                          (name (first %))))
+                                 fnspecs)
+                  b' (into bound fn-names)]
+              (-> (reduce (fn [acc spec]
+                            (if (seq? spec)
+                              (into acc (collect-fn-arities (rest spec) b'))
+                              acc))
+                          #{}
+                          fnspecs)
+                  (into (mapcat #(collect-free-bare-syms % b')) body)))
+            (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} (rest form))))
+
+        (= 'as-> head)
+        (let [expr (second form)
+              nm (nth form 2 nil)
+              forms (drop 3 form)
+              b' (into bound (binding-syms nm))]
+          (-> (collect-free-bare-syms expr bound)
+              (into (mapcat #(collect-free-bare-syms % b')) forms)))
+
+        :else
+        (reduce (fn [acc x] (into acc (collect-free-bare-syms x bound))) #{} form)))
+
+    :else #{}))
+
 (defn scan-canon-usage
   "Scans non-ns forms of `text` for local `relation`/`def-type` declarations
    (reporting `:shadowed` canonical names) and unqualified uses of canonical
-   names (`:uses-canon?` and `:active-canon`)."
+   names (`:uses-canon?` and `:active-canon`), excluding locally bound parameters
+   and binding variables."
   [text]
   (let [scan-ctx (sci/init {:readers literal/tag-reader})
         rdr (sci/reader (str text))
@@ -121,21 +374,13 @@
         local-defs (into local-decls
                          (for [f body
                                :when (and (seq? f)
-                                          (contains? #{'def 'defn 'defmacro} (first f))
+                                          (contains? #{'def 'defn 'defn- 'defmacro} (first f))
                                           (symbol? (second f))
                                           (nil? (namespace (second f))))]
                            (name (second f))))
         shadowed (vec (sort (filter canonical-names local-decls)))
         active-canon (into #{} (remove local-defs) canonical-names)
-        strip-head (fn [f]
-                     (if (and (seq? f) (contains? #{'relation 'def-relation 'def-type 'def 'defn 'defmacro 'store-namespace 'store-link} (first f)))
-                       (drop 2 f)
-                       f))
-        bare-syms (into #{}
-                        (for [form body
-                              x (tree-seq coll? seq (strip-head form))
-                              :when (and (symbol? x) (nil? (namespace x)))]
-                          (name x)))]
+        bare-syms (reduce (fn [acc form] (into acc (collect-free-bare-syms form #{}))) #{} body)]
     {:shadowed shadowed
      :active-canon active-canon
      :uses-canon? (boolean (some active-canon bare-syms))}))
