@@ -1,0 +1,35 @@
+{
+  "budgets": {
+    "cold_local": 20.0,
+    "edit_query": 8.0,
+    "edit_read": 6.0,
+    "query_warm": 4.0,
+    "resident_first": 25.0,
+    "resident_warm": 3.0
+  },
+  "desk_markdown_files": 328,
+  "head": "393196e2",
+  "over_budget": {},
+  "propositions": 14899,
+  "propositions_after_edit": 14899,
+  "samples": {
+    "query_warm": [
+      8.24750354498974,
+      1.1481814509897958,
+      1.171132518997183
+    ],
+    "resident_warm": [
+      0.7610625440138392,
+      0.7994277349789627,
+      0.7423417610116303
+    ]
+  },
+  "steps": {
+    "cold_local": 6.89,
+    "edit_query": 7.79,
+    "edit_read": 1.34,
+    "query_warm": 1.17,
+    "resident_first": 8.17,
+    "resident_warm": 0.76
+  }
+}
