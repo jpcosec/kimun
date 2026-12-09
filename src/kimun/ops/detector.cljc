@@ -30,9 +30,7 @@
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.support.support :as support]
-            [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.languages :as languages]
-            [kimun.lib.models.projection :as projection]
             [kimun.lib.scxml.machine :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
@@ -383,31 +381,18 @@
                        changed (vec (sort (:changed-files raw-diff)))
                        retract-set (into (set deleted) changed)
                        retract-plans (retract-plans-for-deleted db-before deleted)
-                       db-retracted (db/retract-source-files db-before retract-set)
-                       rdata (when (seq changed)
-                               (plugins/reading-assert-ops root sources changed tol?))
-                       rcache (when (and (seq changed) (seq (db/projections db-retracted)))
-                                (reading-cache/open-cache root sources))
-                       ing (when (and (seq changed) (seq (db/projections db-retracted)))
-                             (projection/ingest-project db-retracted changed (plugins/project-reader root)
-                                                        (cond-> {:roundtrip? false}
-                                                          (:cache-opt rcache) (assoc :cache (:cache-opt rcache)))))
-                       _ (when rcache ((:flush! rcache)))
-                       delta-ops (vec (concat (:ops rdata) (:ops ing)))
-                       db-after (db/transact db-retracted host/host delta-ops)
-                       delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
-                       delta-db (db/transact delta-seed host/host delta-ops)
-                       act (engine/prov-activity host/host
-                                                 {:actor (or (:actor opts) "detector")
-                                                  :retract-sources retract-set
-                                                  :asserted-ids (mapv :id (:propositions delta-db))
-                                                  :used-hashes (select-keys new-files (vec retract-set))})
-                       _ (session/apply-incremental! session db-after
-                                                     {:retract-sources retract-set
-                                                      :delta-db delta-db
-                                                      :activity act
-                                                      :watermark new-wm
-                                                      :seq-offset (count (:propositions db-retracted))})
+                       {:keys [db-after reading-errors]}
+                       (plugins/apply-incremental-files!
+                        root session retract-set changed
+                        {:sources sources
+                         :tol? tol?
+                         :watermark new-wm
+                         :activity-fn (fn [touched delta-db]
+                                        (engine/prov-activity host/host
+                                                              {:actor (or (:actor opts) "detector")
+                                                               :retract-sources touched
+                                                               :asserted-ids (mapv :id (:propositions delta-db))
+                                                               :used-hashes (select-keys new-files (vec touched))}))})
                        del-events (mapv (fn [p]
                                           (let [rplans (get retract-plans p)
                                                 shash (str "deleted:" p ":" (or (:head new-wm) "wt") ":" (get old-files p))]
@@ -437,7 +422,7 @@
                     :certainty (:certainty all-sosten)
                     :consequences (:consequences all-sosten)
                     :declaration-errors (:declaration-errors st)
-                    :reading-errors (vec (or (:reading-errors rdata) []))})
+                    :reading-errors reading-errors})
 
                  ;; :rebuild or :full?
                  (let [rdata (plugins/reading-assert-ops root sources all-files tol?)

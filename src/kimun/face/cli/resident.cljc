@@ -181,7 +181,8 @@
 
 (defn- update-session-for-files!
   "Incrementally updates `session` when only non-declaration files changed, or
-   reloads/reopens when declarations or projections changed. Returns updated entry."
+   reopens when declarations changed; projections are refreshed by
+   `apply-incremental-files!`. Returns updated entry."
   [root state-atom sess-key entry stat-sig opts]
   (let [{:keys [eval-cache reading-mem-cache]} @state-atom
         old-sig (:stat-sig entry)
@@ -194,10 +195,7 @@
       (and same-files? same-decls?)
       entry
 
-      (or no-read?
-          (and same-decls?
-               (let [db (:db (session/snapshot session))]
-                 (empty? (db/projections db)))))
+      (or no-read? same-decls?)
       (if no-read?
         (let [updated (assoc entry :stat-sig stat-sig)]
           (swap! state-atom assoc-in [:sessions sess-key] updated)

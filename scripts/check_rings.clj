@@ -174,6 +174,24 @@
          :when target]
      target)))
 
+(def incremental-sync-primitives
+  "Kernel/lib primitives of the incremental file sync. Outside kernel and lib only
+   `sync-owner` calls them (`apply-incremental-files!`): one incremental sync, so
+   a face or another ops namespace cannot drift from it (2026-12-09)."
+  #{"retract-source-files" "apply-incremental!"})
+
+(def sync-owner
+  "The one ops namespace that may call `incremental-sync-primitives`."
+  "kimun.ops.plugins")
+
+(defn- sync-primitive-calls
+  "Qualified calls to `incremental-sync-primitives` inside `forms`."
+  [forms]
+  (distinct
+   (for [f (tree-seq coll? seq forms)
+         :when (and (symbol? f) (namespace f) (contains? incremental-sync-primitives (name f)))]
+     (str f))))
+
 (defn check-file [file]
   (let [forms (read-forms file)
         ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
@@ -195,7 +213,9 @@
         ports? (= module [:kernel "ports"])
         cond-in-kernel (when (and kernel? (not ports?) (not= ns-name "kimun.kernel.base.err"))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
-        mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))]
+        mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))
+        sync-calls (when (and (#{:ops :face} (first module)) (not= ns-name sync-owner))
+                     (sync-primitive-calls forms))]
     (concat
      (when-not module [(str ns-name ": namespace outside every module")])
      (map #(str ns-name ": forbidden require " %) crossings)
@@ -203,6 +223,7 @@
      (map #(str ns-name ": pending crossing no longer needed, remove it from the lint: " %) stale-crossings)
      (map #(str ns-name ": " %) cond-in-kernel)
      (map #(str ns-name ": " %) mutable-in-kernel)
+     (map #(str ns-name ": incremental sync primitive " % " outside " sync-owner "/apply-incremental-files!") sync-calls)
      (when-not ns-doc? [(str ns-name ": ns without docstring")])
      (map #(str ns-name ": missing docstring on " %) (public-vars-without-doc forms))
      (map #(str ns-name ": missing docstring on " %) (protocol-methods-without-doc forms)))))

@@ -49,7 +49,7 @@ DEFAULT_BUDGETS = {
     "resident_warm": 3.0,
     "query_warm": 4.0,
     "edit_read": 6.0,
-    "edit_query": 8.0,
+    "edit_query": 6.0,
 }
 
 

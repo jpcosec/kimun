@@ -262,12 +262,60 @@
              {:ops [] :readers rs :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))}))
          {:ops [] :readers [] :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))})))))
 
+(declare projection-post-db-fn)
+
+(def ^:private projection-by-prefix
+  "Prefix of the `:by` of every proposition a `def-projection` ingest emits."
+  "projection ")
+
+(defn- projection-prop?
+  "True when proposition `p` was emitted by a `def-projection` ingest."
+  [p]
+  (and (= :observed (:how p))
+       (string? (:by p))
+       (str/starts-with? (:by p) projection-by-prefix)))
+
+(defn- projection-props-by-file
+  "Source file → set of the projection propositions of `db` read from it."
+  [db]
+  (reduce (fn [m p]
+            (if (projection-prop? p)
+              (update m (db/prop-source-file p) (fnil conj #{}) p)
+              m))
+          {}
+          (:propositions db)))
+
+(defn- refresh-projections
+  "Re-ingests the linked projection documents of `db` (unchanged clean ones come
+   from the git-blob reading cache) and replaces its projection propositions.
+   Returns `{:db :files :state-extra}`: `:files` are the source files whose
+   projection propositions changed. `db` unchanged when it declares no projection."
+  [root sources db cache-opts]
+  (if (empty? (db/projections db))
+    {:db db :files #{}}
+    (let [before (projection-props-by-file db)
+          stripped (db/transact db host/host [{:op :retract-by :how :observed :by-prefix projection-by-prefix}])
+          {:keys [ops state-extra]} ((projection-post-db-fn root sources cache-opts) stripped)
+          db' (if (seq ops) (db/transact stripped host/host ops) stripped)
+          after (projection-props-by-file db')]
+      {:db db'
+       :files (into #{} (remove #(= (get before %) (get after %))) (into (set (keys before)) (keys after)))
+       :state-extra state-extra})))
+
 (defn apply-incremental-files!
-  "Incrementally retracts `retract-set` and re-reads `changed-vec` into `session`,
-   reusing cached compiled readers in `readers-cache` for small batches so single-file
-   writes avoid full declaration re-evaluation."
-  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts]}]
+  "The one incremental sync of project files into a live `session`: retracts the
+   `:observed` propositions of `retract-set`, re-reads `changed-vec` with the
+   cached compiled readers in `readers-cache` (small batches) or the declared
+   ones, and, when the project declares `def-projection`s, re-ingests the linked
+   documents and replaces the projection propositions. Declarations are not
+   re-evaluated. The engine gets an exact per-file delta: every file whose
+   propositions may differ is retracted and its propositions in `db-after` sent.
+   `:activity-fn` `(fn [touched delta-db])` builds the `prov:Activity` of the delta
+   and `:watermark` is stored with it. Returns `{:db-after :delta-db :touched
+   :reading-errors}`."
+  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn watermark]}]
   (let [db0 (:db (session/snapshot session))
+        retract-set (set retract-set)
         db-retracted (db/retract-source-files db0 retract-set)
         cached-rs (when readers-cache @readers-cache)
         rdata (when (seq changed-vec)
@@ -279,17 +327,32 @@
                       (reset! readers-cache {:readers (:readers res) :exclude (:exclude res)}))
                     res)))
         delta-ops (vec (:ops rdata))
-        db-after (if (seq delta-ops)
-                   (db/transact db-retracted host/host delta-ops)
-                   db-retracted)
-        delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
-        delta-db (when (seq delta-ops)
-                   (db/transact delta-seed host/host delta-ops))]
+        db-read (if (seq delta-ops)
+                  (db/transact db-retracted host/host delta-ops)
+                  db-retracted)
+        {db-after :db proj-files :files state-extra :state-extra}
+        (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {}))
+        touched (into retract-set proj-files)
+        kept (if (= retract-set touched)
+               db-retracted
+               (db/retract-source-files db0 touched))
+        delta-props (filterv #(contains? touched (db/prop-source-file %)) (:propositions db-after))
+        delta-db (when (seq delta-props)
+                   (assoc db-after
+                          :propositions delta-props
+                          :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
+    (when (seq state-extra)
+      (swap! (:state session) merge state-extra))
     (session/apply-incremental! session db-after
-                                {:retract-sources retract-set
-                                 :delta-db delta-db
-                                 :seq-offset (count (:propositions db-retracted))})
-    db-after))
+                                (cond-> {:retract-sources touched
+                                         :delta-db delta-db
+                                         :seq-offset (count (:propositions kept))}
+                                  activity-fn (assoc :activity (activity-fn touched delta-db))
+                                  watermark (assoc :watermark watermark)))
+    {:db-after db-after
+     :delta-db delta-db
+     :touched touched
+     :reading-errors (vec (:reading-errors rdata))}))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -495,8 +558,7 @@
                         (if (and s
                                  (seq paths)
                                  (not (:no-reading opts))
-                                 (every? #(not (declaration-or-lock-path? %)) paths)
-                                 (empty? (db/projections (:db (session/snapshot s)))))
+                                 (every? #(not (declaration-or-lock-path? %)) paths))
                           (do
                             (apply-incremental-files! root s (set paths) paths
                                                       {:readers-cache readers-cache

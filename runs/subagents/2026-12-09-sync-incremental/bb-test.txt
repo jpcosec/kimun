@@ -1,0 +1,683 @@
+rings and docstrings ok: 147 files, 27 packages
+tree-sitter pod: available
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code-packages-test
+
+Ran 2 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.deskops-readers-test
+
+Ran 1 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.doc14-contract-test
+
+Ran 4 tests containing 176 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.bundle-repl-test
+
+Ran 1 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.changed-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.code-mode-mcp-test
+
+Ran 3 tests containing 51 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-anchors-test
+
+Ran 8 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-fixes-test
+
+Ran 6 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-root-test
+
+Ran 3 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.fields-test
+
+Ran 2 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.generate-orphans-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.generate-test
+
+Ran 14 tests containing 203 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.golden-test
+
+Ran 2 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.heartbeat-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.include-test
+
+Ran 5 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 8 tests containing 100 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.mcp-test
+
+Ran 6 tests containing 308 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.pkg-test
+
+Ran 5 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.reading-test
+
+Ran 9 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.release-test
+release_test: bundle --version in 42 ms
+
+Ran 5 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.repl-plugins-test
+
+Ran 5 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.resident-test
+
+Ran 3 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.seen-test
+
+Ran 5 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.sense-test
+
+Ran 3 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.vocab-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.code-mode-test
+
+Ran 5 tests containing 81 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.circuit-test
+
+Ran 5 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.core-test
+
+Ran 19 tests containing 90 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.models-fields-test
+
+Ran 5 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.security-test
+
+Ran 5 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.serve-safe-test
+
+Ran 14 tests containing 130 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.action.contributions-test
+
+Ran 6 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.action.hooks-test
+
+Ran 11 tests containing 84 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.action.policy-scope-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.anchoring.declared-test
+
+Ran 10 tests containing 122 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.anchoring.recursive-test
+
+Ran 7 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.base.canon-test
+
+Ran 9 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.base.merkle-test
+
+Ran 1 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.base.ref-test
+
+Ran 6 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.graph.db-test
+
+Ran 7 tests containing 105 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.graph.literal-test
+
+Ran 7 tests containing 145 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.ports.datalevin-test
+
+Ran 4 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.projection.merge-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.projection.write-tx-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.query.datalog-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.support.support-test
+
+Ran 3 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.kernel.trees.language-test
+
+Ran 4 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.analysis-test
+
+Ran 19 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.ast-compact-test
+
+Ran 3 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.io-test
+
+Ran 3 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.query-test
+
+Ran 10 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.search-test
+
+Ran 3 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.clojure.anchors-test
+
+Ran 7 tests containing 85 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.code.anchors-test
+
+Ran 7 tests containing 63 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.code.cli-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.authoring-structural-test
+
+Ran 4 tests containing 43 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-fixes-test
+
+Ran 6 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-helpers-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-project-test
+
+Ran 9 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-test
+
+Ran 14 tests containing 108 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.frontmatter-test
+
+Ran 4 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.gate-test
+
+Ran 1 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.generate-test
+
+Ran 16 tests containing 149 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.include-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.propositions-test
+
+Ran 5 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.reading-cache-test
+
+Ran 1 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.reading-test
+
+Ran 14 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.resolve-test
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.tolerant-load-test
+
+Ran 3 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.links.core-test
+
+Ran 13 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.anchors-test
+
+Ran 5 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.cst-ast-test
+
+Ran 6 tests containing 67 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.inline-test
+
+Ran 3 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.mark-states-test
+
+Ran 9 tests containing 96 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.roundtrip-test
+
+Ran 5 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.capture-test
+
+Ran 6 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.classes-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.compile-test
+
+Ran 6 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.composition-test
+
+Ran 7 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.edit-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.engine-test
+
+Ran 7 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.engine-units-test
+
+Ran 13 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.noise-test
+
+Ran 6 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.parse-contract-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.projection-test
+
+Ran 7 tests containing 70 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.segments-test
+
+Ran 31 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-cst-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-test
+
+Ran 6 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.subgraph-test
+
+Ran 9 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.notation.notation-test
+
+Ran 8 tests containing 133 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.notation.spec-export-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.contracts-test
+
+Ran 4 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.governance-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.manifest-test
+
+Ran 6 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.resolver-test
+
+Ran 8 tests containing 43 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.scaffold-test
+
+Testing demo.onto-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.engine-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.view-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.face-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.canon-test
+
+Ran 3 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.iri-test
+
+Ran 4 tests containing 54 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.overlaps-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.process-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.reason-test
+
+Ran 2 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.shapes-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.sparql-test
+
+Ran 2 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.turtle-test
+
+Ran 12 tests containing 115 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.vocab-test
+
+Ran 2 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.scxml.machine-test
+
+Ran 7 tests containing 90 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.engine-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.session-test
+
+Ran 7 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.typing.typing-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.graph-test
+
+Ran 3 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.traversal-test
+
+Ran 4 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.views-test
+
+Ran 12 tests containing 86 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lint-test
+
+Ran 11 tests containing 107 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.contrib-test
+
+Ran 3 tests containing 72 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.detector-rules-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.doctor-test
+
+Ran 9 tests containing 47 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.envelope-test
+
+Ran 5 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.graph-ops-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.plugins-incremental-test
+
+Ran 1 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.rdf-sdk-test
+
+Ran 3 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.sdk-test
+
+Ran 14 tests containing 174 assertions.
+0 failures, 0 errors.
+
+Testing kimun.sldb-packages-test
+
+Ran 12 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.spec16-models-contract-test
+
+Ran 4 tests containing 278 assertions.
+0 failures, 0 errors.
+
+Testing kimun.wittgenstein-manifest-test
+
+Ran 4 tests containing 745 assertions.
+0 failures, 0 errors.
+
+Ran 129 namespaces in 555 s
+   102513 ms  kimun.face.cli.release-test
+    77266 ms  kimun.lib.rdf.canon-test
+    60470 ms  kimun.face.cli.bundle-repl-test
+    32795 ms  kimun.lib.rdf.reason-test
+    31635 ms  kimun.lib.declare.resolve-test
+    29981 ms  kimun.ops.sdk-test
+    23854 ms  kimun.ops.detector-rules-test
+    16504 ms  kimun.lib.views.graph-test
+    13034 ms  kimun.face.cli.resident-test
+    12081 ms  kimun.ops.doctor-test
+    11679 ms  kimun.lib.models.projection-test
+     9493 ms  kimun.face.http.serve-safe-test
+{:test 774, :pass 7382, :fail 0, :error 0, :namespaces 129}
