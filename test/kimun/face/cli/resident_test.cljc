@@ -140,3 +140,30 @@
         (run-cli root env "resident" "stop")
         (fs/delete-tree root)
         (fs/delete-tree rdir)))))
+
+(deftest resident-reuses-warm-session-for-governed-plugins
+  (let [{:keys [root rdir env]} (setup-project!)]
+    (try
+      (spit (str (fs/path root "kimun" "plug.clj"))
+            (str "(ns desk.plug (:require [desk.tasks]))\n"
+                 "(def-plugin board {:doc \"Demo board plugin\"})\n"
+                 "(def-command board count-tasks {:doc \"Count tasks\" :read-only true}\n"
+                 "  (fn [_args _opts _ctx] {:tasks (count (q {:r \"desk.tasks/isa\"}))}))\n"))
+      (testing "consecutive governed plugin calls hit resident warm session and track doc updates"
+        (let [c1 (run-cli root env "board" "count-tasks" "--memory")
+              _ (spit (str (fs/path root "docs" "t2.md")) "---\nid: task-two\n---\n# Two\n")
+              c2 (run-cli root env "board" "count-tasks" "--memory")
+              unk (run-cli root env "nonexistent-group" "sub" "--memory")
+              st (run-cli root env "resident" "status")]
+          (is (= 0 (:exit c1)) (:err c1))
+          (is (= 1 (get-in c1 [:json :data :tasks])) (pr-str c1))
+          (is (= 0 (:exit c2)) (:err c2))
+          (is (= 2 (get-in c2 [:json :data :tasks])) (pr-str c2))
+          (is (false? (get-in unk [:json :ok])))
+          (is (true? (get-in st [:json :data :running])))
+          (is (= 1 (get-in st [:json :data :sessions])))))
+
+      (finally
+        (run-cli root env "resident" "stop")
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))

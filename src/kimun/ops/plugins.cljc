@@ -718,6 +718,43 @@
   (boolean (or (seq (project-files root))
                (seq (pkg-resolver/locked-clj-entries root)))))
 
+(defn dispatch-governed-in-session
+  "Looks up and executes governed plugin command (`group` / `sub`) against an
+   already-open `session`. Returns `nil` when `group` is not declared in
+   `session`, or an envelope map when `group` exists."
+  [session group sub args opts ctx]
+  (let [{:keys [db handlers]} (session/snapshot session)
+        known? (boolean (or (get (db/plugins db) group)
+                            (some #(str/starts-with? % (str group "/")) (keys handlers))))]
+    (when known?
+      (let [cmd-names (set (map (comp :name val) (db/commands db group)))
+            chosen-sub (cond
+                         (some? sub) sub
+                         (contains? handlers (str group "/default")) "default"
+                         (contains? handlers (str group "/run")) "run"
+                         (= 1 (count cmd-names)) (first cmd-names)
+                         :else nil)
+            cmd-key (str group "/" chosen-sub)]
+        (cond
+          (nil? chosen-sub)
+          (envelope/failure :cli/usage
+                            (str "missing subcommand for plugin `" group "`; known: " (str/join ", " (sort cmd-names)))
+                            {:group group :known (vec (sort cmd-names))}
+                            6)
+
+          (not (contains? handlers cmd-key))
+          (envelope/failure :cli/usage
+                            (str "unknown subcommand `" group " " chosen-sub "`; known: " (str/join ", " (sort cmd-names)))
+                            {:group group :subcommand chosen-sub :known (vec (sort cmd-names))}
+                            6)
+
+          :else
+          (let [res (session/dispatch! session group chosen-sub (vec args) opts ctx)]
+            (if (and (map? res) (boolean? (:ok res)) (contains? res :command))
+              res
+              (envelope/ok (str group " " chosen-sub)
+                           {:data (safe-data res)}))))))))
+
 (defn dispatch-governed
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in
    `<root>/kimun/` or pinned via `kimun.lock.edn`. First checks lightweight
@@ -734,34 +771,7 @@
         (when exists?
           (with-project-session cwd opts
             (fn [{:keys [session]}]
-              (let [{:keys [db handlers]} (session/snapshot session)
-                    cmd-names (set (map (comp :name val) (db/commands db group)))
-                    chosen-sub (cond
-                                 (some? sub) sub
-                                 (contains? handlers (str group "/default")) "default"
-                                 (contains? handlers (str group "/run")) "run"
-                                 (= 1 (count cmd-names)) (first cmd-names)
-                                 :else nil)
-                    cmd-key (str group "/" chosen-sub)]
-                (cond
-                  (nil? chosen-sub)
-                  (envelope/failure :cli/usage
-                                    (str "missing subcommand for plugin `" group "`; known: " (str/join ", " (sort cmd-names)))
-                                    {:group group :known (vec (sort cmd-names))}
-                                    6)
-
-                  (not (contains? handlers cmd-key))
-                  (envelope/failure :cli/usage
-                                    (str "unknown subcommand `" group " " chosen-sub "`; known: " (str/join ", " (sort cmd-names)))
-                                    {:group group :subcommand chosen-sub :known (vec (sort cmd-names))}
-                                    6)
-
-                  :else
-                  (let [res (session/dispatch! session group chosen-sub (vec args) opts ctx)]
-                    (if (and (map? res) (boolean? (:ok res)) (contains? res :command))
-                      res
-                      (envelope/ok (str group " " chosen-sub)
-                                   {:data (safe-data res)}))))))))))))
+              (dispatch-governed-in-session session group sub args opts ctx))))))))
 
 (defn- mcp-schema-for
   "Builds an MCP JSON Schema object for a governed plugin command spec."

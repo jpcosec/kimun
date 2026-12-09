@@ -234,6 +234,23 @@
           (swap! state-atom assoc-in [:sessions sess-key] fresh)
           fresh)))))
 
+(defn- ensure-resident-session!
+  "Returns cached `{:session :declaration-errors :stat-sig}` entry for `sess-key`,
+   updating incrementally when files changed or opening one via `eval-cache` and
+   `reading-mem-cache`."
+  [root state-atom sess-key stat-sig opts]
+  (let [{:keys [eval-cache reading-mem-cache sessions]} @state-atom]
+    (if-let [existing (get sessions sess-key)]
+      (update-session-for-files! root state-atom sess-key existing stat-sig opts)
+      (let [info (core-plugins/open-project-session root (assoc opts
+                                                                :eval-cache eval-cache
+                                                                :reading-mem-cache reading-mem-cache))
+            fresh {:session (:session info)
+                   :declaration-errors (:declaration-errors info)
+                   :stat-sig stat-sig}]
+        (swap! state-atom assoc-in [:sessions sess-key] fresh)
+        fresh))))
+
 (defn- handle-eval
   "Handles `eval` / `'(...)'` inside the resident using a warm session."
   [root state-atom tokens opts cwd]
@@ -242,19 +259,27 @@
       (main/run (into ["eval"] tokens) {} cwd)
       (let [sess-key (backend-key-for root opts)
             stat-sig (collect-stat-sig root)
-            {:keys [eval-cache reading-mem-cache sessions]} @state-atom
-            entry (if-let [existing (get sessions sess-key)]
-                    (update-session-for-files! root state-atom sess-key existing stat-sig opts)
-                    (let [info (core-plugins/open-project-session root (assoc opts
-                                                                              :eval-cache eval-cache
-                                                                              :reading-mem-cache reading-mem-cache))
-                          fresh {:session (:session info)
-                                 :declaration-errors (:declaration-errors info)
-                                 :stat-sig stat-sig}]
-                      (swap! state-atom assoc-in [:sessions sess-key] fresh)
-                      fresh))
+            entry (ensure-resident-session! root state-atom sess-key stat-sig opts)
             env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)
             after-sig (collect-stat-sig root)]
+        (when (not= stat-sig after-sig)
+          (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))]
+            (swap! state-atom
+                   (fn [s]
+                     (cond-> (assoc s :declare-read-cache nil)
+                       decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
+            (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig stat-sig) after-sig opts)))
+        {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
+
+(defn- handle-governed-plugin
+  "Executes governed plugin command (`group` / `sub`) against the resident's
+   warm session for `opts`. Returns nil when `group` is not a declared plugin."
+  [root state-atom group sub args opts ctx]
+  (let [sess-key (backend-key-for root opts)
+        stat-sig (collect-stat-sig root)
+        entry (ensure-resident-session! root state-atom sess-key stat-sig opts)]
+    (when-let [env (core-plugins/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
+      (let [after-sig (collect-stat-sig root)]
         (when (not= stat-sig after-sig)
           (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))]
             (swap! state-atom
@@ -475,6 +500,14 @@
 
                     (and (= "declare" group) (= "remove" sub))
                     (handle-declare-remove root state-atom (vec (drop 2 args)) opts ctx)
+
+                    (and (string? group)
+                         (not (contains? main/groups group))
+                         (not= "help" group)
+                         (not (str/starts-with? (str/triml group) "("))
+                         (core-plugins/has-project-sources? root))
+                    (or (handle-governed-plugin root state-atom group sub (vec (drop 2 args)) opts ctx)
+                        (main/run argv env-m cwd-str))
 
                     :else
                     (main/run argv env-m cwd-str)))]
