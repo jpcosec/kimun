@@ -71,6 +71,67 @@
   [s]
   (and (string? s) (not (str/blank? s))))
 
+(defn- valid-regex-str?
+  "True when `s` is a non-blank string that compiles cleanly as a regex."
+  [s]
+  (and (non-blank-str? s)
+       (try (re-pattern s) true (catch Exception _ false))))
+
+(defn- validate-governance
+  "Validates optional `:governance` map inside `pkg.edn`, returning findings."
+  [acc pkg gov]
+  (cond
+    (nil? gov) acc
+    (not (map? gov))
+    (conj acc {:code :pkg/invalid-governance :pkg pkg
+               :message (str "`:governance` must be a map, got " (pr-str gov))})
+    :else
+    (let [lint (:lint gov)
+          lean (:lean gov)
+          a1 (cond
+               (nil? lint) acc
+               (not (map? lint))
+               (conj acc {:code :pkg/invalid-governance :pkg pkg
+                          :message (str "`:governance :lint` must be a map, got " (pr-str lint))})
+               :else
+               (cond-> acc
+                 (and (contains? lint :rings?) (not (boolean? (:rings? lint))))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lint :rings?` must be a boolean"})
+                 (and (contains? lint :docstrings?) (not (boolean? (:docstrings? lint))))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lint :docstrings?` must be a boolean"})
+                 (and (contains? lint :forbid-patterns)
+                      (or (not (sequential? (:forbid-patterns lint)))
+                          (not (every? valid-regex-str? (:forbid-patterns lint)))))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lint :forbid-patterns` must be a vector of valid regex strings"})
+                 (and (contains? lint :scan-paths)
+                      (or (not (sequential? (:scan-paths lint)))
+                          (not (every? non-blank-str? (:scan-paths lint)))))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lint :scan-paths` must be a vector of non-blank relative paths"})))
+          a2 (cond
+               (nil? lean) a1
+               (not (map? lean))
+               (conj a1 {:code :pkg/invalid-governance :pkg pkg
+                         :message (str "`:governance :lean` must be a map, got " (pr-str lean))})
+               (and (contains? lean :required?) (not (boolean? (:required? lean))))
+               (conj a1 {:code :pkg/invalid-governance :pkg pkg
+                         :message "`:governance :lean :required?` must be a boolean"})
+               (true? (:required? lean))
+               (cond-> a1
+                 (not (non-blank-str? (:project lean)))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lean` with `:required? true` requires non-blank `:project`"})
+                 (or (not (sequential? (:modules lean)))
+                     (empty? (:modules lean))
+                     (not (every? #(and (non-blank-str? %) (str/ends-with? % ".lean")) (:modules lean))))
+                 (conj {:code :pkg/invalid-governance :pkg pkg
+                        :message "`:governance :lean` with `:required? true` requires non-empty `:modules` ending in `.lean`"}))
+               :else a1)]
+      a2)))
+
 (defn- iri-valid?
   "True when `s` is an absolute IRI string."
   [s]
@@ -187,5 +248,6 @@
                                         (str k " must be a 64-char lowercase hex SHA-256, got " (pr-str h))
                                         {:field k})
                            acc)))
-                     f8 [:sha256 :source-sha256])]
-      f9)))
+                     f8 [:sha256 :source-sha256])
+          f10 (validate-governance f9 pkg (:governance m))]
+      f10)))

@@ -23,16 +23,24 @@
       r)))
 
 (defn check-cmd
-  "`pkg check [--ring N]`: discovers, validates, and resolves all packages
-   under `cwd` across bundled, project, and locked origins."
+  "`pkg check [--ring N] [--lean]`: discovers, validates, and resolves all packages
+   under `cwd` across bundled, project, and locked origins, plus optional Lean builds."
   [_args opts {:keys [cwd]}]
   (let [r (parse-ring-opt "check" opts)
-        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))]
-    (if (:ok res)
-      (out/ok "pkg check" {:data res})
+        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))
+        lean-res (when (and (:lean opts) (:ok res))
+                   (ops-pkg/run-lean-checks! (get-in res [:governance :lean-projects])))
+        final-res (if lean-res
+                    (-> res
+                        (update :findings into (:findings lean-res))
+                        (assoc :ok (and (:ok res) (:ok lean-res)))
+                        (assoc-in [:governance :lean-builds] (:results lean-res)))
+                    res)]
+    (if (:ok final-res)
+      (out/ok "pkg check" {:data final-res})
       (out/failure :pkg/check-failed
-                   (str (count (:findings res)) " package violation(s) found")
-                   res
+                   (str (count (:findings final-res)) " package violation(s) found")
+                   final-res
                    1))))
 
 (defn list-cmd
@@ -75,24 +83,44 @@
                                           :force? (boolean (:overwrite opts))})]
     (out/ok "pkg new" {:data res})))
 
+(defn init-cmd
+  "`pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]`: generates a complete
+   governed plugin repository skeleton (`packages/`, `kimun.lock.edn`, `formal/lean/`,
+   CI, pre-commit hook, and `AGENTS.md`)."
+  [args opts {:keys [cwd]}]
+  (when (empty? args)
+    (cli-args/usage! "pkg" "init" "missing plugin name `<name>`" {}))
+  (when (> (count args) 1)
+    (cli-args/usage! "pkg" "init" (str "expected single plugin name, got " (pr-str args)) {:args args}))
+  (let [res (ops-pkg/init-plugin-repo! cwd {:name (first args)
+                                            :kind (or (:kind opts) :clj)
+                                            :dir (:dir opts)
+                                            :lean? (not (:no-lean opts))
+                                            :force? (boolean (:overwrite opts))})]
+    (out/ok "pkg init" {:data res})))
+
 (def spec
   "Options of the `pkg` command group."
   {:ring        {:ref "N" :desc "Filter packages or target ring (1-4)"}
-   :dir         {:ref "DIR" :desc "Target directory inside project root (pkg new)"}
+   :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
+   :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}
+   :no-lean     {:desc "Omit formal/lean proof module from pkg init scaffold" :coerce :boolean}
+   :dir         {:ref "DIR" :desc "Target directory (pkg new / pkg init)"}
    :prefix      {:ref "PREFIX" :desc "Default namespace prefix (Ring 1 pkg new)"}
    :iri         {:ref "IRI" :desc "Namespace IRI (Ring 1 pkg new)"}
    :quarantine  {:desc "Mark generated Ring 4 package with :quarantine? true" :coerce :boolean}
    :retire-when {:ref "CRITERIA" :desc "Required retirement condition when --quarantine is set"}
-   :overwrite   {:desc "Overwrite existing generated files (pkg new)" :coerce :boolean}})
+   :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}})
 
 (def commands
   "Subcommand name -> command fn `(fn [args opts ctx] envelope)`."
   {"check" check-cmd
    "list" list-cmd
-   "new" new-cmd})
+   "new" new-cmd
+   "init" init-cmd})
 
 (defn dispatch
-  "Runs subcommand `sub` of `pkg` (`check`, `list`, or `new`)."
+  "Runs subcommand `sub` of `pkg` (`check`, `list`, `new`, or `init`)."
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)

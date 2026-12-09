@@ -30,12 +30,15 @@
    :install     {:desc "Install the pre-commit hook" :coerce :boolean}
    :interval    {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
    :iri         {:ref "IRI" :desc "Namespace IRI of the vocabulary (vocab compile)"}
+   :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}
+   :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
    :limit       {:ref "N" :desc "Maximum number of results (`sparql`)"}
    :lock        {:ref "PATH" :desc "Lock file path for resident single-instance guard"}
    :memory      {:desc "Force pure in-memory Ring 0 Datalog backend instead of Datalevin pod" :coerce :boolean}
    :min-run     {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
    :mode        {:ref "MODE" :desc "validate: render-validity (default) | strict-roundtrip"}
    :model       {:alias :m :ref "MODEL" :desc "Path to MODEL.edn or declared def-projection name"}
+   :no-lean     {:desc "Omit formal/lean proof module from pkg init scaffold" :coerce :boolean}
    :no-reading  {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
    :notation    {:ref "ID" :desc "Notation id to draw the view with (`view export`)"}
    :once        {:desc "Make single observation explicit (stores sense; no daemon)" :coerce :boolean}

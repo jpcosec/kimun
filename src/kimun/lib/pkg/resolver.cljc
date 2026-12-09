@@ -7,6 +7,7 @@
             [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
+            [kimun.lib.pkg.governance :as governance]
             [kimun.lib.pkg.manifest :as manifest]))
 
 (defn- read-bundled-sources
@@ -418,6 +419,7 @@
     (:iri m) (assoc :iri (:iri m))
     (:entry m) (assoc :entry (:entry m))
     (:quarantine? m) (assoc :quarantine? true :retire-when (:retire-when m))
+    (:governance m) (assoc :governance (:governance m))
     (:sha256 m) (assoc :sha256 (:sha256 m))))
 
 (defn check-iri-kind-conflicts
@@ -462,7 +464,8 @@
          {:keys [manifests findings]} (discover-all root)
          resolved (resolve-packages manifests)
          entry-findings (verify-entry-hashes root manifests)
-         all-findings (vec (concat findings (:findings resolved) entry-findings))
+         gov-res (governance/verify-governance root manifests)
+         all-findings (vec (concat findings (:findings resolved) entry-findings (:findings gov-res)))
          ordered-all (:order resolved)
          filtered (if ring-filter
                     (filterv #(= ring-filter (:ring %)) ordered-all)
@@ -479,6 +482,7 @@
       :order (mapv :id filtered)
       :packages (mapv public-pkg-summary filtered)
       :mutual-ring1 (:mutual-ring1 resolved)
+      :governance {:lean-projects (:lean-projects gov-res)}
       :findings all-findings})))
 
 (defn locked-clj-entries

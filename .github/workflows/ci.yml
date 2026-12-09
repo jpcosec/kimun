@@ -36,3 +36,10 @@ jobs:
           bb release --local-bb --platforms linux-amd64 --out /tmp/dist
           tar -xzf /tmp/dist/kimun-*-linux-amd64.tar.gz -C /tmp
           PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean

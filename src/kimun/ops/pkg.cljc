@@ -3,11 +3,61 @@
    writing per-ring package skeletons safely inside the project root and
    verifying the resulting manifest graph with `kimun.lib.pkg.resolver`."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
             [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.pkg.resolver :as resolver]
             [kimun.lib.pkg.scaffold :as scaffold]))
+
+(defn find-lake-bin
+  "Locates `lake` executable on PATH or `~/.elan/bin/lake`, returning path string or nil."
+  []
+  (let [home-lake (fs/path (System/getProperty "user.home") ".elan" "bin" "lake")]
+    (cond
+      (fs/which "lake") (str (fs/which "lake"))
+      (fs/exists? home-lake) (str home-lake)
+      :else nil)))
+
+(defn run-lean-checks!
+  "Executes `lake build` in each deduplicated `:project-dir` of `lean-projects`.
+   Returns `{:ok bool :results [...] :findings [...]}`."
+  [lean-projects]
+  (if (empty? lean-projects)
+    {:ok true :results [] :findings []}
+    (if-let [lake-bin (find-lake-bin)]
+      (let [results
+            (mapv (fn [{:keys [pkg project-dir]}]
+                    (let [p (process/shell {:dir (str project-dir)
+                                            :out :string
+                                            :err :string
+                                            :continue true}
+                                           lake-bin "build")]
+                      {:pkg pkg
+                       :project-dir project-dir
+                       :ok (zero? (:exit p))
+                       :exit (:exit p)
+                       :out (str/trim (str (:out p) "\n" (:err p)))}))
+                  lean-projects)
+            findings (vec
+                      (for [r results
+                            :when (not (:ok r))]
+                        {:code :pkg/lean-build-failed
+                         :pkg (:pkg r)
+                         :project (:project-dir r)
+                         :exit (:exit r)
+                         :message (str "Lean build failed for " (:pkg r) " in " (:project-dir r) ": " (:out r))}))]
+        {:ok (empty? findings)
+         :results results
+         :findings findings})
+      {:ok false
+       :results []
+       :findings (mapv (fn [{:keys [pkg project-dir]}]
+                         {:code :pkg/lean-missing-tool
+                          :pkg pkg
+                          :project project-dir
+                          :message "Lean 4 `lake` binary not found on PATH or ~/.elan/bin/lake"})
+                       lean-projects)})))
 
 (defn create-package!
   "Generates and writes a new package conforming to Ring `1..4` under `root`.
@@ -41,4 +91,37 @@
        :ring (:ring built)
        :dir rel
        :files written
+       :check check})))
+
+(defn init-plugin-repo!
+  "Generates a governed standalone plugin repository (`:clj` or `:ui`) under
+   `dir` (default `<cwd>/<name>`), sets executable bit on `scripts/pre-commit.sh`,
+   and runs `resolver/check-project` on the generated repository root."
+  [cwd {:keys [name kind dir lean? force?] :or {kind :clj lean? true}}]
+  (let [built (scaffold/scaffold-plugin-repo {:name name :kind kind :lean? lean?})
+        slug (:name built)
+        target-dir (if dir
+                     (let [p (fs/path (str dir))]
+                       (if (fs/absolute? p) p (fs/path (str cwd) p)))
+                     (fs/path (str cwd) slug))
+        lock-file (fs/path target-dir "kimun.lock.edn")]
+    (when (and (not force?) (fs/exists? lock-file))
+      (err/raise :pkg/exists
+                 (str "plugin repository already exists at " target-dir)
+                 {:dir (str target-dir) :name slug}))
+    (doseq [[sub-rel content] (sort-by key (:files built))]
+      (let [dst (fs/path target-dir sub-rel)]
+        (fs/create-dirs (fs/parent dst))
+        (spit (str dst) content)))
+    (let [precommit (fs/path target-dir "scripts" "pre-commit.sh")]
+      (when (fs/regular-file? precommit)
+        (try (.setExecutable (fs/file precommit) true false)
+             (catch Throwable _ nil))))
+    (let [check (resolver/check-project (str target-dir))]
+      {:ok (:ok check)
+       :name slug
+       :kind (:kind built)
+       :lean? (:lean? built)
+       :dir (str target-dir)
+       :files (vec (sort (keys (:files built))))
        :check check})))
