@@ -713,9 +713,12 @@
    (including `:projection/unreadable`), `:per-projection`, and `:docs`.
    `opts`: `:roundtrip?` (default true) controls whether `compare-roundtrip` runs
    per doc; `:cache` (from `reading-cache/open-cache`) caches unchanged clean git
-   blobs by `[spec-key path blob-sha]`."
+   blobs by `[spec-key path blob-sha]`; `:known-ids` (`id → path` of the documents
+   not in `repo-paths`) lets a subset of documents resolve references to the rest.
+   Also returns `:id->path` (known ids merged with the ones read) and `:linked`
+   (the set of `repo-paths` some projection reads)."
   ([db repo-paths read-now] (ingest-project db repo-paths read-now {}))
-  ([db repo-paths read-now {:keys [roundtrip? cache] :or {roundtrip? true}}]
+  ([db repo-paths read-now {:keys [roundtrip? cache known-ids] :or {roundtrip? true}}]
    (let [projs (db/projections db)
          _ (validate-projections! db)
          assigned (assign-projection-files db repo-paths projs)
@@ -782,7 +785,9 @@
                                    files)))
                        {:raw-docs [] :id->path {} :findings []}
                        projs)
-         id->path (:id->path pass1)
+         linked (into #{} (mapcat val) assigned)
+         id->path (merge (into {} (remove #(contains? linked (val %))) known-ids)
+                         (:id->path pass1))
          id-fp (when (seq id->path) (pr-str (sort id->path)))
          docs (mapv (fn [{:keys [proj path text payload blob]}]
                       (let [pname (:name proj)
@@ -820,7 +825,9 @@
       :findings (vec (:findings pass1))
       :per-projection per-proj
       :docs docs
-      :ops all-ops})))
+      :ops all-ops
+      :id->path id->path
+      :linked linked})))
 
 (defn project-document
   "Projects `fields-map` under projection `proj-name` in `db` using the uniform

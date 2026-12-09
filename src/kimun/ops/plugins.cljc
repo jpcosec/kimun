@@ -285,22 +285,56 @@
           {}
           (:propositions db)))
 
-(defn- refresh-projections
-  "Re-ingests the linked projection documents of `db` (unchanged clean ones come
+(defn- refresh-all-projections
+  "Re-ingests every linked projection document of `db` (unchanged clean ones come
    from the git-blob reading cache) and replaces its projection propositions.
    Returns `{:db :files :state-extra}`: `:files` are the source files whose
-   projection propositions changed. `db` unchanged when it declares no projection."
+   projection propositions changed."
   [root sources db cache-opts]
-  (if (empty? (db/projections db))
-    {:db db :files #{}}
-    (let [before (projection-props-by-file db)
-          stripped (db/transact db host/host [{:op :retract-by :how :observed :by-prefix projection-by-prefix}])
-          {:keys [ops state-extra]} ((projection-post-db-fn root sources cache-opts) stripped)
-          db' (if (seq ops) (db/transact stripped host/host ops) stripped)
-          after (projection-props-by-file db')]
-      {:db db'
-       :files (into #{} (remove #(= (get before %) (get after %))) (into (set (keys before)) (keys after)))
-       :state-extra state-extra})))
+  (let [before (projection-props-by-file db)
+        stripped (db/transact db host/host [{:op :retract-by :how :observed :by-prefix projection-by-prefix}])
+        {:keys [ops state-extra]} ((projection-post-db-fn root sources cache-opts) stripped)
+        db' (if (seq ops) (db/transact stripped host/host ops) stripped)
+        after (projection-props-by-file db')]
+    {:db db'
+     :files (into #{} (remove #(= (get before %) (get after %))) (into (set (keys before)) (keys after)))
+     :state-extra state-extra}))
+
+(defn- refresh-projections
+  "Brings the projection propositions of `db` up to date after `changed` files
+   were edited or added and `deleted` ones removed (their `:observed`
+   propositions already retracted from `db`). A document's propositions depend
+   only on its own text and on the project's `id → path` map, kept in the session
+   (`state` `:projection-ids`, `:projection-linked`): when no linked document
+   appeared or disappeared and the map is the same, only the changed linked
+   documents are read. Otherwise (or without that state) every linked document is
+   re-ingested. Returns `{:db :files :state-extra}`; `db` unchanged when it
+   declares no projection."
+  [root sources db cache-opts state changed deleted]
+  (let [old-ids (:projection-ids state)
+        old-linked (:projection-linked state)]
+    (cond
+      (empty? (db/projections db))
+      {:db db :files #{}}
+
+      (or (nil? old-ids) (nil? old-linked) (some old-linked deleted))
+      (refresh-all-projections root sources db cache-opts)
+
+      :else
+      (let [paths (vec (sort changed))
+            {:keys [ops id->path linked findings]}
+            (if (seq paths)
+              ((projection-post-db-fn root sources (assoc cache-opts :paths paths :known-ids old-ids)) db)
+              {:id->path old-ids :linked #{}})
+            same-linked? (every? #(= (contains? old-linked %) (contains? linked %)) paths)]
+        (if-not (and same-linked? (= id->path old-ids))
+          (refresh-all-projections root sources db cache-opts)
+          (let [reread (set paths)]
+            {:db (if (seq ops) (db/transact db host/host ops) db)
+             :files linked
+             :state-extra {:projection-report
+                           (-> (:projection-report state)
+                               (update :findings #(vec (concat (remove (comp reread :path) %) findings))))}}))))))
 
 (defn apply-incremental-files!
   "The one incremental sync of project files into a live `session`: retracts the
@@ -331,7 +365,8 @@
                   (db/transact db-retracted host/host delta-ops)
                   db-retracted)
         {db-after :db proj-files :files state-extra :state-extra}
-        (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {}))
+        (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {})
+                             @(:state session) (set changed-vec) (remove (set changed-vec) retract-set))
         touched (into retract-set proj-files)
         kept (if (= retract-set touched)
                db-retracted
@@ -357,7 +392,10 @@
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
    that ingests linked projection documents when `def-projection` specs exist,
-   reusing git-blob cache when available."
+   reusing git-blob cache when available. `opts` `:paths` limits the ingest to
+   those files and `:known-ids` gives the `id → path` of the rest. The result
+   carries `:id->path`, `:linked` and `:findings`; its `:state-extra` keeps the
+   first two in the session (`:projection-ids`, `:projection-linked`)."
   ([root] (projection-post-db-fn root nil {}))
   ([root sources] (projection-post-db-fn root sources {}))
   ([root sources opts]
@@ -368,12 +406,18 @@
                                                 (cond-> {}
                                                   (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
                                                   (:no-disk-write? opts) (assoc :no-disk-write? true))))
-             ing (projection/ingest-project db (repo-files root) (project-reader root)
+             ing (projection/ingest-project db (or (:paths opts) (repo-files root)) (project-reader root)
                                             (cond-> {:roundtrip? false}
+                                              (:known-ids opts) (assoc :known-ids (:known-ids opts))
                                               (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
          (when rcache ((:flush! rcache)))
          {:ops (:ops ing)
-          :state-extra {:projection-report (dissoc ing :ops :docs)}})))))
+          :id->path (:id->path ing)
+          :linked (:linked ing)
+          :findings (:findings ing)
+          :state-extra {:projection-report (dissoc ing :ops :docs :id->path :linked)
+                        :projection-ids (:id->path ing)
+                        :projection-linked (:linked ing)}})))))
 
 (defn- resolve-engine-choice
   "Resolves Ring 2 engine selection from `opts` (`:engine`, `:memory`,
