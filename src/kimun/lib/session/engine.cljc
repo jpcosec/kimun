@@ -191,14 +191,34 @@
        (close-engine! [_] nil)
        (read-watermark [_] (:watermark @state))
        (hydrate-db [_] (:db @state))
-       (apply-delta! [_ {:keys [retract-sources db-after activity watermark]}]
-         (let [base-db (or db-after
-                           (when-let [cur (:db @state)]
+       (apply-delta! [_ {:keys [retract-sources db-after delta-db activity watermark full-sync?]}]
+         (let [old-state @state
+               old-db (:db old-state)
+               old-idx (:idx old-state)
+               base-db (or db-after
+                           (when old-db
                              (if (seq retract-sources)
-                               (db/retract-source-files cur retract-sources)
-                               cur))
+                               (db/retract-source-files old-db retract-sources)
+                               old-db))
                            (db/empty-db))
-               idx-d (delay (datalog/db-indexes base-db))
+               idx-d (cond
+                       (and (not full-sync?)
+                            old-idx
+                            (realized? old-idx)
+                            old-db
+                            (identical? old-db base-db))
+                       old-idx
+
+                       (and (not full-sync?)
+                            old-idx
+                            (realized? old-idx)
+                            old-db
+                            (or (seq retract-sources) delta-db (not (identical? old-db base-db))))
+                       (let [new-idx (datalog/apply-delta-to-indexes @old-idx old-db base-db retract-sources delta-db)]
+                         (doto (delay new-idx) deref))
+
+                       :else
+                       (delay (datalog/db-indexes base-db)))
                tx-d (delay (datalog/db->tx-data host base-db))]
            (swap! state (fn [s]
                           (cond-> (assoc s :db base-db :idx idx-d :tx-data tx-d)

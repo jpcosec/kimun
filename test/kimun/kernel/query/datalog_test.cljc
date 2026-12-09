@@ -182,3 +182,54 @@
                                 "es")))
       (is (= #{["xsd:date"] ["xsd:dateTime"]}
              (datalog/datalog-q d '[:find ?t :where [_ :literal/datatype ?t]]))))))
+
+(defn- random-step
+  "One random edit of `d` drawn from `rnd`: assert, re-assert at a new place,
+   retract a source file, retract by author, bind a type, add a subclass edge,
+   or declare a relation or plugin. Returns `[db-after retract-sources]`."
+  [^java.util.Random rnd d step]
+  (let [terms ['svc.api 'svc.auth 'db.users 'db.orders 'ui.web 'ui.cli]
+        pick (fn [xs] (nth xs (.nextInt rnd (count xs))))
+        file (str "f" (.nextInt rnd 4) ".clj")]
+    (case (.nextInt rnd 8)
+      0 [(db/transact d h [{:op :assert :r "depends-on" :a (pick terms) :b (pick terms)
+                            :at {:file file :line step} :how :observed :by (str "reading " file)}]) nil]
+      1 [(db/transact d h [{:op :assert :r "depends-on" :a (pick terms) :b (pick terms)
+                            :at {:file file :line step}}]) nil]
+      2 [(db/retract-source-files d [file]) [file]]
+      3 [(db/transact d h [{:op :retract-by :by-prefix (str "reading " file)}]) nil]
+      4 [(db/transact d h [{:op :bind-type :target (pick terms) :type (pick ["Service" "Store"])
+                            :at {:file file :line step}}]) nil]
+      5 [(db/transact d h [{:op :assert :r "rdfs/subClassOf" :a (pick terms) :b (pick terms)
+                            :at {:file file :line step}}]) nil]
+      6 [(db/transact d h [{:op :def-relation :relation (str "rel-" step) :doc (str "v" step)}]) nil]
+      7 [(db/transact d h [{:op :def-plugin :name (str "pl-" (.nextInt rnd 2)) :spec {:doc (str "v" step)}}]) nil])))
+
+(deftest incremental-indexes-equal-a-full-rebuild
+  (let [base (db/transact (db/empty-db) h
+                          [{:op :def-relation :relation "depends-on" :doc "A depends on B"}
+                           {:op :def-relation :relation "rdfs/subClassOf" :doc "subclass"}
+                           {:op :def-type :name "Service" :spec {:kind :code :has-docstring? true}}
+                           {:op :def-type :name "Store" :spec {:kind :code :has-docstring? true}}])]
+    (testing "a random walk of 400 edits keeps the incremental indexes equal to db-indexes"
+      (doseq [seed [7 42 1234]]
+        (let [rnd (java.util.Random. seed)]
+          (loop [step 0
+                 d base
+                 idx (datalog/db-indexes base)]
+            (when (< step 400)
+              (let [[d' rs] (random-step rnd d step)
+                    idx' (datalog/apply-delta-to-indexes idx d d' rs nil)]
+                (if (= idx' (datalog/db-indexes d'))
+                  (recur (inc step) d' idx')
+                  (is false (str "seed " seed " diverged at step " step)))))))))
+    (testing "without db-after, the delta is rebuilt from the retracted sources"
+      (let [d1 (db/transact base h [{:op :assert :r "depends-on" :a 'a :b 'b :at {:file "x.clj" :line 1}
+                                     :how :observed :by "reading x.clj"}
+                                    {:op :assert :r "depends-on" :a 'b :b 'c :at {:file "y.clj" :line 1}}])
+            idx1 (datalog/db-indexes d1)]
+        (is (= (datalog/db-indexes (db/retract-source-files d1 ["x.clj"]))
+               (datalog/apply-delta-to-indexes idx1 d1 nil ["x.clj"] nil)))))
+    (testing "an identical db returns the same index value"
+      (let [idx (datalog/db-indexes base)]
+        (is (identical? idx (datalog/apply-delta-to-indexes idx base base nil nil)))))))

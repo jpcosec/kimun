@@ -199,6 +199,81 @@
           {}
           (vals (:type-bindings db))))
 
+(defn- prop-tx-map
+  "Builds the Datomic entity attribute map for proposition `p` at `seq-num`
+   with optional `:entity/types` lookup map `by-eid`."
+  [by-eid seq-num {:keys [id r a b context at how by] :as p}]
+  (let [eid (str "prop:" id)
+        aid (node-entity-id a)
+        bid (node-entity-id b)
+        src-file (db/prop-source-file p)]
+    (clean-map {:entity/id eid
+                :entity/kind :proposition
+                :entity/label (str "(" r " " aid " " bid ")")
+                :entity/types (vec (sort (get by-eid eid)))
+                :prop/id id
+                :prop/r r
+                :prop/a [:entity/id aid]
+                :prop/b [:entity/id bid]
+                :prop/a-id aid
+                :prop/b-id bid
+                :prop/context context
+                :prop/at-file (:file at)
+                :prop/at-line (when (integer? (:line at)) (long (:line at)))
+                :prop/source-file src-file
+                :prop/seq (long seq-num)
+                :prop/edn (pr-str p)
+                :proposition/how how
+                :proposition/by by})))
+
+(defn- rel-tx-map
+  "Builds the Datomic tx map for relation entry `r` named `qname`."
+  [qname r]
+  (clean-map {:rel/name qname
+              :rel/local (:name r)
+              :rel/context (:context r)
+              :rel/doc (:doc r)
+              :rel/edn (pr-str r)}))
+
+(defn- type-tx-map
+  "Builds the Datomic tx map for universal type entry `t` named `tname`."
+  [tname t]
+  (clean-map {:type/name tname
+              :type/kind (get-in t [:spec :kind])
+              :type/spec-edn (pr-str (:spec t))
+              :type/edn (pr-str t)}))
+
+(defn- binding-tx-map
+  "Builds the Datomic tx map for type-binding `[target tname]` -> `entry`."
+  [[target tname] entry]
+  {:binding/key (cap-entity-id "bind:" (str (node-entity-id target) "|" tname))
+   :binding/edn (pr-str {:key [target tname] :entry entry})})
+
+(defn- plugin-tx-map
+  "Builds the Datomic tx map for plugin entry `pl` named `pname`."
+  [pname pl]
+  (clean-map {:plugin/name pname
+              :plugin/doc (get-in pl [:spec :doc])
+              :plugin/spec-edn (pr-str (:spec pl))
+              :plugin/edn (pr-str pl)}))
+
+(defn- cmd-tx-map
+  "Builds the Datomic tx map for command entry `c` keyed by `ckey`."
+  [ckey c]
+  (clean-map {:command/key ckey
+              :command/plugin (:plugin c)
+              :command/name (:name c)
+              :command/doc (get-in c [:spec :doc])
+              :command/spec-edn (pr-str (:spec c))
+              :command/edn (pr-str c)}))
+
+(defn- hook-tx-map
+  "Builds the Datomic tx map for hook entry `h` named `hname`."
+  [hname h]
+  {:hook/name hname
+   :hook/spec-edn (pr-str (assoc (:spec h) :doc (:doc h)))
+   :hook/edn (pr-str h)})
+
 (defn db->tx-data
   "Projects immutable `db` into a vector of Datomic/Datalevin transaction maps
    conforming to `kimun-schema`. Non-proposition nodes are emitted before
@@ -232,64 +307,26 @@
          entity-tx (mapv (fn [eid]
                            (node-entity-map hidx (get non-prop-nodes eid) (get by-eid eid)))
                          (sort (keys non-prop-nodes)))
-         rel-tx (mapv (fn [qname]
-                        (let [r (get-in db [:relations qname])]
-                          (clean-map {:rel/name qname
-                                      :rel/local (:name r)
-                                      :rel/context (:context r)
-                                      :rel/doc (:doc r)
-                                      :rel/edn (pr-str r)})))
-                      (sort (keys (:relations db))))
-         type-tx (mapv (fn [tname]
-                         (let [t (get-in db [:types tname])]
-                           (clean-map {:type/name tname
-                                       :type/kind (get-in t [:spec :kind])
-                                       :type/spec-edn (pr-str (:spec t))
-                                       :type/edn (pr-str t)})))
-                       (sort (keys (:types db))))
-         binding-tx (mapv (fn [[target tname]]
-                            (let [entry (get-in db [:type-bindings [target tname]])]
-                              {:binding/key (cap-entity-id "bind:" (str (node-entity-id target) "|" tname))
-                               :binding/edn (pr-str {:key [target tname] :entry entry})}))
+         rel-tx (mapv #(rel-tx-map % (get-in db [:relations %])) (sort (keys (:relations db))))
+         type-tx (mapv #(type-tx-map % (get-in db [:types %])) (sort (keys (:types db))))
+         binding-tx (mapv #(binding-tx-map % (get-in db [:type-bindings %]))
                           (sort-by #(vector (node-entity-id (first %)) (second %))
                                    (keys (:type-bindings db))))
          view-tx (mapv (fn [vname]
-                         (let [v (get-in db [:views vname])]
-                           {:view/name vname
-                            :view/edn (pr-str v)}))
+                         {:view/name vname
+                          :view/edn (pr-str (get-in db [:views vname]))})
                        (sort (keys (:views db))))
          proj-tx (mapv (fn [pname]
-                         (let [pr (get-in db [:projections pname])]
-                           {:projection/name pname
-                            :projection/edn (pr-str pr)}))
+                         {:projection/name pname
+                          :projection/edn (pr-str (get-in db [:projections pname]))})
                        (sort (keys (:projections db))))
          ctx-tx (mapv (fn [cname]
-                        (let [c (get-in db [:contexts cname])]
-                          {:context/name cname
-                           :context/edn (pr-str c)}))
+                        {:context/name cname
+                         :context/edn (pr-str (get-in db [:contexts cname]))})
                       (sort (keys (:contexts db))))
-         plugin-tx (mapv (fn [pname]
-                           (let [pl (get-in db [:plugins pname])]
-                             (clean-map {:plugin/name pname
-                                         :plugin/doc (get-in pl [:spec :doc])
-                                         :plugin/spec-edn (pr-str (:spec pl))
-                                         :plugin/edn (pr-str pl)})))
-                         (sort (keys (:plugins db))))
-         cmd-tx (mapv (fn [ckey]
-                        (let [c (get-in db [:commands ckey])]
-                          (clean-map {:command/key ckey
-                                      :command/plugin (:plugin c)
-                                      :command/name (:name c)
-                                      :command/doc (get-in c [:spec :doc])
-                                      :command/spec-edn (pr-str (:spec c))
-                                      :command/edn (pr-str c)})))
-                      (sort (keys (:commands db))))
-         hook-tx (mapv (fn [hname]
-                         (let [h (get-in db [:hooks hname])]
-                           {:hook/name hname
-                            :hook/spec-edn (pr-str (assoc (:spec h) :doc (:doc h)))
-                            :hook/edn (pr-str h)}))
-                       (sort (keys (:hooks db))))
+         plugin-tx (mapv #(plugin-tx-map % (get-in db [:plugins %])) (sort (keys (:plugins db))))
+         cmd-tx (mapv #(cmd-tx-map % (get-in db [:commands %])) (sort (keys (:commands db))))
+         hook-tx (mapv #(hook-tx-map % (get-in db [:hooks %])) (sort (keys (:hooks db))))
          meta-tx (cond-> []
                    (:store-namespace db)
                    (conj {:meta/key "kimun:store-namespace"
@@ -298,29 +335,7 @@
                    (conj {:meta/key "kimun:store-links"
                           :meta/edn (pr-str (:store-links db))}))
          prop-tx (vec (map-indexed
-                       (fn [idx {:keys [id r a b context at how by source] :as p}]
-                         (let [eid (str "prop:" id)
-                               aid (node-entity-id a)
-                               bid (node-entity-id b)
-                               src-file (db/prop-source-file p)]
-                           (clean-map {:entity/id eid
-                                       :entity/kind :proposition
-                                       :entity/label (str "(" r " " (node-entity-id a) " " (node-entity-id b) ")")
-                                       :entity/types (vec (sort (get by-eid eid)))
-                                       :prop/id id
-                                       :prop/r r
-                                       :prop/a [:entity/id aid]
-                                       :prop/b [:entity/id bid]
-                                       :prop/a-id aid
-                                       :prop/b-id bid
-                                       :prop/context context
-                                       :prop/at-file (:file at)
-                                       :prop/at-line (when (integer? (:line at)) (long (:line at)))
-                                       :prop/source-file src-file
-                                       :prop/seq (+ seq-base (long idx))
-                                       :prop/edn (pr-str p)
-                                       :proposition/how how
-                                       :proposition/by by})))
+                       (fn [idx p] (prop-tx-map by-eid (+ seq-base (long idx)) p))
                        (:propositions db)))]
      (vec (concat entity-tx rel-tx type-tx binding-tx view-tx proj-tx ctx-tx plugin-tx cmd-tx hook-tx meta-tx prop-tx)))))
 
@@ -376,15 +391,15 @@
   "Flattens a single `tx-data` map into `[eid attr val]` datom triples."
   [m]
   (let [eid (or (:entity/id m)
-                (some-> (:rel/name m) #(str "rel:" %))
-                (some-> (:type/name m) #(str "type:" %))
+                (some->> (:rel/name m) (str "rel:"))
+                (some->> (:type/name m) (str "type:"))
                 (:binding/key m)
-                (some-> (:view/name m) #(str "view:" %))
-                (some-> (:projection/name m) #(str "proj:" %))
-                (some-> (:context/name m) #(str "ctx:" %))
-                (some-> (:plugin/name m) #(str "plugin:" %))
-                (some-> (:command/key m) #(str "cmd:" %))
-                (some-> (:hook/name m) #(str "hook:" %))
+                (some->> (:view/name m) (str "view:"))
+                (some->> (:projection/name m) (str "proj:"))
+                (some->> (:context/name m) (str "ctx:"))
+                (some->> (:plugin/name m) (str "plugin:"))
+                (some->> (:command/key m) (str "cmd:"))
+                (some->> (:hook/name m) (str "hook:"))
                 (:meta/key m)
                 (:activity/id m))]
     (for [[k v] m
@@ -407,16 +422,345 @@
 ;; Pure Ring 0 Datalog Evaluator + Pull
 ;; ---------------------------------------------------------------------------
 
-(defn build-indexes
-  "Builds `:eav`, `:aev`, and `:ave` lookup maps from a sequence of `[e a v]` datoms."
-  [datoms]
-  (reduce (fn [idx [e a v]]
-            (-> idx
+(defn add-datoms-to-indexes
+  "Adds a sequence of `[e a v]` `datoms` into Datalog indexes `idx` (`{:eav :aev :ave}`)."
+  [idx datoms]
+  (reduce (fn [acc [e a v]]
+            (-> acc
                 (update-in [:eav e a] (fnil conj #{}) v)
                 (update-in [:aev a e] (fnil conj #{}) v)
                 (update-in [:ave a v] (fnil conj #{}) e)))
-          {:eav {} :aev {} :ave {}}
+          (or idx {:eav {} :aev {} :ave {}})
           datoms))
+
+(defn- dissoc-index-entry
+  "Removes `val` from the set at `[k1 k2]` inside two-level index map `m`,
+   pruning empty inner sets and maps cleanly."
+  [m k1 k2 val]
+  (if-let [m1 (get m k1)]
+    (if-let [s (get m1 k2)]
+      (let [s' (disj s val)]
+        (if (seq s')
+          (assoc m k1 (assoc m1 k2 s'))
+          (let [m1' (dissoc m1 k2)]
+            (if (seq m1')
+              (assoc m k1 m1')
+              (dissoc m k1)))))
+      m)
+    m))
+
+(defn retract-datoms-from-indexes
+  "Retracts a sequence of `[e a v]` `datoms` from Datalog indexes `idx`,
+   pruning empty sets and nested maps so `=` against `build-indexes` holds."
+  [idx datoms]
+  (reduce (fn [acc [e a v]]
+            (-> acc
+                (update :eav dissoc-index-entry e a v)
+                (update :aev dissoc-index-entry a e v)
+                (update :ave dissoc-index-entry a v e)))
+          (or idx {:eav {} :aev {} :ave {}})
+          datoms))
+
+(defn build-indexes
+  "Builds `:eav`, `:aev`, and `:ave` lookup maps from a sequence of `[e a v]` datoms."
+  [datoms]
+  (add-datoms-to-indexes {:eav {} :aev {} :ave {}} datoms))
+
+(defn- entity-datoms-in
+  "Returns all `[eid attr val]` datoms currently indexed for `eid` in `idx`."
+  [idx eid]
+  (for [[a vs] (get-in idx [:eav eid])
+        v vs]
+    [eid a v]))
+
+(defn- subclass-term-prop?
+  "True when proposition `p` contributes an edge to `hierarchy/db-index`."
+  [p]
+  (and (contains? hierarchy/subclass-relations (:r p))
+       (map? (:a p)) (contains? (:a p) :term)
+       (map? (:b p)) (contains? (:b p) :term)))
+
+(defn- diff-map-section
+  "Computes `[retract-eids add-tx-maps]` between `old-m` and `new-m` using
+   `(eid-fn k)` and `(tx-fn k v)` when `(not (identical? old-m new-m))`."
+  [old-m new-m eid-fn tx-fn]
+  (let [om (or old-m {})
+        nm (or new-m {})]
+    (if (or (identical? om nm) (= om nm))
+      [nil nil]
+      (let [rem-eids (for [[k ov] om
+                           :let [nv (get nm k)]
+                           :when (not= ov nv)]
+                       (eid-fn k))
+            add-maps (for [[k nv] nm
+                           :when (not= nv (get om k))]
+                       (tx-fn k nv))]
+        [rem-eids add-maps]))))
+
+(defn- apply-metadata-delta
+  "Applies diffs across non-proposition `db` maps (`:relations`, `:types`,
+   `:type-bindings`, `:views`, `:projections`, `:contexts`, `:plugins`,
+   `:commands`, `:hooks`, `:store-namespace`, `:store-links`) to `idx`."
+  [idx old-db db-after]
+  (let [sections [[:relations #(str "rel:" %) rel-tx-map]
+                  [:types #(str "type:" %) type-tx-map]
+                  [:type-bindings #(cap-entity-id "bind:" (str (node-entity-id (first %)) "|" (second %))) binding-tx-map]
+                  [:views #(str "view:" %) (fn [k v] {:view/name k :view/edn (pr-str v)})]
+                  [:projections #(str "proj:" %) (fn [k v] {:projection/name k :projection/edn (pr-str v)})]
+                  [:contexts #(str "ctx:" %) (fn [k v] {:context/name k :context/edn (pr-str v)})]
+                  [:plugins #(str "plugin:" %) plugin-tx-map]
+                  [:commands #(str "cmd:" %) cmd-tx-map]
+                  [:hooks #(str "hook:" %) hook-tx-map]]
+        [rems adds] (reduce (fn [[rs as] [k eid-fn tx-fn]]
+                              (let [[r a] (diff-map-section (get old-db k) (get db-after k) eid-fn tx-fn)]
+                                [(into rs r) (into as a)]))
+                            [[] []]
+                            sections)
+        old-ns (:store-namespace old-db)
+        new-ns (:store-namespace db-after)
+        ns-changed? (not= old-ns new-ns)
+        rems (cond-> rems
+               (and ns-changed? old-ns) (conj "kimun:store-namespace"))
+        adds (cond-> adds
+               (and ns-changed? new-ns) (conj {:meta/key "kimun:store-namespace" :meta/edn (pr-str new-ns)}))
+        old-links (not-empty (:store-links old-db))
+        new-links (not-empty (:store-links db-after))
+        links-changed? (not= old-links new-links)
+        rems (cond-> rems
+               (and links-changed? old-links) (conj "kimun:store-links"))
+        adds (cond-> adds
+               (and links-changed? new-links) (conj {:meta/key "kimun:store-links" :meta/edn (pr-str new-links)}))]
+    (if (and (empty? rems) (empty? adds))
+      idx
+      (-> idx
+          (retract-datoms-from-indexes (mapcat #(entity-datoms-in idx %) rems))
+          (add-datoms-to-indexes (mapcat tx-map->datoms adds))))))
+
+(defn- fallback-db-after
+  "Synthesizes `db-after` from `old-db`, `retract-sources`, and `delta-db` when
+   caller passed nil `db-after`."
+  [old-db retract-sources delta-db]
+  (let [drop-set (set retract-sources)
+        matches-retract? (fn [p]
+                           (and (= :observed (:how p))
+                                (or (contains? drop-set (db/prop-source-file p))
+                                    (some #(contains? drop-set (:path %)) (:sources p)))))
+        kept (if (seq drop-set)
+               (into [] (remove matches-retract?) (:propositions old-db))
+               (:propositions old-db))
+        base-idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)
+        base (assoc old-db :propositions kept :prop-index base-idx)]
+    (if-not delta-db
+      base
+      (let [merged-props (reduce (fn [ps p]
+                                   (if-let [i (get base-idx (:id p))]
+                                     (assoc ps i p)
+                                     (conj ps p)))
+                                 kept
+                                 (:propositions delta-db))
+            merged-idx (into {} (map-indexed (fn [i p] [(:id p) i])) merged-props)]
+        (-> base
+            (assoc :propositions merged-props :prop-index merged-idx)
+            (update :relations merge (:relations delta-db))
+            (update :types merge (:types delta-db))
+            (update :type-bindings merge (:type-bindings delta-db))
+            (update :views merge (:views delta-db))
+            (update :projections merge (:projections delta-db))
+            (update :plugins merge (:plugins delta-db))
+            (update :commands merge (:commands delta-db)))))))
+
+(defn apply-delta-to-indexes
+  "Incrementally updates Datalog indexes `idx` from `old-db` to `db-after`
+   across retracted `retract-sources` and added/updated `delta-db`, without
+   touching unchanged `vocab.*` or unchanged file datoms. Preserves strict `=`
+   against `(db-indexes db-after)`."
+  [idx old-db db-after retract-sources delta-db]
+  (let [db-after (or db-after (when old-db (fallback-db-after old-db retract-sources delta-db)))]
+    (cond
+      (nil? db-after) (or idx {:eav {} :aev {} :ave {}})
+      (or (nil? idx) (nil? old-db)) (build-indexes (db->datoms db-after))
+      (identical? old-db db-after) idx
+      :else
+      (let [old-props (:propositions old-db)
+            new-props (:propositions db-after)
+            n-old (count old-props)
+            n-new (count new-props)
+            old-prop-index (:prop-index old-db)
+            new-prop-index (:prop-index db-after)
+            same-bindings? (or (identical? (:type-bindings old-db) (:type-bindings db-after))
+                               (= (:type-bindings old-db) (:type-bindings db-after)))
+            old-by-eid (if (empty? (:type-bindings old-db)) {} (bindings-by-eid old-db))
+            new-by-eid (if same-bindings? old-by-eid (bindings-by-eid db-after))
+            prefix-len (loop [i 0]
+                         (if (and (< i n-old)
+                                  (< i n-new)
+                                  (identical? (nth old-props i) (nth new-props i)))
+                           (recur (inc i))
+                           i))
+            ;; If type-bindings changed for a proposition entity in the identical prefix,
+            ;; include those prop-eids for re-indexing.
+            prefix-changed-props
+            (if same-bindings?
+              []
+              (for [eid (distinct (concat (keys old-by-eid) (keys new-by-eid)))
+                    :when (and (str/starts-with? eid "prop:")
+                               (not= (get old-by-eid eid) (get new-by-eid eid)))
+                    :let [pid (subs eid 5)
+                          j (get new-prop-index pid)]
+                    :when (and (some? j) (< j prefix-len))]
+                [j (nth new-props j)]))
+            [retract-eids seq-shifts add-props touched-nodes hidx-dirty?]
+            (loop [i prefix-len
+                   rems (mapv #(str "prop:" (:id (second %))) prefix-changed-props)
+                   shifts []
+                   adds (vec prefix-changed-props)
+                   nodes {}
+                   hdirty? false]
+              (if (>= i n-old)
+                [rems shifts adds nodes hdirty?]
+                (let [p (nth old-props i)
+                      pid (:id p)
+                      peid (str "prop:" pid)
+                      j (get new-prop-index pid)]
+                  (if (nil? j)
+                    (recur (inc i)
+                           (conj rems peid)
+                           shifts
+                           adds
+                           (-> nodes
+                               (assoc (node-entity-id (:a p)) (:a p))
+                               (assoc (node-entity-id (:b p)) (:b p)))
+                           (or hdirty? (subclass-term-prop? p)))
+                    (let [p' (nth new-props j)]
+                      (if (and (= p p')
+                               (or same-bindings?
+                                   (= (get old-by-eid peid) (get new-by-eid peid))))
+                        (recur (inc i)
+                               rems
+                               (if (not= i j) (conj shifts [peid i j]) shifts)
+                               adds
+                               nodes
+                               hdirty?)
+                        (recur (inc i)
+                               (conj rems peid)
+                               shifts
+                               (conj adds [j p'])
+                               (-> nodes
+                                   (assoc (node-entity-id (:a p)) (:a p))
+                                   (assoc (node-entity-id (:b p)) (:b p))
+                                   (assoc (node-entity-id (:a p')) (:a p'))
+                                   (assoc (node-entity-id (:b p')) (:b p')))
+                               (or hdirty?
+                                   (subclass-term-prop? p)
+                                   (subclass-term-prop? p')))))))))
+            [add-props touched-nodes hidx-dirty?]
+            (loop [j prefix-len
+                   adds add-props
+                   nodes touched-nodes
+                   hdirty? hidx-dirty?]
+              (if (>= j n-new)
+                [adds nodes hdirty?]
+                (let [p' (nth new-props j)
+                      pid (:id p')]
+                  (if (nil? (get old-prop-index pid))
+                    (recur (inc j)
+                           (conj adds [j p'])
+                           (-> nodes
+                               (assoc (node-entity-id (:a p')) (:a p'))
+                               (assoc (node-entity-id (:b p')) (:b p')))
+                           (or hdirty? (subclass-term-prop? p')))
+                    (recur (inc j) adds nodes hdirty?)))))
+            ;; Any type-binding target whose bound types changed is also a touched node
+            touched-nodes
+            (if same-bindings?
+              touched-nodes
+              (reduce (fn [acc {:keys [target]}]
+                        (let [eid (node-entity-id target)]
+                          (if (not= (get old-by-eid eid) (get new-by-eid eid))
+                            (assoc acc eid target)
+                            acc)))
+                      touched-nodes
+                      (concat (vals (:type-bindings old-db))
+                              (vals (:type-bindings db-after)))))
+            ;; Any newly added prop whose eid previously existed as a non-prop node must be cleared first
+            retract-eids
+            (into retract-eids
+                  (keep (fn [[_ p']]
+                          (let [peid (str "prop:" (:id p'))]
+                            (when (and (contains? (:eav idx) peid)
+                                       (nil? (get old-prop-index (:id p'))))
+                              peid))))
+                  add-props)
+            idx1 (-> idx
+                     (retract-datoms-from-indexes (mapcat #(entity-datoms-in idx %) retract-eids))
+                     (retract-datoms-from-indexes (map (fn [[peid old-s _]] [peid :prop/seq old-s]) seq-shifts))
+                     (add-datoms-to-indexes (map (fn [[peid _ new-s]] [peid :prop/seq new-s]) seq-shifts))
+                     (add-datoms-to-indexes (mapcat (fn [[seq-n p']] (tx-map->datoms (prop-tx-map new-by-eid seq-n p')))
+                                                    add-props))
+                     (apply-metadata-delta old-db db-after))
+            ;; If a retracted proposition entity is still referenced by remaining propositions, treat as non-prop node
+            touched-nodes
+            (reduce (fn [acc peid]
+                      (if (and (str/starts-with? peid "prop:")
+                               (nil? (get new-prop-index (subs peid 5)))
+                               (or (seq (get-in idx1 [:ave :prop/a peid]))
+                                   (seq (get-in idx1 [:ave :prop/b peid]))
+                                   (contains? new-by-eid peid)))
+                        (assoc acc peid {:proposition (subs peid 5)})
+                        acc))
+                    touched-nodes
+                    retract-eids)
+            new-hidx-d (delay (hierarchy/db-index db-after))
+            idx2 (if-not hidx-dirty?
+                   idx1
+                   (let [old-hidx (hierarchy/db-index old-db)
+                         new-hidx @new-hidx-d]
+                     (if (= old-hidx new-hidx)
+                       idx1
+                       (let [term-names (keys (get-in idx1 [:ave :term/name]))
+                             changed-terms (for [t term-names
+                                                 :let [old-anc (hierarchy/ancestors old-hidx t)
+                                                       new-anc (hierarchy/ancestors new-hidx t)]
+                                                 :when (not= old-anc new-anc)]
+                                             [(str "term:" t) old-anc new-anc])
+                             rem-anc (for [[eid old-anc _] changed-terms
+                                           a old-anc]
+                                       [eid :term/ancestor a])
+                             add-anc (for [[eid _ new-anc] changed-terms
+                                           a new-anc]
+                                       [eid :term/ancestor a])]
+                         (-> idx1
+                             (retract-datoms-from-indexes rem-anc)
+                             (add-datoms-to-indexes add-anc))))))
+            [ent-rems ent-adds]
+            (reduce-kv
+             (fn [[rs as] eid node]
+               (let [in-new-props? (and (str/starts-with? eid "prop:")
+                                        (contains? new-prop-index (subs eid 5)))]
+                 (if in-new-props?
+                   [rs as]
+                   (let [ref-after? (or (seq (get-in idx2 [:ave :prop/a eid]))
+                                        (seq (get-in idx2 [:ave :prop/b eid]))
+                                        (contains? new-by-eid eid))
+                         in-old-props? (and (str/starts-with? eid "prop:")
+                                            (contains? old-prop-index (subs eid 5)))
+                         existed-non-prop? (and (contains? (:eav idx) eid)
+                                                (not in-old-props?))]
+                     (if ref-after?
+                       (if existed-non-prop?
+                         (if (not= (get old-by-eid eid) (get new-by-eid eid))
+                           [(into rs (entity-datoms-in idx2 eid))
+                            (into as (tx-map->datoms (node-entity-map @new-hidx-d node (get new-by-eid eid))))]
+                           [rs as])
+                         [rs (into as (tx-map->datoms (node-entity-map @new-hidx-d node (get new-by-eid eid))))])
+                       (if (contains? (:eav idx2) eid)
+                         [(into rs (entity-datoms-in idx2 eid)) as]
+                         [rs as]))))))
+             [[] []]
+             touched-nodes)]
+        (-> idx2
+            (retract-datoms-from-indexes ent-rems)
+            (add-datoms-to-indexes ent-adds))))))
 
 (defn- qvar?
   "True when `x` is a Datalog query variable symbol (`?foo`)."

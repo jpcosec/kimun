@@ -149,7 +149,7 @@
    unrelated state unless `opts` asks for `:full-sync?` / `:retract-sources`)."
   ([_host eng db] (sync-engine! eng db {}))
   ([eng db opts]
-   (when (and eng (not= :memory (engine/engine-kind eng)))
+   (when eng
      (engine/apply-delta! eng (assoc opts :db-after db)))))
 
 (defn- delta-sync-opts
@@ -617,20 +617,20 @@
           ([pattern & inputs]
            (let [{:keys [db engine]} @(get-state)]
              (if (and (vector? pattern) (some #{:find} pattern))
-               (if (and engine (not= :memory (engine/engine-kind engine)))
+               (if engine
                  (engine/query-engine engine pattern inputs)
                  (apply datalog/datalog-q db pattern inputs))
                (db/q db (resolve/resolve-query-pattern db @active-scope pattern))))))
         d-q-fn
         (fn [query & inputs]
           (let [{:keys [db engine]} @(get-state)]
-            (if (and engine (not= :memory (engine/engine-kind engine)))
+            (if engine
               (engine/query-engine engine query inputs)
               (apply datalog/datalog-q db query inputs))))
         d-pull-fn
         (fn [pattern eid]
           (let [{:keys [db engine]} @(get-state)]
-            (if (and engine (not= :memory (engine/engine-kind engine)))
+            (if engine
               (engine/pull-engine engine pattern eid)
               (datalog/db-pull db pattern eid))))
         d-schema-fn
@@ -954,8 +954,7 @@
                          :tolerant? (boolean tolerant?)}))
      (when-not hydrated-db
        (swap! state assoc :engine eng))
-     (when (and (not skip-sync?)
-                (not= :memory (engine/engine-kind eng)))
+     (when (and eng (or (not skip-sync?) (= :memory (engine/engine-kind eng))))
        (sync-engine! eng (:db @state) (cond-> {:full-sync? true}
                                         watermark (assoc :watermark watermark))))
      session)))
