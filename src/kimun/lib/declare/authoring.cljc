@@ -514,8 +514,8 @@
   [root rel text]
   (let [others (remove #(= rel %) (declaration-files root))
         files (vec (concat [{:file rel :text text}]
-                           (map (fn [f] {:file f :text (slurp (str (fs/path root f)))}))
-                           others
+                           (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+                                others)
                            (locked-source-entries root)))]
     (declare/read-project files)))
 
