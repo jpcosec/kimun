@@ -12,13 +12,13 @@
    :by          {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
    :cluster     {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
-   :compact     {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout (`doctor --compact`)" :coerce :boolean}
+   :compact     {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout" :coerce :boolean}
    :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
    :cors        {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
    :data        {:alias :d :ref "FILE" :desc "Payload file (.json, .yaml, .yml) to render or validate"}
    :datalevin   {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
-   :dir         {:ref "DIR" :desc "Target directory inside project root (pkg new)"}
+   :dir         {:ref "DIR" :desc "Target directory (pkg new / pkg init)"}
    :engine      {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
@@ -45,7 +45,7 @@
    :only        {:ref "SEVERITY" :desc "Filter findings to expected, repairable, or error"}
    :out         {:ref "FILE" :desc "File under the project root to write (`view export`)"}
    :output      {:alias :o :ref "FILE" :desc "Write the result to FILE (`-` = envelope only)"}
-   :overwrite   {:desc "Overwrite existing generated files (pkg new)" :coerce :boolean}
+   :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}
    :path        {:ref "PATH" :desc "declare about: project file path relative to working directory"}
    :port        {:ref "N" :desc "TCP port (default 8787; 0 picks a free one)"}
    :prefix      {:ref "PREFIX" :desc "Prefix name for vocab.<prefix> (vocab compile)"}
