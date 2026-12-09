@@ -18,6 +18,7 @@
     'store-namespace 'store-link 'shape-violations
     'def-type 'type-of 'def-plugin 'def-command 'def-view 'def-projection 'def-hook 'views 'projections
     'projection-rules 'projection-report 'write-projection! 'pkg-check 'pkg-new!
+    'list-files 'read-file 'write-file! 'save-blocks! 'declare-add! 'decompose-doc 'fire-hook!
     'q 'd-q 'd-pull 'd-schema 'd-backend 'd-transact!
     'about 'about-path 'terms 'typed 'types 'plugins 'commands 'declaration-errors
     'scxml-machines 'scxml-current-state 'scxml-transition 'scxml-on-retract
