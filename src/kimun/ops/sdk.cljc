@@ -237,6 +237,12 @@
     :read-only false
     :doc "Recompose and atomically save edited blocks to path, reloading Kernel DB if under kimun/. With :expected-hash and :base it merges or fails as write-file! does. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(save-blocks! \"notes/demo.md\" [{:content \"# Demo\"}])"}
+   {:name "save-many!"
+    :signature "(save-many! entries) | (save-many! entries {:actor actor})"
+    :category "authoring"
+    :read-only false
+    :doc "Atomically save multiple [{:path p :content s}] or [{:path p :blocks b}] entries in one batch, running :before-write hooks on every file before writing and applying a single incremental reload."
+    :example "(save-many! [{:path \"notes/a.md\" :content \"# A\\n\"} {:path \"notes/b.md\" :content \"# B\\n\"}])"}
    {:name "declare-add!"
     :signature "(declare-add! to-file form) | (declare-add! to-file form {:context ns-name :expected-hash h :by author :reason why})"
     :category "authoring"

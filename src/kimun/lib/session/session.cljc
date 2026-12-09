@@ -9,7 +9,10 @@
    `commands`, `relations`, `summary`, `help`), loads governed sources, and
    dispatches dynamic plugin commands."
   (:require [babashka.fs :as fs]
+            [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.kernel.base.canon :as canon]
             [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.action.hooks :as hooks]
@@ -24,7 +27,9 @@
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]
-            [sci.core :as sci]))
+            [sci.core :as sci])
+  (:import [java.io BufferedInputStream BufferedOutputStream PushbackReader]
+           [java.util.zip GZIPInputStream GZIPOutputStream]))
 
 (def ^:dynamic *shape-violations-fn*
   "Dynamic callback bound by the SDK hook executor to evaluate
@@ -1213,6 +1218,98 @@
     (unwrap-error e)
     (catch Throwable u u)))
 
+(def ^:private vocab-snapshot-cache*
+  "In-process Merkle-keyed cache of evaluated `vocab.*` DB slices and exports."
+  (atom {}))
+
+(def ^:private vocab-snapshot-version
+  "Format tag for persisted `vocab.*` Merkle snapshot files."
+  "v1")
+
+(defn- vocab-cache-dir
+  "Directory holding gzipped `vocab.*` Merkle snapshot EDN files, or nil when disabled."
+  []
+  (when-not (= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE"))
+    (or (some-> (System/getenv "KIMUN_VOCAB_CACHE_DIR") not-empty)
+        (str (fs/path (System/getProperty "user.home") ".cache" "kimun" (str "vocab-merkle-" vocab-snapshot-version))))))
+
+(defn- vocab-merkle-key
+  "Content-addressed Merkle key for `vocab` declaration entries."
+  [host vocab]
+  (let [entries (->> vocab
+                     (map (fn [{:keys [file text info]}]
+                            [(str file) (str (:context info)) (canon/digest host (str text))]))
+                     (sort-by first)
+                     vec)]
+    (canon/digest host {:version vocab-snapshot-version :vocab entries})))
+
+(defn- db->ctx-exports
+  "Reconstructs `{ctx-sym {:helpers {} :relations #{...} :terms #{...}}}` for
+   `vocab.*` contexts present in `db`."
+  [db]
+  (let [db-props (group-by :context (:propositions db))
+        db-rels (group-by :context (vals (:relations db)))]
+    (into {}
+          (for [[c-str _] (db/contexts db)
+                :when (str/starts-with? c-str "vocab.")
+                :let [rel-m (into {} (map (fn [rel] [(:name rel) rel])) (get db-rels c-str))
+                      terms (resolve/defined-terms-of c-str {:relations rel-m :propositions (get db-props c-str)})]]
+            [(symbol c-str)
+             {:helpers {}
+              :relations (set (keys rel-m))
+              :terms terms}]))))
+
+(defn- read-vocab-snapshot-file
+  "Reads a gzipped `vocab.*` snapshot map from `cache-file`, or nil on miss/corruption."
+  [cache-file]
+  (when (and cache-file (fs/regular-file? cache-file))
+    (try
+      (with-open [in (-> (fs/file cache-file) io/input-stream BufferedInputStream. GZIPInputStream. io/reader PushbackReader.)]
+        (let [data (edn/read {:eof nil} in)]
+          (when (and (map? data) (= vocab-snapshot-version (:version data)) (map? (:db data)))
+            data)))
+      (catch Throwable _ nil))))
+
+(defn- write-vocab-snapshot-file!
+  "Atomically persists `snapshot` as gzipped EDN at `cache-file`, ignoring IO errors."
+  [cache-file snapshot]
+  (when cache-file
+    (try
+      (let [parent (fs/parent cache-file)
+            _ (fs/create-dirs parent)
+            tmp (fs/path parent (str (fs/file-name cache-file) ".tmp-" (System/nanoTime)))]
+        (try
+          (with-open [out (-> (fs/file tmp) io/output-stream BufferedOutputStream. GZIPOutputStream. (io/writer :encoding "UTF-8"))]
+            (.write out (pr-str snapshot)))
+          (try
+            (fs/move tmp cache-file {:replace-existing true :atomic-move true})
+            (catch Exception _
+              (fs/move tmp cache-file {:replace-existing true})))
+          (finally
+            (when (fs/exists? tmp)
+              (fs/delete-if-exists tmp)))))
+      (catch Throwable _ nil))))
+
+(defn- load-or-build-vocab-snapshot!
+  "Returns `{:db ... :ctx-exports ...}` for `vocab` using the in-memory and disk
+   Merkle snapshot caches when enabled, else invoking `build-fn`."
+  [host vocab build-fn]
+  (if (= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE"))
+    (build-fn)
+    (let [vkey (vocab-merkle-key host vocab)
+          mem-hit (get @vocab-snapshot-cache* vkey)]
+      (or mem-hit
+          (let [cache-file (some-> (vocab-cache-dir) (fs/path (str vkey ".edn.gz")))]
+            (if-let [disk-hit (read-vocab-snapshot-file cache-file)]
+              (let [hydrated (assoc disk-hit :ctx-exports (or (:ctx-exports disk-hit) (db->ctx-exports (:db disk-hit))))]
+                (swap! vocab-snapshot-cache* assoc vkey hydrated)
+                hydrated)
+              (let [built (build-fn)
+                    to-save (assoc built :version vocab-snapshot-version)]
+                (swap! vocab-snapshot-cache* assoc vkey to-save)
+                (write-vocab-snapshot-file! cache-file to-save)
+                to-save)))))))
+
 (defn- eval-entries-into!
   "Evaluates `vocab` and ordered `user` entries into `staging` atom under `host`.
    When `{:tolerant? true}` is set, isolates per-file failures, rolls back only
@@ -1220,8 +1317,35 @@
    returns structured declaration error maps."
   ([staging host extra-fns vocab ordered]
    (eval-entries-into! staging host extra-fns vocab ordered {}))
-  ([staging host extra-fns vocab ordered {:keys [tolerant? live-state]}]
-   (let [active-ctx (atom nil)
+  ([staging host extra-fns vocab ordered {:keys [tolerant? live-state skip-vocab-cache?]}]
+   (let [db0 (:db @staging)
+         vocab-fast? (and (not skip-vocab-cache?)
+                          (not tolerant?)
+                          (seq vocab)
+                          (empty? (:propositions db0))
+                          (empty? (:relations db0))
+                          (not= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE")))
+         vocab-snap (when vocab-fast?
+                      (load-or-build-vocab-snapshot!
+                       host vocab
+                       (fn []
+                         (let [v-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :declaration-errors [] :tolerant? false})]
+                           (eval-entries-into! v-staging host {} vocab vocab {:tolerant? false :skip-vocab-cache? true})
+                           (let [vdb (:db @v-staging)]
+                             {:db (select-keys vdb [:contexts :relations :propositions :prop-index :types :type-bindings])
+                              :ctx-exports (db->ctx-exports vdb)})))))
+         _ (when vocab-snap
+             (swap! staging update :db
+                    (fn [cur]
+                      (merge cur (:db vocab-snap)))))
+         vocab-ctx-set (if vocab-snap
+                         (into #{} (map #(get-in % [:info :context])) vocab)
+                         #{})
+         active-vocab (if vocab-snap [] vocab)
+         active-ordered (if vocab-snap
+                          (vec (remove #(contains? vocab-ctx-set (get-in % [:info :context])) ordered))
+                          ordered)
+         active-ctx (atom nil)
          active-at (atom nil)
          active-aliases (atom {})
          active-ns-meta (atom {})
@@ -1236,18 +1360,9 @@
          impl (session-impl-fns state-fn host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
          q-fns (merge extra-m (query-fns state-fn) {'d-transact! (get impl 'd-transact!)})
          reserved-syms (into (into gate/vocabulary-symbols extra-syms) (keys q-fns))
-         db0 (:db @staging)
-         db0-props (group-by :context (:propositions db0))
-         db0-rels (group-by :context (vals (:relations db0)))
-         ctx-exports (atom (into {}
-                                 (for [[c-str _] (db/contexts db0)
-                                       :when (str/starts-with? c-str "vocab.")
-                                       :let [rel-m (into {} (map (fn [rel] [(:name rel) rel])) (get db0-rels c-str))
-                                             terms (resolve/defined-terms-of c-str {:relations rel-m :propositions (get db0-props c-str)})]]
-                                   [(symbol c-str)
-                                    {:helpers {}
-                                     :relations (set (keys rel-m))
-                                     :terms terms}])))
+         db-init (:db @staging)
+         ctx-exports (atom (or (:ctx-exports vocab-snap)
+                               (db->ctx-exports db-init)))
          ctx-prefixes (atom (into {}
                                   (keep (fn [{:keys [info]}]
                                           (when-let [p (:default-prefix info)]
@@ -1257,10 +1372,10 @@
          eval-errs (atom [])]
      (try
        ;; Phase 1 for vocab.* contexts: register contexts and relation signatures so
-     ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
-     (doseq [{:keys [file text info]} vocab
-             :let [c-sym (:context info)]
-             :when (not (contains? (db/contexts (:db @staging)) (str c-sym)))]
+       ;; mutually requiring vocabularies (e.g. rdf <-> rdfs) resolve cleanly in Phase 2.
+       (doseq [{:keys [file text info]} active-vocab
+               :let [c-sym (:context info)]
+               :when (not (contains? (db/contexts (:db @staging)) (str c-sym)))]
        (let [run-phase1 (fn []
                           (let [how (or (:how info) :declared)
                                 by (:by info)
@@ -1290,7 +1405,7 @@
                   (swap! failed-ctxs conj c-sym)
                   (swap! eval-errs conj (gate/ex->decl-error file (unwrap-domain e)))))
            (run-phase1))))
-     (doseq [{:keys [file text info]} ordered
+     (doseq [{:keys [file text info]} active-ordered
              :let [c-sym (:context info)]]
        (let [blocked (when tolerant?
                        (first (filter #(contains? @failed-ctxs (:context %)) (:requires info))))]

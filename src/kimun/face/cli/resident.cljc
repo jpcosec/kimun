@@ -16,6 +16,7 @@
             [kimun.face.cli.main :as main]
             [kimun.face.cli.out :as out]
             [kimun.face.cli.specs :as specs]
+            [kimun.kernel.base.merkle :as merkle]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]
@@ -124,8 +125,12 @@
                           (vswap! file-acc assoc! rel st))))))))]
       (walk-dir root-file ""))
     (locked-decl-stats! root decl-acc)
-    {:decl-stats (persistent! @decl-acc)
-     :file-stats (persistent! @file-acc)}))
+    (let [decl-stats (persistent! @decl-acc)
+          file-stats (persistent! @file-acc)]
+      {:decl-stats decl-stats
+       :file-stats file-stats
+       :decl-tree (merkle/build-tree host/host decl-stats)
+       :file-tree (merkle/build-tree host/host file-stats)})))
 
 (defn- backend-key-for
   "Resolves cache key for a session's backend and read-only/tolerant flags."
@@ -182,25 +187,30 @@
         old-sig (:stat-sig entry)
         session (:session entry)
         tol? (:tolerant sess-key)
-        no-read? (:no-reading sess-key)]
+        no-read? (:no-reading sess-key)
+        same-files? (= (get-in old-sig [:file-tree :root]) (get-in stat-sig [:file-tree :root]))
+        same-decls? (= (get-in old-sig [:decl-tree :root]) (get-in stat-sig [:decl-tree :root]))]
     (cond
-      (= old-sig stat-sig)
+      (and same-files? same-decls?)
       entry
 
       (or no-read?
-          (and (= (:decl-stats old-sig) (:decl-stats stat-sig))
+          (and same-decls?
                (let [db (:db (session/snapshot session))]
                  (empty? (db/projections db)))))
       (if no-read?
         (let [updated (assoc entry :stat-sig stat-sig)]
           (swap! state-atom assoc-in [:sessions sess-key] updated)
           updated)
-        (let [old-files (:file-stats old-sig)
-              new-files (:file-stats stat-sig)
-              deleted (into #{} (remove #(contains? new-files %)) (keys old-files))
-              changed (into #{} (filter #(not= (get old-files %) (get new-files %))) (keys new-files))
-              retract-set (into deleted changed)
-              changed-vec (vec (sort changed))
+        (let [{:keys [changed-leaves deleted-leaves]}
+              (if (and (:file-tree old-sig) (:file-tree stat-sig))
+                (merkle/diff-trees (:file-tree old-sig) (:file-tree stat-sig))
+                (let [old-files (:file-stats old-sig)
+                      new-files (:file-stats stat-sig)]
+                  {:deleted-leaves (into #{} (remove #(contains? new-files %)) (keys old-files))
+                   :changed-leaves (into #{} (filter #(not= (get old-files %) (get new-files %))) (keys new-files))}))
+              retract-set (into deleted-leaves changed-leaves)
+              changed-vec (vec (sort changed-leaves))
               _ (core-plugins/apply-incremental-files!
                  root session retract-set changed-vec
                  {:readers-cache (:readers-cache entry)
@@ -248,16 +258,15 @@
    skipping redundant re-reading for non-declaration files already incrementally
    synced into `(:session entry)` by `reload-fn` during execution."
   [root state-atom sess-key entry stat-sig after-sig opts]
-  (when (not= stat-sig after-sig)
-    (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))
+  (when (or (not= (get-in stat-sig [:file-tree :root]) (get-in after-sig [:file-tree :root]))
+            (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root])))
+    (let [decl-changed? (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root]))
           already-synced (or (some-> (:synced-files entry) deref) #{})
           old-files (:file-stats stat-sig)
           new-files (:file-stats after-sig)
-          deleted (into #{} (remove #(contains? new-files %)) (keys old-files))
-          remaining-changed (into #{}
-                                  (filter #(and (not (contains? already-synced %))
-                                                (not= (get old-files %) (get new-files %))))
-                                  (keys new-files))]
+          {:keys [changed-leaves deleted-leaves]} (merkle/diff-trees (:file-tree stat-sig) (:file-tree after-sig))
+          deleted deleted-leaves
+          remaining-changed (into #{} (remove already-synced) changed-leaves)]
       (swap! state-atom
              (fn [s]
                (cond-> (assoc s :declare-read-cache nil)
@@ -265,7 +274,9 @@
       (if (and (not decl-changed?) (empty? deleted) (empty? remaining-changed))
         (swap! state-atom assoc-in [:sessions sess-key :stat-sig] after-sig)
         (let [base-file-stats (merge old-files (select-keys new-files already-synced))
-              effective-old (assoc stat-sig :file-stats base-file-stats)]
+              effective-old (assoc stat-sig
+                                   :file-stats base-file-stats
+                                   :file-tree (merkle/build-tree host/host base-file-stats))]
           (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts))))))
 
 (defn- handle-eval

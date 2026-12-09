@@ -843,6 +843,7 @@
          'read-file (fn [_] nil)
          'write-file! (fn ([_ _] nil) ([_ _ _] nil))
          'save-blocks! (fn ([_ _] nil) ([_ _ _] nil))
+         'save-many! (fn ([_] nil) ([_ _] nil))
          'declare-add! (fn ([_ _] nil) ([_ _ _] nil))
          'write-projection! (fn ([_ _] nil) ([_ _ _] nil))
          'decompose-doc (fn [_] nil)

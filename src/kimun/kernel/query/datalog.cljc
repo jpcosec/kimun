@@ -407,7 +407,7 @@
 ;; Pure Ring 0 Datalog Evaluator + Pull
 ;; ---------------------------------------------------------------------------
 
-(defn- build-indexes
+(defn build-indexes
   "Builds `:eav`, `:aev`, and `:ave` lookup maps from a sequence of `[e a v]` datoms."
   [datoms]
   (reduce (fn [idx [e a v]]
@@ -774,16 +774,18 @@
           envs
           clauses))
 
-(defn q
-  "Evaluates a Datomic-style Datalog `query` against `datoms` (`[e a v]`) and
-   optional `:in` `inputs`. Supports `:find` relation, collection `[?x ...]`,
-   tuple `[?x ?y]`, scalar `?x .`, `:in` bindings including `%` rules, `(not ...)`,
-   pure predicate expressions, and fixpoint recursive rules."
-  [query datoms & inputs]
+(defn db-indexes
+  "Builds Datalog `:eav`, `:aev`, and `:ave` lookup indexes for kernel `db`."
+  [db]
+  (build-indexes (db->datoms db)))
+
+(defn q-with-indexes
+  "Evaluates a Datomic-style Datalog `query` against prebuilt `idx` and
+   optional `:in` `inputs`."
+  [idx query & inputs]
   (let [{:keys [find-mode find-vars in where]} (parse-query-form query)
-        idx (build-indexes datoms)
         has-source? (some #(= '$ %) in)
-        all-inputs (if has-source? (cons datoms inputs) inputs)
+        all-inputs (if has-source? (cons nil inputs) inputs)
         {:keys [envs rules]} (parse-in-bindings in all-inputs)
         results (eval-clauses idx rules {} envs where)
         project (fn [env] (mapv #(get env %) find-vars))]
@@ -793,6 +795,14 @@
       :tuple (some-> (first results) project)
       :scalar (some-> (first results) (get (first find-vars))))))
 
+(defn q
+  "Evaluates a Datomic-style Datalog `query` against `datoms` (`[e a v]`) and
+   optional `:in` `inputs`. Supports `:find` relation, collection `[?x ...]`,
+   tuple `[?x ?y]`, scalar `?x .`, `:in` bindings including `%` rules, `(not ...)`,
+   pure predicate expressions, and fixpoint recursive rules."
+  [query datoms & inputs]
+  (apply q-with-indexes (build-indexes datoms) query inputs))
+
 (defn- resolve-eid
   "Resolves either a string `eid` or lookup ref `[:attr val]` using `idx`."
   [idx eid-or-ref]
@@ -801,12 +811,11 @@
       (first (sort (get-in idx [:ave attr val]))))
     eid-or-ref))
 
-(defn pull
+(defn pull-with-indexes
   "Extracts a map matching `pattern` (`[*]` or attribute vector) for entity ID or
-   lookup ref `eid-or-ref` from `datoms`; returns nil when the entity has no datoms."
-  [datoms pattern eid-or-ref]
-  (let [idx (build-indexes datoms)
-        eid (resolve-eid idx eid-or-ref)
+   lookup ref `eid-or-ref` from prebuilt `idx`; returns nil when the entity has no datoms."
+  [idx pattern eid-or-ref]
+  (let [eid (resolve-eid idx eid-or-ref)
         attrs-map (when eid (get-in idx [:eav eid]))]
     (when (seq attrs-map)
       (let [wanted (if (or (= '[*] pattern) (some #(= '* %) pattern))
@@ -819,6 +828,12 @@
                                 (vec (sort vs))
                                 (first vs))])))
               wanted)))))
+
+(defn pull
+  "Extracts a map matching `pattern` (`[*]` or attribute vector) for entity ID or
+   lookup ref `eid-or-ref` from `datoms`; returns nil when the entity has no datoms."
+  [datoms pattern eid-or-ref]
+  (pull-with-indexes (build-indexes datoms) pattern eid-or-ref))
 
 (defn datalog-q
   "Runs a Datomic-style Datalog `query` against the pure Ring 0 projection of the

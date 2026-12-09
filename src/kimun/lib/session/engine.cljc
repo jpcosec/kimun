@@ -12,6 +12,7 @@
             [clojure.string :as str]
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.err :as err]
+            [kimun.kernel.base.merkle :as merkle]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.datalevin :as datalevin]
             [kimun.kernel.ports.default :as default-host]
@@ -105,11 +106,19 @@
                                 (assoc m p (str "sha256:" h))
                                 m)))
                           {}
-                          (sort candidates))]
+                          (sort candidates))
+        files-tree (merkle/build-tree host files-map)
+        decl-leaves (into {}
+                          (map (fn [{:keys [file text]}]
+                                 [(clean-rel file) (canon/digest host (str text))]))
+                          (or decl-sources []))]
     {:schema-version engine-schema-version
      :parser-version ts/parser-version
      :head head
      :decl-fp (decl-fingerprint host decl-sources)
+     :decl-merkle-root (:root (merkle/build-tree host decl-leaves))
+     :merkle-root (:root files-tree)
+     :files-tree files-tree
      :files files-map}))
 
 (defn diff-watermarks
@@ -124,6 +133,16 @@
     {:mode :rebuild
      :changed-files (set (keys (:files new-wm)))
      :deleted-files #{}}
+
+    (and (:files-tree old-wm) (:files-tree new-wm))
+    (let [{:keys [changed? changed-branches changed-leaves deleted-leaves]}
+          (merkle/diff-trees (:files-tree old-wm) (:files-tree new-wm))]
+      (if-not changed?
+        {:mode :noop :changed-files #{} :deleted-files #{}}
+        {:mode :incremental-files
+         :changed-branches changed-branches
+         :changed-files changed-leaves
+         :deleted-files deleted-leaves}))
 
     (= (:files old-wm) (:files new-wm))
     {:mode :noop :changed-files #{} :deleted-files #{}}
@@ -163,7 +182,7 @@
    Ring 0 `kimun.kernel.query.datalog`."
   ([] (make-memory-engine default-host/host))
   ([host]
-   (let [state (atom {:db nil :tx-data nil :watermark nil :activities []})]
+   (let [state (atom {:db nil :idx nil :tx-data nil :watermark nil :activities []})]
      (reify
        EngineStore
        (engine-kind [_] :memory)
@@ -175,20 +194,25 @@
        (apply-delta! [_ {:keys [retract-sources db-after activity watermark]}]
          (let [base-db (or db-after
                            (when-let [cur (:db @state)]
-                             (db/retract-source-files cur retract-sources))
+                             (if (seq retract-sources)
+                               (db/retract-source-files cur retract-sources)
+                               cur))
                            (db/empty-db))
-               tx (datalog/db->tx-data host base-db)]
+               idx-d (delay (datalog/db-indexes base-db))
+               tx-d (delay (datalog/db->tx-data host base-db))]
            (swap! state (fn [s]
-                          (cond-> (assoc s :db base-db :tx-data tx)
+                          (cond-> (assoc s :db base-db :idx idx-d :tx-data tx-d)
                             (some? watermark) (assoc :watermark watermark)
                             activity (update :activities conj activity))))
            {:ok true :propositions (count (:propositions base-db))}))
        (query-engine [_ q-spec inputs]
-         (let [kdb (or (:db @state) (db/empty-db))]
-           (apply datalog/datalog-q kdb q-spec inputs)))
+         (if-let [idx-d (:idx @state)]
+           (apply datalog/q-with-indexes @idx-d q-spec inputs)
+           (apply datalog/datalog-q (db/empty-db) q-spec inputs)))
        (pull-engine [_ pattern eid]
-         (let [kdb (or (:db @state) (db/empty-db))]
-           (datalog/db-pull kdb pattern eid)))
+         (if-let [idx-d (:idx @state)]
+           (datalog/pull-with-indexes @idx-d pattern eid)
+           (datalog/db-pull (db/empty-db) pattern eid)))
        (engine-schema [_] datalog/kimun-schema)
        (transact-raw! [_ items]
          (err/raise :session/invalid-arg
@@ -198,22 +222,23 @@
 
        contracts/DerivedEngine
        (sync! [this db]
-         (let [tx (datalog/db->tx-data host db)]
-           (clojure.core/reset! state (assoc @state :db db :tx-data tx))
+         (let [idx-d (delay (datalog/db-indexes db))
+               tx-d (delay (datalog/db->tx-data host db))]
+           (clojure.core/reset! state (assoc @state :db db :idx idx-d :tx-data tx-d))
            this))
        (query [_ q-spec]
-         (let [{:keys [db]} @state]
+         (let [{:keys [db idx]} @state]
            (when-not db
              (err/raise :pkg/engine-not-synced "Memory engine must be synced before query" {}))
-           (datalog/datalog-q db q-spec)))
+           (datalog/q-with-indexes @idx q-spec)))
        (verify [_ db]
          (let [{cached-tx :tx-data} @state
                fresh-tx (datalog/db->tx-data host db)]
-           {:ok (boolean (and cached-tx (= cached-tx fresh-tx)))
-            :cached-entities (count (or cached-tx []))
+           {:ok (boolean (and cached-tx (= @cached-tx fresh-tx)))
+            :cached-entities (if cached-tx (count @cached-tx) 0)
             :fresh-entities (count fresh-tx)}))
        (reset! [this]
-         (clojure.core/reset! state {:db nil :tx-data nil :watermark nil :activities []})
+         (clojure.core/reset! state {:db nil :idx nil :tx-data nil :watermark nil :activities []})
          this)))))
 
 ;; ---------------------------------------------------------------------------
