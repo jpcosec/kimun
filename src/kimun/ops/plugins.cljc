@@ -190,6 +190,41 @@
               :propositions (reading/combine declared emitted)
               :reading-errors errors})))))))
 
+(defn- ops-from-emitted
+  "Converts emitted `(reading ...)` propositions into `:assert` transaction ops."
+  [emitted]
+  (mapv (fn [p]
+          (cond-> {:op :assert
+                   :r (:r p)
+                   :a (:a p)
+                   :b (:b p)
+                   :context (:context p)
+                   :at (:at p)
+                   :how (:how p)
+                   :by (:by p)}
+            (:source p) (assoc :source (:source p))
+            (:sources p) (assoc :sources (:sources p))))
+        emitted))
+
+(defn declaration-or-lock-path?
+  "True when relative path `rel` is a governed `.clj` declaration, `kimun.edn`,
+   or `kimun.lock.edn` whose change requires reloading project declarations."
+  [rel]
+  (let [norm (authoring/normalize-rel-path (str rel))]
+    (or (and (str/starts-with? norm (str project-dir "/"))
+             (str/ends-with? norm ".clj"))
+        (= norm "kimun.lock.edn")
+        (= norm "kimun.edn"))))
+
+(defn- incremental-reading-ops
+  "Runs compiled readers `rs` directly on `changed-vec` without re-scanning
+   project declarations or opening the git-blob cache."
+  [root rs gen-paths changed-vec]
+  (let [{:keys [emitted errors]} (reading/run rs changed-vec {:read-now (project-reader root)
+                                                             :exclude gen-paths})]
+    {:ops (ops-from-emitted emitted)
+     :reading-errors errors}))
+
 (defn reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
    When `file-paths` is supplied, limits inspection to those project paths.
@@ -205,7 +240,8 @@
            results (if tolerant?
                      (:results t-res)
                      (declare/read-project host/host sources eval-opts))
-           rs (declare/readers results)]
+           rs (declare/readers results)
+           gen-paths (into #{} (map :path) (declare/recipes results))]
        (if (seq rs)
          (let [ps (if (some? file-paths) (vec file-paths) (repo-files root))]
            (if (seq ps)
@@ -214,26 +250,46 @@
                                                       (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
                                                       (:no-disk-write? opts) (assoc :no-disk-write? true)))
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                               :exclude (into #{} (map :path) (declare/recipes results))
+                                                               :exclude gen-paths
                                                                :cache (:cache-opt rcache)})
                    _ ((:flush! rcache))
-                   ops (mapv (fn [p]
-                               (cond-> {:op :assert
-                                        :r (:r p)
-                                        :a (:a p)
-                                        :b (:b p)
-                                        :context (:context p)
-                                        :at (:at p)
-                                        :how (:how p)
-                                        :by (:by p)}
-                                 (:source p) (assoc :source (:source p))
-                                 (:sources p) (assoc :sources (:sources p))))
-                             emitted)]
+                   ops (ops-from-emitted emitted)]
                {:ops ops
+                :readers rs
+                :exclude gen-paths
                 :reading-errors errors
                 :decl-errors (vec (:errors t-res))})
-             {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))}))
-         {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))})))))
+             {:ops [] :readers rs :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))}))
+         {:ops [] :readers [] :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))})))))
+
+(defn apply-incremental-files!
+  "Incrementally retracts `retract-set` and re-reads `changed-vec` into `session`,
+   reusing cached compiled readers in `readers-cache` for small batches so single-file
+   writes avoid full declaration re-evaluation."
+  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts]}]
+  (let [db0 (:db (session/snapshot session))
+        db-retracted (db/retract-source-files db0 retract-set)
+        cached-rs (when readers-cache @readers-cache)
+        rdata (when (seq changed-vec)
+                (if (and cached-rs (<= (count changed-vec) 8))
+                  (incremental-reading-ops root (:readers cached-rs) (:exclude cached-rs) changed-vec)
+                  (let [srcs (or sources (project-sources root))
+                        res (reading-assert-ops root srcs changed-vec tol? (or cache-opts {}))]
+                    (when (and readers-cache res)
+                      (reset! readers-cache {:readers (:readers res) :exclude (:exclude res)}))
+                    res)))
+        delta-ops (vec (:ops rdata))
+        db-after (if (seq delta-ops)
+                   (db/transact db-retracted host/host delta-ops)
+                   db-retracted)
+        delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
+        delta-db (when (seq delta-ops)
+                   (db/transact delta-seed host/host delta-ops))]
+    (session/apply-incremental! session db-after
+                                {:retract-sources retract-set
+                                 :delta-db delta-db
+                                 :seq-offset (count (:propositions db-retracted))})
+    db-after))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -413,19 +469,47 @@
          post-db-fn (when-not (:no-reading opts)
                       (projection-post-db-fn root sources cache-opts))
          session-box (atom nil)
-         reload-fn (fn []
-                     (when-let [s @session-box]
-                       (let [srcs (project-sources root)
-                             rdata (when-not (:no-reading opts)
-                                     (reading-assert-ops root srcs nil tol? cache-opts))]
-                         (session/reload! s {:sources srcs
-                                             :post-source-ops (:ops rdata)
-                                             :post-db-fn (projection-post-db-fn root srcs cache-opts)
-                                             :tolerant? tol?}))))
+         readers-cache (or (:readers-cache-atom opts) (atom nil))
+         synced-files (or (:synced-files-atom opts) (atom #{}))
+         full-reload! (fn []
+                        (when-let [s @session-box]
+                          (let [srcs (project-sources root)
+                                rdata (when-not (:no-reading opts)
+                                        (reading-assert-ops root srcs nil tol? cache-opts))]
+                            (when rdata
+                              (reset! readers-cache {:readers (:readers rdata) :exclude (:exclude rdata)}))
+                            (reset! synced-files #{})
+                            (session/reload! s {:sources srcs
+                                                :post-source-ops (:ops rdata)
+                                                :post-db-fn (projection-post-db-fn root srcs cache-opts)
+                                                :tolerant? tol?}))))
+         reload-fn (fn
+                     ([] (full-reload!))
+                     ([changed-paths]
+                      (let [paths (->> (if (string? changed-paths) [changed-paths] changed-paths)
+                                       (remove nil?)
+                                       (map #(authoring/normalize-rel-path (str %)))
+                                       distinct
+                                       vec)
+                            s @session-box]
+                        (if (and s
+                                 (seq paths)
+                                 (not (:no-reading opts))
+                                 (every? #(not (declaration-or-lock-path? %)) paths)
+                                 (empty? (db/projections (:db (session/snapshot s)))))
+                          (do
+                            (apply-incremental-files! root s (set paths) paths
+                                                      {:readers-cache readers-cache
+                                                       :tol? tol?
+                                                       :cache-opts cache-opts})
+                            (swap! synced-files into paths)
+                            (db/summary (:db (session/snapshot s))))
+                          (full-reload!)))))
          extra-fns (sexpr-sdk/make-sdk-fns {:root root
                                             :session-box session-box
                                             :allow-writes? allow-writes?
-                                            :reload-fn reload-fn})
+                                            :reload-fn reload-fn
+                                            :cache-opts cache-opts})
          base-opts {:host host/host
                     :root (str root)
                     :base-plugins base-plugins
@@ -433,9 +517,13 @@
                     :allow-writes? allow-writes?
                     :tolerant? tol?}]
      (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
-       (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+       (assoc (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+              :readers-cache readers-cache
+              :synced-files synced-files)
        (let [reading-data (when-not (:no-reading opts)
                             (reading-assert-ops root sources nil tol? cache-opts))
+             _ (when reading-data
+                 (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
              session (session/open (cond-> (assoc base-opts
                                                   :sources sources
                                                   :post-source-ops (:ops reading-data)
@@ -447,6 +535,8 @@
          {:root root
           :reading-errors (vec (or (:reading-errors reading-data) []))
           :declaration-errors (:declaration-errors (session/snapshot session))
+          :readers-cache readers-cache
+          :synced-files synced-files
           :session session})))))
 
 (defn with-project-session

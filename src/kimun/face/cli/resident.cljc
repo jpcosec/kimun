@@ -201,23 +201,11 @@
               changed (into #{} (filter #(not= (get old-files %) (get new-files %))) (keys new-files))
               retract-set (into deleted changed)
               changed-vec (vec (sort changed))
-              db0 (:db (session/snapshot session))
-              db-retracted (db/retract-source-files db0 retract-set)
-              srcs (core-plugins/project-sources root)
-              cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}
-              rdata (when (seq changed-vec)
-                      (core-plugins/reading-assert-ops root srcs changed-vec tol? cache-opts))
-              delta-ops (vec (:ops rdata))
-              db-after (if (seq delta-ops)
-                         (db/transact db-retracted host/host delta-ops)
-                         db-retracted)
-              delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
-              delta-db (when (seq delta-ops)
-                         (db/transact delta-seed host/host delta-ops))
-              _ (session/apply-incremental! session db-after
-                                            {:retract-sources retract-set
-                                             :delta-db delta-db
-                                             :seq-offset (count (:propositions db-retracted))})
+              _ (core-plugins/apply-incremental-files!
+                 root session retract-set changed-vec
+                 {:readers-cache (:readers-cache entry)
+                  :tol? tol?
+                  :cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}})
               updated (assoc entry :stat-sig stat-sig)]
           (swap! state-atom assoc-in [:sessions sess-key] updated)
           updated))
@@ -230,14 +218,16 @@
                                                                   :reading-mem-cache reading-mem-cache))
               fresh {:session (:session info)
                      :declaration-errors (:declaration-errors info)
+                     :readers-cache (:readers-cache info)
+                     :synced-files (:synced-files info)
                      :stat-sig stat-sig}]
           (swap! state-atom assoc-in [:sessions sess-key] fresh)
           fresh)))))
 
 (defn- ensure-resident-session!
-  "Returns cached `{:session :declaration-errors :stat-sig}` entry for `sess-key`,
-   updating incrementally when files changed or opening one via `eval-cache` and
-   `reading-mem-cache`."
+  "Returns cached `{:session :declaration-errors :readers-cache :synced-files :stat-sig}`
+   entry for `sess-key`, updating incrementally when files changed or opening one via
+   `eval-cache` and `reading-mem-cache`."
   [root state-atom sess-key stat-sig opts]
   (let [{:keys [eval-cache reading-mem-cache sessions]} @state-atom]
     (if-let [existing (get sessions sess-key)]
@@ -247,9 +237,36 @@
                                                                 :reading-mem-cache reading-mem-cache))
             fresh {:session (:session info)
                    :declaration-errors (:declaration-errors info)
+                   :readers-cache (:readers-cache info)
+                   :synced-files (:synced-files info)
                    :stat-sig stat-sig}]
         (swap! state-atom assoc-in [:sessions sess-key] fresh)
         fresh))))
+
+(defn- sync-after-command!
+  "Reconciles `state-atom` and `entry` after an `eval` or plugin command runs,
+   skipping redundant re-reading for non-declaration files already incrementally
+   synced into `(:session entry)` by `reload-fn` during execution."
+  [root state-atom sess-key entry stat-sig after-sig opts]
+  (when (not= stat-sig after-sig)
+    (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))
+          already-synced (or (some-> (:synced-files entry) deref) #{})
+          old-files (:file-stats stat-sig)
+          new-files (:file-stats after-sig)
+          deleted (into #{} (remove #(contains? new-files %)) (keys old-files))
+          remaining-changed (into #{}
+                                  (filter #(and (not (contains? already-synced %))
+                                                (not= (get old-files %) (get new-files %))))
+                                  (keys new-files))]
+      (swap! state-atom
+             (fn [s]
+               (cond-> (assoc s :declare-read-cache nil)
+                 decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
+      (if (and (not decl-changed?) (empty? deleted) (empty? remaining-changed))
+        (swap! state-atom assoc-in [:sessions sess-key :stat-sig] after-sig)
+        (let [base-file-stats (merge old-files (select-keys new-files already-synced))
+              effective-old (assoc stat-sig :file-stats base-file-stats)]
+          (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts))))))
 
 (defn- handle-eval
   "Handles `eval` / `'(...)'` inside the resident using a warm session."
@@ -260,15 +277,10 @@
       (let [sess-key (backend-key-for root opts)
             stat-sig (collect-stat-sig root)
             entry (ensure-resident-session! root state-atom sess-key stat-sig opts)
+            _ (when-let [sf (:synced-files entry)] (reset! sf #{}))
             env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)
             after-sig (collect-stat-sig root)]
-        (when (not= stat-sig after-sig)
-          (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))]
-            (swap! state-atom
-                   (fn [s]
-                     (cond-> (assoc s :declare-read-cache nil)
-                       decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
-            (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig stat-sig) after-sig opts)))
+        (sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-governed-plugin
@@ -277,16 +289,11 @@
   [root state-atom group sub args opts ctx]
   (let [sess-key (backend-key-for root opts)
         stat-sig (collect-stat-sig root)
-        entry (ensure-resident-session! root state-atom sess-key stat-sig opts)]
+        entry (ensure-resident-session! root state-atom sess-key stat-sig opts)
+        _ (when-let [sf (:synced-files entry)] (reset! sf #{}))]
     (when-let [env (core-plugins/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
       (let [after-sig (collect-stat-sig root)]
-        (when (not= stat-sig after-sig)
-          (let [decl-changed? (not= (:decl-stats stat-sig) (:decl-stats after-sig))]
-            (swap! state-atom
-                   (fn [s]
-                     (cond-> (assoc s :declare-read-cache nil)
-                       decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
-            (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig stat-sig) after-sig opts)))
+        (sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-declare-read

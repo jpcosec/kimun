@@ -604,6 +604,16 @@
    :host host/host
    :fingerprint (anchor-fingerprint (project-reader root))})
 
+(defn- invoke-reload!
+  "Invokes `reload-fn` passing `paths` when it accepts 1-arity, falling back to
+   0-arity `(reload-fn)` for legacy callers."
+  [reload-fn paths]
+  (when reload-fn
+    (try
+      (reload-fn paths)
+      (catch clojure.lang.ArityException _
+        (reload-fn)))))
+
 (defn- guarded-save!
   "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
    `:before-write` hooks of `session` as its `:guard` (after the declarations
@@ -617,7 +627,7 @@
                   (when (seq (hooks/select db :before-write))
                     (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root))))))
         res (authoring/save-document! root rel (cond-> body session (assoc :guard guard)))]
-    (when reload-fn (reload-fn))
+    (invoke-reload! reload-fn [(:path res)])
     (when-let [ops (seq (hooks/session-ops @sink))]
       (session/transact! session ops))
     res))
@@ -638,7 +648,7 @@
                                                      guard (assoc :guard guard)
                                                      timeout-ms (assoc :timeout-ms timeout-ms)
                                                      lock-path (assoc :lock-path lock-path)))]
-    (when reload-fn (reload-fn))
+    (invoke-reload! reload-fn (mapv :path (:files res)))
     (when (and session (seq @sink))
       (when-let [ops (seq (hooks/session-ops @sink))]
         (session/transact! session ops)))
@@ -675,29 +685,34 @@
 
 (defn- read-all-propositions
   "Evaluates project declarations and optional `(reading ...)` assertions for
-   `anchors`, `preview`, and `generate!`."
-  [root]
-  (let [sources (project-sources root)]
-    (if (empty? sources)
-      {:results [] :propositions [] :recipes [] :reading-errors [] :paths (repo-file-list root)}
-      (let [results (declare/read-project host/host sources {})
-            declared (vec (mapcat :propositions results))
-            rs (declare/readers results)
-            recs (declare/recipes results)
-            all-ps (repo-file-list root)]
-        (if (empty? rs)
-          {:results results :propositions declared :recipes recs :reading-errors [] :paths all-ps}
-          (let [gen-paths (into #{} (map :path) recs)
-                rcache (reading-cache/open-cache root sources)
-                {:keys [emitted errors]} (reading/run rs all-ps {:read-now (project-reader root)
-                                                                 :exclude gen-paths
-                                                                 :cache (:cache-opt rcache)})]
-            ((:flush! rcache))
-            {:results results
-             :propositions (reading/combine declared emitted)
-             :recipes recs
-             :reading-errors errors
-             :paths (vec (remove gen-paths all-ps))}))))))
+   `anchors`, `preview`, and `generate!`, reusing optional `:eval-cache` and
+   `:reading-mem-cache` atoms when provided."
+  ([root] (read-all-propositions root {}))
+  ([root cache-opts]
+   (let [sources (project-sources root)]
+     (if (empty? sources)
+       {:results [] :propositions [] :recipes [] :reading-errors [] :paths (repo-file-list root)}
+       (let [eval-opts {:eval-cache (or (:eval-cache cache-opts) declare/eval-cache*)}
+             results (declare/read-project host/host sources eval-opts)
+             declared (vec (mapcat :propositions results))
+             rs (declare/readers results)
+             recs (declare/recipes results)
+             all-ps (repo-file-list root)]
+         (if (empty? rs)
+           {:results results :propositions declared :recipes recs :reading-errors [] :paths all-ps}
+           (let [gen-paths (into #{} (map :path) recs)
+                 rcache (reading-cache/open-cache root sources
+                                                  (cond-> {}
+                                                    (:reading-mem-cache cache-opts) (assoc :mem-cache (:reading-mem-cache cache-opts))))
+                 {:keys [emitted errors]} (reading/run rs all-ps {:read-now (project-reader root)
+                                                                  :exclude gen-paths
+                                                                  :cache (:cache-opt rcache)})]
+             ((:flush! rcache))
+             {:results results
+              :propositions (reading/combine declared emitted)
+              :recipes recs
+              :reading-errors errors
+              :paths (vec (remove gen-paths all-ps))})))))))
 
 (defn- with-certainty
   "Annotates the answer `vd` of `views/view-data` with the certainty map `cert`
@@ -1332,11 +1347,33 @@
      :only-reference (:only-b r)
      :lost (:lost out)}))
 
+(defn- node-has-anchor-on?
+  "True when proposition node `node` (or any element inside a collection node)
+   is an `:anchor` referencing normalized path `norm`."
+  [norm node]
+  (cond
+    (map? node)
+    (when-let [ap (get-in node [:anchor :path])]
+      (= norm (authoring/normalize-rel-path ap)))
+
+    (vector? node)
+    (boolean (some #(node-has-anchor-on? norm %) node))
+
+    :else false))
+
+(defn- has-anchor-on?
+  "True when any proposition in `db` holds an `:anchor` pointing at `norm`."
+  [db norm]
+  (boolean (some (fn [p]
+                   (or (node-has-anchor-on? norm (:a p))
+                       (node-has-anchor-on? norm (:b p))))
+                 (:propositions db))))
+
 (defn make-sdk-fns
   "Constructs the symbol -> function map injected as `:extra-fns` into
    `kimun.lib.session.session/open`. Enforces path confinement and blocks mutating
    calls when `allow-writes?` is false."
-  [{:keys [root session-box allow-writes? reload-fn contributors]}]
+  [{:keys [root session-box allow-writes? reload-fn contributors cache-opts]}]
   (let [ensure-writable! (fn [op]
                            (when-not allow-writes?
                              (err/raise :eval/read-only
@@ -1362,11 +1399,11 @@
                         (let [gone (support/replaced-ids propositions)]
                           (mapv #(cond-> % (contains? gone (:proposition %)) (assoc :replaced true)) rows)))
         anchors-fn (fn
-                     ([] (let [{:keys [propositions]} (read-all-propositions root)]
+                     ([] (let [{:keys [propositions]} (read-all-propositions root cache-opts)]
                            (mark-replaced propositions (declared-anchors/states host/host propositions {:read-now read-now :languages languages/default}))))
                      ([opts]
                       (let [{:keys [path since]} opts
-                            {:keys [propositions]} (read-all-propositions root)
+                            {:keys [propositions]} (read-all-propositions root cache-opts)
                             sha (when (and (string? since) (not (str/blank? since)))
                                   (git/resolve-commit root since))
                             changed (when sha
@@ -1385,7 +1422,7 @@
                           rows))))
         run-generate! (fn [check]
                         (when-not check (ensure-writable! "generate!"))
-                        (let [{:keys [recipes propositions paths]} (read-all-propositions root)
+                        (let [{:keys [recipes propositions paths]} (read-all-propositions root cache-opts)
                               ask-ctx {:propositions propositions :paths paths :read-now read-now}
                               _ (doseq [r recipes]
                                   (when-let [why (generate/forbidden (:path r))]
@@ -1407,16 +1444,18 @@
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
                              norm (authoring/normalize-rel-path rel-path)
-                             ;; The reader shows the anchors as Sostén measures them.
-                             ps (:propositions (read-all-propositions root))
-                             ancs (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))
-                                           (mark-replaced ps (support-rows root read-now ps)))
+                             ;; The reader shows the anchors as Sostén measures them; skip scanning when db holds no anchor on norm.
+                             ancs (if (has-anchor-on? db norm)
+                                    (let [ps (:propositions (read-all-propositions root cache-opts))]
+                                      (filterv #(= norm (authoring/normalize-rel-path (get-in % [:anchor :path])))
+                                               (mark-replaced ps (support-rows root read-now ps))))
+                                    [])
                              t-res (:results (typing/validate host/host db {:read-now read-now}))]
                          (authoring/decompose-document host/host root db ancs t-res norm)))
         ;; Sostén reads the declarations as written (with :reason/:replaces) and the
         ;; anchors as they are now; nothing is kept between calls.
         support-input (fn []
-                        (let [ps (:propositions (read-all-propositions root))]
+                        (let [ps (:propositions (read-all-propositions root cache-opts))]
                           [ps (support/standing ps (support-rows root read-now ps))]))
         save! (fn [op rel-path body opts]
                 (ensure-writable! op)
@@ -1707,7 +1746,7 @@
         ref-ctx {:file? (fn [rel]
                           (fs/regular-file? (:abs (authoring/safe-project-path root rel {:must-exist? false}))))
                  :members (fn [pattern] (props/members (str pattern) (repo-file-list root)))
-                 :generated-paths (fn [] (map :path (:recipes (read-all-propositions root))))
+                 :generated-paths (fn [] (map :path (:recipes (read-all-propositions root cache-opts))))
                  :load-vocab-db (fn [prefixes]
                                   (let [vs (or @vocab-overlay
                                                (let [s (session/open {:root root})]

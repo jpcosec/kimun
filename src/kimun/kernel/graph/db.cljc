@@ -226,14 +226,13 @@
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
       (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
-        (let [next-rev (inc (max-prop-rev db))
-              entry (cond-> (merge (or at {}) {:how how :by by})
-                      (:replaces op) (assoc :replaces (:replaces op) :rev next-rev)
+        (let [entry (cond-> (merge (or at {}) {:how how :by by})
+                      (:replaces op) (assoc :replaces (:replaces op) :rev (inc (max-prop-rev db)))
                       (:reason op) (assoc :reason (:reason op)))]
           (update-in db [:propositions idx :also-at] (fnil conj []) entry))
         db)
       (let [idx (count (:propositions db))
-            max-rev (max-prop-rev db)
+            max-rev (when (:replaces op) (max-prop-rev db))
             prop (cond-> (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
                                 (into {} (filter (comp some? val)) (select-keys op proposition-notes)))
                    (and (:replaces op) (>= max-rev idx))
