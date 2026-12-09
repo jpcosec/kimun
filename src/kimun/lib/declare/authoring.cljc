@@ -12,6 +12,7 @@
             [kimun.kernel.base.err :as err]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
+            [kimun.lib.pkg.resolver :as pkg-resolver]
             [kimun.kernel.projection.write :as write-seen]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
@@ -497,30 +498,40 @@
   [rel]
   (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj")))
 
+(defn- locked-source-entries
+  "Reads `{:file rel :text ...}` entries for `.clj` packages pinned via `kimun.lock.edn`."
+  [root]
+  (mapv (fn [{:keys [abs rel]}]
+          {:file rel :text (slurp (str abs))})
+        (pkg-resolver/locked-clj-entries root)))
+
 (defn check-declarations!
   "Reads the project's declarations as they would be with `text` written to
    `rel` (a `kimun/**/*.clj` path): the files of `declaration-files` with `rel`
-   replaced or added in memory, through `kimun.lib.declare.declare/read-project`.
-   Returns the read results; a project that no longer reads raises that
-   `declare/*` error unchanged. Writes nothing."
+   replaced or added in memory, plus pinned `kimun.lock.edn` sources, through
+   `kimun.lib.declare.declare/read-project`. Returns the read results; a project
+   that no longer reads raises that `declare/*` error unchanged. Writes nothing."
   [root rel text]
   (let [others (remove #(= rel %) (declaration-files root))
-        files (into [{:file rel :text text}]
-                    (map (fn [f] {:file f :text (slurp (str (fs/path root f)))}))
-                    others)]
+        files (vec (concat [{:file rel :text text}]
+                           (map (fn [f] {:file f :text (slurp (str (fs/path root f)))}))
+                           others
+                           (locked-source-entries root)))]
     (declare/read-project files)))
 
 (defn- check-declarations-batch!
   "Validates a coherent batch of pending `kimun/**/*.clj` updates (`upserts`:
-   `rel -> text`, `deletes`: `#{rel ...}`) against remaining files via
-   `declare/read-project` without touching disk."
+   `rel -> text`, `deletes`: `#{rel ...}`) against remaining files and pinned
+   `kimun.lock.edn` sources via `declare/read-project` without touching disk."
   [root upserts deletes]
   (let [touched (into (set (keys upserts)) deletes)
         existing (remove #(contains? touched %) (declaration-files root))
+        locked (locked-source-entries root)
         files (vec (concat (for [[rel txt] (sort-by key upserts)]
                              {:file rel :text txt})
                            (for [f existing]
-                             {:file f :text (slurp (str (fs/path root f)))})))]
+                             {:file f :text (slurp (str (fs/path root f)))})
+                           locked))]
     (when (seq files)
       (declare/read-project files))))
 

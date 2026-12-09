@@ -888,18 +888,25 @@
   (atom {}))
 
 (defn- kimun-decl-stats
-  "Returns `{rel [mtime-ms size]}` for all `*.clj` under `<root>/kimun/`."
+  "Returns `{:stats {rel [mtime-ms size]} :paths {rel abs-path}}` for all
+   `*.clj` under `<root>/kimun/` plus pinned `kimun.lock.edn` `.clj` entries."
   [root]
-  (into {}
-        (for [rel (kimun-files root)
-              :let [p (fs/path root rel)]]
-          [rel [(fs/file-time->millis (fs/last-modified-time p)) (fs/size p)]])))
+  (let [local-entries (for [rel (kimun-files root)
+                            :let [p (fs/path root rel)]]
+                        [rel p [(fs/file-time->millis (fs/last-modified-time p)) (fs/size p)]])
+        locked-entries (for [{:keys [abs rel]} (pkg-resolver/locked-clj-entries root)
+                             :when (fs/regular-file? abs)]
+                         [rel abs [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]])
+        all (concat local-entries locked-entries)]
+    {:stats (into {} (map (fn [[rel _ st]] [rel st])) all)
+     :paths (into {} (map (fn [[rel p _]] [rel p])) all)}))
 
 (defn- sdk-decl-graph!
   "Returns an up-to-date declaration graph for `root` from `decl-graph-cache*`."
   [root]
   (let [rkey (str root)
-        cur-stats (kimun-decl-stats root)
+        {:keys [stats paths]} (kimun-decl-stats root)
+        cur-stats stats
         cached (get @decl-graph-cache* rkey)]
     (if (and cached (= cur-stats (:stats cached)))
       {:graph (:graph cached) :stats cur-stats}
@@ -909,19 +916,20 @@
                       (vec (for [[rel st] cur-stats :when (not= st (get old-stats rel))] rel)))
             deleted (when old-g
                       (vec (remove #(contains? cur-stats %) (keys old-stats))))
+            build-all (fn []
+                        (let [srcs (mapv (fn [f] {:file f :text (slurp (str (get paths f)))}) (keys cur-stats))]
+                          (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*})))
             g (if (and old-g (empty? deleted) (<= (count changed) 2))
                 (try
                   (reduce (fn [ga rel]
                             (:graph (declare/validate-file-in-graph
-                                     host/host ga rel (slurp (str (fs/path root rel)))
+                                     host/host ga rel (slurp (str (get paths rel)))
                                      {:eval-cache declare/eval-cache*})))
                           old-g
                           (sort changed))
                   (catch Throwable _
-                    (let [srcs (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) (keys cur-stats))]
-                      (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*}))))
-                (let [srcs (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))}) (keys cur-stats))]
-                  (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*})))]
+                    (build-all)))
+                (build-all))]
         (swap! decl-graph-cache*
                (fn [m]
                  (let [m' (if (>= (count m) 32) (dissoc m (first (keys m))) m)]
