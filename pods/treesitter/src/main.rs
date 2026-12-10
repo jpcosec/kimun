@@ -58,11 +58,11 @@ fn node_json(node: &Node, src: &[u8], depth: usize) -> Value {
     }
     if depth < MAX_DEPTH {
         let n = node.child_count();
-        let mut kids = Vec::with_capacity(n);
+        let mut kids = Vec::with_capacity(n as usize);
         for i in 0..n {
-            if let Some(child) = node.child(i as u32) {
+            if let Some(child) = node.child(i) {
                 let mut c = node_json(&child, src, depth + 1);
-                if let Some(f) = node.field_name_for_child(i as u32) {
+                if let Some(f) = node.field_name_for_child(i) {
                     c.as_object_mut()
                         .unwrap()
                         .insert("field".into(), json!(f));
@@ -160,7 +160,7 @@ fn run_query(src: &[u8], query_src: &str, lang_name: &str) -> Result<Value, Stri
     let mut out = Vec::new();
     while let Some(m) = matches.next() {
         let mut caps = Vec::new();
-        for c in m.captures {
+        for c in m.captures() {
             let node = c.node;
             let name = names
                 .get(c.index as usize)
