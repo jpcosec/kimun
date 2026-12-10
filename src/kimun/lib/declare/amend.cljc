@@ -77,20 +77,19 @@
 (defn redirect-form
   "Builds an append-only replacement form changing endpoints `:a` and/or `:b` of
    `prop`, recording `:replaces (:id prop)` and `:reason`."
-  ([prop endpoints reason] (redirect-form prop endpoints reason nil))
-  ([prop {:keys [a b to]} reason]
-   (require-prop-id! prop)
-   (require-reason! reason)
-   (when (and (nil? a) (nil? b))
-     (err/raise :amend/no-change "redirect-form requires at least :a or :b" {:id (:id prop)}))
-   (let [rel (rel-short (:r prop))
-         a-src (ref->source (or a (:a prop)))
-         b-src (ref->source (or b (:b prop)))]
-     {:action :redirect
-      :to (default-target-file prop to)
-      :replaces (:id prop)
-      :reason reason
-      :form (str "(" rel " " a-src " " b-src ")")})))
+  [prop {:keys [a b to]} reason]
+  (require-prop-id! prop)
+  (require-reason! reason)
+  (when (and (nil? a) (nil? b))
+    (err/raise :amend/no-change "redirect-form requires at least :a or :b" {:id (:id prop)}))
+  (let [rel (rel-short (:r prop))
+        a-src (ref->source (or a (:a prop)))
+        b-src (ref->source (or b (:b prop)))]
+    {:action :redirect
+     :to (default-target-file prop to)
+     :replaces (:id prop)
+     :reason reason
+     :form (str "(" rel " " a-src " " b-src ")")}))
 
 (defn retype-form
   "Builds an append-only replacement form changing the relation of `prop` to
@@ -111,26 +110,25 @@
 (defn rename-form
   "Builds an append-only replacement form substituting occurrences of endpoint
    `from` with `to-node` on `prop`, recording `:replaces (:id prop)`."
-  ([prop renames reason] (rename-form prop renames reason nil))
-  ([prop {:keys [from to-node to]} reason]
-   (require-prop-id! prop)
-   (require-reason! reason)
-   (when (or (nil? from) (nil? to-node))
-     (err/raise :amend/no-change "rename-form requires :from and :to-node" {:from from :to-node to-node}))
-   (let [swap-end (fn [end]
-                    (if (or (= end from)
-                            (= (ref/node-id end) (str from))
-                            (= (ref/node-id end) (ref/node-id from)))
-                      to-node
-                      end))
-         a' (swap-end (:a prop))
-         b' (swap-end (:b prop))]
-     (when (and (= a' (:a prop)) (= b' (:b prop)))
-       (err/raise :amend/no-change
-                  (str "neither endpoint matched " (pr-str from))
-                  {:id (:id prop) :from from}))
-     {:action :rename
-      :to (default-target-file prop to)
-      :replaces (:id prop)
-      :reason reason
-      :form (str "(" (rel-short (:r prop)) " " (ref->source a') " " (ref->source b') ")")})))
+  [prop {:keys [from to-node to]} reason]
+  (require-prop-id! prop)
+  (require-reason! reason)
+  (when (or (nil? from) (nil? to-node))
+    (err/raise :amend/no-change "rename-form requires :from and :to-node" {:from from :to-node to-node}))
+  (let [swap-end (fn [end]
+                   (if (or (= end from)
+                           (= (ref/node-id end) (str from))
+                           (= (ref/node-id end) (ref/node-id from)))
+                     to-node
+                     end))
+        a' (swap-end (:a prop))
+        b' (swap-end (:b prop))]
+    (when (and (= a' (:a prop)) (= b' (:b prop)))
+      (err/raise :amend/no-change
+                 (str "neither endpoint matched " (pr-str from))
+                 {:id (:id prop) :from from}))
+    {:action :rename
+     :to (default-target-file prop to)
+     :replaces (:id prop)
+     :reason reason
+     :form (str "(" (rel-short (:r prop)) " " (ref->source a') " " (ref->source b') ")")}))

@@ -9,7 +9,7 @@
 ;; nothing is claimed about it here; MANIFEST.edn of each bundle records the sha256 of
 ;; what was actually packed.
 {:version "2.0.0-alpha.1",
- :bb "1.13.219",
+ :bb "1.13.231",
  :platforms
  [:linux-amd64
   :linux-aarch64
@@ -18,15 +18,15 @@
   :windows-amd64],
  :sha256
  {:linux-amd64
-  "9ac1fe988d7001625b30ef3e3307e67f8545505a7cb49a4aa179f578115a3e09",
+  "9ab4211e8570044ce0d92521393ee38a15a5acacbf694f9cce98a88c5cdcbfa8",
   :linux-aarch64
-  "e8d7a9c66c364b80627a43cb6ba5c14fb6ac7e4af114e8e5d80f97551ccdfe11",
+  "e8aec8434509c49bc9b608f674a859cbb479ba62e92e70d73016068bfce377a2",
   :macos-amd64
-  "a26e2640d813d676682b5aa4244863fdb4da022802684d2da1183e612456b101",
+  "e527ecd12fa13c5b158d09993fbb0de889922403c76818ecbeb007829b6470ed",
   :macos-aarch64
-  "57a45df1cee534081375f35d39a3cb5f334956e6d429e364adbf46e296d52cfb",
+  "fe4d1bb2cf8a563209328cfc4eb3f992c28cf967c6dab560d873c05a8e1e5497",
   :windows-amd64
-  "3f29a2338c30c2750e11f8ebebbadcc58dd71612286cf4b44defb8c11ce44006"},
+  "c6e5fe2111f36c85edbf85303a240c0b87294f5db0d732e5e1fc74d8b09a64f7"},
  :pods
  {:linux-amd64
   {:asset "pod-kimun-treesitter-linux-amd64",

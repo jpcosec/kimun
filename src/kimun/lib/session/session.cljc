@@ -147,10 +147,9 @@
 (defn- sync-engine!
   "Synchronizes kernel `db` into attached `EngineStore` `eng` (without clearing
    unrelated state unless `opts` asks for `:full-sync?` / `:retract-sources`)."
-  ([_host eng db] (sync-engine! eng db {}))
-  ([eng db opts]
-   (when eng
-     (engine/apply-delta! eng (assoc opts :db-after db)))))
+  [eng db opts]
+  (when eng
+    (engine/apply-delta! eng (assoc opts :db-after db))))
 
 (defn- delta-sync-opts
   "Builds incremental `:delta-db` and `:seq-offset` options for `sync-engine!`
