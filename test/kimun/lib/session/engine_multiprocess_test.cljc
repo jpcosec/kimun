@@ -25,6 +25,17 @@
         (is (str/includes? out-b "B rebuilt") out-b)
         (is (not (str/includes? out-a "FAILED")) out-a)
         (is (str/includes? out-c "C sees 2 propositions") out-c)
-        (is (= ["store"] (map fs/file-name (fs/list-dir tmp "store*")))
+        (is (= ["store"] (map fs/file-name (filter fs/directory? (fs/list-dir tmp "store*"))))
             "no sibling store directories are left behind"))
+      (finally (fs/delete-tree tmp)))))
+
+(deftest processes-creating-the-store-at-once-all-succeed
+  ;; Three processes open a store that does not exist yet. Without the open lock one
+  ;; created it and the others failed with "Database requires migration" (2026-12-10).
+  (let [tmp (str (fs/create-temp-dir {:prefix "kimun-create-race-"}))
+        store (str tmp "/store")]
+    (try
+      (let [outs (mapv deref (mapv (fn [_] (role "w" store tmp)) (range 3)))]
+        (doseq [o outs]
+          (is (str/includes? (:out o) "W ok") (str (:out o) (:err o)))))
       (finally (fs/delete-tree tmp)))))

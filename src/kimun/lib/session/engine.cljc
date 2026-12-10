@@ -338,11 +338,30 @@
       (subvec acts (- (count acts) max-activities))
       acts)))
 
+(defn- with-open-lock
+  "Calls `f` holding an exclusive lock on `<dir>.open-lock` (nil `dir`: no lock). Two
+   processes opening a store that does not exist yet raced: one created it and the
+   other saw it half made (`Database requires migration`, 2026-12-10). Datalevin's own
+   writers are ordered by LMDB once the environment exists; only creation needs this."
+  [dir f]
+  (if (str/blank? (str dir))
+    (f)
+    (let [lock-file (java.io.File. (str dir ".open-lock"))]
+      (some-> (.getParentFile lock-file) (.mkdirs))
+      (with-open [ch (java.nio.channels.FileChannel/open
+                      (.toPath lock-file)
+                      (into-array java.nio.file.OpenOption
+                                  [java.nio.file.StandardOpenOption/CREATE
+                                   java.nio.file.StandardOpenOption/WRITE]))]
+        ;; Closing the channel (with-open) releases the lock; bb forbids `.release`.
+        (.lock ch)
+        (f)))))
+
 (defn- open-compact-conn!
   "Opens `conn` at `dir` (or ephemeral when nil), initializes KV DBIs, and syncs
    any persisted dynamic `:kimun.rel.*` schema attributes."
   [dir]
-  (let [conn (datalevin/open-conn dir datalog/compact-base-schema)
+  (let [conn (with-open-lock dir #(datalevin/open-conn dir datalog/compact-base-schema))
         kv (ensure-dbis! conn)
         saved-schema (datalevin/get-kv kv meta-dbi "schema")]
     (when (seq saved-schema)

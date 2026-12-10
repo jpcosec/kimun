@@ -294,7 +294,7 @@
             (session/close! session))))
 
       ;; Verify atomic swap left NO leftover .next-* / .old-* dirs
-      (let [kimun-meta-names (mapv #(str (fs/file-name %)) (fs/list-dir (fs/path dir ".kimun")))]
+      (let [kimun-meta-names (mapv #(str (fs/file-name %)) (filter fs/directory? (fs/list-dir (fs/path dir ".kimun"))))]
         (is (= ["datalevin"] kimun-meta-names)))
 
       ;; Edit docs/a.md so Open retracts while shared (isa SharedNode Doc), beta's Closed, and declared note stay intact

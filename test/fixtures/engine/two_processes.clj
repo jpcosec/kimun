@@ -11,5 +11,7 @@
                    (engine/apply-delta! e {:retract-sources #{"f.md"} :db-after d2}))
                  (println "A second write:" (:ok (contracts/verify e d)))
                  (catch Throwable t (println "A second write FAILED:" (subs (str (ex-message t)) 0 (min 120 (count (str (ex-message t)))))))))
+    "w" (try (contracts/sync! e d) (println "W ok")
+             (catch Throwable t (println "W FAILED:" (ex-message t))))
     "c" (println "C sees" (count (engine/query-engine e '[:find ?p :where [?p :prop/r _]] [])) "propositions")
     "b" (do (wait (str sig "/a-ready")) (contracts/sync! e d) (spit (str sig "/b-done") "") (println "B rebuilt"))))
