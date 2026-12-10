@@ -1,5 +1,9 @@
 # Arquitectura concéntrica: núcleo BD/REPL, gobernados, tipado universal y CLI por plugins
 
+> **SUPERADO (2026-12-09).** Lo reemplazan `diseno-kernel-en-modulos.md` (código) y
+> `diseno-anillos-templates-y-paquetes.md` (dato). Los namespaces de abajo (`kimun.host.*`,
+> `kimun.engine.*`, `kimun.surface.*`, `kimun.plugins.*`, `kimun.cli.*`) ya no existen. Se conserva como historia.
+
 > Borrador de diseño del coordinador (2026-11-27) a partir del mandato del dueño en [sesion-2026-11-27.md](file:///mnt/ssd/proyectos/kimun/docs/v2/drafts/sesion-2026-11-27.md).
 
 ## 1. Cinco anillos concéntricos estrictos (`ring n` → solo `ring < n`)

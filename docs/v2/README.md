@@ -1,4 +1,4 @@
-# kimun (SLDB v2) — documentos de dirección (al día 2026-11-16)
+# kimun (SLDB v2) — documentos de dirección (al día 2026-12-09)
 
 Índice y tabla de autoridad de la documentación de dirección. `01`–`04` fijan el contrato
 técnico; `06`–`08`, `10` y `13` describen el producto; `05` es el estado; `12`, los
@@ -11,6 +11,23 @@ realidad vive en las fuentes; git para el nivel de archivo) y el 2026-11-16 apro
 coordinador, elecciones suyas y no decisiones del dueño) y `drafts/plan-producto.md` (el plan por etapas, con su avance). Son borradores (van en la
 tabla de autoridad como punto 0), y son lo vigente para la dirección: donde un documento numerado describe lo contrario, vale el borrador (ver «Mecanismos diferidos o reemplazados»).
 
+## Arquitectura vigente
+
+Dos ejes, y lo que los hace cumplir:
+
+- **Código, por módulos:** `kernel` (los ocho módulos del spec más `base`) → `lib` → `ops` → `face`;
+  `drafts/diseno-kernel-en-modulos.md` (2026-11-29). Lo cumple `scripts/check_rings.clj` (`bb lint`).
+- **Dato, por anillos:** 0 núcleo canónico → 1 gramática y ontologías → 2 motores derivados sin
+  autoridad → 3 proyecciones → 4 caras; con contrato y tests mínimos por anillo:
+  `drafts/diseno-anillos-templates-y-paquetes.md` (2026-12-01).
+- **Lo que se hace cumplir:** `bb lint` (dependencias, dueños únicos y trinquetes que solo se
+  achican), `bb lean` (`formal/lean/`: teoremas de canonicalización, certeza, proyección, clases,
+  anillos y equivalencia incremental), `bb test` y `bb budget` (costo de trabajo sobre un desk).
+
+`drafts/arquitectura-anillos-plugins.md` (2026-11-27) está **superado** por esos dos: sus nombres
+(`kimun.host`, `kimun.engine`, `kimun.surface`) ya no existen. `AGENTS.md` es solo un índice; no es
+autoridad.
+
 ## Empieza aquí
 
 `00-nucleo.md` — el núcleo de kimun en una página (proposiciones numeradas al modo del *Tractatus*):
@@ -21,6 +38,8 @@ decisiones ni corrige a los documentos de abajo, y nombra como abierta D-G (D0 d
 
 De mayor a menor. Ante contradicción gana el número menor.
 
+0. `principios.md` (adoptados el 2026-11-28; mandan sobre `00-nucleo.md` donde difieran) y, para
+   la arquitectura, `drafts/diseno-kernel-en-modulos.md` y `drafts/diseno-anillos-templates-y-paquetes.md`.
 0. (borradores, pero lo vigente para la dirección) `drafts/sesion-2026-11-15.md`, `drafts/diseno-declaraciones.md`, `drafts/diseno-evaluar.md`, `drafts/diseno-generar.md`, `drafts/plan-producto.md`: palabras del dueño, diseños (del coordinador) y plan; ver arriba.
 1. `01-orden-filosofico.md`
 2. `14-juego-del-lenguaje.md` (borrador estable 2026-10-08; revisa `01 §4` (principio 1), `07` y
@@ -79,7 +98,7 @@ Newcomer:
 5. `tests/promises.md` para la evidencia.
 6. `12` para lo que falta; `docs/archive/` para la historia.
 
-Agente que retoma: `AGENTS.md` (orden operativo) → `00` → los borradores vigentes → `05` (estado) →
+Agente que retoma: `principios.md` → «Arquitectura vigente» → `00` → los borradores vigentes → `05` (estado) →
 `12` (pendientes, leídos a través del plan) → el documento dueño del tema de la tarea.
 
 ## Mecanismos diferidos o reemplazados
