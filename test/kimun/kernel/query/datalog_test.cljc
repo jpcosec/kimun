@@ -233,3 +233,19 @@
     (testing "an identical db returns the same index value"
       (let [idx (datalog/db-indexes base)]
         (is (identical? idx (datalog/apply-delta-to-indexes idx base base nil nil)))))))
+
+(deftest find-aggregates-follow-datomic
+  ;; `(f ?x)` in :find: grouped by the plain variables, over the distinct tuples of
+  ;; every variable named; with no match, no row (scalar nil), as Datomic.
+  (let [ds [["a" :prop/r "x"] ["b" :prop/r "x"] ["c" :prop/r "y"]
+            ["a" :n 1] ["b" :n 2] ["c" :n 2]]]
+    (is (= 3 (datalog/q '[:find (count ?p) . :where [?p :prop/r _]] ds)))
+    (is (= #{["x" 2] ["y" 1]} (datalog/q '[:find ?r (count ?p) :where [?p :prop/r ?r]] ds)))
+    (is (= #{[3 1 2 2]} (datalog/q '[:find (sum ?n) (min ?n) (max ?n) (count-distinct ?n) :where [?p :n ?n]] ds)))
+    (is (= #{[5 3]} (datalog/q '[:find (sum ?n) (count ?p) :where [?p :n ?n]] ds))
+        "the bag is the distinct tuples of every named variable")
+    (is (= #{["x" #{1 2}] ["y" #{2}]}
+           (datalog/q '[:find ?r (distinct ?n) :where [?p :prop/r ?r] [?p :n ?n]] ds)))
+    (is (nil? (datalog/q '[:find (count ?p) . :where [?p :prop/r "none"]] ds)))
+    (is (= #{} (datalog/q '[:find ?r (count ?p) :where [?p :prop/r "none"] [?p :prop/r ?r]] ds)))
+    (is (= ["a" "b"] (datalog/q '[:find [?p ...] :where [?p :prop/r "x"]] ds)))))

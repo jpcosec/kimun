@@ -1123,21 +1123,59 @@
   [db]
   (build-indexes (db->datoms db)))
 
+(def ^:private aggregates
+  "Aggregate functions a `:find` element `(f ?x)` may name, over the values of `?x`
+   in a group (a bag: one value per distinct tuple of the find variables)."
+  {'count count
+   'count-distinct (comp count distinct)
+   'sum #(reduce + 0 %)
+   'min #(when (seq %) (reduce (fn [a b] (if (neg? (compare b a)) b a)) %))
+   'max #(when (seq %) (reduce (fn [a b] (if (pos? (compare b a)) b a)) %))
+   'avg #(when (seq %) (/ (reduce + 0 %) (count %)))
+   'distinct (comp set distinct)})
+
+(defn- aggregate-elem?
+  "True when find element `x` is an aggregate call `(f ?v)`."
+  [x]
+  (and (seq? x) (contains? aggregates (first x)) (qvar? (last x))))
+
+(defn- find-rows
+  "The rows of `find-elems` over `results` (envs), Datomic style: without aggregates,
+   the distinct tuples; with them, the distinct tuples of every variable named,
+   grouped by the plain variables, each aggregate applied to its group's values."
+  [find-elems results]
+  (if-not (some aggregate-elem? find-elems)
+    (distinct (map (fn [env] (mapv #(get env %) find-elems)) results))
+    (let [vars (vec (distinct (map #(if (aggregate-elem? %) (last %) %) find-elems)))
+          tuples (distinct (map (fn [env] (mapv #(get env %) vars)) results))
+          pos (zipmap vars (range))
+          keys-of (fn [tup] (mapv #(nth tup (pos %)) (remove aggregate-elem? find-elems)))
+          groups (if (every? aggregate-elem? find-elems)
+                   (if (seq tuples) {[] tuples} {})
+                   (group-by keys-of tuples))]
+      (for [[_ tups] groups]
+        (mapv (fn [e]
+                (if (aggregate-elem? e)
+                  ((get aggregates (first e)) (map #(nth % (pos (last e))) tups))
+                  (nth (first tups) (pos e))))
+              find-elems)))))
+
 (defn q-with-indexes
   "Evaluates a Datomic-style Datalog `query` against prebuilt `idx` and
-   optional `:in` `inputs`."
+   optional `:in` `inputs`. A `:find` element may be an aggregate `(f ?x)`, `f` one of
+   count, count-distinct, sum, min, max, avg, distinct."
   [idx query & inputs]
   (let [{:keys [find-mode find-vars in where]} (parse-query-form query)
         has-source? (some #(= '$ %) in)
         all-inputs (if has-source? (cons nil inputs) inputs)
         {:keys [envs rules]} (parse-in-bindings in all-inputs)
         results (eval-clauses idx rules {} envs where)
-        project (fn [env] (mapv #(get env %) find-vars))]
+        rows (find-rows find-vars results)]
     (case find-mode
-      :rel (into #{} (map project) results)
-      :coll (vec (distinct (map #(get % (first find-vars)) results)))
-      :tuple (some-> (first results) project)
-      :scalar (some-> (first results) (get (first find-vars))))))
+      :rel (set rows)
+      :coll (vec (distinct (map first rows)))
+      :tuple (first rows)
+      :scalar (ffirst rows))))
 
 (defn q
   "Evaluates a Datomic-style Datalog `query` against `datoms` (`[e a v]`) and
