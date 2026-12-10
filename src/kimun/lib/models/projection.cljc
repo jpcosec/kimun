@@ -520,7 +520,7 @@
          sort
          vec)))
 
-(defn- assign-projection-files
+(defn assign-projection-files
   "Computes `{proj-name [sorted rel-paths]}` across `projs`, preferring the most
    specific projection class (via `hierarchy/descends?`) when both a superclass
    projection and a strict subclass projection match the same path."

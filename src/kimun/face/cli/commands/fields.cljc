@@ -3,16 +3,14 @@
    `show`, `create`, `update`): reads and updates document fields declared via
    `(def-projection ...)` and `(isa (files ...) Class)` without a legacy store."
   (:require [babashka.fs :as fs]
+            [kimun.ops.models :as ops-models]
+            [kimun.ops.workspace :as ws]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
-            [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))
 
 (def usage
@@ -53,9 +51,9 @@
             path (str/join "/" (pop parts))]
         (when (or (str/blank? path) (str/blank? field))
           (usage! sub (str "cannot parse target `" a "`")))
-        [(authoring/normalize-rel-path path) field])
+        [(ops-models/normalize-path path) field])
       (let [field (or (get args 1) (usage! sub "needs a FIELD name after DOC"))]
-        [(authoring/normalize-rel-path a) (str field)]))))
+        [(ops-models/normalize-path a) (str field)]))))
 
 (defn get-field
   "`fields get DOC FIELD`: reads field `FIELD` from document `DOC` using its
@@ -67,13 +65,13 @@
      (str root)
      {:memory true :read-only true}
      (fn [{:keys [session]}]
-       (let [db (:db (session/snapshot session))
-             proj (or (projection/find-projection-for-path db (plugins/repo-files root) rel)
+       (let [db (ops-models/session-db session)
+             proj (or (ops-models/linked-projection db root rel)
                       (err/raise :docs/missing (str "no projection linked to document `" rel "`") {:path rel}))
              abs (fs/path root rel)
              _ (when-not (fs/regular-file? abs)
                  (err/raise :docs/missing (str "document file not found: " rel) {:path rel}))
-             raw (extract/extract-raw (get-in proj [:spec :template]) (slurp (str abs)))]
+             raw (ops-models/raw-fields proj (slurp (str abs)))]
          (when-not (contains? raw field)
            (err/raise :fields/missing
                       (str "field `" field "` not present on `" rel "` under projection `" (:name proj) "`")
@@ -97,7 +95,7 @@
      (str root)
      {:memory true}
      (fn [{:keys [session]}]
-       (let [res (:value (session/eval! session (list 'write-projection! rel {field val})))]
+       (let [res (:value (ws/eval-in-session session (list 'write-projection! rel {field val})))]
          (out/ok "fields set"
                  {:data {:doc rel
                          :projection (:projection res)

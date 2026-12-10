@@ -3,6 +3,7 @@
    as a path ending in `.edn` (loaded directly) or the name of a declared
    `(def-projection ...)` in the project session (`:cli/unknown-model` if absent)."
   (:require [babashka.fs :as fs]
+            [kimun.ops.models :as ops-models]
             [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.edn :as edn]
@@ -10,13 +11,6 @@
             [clojure.walk :as walk]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
-            [kimun.lib.models.descriptor :as descriptor]
-            [kimun.lib.models.edit :as edit]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.models.render :as render]
-            [kimun.lib.models.validate :as validate]
-            [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))
 
 (def spec
@@ -53,8 +47,8 @@
 (defn- extract-strict
   "Extracts `text` under `d` and raises `:validate/missing` if any `rev` field is nil or blank."
   [d text]
-  (let [payload (extract/extract d text)
-        empty (vec (filter #(contains? #{nil ""} (get payload %)) (edit/rev-fields d)))]
+  (let [payload (ops-models/extract d text)
+        empty (vec (filter #(contains? #{nil ""} (get payload %)) (ops-models/rev-fields d)))]
     (when (seq empty)
       (err/raise :validate/missing
                  (str "the document has no value for required field(s): " (str/join ", " empty))
@@ -71,19 +65,19 @@
       (err/raise :cli/usage "missing MODEL (path to .edn or declared projection name)" {}))
     (if (str/ends-with? m ".edn")
       (let [p (file! m cwd "model")]
-        (descriptor/validate! (edn/read-string (slurp p))))
+        (ops-models/validate-descriptor! (edn/read-string (slurp p))))
       (let [root (plugins/project-root (or cwd "."))]
         (plugins/with-project-session
          (str root)
          {:memory true :read-only true :no-reading true}
          (fn [{:keys [session]}]
-           (let [db (:db (session/snapshot session))
+           (let [db (ops-models/session-db session)
                  proj (get-in db [:projections m])]
              (when-not proj
                (err/raise :cli/unknown-model
                           (str "unknown projection model `" m "`")
                           {:model m}))
-             (projection/projection-descriptor db proj))))))))
+             (ops-models/descriptor db proj))))))))
 
 (defn- write-out
   "Writes rendered `text` to `:output` file unless nil or `\"-\"`."
@@ -112,7 +106,7 @@
   [sub opts {:keys [cwd] :as ctx}]
   (let [d (resolve-model sub opts ctx)
         data (or (:data opts) (err/raise :cli/usage "`render` needs --data FILE" {:command "render"}))
-        md (render/render d (read-data data cwd))
+        md (ops-models/render d (read-data data cwd))
         written (write-out opts cwd (str md "\n"))]
     (out/ok "render" {:data (if written {:model (:model/name d) :output written} md)})))
 
@@ -129,7 +123,7 @@
                 (:input opts) {:markdown (slurp (file! (:input opts) cwd "input"))}
                 (:data opts) {:data (read-data (:data opts) cwd)}
                 :else (err/raise :cli/usage "`validate` needs --input FILE or --data FILE" {:command "validate"}))
-        r (validate/validate d input mode)]
+        r (ops-models/validate d input mode)]
     (if (:ok r)
       (out/ok "validate" {:data {:ok true :model (:model/name d) :mode mode :errors []}})
       (out/failure :validate/invalid

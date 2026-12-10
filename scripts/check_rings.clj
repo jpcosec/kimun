@@ -64,74 +64,9 @@
    written down so that it can only shrink (an entry no longer used is itself a
    violation). Since 2026-12-09 a face may require only `kimun.ops.*` and
    `kimun.face.*` (the ring-4 contract of drafts/diseno-anillos-templates-y-paquetes.md);
-   these are the faces' direct kernel/lib requires of that day."
-  {"kimun.face.cli.commands.direct"
-    #{"kimun.lib.models.descriptor"
-      "kimun.lib.models.edit"
-      "kimun.lib.models.extract"
-      "kimun.lib.models.projection"
-      "kimun.lib.models.render"
-      "kimun.lib.models.validate"
-      "kimun.lib.session.session"}
-   "kimun.face.cli.commands.fields"
-    #{"kimun.lib.declare.authoring"
-      "kimun.lib.models.extract"
-      "kimun.lib.models.projection"
-      "kimun.lib.session.session"}
-   "kimun.face.http.routes"
-    #{"kimun.lib.declare.authoring"
-      "kimun.lib.models.extract"
-      "kimun.lib.models.projection"
-      "kimun.lib.models.render"}
-   "kimun.face.http.views"
-    #{"kimun.kernel.ports.core"
-      "kimun.kernel.ports.default"
-      "kimun.lib.declare.authoring"
-      "kimun.lib.markdown.blocks"
-      "kimun.lib.models.extract"
-      "kimun.lib.models.projection"
-      "kimun.lib.session.session"}
-   "analysis"
-    #{"code"
-      "markdown"
-      "views"}
-   "declare"
-    #{"analysis"
-      "clojure"
-      "code"
-      "languages"
-      "markdown"
-      "pkg"}
-   "languages"
-    #{"clojure"
-      "code"
-      "markdown"
-      "yaml"}
-   "markdown"
-    #{"code"}
-   "models"
-    #{"markdown"}
-   "notation"
-    #{"views"}
-   "pkg"
-    #{"declare"
-      "rdf"}
-   "rdf"
-    #{"markdown"
-      "session"
-      "typing"}
-   "session"
-    #{"declare"
-      "models"
-      "pkg"
-      "scxml"}
-   "typing"
-    #{"clojure"
-      "declare"
-      "languages"
-      "markdown"}
-   "yaml"
-    #{"code"}})
+   they were the faces' direct kernel/lib requires of that day (70), all paid by
+   2026-12-09. Empty: a new crossing is a violation, never a new entry."
+  {})
 
 (def face-kernel-allowed
   "Kernel namespaces a face may require besides `kimun.ops.*`: the error
