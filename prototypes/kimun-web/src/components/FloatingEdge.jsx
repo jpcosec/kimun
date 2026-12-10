@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { BaseEdge, getBezierPath, useStore } from '@xyflow/react'
+import { BaseEdge, getBezierPath, useInternalNode } from '@xyflow/react'
 import { getEdgeParams } from '../graph/edgeGeometry.js'
 
 export const FloatingEdge = memo(function FloatingEdge({
@@ -11,8 +11,8 @@ export const FloatingEdge = memo(function FloatingEdge({
   markerEnd,
   className,
 }) {
-  const sourceNode = useStore(store => store.nodeLookup.get(source))
-  const targetNode = useStore(store => store.nodeLookup.get(target))
+  const sourceNode = useInternalNode(source)
+  const targetNode = useInternalNode(target)
 
   if (!sourceNode || !targetNode) return null
 
