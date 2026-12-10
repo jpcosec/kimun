@@ -24,8 +24,12 @@
                 :task (do (shell "uv" "venv" "--allow-existing" "adapters/semantic/.venv")
                           (shell "uv" "pip" "install" "--python" "adapters/semantic/.venv/bin/python"
                                  "-r" "adapters/semantic/requirements.txt" "-c" "adapters/semantic/requirements.lock"))}
-  lint {:doc "Dependency rings + docstrings (docs/v2/03 §1, §3): scripts/check_rings.clj."
-        :task (shell "bb" "scripts/check_rings.clj")}
+  lint {:doc "Dependency rings + docstrings (docs/v2/03 §1, §3): scripts/check_rings.clj; and every manifest agrees with versions.edn (scripts/versions.clj check)."
+        :task (do (shell "bb" "scripts/check_rings.clj")
+                  (shell "bb" "scripts/versions.clj" "check"))}
+  versions {:doc "Direct dependency versions, declared once in versions.edn: bb versions check|sync|outdated (scripts/versions.clj)."
+            :task (let [p (apply shell {:continue true} "bb" "scripts/versions.clj" *command-line-args*)]
+                    (System/exit (:exit p)))}
   budget {:doc "Work budget over this repo's desk (scripts/bench/desk_budget.py): cold, resident and post-edit read/query times; exits 1 over budget."
           :task (let [p (apply shell {:continue true} "python3" "scripts/bench/desk_budget.py" *command-line-args*)]
                   (System/exit (:exit p)))}

@@ -1,6 +1,7 @@
 ;; Release matrix for `bb release` (docs/v2/08 §5). `:version` must equal
-;; resources/VERSION. `:sha256` digests of the babashka assets are pinned with
-;; `bb release --pin`; a nil digest aborts a non-local build. `:pods` names the
+;; resources/VERSION. `:bb` and the `:sha256` digests of the babashka assets come
+;; from versions.edn (`bb versions sync` writes them; `bb lint` fails when they
+;; differ); a nil digest aborts a non-local build. `:pods` names the
 ;; tree-sitter pod per platform: a bundle carries the pod compiled for ITS platform
 ;; (target/pods/<platform>/, CI staging; or the development build on that same
 ;; platform) or the build fails; `--without-pod` omits it explicitly. A pod `:sha256`

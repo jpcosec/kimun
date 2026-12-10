@@ -34,9 +34,18 @@ una revisión de contexto frío aceptada (`deskops review preflight|dispose|stat
 listo vive en el drawer (`deskops add task --from-drawer`). El desk anterior está sin editar en
 `docs/archive/desk-kimun-2026-11-16/`.
 
+## Versiones de las dependencias
+
+Las versiones directas de todo (babashka, el pod de Datalevin, Clojure, los crates del pod
+tree-sitter, el adaptador Python y el prototipo web) se declaran solo en `versions.edn`. Regla de
+JP (2026-12-10): la última estable de todo; lo que se queda atrás lleva su razón en `:held`.
+Para cambiar una versión: editar `versions.edn` y correr `bb versions sync`, que escribe los
+manifiestos y regenera los locks. `bb versions outdated` consulta los registros. Editar un
+manifiesto a mano hace fallar `bb lint`.
+
 ## Validación y cierre
 
-Invariantes: `bb lint` (`scripts/check_rings.clj`), `bb test`, `bb oracle`, `bin/kimun include check`,
+Invariantes: `bb lint` (`scripts/check_rings.clj` y `bb versions check`), `bb test`, `bb oracle`, `bin/kimun include check`,
 `bb lean` y `bb budget`. Un avance se declara solo con evidencia en `runs/subagents/<fecha>-<tema>/`
 (salida de la validación y `REPORT.md`) y un commit: una tarea, un commit, con el mensaje de qué
 cambió y por qué, y el trailer `Co-Authored-By` del repositorio. `main` es la línea de trabajo; una

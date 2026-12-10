@@ -62,11 +62,12 @@ For segmentation use `blocks`, **not** `parse`: the full CST JSON is roughly
 
 ## Grammars
 
-`tree-sitter` 0.26, `tree-sitter-md` 0.5.3 (block + inline), `tree-sitter-python`
-0.25 and `tree-sitter-clojure-orchard` 0.2.9; versions are pinned by
-`Cargo.lock`. The orchard Clojure crate uses `tree-sitter-language` 0.1 and only
-names `tree-sitter` 0.26.12 as a dev-dependency, so it shares the pod's runtime
-without the 0.25/0.26 `links = "tree-sitter"` conflict of the older
+`tree-sitter`, `tree-sitter-md` (block + inline), `tree-sitter-python`,
+`tree-sitter-clojure-orchard` and the rest: their versions are declared in the repo's
+`versions.edn` (`bb versions sync` writes them here; `Cargo.lock` holds what Cargo
+resolved). The orchard Clojure crate uses `tree-sitter-language` 0.1 and only
+names `tree-sitter` as a dev-dependency, so it shares the pod's runtime
+without the `links = "tree-sitter"` conflict of the older
 `tree-sitter-clojure` 0.1.0 crate. Its CST node kinds are the same
 `list_lit`/`sym_lit`/`meta_lit`/`dis_expr`/`quoting_lit`/`read_cond_lit` names
 the Clojure anchor adapter selects.

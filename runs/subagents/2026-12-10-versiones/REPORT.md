@@ -31,3 +31,18 @@ Quedan las aridades que se usaban. Los 162 namespaces de `src` cargan.
 - `bb test`: 785 tests, 0 fallas (`bb-test.txt`).
 - Adaptador semántico: 17 tests con Python 3.13 y el lock nuevo.
 - Prototipo web: build ok; vitest 168 tests y Playwright 13 e2e, todos pasan.
+
+## Después: un solo archivo (`versions.edn`)
+
+Pedido de JP: «¿hay alguna forma de que quede declarado en un solo archivo?».
+
+- `versions.edn` declara todas las versiones directas, y cada entrada que queda atrás lleva su
+  razón en `:held`.
+- `scripts/versions.clj` (`bb versions check|sync|outdated`):
+  - `check` (sin red, lo corre `bb lint`) falla si un manifiesto no coincide; probado
+    bajando pyoxigraph y Datalevin a mano;
+  - `sync` escribe los manifiestos y regenera los locks (`cargo metadata`, `uv pip compile`,
+    `npm install`); probado en un worktree con un cambio en cada ecosistema;
+  - `outdated` consulta GitHub, el pod-registry, Maven, crates.io, PyPI y npm: 48 entradas,
+    13 atrás, todas en `:held` (lexical), y Datalevin 1.2.12 anotado como «no instalable aún».
+- `bb release --pin` escribe los hashes de babashka también en `versions.edn`.

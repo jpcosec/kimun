@@ -7,7 +7,7 @@
 ;; archive (.tar.gz, .zip on windows) and <out>/SHA256SUMS. `--local-bb` copies the
 ;; babashka found on PATH instead of downloading the pinned asset (tests, offline builds)
 ;; and is only valid for the platform of this machine. `--pin` downloads every asset and
-;; rewrites the sha256 map of release.edn. Prints one EDN summary on stdout; exit 2 on a
+;; rewrites the babashka sha256 map of versions.edn and release.edn. Prints one EDN summary on stdout; exit 2 on a
 ;; usage or consistency error, 3 on a digest mismatch.
 ;;
 ;; One rule for the tree-sitter pod: a bundle carries the pod compiled FOR ITS PLATFORM
@@ -367,6 +367,14 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
     (spit (str (fs/path root "release.edn"))
           (str release-header
                (with-out-str (clojure.pprint/pprint cfg'))))
+    ;; versions.edn is where the babashka digests are declared (bb lint checks release.edn
+    ;; against it): write them there too.
+    (let [vf (str (fs/path root "versions.edn"))]
+      (spit vf (reduce-kv (fn [text p d]
+                            (str/replace text
+                                         (re-pattern (str "(" (java.util.regex.Pattern/quote (str p)) "\\s+\")[0-9a-f]{64}(\")"))
+                                         (str "$1" d "$2")))
+                          (slurp vf) digests)))
     cfg'))
 
 (defn -main [& args]
