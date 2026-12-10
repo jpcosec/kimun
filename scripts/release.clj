@@ -166,6 +166,13 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
 (defn- dtlv-bin [platform]
   (if (windows? platform) "dtlv.exe" "dtlv"))
 
+(defn- datalevin-pod-version
+  "The Datalevin pod version kimun pins, read from `kimun.kernel.ports.datalevin`
+   (`pod-version`) so it is written in one place."
+  []
+  (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
+                   (slurp (str (fs/path root "src" "kimun" "kernel" "ports" "datalevin.cljc"))))))
+
 (defn- dtlv-source
   "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`
    is requested for `platform`, or nil."
@@ -182,8 +189,8 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                        (when (fs/directory? base)
                          ;; Only the pinned version (kimun.kernel.ports.datalevin/pod-version):
                          ;; packing whatever was cached shipped 1.1.0, which corrupts stores.
-                         (->> (when (fs/directory? (fs/path base "1.2.10"))
-                                (fs/glob (fs/path base "1.2.10") (str "**/" bin)))
+                         (->> (when (fs/directory? (fs/path base (datalevin-pod-version)))
+                                (fs/glob (fs/path base (datalevin-pod-version)) (str "**/" bin)))
                               (filter fs/regular-file?)
                               first))))
             src (first (filter #(and % (fs/regular-file? %)) [env cached]))]

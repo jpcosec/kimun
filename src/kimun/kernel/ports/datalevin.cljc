@@ -10,7 +10,7 @@
 
 (def pod-version
   "Default version of the `huahaiy/datalevin` Babashka pod."
-  "1.2.10")
+  "1.2.11")
 
 (def pod-coord
   "Pod registry coordinate for Datalevin."
