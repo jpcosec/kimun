@@ -106,7 +106,6 @@
       "rdf"}
    "rdf"
     #{"markdown"
-      "session"
       "typing"}
    "session"
     #{"declare"

@@ -11,7 +11,8 @@
             [kimun.lib.rdf.shapes :as rdf-shapes]
             [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.rdf.turtle :as rdf]
-            [kimun.lib.session.session :as session]))
+            [kimun.lib.session.session :as session]
+            [kimun.ops.grammar :as grammar]))
 
 (defn- anchor-resolution
   "The resolution of the anchors of `db` as the RDF export takes it (option
@@ -63,10 +64,10 @@
   (let [_ nil]
     {'validate-shapes
      (fn
-       ([] (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine) {:read-now read-now}))
+       ([] (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
        ([shape-name]
         (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine)
-                                    {:read-now read-now :shape (when shape-name (str shape-name))})))
+                                    {:read-now read-now :shape (when shape-name (str shape-name)) :grammar-db (grammar/grammar-db)})))
 
      'export-rdf
      (fn
@@ -89,11 +90,11 @@
      'reason
      (fn
        ([] (let [_ (ensure-writable! "reason")
-                 {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) {})]
+                 {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) {:grammar-db (grammar/grammar-db)})]
              (when (seq ops) (session/transact! @session-box ops))
              result))
        ([opts] (let [_ (ensure-writable! "reason")
-                     {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) (or opts {}))]
+                     {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) (assoc (or opts {}) :grammar-db (grammar/grammar-db)))]
                  (when (seq ops) (session/transact! @session-box ops))
                  result)))
 

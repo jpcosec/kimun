@@ -5,13 +5,13 @@
    and `kimun:kind`, and maps `sh:ValidationResult` reports back to Kimun refs."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
+            [kimun.kernel.base.err :as err]
             [kimun.kernel.base.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.reason :as reason]
             [kimun.lib.rdf.turtle :as turtle]
             [kimun.lib.typing.typing :as typing]))
 
@@ -37,11 +37,10 @@
 
 (defn data-graph
   "Compiles the session `db` plus resolved `:text` (`kimun:text`) and compatible
-   `:kind` (`kimun:kind`) triples of every typed target under `opts` (`:read-now`)
-   to Turtle text."
-  ([host db] (data-graph host db {}))
-  ([host db opts]
-   (let [g-db (reason/grammar-db)
+   `:kind` (`kimun:kind`) triples of every typed target under `opts` (`:read-now`,
+   `:grammar-db` the grammar vocabularies, required) to Turtle text."
+  [host db opts]
+   (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          {base-qs :quads} (turtle/quads export-db {:provenance? false :relation-meta? false :shapes? false})
@@ -60,7 +59,7 @@
                                     ks)))))
                           (db/typed-nodes db))
          all-qs (vec (distinct (concat base-qs extra-qs)))]
-     (:text (turtle/compile-quads export-db all-qs :turtle)))))
+     (:text (turtle/compile-quads export-db all-qs :turtle))))
 
 (defn- bnode-term?
   "True when `node` is a compiled blank node `^_[0-9a-f]{20}$`."
@@ -113,10 +112,11 @@
 
 (defn shapes-graph
   "Compiles `def-type` SHACL shapes and direct `(sh/NodeShape ...)` declarations
-   from `db` to Turtle, optionally restricted to `shape-name`."
-  ([db] (shapes-graph db nil))
-  ([db shape-name]
-   (let [g-db (reason/grammar-db)
+   from `db` to Turtle, optionally restricted to `:shape` of `opts`; `:grammar-db`
+   (the grammar vocabularies) is required."
+  [db opts]
+   (let [shape-name (:shape opts)
+         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          sname (when (and (some? shape-name) (not (str/blank? (str shape-name))))
@@ -130,7 +130,7 @@
          direct-qs (direct-shape-quads iris export-db sname)
          all-qs (vec (distinct (concat type-qs direct-qs)))]
      (:text (turtle/compile-quads (assoc export-db :contexts (assoc (:contexts export-db) "vocab.sh" {:iri sh-ns}))
-                                  all-qs :turtle)))))
+                                  all-qs :turtle))))
 
 (defn- decode-n3
   "Maps an N3 term string returned by pySHACL back to a Kimun ref or value."
@@ -163,14 +163,14 @@
    using `SemanticEngine/validate`, returning
    `{:engine :conforms :results [{:type \"sh:ValidationResult\" :focus :path
    :value :severity :source-shape :constraint :message}]}`.
-   `opts`: `:read-now`, `:shape`, `:engine`."
-  ([host db] (validate-shapes host db (process/engine) {}))
+   `opts`: `:read-now`, `:shape`, `:engine`, `:grammar-db` (the grammar
+   vocabularies, required)."
   ([host db opts] (validate-shapes host db (or (:engine opts) (process/engine)) opts))
   ([host db eng opts]
-   (let [g-db (reason/grammar-db)
+   (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
          iris (iri/context-iris (update db :contexts #(merge (:contexts g-db) %)))
          data-ttl (data-graph host db opts)
-         shapes-ttl (shapes-graph db (:shape opts))
+         shapes-ttl (shapes-graph db opts)
          res (engine/validate eng {:text data-ttl :format :turtle} {:text shapes-ttl :format :turtle})]
      {:engine (:engine res)
       :conforms (boolean (:conforms res))

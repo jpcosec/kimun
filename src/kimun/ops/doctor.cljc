@@ -27,7 +27,8 @@
             [kimun.lib.session.session :as session]
             [kimun.lib.typing.typing :as typing]
             [kimun.ops.plugins :as plugins]
-            [kimun.ops.sdk :as sdk]))
+            [kimun.ops.sdk :as sdk]
+            [kimun.ops.grammar :as grammar]))
 
 (def severities
   "Closed ordered set of diagnostic severity keywords returned by `diagnose`."
@@ -143,7 +144,7 @@
    `:error`; `sh:Warning` and `sh:Info` are `:expected` (reported, they do not
    block). A project without shapes yields nothing."
   [sess db]
-  (if-not (str/includes? (str (rdf-shapes/shapes-graph db)) "NodeShape")
+  (if-not (str/includes? (str (rdf-shapes/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
     []
     (try
       (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))]

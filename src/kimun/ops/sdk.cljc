@@ -52,7 +52,8 @@
             [kimun.ops.sdk.scxml :as sdk-scxml]
             [kimun.ops.sdk.types :as sdk-types]
             [kimun.ops.sdk.catalog :as sdk-catalog]
-            [kimun.ops.sdk.files :as sdk-files]))
+            [kimun.ops.sdk.files :as sdk-files]
+            [kimun.ops.grammar :as grammar]))
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -125,7 +126,8 @@
                    target-db
                    (rdf-process/engine)
                    {:shape (when shape-name (str shape-name))
-                    :read-now overlaid}))))))
+                    :read-now overlaid
+                    :grammar-db (grammar/grammar-db)}))))))
 
 (defn- hook-opts
   "The options `kimun.kernel.action.hooks/run!` gets from the SDK over `session`
@@ -805,7 +807,8 @@
                             (rdf-shapes/validate-shapes
                              host/host db (rdf-process/engine)
                              {:read-now read-now
-                              :shape (when target (get-in target [:spec :shape]))}))
+                              :shape (when target (get-in target [:spec :shape]))
+                              :grammar-db (grammar/grammar-db)}))
                 violations (vec (or (:results shape-res) []))]
             (if target
               (let [pn (:name target)

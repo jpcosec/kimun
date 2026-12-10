@@ -8,7 +8,8 @@
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.rdf.process :as rdf-process]
             [kimun.lib.rdf.shapes :as rdf-shapes]
-            [kimun.lib.typing.typing :as typing]))
+            [kimun.lib.typing.typing :as typing]
+            [kimun.ops.grammar :as grammar]))
 
 (defn fns
   "The `types` entries of the SDK map (`kimun.ops.sdk/make-sdk-fns`). `ctx` holds the
@@ -21,7 +22,7 @@
        (let [db (current-db)
              base (typing/validate host/host db {:read-now read-now})]
          (if (fs/exists? (rdf-process/python-path))
-           (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now}))
+           (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
            base)))
 
      'type-report
@@ -29,7 +30,7 @@
        (let [db (current-db)
              base (typing/validate host/host db {:read-now read-now})
              val-res (if (fs/exists? (rdf-process/python-path))
-                       (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now}))
+                       (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
                        base)]
          {:types (db/types db)
           :bindings (db/typed-nodes db)
