@@ -298,7 +298,8 @@
         after (projection-props-by-file db')]
     {:db db'
      :files (into #{} (remove #(= (get before %) (get after %))) (into (set (keys before)) (keys after)))
-     :state-extra state-extra}))
+     :state-extra state-extra
+     :work {:projection-docs (count (:projection-linked state-extra))}}))
 
 (defn- refresh-projections
   "Brings the projection propositions of `db` up to date after `changed` files
@@ -308,17 +309,22 @@
    (`state` `:projection-ids`, `:projection-linked`): when no linked document
    appeared or disappeared and the map is the same, only the changed linked
    documents are read. Otherwise (or without that state) every linked document is
-   re-ingested. Returns `{:db :files :state-extra}`; `db` unchanged when it
-   declares no projection."
+   re-ingested. Returns `{:db :files :state-extra :work}`; `db` unchanged when it
+   declares no projection. `:work` `{:projection-docs n :full-ingest reason}` says how
+   many documents were read and, when all were, why: `:no-state`,
+   `:linked-deleted`, `:linked-set-changed` or `:ids-changed` (nil: incremental)."
   [root sources db cache-opts state changed deleted]
   (let [old-ids (:projection-ids state)
         old-linked (:projection-linked state)]
     (cond
       (empty? (db/projections db))
-      {:db db :files #{}}
+      {:db db :files #{} :work {:projection-docs 0}}
 
-      (or (nil? old-ids) (nil? old-linked) (some old-linked deleted))
-      (refresh-all-projections root sources db cache-opts)
+      (or (nil? old-ids) (nil? old-linked))
+      (assoc-in (refresh-all-projections root sources db cache-opts) [:work :full-ingest] :no-state)
+
+      (some old-linked deleted)
+      (assoc-in (refresh-all-projections root sources db cache-opts) [:work :full-ingest] :linked-deleted)
 
       :else
       (let [paths (vec (sort changed))
@@ -328,9 +334,11 @@
               {:id->path old-ids :linked #{}})
             same-linked? (every? #(= (contains? old-linked %) (contains? linked %)) paths)]
         (if-not (and same-linked? (= id->path old-ids))
-          (refresh-all-projections root sources db cache-opts)
+          (assoc-in (refresh-all-projections root sources db cache-opts)
+                    [:work :full-ingest] (if same-linked? :ids-changed :linked-set-changed))
           (let [reread (set paths)]
             {:db (if (seq ops) (db/transact db host/host ops) db)
+             :work {:projection-docs (count linked)}
              :files linked
              :state-extra {:projection-report
                            (-> (:projection-report state)
@@ -346,7 +354,9 @@
    propositions may differ is retracted and its propositions in `db-after` sent.
    `:activity-fn` `(fn [touched delta-db])` builds the `prov:Activity` of the delta
    and `:watermark` is stored with it. Returns `{:db-after :delta-db :touched
-   :reading-errors}`."
+   :reading-errors :work}`; `:work` `{:files-read :retracted :projection-docs
+   :full-ingest :touched}` is also kept in the session state as `:last-sync`, so
+   a fall back to reading everything is visible (`:full-ingest` names why)."
   [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn watermark]}]
   (let [db0 (:db (session/snapshot session))
         retract-set (set retract-set)
@@ -364,7 +374,7 @@
         db-read (if (seq delta-ops)
                   (db/transact db-retracted host/host delta-ops)
                   db-retracted)
-        {db-after :db proj-files :files state-extra :state-extra}
+        {db-after :db proj-files :files state-extra :state-extra proj-work :work}
         (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {})
                              @(:state session) (set changed-vec) (remove (set changed-vec) retract-set))
         touched (into retract-set proj-files)
@@ -372,12 +382,15 @@
                db-retracted
                (db/retract-source-files db0 touched))
         delta-props (filterv #(contains? touched (db/prop-source-file %)) (:propositions db-after))
+        work (merge {:files-read (count changed-vec)
+                     :retracted (count retract-set)
+                     :touched (count touched)}
+                    proj-work)
         delta-db (when (seq delta-props)
                    (assoc db-after
                           :propositions delta-props
                           :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
-    (when (seq state-extra)
-      (swap! (:state session) merge state-extra))
+    (swap! (:state session) merge state-extra {:last-sync work})
     (session/apply-incremental! session db-after
                                 (cond-> {:retract-sources touched
                                          :delta-db delta-db
@@ -387,7 +400,8 @@
     {:db-after db-after
      :delta-db delta-db
      :touched touched
-     :reading-errors (vec (:reading-errors rdata))}))
+     :reading-errors (vec (:reading-errors rdata))
+     :work work}))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`

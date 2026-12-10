@@ -163,12 +163,12 @@
                    :changed-leaves (into #{} (filter #(not= (get old-files %) (get new-files %))) (keys new-files))}))
               retract-set (into deleted-leaves changed-leaves)
               changed-vec (vec (sort changed-leaves))
-              _ (core-plugins/apply-incremental-files!
-                 root session retract-set changed-vec
-                 {:readers-cache (:readers-cache entry)
-                  :tol? tol?
-                  :cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}})
-              updated (assoc entry :stat-sig stat-sig)]
+              {:keys [work]} (core-plugins/apply-incremental-files!
+                              root session retract-set changed-vec
+                              {:readers-cache (:readers-cache entry)
+                               :tol? tol?
+                               :cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}})
+              updated (assoc entry :stat-sig stat-sig :last-sync (assoc work :path :incremental))]
           (swap! state-atom assoc-in [:sessions sess-key] updated)
           updated))
 
@@ -182,9 +182,18 @@
                      :declaration-errors (:declaration-errors info)
                      :readers-cache (:readers-cache info)
                      :synced-files (:synced-files info)
-                     :stat-sig stat-sig}]
+                     :stat-sig stat-sig
+                     :last-sync {:path :reopen :reason :declarations-changed}}]
           (swap! state-atom assoc-in [:sessions sess-key] fresh)
           fresh)))))
+
+(defn sessions-status
+  "One row per live session of `state-atom`: its key and how it was last brought up to
+   date (`:last-sync`: `:path` `:incremental` with the work counts of
+   `kimun.ops.plugins/apply-incremental-files!`, or `:reopen` with its `:reason`)."
+  [state-atom]
+  (vec (for [[k e] (:sessions @state-atom)]
+         {:session k :last-sync (:last-sync e)})))
 
 (defn ensure-session!
   "Returns cached `{:session :declaration-errors :readers-cache :synced-files :stat-sig}`

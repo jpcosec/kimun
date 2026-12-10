@@ -287,6 +287,7 @@
                                              :pid (.pid (java.lang.ProcessHandle/current))
                                              :root root
                                              :sessions (count sessions)
+                                             :last-syncs (ws/sessions-status state-atom)
                                              :idle-ms idle-ms
                                              :idle-elapsed-ms (- (System/currentTimeMillis) last-active)})
                                            "\n"))
