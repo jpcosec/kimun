@@ -160,7 +160,8 @@
                 (let [db (:db (session/snapshot session))]
                   (when (seq (hooks/select db :before-write))
                     (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root))))))
-        res (authoring/save-document! root rel (cond-> body session (assoc :guard guard)))]
+        res (authoring/save-document! root rel (cond-> (assoc body :locked-sources (delay (sdk-files/locked-sources root)))
+                                                 session (assoc :guard guard)))]
     (invoke-reload! reload-fn [(:path res)])
     (when-let [ops (seq (hooks/session-ops @sink))]
       (session/transact! session ops))
@@ -178,7 +179,7 @@
                   (let [db (:db (session/snapshot session))]
                     (when (seq (hooks/select db :before-write))
                       (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
-        res (authoring/save-documents! root entries (cond-> {}
+        res (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
                                                      guard (assoc :guard guard)
                                                      timeout-ms (assoc :timeout-ms timeout-ms)
                                                      lock-path (assoc :lock-path lock-path)))]

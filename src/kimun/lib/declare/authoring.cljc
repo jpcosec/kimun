@@ -12,7 +12,6 @@
             [kimun.kernel.base.err :as err]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.pkg.resolver :as pkg-resolver]
             [kimun.kernel.projection.write :as write-seen]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
@@ -498,35 +497,41 @@
   [rel]
   (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj")))
 
-(defn- locked-source-entries
-  "Reads `{:file rel :text ...}` entries for `.clj` packages pinned via `kimun.lock.edn`."
-  [root]
-  (mapv (fn [{:keys [abs rel]}]
-          {:file rel :text (slurp (str abs))})
-        (pkg-resolver/locked-clj-entries root)))
+(defn- locked-of
+  "The `{:file rel :text}` sources of the `.clj` packages pinned by `kimun.lock.edn`,
+   from `:locked-sources` of `opts` (a collection, or a delay of one; the caller,
+   above `kimun.lib.pkg`, resolves them). Checking a declaration without them would
+   read the project without its pinned packages, so their absence is an error,
+   `:authoring/locked-sources-required`."
+  [opts]
+  (if (contains? opts :locked-sources)
+    (vec (force (:locked-sources opts)))
+    (err/raise :authoring/locked-sources-required
+               "checking a declaration needs the pinned package sources (`:locked-sources`)"
+               {})))
 
 (defn check-declarations!
   "Reads the project's declarations as they would be with `text` written to
    `rel` (a `kimun/**/*.clj` path): the files of `declaration-files` with `rel`
-   replaced or added in memory, plus pinned `kimun.lock.edn` sources, through
-   `kimun.lib.declare.declare/read-project`. Returns the read results; a project
-   that no longer reads raises that `declare/*` error unchanged. Writes nothing."
-  [root rel text]
+   replaced or added in memory, plus the pinned `kimun.lock.edn` sources `locked`
+   (`{:file :text}`), through `kimun.lib.declare.declare/read-project`. Returns the
+   read results; a project that no longer reads raises that `declare/*` error
+   unchanged. Writes nothing."
+  [root rel text locked]
   (let [others (remove #(= rel %) (declaration-files root))
         files (vec (concat [{:file rel :text text}]
                            (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
                                 others)
-                           (locked-source-entries root)))]
+                           locked))]
     (declare/read-project files)))
 
 (defn- check-declarations-batch!
   "Validates a coherent batch of pending `kimun/**/*.clj` updates (`upserts`:
    `rel -> text`, `deletes`: `#{rel ...}`) against remaining files and pinned
-   `kimun.lock.edn` sources via `declare/read-project` without touching disk."
-  [root upserts deletes]
+   `kimun.lock.edn` sources `locked` via `declare/read-project` without touching disk."
+  [root upserts deletes locked]
   (let [touched (into (set (keys upserts)) deletes)
         existing (remove #(contains? touched %) (declaration-files root))
-        locked (locked-source-entries root)
         files (vec (concat (for [[rel txt] (sort-by key upserts)]
                              {:file rel :text txt})
                            (for [f existing]
@@ -541,8 +546,9 @@
    under `root` with cooperative write locking and exact rollback on failure.
    Declaration targets (`kimun/**/*.clj`) are validated together via
    `declare/read-project` before any file is modified, and optional `:guard`
-   runs across every pending file before commit."
-  [root entries {:keys [guard lock-path timeout-ms before-commit after-commit]}]
+   runs across every pending file before commit. With declaration targets,
+   `:locked-sources` (the pinned package sources, or a delay of them) is required."
+  [root entries {:keys [guard lock-path timeout-ms before-commit after-commit] :as opts}]
   (let [prepared
         (mapv (fn [{:keys [path content blocks expected-hash base declarations-checked delete?]}]
                 (let [{:keys [abs rel kind]} (safe-project-path root path {:must-exist? false})
@@ -582,7 +588,7 @@
                           deletes (into #{} (keep (fn [{:keys [rel deleted?]}]
                                                     (when deleted? rel)))
                                         decl-items)]
-                      (check-declarations-batch! root upserts deletes)))
+                      (check-declarations-batch! root upserts deletes (locked-of opts))))
                   (when guard
                     (doseq [{:keys [rel deleted? final-text]} resolved
                             :when (not deleted?)]
@@ -605,13 +611,14 @@
    conflict. A `kimun/**/*.clj` target is checked first, on the text to be
    written, with `check-declarations!` (unless the caller already did,
    `:declarations-checked true`): if the project would no longer read, the
-   `declare/*` error propagates and nothing is written. Then, when given,
+   `declare/*` error propagates and nothing is written (that check needs
+   `:locked-sources`, the pinned package sources). Then, when given,
    `:guard` `(fn [rel final-text])` runs on the same text (the `:before-write`
    hooks of `kimun.kernel.action.hooks/guard-write!`): what it raises
    propagates and nothing is written. Returns
    `{:path :kind :bytes :line-count :merged}`, `:merged` true when the written
    text is such a merge."
-  [root rel-path {:keys [content blocks expected-hash base declarations-checked guard]}]
+  [root rel-path {:keys [content blocks expected-hash base declarations-checked guard] :as body}]
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
         own-text (cond
                    (string? content) content
@@ -625,7 +632,7 @@
                            :base base
                            :before-write (fn [final-text merged?]
                                            (when (and (declaration-target? rel) (or merged? (not declarations-checked)))
-                                             (check-declarations! root rel final-text))
+                                             (check-declarations! root rel final-text (locked-of body)))
                                            (when guard
                                              (guard rel final-text)))})]
     {:path rel
@@ -648,27 +655,30 @@
                  :extract (extract-block blocks (:idx opts) opts)
                  (err/raise :author/invalid-op (str "unknown structural op: " (pr-str op)) {:op op}))
         save-res (save-document! root rel-path
-                                 {:blocks edited
-                                  :expected-hash (or expected-hash (:content-hash doc))
-                                  :base base
-                                  :guard guard})]
+                                 (cond-> {:blocks edited
+                                          :expected-hash (or expected-hash (:content-hash doc))
+                                          :base base
+                                          :guard guard}
+                                   (contains? opts :locked-sources) (assoc :locked-sources (:locked-sources opts))))]
     (assoc save-res :op op :block-count (count edited))))
 
 (defn apply-writeback!
   "Applies a pure `kimun.lib.declare.generate/writeback-plan` to disk through
    `save-document!`. Rejects uninvertible plans (`:author/uninvertible`). Options
    `:expected-hashes` (`{path sha}`), `:bases` (`{path base-text}`), and `:guard`."
-  [root plan {:keys [expected-hashes bases guard]}]
+  [root plan {:keys [expected-hashes bases guard] :as opts}]
   (when-not (:ok? plan)
     (err/raise :author/uninvertible
                "writeback plan contains uninvertible edits"
                {:uninvertible (:uninvertible plan)}))
   (let [written (mapv (fn [{:keys [path content edit-count]}]
                         (assoc (save-document! root path
-                                               {:content content
-                                                :expected-hash (get expected-hashes path)
-                                                :base (get bases path)
-                                                :guard guard})
+                                               (cond-> {:content content
+                                                        :expected-hash (get expected-hashes path)
+                                                        :base (get bases path)
+                                                        :guard guard}
+                                                 (contains? opts :locked-sources)
+                                                 (assoc :locked-sources (:locked-sources opts))))
                                :edit-count edit-count))
                       (:file-writes plan))]
     {:ok? true :written written :unchanged (:unchanged plan 0)}))

@@ -47,7 +47,7 @@
    "kimun.lib.clojure."       #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
    "kimun.lib.yaml."          #{"clojure."}
-   "kimun.lib.languages."     #{}
+   "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
    "kimun.lib.scxml."         #{"clojure."}
@@ -76,9 +76,11 @@
 (def lib-deps
   "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
    rdf, session and typing formed one dependency cycle (declare→pkg→rdf→session→
-   declare, rdf→typing→declare): a new lib→lib edge is a violation, and an edge no
-   longer used must be deleted here, so the cycle can only shrink. The target is a
-   DAG."
+   declare, rdf→typing→declare), broken the same day: rdf takes the grammar db
+   instead of opening a session, the file `doc` moved to languages, and authoring
+   takes the pinned package sources from its caller. It is a DAG now: a new lib→lib
+   edge is a violation (`lib-cycles` also fails any cycle), and an edge no longer
+   used must be deleted here."
   {"analysis"
     #{"code"
       "markdown"
@@ -86,10 +88,8 @@
    "declare"
     #{"analysis"
       "clojure"
-      "code"
       "languages"
-      "markdown"
-      "pkg"}
+      "markdown"}
    "languages"
     #{"clojure"
       "code"
@@ -114,7 +114,6 @@
       "scxml"}
    "typing"
     #{"clojure"
-      "declare"
       "languages"
       "markdown"}
    "yaml"
@@ -366,13 +365,28 @@
             :when (not (used [from to]))]
         (str "lib-deps " from " -> " to " is no longer used, remove it from the lint")))))
 
+(defn- lib-cycles
+  "A violation per lib that reaches itself through `lib-deps`: the lib graph must
+   stay a DAG (2026-12-09), so a new edge may not close a cycle."
+  [deps]
+  (let [reaches (fn [from]
+                  (loop [seen #{} todo (vec (get deps from))]
+                    (if-let [x (peek todo)]
+                      (if (contains? seen x)
+                        (recur seen (pop todo))
+                        (recur (conj seen x) (into (pop todo) (get deps x))))
+                      seen)))]
+    (for [lib (sort (keys deps))
+          :when (contains? (reaches lib) lib)]
+      (str "lib-deps " lib " reaches itself: the lib graph must be a DAG"))))
+
 (defn -main [& roots]
   (let [cljc-roots (if (seq roots) roots ["src"])
         pkg-roots (if (seq roots)
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
         files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
-        cljc-problems (concat (mapcat check-file files) (stale-lib-deps files))
+        cljc-problems (concat (mapcat check-file files) (stale-lib-deps files) (lib-cycles lib-deps))
         {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))

@@ -11,6 +11,13 @@
   [root]
   (authoring/declaration-files root))
 
+(defn locked-sources
+  "`{:file rel :text}` of the `.clj` entries pinned via `kimun.lock.edn`: what
+   `kimun.lib.declare.authoring` needs (`:locked-sources`) to check a declaration."
+  [root]
+  (mapv (fn [{:keys [abs rel]}] {:file rel :text (slurp (str abs))})
+        (pkg-resolver/locked-clj-entries root)))
+
 (defn project-sources
   "Reads `{:file rel :text ...}` for `.clj` entries pinned via `kimun.lock.edn`
    (deduplicated against local files) and all `*.clj` under `<root>/kimun/`."

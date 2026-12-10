@@ -14,7 +14,7 @@
             [kimun.lib.languages :as languages]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.markdown.render :as render]
-            [kimun.lib.declare.reading :as reading]))
+            [kimun.lib.languages.doc :as doc]))
 
 (defn- memoize-fn
   "Memoizes unary function `f` per argument, caching nil values."
@@ -201,7 +201,7 @@
                               (slice-lines lines ls)
                               (or (fallback-block-text host text (:locator t) kind) ""))
                         secs (when (= :section kind)
-                               (:sections (reading/doc-of path txt)))]
+                               (:sections (doc/doc-of path txt)))]
                     (cond-> {:ok? true
                              :target-kind kind
                              :text txt}
@@ -289,7 +289,7 @@
         doc-memo (atom {})
         doc-cached (fn [path text]
                      (or (get @doc-memo path)
-                         (let [d (reading/doc-of path text)]
+                         (let [d (doc/doc-of path text)]
                            (swap! doc-memo assoc path d)
                            d)))
         md-memo (atom {})
