@@ -1,0 +1,44 @@
+{
+  "budgets": {
+    "cold_local": 40.0,
+    "edit_query": 8.0,
+    "edit_read": 12.0,
+    "query_warm": 8.0,
+    "resident_first": 50.0,
+    "resident_warm": 6.0
+  },
+  "desk_markdown_files": 328,
+  "head": "db518314",
+  "over_budget": {},
+  "propositions": 14990,
+  "propositions_after_edit": 14990,
+  "ratio_budgets": {
+    "edit_query/query_warm": 1.6,
+    "edit_read/resident_warm": 3.0
+  },
+  "ratio_slack": 0.5,
+  "ratios": {
+    "edit_query/query_warm": 2.59,
+    "edit_read/resident_warm": 6.12
+  },
+  "samples": {
+    "query_warm": [
+      6.055957420001505,
+      0.1708682620082982,
+      0.16175075300270692
+    ],
+    "resident_warm": [
+      0.14069611398736015,
+      0.13453303099959157,
+      0.13673361201654188
+    ]
+  },
+  "steps": {
+    "cold_local": 6.18,
+    "edit_query": 0.44,
+    "edit_read": 0.84,
+    "query_warm": 0.17,
+    "resident_first": 6.95,
+    "resident_warm": 0.14
+  }
+}

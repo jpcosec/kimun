@@ -1,0 +1,27 @@
+{
+  "desk_markdown_files": 2166,
+  "kimun_head": "7c66bd44",
+  "project": "/dev/shm/kimun-deskops-YFnb",
+  "propositions": 29951,
+  "propositions_after_edit": 29951,
+  "samples": {
+    "query_warm": [
+      15.136695201013936,
+      5.583303841995075,
+      5.578975385025842
+    ],
+    "resident_warm": [
+      15.609831770008896,
+      15.6108943829895,
+      15.52615055500064
+    ]
+  },
+  "steps": {
+    "cold_local": 12.58,
+    "edit_query": 5.98,
+    "edit_read": 18.0,
+    "query_warm": 5.58,
+    "resident_first": 27.63,
+    "resident_warm": 15.61
+  }
+}

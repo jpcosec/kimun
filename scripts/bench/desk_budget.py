@@ -64,6 +64,10 @@ DEFAULT_RATIOS = {
     "edit_read/resident_warm": 3.0,
 }
 
+# A ratio of two small times is noise (0.2 s against 0.4 s is 2x), so a step is over its
+# ratio budget only when num > ratio * den + RATIO_SLACK seconds.
+RATIO_SLACK = float(os.environ.get("KIMUN_RATIO_SLACK", "0.5"))
+
 
 def ratios() -> dict[str, float]:
     return {k: float(os.environ.get("KIMUN_RATIO_" + k.upper().replace("/", "_OVER_"), v))
@@ -97,7 +101,7 @@ def median_of(n: int, f) -> tuple[float, list[float]]:
     return statistics.median(xs), xs
 
 
-def run(root: Path) -> dict:
+def run(root: Path, edited_rel: str = EDITED) -> dict:
     report: dict = {"steps": {}, "samples": {}}
     steps = report["steps"]
     steps["cold_local"], _ = kimun(root, ["declare", "read"], {"KIMUN_NO_RESIDENT": "1"})
@@ -108,7 +112,7 @@ def run(root: Path) -> dict:
         3, lambda: kimun(root, ["eval", "--memory", QUERY])[0])
     _, q = kimun(root, ["eval", "--memory", QUERY])
     report["propositions"] = q["data"]["value"]
-    edited = root / EDITED
+    edited = root / edited_rel
     edited.write_text(edited.read_text() + "\n<!-- desk_budget edit -->\n")
     steps["edit_read"], _ = kimun(root, ["declare", "read"])
     steps["edit_query"], q2 = kimun(root, ["eval", "--memory", QUERY])
@@ -119,7 +123,12 @@ def run(root: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="also write the JSON report to this file")
+    ap.add_argument("--project", help="measure this directory instead of a worktree of HEAD; it must be a "
+                    "disposable copy (the run edits a file in it and leaves a resident to stop)")
+    ap.add_argument("--edited", default=EDITED, help=f"file the edit steps touch (default {EDITED})")
     a = ap.parse_args()
+    if a.project:
+        return main_project(Path(a.project).resolve(), a)
     md = subprocess.run(["git", "-C", str(REPO), "ls-files", "desk/*.md", "desk/**/*.md"],
                         capture_output=True, text=True, check=True).stdout.split()
     tmp = Path(tempfile.mkdtemp(prefix="kimun-desk-budget-"))
@@ -128,7 +137,7 @@ def main() -> int:
                    capture_output=True, text=True, check=True)
     code = 0
     try:
-        report = run(root)
+        report = run(root, a.edited)
     except RuntimeError as e:
         report, code = {"error": str(e)}, 2
     finally:
@@ -155,10 +164,38 @@ def main() -> int:
             got[k] = round(report["steps"][num] / report["steps"][den], 2)
         report["ratios"] = got
         report["ratio_budgets"] = r
-        over.update({k: v for k, v in got.items() if v > r[k]})
+        over.update({k: v for k, v in got.items()
+                     if report["steps"][k.split("/")[0]] > r[k] * report["steps"][k.split("/")[1]] + RATIO_SLACK})
+        report["ratio_slack"] = RATIO_SLACK
         report["steps"] = {k: round(v, 2) for k, v in report["steps"].items()}
         report["over_budget"] = over
         code = 1 if over else 0
+    text = json.dumps(report, indent=2, sort_keys=True)
+    print(text)
+    if a.out:
+        Path(a.out).write_text(text + "\n")
+    return code
+
+
+def main_project(root: Path, a) -> int:
+    """Measures the disposable project `root` as is (no budgets: another corpus)."""
+    md = [p for d in ("desk", ".sldb") for p in (root / d).rglob("*.md")] if root.exists() else []
+    code = 0
+    try:
+        report = run(root, a.edited)
+    except RuntimeError as e:
+        report, code = {"error": str(e)}, 2
+    finally:
+        try:
+            kimun(root, ["resident", "stop"])
+        except RuntimeError:
+            pass
+    report["desk_markdown_files"] = len(md)
+    report["project"] = str(root)
+    report["kimun_head"] = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short", "HEAD"],
+                                          capture_output=True, text=True).stdout.strip()
+    if code == 0:
+        report["steps"] = {k: round(v, 2) for k, v in report["steps"].items()}
     text = json.dumps(report, indent=2, sort_keys=True)
     print(text)
     if a.out:

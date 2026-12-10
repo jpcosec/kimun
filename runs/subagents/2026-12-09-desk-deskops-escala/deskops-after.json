@@ -1,0 +1,27 @@
+{
+  "desk_markdown_files": 2166,
+  "kimun_head": "de47a997",
+  "project": "/dev/shm/kimun-deskops-ZsD9",
+  "propositions": 29951,
+  "propositions_after_edit": 29951,
+  "samples": {
+    "query_warm": [
+      10.491924339003162,
+      0.5631525669887196,
+      0.5616471460089087
+    ],
+    "resident_warm": [
+      13.071187589026522,
+      12.613063155004056,
+      12.337954273010837
+    ]
+  },
+  "steps": {
+    "cold_local": 13.36,
+    "edit_query": 1.0,
+    "edit_read": 17.35,
+    "query_warm": 0.56,
+    "resident_first": 28.93,
+    "resident_warm": 12.61
+  }
+}
