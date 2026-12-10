@@ -169,7 +169,8 @@
 (defn -main
   "Prints the envelope of `run` to stdout and exits with its code; forwards
    eligible commands to the per-project resident unless `KIMUN_NO_RESIDENT=1`.
-   With `--debug` the stacktrace of a failure goes to stderr. An envelope whose
+   When the resident fails, stderr says so before running locally. With `--debug`
+   the stacktrace of a failure goes to stderr. An envelope whose
    metadata says `:streamed` already wrote its output and is not printed."
   [& argv]
   (let [env (System/getenv)
@@ -185,7 +186,11 @@
             (print err)
             (flush)))
         (System/exit (:exit fwd)))
-      (let [{:keys [envelope fmt debug]} (run argv env cwd)]
+      (let [_ (when-let [why (:failure fwd)]
+                (binding [*out* *err*]
+                  (println (str "kimun: the resident could not answer (" why "); running locally"))
+                  (flush)))
+            {:keys [envelope fmt debug]} (run argv env cwd)]
         (when-not (:streamed (meta envelope))
           (println (out/emit envelope fmt)))
         (when-let [t (and debug (:throwable (meta envelope)))]

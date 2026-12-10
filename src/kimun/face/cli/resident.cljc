@@ -299,9 +299,7 @@
                               (swap! state-atom assoc :running false))
 
                           (= "run" op)
-                          (let [resp (run-in-resident root state-atom req)]
-                            (.write w (str (json/generate-string resp) "\n"))
-                            (.flush w))
+                          (client/write-response! w (run-in-resident root state-atom req))
 
                           :else
                           (do (.write w (str (json/generate-string {:ok false :exit 6 :error "unknown resident op"}) "\n"))

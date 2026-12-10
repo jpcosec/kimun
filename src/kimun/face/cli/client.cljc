@@ -86,9 +86,40 @@
           (not (and (= "stores" g) (= "heartbeat" sub)))
           (not-any? #{"--help" "-h" "--version" "--stdin"} before-dash)))))
 
+(defn write-response!
+  "Writes response map `resp` to `w`: one JSON line, its `:output` replaced by
+   `:output-chars` (the length), then the output itself, raw. The output never goes
+   inside the JSON: escaped there, a 23 MB `declare read` passed the JSON reader's
+   20 M-char string limit, the client failed to parse it and silently ran the
+   command locally (2026-12-09)."
+  [^java.io.Writer w resp]
+  (let [output (:output resp)]
+    (.write w (str (json/generate-string (cond-> (dissoc resp :output)
+                                           (string? output) (assoc :output-chars (count output))))
+                   "\n"))
+    (when (string? output) (.write w ^String output))
+    (.flush w)))
+
+(defn read-response
+  "Reads a response written by `write-response!` from `r` (or a plain JSON line,
+   from an older resident): the map with `:output` back, or nil when empty."
+  [^BufferedReader r]
+  (when-let [line (.readLine r)]
+    (let [head (json/parse-string line true)]
+      (if-let [n (:output-chars head)]
+        (let [buf (char-array n)]
+          (loop [off 0]
+            (when (< off n)
+              (let [k (.read r buf (int off) (int (- n off)))]
+                (when (neg? k)
+                  (throw (ex-info "resident response ended early" {:expected n :read off})))
+                (recur (+ off k)))))
+          (-> head (dissoc :output-chars) (assoc :output (String. buf))))
+        head))))
+
 (defn send-request
   "Sends one JSON request map over Unix domain socket `sock-path` and returns
-   the parsed response map, or nil on empty response."
+   the response map (`read-response`), or nil on empty response."
   [sock-path req]
   (let [addr (UnixDomainSocketAddress/of (str sock-path))
         ch (SocketChannel/open StandardProtocolFamily/UNIX)]
@@ -98,8 +129,7 @@
               r (BufferedReader. (Channels/newReader ch "UTF-8"))]
           (.write w (str (json/generate-string req) "\n"))
           (.flush w)
-          (when-let [line (.readLine r)]
-            (json/parse-string line true))))
+          (read-response r)))
       (finally
         (try (.close ch) (catch Throwable _ nil))))))
 
@@ -183,7 +213,8 @@
 (defn try-forward
   "Attempts to forward `argv` to the per-project resident. Returns
    `{:forwarded true :output str :err str :exit n :streamed bool}` or
-   `{:forwarded false}` when not forwardable or if transport fails."
+   `{:forwarded false}` when not forwardable, or `{:forwarded false :failure msg}` when
+   the resident or the transport failed (the caller then runs locally, and says so)."
   [argv env cwd]
   (if-not (forwardable? argv env)
     {:forwarded false}
@@ -205,5 +236,6 @@
               {:forwarded false})
             {:forwarded false})
           {:forwarded false}))
-      (catch Throwable _
-        {:forwarded false}))))
+      (catch Throwable t
+        {:forwarded false
+         :failure (or (ex-message t) (str (class t)))}))))
