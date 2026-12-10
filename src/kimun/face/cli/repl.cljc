@@ -7,9 +7,8 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.face.cli.out :as out]
-            [kimun.lib.session.session :as session]
-            [kimun.kernel.graph.db :as db]
             [kimun.ops.plugins :as core-plugins]
+            [kimun.ops.workspace :as ws]
             [sci.core :as sci]))
 
 (def spec
@@ -70,13 +69,13 @@
                 :else
                 (do
                   (let [env-res (try
-                                  (let [{:keys [value db]} (session/eval! session (:form form))]
+                                  (let [{:keys [value summary]} (ws/eval-in-session session (:form form))]
                                     (swap! evaluated inc)
                                     (out/ok "repl"
                                             {:data {:root (str root)
                                                     :backend backend
                                                     :value (core-plugins/safe-data value)
-                                                    :summary (db/summary db)}}))
+                                                    :summary summary}}))
                                   (catch clojure.lang.ExceptionInfo ex
                                     (out/failure (or (:type (ex-data ex)) :session/eval)
                                                  (ex-message ex)
@@ -92,7 +91,7 @@
                     {:data {:root (str root)
                             :backend backend
                             :evaluated @evaluated
-                            :summary (db/summary (:db (session/snapshot session)))}})
+                            :summary (ws/summary session)}})
             {:streamed true}))))))
 
 (defn dispatch

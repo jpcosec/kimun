@@ -78,22 +78,12 @@
       "kimun.lib.models.extract"
       "kimun.lib.models.projection"
       "kimun.lib.session.session"}
-   "kimun.face.cli.commands.sparql"
-    #{"kimun.lib.rdf.sparql"
-      "kimun.lib.session.session"}
-   "kimun.face.cli.commands.stores"
-    #{"kimun.kernel.ports.git"
-      "kimun.kernel.ports.seen"
-      "kimun.lib.session.session"}
    "kimun.face.cli.commands.vocab"
     #{"kimun.kernel.graph.literal"
       "kimun.lib.rdf.engine"
       "kimun.lib.rdf.process"
       "kimun.lib.rdf.turtle"
       "kimun.lib.rdf.vocab"
-      "kimun.lib.session.session"}
-   "kimun.face.cli.repl"
-    #{"kimun.kernel.graph.db"
       "kimun.lib.session.session"}
    "kimun.face.http.routes"
     #{"kimun.lib.declare.authoring"

@@ -13,6 +13,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as core-plugins])
   (:import [java.io File]))
@@ -352,3 +353,14 @@
      :mutated? (not= before db)
      :backend (core-plugins/session-backend session)
      :summary (db/summary db)}))
+
+(defn summary
+  "Counts of the live db of `session` (`kimun.kernel.graph.db/summary`)."
+  [session]
+  (db/summary (:db (session/snapshot session))))
+
+(defn sparql
+  "Read-only SPARQL `query` over the live db of `session`
+   (`kimun.lib.rdf.sparql/query`; `opts` `:contexts`, `:limit`)."
+  [session query opts]
+  (rdf-sparql/query (:db (session/snapshot session)) query opts))

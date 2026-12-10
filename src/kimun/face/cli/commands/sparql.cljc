@@ -7,9 +7,8 @@
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
-            [kimun.lib.rdf.sparql :as rdf-sparql]
-            [kimun.lib.session.session :as session]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.plugins :as plugins]
+            [kimun.ops.workspace :as ws]))
 
 (defn- parse-contexts
   "Parses `--context` string or sequence into a set of non-blank context strings, or nil."
@@ -64,8 +63,7 @@
                 (:no-reading opts) (assoc :no-reading true))]
     (plugins/with-project-session cwd sopts
       (fn [{:keys [session]}]
-        (let [db (:db (session/snapshot session))
-              res (rdf-sparql/query db q (cond-> {}
-                                           contexts (assoc :contexts contexts)
-                                           limit (assoc :limit limit)))]
+        (let [res (ws/sparql session q (cond-> {}
+                                         contexts (assoc :contexts contexts)
+                                         limit (assoc :limit limit)))]
           (out/ok "sparql" {:data res}))))))

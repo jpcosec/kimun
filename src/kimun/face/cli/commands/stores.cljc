@@ -9,30 +9,10 @@
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.ports.git :as git]
-            [kimun.kernel.ports.seen :as seen]
-            [kimun.lib.session.session :as session]
             [kimun.ops.author :as author]
             [kimun.ops.detector :as detector]
-            [kimun.ops.plugins :as plugins]))
-
-(defn- seen-dir
-  "Resolves the directory holding `seen.edn` (`--store` if provided, else `<root>/.kimun`)."
-  [root opts env]
-  (let [s (or (:store opts) (get env "KIMUN_STORE"))]
-    (str (if (and (string? s) (not (str/blank? s)))
-           (fs/normalize (fs/absolutize s))
-           (fs/path root ".kimun")))))
-
-(defn- eval-ro
-  "Opens a read-only in-memory project session at `root`, evaluates `forms`, and
-   returns the vector of unwrapped `:value`s."
-  [root & forms]
-  (plugins/with-project-session
-   (str root)
-   {:memory true :read-only true}
-   (fn [{:keys [session]}]
-     (mapv #(:value (session/eval! session %)) forms))))
+            [kimun.ops.plugins :as plugins]
+            [kimun.ops.stores :as ops-stores]))
 
 (defn seen
   "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.kernel.ports.seen`).
@@ -40,56 +20,14 @@
    atomically writes `seen.edn` and returns `{:previous prev :commit sha :head head :behind bool}`."
   [args opts {:keys [env cwd]}]
   (let [root (plugins/project-root (or cwd "."))
-        sdir (seen-dir root opts env)
-        head (git/repo-head root)
-        setv (:set opts)
-        target (first setv)]
+        sdir (ops-stores/seen-dir root opts env)
+        setv (:set opts)]
     (when (or (seq args) (> (count setv) 1))
       (err/raise :cli/usage "`stores seen` takes no positional argument and at most one --set COMMIT"
                  {:group "stores" :subcommand "seen"}))
-    (if setv
-      (let [previous (seen/raw sdir)
-            sha (git/resolve-commit root (or target head))]
-        (fs/create-dirs sdir)
-        (seen/write-pointer! sdir sha)
-        (out/ok "stores seen" {:data (cond-> {:commit sha :head head :behind (not= sha head)}
-                                       (some? previous) (assoc :previous previous))}))
-      (let [c (seen/read-pointer sdir root)]
-        (out/ok "stores seen" {:data (cond-> {:head head :behind (and (some? c) (not= c head))}
-                                       (some? c) (assoc :commit c))})))))
-
-(defn- changed-data
-  "Computes git-changed paths since `sha` (or pointer) and fetches `(anchors {:path p :since sha})`
-   per changed path via SDK. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."
-  [root sdir since]
-  (let [pointer (if since (seen/raw sdir) (seen/read-pointer sdir root))
-        _ (when-not (or since pointer)
-            (err/raise :cli/usage
-                       "no pointer yet: pass --since COMMIT, or create the pointer with `stores seen --set HEAD`"
-                       {:group "stores" :subcommand "changed"}))
-        sha (git/resolve-commit root (or since pointer))
-        head (git/repo-head root)
-        git-rows (git/changed-since root sha [".kimun"])
-        paths (->> (mapcat (juxt :path :from) git-rows)
-                   (remove #(or (nil? %) (str/blank? %)))
-                   distinct
-                   sort
-                   vec)
-        file-entries (if (empty? paths)
-                       []
-                       (plugins/with-project-session
-                        (str root)
-                        {:memory true :read-only true}
-                        (fn [{:keys [session]}]
-                          (mapv (fn [p]
-                                  {:path p
-                                   :anchors (:value (session/eval! session (list 'anchors {:path p :since sha})))})
-                                paths))))]
-    (cond-> {:since sha
-             :head head
-             :dirty (boolean (seq (git/changed-since root head [".kimun"])))
-             :files file-entries}
-      (some? pointer) (assoc :pointer pointer))))
+    (out/ok "stores seen" {:data (if setv
+                                   (ops-stores/set-pointer! root sdir (first setv))
+                                   (ops-stores/pointer root sdir))})))
 
 (defn changed
   "`stores changed [--since COMMIT]`: lists files changed in git since COMMIT
@@ -99,22 +37,14 @@
         _ (when-not (or (nil? since) (and (string? since) (seq since)))
             (err/raise :cli/usage "`stores changed --since` needs a COMMIT" {:group "stores" :subcommand "changed"}))
         root (plugins/project-root (or cwd "."))
-        sdir (seen-dir root opts env)]
-    (out/ok "stores changed" {:data (changed-data root sdir since)})))
-
-(defn- safe-git-changed
-  "Best-effort `changed-data` relative to pointer or HEAD when inside a git repo; nil otherwise."
-  [root sdir]
-  (try
-    (when (or (seen/raw sdir) (git/repo-head root))
-      (changed-data root sdir (when-not (seen/raw sdir) "HEAD")))
-    (catch clojure.lang.ExceptionInfo _ nil)))
+        sdir (ops-stores/seen-dir root opts env)]
+    (out/ok "stores changed" {:data (ops-stores/changed-data root sdir since)})))
 
 (defn- sense-data
   "Computes Sostén `{:mode :once :observed-at :certainty :consequences}` (+ `:changed` when in git)."
   [root sdir]
-  (let [[cert cons] (eval-ro root '(certainty) '(consequences))
-        chg (safe-git-changed root sdir)]
+  (let [[cert cons] (ops-stores/eval-ro root '(certainty) '(consequences))
+        chg (ops-stores/safe-git-changed root sdir)]
     (cond-> {:mode :once
              :observed-at (author/now-iso)
              :certainty cert
@@ -126,7 +56,7 @@
    `(certainty)`, `(consequences)`, and git/anchor changes since baseline."
   [_args opts {:keys [env cwd]}]
   (let [root (plugins/project-root (or cwd "."))
-        sdir (seen-dir root opts env)]
+        sdir (ops-stores/seen-dir root opts env)]
     (out/ok "stores sense" {:data (sense-data root sdir)})))
 
 (defn health
@@ -135,7 +65,7 @@
    `degraded` when any supported node is `:moved` or `:loose`, else `ok`)."
   [_args _opts {:keys [cwd]}]
   (let [root (plugins/project-root (or cwd "."))
-        [cert ancs] (eval-ro root '(certainty) '(anchors))
+        [cert ancs] (ops-stores/eval-ro root '(certainty) '(anchors))
         moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))
         loose (vec (sort (for [[k st] cert :when (= :loose st)] k)))
         missing (vec (distinct (sort (for [row ancs
@@ -189,7 +119,7 @@
    plus optional git change summary, keeping `stores sense` `:data` identical."
   [detector root sdir full?]
   (let [t (detector/tick! detector {:full? full?})
-        chg (safe-git-changed root sdir)]
+        chg (ops-stores/safe-git-changed root sdir)]
     {:data (cond-> {:mode :once
                     :observed-at (:observed-at t)
                     :certainty (:certainty t)
@@ -216,7 +146,7 @@
                              {:option "beats" :value (:beats opts)})
                   b))
         root (plugins/project-root (or cwd "."))
-        sdir (seen-dir root opts env)
+        sdir (ops-stores/seen-dir root opts env)
         full? (boolean (:full opts))
         detector-box (atom nil)
         stop (promise)
