@@ -2,7 +2,9 @@
   "`kimun.ops.workspace/stat-signature` over the previous signature: reusing trees
    and leaf hashes gives exactly the signature computed from scratch."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.lib.session.session]
             [kimun.ops.workspace :as ws]
             [kimun.test-util :as ktu]))
 
@@ -32,3 +34,47 @@
             (is (not= (get-in s1 [:file-tree :root]) (get-in fresh [:file-tree :root])))
             (is (not= (get-in s1 [:decl-tree :root]) (get-in fresh [:decl-tree :root]))))))
       (finally (fs/delete-tree tmp)))))
+
+(deftest the-declarations-decide-which-files-count
+  ;; kimun is not sldb: `.sldb/` counts when a declaration reads it, and `runs/` does not
+  ;; when none does (no fixed list of directories besides .git and .kimun).
+  (let [tmp (ktu/temp-dir "kimun-scope-")
+        put! (fn [rel text]
+               (let [f (fs/path tmp rel)]
+                 (fs/create-dirs (fs/parent f))
+                 (spit (str f) text)))
+        st (atom {:eval-cache (atom {}) :reading-mem-cache (atom {}) :sessions {}})
+        sess-key (ws/session-key tmp {:memory true})
+        request! (fn [] (let [sig (ws/current-signature! tmp st)]
+                          (ws/ensure-session! tmp st sess-key sig {:memory true})))
+        titles (fn [] (pr-str (map :b (filter #(str/ends-with? (str (:r %)) "has-title")
+                                              (:propositions (:db (kimun.lib.session.session/snapshot
+                                                                   (:session (get-in @st [:sessions sess-key])))))))))]
+    (try
+      (put! "kimun/notes.clj"
+            (str "(ns notes \"Notes.\" {:iri \"urn:notes:\" :how :declared :by \"test\"})\n"
+                 "(relation has-title \"Title of note A.\" {:kind :datatype})\n"
+                 "(reading (files \".sldb/notes/*.md\")\n"
+                 "  (fn [doc]\n"
+                 "    (when-let [f (:front doc)]\n"
+                 "      (has-title (symbol (get f \"id\")) (get f \"title\")))))\n"))
+      (put! ".sldb/notes/a.md" "---\nid: a\ntitle: Alpha\n---\n# A\n")
+      (put! "runs/log.txt" "run 1\n")
+      (request!)
+      (request!)
+      (let [stats (:file-stats (:last-stat-sig @st))]
+        (is (contains? stats ".sldb/notes/a.md") "a file a declaration reads counts, under .sldb too")
+        (is (not (contains? stats "runs/log.txt")) "a file nothing reads does not"))
+      (testing "editing what a declaration reads syncs the session"
+        (Thread/sleep 5)
+        (put! ".sldb/notes/a.md" "---\nid: a\ntitle: Alpha edited\n---\n# A\n")
+        (request!)
+        (is (str/includes? (titles) "Alpha edited") (titles)))
+      (testing "touching a file nothing reads does not"
+        (let [before (get-in @st [:sessions sess-key])]
+          (put! "runs/log.txt" "run 2, longer\n")
+          (request!)
+          (is (identical? before (get-in @st [:sessions sess-key])))))
+      (finally
+        (some-> (get-in @st [:sessions sess-key :session]) kimun.lib.session.session/close!)
+        (fs/delete-tree tmp)))))
