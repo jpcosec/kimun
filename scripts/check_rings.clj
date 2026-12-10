@@ -78,11 +78,6 @@
       "kimun.lib.models.extract"
       "kimun.lib.models.projection"
       "kimun.lib.session.session"}
-   "kimun.face.cli.commands.include"
-    #{"kimun.lib.declare.include"}
-   "kimun.face.cli.commands.pkg"
-    #{"kimun.lib.pkg.manifest"
-      "kimun.lib.pkg.resolver"}
    "kimun.face.cli.commands.sparql"
     #{"kimun.lib.rdf.sparql"
       "kimun.lib.session.session"}

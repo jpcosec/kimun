@@ -5,37 +5,19 @@
   (:require [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
-            [kimun.lib.pkg.manifest :as manifest]
-            [kimun.lib.pkg.resolver :as resolver]
             [kimun.ops.pkg :as ops-pkg]))
 
 (defn- parse-ring-opt
   "Validates optional `--ring` option as an integer in `{1 2 3 4}`."
   [sub opts]
-  (when (some? (:ring opts))
-    (let [raw (:ring opts)
-          r (cond
-              (integer? raw) (long raw)
-              (string? raw) (try (Long/parseLong (str/trim raw)) (catch Exception _ nil))
-              :else nil)]
-      (when-not (contains? manifest/valid-rings r)
-        (cli-args/usage! "pkg" sub (str "invalid --ring " (pr-str raw) "; expected 1, 2, 3, or 4") {:ring raw}))
-      r)))
+  (ops-pkg/parse-ring "pkg" sub (:ring opts)))
 
 (defn check-cmd
   "`pkg check [--ring N] [--lean]`: discovers, validates, and resolves all packages
    under `cwd` across bundled, project, and locked origins, plus optional Lean builds."
   [_args opts {:keys [cwd]}]
   (let [r (parse-ring-opt "check" opts)
-        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))
-        lean-res (when (and (:lean opts) (:ok res))
-                   (ops-pkg/run-lean-checks! (get-in res [:governance :lean-projects])))
-        final-res (if lean-res
-                    (-> res
-                        (update :findings into (:findings lean-res))
-                        (assoc :ok (and (:ok res) (:ok lean-res)))
-                        (assoc-in [:governance :lean-builds] (:results lean-res)))
-                    res)]
+        final-res (ops-pkg/check-packages cwd r (boolean (:lean opts)))]
     (if (:ok final-res)
       (out/ok "pkg check" {:data final-res})
       (out/failure :pkg/check-failed
@@ -47,7 +29,7 @@
   "`pkg list [--ring N]`: lists discovered packages in topological ring order."
   [_args opts {:keys [cwd]}]
   (let [r (parse-ring-opt "list" opts)
-        res (resolver/check-project cwd (cond-> {} r (assoc :ring r)))]
+        res (ops-pkg/check-packages cwd r false)]
     (if (:ok res)
       (out/ok "pkg list"
               {:data {:count (count (:packages res))

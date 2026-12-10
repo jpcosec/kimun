@@ -7,6 +7,7 @@
             [clojure.string :as str]
             [kimun.kernel.base.err :as err]
             [kimun.lib.declare.authoring :as authoring]
+            [kimun.lib.pkg.manifest :as manifest]
             [kimun.lib.pkg.resolver :as resolver]
             [kimun.lib.pkg.scaffold :as scaffold]))
 
@@ -125,3 +126,33 @@
        :dir (str target-dir)
        :files (vec (sort (keys (:files built))))
        :check check})))
+
+(defn parse-ring
+  "`raw` (`--ring` of `group` `sub`) as a ring in `{1 2 3 4}`, nil when absent; anything
+   else is a `:cli/usage` error."
+  [group sub raw]
+  (when (some? raw)
+    (let [r (cond
+              (integer? raw) (long raw)
+              (string? raw) (try (Long/parseLong (str/trim raw)) (catch Exception _ nil))
+              :else nil)]
+      (when-not (contains? manifest/valid-rings r)
+        (err/raise :cli/usage (str "invalid --ring " (pr-str raw) "; expected 1, 2, 3, or 4")
+                   {:group group :subcommand sub :ring raw}))
+      r)))
+
+(defn check-packages
+  "Discovers, validates and resolves the packages under `cwd` (bundled, project and
+   locked; only `ring` when given), and with `lean?` builds the Lean projects their
+   governance declares. `kimun.lib.pkg.resolver/check-project` result, with the Lean
+   findings and `[:governance :lean-builds]` merged in."
+  [cwd ring lean?]
+  (let [res (resolver/check-project cwd (cond-> {} ring (assoc :ring ring)))
+        lean-res (when (and lean? (:ok res))
+                   (run-lean-checks! (get-in res [:governance :lean-projects])))]
+    (if lean-res
+      (-> res
+          (update :findings into (:findings lean-res))
+          (assoc :ok (and (:ok res) (:ok lean-res)))
+          (assoc-in [:governance :lean-builds] (:results lean-res)))
+      res)))
