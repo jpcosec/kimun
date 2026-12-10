@@ -1,0 +1,30 @@
+(ns kimun.lib.session.engine-multiprocess-test
+  "Two processes on one durable Datalevin store, as the resident and a cold `kimun` on
+   the same repo: A opens it, B rebuilds it, then A writes a delta on its open
+   connection; a third process must see A's write. With the old rebuild (a sibling
+   directory swapped by rename) A wrote into the moved environment and the write was
+   lost (C saw 1 proposition), or the store was left unreadable (`MDB_PROBLEM`)."
+  (:require [babashka.fs :as fs]
+            [babashka.process :as p]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is]]))
+
+(defn- role [r store sig]
+  (p/process ["bb" "-cp" "src:resources" "-f" "test/fixtures/engine/two_processes.clj" r store sig]
+             {:out :string :err :string}))
+
+(deftest a-write-after-another-process-rebuilt-the-store-is-kept
+  (let [tmp (str (fs/create-temp-dir {:prefix "kimun-two-proc-"}))
+        store (str tmp "/store")]
+    (try
+      (let [a (role "a" store tmp)
+            b (role "b" store tmp)
+            out-b (:out @b)
+            out-a (:out @a)
+            out-c (:out @(role "c" store tmp))]
+        (is (str/includes? out-b "B rebuilt") out-b)
+        (is (not (str/includes? out-a "FAILED")) out-a)
+        (is (str/includes? out-c "C sees 2 propositions") out-c)
+        (is (= ["store"] (map fs/file-name (fs/list-dir tmp "store*")))
+            "no sibling store directories are left behind"))
+      (finally (fs/delete-tree tmp)))))

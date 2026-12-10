@@ -370,52 +370,34 @@
         (datalevin/transact! conn (:tx-data compact))))))
 
 (defn- rebuild-store-atomically!
-  "Rebuilds durable store `dir` via a sibling temporary directory + atomic rename
-   so LMDB pages are compacted cleanly; falls back to in-place reset for ephemeral
-   stores without `:dir`."
-  [host st dir payload-db watermark acts]
+  "Rebuilds the store of `st` from `payload-db` in place: retracts every derived
+   entity, clears the KV DBIs and writes the full compact projection, all through
+   LMDB transactions on the open environment (`dir`, or ephemeral when nil).
+
+   It used to build a sibling `<dir>.next-…` and swap directories by rename. Other
+   processes on the same repo (the resident, a cold `kimun`, tests) keep the LMDB
+   environment open: after the swap their next write failed with `MDB_PROBLEM` and
+   left the store unreadable (2026-12-09, twice in one evening). LMDB already orders
+   writers across processes as long as nobody moves its files."
+  [_host st dir payload-db watermark acts]
   (let [pdb (or payload-db (db/empty-db))
         max-seq (dec (count (:propositions pdb)))
-        compact (-> (datalog/db->compact-storage host pdb {:seq-offset 0})
+        compact (-> (datalog/db->compact-storage _host pdb {:seq-offset 0})
                     (update :meta-kv assoc :max-seq max-seq))
-        full-schema (merge datalog/compact-base-schema (:schema compact))]
-    (if (and dir (not (str/blank? (str dir))))
-      (let [pid (try (.pid (java.lang.ProcessHandle/current)) (catch Exception _ 0))
-            tmp-dir (str dir ".next-" pid "-" (System/nanoTime))
-            old-dir (when (fs/exists? dir) (str dir ".old-" (System/nanoTime)))]
-        (try
-          (let [tmp-conn (datalevin/open-conn tmp-dir full-schema)]
-            (try
-              (write-compact-full! tmp-conn compact watermark acts)
-              (finally
-                (datalevin/close-conn tmp-conn))))
-          (when-let [cur (:conn @st)]
-            (datalevin/close-conn cur)
-            (swap! st assoc :conn nil))
-          (when old-dir
-            (fs/move dir old-dir {:replace-existing true}))
-          (fs/move tmp-dir dir {:replace-existing true})
-          (when old-dir
-            (try (fs/delete-tree old-dir) (catch Exception _ nil)))
-          (let [{:keys [conn schema]} (open-compact-conn! dir)]
-            (swap! st assoc :conn conn :schema schema :hydrated-cache payload-db))
-          (catch Throwable t
-            (when (fs/exists? tmp-dir)
-              (try (fs/delete-tree tmp-dir) (catch Exception _ nil)))
-            (throw t))))
-      (let [conn (or (:conn @st)
-                     (let [{:keys [conn]} (open-compact-conn! nil)]
-                       (swap! st assoc :conn conn)
-                       conn))
-            kv (ensure-dbis! conn)
-            eids (all-derived-eids conn)]
-        (when (seq eids)
-          (datalevin/transact! conn (mapv #(vector :db/retractEntity %) eids)))
-        (datalevin/clear-dbi! kv meta-dbi)
-        (datalevin/clear-dbi! kv files-dbi)
-        (datalevin/clear-dbi! kv acts-dbi)
-        (write-compact-full! conn compact watermark acts)
-        (swap! st assoc :schema full-schema :hydrated-cache payload-db)))))
+        full-schema (merge datalog/compact-base-schema (:schema compact))
+        conn (or (:conn @st)
+                 (let [{:keys [conn schema]} (open-compact-conn! (when-not (str/blank? (str dir)) dir))]
+                   (swap! st assoc :conn conn :schema schema)
+                   conn))
+        kv (ensure-dbis! conn)
+        eids (all-derived-eids conn)]
+    (when (seq eids)
+      (datalevin/transact! conn (mapv #(vector :db/retractEntity %) eids)))
+    (datalevin/clear-dbi! kv meta-dbi)
+    (datalevin/clear-dbi! kv files-dbi)
+    (datalevin/clear-dbi! kv acts-dbi)
+    (write-compact-full! conn compact watermark acts)
+    (swap! st assoc :schema full-schema :hydrated-cache payload-db)))
 
 (defn make-datalevin-engine
   "Creates a Datalevin LMDB v3 `EngineStore` + `contracts/DerivedEngine`.
