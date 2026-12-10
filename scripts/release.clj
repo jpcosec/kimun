@@ -180,9 +180,10 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
             cached (when-not (str/blank? home)
                      (let [base (fs/path home ".babashka" "pods" "repository" "huahaiy" "datalevin")]
                        (when (fs/directory? base)
-                         (->> (concat (when (fs/directory? (fs/path base "1.2.10"))
-                                        (fs/glob (fs/path base "1.2.10") (str "**/" bin)))
-                                      (fs/glob base (str "**/" bin)))
+                         ;; Only the pinned version (kimun.kernel.ports.datalevin/pod-version):
+                         ;; packing whatever was cached shipped 1.1.0, which corrupts stores.
+                         (->> (when (fs/directory? (fs/path base "1.2.10"))
+                                (fs/glob (fs/path base "1.2.10") (str "**/" bin)))
                               (filter fs/regular-file?)
                               first))))
             src (first (filter #(and % (fs/regular-file? %)) [env cached]))]

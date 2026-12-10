@@ -1,4 +1,4 @@
-# El store Datalevin del repo se rompe a ratos (2026-12-10, abierto)
+# El store Datalevin del repo se rompe a ratos (2026-12-10, resuelto)
 
 ## Síntoma
 
@@ -38,3 +38,24 @@ bajo `<dir>.open-lock`, con test.
 Encontrar qué secuencia daña la página. Candidatos: el WAL de Datalevin 1.x
 (`with_runtime_txlog_state_guard`) con varios procesos, o las opciones de entorno por defecto
 (`writemap`/`mapasync`). Mientras tanto, el store es derivado: borrarlo lo reconstruye.
+
+## Causa (encontrada después)
+
+kimun fija el pod de Datalevin en 1.2.10 (`kimun.kernel.ports.datalevin/pod-version`), pero si
+esa versión no estaba en caché caía a cualquier otra. En esta máquina solo estaba la 1.1.0, y
+eso corría. Datalevin 1.2.0 arregló «[KV] prefix overflow page deletion» (datalevin#390):
+borrar valores que van a páginas de overflow (más de ~2 KB) en una tabla con
+`:prefix-compression`, que es la opción por defecto, daña el árbol. Cada sync incremental hace
+exactamente eso sobre `kimun-files`. La clave que fallaba tenía un valor de 2 535 bytes.
+
+Reproducción sintética en un solo proceso (`overflow.clj`): 25 de 360 transacciones
+delete+put fallan con 1.1.0 y 0 con 1.2.10. No era concurrencia.
+
+## Arreglo
+
+- `cached-pod-files` usa solo la versión fijada; `ensure-pod!` la descarga si falta.
+  `scripts/release.clj` empaqueta solo esa versión.
+- Un store que el pod no puede abrir (1.2.x no lee los de 1.1.0) se aparta a
+  `<dir>.unreadable-<ms>`, con aviso en stderr, y se reconstruye.
+- Tests nuevos en `datalevin_test`: el pod cargado es el fijado, y delete+put de valores en
+  overflow no fallan. El segundo falla con 1.1.0 (17 transacciones) y pasa con 1.2.10.

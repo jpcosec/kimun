@@ -38,18 +38,17 @@
       (some-> (fs/which "bb") str)))
 
 (defn- cached-pod-files
-  "Existing `dtlv` binaries under `~/.babashka/pods/repository/huahaiy/datalevin`."
+  "The cached `dtlv` of `pod-version` under `~/.babashka/pods/repository/huahaiy/datalevin`,
+   and no other version. It used to fall back to any cached version: a machine with only
+   1.1.0 ran that, whose KV deletes of overflow-page values in prefix-compressed DBIs
+   corrupt the store (fixed in 1.2.0, datalevin#390; the repo's store broke four times
+   on 2026-12-09/10). A missing pinned version is downloaded (`ensure-pod!`)."
   []
   (let [home (System/getProperty "user.home")
-        base (when-not (str/blank? home)
-               (fs/path home ".babashka" "pods" "repository" "huahaiy" "datalevin"))]
-    (when (and base (fs/directory? base))
-      (let [preferred (fs/path base pod-version)
-            hits (concat
-                  (when (fs/directory? preferred)
-                    (fs/glob preferred (str "**/" exe-name)))
-                  (fs/glob base (str "**/" exe-name)))]
-        (distinct (map str (filter fs/regular-file? hits)))))))
+        dir (when-not (str/blank? home)
+              (fs/path home ".babashka" "pods" "repository" "huahaiy" "datalevin" pod-version))]
+    (when (and dir (fs/directory? dir))
+      (distinct (map str (filter fs/regular-file? (fs/glob dir (str "**/" exe-name))))))))
 
 (defn- candidates
   "Discovery order for `dtlv`: `$KIMUN_DATALEVIN_POD`, bundled `<bb>/../lib/`,
@@ -101,10 +100,10 @@
 
 (defn ensure-pod!
   "Ensures the Datalevin pod is loaded and returns its cached public vars map.
-   Pass `{:download? true}` to download `pod-version` from pod-registry if no
-   local binary is present; otherwise raises `:datalevin/unavailable`."
+   Downloads `pod-version` from the pod registry when no local binary of that version
+   is present (pass `{:download? false}` to raise `:datalevin/unavailable` instead)."
   ([] (ensure-pod! {}))
-  ([{:keys [download?]}]
+  ([{:keys [download?] :or {download? true}}]
    (or (resolve-pod-vars! (boolean download?))
        (err/raise :datalevin/unavailable
                   "Datalevin pod binary not found locally (set KIMUN_DATALEVIN_POD or install huahaiy/datalevin)"

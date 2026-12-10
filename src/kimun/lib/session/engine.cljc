@@ -357,11 +357,29 @@
         (.lock ch)
         (f)))))
 
+(defn- open-or-set-aside!
+  "Opens the Datalevin conn at `dir`. A durable store this pod cannot open (one written
+   by another Datalevin version: 1.2.x does not read 1.1.0's) is moved to
+   `<dir>.unreadable-<ms>`, said on stderr, and a new one is created: the store is
+   derived, the next sync fills it. Call under `with-open-lock`."
+  [dir]
+  (try
+    (datalevin/open-conn dir datalog/compact-base-schema)
+    (catch Exception e
+      (if (and (not (str/blank? (str dir))) (.exists (java.io.File. (str dir))))
+        (let [aside (str dir ".unreadable-" (System/currentTimeMillis))]
+          (binding [*out* *err*]
+            (println (str "kimun: the store at " dir " could not be opened (" (ex-message e)
+                          "); moved to " aside " and rebuilt")))
+          (.renameTo (java.io.File. (str dir)) (java.io.File. aside))
+          (datalevin/open-conn dir datalog/compact-base-schema))
+        (throw e)))))
+
 (defn- open-compact-conn!
   "Opens `conn` at `dir` (or ephemeral when nil), initializes KV DBIs, and syncs
    any persisted dynamic `:kimun.rel.*` schema attributes."
   [dir]
-  (let [conn (with-open-lock dir #(datalevin/open-conn dir datalog/compact-base-schema))
+  (let [conn (with-open-lock dir #(open-or-set-aside! dir))
         kv (ensure-dbis! conn)
         saved-schema (datalevin/get-kv kv meta-dbi "schema")]
     (when (seq saved-schema)
