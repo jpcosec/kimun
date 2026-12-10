@@ -65,19 +65,7 @@
    violation). Since 2026-12-09 a face may require only `kimun.ops.*` and
    `kimun.face.*` (the ring-4 contract of drafts/diseno-anillos-templates-y-paquetes.md);
    these are the faces' direct kernel/lib requires of that day."
-  {"kimun.face.cli.commands.declare"
-    #{"kimun.kernel.anchoring.declared"
-      "kimun.kernel.ports.default"
-      "kimun.kernel.ports.git"
-      "kimun.kernel.ports.seen"
-      "kimun.lib.declare.declare"
-      "kimun.lib.declare.generate"
-      "kimun.lib.declare.propositions"
-      "kimun.lib.declare.reading"
-      "kimun.lib.declare.reading-cache"
-      "kimun.lib.languages"
-      "kimun.lib.pkg.resolver"}
-   "kimun.face.cli.commands.direct"
+  {"kimun.face.cli.commands.direct"
     #{"kimun.lib.models.descriptor"
       "kimun.lib.models.edit"
       "kimun.lib.models.extract"
