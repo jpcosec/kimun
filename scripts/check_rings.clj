@@ -65,13 +65,8 @@
    violation). Since 2026-12-09 a face may require only `kimun.ops.*` and
    `kimun.face.*` (the ring-4 contract of drafts/diseno-anillos-templates-y-paquetes.md);
    these are the faces' direct kernel/lib requires of that day."
-  {"kimun.face.cli.args"
-    #{"kimun.kernel.base.err"}
-   "kimun.face.cli.code-mode-worker"
-    #{"kimun.kernel.base.err"}
-   "kimun.face.cli.commands.declare"
+  {"kimun.face.cli.commands.declare"
     #{"kimun.kernel.anchoring.declared"
-      "kimun.kernel.base.err"
       "kimun.kernel.ports.default"
       "kimun.kernel.ports.git"
       "kimun.kernel.ports.seen"
@@ -83,42 +78,32 @@
       "kimun.lib.languages"
       "kimun.lib.pkg.resolver"}
    "kimun.face.cli.commands.direct"
-    #{"kimun.kernel.base.err"
-      "kimun.lib.models.descriptor"
+    #{"kimun.lib.models.descriptor"
       "kimun.lib.models.edit"
       "kimun.lib.models.extract"
       "kimun.lib.models.projection"
       "kimun.lib.models.render"
       "kimun.lib.models.validate"
       "kimun.lib.session.session"}
-   "kimun.face.cli.commands.doctor"
-    #{"kimun.kernel.base.err"}
    "kimun.face.cli.commands.fields"
-    #{"kimun.kernel.base.err"
-      "kimun.lib.declare.authoring"
+    #{"kimun.lib.declare.authoring"
       "kimun.lib.models.extract"
       "kimun.lib.models.projection"
       "kimun.lib.session.session"}
    "kimun.face.cli.commands.include"
-    #{"kimun.kernel.base.err"
-      "kimun.lib.declare.include"}
+    #{"kimun.lib.declare.include"}
    "kimun.face.cli.commands.pkg"
     #{"kimun.lib.pkg.manifest"
       "kimun.lib.pkg.resolver"}
-   "kimun.face.cli.commands.serve"
-    #{"kimun.kernel.base.err"}
    "kimun.face.cli.commands.sparql"
-    #{"kimun.kernel.base.err"
-      "kimun.lib.rdf.sparql"
+    #{"kimun.lib.rdf.sparql"
       "kimun.lib.session.session"}
    "kimun.face.cli.commands.stores"
-    #{"kimun.kernel.base.err"
-      "kimun.kernel.ports.git"
+    #{"kimun.kernel.ports.git"
       "kimun.kernel.ports.seen"
       "kimun.lib.session.session"}
    "kimun.face.cli.commands.vocab"
-    #{"kimun.kernel.base.err"
-      "kimun.kernel.graph.literal"
+    #{"kimun.kernel.graph.literal"
       "kimun.lib.rdf.engine"
       "kimun.lib.rdf.process"
       "kimun.lib.rdf.turtle"
@@ -127,26 +112,13 @@
    "kimun.face.cli.repl"
     #{"kimun.kernel.graph.db"
       "kimun.lib.session.session"}
-   "kimun.face.cli.resident"
-    #{"kimun.kernel.base.merkle"
-      "kimun.kernel.graph.db"
-      "kimun.kernel.ports.default"
-      "kimun.lib.declare.declare"
-      "kimun.lib.pkg.resolver"
-      "kimun.lib.session.engine"
-      "kimun.lib.session.session"}
-   "kimun.face.code-mode"
-    #{"kimun.kernel.base.err"}
-   "kimun.face.http.guard"
-    #{"kimun.kernel.base.err"}
    "kimun.face.http.routes"
     #{"kimun.lib.declare.authoring"
       "kimun.lib.models.extract"
       "kimun.lib.models.projection"
       "kimun.lib.models.render"}
    "kimun.face.http.views"
-    #{"kimun.kernel.base.err"
-      "kimun.kernel.ports.core"
+    #{"kimun.kernel.ports.core"
       "kimun.kernel.ports.default"
       "kimun.lib.declare.authoring"
       "kimun.lib.markdown.blocks"
@@ -194,6 +166,11 @@
       "markdown"}
    "yaml"
     #{"code"}})
+
+(def face-kernel-allowed
+  "Kernel namespaces a face may require besides `kimun.ops.*`: the error
+   vocabulary every layer raises and reads (`err/raise`, `err/err?`)."
+  #{"kimun.kernel.base.err"})
 
 (def lib-deps
   "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
@@ -287,7 +264,8 @@
                       (and (= :lib (first target))
                            (contains? (get lib-deps name) (second target)))))
         :ops (= :face (first target))
-        :face (not (contains? #{:ops :face} (first target)))))))
+        :face (not (or (contains? #{:ops :face} (first target))
+                       (contains? face-kernel-allowed req)))))))
 
 (defn- external-violation?
   "True when `req` is a non-kimun library `module` may not use."

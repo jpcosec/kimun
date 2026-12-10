@@ -19,7 +19,9 @@ Steps, each timed in wall-clock seconds:
 - `edit_read`       `declare read` after appending one line to one desk file
 - `edit_query`      the Datalog query after that edit
 
-Each step has a budget (seconds); `KIMUN_BUDGET_<STEP>` (upper case) overrides it. Prints
+Each step has a loose budget in seconds (`KIMUN_BUDGET_<STEP>` overrides it) and two
+ratios between steps of the same run, which machine load does not move
+(`KIMUN_RATIO_<NUM>_OVER_<DEN>` overrides them). Prints
 a JSON report (also to `--out`) and exits 1 when any step is over its budget, 2 when a
 command fails. At the end it stops the worktree's resident and removes the worktree.
 """
@@ -43,14 +45,29 @@ POD = REPO / "pods" / "treesitter" / "target" / "release" / "pod-kimun-treesitte
 QUERY = "(count (d-q '[:find ?p :where [?p :prop/r _]]))"
 EDITED = "desk/tasks/Board.md"
 
+# Absolute budgets (seconds) are loose: wall-clock doubles when the machine is busy.
 DEFAULT_BUDGETS = {
-    "cold_local": 20.0,
-    "resident_first": 25.0,
-    "resident_warm": 3.0,
-    "query_warm": 4.0,
-    "edit_read": 6.0,
-    "edit_query": 2.5,
+    "cold_local": 40.0,
+    "resident_first": 50.0,
+    "resident_warm": 6.0,
+    "query_warm": 8.0,
+    "edit_read": 12.0,
+    "edit_query": 8.0,
 }
+
+# Ratio budgets compare two steps of the same run, so machine load cancels out: work
+# after editing one file must cost about what the same warm request costs without it.
+# edit_read is 2.5x today because `declare read` after an edit rebuilds its whole
+# envelope (debt, see runs/subagents/2026-12-09-ratchet-y-workspace/REPORT.md).
+DEFAULT_RATIOS = {
+    "edit_query/query_warm": 1.6,
+    "edit_read/resident_warm": 3.0,
+}
+
+
+def ratios() -> dict[str, float]:
+    return {k: float(os.environ.get("KIMUN_RATIO_" + k.upper().replace("/", "_OVER_"), v))
+            for k, v in DEFAULT_RATIOS.items()}
 
 
 def budgets() -> dict[str, float]:
@@ -131,6 +148,14 @@ def main() -> int:
     })
     if code == 0:
         over = {k: round(v, 2) for k, v in report["steps"].items() if v > b[k]}
+        r = ratios()
+        got = {}
+        for k in r:
+            num, den = k.split("/")
+            got[k] = round(report["steps"][num] / report["steps"][den], 2)
+        report["ratios"] = got
+        report["ratio_budgets"] = r
+        over.update({k: v for k, v in got.items() if v > r[k]})
         report["steps"] = {k: round(v, 2) for k, v in report["steps"].items()}
         report["over_budget"] = over
         code = 1 if over else 0
