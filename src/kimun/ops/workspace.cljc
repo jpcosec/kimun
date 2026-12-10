@@ -8,6 +8,7 @@
    :reading-mem-cache}`); the CLI resident is its first face."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
+            [kimun.kernel.base.canon :as canon]
             [kimun.kernel.base.merkle :as merkle]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
@@ -92,34 +93,66 @@
         (swap! state-atom assoc :decl-graph g :decl-graph-stats cur-stats)
         g))))
 
+(defn- tree-over
+  "The Merkle tree of `stats` (`{rel [mtime len]}`). With `prev-stats` and
+   `prev-tree` from the previous signature: the same tree when nothing changed, else
+   one where every unchanged leaf keeps its hash and only changed leaves are
+   digested (the result equals `merkle/build-tree` over `stats`)."
+  [stats prev-stats prev-tree]
+  (cond
+    (and prev-tree (= stats prev-stats)) prev-tree
+    prev-tree (let [old (:leaves prev-tree)]
+                (merkle/build-tree host/host
+                                   (persistent!
+                                    (reduce-kv (fn [m k v]
+                                                 (assoc! m k (if (= v (get prev-stats k))
+                                                               (or (get old k) (canon/digest host/host v))
+                                                               (canon/digest host/host v))))
+                                               (transient {})
+                                               stats))))
+    :else (merkle/build-tree host/host stats)))
+
 (defn stat-signature
   "Fast pure-Java filesystem stat walk under `root` returning
-   `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]}}`."
-  [root]
-  (let [root-file (File. (str root))
-        decl-acc (volatile! (transient {}))
-        file-acc (volatile! (transient {}))]
-    (letfn [(walk-dir [^File dir ^String prefix]
-              (when-let [children (.listFiles dir)]
-                (doseq [^File f children
-                        :let [nm (.getName f)
-                              rel (if (str/blank? prefix) nm (str prefix "/" nm))]]
-                  (if (.isDirectory f)
-                    (when-not (contains? ignored-dir-names nm)
-                      (walk-dir f rel))
-                    (when (.isFile f)
-                      (let [st [(.lastModified f) (.length f)]]
-                        (if (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
-                          (vswap! decl-acc assoc! rel st)
-                          (vswap! file-acc assoc! rel st))))))))]
-      (walk-dir root-file ""))
-    (locked-decl-stats! root decl-acc)
-    (let [decl-stats (persistent! @decl-acc)
-          file-stats (persistent! @file-acc)]
-      {:decl-stats decl-stats
-       :file-stats file-stats
-       :decl-tree (merkle/build-tree host/host decl-stats)
-       :file-tree (merkle/build-tree host/host file-stats)})))
+   `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]} :decl-tree
+   :file-tree}`, the trees Merkle over the stats. With the previous signature
+   `prev`, unchanged trees and leaf hashes are reused: the walk is the cost, not
+   hashing every file of the repo again (2026-12-09: 22 721 files took 2.5 s)."
+  ([root] (stat-signature root nil))
+  ([root prev]
+   (let [root-file (File. (str root))
+         decl-acc (volatile! (transient {}))
+         file-acc (volatile! (transient {}))]
+     (letfn [(walk-dir [^File dir ^String prefix]
+               (when-let [children (.listFiles dir)]
+                 (doseq [^File f children
+                         :let [nm (.getName f)
+                               rel (if (str/blank? prefix) nm (str prefix "/" nm))]]
+                   (if (.isDirectory f)
+                     (when-not (contains? ignored-dir-names nm)
+                       (walk-dir f rel))
+                     (when (.isFile f)
+                       (let [st [(.lastModified f) (.length f)]]
+                         (if (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
+                           (vswap! decl-acc assoc! rel st)
+                           (vswap! file-acc assoc! rel st))))))))]
+       (walk-dir root-file ""))
+     (locked-decl-stats! root decl-acc)
+     (let [decl-stats (persistent! @decl-acc)
+           file-stats (persistent! @file-acc)]
+       {:decl-stats decl-stats
+        :file-stats file-stats
+        :decl-tree (tree-over decl-stats (:decl-stats prev) (:decl-tree prev))
+        :file-tree (tree-over file-stats (:file-stats prev) (:file-tree prev))}))))
+
+(defn current-signature!
+  "`stat-signature` of `root` built over the last one kept in `state-atom`
+   (`:last-stat-sig`), which it replaces: what the resident computes before and
+   after every request."
+  [root state-atom]
+  (let [sig (stat-signature root (:last-stat-sig @state-atom))]
+    (swap! state-atom assoc :last-stat-sig sig)
+    sig))
 
 (defn session-key
   "Resolves cache key for a session's backend and read-only/tolerant flags."
@@ -289,7 +322,7 @@
                               :post-db-fn (when-not (:no-reading sess-key)
                                             (core-plugins/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
                               :tolerant? tol?})
-    (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (stat-signature root))))
+    (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom))))
 
 (defn sync-sessions-after-add!
   "Updates open resident sessions after `declare add` succeeded on `rel-file`,

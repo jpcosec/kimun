@@ -63,11 +63,11 @@
     (if (str/blank? code)
       (main/run (into ["eval"] tokens) {} cwd)
       (let [sess-key (ws/session-key root opts)
-            stat-sig (ws/stat-signature root)
+            stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
             _ (when-let [sf (:synced-files entry)] (reset! sf #{}))
             env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)
-            after-sig (ws/stat-signature root)]
+            after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
@@ -76,18 +76,18 @@
    warm session for `opts`. Returns nil when `group` is not a declared plugin."
   [root state-atom group sub args opts ctx]
   (let [sess-key (ws/session-key root opts)
-        stat-sig (ws/stat-signature root)
+        stat-sig (ws/current-signature! root state-atom)
         entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
         _ (when-let [sf (:synced-files entry)] (reset! sf #{}))]
     (when-let [env (core-plugins/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
-      (let [after-sig (ws/stat-signature root)]
+      (let [after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-declare-read
   "Handles project-wide `declare read` via cached envelope + stat signature."
   [root state-atom ctx opts]
-  (let [stat-sig (ws/stat-signature root)
+  (let [stat-sig (ws/current-signature! root state-atom)
         cached (:declare-read-cache @state-atom)]
     (if (and cached (= stat-sig (:stat-sig cached)))
       {:envelope (:envelope cached) :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}
