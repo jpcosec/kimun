@@ -26,6 +26,9 @@
                                  "-r" "adapters/semantic/requirements.txt" "-c" "adapters/semantic/requirements.lock"))}
   lint {:doc "Dependency rings + docstrings (docs/v2/03 §1, §3): scripts/check_rings.clj."
         :task (shell "bb" "scripts/check_rings.clj")}
+  budget {:doc "Work budget over this repo's desk (scripts/bench/desk_budget.py): cold, resident and post-edit read/query times; exits 1 over budget."
+          :task (let [p (apply shell {:continue true} "python3" "scripts/bench/desk_budget.py" *command-line-args*)]
+                  (System/exit (:exit p)))}
   oracle {:doc "Independent Python re-implementation of canonical-bytes checks the frozen node ids (docs/v2/tests/promises.md)."
           :task (shell "python3" "scripts/canon_oracle.py")}
   lean {:doc "Verify formal Lean 4 proofs for Kimun invariants (formal/lean, zero sorrys)."

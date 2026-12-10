@@ -61,9 +61,187 @@
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
-   written down so that it can only shrink. Empty now that all module crossings
-   are resolved."
-  {})
+   written down so that it can only shrink (an entry no longer used is itself a
+   violation). Since 2026-12-09 a face may require only `kimun.ops.*` and
+   `kimun.face.*` (the ring-4 contract of drafts/diseno-anillos-templates-y-paquetes.md);
+   these are the faces' direct kernel/lib requires of that day."
+  {"kimun.face.cli.args"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.cli.code-mode-worker"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.cli.commands.declare"
+    #{"kimun.kernel.anchoring.declared"
+      "kimun.kernel.base.err"
+      "kimun.kernel.ports.default"
+      "kimun.kernel.ports.git"
+      "kimun.kernel.ports.seen"
+      "kimun.lib.declare.declare"
+      "kimun.lib.declare.generate"
+      "kimun.lib.declare.propositions"
+      "kimun.lib.declare.reading"
+      "kimun.lib.declare.reading-cache"
+      "kimun.lib.languages"
+      "kimun.lib.pkg.resolver"}
+   "kimun.face.cli.commands.direct"
+    #{"kimun.kernel.base.err"
+      "kimun.lib.models.descriptor"
+      "kimun.lib.models.edit"
+      "kimun.lib.models.extract"
+      "kimun.lib.models.projection"
+      "kimun.lib.models.render"
+      "kimun.lib.models.validate"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.commands.doctor"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.cli.commands.fields"
+    #{"kimun.kernel.base.err"
+      "kimun.lib.declare.authoring"
+      "kimun.lib.models.extract"
+      "kimun.lib.models.projection"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.commands.include"
+    #{"kimun.kernel.base.err"
+      "kimun.lib.declare.include"}
+   "kimun.face.cli.commands.pkg"
+    #{"kimun.lib.pkg.manifest"
+      "kimun.lib.pkg.resolver"}
+   "kimun.face.cli.commands.serve"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.cli.commands.sparql"
+    #{"kimun.kernel.base.err"
+      "kimun.lib.rdf.sparql"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.commands.stores"
+    #{"kimun.kernel.base.err"
+      "kimun.kernel.ports.git"
+      "kimun.kernel.ports.seen"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.commands.vocab"
+    #{"kimun.kernel.base.err"
+      "kimun.kernel.graph.literal"
+      "kimun.lib.rdf.engine"
+      "kimun.lib.rdf.process"
+      "kimun.lib.rdf.turtle"
+      "kimun.lib.rdf.vocab"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.repl"
+    #{"kimun.kernel.graph.db"
+      "kimun.lib.session.session"}
+   "kimun.face.cli.resident"
+    #{"kimun.kernel.base.merkle"
+      "kimun.kernel.graph.db"
+      "kimun.kernel.ports.default"
+      "kimun.lib.declare.declare"
+      "kimun.lib.pkg.resolver"
+      "kimun.lib.session.engine"
+      "kimun.lib.session.session"}
+   "kimun.face.code-mode"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.http.guard"
+    #{"kimun.kernel.base.err"}
+   "kimun.face.http.routes"
+    #{"kimun.lib.declare.authoring"
+      "kimun.lib.models.extract"
+      "kimun.lib.models.projection"
+      "kimun.lib.models.render"}
+   "kimun.face.http.views"
+    #{"kimun.kernel.base.err"
+      "kimun.kernel.ports.core"
+      "kimun.kernel.ports.default"
+      "kimun.lib.declare.authoring"
+      "kimun.lib.markdown.blocks"
+      "kimun.lib.models.extract"
+      "kimun.lib.models.projection"
+      "kimun.lib.session.session"}
+   "analysis"
+    #{"code"
+      "markdown"
+      "views"}
+   "declare"
+    #{"analysis"
+      "clojure"
+      "code"
+      "languages"
+      "markdown"
+      "pkg"}
+   "languages"
+    #{"clojure"
+      "code"
+      "markdown"
+      "yaml"}
+   "markdown"
+    #{"code"}
+   "models"
+    #{"markdown"}
+   "notation"
+    #{"views"}
+   "pkg"
+    #{"declare"
+      "rdf"}
+   "rdf"
+    #{"markdown"
+      "session"
+      "typing"}
+   "session"
+    #{"declare"
+      "models"
+      "pkg"
+      "scxml"}
+   "typing"
+    #{"clojure"
+      "declare"
+      "languages"
+      "markdown"}
+   "yaml"
+    #{"code"}})
+
+(def lib-deps
+  "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
+   rdf, session and typing formed one dependency cycle (declare→pkg→rdf→session→
+   declare, rdf→typing→declare): a new lib→lib edge is a violation, and an edge no
+   longer used must be deleted here, so the cycle can only shrink. The target is a
+   DAG."
+  {"analysis"
+    #{"code"
+      "markdown"
+      "views"}
+   "declare"
+    #{"analysis"
+      "clojure"
+      "code"
+      "languages"
+      "markdown"
+      "pkg"}
+   "languages"
+    #{"clojure"
+      "code"
+      "markdown"
+      "yaml"}
+   "markdown"
+    #{"code"}
+   "models"
+    #{"markdown"}
+   "notation"
+    #{"views"}
+   "pkg"
+    #{"declare"
+      "rdf"}
+   "rdf"
+    #{"markdown"
+      "session"
+      "typing"}
+   "session"
+    #{"declare"
+      "models"
+      "pkg"
+      "scxml"}
+   "typing"
+    #{"clojure"
+      "declare"
+      "languages"
+      "markdown"}
+   "yaml"
+    #{"code"}})
 
 (def mutable-constructors
   "Heads of a `def` value form that create mutable state; forbidden in the kernel
@@ -105,9 +283,11 @@
         :kernel (not (and (= :kernel (first target))
                           (let [t (second target)]
                             (or (= t "base") (contains? (kernel-modules name) t)))))
-        :lib (not (contains? #{:kernel :lib} (first target)))
+        :lib (not (or (= :kernel (first target))
+                      (and (= :lib (first target))
+                           (contains? (get lib-deps name) (second target)))))
         :ops (= :face (first target))
-        :face false))))
+        :face (not (contains? #{:ops :face} (first target)))))))
 
 (defn- external-violation?
   "True when `req` is a non-kimun library `module` may not use."
@@ -291,13 +471,30 @@
     {:files files
      :problems (concat read-errors manifest-problems)}))
 
+(defn- stale-lib-deps
+  "Entries of `lib-deps` that no namespace in `files` uses any more."
+  [files]
+  (let [used (set (for [f files
+                        :let [forms (read-forms f)
+                              ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
+                              m (module-of (str (second ns-form)))]
+                        :when (= :lib (first m))
+                        req (concat (requires-of ns-form) (requiring-resolves-of forms))
+                        :let [t (module-of req)]
+                        :when (and (= :lib (first t)) (not= (second t) (second m)))]
+                    [(second m) (second t)]))]
+    (when (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+      (for [[from tos] (sort lib-deps) to (sort tos)
+            :when (not (used [from to]))]
+        (str "lib-deps " from " -> " to " is no longer used, remove it from the lint")))))
+
 (defn -main [& roots]
   (let [cljc-roots (if (seq roots) roots ["src"])
         pkg-roots (if (seq roots)
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
         files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
-        cljc-problems (mapcat check-file files)
+        cljc-problems (concat (mapcat check-file files) (stale-lib-deps files))
         {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))
