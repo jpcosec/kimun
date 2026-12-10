@@ -10,7 +10,8 @@
             [kimun.kernel.base.err :as err]
             [kimun.ops.envelope :as env]
             [kimun.ops.plugins :as plugins]
-            [kimun.ops.sdk :as sdk]))
+            [kimun.ops.sdk :as sdk]
+            [kimun.ops.sdk.corpus :as sdk-corpus]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -229,12 +230,12 @@
 
 (defn lint
   "`GET /lint`: `stores health` anchor findings merged with unresolved Markdown
-   `[[links]]` from `sdk/lint-links-project`, formatted as `{:count :problems
+   `[[links]]` from `kimun.ops.sdk.corpus/lint-links-project`, formatted as `{:count :problems
    [{:kind :severity :doc :detail}]}`."
   [_request ctx]
   (let [e (run-command ctx ["stores" "health"])
         d (:data e)
-        link-res (sdk/lint-links-project (project-root-of ctx))
+        link-res (sdk-corpus/lint-links-project (project-root-of ctx))
         problems (vec
                   (concat
                    (when-not (:ok e)
