@@ -8,7 +8,7 @@ id: task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-u
 status: closed
 summary: 'Integrado en main (2d63018f) y verificado en verde incluyendo bundle-repl-test y release-test con pod local.'
 tags: []
-current_node: ritual-execution
+current_node: ''
 history: []
 references: []
 depends_on: []

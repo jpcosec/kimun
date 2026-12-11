@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-07T15:27:06Z'
+  at: '2026-12-11T23:21:06Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,6 +13,7 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
+- desk/tasks/task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -51,8 +52,13 @@ Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
 
 _Generated from the task references above._
 
-- `task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur`: closed (Frente 1 integrado y verificado en `main`).
-- `task-remates-residente-disco-v3-y-clases-edn`: closed (Frente 2 integrado en `main`: eval sync, `doctor --compact`, `declare remove`, deduplicación readers y benchmark 2.500 docs).
-- `task-compiladores-neutros-anillo-1-y-renderizado-subgrafo`: closed (Frente 3 integrado en `main`: compiladores neutros E2 y `project-subgraph->markdown`).
-
-- Residente transparente y cache por archivo: la CLI de kimun le habla a una sesion viva y una escritura reevalua solo el archivo que cambio [draft] - (1) La CLI de kimun reenvia el comando a una sesion residente por proyecto (repl/sesion que ya existe) por un socket local, levantandola bajo demanda; (2) la lectura de cada archivo (.clj evaluado, fuente leida con tree-sitter) se guarda por hash de contenido y una escritura reevalua solo el archivo que cambio y lo que depende de el; (3) carga perezosa: cada comando carga solo sus namespaces.
+- Residente transparente y cache por archivo: la CLI de kimun le habla a una sesion viva y una escritura reevalua solo el archivo que cambio [closed] - (1) La CLI de kimun reenvia el comando a una sesion residente por proyecto (repl/sesion que ya existe) por un socket local, levantandola bajo demanda; (2) la lectura de cada archivo (.clj evaluado, fuente leida con tree-sitter) se guarda por hash de contenido y una escritura reevalua solo el archivo que cambio y lo que depende de el; (3) carga perezosa: cada comando carga solo sus namespaces.
+- Remates de residente, compactación v3, declare remove y escala en disco [closed] - 1. Sincronizar `:stat-sig`, limpiar `:declare-read-cache` y refrescar `:decl-graph` en el residente cuando `eval` modifica `kimun/**/*.clj`.
+2. Exponer `kimun doctor --compact` delegando en `engine/compact-dir!` (rebuild atómico v3 + borrado seguro de DBIs legacy).
+3. Implementar `kimun declare remove --to FILE 'FORM'` (local y residente) simétrico a `declare add` usando escritura atómica y chequeo en grafo.
+4. Deduplicar helpers comunes (`ref-id`, `basename`, `vals-of`, `term`, etc.) en `scripts/deskops_readers/*.clj` importando desde `desk.base` si el mecanismo `::helpers` de `declare.cljc` lo soporta.
+5. Medir el peso en disco y latencia con ~2.500 documentos sintéticos en `/dev/shm` usando clases EDN frente al layout previo.
+- Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
+2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
+3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
+- Un solo parser de Markdown en blocks: borrar parse-native (decision 11) [draft] - blocks/parse is pod-only: with pod it returns pod segmentation; without pod or on unknown pod block kind it raises :markdown/parser-unavailable (same typed error as cst_ast). Delete parse-native and every helper/regex used only by it. Update stale docstrings (blocks ns docstring, profile.cljc, anchors.cljc, noise.cljc if they mention the fallback) and docs/v2/04 section 11.1. Decision 13(a) applies: where tree-sitter fences differ, tree-sitter wins.
