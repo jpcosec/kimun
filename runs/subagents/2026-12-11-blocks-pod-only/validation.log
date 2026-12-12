@@ -1,0 +1,28 @@
+== bb lint ==
+rings and docstrings ok: 162 files, 27 packages
+versions ok: every manifest matches versions.edn
+
+== bb test kimun.lib.markdown.blocks-test kimun.lib.markdown.anchors-test ==
+       55 ms  kimun.lib.markdown.anchors-test
+        0 ms  kimun.lib.markdown.blocks-test
+{:test 9, :pass 74, :fail 0, :error 0, :namespaces 2}
+
+== bb test (full) ==
+{:test 789, :pass 7460, :fail 0, :error 0, :namespaces 134}
+
+== bb oracle ==
+14 rows, 0 mismatches
+
+== bin/kimun include check (tail) ==
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+
+== grep -rn parse-native src test docs/v2/04-superficie-markdown.md ==
+(exit 1 = no matches)

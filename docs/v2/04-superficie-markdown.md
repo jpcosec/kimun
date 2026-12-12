@@ -442,10 +442,12 @@ recrear el árbol o `:replace` de nodos por parte del llamante).
 ### 11.1 Parser de bloques: pod tree-sitter (decisión 29, R2 §5)
 
 La segmentación de bloques de la capa M la hace el pod `pod-kimun-treesitter`
-(`kimun.host.treesitter`); `kimun.surface.models.blocks/parse-native` queda como oráculo
-diferencial hasta la paridad byte a byte (`docs/v2/14 §13`, etapa S.2). (2026-12-01: el AST
-neutro ya no tiene parser in-process, §11.2; `blocks/parse-native` es el de la vista de bloques
-de los modelos y no cambió.) El pod no cambia
+(`kimun.host.treesitter`), y solo el pod. **Decisión 11 (owner, 2026-12-01) cumplida:** el
+parser in-process y su oráculo diferencial (R2 §5 fase 1) están retirados. Markdown tiene una lectura, no dos: sin pod, o ante un `kind` del pod sin
+contrapartida aquí, `parse` lanza `:markdown/parser-unavailable` con `:reason :pod-missing` o
+`:reason :unknown-block-kind` (el mismo error tipado que el AST neutro, §11.2); una excepción
+del propio pod propaga intacta. Donde los fences del pod difieren del perfil, **gana
+tree-sitter (decisión 13a)**. El pod no cambia
 este perfil: sigue siendo un perfil **cerrado** y las reglas del perfil se aplican *después*
 del parse (la vista sobre el CST, fase 2).
 
@@ -453,8 +455,8 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
 
 - **setext (`===`, y `-` como subrayado): no entra al perfil.** Sigue fuera (§11), como
   párrafo; la vista de fase 2 mapea `setext_heading` a las reglas del perfil para que el AST
-  no cambie. La segmentación de bloques del modelos sí lo ve como heading (deuda conocida del
-  oráculo, R2 §6), y así lo fija el test dirigido.
+  no cambie. La segmentación de bloques de los modelos sí lo ve como heading (era deuda
+  conocida del oráculo retirado, R2 §6), y así lo fija el test dirigido.
 - **bloques HTML: `:opaque "markdown/html"`.** Ya era el comportamiento (§7); el pod solo
   los nombra (`html_block`). Se confirma que entran al perfil como región opaca, nunca como
   contenido descendido.

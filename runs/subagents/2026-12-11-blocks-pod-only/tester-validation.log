@@ -1,0 +1,114 @@
+=== 2026-12-11 blocks pod-only TESTER validation ===
+Sat Dec 12 06:05:27 PM UTC 2026
+--- check 1: grep parse-native src test docs/v2/04-superficie-markdown.md ---
+grep exit=1 matches=0
+RESULT check1: PASS
+
+--- check 2: flock /tmp/kimun-bb.lock bb lint ---
+MemAvailable: 6581MiB
+rings and docstrings ok: 162 files, 27 packages
+versions ok: every manifest matches versions.edn
+bb lint exit=0
+
+--- check 3: targeted tests ---
+MemAvailable: 6460MiB
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.capture-test
+
+Ran 6 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-cst-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-test
+
+Ran 6 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Ran 5 namespaces in 0 s
+       71 ms  kimun.lib.markdown.anchors-test
+       54 ms  kimun.lib.models.selector-test
+       47 ms  kimun.lib.models.capture-test
+        5 ms  kimun.lib.models.selector-cst-test
+        1 ms  kimun.lib.markdown.blocks-test
+{:test 26, :pass 182, :fail 0, :error 0, :namespaces 5}
+
+real	0m1.063s
+user	0m0.944s
+sys	0m0.124s
+bb test(targeted) exit=0
+
+--- check 4: flock /tmp/kimun-bb.lock bb oracle ---
+MemAvailable: 6411MiB
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+ok  fact/triple 60bc086a55cbef27…
+ok  fact/triple 27b3cbea441a34d0…
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+bb oracle exit=0
+
+--- check 5: bin/kimun include check ---
+MemAvailable: 6309MiB
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+include check exit=0
+
+--- extra: independent raise probe (flock bb -e) ---
+clojure.core/long           - <built-in>
+clojure.core/with-redefs-fn - clojure/core.clj:7713:1
+user                        - NO_SOURCE_PATH:4:31
+clojure.core/println        - clojure/core.clj:3763:1
+user                        - NO_SOURCE_PATH:4:1
+
+probe exit=1
+
+--- extra (retry): independent raise probe ---
+no-pod: [:markdown/parser-unavailable :pod-missing]
+unknown-kind: [:markdown/parser-unavailable :unknown-block-kind nope]
+pod-exception-prop: [clojure.lang.ExceptionInfo pod boom]
+probe exit=0
+
+=== VERDICTS (independent Tester) ===
+check1 grep parse-native (src test docs 04): PASS (0 matches)
+check2 bb lint: PASS (162 files, 27 packages; versions ok)
+check3 targeted bb test: PASS (26 tests, 182 assertions, 0 fail/error, 5 ns)
+check4 bb oracle: PASS (14 rows, 0 mismatches)
+check5 bin/kimun include check: PASS (ok=true, all findings 0, no warnings)
+probe blocks/parse raises :pod-missing / :unknown-block-kind+nope / pod ex-info propagates: PASS
+deleted helpers absent (block-at quote-block para-end list-end list-type starts-block? table-at? hr-re delim-re): PASS
+kept helpers present (heading-re fence-re ordered-re bullet-re inline cells row blank? item-start list-items): PASS
+scope note: src/kimun/lib/models/selector.cljc + test/.../selector_cst_test.cljc changed but not in task files/scope (explained: CST-only selector must not read block view)
+no commit made (working tree dirty, HEAD 71ba73f0)
+OVERALL: PASS

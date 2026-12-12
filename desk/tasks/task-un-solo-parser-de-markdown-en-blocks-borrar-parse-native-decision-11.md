@@ -13,7 +13,12 @@ history: []
 references: []
 depends_on: []
 pills: []
-files: []
+files:
+- src/kimun/lib/markdown/blocks.cljc
+- src/kimun/lib/markdown/anchors.cljc
+- test/kimun/lib/markdown/blocks_test.cljc
+- test/kimun/lib/markdown/anchors_test.cljc
+- docs/v2/04-superficie-markdown.md
 pointers: []
 task_type: task.code
 inherits_from: []
@@ -39,13 +44,15 @@ blocks/parse is pod-only: with pod it returns pod segmentation; without pod or o
 
 _State what is in scope and what is out of scope._
 
-IN: src/kimun/lib/markdown/blocks.cljc, src/kimun/lib/markdown/profile.cljc (docstring only), src/kimun/lib/markdown/anchors.cljc (docstring only), src/kimun/lib/models/noise.cljc (docstring only), docs/v2/04-superficie-markdown.md (11.1), test/kimun/lib/markdown/anchors_test.cljc only if its pod gating needs the typed error. OUT: cst_ast.cljc, ast.cljc, pod Rust code, any behavior change when pod present and kinds known.
+IN: src/kimun/lib/markdown/blocks.cljc, src/kimun/lib/markdown/anchors.cljc (docstring + pod gate), docs/v2/04-superficie-markdown.md (11.1), test/kimun/lib/markdown/blocks_test.cljc (new: both raise reasons), test/kimun/lib/markdown/anchors_test.cljc (pod gate). OUT: cst_ast.cljc, ast.cljc, pod Rust code, any behavior change when pod present and kinds known.
+
+Parse semantics (owner decision, 2026-12-11): (A) `ts/available?` false raises `:markdown/parser-unavailable` with `:reason :pod-missing` (same typed error and message pattern as `cst_ast.cljc:283-295`); the pod present but `pod-block` nil for a kind raises the same keyword with `:reason :unknown-block-kind` and the kind in `:kind`; an exception the pod throws propagates unchanged (only those two gaps raise). (B) Deleted with `parse-native`: `block-at`, `quote-block`, `para-end`, `list-end`, `list-type`, `starts-block?`, `table-at?`, `hr-re`, `delim-re`. Kept because the pod path reaches them: `heading-re`, `fence-re`, `ordered-re`, `bullet-re`, `inline`, `cells`, `row`, `blank?`, `item-start`, `list-items` and every `*-range`/`pod-block`/`parse-pod`.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-1) In blocks.cljc: parse-pod keep span logic; parse calls parse-pod and raises :markdown/parser-unavailable (reuse kimun.kernel errors pattern from cst_ast.cljc:287) when pod unavailable or any block kind unknown (pod-block nil). 2) Delete parse-native and helpers exclusively used by it (block-at, quote-block, list-items if unused after, para-end, starts-block?, table-at?, item-start, list-type, blank? if unused — verify each with grep; shared helpers heading-re/fence-re/ordered-re/inline/cells/row used by pod-range fns stay). 3) Grep parse-native in src+test+docs, fix docstrings. 4) Update 04 11.1: blocks oracle retired, decision 11 complete. 5) Run validation.
+1) In blocks.cljc: `parse-pod` keeps the span logic and raises through one helper, `unavailable!`, which assocs `:reason` onto the ex-info: `:pod-missing` (mirroring `cst_ast.cljc:283-295`, message adapted per reason) and `:unknown-block-kind` with `:kind` (the `pod-block nil` case). `parse` is `(parse-pod text)`: no `try`, so pod exceptions propagate unchanged. 2) `parse-native` and its exclusive helpers deleted (`block-at`, `quote-block`, `para-end`, `list-end`, `list-type`, `starts-block?`, `table-at?`, `hr-re`, `delim-re`), each grep-verified to have no pod-path caller. Kept: `heading-re`, `fence-re`, `ordered-re`, `bullet-re`, `inline`, `cells`, `row`, `blank?`, `item-start`, `list-items`, all `*-range`/`pod-block`/`parse-pod`. 3) Tests prove both reasons: `blocks_test.cljc` (`with-redefs [ts/available? ...]` per `cst_ast_test.cljc:130-132`, plus a redefined `ts/blocks` for the unknown kind and an identity check that a pod exception propagates) and `anchors_test.cljc` gates `aligned-spans` the way its sibling tests gate the pod. 4) Grep `parse-native` across src+test+docs and fix the docstrings. 5) Update 04 §11.1: the blocks oracle is retired (decision 11), decision 13(a) tree-sitter wins. 6) Run validation.
 
 ## Validation
 

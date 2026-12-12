@@ -212,7 +212,9 @@
    the captured values and `:src` the line range of the blocks each came from."
   [steps text]
   (check-steps! steps)
-  (let [bs (blocks/parse text) rs (vec steps) lines (vec (str/split-lines text))]
+  ;; A selector served entirely by the CST steps has no block view to read: with
+  ;; no pod it must reach the CST's typed error, not the block layer's.
+  (let [bs (if (seq steps) (blocks/parse text) []) rs (vec steps) lines (vec (str/split-lines text))]
     (select-keys (reduce (fn [st i]
                     (let [r (nth rs i)
                           st (if (not= (:outer-index r) (:last st))
