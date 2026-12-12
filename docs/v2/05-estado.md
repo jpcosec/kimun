@@ -9,9 +9,22 @@
 > evaluadas a proposiciones (`declare read|add|anchors|terms|about|members`) y `kimun mcp`; y el sensor que
 > pregunta a git (`stores changed|seen`; `sense|health|heartbeat` con `:scope`). Se borraron `python/`, los
 > adaptadores, los formatos de store anteriores al 4, la paridad v1, journal, packs y `docs status`. **En
-> curso**: `declare generate`. **No existe todavía**: nodos de código, relaciones como nodos, varias clases por
-> nodo, que las declaraciones reemplacen al store, generar desde las proposiciones, la capa G. Las secciones
+> curso en esa fecha**: `declare generate` (entregado: corrección 2026-12-12, abajo). **No existe todavía**: nodos de código, relaciones como nodos, varias clases por
+> nodo, que las declaraciones reemplacen al store, la capa G. Las secciones
 > de abajo conservan el texto del 2026-10-09 salvo donde se indica; las decisiones 48–56 son las del dueño.
+>
+> **Corrección 2026-12-12**, verificada contra el código, de la lista de «no existe todavía» de la
+> nota anterior. **Generar desde las proposiciones ya existe**: `src/kimun/lib/declare/generate.cljc`
+> (`run`, `preview`, `select-recipes`, `writeback-plan`), llamado desde
+> `src/kimun/ops/sdk.cljc:743,1138`, `src/kimun/ops/doctor.cljc:297` y
+> `src/kimun/lib/declare/authoring.cljc:666`. Siguen sin existir, comprobado hoy: **nodos de código**
+> (`src/kimun/lib/code/` tiene solo anclas —`anchors.cljc`, `cli.cljc`, `grammars.cljc`—, ningún nodo
+> del grafo); **relaciones como nodos** (una relación se registra como declaración en `db.cljc:108-140`
+> y solo se reifica en la proyección RDF, `src/kimun/lib/rdf/turtle.cljc:25`); **varias clases por
+> nodo** (`:class` aparece solo en especificaciones de hook y de documento, `db.cljc:424,559`); **que las
+> declaraciones reemplacen al store** (el store sigue siendo la fuente de `stores changed|seen`); y la
+> **capa G**, que además es un paquete aparte por decisión 43 (`12 §`«wittgenstein») y no vive en
+> `src/`.
 
 > Solo estado actual y decisiones vigentes. La autoridad y el orden de lectura están en
 > `docs/v2/README.md`. Los pendientes, en `12-ecosistema-y-pendientes.md`. La historia

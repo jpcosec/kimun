@@ -149,11 +149,25 @@ Lo actualiza el coordinador en cada vuelta del loop.
 **Lo que sigue depende de las decisiones de arriba:**
 - el resto del modelo semántico: decisiones 1 a 9;
 - `graph.types`: decisión 10;
-- los caminos de Markdown: decisión 11;
-- el retiro de `kimun.legacy`: decisión 12, que depende del modelo semántico.
+- ~~los caminos de Markdown: decisión 11~~ — **cumplida el 2026-12-11** (`40331019`, cerrada en
+  `53a794fb`): `blocks/parse` y `cst_ast` son pod-only y sin pod lanzan
+  `:markdown/parser-unavailable` (`src/kimun/lib/markdown/blocks.cljc`); no queda parser
+  in-process ni oráculo;
+- el retiro de `kimun.legacy`: decisión 12. `kimun.legacy` ya no está en el código —
+  `find src -path '*legacy*'` no devuelve nada —; la sustancia semántica de la decisión sigue
+  abierta para el dueño.
 
 Quedan en el drawer, con diseño abierto: documentos reversibles, propagar ediciones, editor estructural y editar diagramas.
 
-Deuda menor anotada:
-- las propuestas pendientes viven solo en la sesión viva y no se persisten (tarea D, decisión a);
-- un localizador que ningún lenguaje ubica lo lee el primero de la lista (tarea B).
+Deuda menor anotada, **corregida el 2026-12-12 contra el código**: las dos quedaron saldadas.
+
+- **Propuestas (tarea D, decisión a): persistidas.** Se guardan en `kimun/contributions.edn`,
+  el registro de propuestas y decisiones versionado con el proyecto
+  (`src/kimun/ops/sdk.cljc:58-60` lo declara; `src/kimun/ops/sdk.cljc:890-895` lo escribe en
+  cada guardado). El registro sobrevive al cierre de la sesión: no hay estado en memoria que
+  sea la única fuente.
+- **Localizador sin lenguaje que lo ubique (tarea B): resuelto sin depender del orden.** El
+  lector de un localizador que ningún lenguaje acepta lo marca `:reads-unaccepted`, y
+  `check-all` admite como mucho uno o lanza `trees/bad-language`
+  (`src/kimun/kernel/trees/language.cljc:97-108`); `src/kimun/lib/languages.cljc:7-8` afirma que
+  el orden del registro no cambia ninguna respuesta y `:20-22` monta `default` con esa marca.

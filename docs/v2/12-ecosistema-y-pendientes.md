@@ -128,17 +128,16 @@ Insumo de G1: la revisión `docs/reviews/wittgenstein-superset/` (propuestas P4 
 
 ### Deuda de diseño y experimentos
 
-- **Parser Markdown**: `kimun.surface.models.blocks/parse` segmenta con el pod tree-sitter
-  (decisión 29, fase 1 de R2 §5) y `parse-native` queda como oráculo diferencial (paridad de
-  kinds y spans 1099/1099 en corpus + desk, `blocks-parity-test`). La fase 2 existe
-  (`kimun.surface.markdown.cst-ast`, bandera `KIMUN_PARSER=treesitter`; **nota 2026-12-01,
-  decisión 13: la bandera y el parser in-process se borraron, el pod es el único lector de
-  Markdown, `04 §11.2`**): AST idéntico
-  1099/1099 en corpus + desk y 0 divergencias en 500 y 3000 documentos libres muestreados
-  (`runs/subagents/2026-11-15-S1/`); el default sigue siendo `native` porque la vista
-  reconcilia con el perfil en vez de dejar conducir al CST (619 bloques de 500 documentos), y
-  eso se resuelve en la fase 3 (rangos de bytes e ids de nodo del CST), no con una reparación
-  de divergencia (ver `04 §11.2`).
+- **Parser Markdown**: sin deuda abierta. `blocks/parse` y `kimun.lib.markdown.cst-ast` son
+  **pod-only**: leen con el pod tree-sitter (decisión 29) y con nada más. Sin pod no hay
+  lectura de Markdown y los dos lanzan `:markdown/parser-unavailable` (`src/kimun/lib/markdown/blocks.cljc`
+  `unavailable!`/`parse-pod`; `src/kimun/lib/markdown/cst_ast.cljc:283-295`). **Decisión 11
+  cumplida el 2026-12-11** (`40331019`, cerrada en `53a794fb`): el parser in-process, su
+  bandera `KIMUN_PARSER=treesitter` (decisión 13) y el oráculo diferencial con su test de
+  paridad están borrados; `grep -rn parse-native src test` no devuelve nada.
+  Donde el pod y el perfil difieren manda el pod (decisión 13a), como fija
+  `test/kimun/lib/markdown/cst_ast_test.cljc` (`freeform-divergences-golden`). Lo que queda de
+  la fase 3 (rangos de bytes e ids de nodo del CST) no es deuda de paridad: ver `04 §11.2`.
 - **Composiciones del descriptor**: la clave es la de v1 (`:py/compositions`), aceptada junto
   a `:compositions`; `07 §2` propone `{:model :field :order}`.
 - **Concesiones de M/G**: `:symbol` y `:fact` resuelven por existir en el CAS, porque todavía
