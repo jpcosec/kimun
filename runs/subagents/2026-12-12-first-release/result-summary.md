@@ -167,3 +167,60 @@ read from `formal/lean/lean-toolchain` (`leanprover/lean4:v4.36.0`) rather than 
 
 Commit + retag `v2.0.0-alpha.1` again so the run picks up this step; the tag stays at `86184207`
 until then, and no release exists yet.
+
+---
+
+# Run 3 — 49036013977 (Lean step in): RELEASED
+
+- Run: https://github.com/jpcosec/kimun/actions/runs/49036013977
+- Id **49036013977** · event `push` · ref `v2.0.0-alpha.1` · head **a8c12469** (Lean step in build)
+- Final: **completed / success** (22:43 → 22:57). Run 2's `:pkg/lean-missing-tool` did not recur.
+
+## Job conclusions — all green (7/7)
+
+| job | conclusion |
+|---|---|
+| pod (linux-amd64, ubuntu-latest, +crt-static, target-static) | success |
+| pod (linux-aarch64, ubuntu-24.04-arm, +crt-static, target) | success |
+| pod (macos-amd64, macos-latest, x86_64-apple-darwin) | success |
+| pod (macos-aarch64, macos-latest, target) | success |
+| pod (windows-amd64, windows-latest) | success |
+| build (bb lint + bb test + bb oracle, bundles, linux-amd64 verify) | success |
+| publish | success |
+
+`build`: 789 tests / 7460 assertions green in CI with the Lean toolchain present; the
+multi-platform bundles built and the linux-amd64 bundle ran with its own pod.
+
+## Environment approval (publish gate)
+
+- `GET actions/runs/49036013977/pending_deployments` → one environment, `id 21430734706`,
+  name `release`, reviewer `jpcosec`, `current_user_can_approve: true`.
+- The `-f environment_ids[]=…` form was rejected (`422`, "For 'items', … is not an integer");
+  approved with a JSON body instead:
+  `POST …/pending_deployments {"environment_ids":[21430734706],"state":"approved","comment":"self-review, owner-authorized 2026-12-12"}`.
+- Deployment `8503435489` created for `ref v2.0.0-alpha.1`, sha `a8c1246945eec3f56c82cad52e9b4d011fdc46bf`;
+  publish then ran to success (~35 s).
+
+## Release
+
+- https://github.com/jpcosec/kimun/releases/tag/v2.0.0-alpha.1
+- `isPrerelease: false` (as published by softprops; no prerelease flag is set in the workflow)
+
+| asset | size (bytes) |
+|---|---|
+| kimun-2.0.0-alpha.1-linux-amd64.tar.gz | 30 722 027 |
+| kimun-2.0.0-alpha.1-linux-aarch64.tar.gz | 32 770 780 |
+| kimun-2.0.0-alpha.1-macos-amd64.tar.gz | 30 252 716 |
+| kimun-2.0.0-alpha.1-macos-aarch64.tar.gz | 30 911 893 |
+| kimun-2.0.0-alpha.1-windows-amd64.zip | 31 167 571 |
+| SHA256SUMS | 528 |
+
+All 5 platforms carry per-platform pods. Only linux-amd64 is executed by CI (steps 12-13 of
+`build`); the other four are built and published, not run.
+
+## Fixes that made this pass
+
+1. `pod` job: sparse `pods` checkout + `core.longpaths` on Windows (run 1 lost windows-amd64 at
+   checkout) and `macos-amd64` cross-built as `x86_64-apple-darwin` on `macos-latest` (macos-13
+   never scheduled).
+2. `build` job: `leanprover/lean-action@v1` on `formal/lean` (run 2's `:pkg/lean-missing-tool`).
