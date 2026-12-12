@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T21:39:26Z'
+  at: '2026-12-12T22:58:23Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- Primera release: push, tag v2.0.0-alpha.1, correr release.yml y publicar bundle [draft] - Publish kimun 2.0.0-alpha.1: push main, create and push tag v2.0.0-alpha.1, let release.yml build all platform bundles, approve the release environment deployment (owner-authorized, self-review allowed), and verify the GitHub Release carries tar.gz/zip bundles + SHA256SUMS for all 5 platforms.

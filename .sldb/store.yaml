@@ -758,6 +758,8 @@ include:
     name: review-task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes-evidence-commit-1
   - path: desk/reviews/task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes/evidence-document-1.md
     name: review-task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes-evidence-document-1
+  - path: desk/reviews/task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle/evidence-external-1.md
+    name: review-task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle-evidence-external-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -770,9 +772,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskExternalDoc
-  paths:
-  - desk/tasks/task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle.md
 graph_backend: networkx
 policy: {}
 project_graph:

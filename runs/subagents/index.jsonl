@@ -78,3 +78,4 @@
 {"task_id": "task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
