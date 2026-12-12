@@ -118,6 +118,13 @@ jobs:
           done
           mkdir -p pods/treesitter/target/release
           cp target/pods/linux-amd64/pod-kimun-treesitter pods/treesitter/target/release/
+      # bb test runs kimun.lib.pkg.governance-test, which fails with
+      # :pkg/lean-missing-tool when no Lean toolchain is on PATH (run 49034513800).
+      # elan reads the pinned formal/lean/lean-toolchain; same action as ci.yml:43.
+      - name: Install Lean toolchain (elan)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean
       - name: Create semantic adapter venv and run adapter tests
         run: |
           bb semantic-env

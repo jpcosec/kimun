@@ -57,3 +57,113 @@ Re-run after any of these must be a **new tag** (or a workflow_dispatch run that
 
 - `jobs.txt` — per-job id/status/conclusion
 - `windows-amd64-job.log` — full job log (140 lines), error at lines 90–91, 124
+
+---
+
+# Run 2 — 49034513800 (after the workflow fix): pods green, build red (Lean absent in CI)
+
+- Run: https://github.com/jpcosec/kimun/actions/runs/49034513800
+- Id **49034513800** · event `push` · ref `v2.0.0-alpha.1` · head **86184207** (workflow fix commit)
+- Final: **completed / failure** (22:28:47Z → 22:42:46Z, ~14 min). Tag untouched, **no release published**
+  (`gh release view v2.0.0-alpha.1` → `release not found`).
+
+## Job conclusions
+
+| job | conclusion |
+|---|---|
+| pod (linux-amd64, ubuntu-latest, +crt-static, target-static) | **success** |
+| pod (linux-aarch64, ubuntu-24.04-arm, +crt-static, target) | **success** |
+| pod (macos-amd64, macos-latest, x86_64-apple-darwin) | **success** ← was unrunnable on macos-13 |
+| pod (macos-aarch64, macos-latest, target) | **success** |
+| pod (windows-amd64, windows-latest) | **success** ← was `Filename too long` |
+| build (`id 150826522346`) | **failure** |
+| publish | skipped (never reached environment approval) |
+
+The workflow fix worked: **5/5 pods built**, including Windows (sparse `pods` checkout +
+`core.longpaths`) and macos-amd64 (cross-compiled `x86_64-apple-darwin` on `macos-latest`).
+No environment approval was needed or attempted — `publish` was skipped behind `build`.
+
+## build failure — verbatim
+
+Failing step: `10 Run bb lint && bb test && bb oracle` (steps 11–13 skipped, including
+"Build multi-platform release bundles" and "Verify linux-amd64 bundle carries its pod").
+
+```
+FAIL in (cli-pkg-init-clj-and-ui-pass-check-and-lean) (test/kimun/lib/pkg/governance_test.cljc:79)
+pkg init clj builds valid multi-ring repo with Lean proof
+{:ok false, :error {:type "pkg/check-failed", :message "1 package violation(s) found",
+  :data {:findings [{:code :pkg/lean-missing-tool, :pkg demo-domain/onto, ...}]}}}
+expected: (true? (:ok chk))
+  actual: (not (true? false))
+...
+5 failures, 0 errors.
+{:test 789, :pass 7426, :fail 5, :error 0, :namespaces 134}
+##[error]Process completed with exit code 1.
+```
+
+The 5 failures are all the same deftest and the same finding code, `:pkg/lean-missing-tool`
+(2 cases × assertions, both `demo-domain/onto` and `demo-ui/ui`): **the CI runner has no Lean
+toolchain**. `release.yml` sets up Babashka, Python and uv but nothing installs `elan`/`lean`/`lake`
+(grep for `lean|lake|elan` in the workflow: no matches), while the local machine has
+`/home/jp/.elan/bin/{lean,lake}` — which is why the suite is green locally (789/7460) and red in CI.
+
+- Not a code defect and not caused by the workflow fix: everything before `bb test` passed, and
+  the pod matrix (the part the fix touched) is fully green.
+- Not fixed here (STOP rule): no code change, no workflow change, no tag move.
+
+## Candidate fixes — NOT applied
+
+1. Install the Lean toolchain in the `build` job (e.g. `leanprover/lean-action` or
+   `elan-init.sh` with the `lean-toolchain` pinned version) before step 10, so
+   `pkg/lean-missing-tool` cannot fire. Closest to "CI == local".
+2. Or skip/deselect the Lean-dependent assertion in CI via an explicit, documented flag
+   (weakens the gate: not recommended for a release build).
+3. Whichever is chosen, the retake needs a **new commit + retag** of `v2.0.0-alpha.1` again;
+   the tag stays where it is until then.
+
+Log: `run2-build-job.log` (1151 lines; first failure at line 901, summary at line 1134).
+
+---
+
+# Fix 2 — Lean toolchain in the `build` job (for the next retake)
+
+Run 2 (49034513800) was green on all 5 pods and failed only at `bb lint && bb test && bb oracle`
+with `:pkg/lean-missing-tool`: no Lean toolchain on the runner. `release.yml` set up Babashka,
+Python and uv but never Lean; the local machine has elan with
+`formal/lean/lean-toolchain` = `leanprover/lean4:v4.36.0`.
+
+## Change: `.github/workflows/release.yml`, build job (+7)
+
+New step **before** "Create semantic adapter venv and run adapter tests" (and therefore before
+the `bb lint && bb test && bb oracle` step):
+
+```yaml
+      # bb test runs kimun.lib.pkg.governance-test, which fails with
+      # :pkg/lean-missing-tool when no Lean toolchain is on PATH (run 49034513800).
+      # elan reads the pinned formal/lean/lean-toolchain; same action as ci.yml:43.
+      - name: Install Lean toolchain (elan)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean
+```
+
+**Why `leanprover/lean-action@v1` and not `curl … elan-init.sh | sh`:** the action is already the
+repo's reviewed pattern (`ci.yml:43`, lean job) and installs elan from `formal/lean/lean-toolchain`
+without a pipe-to-shell. (The curl form `sh -s -- -y --default-toolchain <toolchain>` is valid
+elan-init usage too — it satisfies the alternative — but it duplicates what ci.yml already trusts.)
+
+The action puts `~/.elan/bin` on PATH, so no `GITHUB_PATH` line is needed; the pinned toolchain is
+read from `formal/lean/lean-toolchain` (`leanprover/lean4:v4.36.0`) rather than hardcoded.
+
+## Validation (local, no bb, no cargo, no Lean install)
+
+- `python3 -c "yaml.safe_load(...)"` → parses; jobs `[pod, build, publish]`.
+- build step order confirmed: `… Stage pods and expose linux-amd64 pod to tests` →
+  `Install Lean toolchain (elan)` → `Create semantic adapter venv and run adapter tests` →
+  `bb lint && bb test && bb oracle` → tag check → bundles → verify.
+- Nothing else touched: `pod` and `publish` jobs, matrix, versions, tags, code unchanged.
+
+## Still pending (coordinator)
+
+Commit + retag `v2.0.0-alpha.1` again so the run picks up this step; the tag stays at `86184207`
+until then, and no release exists yet.
