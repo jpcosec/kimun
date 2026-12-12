@@ -19,6 +19,8 @@ dist/
 *.egg-info/
 
 # .sldb/ is the deskops store of this repo's desk: versioned whole (deskops init, 2026-11-16)
+# .sldb/core/ is only the derived SQLite index over store.yaml and the Markdown: never versioned
+.sldb/core/
 
 .DS_Store
 # Rust build artifacts
