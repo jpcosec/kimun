@@ -750,6 +750,10 @@ include:
     name: review-task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11-evidence-tests-2
   - path: desk/reviews/task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11/evidence-commit-2.md
     name: review-task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11-evidence-commit-2
+  - path: desk/reviews/task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual/evidence-commit-1.md
+    name: review-task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual-evidence-commit-1
+  - path: desk/reviews/task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual/evidence-document-1.md
+    name: review-task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual-evidence-document-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -762,9 +766,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-doc-truth-pass-decisiones-pendientes-12-y-05-estado-vs-codigo-actual.md
 graph_backend: networkx
 policy: {}
 project_graph:
