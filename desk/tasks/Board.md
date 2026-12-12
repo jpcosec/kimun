@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-11T23:21:06Z'
+  at: '2026-12-12T18:07:09Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-un-solo-parser-de-markdown-en-blocks-borrar-parse-native-decision-11.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- Un solo parser de Markdown en blocks: borrar parse-native (decision 11) [draft] - blocks/parse is pod-only: with pod it returns pod segmentation; without pod or on unknown pod block kind it raises :markdown/parser-unavailable (same typed error as cst_ast). Delete parse-native and every helper/regex used only by it. Update stale docstrings (blocks ns docstring, profile.cljc, anchors.cljc, noise.cljc if they mention the fallback) and docs/v2/04 section 11.1. Decision 13(a) applies: where tree-sitter fences differ, tree-sitter wins.
