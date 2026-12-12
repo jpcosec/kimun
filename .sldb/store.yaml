@@ -770,6 +770,9 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
+- model: TaskExternalDoc
+  paths:
+  - desk/tasks/task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle.md
 graph_backend: networkx
 policy: {}
 project_graph:
