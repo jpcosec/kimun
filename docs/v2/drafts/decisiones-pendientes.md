@@ -6,6 +6,12 @@
 
 ## Modelo semántico del grafo
 
+> **Ratificada por el dueño el 2026-12-12: «dale».** Las filas 1 a 10 de la tabla de abajo, con las
+> respuestas de los principios del dueño (2026-12-01), quedan **aprobadas**; la tabla se conserva
+> como historia de las propuestas. Las filas 11 y 12 no entran en esa ratificación: la 11 está
+> cumplida (2026-12-11, `40331019`) y la 12 ya no tiene objeto en el código (`kimun.legacy` no está
+> bajo `src/`), con su sustancia semántica todavía en manos del dueño.
+
 Detalle en:
 - el diseño de kimun: `docs/v2/drafts/diseno-modelo-semantico-del-grafo.md` §7;
 - el diseño de sldb: `~/proyectos/SLDB_1/sldb/docs/spec/mecanismos/modelo-semantico.md`;

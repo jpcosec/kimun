@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-12T18:11:52Z'
+  at: '2026-12-12T21:37:25Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,6 +13,7 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
+- desk/tasks/task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -60,3 +61,4 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
+- Registrar decisiones del dueno 2026-12-12 (RS1, D-G fuera de alcance, ratificaciones, descartes) [draft] - Docs record the six decisions in repo style: 05-estado.md gets a dated 2026-12-12 note; decisiones-pendientes.md marks #1-10 ratified and D-G/RS1 status; preguntas-abiertas.md closes M1e/16-det/P1-linea/A1.1 as ratified and U1/F1-H3/RENOMBRAR/K1f-campo/LATIDO/S2b-anclas as discarded-obsolete in its Cerradas table; 12 RS1 row notes criterion approved + replacement deferred. Owner words quoted verbatim as cita.

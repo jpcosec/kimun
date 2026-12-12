@@ -1,4 +1,19 @@
-# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-02)
+# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-12)
+
+> **Decisiones del dueño, 2026-12-12** (chat; se citan verbatim y en el orden en que las dio):
+> (1) **RS1** — «dale, pero no vamos a reemplazar sldb ahora»: el criterio de la prueba sobre el
+> sldb actual queda aprobado y el reemplazo de sldb queda **diferido**, no ejecutado
+> (`12 §1` fila `RS1`). (2) **`D-G`** — «esto esta fuera del alcance actual»: sale del alcance
+> actual, **diferida y no decidida** (`drafts/preguntas-abiertas.md`, fila `D-G`).
+> (3) **Modelo semántico, tabla revisada #1-10** (`drafts/decisiones-pendientes.md`, del
+> 2026-12-01) — «dale»: ratificada; la tabla queda como historia de las propuestas.
+> (4) **Inferencias del equipo sobre spec 16 y los anillos** (`M1e`, `16-det`, `P1-linea`,
+> `A1.1`) — «dale»: ratificadas. (5) **Descartar las preguntas de la era del store** (`U1`,
+> `F1-H3`, `RENOMBRAR`, `K1f-campo`, `LATIDO` —salvo la pieza que ya respondió el sensor por
+> git—, `S2b-anclas`) — «dale»: obsoletas desde la retirada de la superficie de store el
+> 2026-12-02 (nota siguiente en este archivo). (6) **Primera release** — «dale»:
+> **autorizada**; se ejecuta en su propia tarea y aquí solo queda registrada. El detalle, fila
+> por fila, en `drafts/preguntas-abiertas.md` («Cerradas el 2026-12-12»).
 
 > **Nota 2026-12-02.** El módulo en cuarentena `kimun.legacy.*` y el store anterior (`.kimun/objects`, `stores init|check|verify`, `docs *`, `models *`, `find`, `edges`, `graph`, `semantic`, `include build`) quedaron retirados. La superficie activa corre sin store sobre declaraciones Clojure en `kimun/`, paquetes por anillos (`kimun/packages/`), proyecciones (`def-projection` + SHACL) y monitoreo con git (`.kimun/seen.edn` como único puntero opcional).
 >
