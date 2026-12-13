@@ -23,6 +23,7 @@
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
+   :from-v1     {:ref "PATH" :desc "SLDB v1 store (a .sldb directory) to read (stores ingest)"}
    :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
    :host        {:ref "HOST" :desc "Address to bind (default 127.0.0.1; a non-loopback host needs a token)"}
    :idle-ms     {:ref "MS" :desc "Resident idle shutdown timeout in milliseconds (resident start)"}

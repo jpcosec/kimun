@@ -1,0 +1,9 @@
+# Trimmed SLDB v1 store (shapes sampled read-only from SLDB_1/deskops/.sldb, 2026-12-13).
+version: 1
+models:
+- name: InboxNoteDoc
+  model_ref: deskops.models:InboxNoteDoc
+  path: deskops/models/inbox_note.py
+- name: StepDoc
+  model_ref: deskops.models:StepDoc
+  path: deskops/models/step.py
