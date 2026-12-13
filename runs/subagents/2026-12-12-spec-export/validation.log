@@ -1,0 +1,35 @@
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi        11Gi       1.3Gi       2.0Gi       5.2Gi       4.0Gi
+
+== sldb binary on PATH ==
+sldb 0.1.16 (v0.1.16-199-g7ad9e6cbe-dirty at /home/jp/proyectos/SLDB_1/sldb)
+
+== validator rule (SLDB_1/sldb, read-only) ==
+(empty above = the validator file is CLEAN)
+9502ef15b feat(notations): el tipo state valida el árbol de contains, una inicial por región y el final alcanzable, y la guarda se unifica en attributes.guard
+
+    if d.data.initial in parent:
+        raise ValidationError(
+            f"Initial state '{d.data.initial}' is contained by '{parent[d.data.initial]}': each region "
+            f"has a single initial and the diagram initial must be a top-level state in {d.id}")
+    children = {s.id: list(s.contains or []) for s in d.data.states}
+    has_outgoing = {t.from_ for t in d.data.transitions}
+
+== kimun export initial (before fix) ==
+initial: (first-root r ids lines focus)  ; focus even when nested
+
+== counterfactual with the real binary ==
+top-level initial -> exit=0
+nested initial -> exit=1
+error: [notations/spec-invalid] /tmp/old3.yml: Initial state 'Machine_Running' is contained by 'Machine': each region has a single initial and the diagram initial must be a top-level state in kimun-view
+
+== bb lint ==
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+
+== bb test kimun.lib.notation.spec-export-test ==
+      924 ms  kimun.lib.notation.spec-export-test
+{:test 7, :pass 41, :fail 0, :error 0, :namespaces 1}
+
+== bb oracle ==
+14 rows, 0 mismatches

@@ -806,6 +806,9 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
+- model: TaskDebugDoc
+  paths:
+  - desk/tasks/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado.md
 graph_backend: networkx
 policy: {}
 project_graph:

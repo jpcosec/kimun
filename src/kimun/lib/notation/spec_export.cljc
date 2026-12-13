@@ -160,11 +160,28 @@
              (first (remove entered (map :id (:nodes r))))
              (:id (first (:nodes r)))))))
 
+(defn- top-level
+  "`sid` or its outermost container, in `kids` (`{parent [child …]}`).
+
+   A state diagram declares one initial, the diagram's, so it must be a state of the first
+   level: a contained initial would leave its own region and the one above it without one.
+   That is `sldb`'s committed rule (`notations validate`, `validate_state.py`:
+   «Initial state '…' is contained by '…': each region has a single initial and the diagram
+   initial must be a top-level state»), so the export climbs from the focus to the ancestor
+   that rule accepts."
+  [kids sid]
+  (loop [cur sid seen #{}]
+    (if (or (nil? cur) (contains? seen cur))
+      sid
+      (if-let [parent (some (fn [[p cs]] (when (some #{cur} cs) p)) kids)]
+        (recur parent (conj seen cur))
+        cur))))
+
 (defn- state-data [r ids title focus]
   (let [kids (contains-map r ids)
         lines (lines-of r ids)]
     {"entity" title
-     "initial" (first-root r ids lines focus)
+     "initial" (top-level kids (first-root r ids lines focus))
      "states" (vec (for [n (:nodes r) :let [sid (ids (:id n))]]
                      (cond-> {"id" sid "label" (label-of n)}
                        (seq (kids sid)) (assoc "contains" (kids sid)))))
