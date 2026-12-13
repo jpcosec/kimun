@@ -165,12 +165,10 @@ include:
 - model: RelationDoc
   paths:
   - desk/lifecycle/closeout-task_completes.md
-  - desk/lifecycle/execution-task_activates.md
   - desk/lifecycle/testing-task_hands_to_closeout.md
   - desk/lifecycle/testing-task_returns_to_execution.md
 - model: RelationTypeDoc
   paths:
-  - desk/lifecycle/type-task_activates.md
   - desk/lifecycle/type-task_completes.md
   - desk/lifecycle/type-task_hands_to_closeout.md
   - desk/lifecycle/type-task_returns_to_execution.md
@@ -760,6 +758,10 @@ include:
     name: review-task-registrar-decisiones-del-dueno-2026-12-12-rs1-d-g-fuera-de-alcance-ratificaciones-descartes-evidence-document-1
   - path: desk/reviews/task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle/evidence-external-1.md
     name: review-task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle-evidence-external-1
+  - path: desk/reviews/task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb/evidence-tests-2.md
+    name: review-task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb-evidence-tests-2
+  - path: desk/reviews/task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb/evidence-commit-2.md
+    name: review-task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb-evidence-commit-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -769,7 +771,6 @@ include:
   - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
   - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
   - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
-  - desk/tasks/task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-

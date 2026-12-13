@@ -1,0 +1,52 @@
+---
+sldb:
+  by: agent
+  at: '2026-12-13T03:40:45Z'
+  authority: generated
+  via: create_document
+# review-<task>-<kind>-<n>
+id: review-task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb-evidence-commit-2
+# preflight | bundle | reproduction | goldens | owner | node | evidence
+kind: evidence
+# kind evidence only: tests | commit | atom | materialization | document | external
+fact: commit
+# kind evidence only: what the producer verified, one item per line
+value: ''
+# doc:<Model>:<id> or empty for reviews of plan nodes
+subject: doc:TaskCodeDoc:task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb@sha256:a2a3bc45298402af07f82ab8f013bf4567d3ab4f66ecead538392e45fe9a4d68
+# <plan>/dag.yaml#node:<ID>; empty when subject names a document
+subject_ref: ''
+# RuntimeProfileDoc name or "human"
+engine: deskops-closeout
+actor: kimun
+# Run evidence directory under runs/, relative to the project root
+run_dir: ''
+input_sha256: f0bdf697d771a1bfe928abed38146e210938fb1fc80f156c8818e6e2c1889e1d
+# preflight/bundle: SHA-256 of the input with the TaskDoc replaced by its __contract__ digest
+contract_sha256: ''
+output_sha256: ''
+# pending | accepted | rejected | incomplete
+verdict: rejected
+reason: No resolvable commit reference found.
+# ISO 8601 timestamp
+created_at: '2026-12-13T03:40:44.441397+00:00'
+# ISO 8601 timestamp, empty while pending
+disposed_at: '2026-12-13T03:40:44.441397+00:00'
+disposed_by: kimun
+# e.g. system:deskops
+tags: []
+---
+
+# Closeout evidence commit of task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb
+
+## Summary
+
+_Summarize what was reviewed and the evidence this receipt records._
+
+closeout verify checked commit: (nothing found)
+
+## Disposition
+
+_Record the verdict rationale and who disposed of the review._
+
+Verdict rejected: No resolvable commit reference found.

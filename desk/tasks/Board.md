@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T03:35:25Z'
+  at: '2026-12-13T03:41:06Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- Ingest v1: kimun lee un store SLDB v1 (.sldb) sin tocar sldb [draft] - A read-only v1 ingest in kimun (ops namespace + CLI command) that opens a v1 .sldb store and emits its documents/propositions as kimun statements/declarations data, reporting per-document losses explicitly (nothing silently dropped). Proven against a fixture v1 store in-repo and a read-only run against SLDB_1/deskops/.sldb from a temp copy (never writing back into SLDB_1), with counts compared against deskops doctor/list.
