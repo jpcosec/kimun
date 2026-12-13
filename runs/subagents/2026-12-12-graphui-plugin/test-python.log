@@ -1,0 +1,11 @@
+== A. python3 -m pytest python/tests/test_graphui_plugin.py -q (no KIMUN_BIN) ==
+sss                                                                      [100%]
+3 skipped in 0.01s
+
+== B. KIMUN_BIN=/tmp/kimun-a2/... + KIMUN_POD ==
+...                                                                      [100%]
+3 passed in 5.71s
+
+== whole python suite, mode A ==
+...................sss.....sssssss...............                        [100%]
+39 passed, 10 skipped in 4.62s
