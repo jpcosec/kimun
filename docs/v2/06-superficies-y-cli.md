@@ -17,9 +17,12 @@
 > `src/kimun/face/cli/main.cljc:26-49`, y `bin/kimun --help` los lista: `eval` (y la forma
 > suelta `'(...)'`), `repl`, `plugins`, `types`, `pkg`, `doctor`, `vocab`, `sparql`, `view`,
 > `stores`, `include`, `extract`, `render`, `validate`, `fields`, `declare`, `code`, `serve`,
-> `mcp` y `resident` — veinte. Para el contrato de superficie del consumidor manda
-> `18-superficie-para-consumidores.md`, que se escribió ya contra esta CLI; aquí queda la
-> historia, útil para leer lo que se retiró y por qué.
+> `mcp`, `resident` y `graph` (con sus subcomandos `data`, `cycles`, `node`, `edges-from`,
+> `edges-to`, `neighbors`, `descendants`, `parent`, `roots` y `find`). No cuento los grupos a
+> propósito: caduca a la semana siguiente (esta nota se escribió con veinte grupos y el día
+> que entró `graph` ya eran veintiuno). Para el contrato de superficie del consumidor manda
+> `18-superficie-para-consumidores.md`; aquí queda la historia, útil para leer lo que se retiró
+> y por qué.
 
 ## 1. Envelope, opciones globales y códigos de salida
 
@@ -491,7 +494,7 @@ Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del stor
 | `graph query` | `-f FILE.json` | `{:count :nodes […]}`; consulta malformada ⇒ `graph/bad-query` (3) |
 | `graph neighborhood ID` | `--depth N` (1), `--direction both\|incoming\|outgoing`, `--relation R` | `{:node :depth :direction :nodes [id]}` |
 | `graph path FROM TO` | `--directed`, `--relation R \| --all-relations` | `{:from :to :length :path [id]}`; sin ruta ⇒ `graph/empty` (1) |
-| `graph cycles` | `--limit N` (10), `--relation R` | `{:count :cycles [[id]]}` |
+| `graph cycles` | `--limit N` (10), `--relation R` | `{:count :cycles [[id]]}`, con los caminos como listas de ids |
 | `graph order` | `--relation R` | `{:order [id] :layers [[id]]}`; ciclo ⇒ `graph/cycle` (3) |
 | `graph components` | `--type T`, `--relation R` | `{:count :components [[id]]}` |
 | `graph central` | `--metric pagerank\|betweenness\|degree\|in_degree\|out_degree` (pagerank), `--limit N` (20), `--kind` (nombre v1 de `--metric`), `--type T` | `{:metric :nodes [{:id :score}]}` |

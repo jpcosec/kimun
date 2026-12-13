@@ -253,6 +253,19 @@
                           :detail (or (:message f) (pr-str f))})]
     (vec (concat proj-findings type-findings scxml-findings))))
 
+(def ^:private history-roots
+  "Paths whose Markdown is history, not live documentation: `docs/archive/` (the archived
+   v2 drafts and the material kept as reference) and `runs/` (session evidence and
+   measurements). A `[[link]]` there points at something that was left behind on purpose,
+   so it is not a broken link of the project: on 2026-12-13 doctor reported 138 of them
+   here and none of the 5 in `docs/v2/` was actionable the same way."
+  ["docs/archive/" "runs/"])
+
+(defn- history?
+  "True when `path` is under one of `history-roots`."
+  [path]
+  (boolean (some #(str/starts-with? (str path) %) history-roots)))
+
 (defn- check-links
   "Finds unresolved `[[links]]` across project Markdown files."
   [read-now repo-paths]
@@ -268,6 +281,7 @@
                                  :when (contains? present p)]
                              {:path p :source :path}))))]
     (vec (for [f (props/members "**/*.md" repo-paths)
+               :when (not (history? f))
                :let [text (read-now f)]
                :when (string? text)
                l (:links (links/recover-links f {:lookup lookup :content #(or (read-now %) "")}))

@@ -119,10 +119,11 @@
       (is (= "PROVENANCE" (by "grounded_by"))))))
 
 (deftest parse-grammar-edges
-  (testing "behaviour of sldb.links.parser run against v1 (no v1 test): offsets, no code awareness, no aliases or fragments"
-    (is (= [{:raw "[[a]]" :target "a" :kind :link :start 1 :end 6 :predicate nil :w5h1-type nil}]
-           (links/parse-links "`[[a]]`")) "code spans are not skipped")
-    (is (= ["b"] (mapv :target (links/parse-links "```\n[[b]]\n```"))) "fenced code is not skipped")
+  (testing "behaviour of sldb.links.parser run against v1 (no v1 test): offsets, no aliases or fragments"
+    ;; v1 read a link inside code like any other; since 2026-12-13 code spans and fenced blocks
+    ;; are skipped (a-link-inside-code-is-not-a-link, below).
+    (is (= [] (links/parse-links "`[[a]]`")) "code spans are skipped")
+    (is (= [] (mapv :target (links/parse-links "```\n[[b]]\n```"))) "fenced code is skipped")
     (is (= [["a | b" :link 0 11] ["c#d" :transclusion 12 20] ["" :link 21 26]]
            (mapv (juxt :target :kind :start :end) (links/parse-links "[[ a | b ]] ![[c#d]] [[ ]]")))
         "alias and fragment stay part of the target; empty target allowed")
@@ -187,3 +188,23 @@
         "depth 1 does not follow")
     (is (= [] (:links (links/recover-links "/lk/a.md" (assoc cyc :depth 0)))))
     (is (= "c" (recovery/stem "/lk/c.md")))))
+
+(deftest a-link-inside-code-is-not-a-link
+  ;; v1 parsed `[[x]]` inside code like any other (the parser's docstring said so); that made
+  ;; every documented example a broken link of the project (145 findings on this repo,
+  ;; 2026-12-13). A code span or a fenced block holds text, not links.
+  (testing "an inline code span is skipped, the link beside it is not"
+    (let [ls (parser/parse-links "un `[[ejemplo]]` y [[real]]")]
+      (is (= ["real"] (mapv :target ls)))))
+  (testing "a fenced code block is skipped, whatever its fence"
+    (doseq [text ["```\n[[a]]\n```\n[[out]]"
+                  "~~~clj\n[[a]]\n~~~\n[[out]]"
+                  "  ```\n[[a]]\n  ```\n[[out]]"]]
+      (is (= ["out"] (mapv :target (parser/parse-links text))) (pr-str text))))
+  (testing "an unclosed fence hides what follows it, as in CommonMark"
+    (is (= [] (mapv :target (parser/parse-links "```\n[[a]]\n")))))
+  (testing "a predicate link inside code is skipped too"
+    (is (= [] (mapv :target (parser/parse-links "`[sup:: [[a]]]`"))))
+    (is (= ["a"] (mapv :target (parser/parse-links "[sup:: [[a]]]")))))
+  (testing "backticks of a length that does not pair are not a code span"
+    (is (= ["a"] (mapv :target (parser/parse-links "`` ` [[a]]"))))))

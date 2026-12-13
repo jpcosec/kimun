@@ -116,6 +116,29 @@
       (is (false? (:ok cli-res)))
       (is (= 3 (:exit cli-res))))))
 
+(deftest links-in-archive-and-runs-are-history-and-not-broken-links
+  ;; 138 of the 145 link errors of this repo were `[[links]]` of archived material and of
+  ;; session evidence (2026-12-13); neither is live documentation.
+  (let [dir (make-healthy-project)]
+    (fs/create-dirs (fs/path dir "docs" "archive"))
+    (fs/create-dirs (fs/path dir "docs" "v2"))
+    (fs/create-dirs (fs/path dir "runs" "subagents" "2026-01-01-x"))
+    (spit (str (fs/path dir "docs" "archive" "old.md")) "# Old\n\nVer [[no-existe]].\n")
+    (spit (str (fs/path dir "runs" "subagents" "2026-01-01-x" "REPORT.md")) "# R\n\nVer [[tampoco]].\n")
+    (spit (str (fs/path dir "docs" "v2" "live.md")) "# Live\n\nVer [[falta]].\n")
+    (let [rep (doctor/diagnose dir)
+          link-errs (filter #(= :links (:category %)) (get-in rep [:by-severity :error]))]
+      (is (= [["docs/v2/live.md" "falta"]] (mapv (juxt :doc :target) link-errs))
+          "only the live document's link is reported")
+      (is (not-any? #(re-find #"archive|runs/" (str (:doc %))) link-errs)))))
+
+(deftest a-link-inside-code-is-not-a-broken-link
+  (let [dir (make-healthy-project)]
+    (spit (str (fs/path dir "docs" "code.md"))
+          "# Code\n\nEl ejemplo `` `[[x]]` `` y una valla:\n\n```\n[[y]]\n```\n")
+    (let [rep (doctor/diagnose dir)]
+      (is (= [] (filter #(= :links (:category %)) (get-in rep [:by-severity :error])))))))
+
 (deftest http-lint-includes-broken-links-and-doctor-route-responds
   (with-server
     (fn [proj]
