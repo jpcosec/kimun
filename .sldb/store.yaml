@@ -772,6 +772,14 @@ include:
     name: review-task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3-evidence-commit-1
   - path: desk/reviews/task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3/evidence-atom-1.md
     name: review-task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3-evidence-atom-1
+  - path: desk/reviews/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/preflight-1.md
+    name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-preflight-1
+  - path: desk/reviews/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/bundle-1.md
+    name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-bundle-1
+  - path: desk/reviews/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/evidence-commit-1.md
+    name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-evidence-commit-1
+  - path: desk/reviews/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/evidence-document-1.md
+    name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-evidence-document-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -784,9 +792,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18.md
 graph_backend: networkx
 policy: {}
 project_graph:

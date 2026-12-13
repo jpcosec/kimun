@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T04:30:11Z'
+  at: '2026-12-13T04:35:27Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- RS2: contrato de superficie de kimun para consumidores (docs/v2/18) [draft] - docs/v2/18-superficie-para-consumidores.md: the stable consumer contract — for each consumer usage in the inventory, the kimun equivalent (CLI command / HTTP route / MCP tool / plugin package / Python-wrapper entry), envelope+exit-code contract, error types, and explicit non-guarantees; registered in docs/v2/README.md authority table. Every mapping cites code (file:line) or the inventory section.

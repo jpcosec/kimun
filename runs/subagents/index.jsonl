@@ -81,3 +81,4 @@
 {"task_id": "task-primera-release-push-tag-v2-0-0-alpha-1-correr-release-yml-y-publicar-bundle", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
