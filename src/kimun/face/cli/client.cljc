@@ -191,6 +191,24 @@
           (.put pb-env k v))))
     (.start pb)))
 
+(def stale-answer
+  "The failure the CLI reports when the resident answered a usage error and did not know the
+   command: a resident started before the command existed still serves its own older code
+   (`kimun graph cycles` answered `unknown subcommand` until the resident was restarted,
+   2026-12-13). The command then runs locally, which is where the answer is right."
+  "the resident is running older code and does not know this command")
+
+(defn stale-usage-answer?
+  "True when resident response `resp` is a usage failure that says the command is unknown: the
+   `cli/usage` envelope with exit 6 whose rendered output names an unknown (sub)command. Usage
+   comes from `argv` and the option specs only, never from the resident's session, so running
+   the same `argv` locally is always at least as right as the forwarded answer."
+  [resp]
+  (boolean
+   (and (= 6 (:exit resp))
+        (string? (:output resp))
+        (str/includes? (str (:output resp)) "unknown subcommand"))))
+
 (defn ensure-resident!
   "Ensures a resident process is listening at `(:socket paths)` for `root`,
    spawning one on demand and polling until ready. Returns true when ready."
@@ -227,13 +245,14 @@
                                        :argv (vec argv)
                                        :env (into {} env)
                                        :cwd (str cwd)})]
-            (if (contains? resp :exit)
-              {:forwarded true
-               :output (:output resp)
-               :err (:err resp)
-               :exit (int (:exit resp))
-               :streamed (boolean (:streamed resp))}
-              {:forwarded false})
+            (cond
+              (not (contains? resp :exit)) {:forwarded false}
+              (stale-usage-answer? resp) (throw (ex-info stale-answer {:resp resp}))
+              :else {:forwarded true
+                     :output (:output resp)
+                     :err (:err resp)
+                     :exit (int (:exit resp))
+                     :streamed (boolean (:streamed resp))})
             {:forwarded false})
           {:forwarded false}))
       (catch Throwable t

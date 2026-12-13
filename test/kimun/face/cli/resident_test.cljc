@@ -7,10 +7,14 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [cheshire.core :as json]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.client :as client]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util :as ktu])
+  (:import [java.io BufferedReader BufferedWriter]
+           [java.net StandardProtocolFamily UnixDomainSocketAddress]
+           [java.nio.channels Channels ServerSocketChannel]))
 
 (def ^:private repo-root
   (System/getProperty "user.dir"))
@@ -167,3 +171,52 @@
         (run-cli root env "resident" "stop")
         (fs/delete-tree root)
         (fs/delete-tree rdir)))))
+
+(deftest a-resident-running-older-code-does-not-answer-for-the-cli
+  ;; The resident serves the code it loaded at start. After `kimun graph` was added, a live
+  ;; resident answered `unknown subcommand` and the CLI reported that answer (2026-12-13): the
+  ;; CLI now runs such a command locally instead, which is where the answer is right.
+  (let [root (ktu/temp-dir "kimun-stale-proj-")
+        rdir (ktu/temp-dir "kr-")
+        env {"KIMUN_RESIDENT_DIR" (str rdir)}
+        paths (client/runtime-paths env (str root))
+        sock (fs/path (:socket paths))
+        srv (ServerSocketChannel/open StandardProtocolFamily/UNIX)]
+    (fs/create-dirs (fs/path root "kimun"))
+    (spit (str (fs/path root "kimun" "p.clj"))
+          "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
+    (fs/create-dirs (fs/parent sock))
+    (.bind srv (UnixDomainSocketAddress/of (str sock)))
+    (let [answer (fn [req]
+                   (if (= "ping" (:op req))
+                     {:ok true :pid 424242}
+                     {:exit 6 :err "" :streamed false
+                      :output (str (json/generate-string
+                                    {:ok false
+                                     :error {:type "cli/usage"
+                                             :message "unknown subcommand `graph cycles`; known: "}})
+                                   "\n")}))
+          server (Thread.
+                  ^Runnable
+                  (fn []
+                    (loop []
+                      (when-let [conn (try (.accept srv) (catch Throwable _ nil))]
+                        (with-open [c conn]
+                          (let [r (BufferedReader. (Channels/newReader c "UTF-8"))
+                                w (BufferedWriter. (Channels/newWriter c "UTF-8"))]
+                            (when-let [line (.readLine r)]
+                              (.write w (str (json/generate-string (answer (json/parse-string line true))) "\n"))
+                              (.flush w))))
+                        (recur)))))]
+      (.setDaemon server true)
+      (.start server)
+      (try
+        (let [res (run-cli root env "graph" "cycles")]
+          (is (= 0 (:exit res)) (pr-str res))
+          (is (str/includes? (str (:err res)) "older code") (pr-str (:err res)))
+          (is (true? (get-in res [:json :ok])) (pr-str res))
+          (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res)))
+        (finally
+          (.close srv)
+          (fs/delete-tree root)
+          (fs/delete-tree rdir))))))
