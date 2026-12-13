@@ -4,7 +4,7 @@
    Never mutates or deletes prior declarations: every redirection, retyping, or
    rename emits a new form carrying `:replaces` and an explicit `:reason`.
    There is no retraction form: taking a proposition out is removing the form
-   that declares it from its file (`kimun declare remove prop:ID`), and git
+   that declares it from its file (`kimun declare remove --to FILE 'FORM'`), and git
    keeps the history; retraction with dependency maintenance is open
    (docs/v2/14 §5, findings F04/F17)."
   (:require [clojure.string :as str]
