@@ -31,9 +31,13 @@ atoms: []
 
 ## Rationale
 
+_Explain why this task exists or the business driver behind it._
+
 Con el almacenamiento Datalevin v3 (datoms directos + 3 DBIs KV), `reading-cache` `v2.edn.gz` y las clases/mixins puras EDN ya aterrizados en la rama `residente`, quedan cuatro remates concretos del motor y la CLI más la verificación de escala real (~2.500 documentos) en disco.
 
 ## Goal
+
+_Describe the concrete result this task must produce._
 
 1. Sincronizar `:stat-sig`, limpiar `:declare-read-cache` y refrescar `:decl-graph` en el residente cuando `eval` modifica `kimun/**/*.clj`.
 2. Exponer `kimun doctor --compact` delegando en `engine/compact-dir!` (rebuild atómico v3 + borrado seguro de DBIs legacy).
@@ -41,7 +45,21 @@ Con el almacenamiento Datalevin v3 (datoms directos + 3 DBIs KV), `reading-cache
 4. Deduplicar helpers comunes (`ref-id`, `basename`, `vals-of`, `term`, etc.) en `scripts/deskops_readers/*.clj` importando desde `desk.base` si el mecanismo `::helpers` de `declare.cljc` lo soporta.
 5. Medir el peso en disco y latencia con ~2.500 documentos sintéticos en `/dev/shm` usando clases EDN frente al layout previo.
 
+## Scope
+
+_State what is in scope and what is out of scope._
+
+El residente y la CLI, no el motor de almacenamiento: `src/kimun/face/cli/resident.cljc`, `src/kimun/lib/session/engine.cljc`, `src/kimun/ops/doctor.cljc`, `src/kimun/face/cli/commands/{doctor,declare}.cljc`, `src/kimun/face/cli/specs.cljc` y `scripts/deskops_readers/`. La medición de escala usa `/dev/shm` y no deja artefactos.
+
+## Implementation Path
+
+_Outline the expected implementation route or affected surface._
+
+Sincronizar el residente tras un `eval` que toca `kimun/**/*.clj`, delegar `doctor --compact` en `engine/compact-dir!`, implementar `declare remove --to FILE 'FORM'` simétrico a `add`, deduplicar los helpers de los readers importándolos desde `desk.base`, y medir con ~2.500 documentos sintéticos antes de cerrar.
+
 ## Validation
+
+_List the checks required before this task can close._
 
 - `bb lint`: ok (144 files, 27 packages).
 - `kimun.lib.session.engine-test`, `kimun.ops.doctor-test`, `kimun.face.cli.declare-project-test`, `kimun.face.cli.resident-test`, `kimun.deskops-readers-test`: pass (`0 failures, 0 errors`).
@@ -50,3 +68,9 @@ Con el almacenamiento Datalevin v3 (datoms directos + 3 DBIs KV), `reading-cache
   - Residente tibio `declare read`: 515,6 ms; `eval` consulta Datalog: 69,8 ms.
   - `doctor --compact`: `compacted? true`, `8.294.400 B -> 8.294.400 B`.
   - Compresión de instancias vía `kimun.lib.models.classes` (`compact-instance` vs `expand-instance` en 2.500 `Task`): 5.832 -> 19.999 triples (3,43x).
+
+## Done When
+
+_Name the observable condition that makes the task complete._
+
+El residente refleja una edición de `kimun/**/*.clj` sin reiniciar, `doctor --compact` reporta `compacted? true`, `declare remove` falla en vez de escribir si el proyecto deja de evaluar, los helpers de los readers viven en un solo lugar, y el benchmark de ~2.500 documentos queda medido (eval inicial 33.310,6 ms; residente tibio 515,6 ms).

@@ -225,7 +225,11 @@
        "⸢rev•disposition⸥\n"))
 
 (def-projection TaskDoc
-  "Projection between `desk/tasks/task-*.md` and `desk/Task` + `desk/TaskShape`."
+  "Projection between `desk/tasks/task-*.md` and `desk/Task` + `desk/TaskShape`.
+   Cada sección tiene que llevar su línea de consigna (`_Explain why…_`, `_Name the observable
+   condition…_`): la receta de extracción casa los nodos de la plantilla en orden, así que una
+   sección sin su consigna no se extrae y el campo queda vacío — pasó con dos tareas cerradas
+   el 2026-12-13, que el doctor denunciaba como `shapes/Violation` de `desk/done-when`."
   {:class desk/Task
    :shape desk/TaskShape
    :template task-template
