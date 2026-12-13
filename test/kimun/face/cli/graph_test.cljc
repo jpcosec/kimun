@@ -68,7 +68,7 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "neighbors" "node"]
+      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node"]
              (get-in e [:error :data :known]))))))
 
 (deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
@@ -115,3 +115,26 @@
         (let [e (run-cli dir "graph" "descendants" "a" "--format" "json")]
           (is (= "cli/usage" (get-in e [:error :type])))
           (is (= 6 (:exit e))))))))
+
+(deftest graph-find-looks-for-a-node-by-its-text
+  (let [dir (project)]
+    (testing "an exact and a case-insensitive match, best first"
+      (let [e (run-cli dir "graph" "find" "A" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "A" (get-in e [:data :query])) "the query comes back as it was asked")
+        (is (= ["a"] (mapv :id (get-in e [:data :nodes]))))))
+    (testing "a query no node holds answers no nodes, not an error"
+      (let [e (run-cli dir "graph" "find" "zzz" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (zero? (get-in e [:data :count])))
+        (is (= [] (get-in e [:data :nodes])))))
+    (testing "--kind filters, --limit caps, and both compose"
+      (let [e (run-cli dir "graph" "find" "a" "--kind" "term" "--limit" "1" "--format" "json")]
+        (is (= 1 (get-in e [:data :count])))
+        (is (= ["term"] (mapv :kind (get-in e [:data :nodes])))))
+      (let [e (run-cli dir "graph" "find" "a" "--kind" "anchor" "--format" "json")]
+        (is (zero? (get-in e [:data :count])) "the fixture declares no anchor")))
+    (testing "no text is cli/usage"
+      (let [e (run-cli dir "graph" "find" "--format" "json")]
+        (is (= "cli/usage" (get-in e [:error :type])))
+        (is (= 6 (:exit e)))))))

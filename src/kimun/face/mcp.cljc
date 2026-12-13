@@ -177,6 +177,14 @@
     :inputSchema (obj {:node {:type "string" :description "The node ID"}
                        :relation {:type "string" :description "The relation to walk, e.g. vocab.rdfs/subClassOf"}} ["node" "relation"])
     :argv (fn [a] ["graph" "descendants" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_find" :read-only true
+    :description "The nodes whose ID or label holds `text`, case insensitive, best match first (exact label, label prefix, exact ID, then the ones that hold it). Text over the graph the declarations name, not over the files."
+    :inputSchema (obj {:text {:type "string" :description "The text to look for"}
+                       :kind {:type "string" :description "Only nodes of this kind"}
+                       :limit {:type "integer" :description "At most this many nodes (default 20)"}} ["text"])
+    :argv (fn [a] (cond-> ["graph" "find" (get a "text")]
+                    (get a "kind") (into ["--kind" (get a "kind")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
    {:name "kimun_graph_cycles" :read-only true
     :description "The node paths that close a cycle over the declared relations (optionally only `relation`)."
     :inputSchema (obj {:relation {:type "string" :description "Only this relation"}

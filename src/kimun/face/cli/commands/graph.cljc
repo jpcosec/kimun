@@ -166,6 +166,49 @@
                             :descendants (vec (rest seen))}})
             (recur (into seen found) (into seen-set found) found)))))))
 
+(defn- label-of
+  "The text a node shows: its `:label`, else its `:semantics` `term` or `label`, else its `:id`."
+  [n]
+  (or (:label n) (get-in n [:semantics :term]) (get-in n [:semantics :label]) (:id n)))
+
+(defn- rank
+  "How well a node matches `query` (lower is better): 0 the label is the query, 1 it starts
+   with it, 2 the id is the query, 3 the label holds it, 4 the id holds it, nil no match."
+  [n query]
+  (let [q (str/lower-case query)
+        label (str/lower-case (str (label-of n)))
+        id (str/lower-case (str (:id n)))]
+    (cond
+      (= label q) 0
+      (str/starts-with? label q) 1
+      (= id q) 2
+      (str/includes? label q) 3
+      (str/includes? id q) 4
+      :else nil)))
+
+(defn find-cmd
+  "`graph find TEXT [--kind K] [--limit N]`: the nodes whose ID or label holds TEXT, case
+   insensitive, best match first (exact label, label prefix, exact ID, then the ones that
+   hold it). It is text over the graph, not over the files: what the declarations name."
+  [args opts {:keys [cwd]}]
+  (let [query (let [q (first args)] (when (string? q) (str/trim q)))
+        _ (when (str/blank? (str query))
+            (cli-args/usage! "graph" "find" "`graph find` needs the text to look for" {:args (vec args)}))
+        kind (:kind (opts-> opts))
+        limit (or (:limit (opts-> opts)) 20)
+        [nodes _] (walk-graph cwd)
+        found (->> nodes
+                   (keep (fn [n] (when-let [r (rank n query)] (assoc n ::rank r))))
+                   (filter #(or (nil? kind) (= kind (name (or (:kind %) "")))))
+                   (sort-by (juxt ::rank (comp str :id)))
+                   (take limit)
+                   (mapv #(dissoc % ::rank)))]
+    (out/ok "graph find"
+            {:data {:query query
+                    :kind kind
+                    :count (count found)
+                    :nodes found}})))
+
 (def spec
   "Option of the `graph` command group that no other group owns; `--kind` and
    `--limit` are the shared options of `kimun.face.cli.specs`."
@@ -179,7 +222,8 @@
    "edges-to" edges-to-cmd
    "node" node-cmd
    "neighbors" neighbors-cmd
-   "descendants" descendants-cmd})
+   "descendants" descendants-cmd
+   "find" find-cmd})
 
 (defn dispatch
   "Runs subcommand `sub` of the `graph` group; missing or unknown is `cli/usage`."

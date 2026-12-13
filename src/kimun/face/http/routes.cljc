@@ -303,6 +303,9 @@
                             :query {:relation "--relation"})}
    {:method :get :path "/api/graph/cycles"
     :handler (command-route ["graph" "cycles"] :query {:relation "--relation" :limit "--limit"})}
+   {:method :get :path "/api/graph/find"
+    :handler (command-route ["graph" "find"] :positional [:q] :required [:q]
+                            :query {:kind "--kind" :limit "--limit"})}
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}

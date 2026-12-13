@@ -464,7 +464,9 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`,
 > `graph cycles [--relation R] [--limit N]`, y las consultas por nodo `graph node ID`,
 > `graph edges-from NODE`, `graph edges-to NODE`, `graph neighbors NODE [--relation R]` y
-> `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo);
+> `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo) y
+> `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
+> mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}`, aristas
@@ -580,6 +582,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_graph_neighbors` | `node`, `relation?` | `graph neighbors NODE [--relation R]` |
 | `kimun_graph_descendants` | `node`, `relation` | `graph descendants NODE --relation R` |
 | `kimun_graph_cycles` | `relation?`, `limit?` (número) | `graph cycles [--relation R] [--limit N]` |
+| `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 
 Lo que supone del protocolo (sin poder contrastarlo con la especificación): `tools/list` devuelve `{tools [{name description inputSchema annotations {readOnlyHint bool}}]}`; `tools/call` recibe `{name arguments}` y devuelve `{content [{type "text" text}] isError bool}`; `initialize` devuelve `{protocolVersion capabilities serverInfo {name version}}`, con la versión pedida si es `2024-11-05`, `2025-03-26` o `2025-06-18`, y `2024-11-05` si no; no hay lotes JSON-RPC (un arreglo es `-32600`); un valor de cadena (suelto o dentro de un arreglo) que empieza por `-` es `-32602` y `run` no se llama, para que ninguna herramienta reciba opciones que su esquema no declara.
 
@@ -619,10 +622,10 @@ Tabla de rutas como datos en `src/kimun/surface/http/routes.cljc`; cada ruta del
 - `/stores/sense` y `/stores/health` son lecturas puras: devuelven el envelope de `stores sense` / `stores health` sin transformarlo (no escriben en el store ni en `cache/`). `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
 - `GET /graph/{cycles,components,central,isolated,neighborhood,path}` y `GET /similar`. **Vivo
   (2026-12-13):** el grafo de las declaraciones se sirve en `/api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,cycles}`, cada uno el envelope de su
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,cycles,find}`, cada uno el envelope de su
   subcomando de `kimun graph` (`src/kimun/face/http/routes.cljc`); nodo, `edges-from` y `edges-to`
   piden `?node=ID` como parámetro de ruta, `neighbors` acepta además `?relation=`, `descendants` lo
-  exige, y `cycles` acepta `?relation=` y `?limit=`. Un parámetro que falta es
+  exige, `cycles` acepta `?relation=` y `?limit=`, y `find` pide `?q=TEXTO` y acepta `?kind=` y `?limit=`. Un parámetro que falta es
   `serve/missing-parameter` (400); un nodo que el grafo no nombra es `graph/missing` (404).
 - `POST /save /docs /docs/create /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
 
