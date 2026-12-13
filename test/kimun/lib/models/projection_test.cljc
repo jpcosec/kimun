@@ -315,23 +315,31 @@
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"omits it from :fields"
                               (session/open {:host host/host :sources [{:file "kimun/note.clj" :text bad}]})))))))
 
-  (deftest a-section-field-names-its-prompt-when-it-cannot-be-read
-  ;; The extraction matches the template's nodes in order, so a section whose body comes
-  ;; without the template's prompt line yields nothing. The failure used to name only the
-  ;; field (2026-12-13: two desk tasks lost their prompts and the message said `done_when`).
-  (let [tmp (ktu/temp-dir "kimun-no-prompt-")
+    (deftest a-section-is-read-with-or-without-its-prompt-and-its-absence-is-named
+  ;; The guidance line a template puts under a heading (`_Name it._`) is text for the reader,
+  ;; not a value: a document that leaves it out still extracts its section (2026-12-13). When
+  ;; the section itself is gone, the failure names the section and the prompt.
+  (let [tmp (ktu/temp-dir "kimun-prompt-")
         real (slurp "desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md")
-        without (str/replace real "_Name the observable condition that makes the task complete._\n\n" "")
+        prompt "_Name the observable condition that makes the task complete._\n\n"
         doc (fs/path tmp "task.md")
-        _ (spit (str doc) without)
         run (fn [] (:envelope (main/run ["extract" "TaskDoc" "--input" (str doc)]
                                        {"USER" "tester"} ".")))]
-    (testing "without the prompt the failure names the section and the prompt"
+    (testing "with the prompt, as the template writes it"
+      (spit (str doc) real)
+      (let [e (run)]
+        (is (true? (:ok e)) (pr-str e))
+        (is (re-find #"El residente refleja" (str (get-in e [:data :payload "done_when"]))))))
+    (testing "without the prompt the section body is still read"
+      (spit (str doc) (str/replace real prompt ""))
+      (let [e (run)]
+        (is (true? (:ok e)) (pr-str e))
+        (is (re-find #"El residente refleja" (str (get-in e [:data :payload "done_when"]))))))
+    (testing "a document without the section is `validate/missing`, and says which section"
+      (spit (str doc) (str/replace real (str "## Done When\n\n" prompt
+                                             "El residente refleja una edición de `kimun/**/*.clj` sin reiniciar, `doctor --compact` reporta `compacted? true`, `declare remove` falla en vez de escribir si el proyecto deja de evaluar, los helpers de los readers viven en un solo lugar, y el benchmark de ~2.500 documentos queda medido (eval inicial 33.310,6 ms; residente tibio 515,6 ms).\n") ""))
       (let [e (run)]
         (is (false? (:ok e)) (pr-str e))
         (is (= "validate/missing" (get-in e [:error :type])))
         (is (re-find #"done_when" (get-in e [:error :message])))
-        (is (re-find #"prompt line" (get-in e [:error :message])) (get-in e [:error :message])))
-      (testing "a document that keeps the prompt extracts"
-        (spit (str doc) real)
-        (is (true? (:ok (run))))))))
+        (is (re-find #"prompt line" (get-in e [:error :message])) (get-in e [:error :message]))))))
