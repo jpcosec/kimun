@@ -288,6 +288,21 @@
    {:method :get :path "/api/catalog" :handler (command-route ["eval" "--read-only" "--" "(sdk-catalog)"])}
    {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
    {:method :get :path "/api/graph" :handler api-graph}
+   ;; the graph traversals of `kimun graph` (2026-12-13): the same argv, the same envelope
+   {:method :get :path "/api/graph/node" :paths [:node]
+    :handler (command-route ["graph" "node"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/edges-from" :paths [:node]
+    :handler (command-route ["graph" "edges-from"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/edges-to" :paths [:node]
+    :handler (command-route ["graph" "edges-to"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/neighbors" :paths [:node]
+    :handler (command-route ["graph" "neighbors"] :positional [:node] :required [:node]
+                            :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/descendants" :paths [:node]
+    :handler (command-route ["graph" "descendants"] :positional [:node] :required [:node :relation]
+                            :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/cycles"
+    :handler (command-route ["graph" "cycles"] :query {:relation "--relation" :limit "--limit"})}
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}

@@ -1,0 +1,53 @@
+(ns kimun.face.http.graph-test
+  "The graph traversals of `kimun graph` over HTTP (`/api/graph/{node,edges-from,edges-to,
+   neighbors,descendants,cycles}`, 2026-12-13): the same argv the CLI takes, the same
+   envelope as its answer, and a 400 for a missing path parameter."
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.face.http.support :as sup]))
+
+(defn- project-with-a-cycle!
+  "A project whose `kimun/` declares `isa a b`, `isa b a` and `knows a c`."
+  [proj]
+  (fs/create-dirs (fs/path proj "kimun"))
+  (spit (str (fs/path proj "kimun" "p.clj"))
+        "(ns p)\n(relation isa \"A is a B.\")\n(relation knows \"A knows B.\")\n(isa a b)\n(isa b a)\n(knows a c)\n"))
+
+(deftest the-graph-traversals-answer-over-http
+  (sup/with-server project-with-a-cycle!
+    (fn [base _proj]
+      (let [get! (fn [path] (sup/req :get (str base path)))]
+        (testing "node: what leaves it and what reaches it"
+          (let [r (get! "/api/graph/node?node=a")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= "graph node" (get-in r [:json :command])))
+            (is (= "a" (get-in r [:json :data :node :id])))
+            (is (= 2 (count (get-in r [:json :data :out]))))
+            (is (= 1 (count (get-in r [:json :data :in]))))))
+        (testing "edges-from and edges-to"
+          (is (= 2 (get-in (get! "/api/graph/edges-from?node=a") [:json :data :count])))
+          (is (= 1 (get-in (get! "/api/graph/edges-to?node=a") [:json :data :count]))))
+        (testing "neighbors, and the relation filters them"
+          (is (= 3 (get-in (get! "/api/graph/neighbors?node=a") [:json :data :count])))
+          (let [r (get! "/api/graph/neighbors?node=a&relation=p/knows")]
+            (is (= ["c"] (mapv :node (get-in r [:json :data :neighbors]))))))
+        (testing "descendants: the closure of one relation, a cycle walked once"
+          (let [r (get! "/api/graph/descendants?node=a&relation=p/isa")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= ["b"] (get-in r [:json :data :descendants])))))
+        (testing "cycles, with and without a limit"
+          (is (= [["a" "b"]] (get-in (get! "/api/graph/cycles") [:json :data])))
+          (is (= 1 (count (get-in (get! "/api/graph/cycles?limit=1") [:json :data])))))
+        (testing "a traversal of an unknown node is the command's own failure"
+          (let [r (get! "/api/graph/node?node=zzz")]
+            (is (= 404 (:status r)) (pr-str r))
+            (is (= "graph/missing" (get-in r [:json :error :type])))))))))
+
+(deftest a-missing-parameter-is-a-usage-failure
+  (sup/with-server project-with-a-cycle!
+    (fn [base _proj]
+      (doseq [path ["/api/graph/node" "/api/graph/edges-from" "/api/graph/neighbors"
+                    "/api/graph/descendants?node=a"]]
+        (let [r (sup/req :get (str base path))]
+          (is (= 400 (:status r)) path)
+          (is (= "serve/missing-parameter" (get-in r [:json :error :type])) path))))))
