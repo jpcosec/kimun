@@ -68,4 +68,50 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data"] (get-in e [:error :data :known]))))))
+      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "neighbors" "node"]
+             (get-in e [:error :data :known]))))))
+
+(deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
+  ;; The traversal helpers sldb exposed over a GraphSnapshot (`edges_from`, `edges_to`,
+  ;; `sources`, `targets`, `neighbors_via`, `children`, `descendants`): the same answers,
+  ;; read from the project's propositions.
+  (let [dir (project)]
+    (testing "edges-from: the propositions whose subject is the node"
+      (let [e (run-cli dir "graph" "edges-from" "a" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= 2 (get-in e [:data :count])) "isa a b and knows a c")
+        (is (= #{"b" "c"} (set (map :node (get-in e [:data :edges])))))
+        (is (= #{["isa" "p/isa"] ["knows" "p/knows"]}
+               (set (map (juxt #(last (clojure.string/split (:relation %) #"/")) :relation)
+                         (get-in e [:data :edges])))))))
+    (testing "edges-to: the propositions whose object is the node"
+      (let [e (run-cli dir "graph" "edges-to" "a" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= 1 (get-in e [:data :count])) "isa b a")
+        (is (= ["b"] (mapv :node (get-in e [:data :edges]))))))
+    (testing "node: the node with what leaves it and what reaches it"
+      (let [e (run-cli dir "graph" "node" "a" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "a" (get-in e [:data :node :id])))
+        (is (= 2 (count (get-in e [:data :out]))))
+        (is (= 1 (count (get-in e [:data :in])))))
+      (testing "an unknown node is graph/missing with exit 1"
+        (let [e (run-cli dir "graph" "node" "zzz" "--format" "json")]
+          (is (false? (:ok e)))
+          (is (= "graph/missing" (get-in e [:error :type])))
+          (is (= 1 (:exit e))))))
+    (testing "neighbors: both directions, and the relation filters them"
+      (let [all (run-cli dir "graph" "neighbors" "a" "--format" "json")
+            one (run-cli dir "graph" "neighbors" "a" "--relation" "p/knows" "--format" "json")]
+        (is (= 3 (get-in all [:data :count])) "b twice (in and out) and c")
+        (is (= ["c"] (mapv :node (get-in one [:data :neighbors]))))
+        (is (= ["out"] (mapv :direction (get-in one [:data :neighbors]))))))
+    (testing "descendants: the transitive closure of one relation, walks a cycle once"
+      (let [e (run-cli dir "graph" "descendants" "a" "--relation" "p/isa" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= ["b"] (get-in e [:data :descendants])))
+        (is (= 1 (get-in e [:data :count]))))
+      (testing "without --relation it is cli/usage"
+        (let [e (run-cli dir "graph" "descendants" "a" "--format" "json")]
+          (is (= "cli/usage" (get-in e [:error :type])))
+          (is (= 6 (:exit e))))))))

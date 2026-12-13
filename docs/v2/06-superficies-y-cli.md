@@ -461,13 +461,20 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 
 ### graph
 
-> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`
-> y `graph cycles [--relation R] [--limit N]` sobre las declaraciones del proyecto
+> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`,
+> `graph cycles [--relation R] [--limit N]`, y las consultas por nodo `graph node ID`,
+> `graph edges-from NODE`, `graph edges-to NODE`, `graph neighbors NODE [--relation R]` y
+> `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo);
+> todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}`, aristas
 > `{:id :source :target :relation :context :at}` con `:relation` calificada (`contexto/nombre`) y
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
-> caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las filas de abajo son de la era del
+> caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las consultas por nodo devuelven
+> `{:node :count :edges [{:node :relation :context :at :proposition}]}` (`edges-from`, `edges-to`),
+> `{:node :out :in}` (`node`, con `graph/missing` (1) si el grafo no nombra ese nodo),
+> `{:node :relation :count :neighbors [{:node :relation :direction}]}` y
+> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada. Las filas de abajo son de la era del
 > store y describen la superficie anterior al 2026-12-02.
 
 Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del store). Salvo `--snapshot`, `--local` limita la lectura al store actual; sin él, los stores enlazados alcanzables entran calificados por nombre de enlace (v1). Nada se escribe salvo el fichero de `snapshot save`, `export -o` e `ingest-sldb -o`; las rutas de salida no son absolutas.
@@ -570,6 +577,17 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
 
 Lo que supone del protocolo (sin poder contrastarlo con la especificación): `tools/list` devuelve `{tools [{name description inputSchema annotations {readOnlyHint bool}}]}`; `tools/call` recibe `{name arguments}` y devuelve `{content [{type "text" text}] isError bool}`; `initialize` devuelve `{protocolVersion capabilities serverInfo {name version}}`, con la versión pedida si es `2024-11-05`, `2025-03-26` o `2025-06-18`, y `2024-11-05` si no; no hay lotes JSON-RPC (un arreglo es `-32600`); un valor de cadena (suelto o dentro de un arreglo) que empieza por `-` es `-32602` y `run` no se llama, para que ninguna herramienta reciba opciones que su esquema no declara.
+
+### resident
+
+`resident [status|stop|start]` levanta un servidor de sesión por proyecto (socket y lock en
+`/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). `kimun <grupo> …`
+lo usa cuando está vivo, y **eso congela el mapa de grupos del arranque**: un grupo añadido
+después no existe para el residente hasta que se reinicia. Comprobado el 2026-12-13 con el
+grupo `graph` recién escrito — en proceso fresco `graph data` contesta `:ok true`,
+`stats-nodes 5779`; por `bin/kimun` con el residente viejo, `cli/usage: unknown subcommand`
+(sin subcomandos conocidos). `resident stop` es lo que lo destraba, y vale para cualquier
+cara nueva que se agregue a `groups` en `main.cljc`.
 
 ### Recorrido observable de una mutación
 
