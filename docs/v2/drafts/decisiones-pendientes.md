@@ -132,7 +132,15 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - `kernel.trees` solo tiene el contrato de un lenguaje.
   - Markdown y Clojure se registran desde `lib.languages`.
   - Las anclas dan idéntico byte a byte antes y después.
-  - Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista. Se resuelve en la decisión 11.
+  - ~~Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista.~~
+    **Corregido en el código (verificado 2026-12-13):** ningún lector se elige por el orden del
+    registro. Un localizador interno que el lenguaje que acepta el archivo no lee lo lee el lenguaje
+    marcado `:reads-unaccepted`, que `check-all` limita a uno
+    (`src/kimun/kernel/trees/language.cljc:97-108`, `src/kimun/lib/languages.cljc:7-8`), y
+    `translate-flat` lo excluye cuando es el mismo lenguaje del archivo
+    (`src/kimun/kernel/anchoring/declared.cljc:94-104`). Sin ese lenguaje el ancla queda `:inner`
+    con el motivo de reserva (`declared.cljc:87-88,100-104`), que es lo que fija
+    `test/kimun/kernel/anchoring/declared_test.cljc:122`.
 - **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: integrada en `d43265a4` y cerrada.
   - `def-hook` en `kimun/*.clj` y `kimun.kernel.action.hooks`, con condición Datalog, efectos calcular y rechazar, y las cuatro compuertas.
   - El puerto `ports.exec`, con la implementación en `ops` y sin sci en el kernel.
