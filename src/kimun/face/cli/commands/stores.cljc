@@ -64,7 +64,10 @@
   "`stores health [--full]`: Sostén anchor health verdict `{:verdict :status
    :moved :loose :missing}` (`needs-human` when any anchor fails to resolve,
    `degraded` when any supported node is `:moved` or `:loose`, else `ok`)."
-  [_args _opts {:keys [cwd]}]
+  [args _opts {:keys [cwd]}]
+  (when (seq args)
+    (err/raise :cli/usage "`stores health` takes no positional arguments"
+               {:group "stores" :subcommand "health" :args (vec args)}))
   (let [root (plugins/project-root (or cwd "."))
         [cert ancs] (ops-stores/eval-ro root '(certainty) '(anchors))
         moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))

@@ -7,7 +7,8 @@
             [clojure.string :as str]
             [kimun.face.cli.main :as main]
             [kimun.face.cli.out :as out]
-            [kimun.face.cli.specs :as specs]))
+            [kimun.face.cli.specs :as specs]
+            [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})
 (def cwd (System/getProperty "user.dir"))
@@ -98,3 +99,18 @@
         merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
     (doseq [[k v] merged]
       (is (= v (get specs/group-specs k)) (str "group-specs entry for " k)))))
+
+(deftest extra-positional-arguments-are-usage-errors-everywhere
+  ;; A command that takes no positional argument must say so instead of ignoring it
+  ;; (2026-12-13: `stores health extra`, `pkg list extra`, `types list extra` and
+  ;; `plugins list extra` answered as if nothing had been passed).
+  (let [dir (ktu/temp-dir "kimun-extra-args-")]
+    (doseq [argv [["stores" "health" "extra"]
+                  ["pkg" "list" "extra"]
+                  ["types" "list" "extra"]
+                  ["plugins" "list" "extra"]
+                  ["include" "check" "extra"]
+                  ["code" "catalog" "extra"]]]
+      (let [e (:envelope (main/run (conj argv "--format" "json") {"USER" "tester"} (str dir)))]
+        (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
+        (is (= 6 (:exit e)) (str argv))))))

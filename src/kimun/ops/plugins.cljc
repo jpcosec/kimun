@@ -76,16 +76,9 @@
     :doc "Export views drawn with a notation to the spec YAML specIR and sldb render"
     :commands {"export" {:doc "Write the specIR spec of a view (`--view NAME|EDN --notation ID [--out FILE]`)"}}}
    {:name "stores" :doc "Manage local content-addressed stores and git change sensing" :commands {}}
-   {:name "docs" :doc "Ingest, track, render, recover links, and compose documents" :commands {}}
    {:name "models" :doc "Define, inspect, and evolve typed document models" :commands {}}
    {:name "graph" :doc "Query and analyze knowledge graphs (from `.kimun` store or governed declarations)" :commands {}}
-   {:name "edges" :doc "Inspect and link store graph edges" :commands {}}
-   {:name "predicates" :doc "Manage relation predicate definitions" :commands {}}
-   {:name "find" :doc "Search documents, structured addresses, and semantic tags" :commands {}}
-   {:name "corpus" :doc "Rank and search corpus full-text indexes" :commands {}}
    {:name "fields" :doc "Query and update typed fields" :commands {}}
-   {:name "sections" :doc "List and query document sections" :commands {}}
-   {:name "semantic" :doc "Inspect and mutate semantic tag DAGs" :commands {}}
    {:name "include" :doc "Check and materialize git-versioned include boundaries" :commands {}}
    {:name "doctor" :doc "Unified project diagnostics classifying expected, repairable, and error findings" :commands {}}
    {:name "code" :doc "Sandboxed read-only SDK Clojure Code Mode" :commands {}}
@@ -764,6 +757,9 @@
   "Dispatches `kimun plugins [list|show NAME]`."
   [sub args opts {:keys [cwd]}]
   (let [action (or sub "list")]
+    (when (and (contains? #{"list"} action) (seq args))
+      (err/raise :cli/usage (str "`plugins " action "` takes no arguments, got " (pr-str (vec args)))
+                 {:group "plugins" :subcommand action :args (vec args)}))
     (with-project-session cwd (assoc opts :no-reading true)
       (fn [{:keys [root session]}]
         (let [db (:db (session/snapshot session))
@@ -829,6 +825,9 @@
   "Dispatches `kimun types [list|check|compact]`."
   [sub args opts {:keys [cwd]}]
   (let [action (or sub "list")]
+    (when (and (= "list" action) (seq args))
+      (err/raise :cli/usage (str "`types list` takes no arguments, got " (pr-str (vec args)))
+                 {:group "types" :subcommand action :args (vec args)}))
     (case action
       "list"
       (with-project-session cwd (assoc opts :no-reading true)

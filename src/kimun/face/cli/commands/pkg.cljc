@@ -27,7 +27,9 @@
 
 (defn list-cmd
   "`pkg list [--ring N]`: lists discovered packages in topological ring order."
-  [_args opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
+  (when (seq args)
+    (cli-args/usage! "pkg" "list" (str "`pkg list` takes no arguments, got " (pr-str (vec args))) {:args (vec args)}))
   (let [r (parse-ring-opt "list" opts)
         res (ops-pkg/check-packages cwd r false)]
     (if (:ok res)
