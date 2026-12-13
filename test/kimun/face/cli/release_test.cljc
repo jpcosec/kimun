@@ -86,7 +86,7 @@
           dir (:dir bundle)
           archive (:archive bundle)]
       (testing "summary and layout"
-        (is (= "2.0.0-alpha.1" (:version summary)))
+        (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= "linux-amd64" (:platform bundle)))
         (doseq [f ["bin/kimun" "bin/kimun.cmd" "lib/bb" "lib/kimun.jar" "VERSION" "LICENSE"]]
@@ -255,7 +255,7 @@
           (is (empty? (fs/glob out "*.tar.gz")))))
       (testing "--without-pod: explicit, declared in MANIFEST.edn; such a bundle runs but cannot read Markdown"
         (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar "--without-pod")
-              dir (str (fs/path out "kimun-2.0.0-alpha.1-linux-amd64"))
+              dir (str (fs/path out (str "kimun-" (str/trim (slurp (io/resource "VERSION"))) "-linux-amd64")))
               manifest (edn/read-string (slurp (str (fs/path dir "MANIFEST.edn"))))
               launcher (str (fs/path dir "bin" "kimun"))
               proj (str (fs/path tmp "proj-no-pod"))

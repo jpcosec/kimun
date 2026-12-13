@@ -9,7 +9,7 @@
 ;; CI-staged pods): a locally compiled binary is not reproducible across machines, so
 ;; nothing is claimed about it here; MANIFEST.edn of each bundle records the sha256 of
 ;; what was actually packed.
-{:version "2.0.0-alpha.1",
+{:version "2.0.0-alpha.2",
  :bb "1.13.231",
  :platforms
  [:linux-amd64
