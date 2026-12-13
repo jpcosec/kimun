@@ -44,16 +44,32 @@
       (err/raise :validate/bad-data (str "payload " p " must be a mapping of field -> value") {:path p}))
     (walk/postwalk #(cond (map? %) (into {} %) (seq? %) (vec %) :else %) v)))
 
+(defn- section-hint
+  "The hint for `field` when its description says it is read from a section: the extraction
+   matches the template's nodes in order, so the body has to be preceded by the template's
+   prompt line. Nil for the other placements."
+  [field]
+  (let [desc (str (:description field))]
+    (when (str/includes? desc "(section)")
+      (str "«" desc "»: the section body needs the template's prompt line in front of it"))))
+
 (defn- extract-strict
-  "Extracts `text` under `d` and raises `:validate/missing` if any `rev` field is nil or blank."
+  "Extracts `text` under `d` and raises `:validate/missing` if any `rev` field is nil or blank.
+   The raw extraction runs first, so the failure can name where the field lives: a section field
+   needs the template's prompt line before its body, and that is invisible in a bare field name
+   (2026-12-13: two desk tasks lost their prompts and the projection said only `done_when`)."
   [d text]
-  (let [payload (ops-models/extract d text)
-        empty (vec (filter #(contains? #{nil ""} (get payload %)) (ops-models/rev-fields d)))]
+  (let [raw (ops-models/extract-raw (:template d) text)
+        empty (vec (filter #(contains? #{nil ""} (get raw %)) (ops-models/rev-fields d)))
+        by-name (into {} (map (juxt :name identity) (:fields d)))
+        hints (into {} (keep (fn [k] (when-let [h (section-hint (get by-name k))] [k h])) empty))]
     (when (seq empty)
       (err/raise :validate/missing
-                 (str "the document has no value for required field(s): " (str/join ", " empty))
-                 {:model (:model/name d) :fields empty}))
-    payload))
+                 (str "the document has no value for required field(s): " (str/join ", " empty)
+                      (when (seq hints) (str ". " (str/join "; " (map (fn [[k h]] (str k " — " h)) hints)))))
+                 (cond-> {:model (:model/name d) :fields empty}
+                   (seq hints) (assoc :sections hints))))
+    (ops-models/extract d text)))
 
 (defn resolve-model
   "Resolves `MODEL`: if ending in `.edn`, reads and validates the model descriptor

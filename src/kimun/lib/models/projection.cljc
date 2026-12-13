@@ -399,8 +399,15 @@
                 (cond
                   (and (or (not present?) (nil? v)) (:required? f))
                   (err/raise :projection/bad-value
-                             (str "projection `" pname "` requires field `" fkey "` (" (:path f) ")")
-                             {:projection pname :field fkey :path (:path f) :reason :missing-required})
+                             (str "projection `" pname "` requires field `" fkey "` (" (:path f) ")"
+                                  (when (and (= :section (:placement f)) (:title f))
+                                    (str ": the document needs a `## " (:title f) "` section whose body "
+                                         "comes first, with the template's prompt line in front of it"
+                                         " (the projection matches the template's nodes in order)")))
+                             (cond-> {:projection pname :field fkey :path (:path f)
+                                      :reason :missing-required}
+                               (and (= :section (:placement f)) (:title f))
+                               (assoc :section (:title f) :prompt "the template's prompt line comes before the body")))
 
                   (or (not present?) (nil? v))
                   out

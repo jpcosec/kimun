@@ -58,6 +58,11 @@
   [d text]
   (extract/extract d text))
 
+(defn extract-raw
+  "The untyped values (`{field value}`, string keys) that `template` captures from `text`."
+  [template text]
+  (extract/extract-raw template text))
+
 (defn rev-fields
   "The fields of model descriptor `d` that a revision must fill."
   [d]

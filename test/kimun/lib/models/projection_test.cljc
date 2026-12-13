@@ -3,12 +3,14 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.face.cli.main :as main]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.projection :as projection]
             [kimun.lib.session.session :as session]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.plugins :as plugins]
+            [kimun.test-util :as ktu]))
 
 (def ^:private fixture-root
   "Path to the projection test fixture project."
@@ -312,3 +314,24 @@
       (let [bad (str/replace src "note.model/body {:key \"body\" :placement :section :title \"Body\"} note.model/extra" "note.model/extra")]
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"omits it from :fields"
                               (session/open {:host host/host :sources [{:file "kimun/note.clj" :text bad}]})))))))
+
+  (deftest a-section-field-names-its-prompt-when-it-cannot-be-read
+  ;; The extraction matches the template's nodes in order, so a section whose body comes
+  ;; without the template's prompt line yields nothing. The failure used to name only the
+  ;; field (2026-12-13: two desk tasks lost their prompts and the message said `done_when`).
+  (let [tmp (ktu/temp-dir "kimun-no-prompt-")
+        real (slurp "desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md")
+        without (str/replace real "_Name the observable condition that makes the task complete._\n\n" "")
+        doc (fs/path tmp "task.md")
+        _ (spit (str doc) without)
+        run (fn [] (:envelope (main/run ["extract" "TaskDoc" "--input" (str doc)]
+                                       {"USER" "tester"} ".")))]
+    (testing "without the prompt the failure names the section and the prompt"
+      (let [e (run)]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= "validate/missing" (get-in e [:error :type])))
+        (is (re-find #"done_when" (get-in e [:error :message])))
+        (is (re-find #"prompt line" (get-in e [:error :message])) (get-in e [:error :message])))
+      (testing "a document that keeps the prompt extracts"
+        (spit (str doc) real)
+        (is (true? (:ok (run))))))))
