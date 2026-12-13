@@ -1,0 +1,45 @@
+== deskops doctor --root . ==
+Errors (the desk is broken):
+- Model cannot read its own document: desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md (TaskCodeDoc: validation). Any edit through the model renders these fields back empty; rebuild the text through sldb and retrack it.
+- Model cannot read its own document: desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md (TaskCodeDoc: validation). Any edit through the model renders these fields back empty; rebuild the text through sldb and retrack it.
+- Model cannot read its own document: desk/drawer/tasks/task-ulid-descartado-retirar-puerto.md (TaskDoc: done_when). Any edit through the model renders these fields back empty; rebuild the text through sldb and retrack it.
+Alerts (the store moved under an expected change; nothing is broken):
+- TaskCodeDoc:task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur: 1 block(s) its model does not read would be lost on a rewrite (desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md)
+  register edits, moves and new documents with: deskops desk update --apply
+
+Run with --repair to attempt automatic fixes.
+exit=1
+
+== deskops list tasks --root . ==
+task-compiladores-neutros-anillo-1-y-renderizado-subgrafo | closed |  | Compilad
+task-remates-residente-disco-v3-y-clases-edn | closed |  | Remates de residente,
+task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-s
+exit=0
+
+== deskops graph missing --root . ==
+No missing graph references found.
+exit=0
+
+== git diff (only change) ==
+ .sldb/store.yaml | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+diff --git a/.sldb/store.yaml b/.sldb/store.yaml
+index 027b6a5b..ee935a5c 100644
+--- a/.sldb/store.yaml
++++ b/.sldb/store.yaml
+@@ -698,6 +698,15 @@ tag_models:
+ - ProtoAtomDoc
+ - TaskDoc
+ tag_namespaces:
++- name: architecture
++  hierarchical: true
++  folder_axis: false
++  definition: Part of the system a task changes (kernel, ops, face, lib, packages).
++  scope_note: 'Use when: The task is scoped to one part of the architecture as a whole. Not when: A
++    module, domain or layer tag names the subject more precisely.'
++  examples:
++  - architecture:kernel
++  - architecture:packages
+ - name: area
+   hierarchical: true
+   folder_axis: false

@@ -698,6 +698,15 @@ tag_models:
 - ProtoAtomDoc
 - TaskDoc
 tag_namespaces:
+- name: architecture
+  hierarchical: true
+  folder_axis: false
+  definition: Part of the system a task changes (kernel, ops, face, lib, packages).
+  scope_note: 'Use when: The task is scoped to one part of the architecture as a whole. Not when: A
+    module, domain or layer tag names the subject more precisely.'
+  examples:
+  - architecture:kernel
+  - architecture:packages
 - name: area
   hierarchical: true
   folder_axis: false
