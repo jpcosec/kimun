@@ -68,7 +68,7 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node" "parent"]
+      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node" "parent" "roots"]
              (get-in e [:error :data :known]))))))
 
 (deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
@@ -155,3 +155,32 @@
       (let [e (run-cli dir "graph" "parent" "b" "--format" "json")]
         (is (= "cli/usage" (get-in e [:error :type])))
         (is (= 6 (:exit e)))))))
+
+(deftest graph-roots-are-the-tops-of-a-relation
+  ;; `roots` needs a rule, and this is it: nodes that reach another node over the relation and
+  ;; that no other node reaches over it. Outside the relation, nothing.
+  (let [dir (ktu/temp-dir "kimun-graph-roots-")
+        _ (fs/create-dirs (fs/path dir "kimun"))
+        _ (spit (str (fs/path dir "kimun" "p.clj"))
+                (str "(ns p)\n(relation isa \"d\")\n(relation knows \"d\")\n"
+                     "(isa b a)\n(isa c a)\n(knows x y)\n"))
+        ok (run-cli dir "graph" "roots" "--relation" "p/isa" "--format" "json")
+        no-rel (run-cli dir "graph" "roots" "--format" "json")
+        arg (run-cli dir "graph" "roots" "x" "--relation" "p/isa" "--format" "json")]
+    (is (true? (:ok ok)) (pr-str ok))
+    (is (= ["b" "c"] (get-in ok [:data :roots]))
+        "b and c reach a; nobody reaches them over isa, and x/y are outside isa")
+    (is (= 2 (get-in ok [:data :count])))
+    (is (= "cli/usage" (get-in no-rel [:error :type])) "the relation is required")
+    (is (= 6 (:exit no-rel)))
+    (is (= "cli/usage" (get-in arg [:error :type])) "roots takes no positional argument")
+    (is (= 6 (:exit arg))))
+  (let [cycle (ktu/temp-dir "kimun-graph-cycle-")
+        _ (fs/create-dirs (fs/path cycle "kimun"))
+        _ (spit (str (fs/path cycle "kimun" "p.clj"))
+                (str "(ns q)\n(relation isa \"d\")\n(relation knows \"d\")\n"
+                     "(isa a b)\n(isa b a)\n(isa zz ww)\n(knows x y)\n"))
+        e (run-cli cycle "graph" "roots" "--relation" "q/isa" "--format" "json")]
+    (is (true? (:ok e)) (pr-str e))
+    (is (= ["zz"] (get-in e [:data :roots]))
+        "a<->b is a closed cycle with no entrance; ww is reached by zz; x/y are outside isa")))

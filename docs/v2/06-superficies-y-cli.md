@@ -466,7 +466,9 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > `graph edges-from NODE`, `graph edges-to NODE`, `graph neighbors NODE [--relation R]` y
 > `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo) y
 > `graph parent NODE --relation R` (los nodos que alcanzan NODE en un paso sobre R, el reverso de un
-> paso de `descendants`) y `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
+> paso de `descendants`), `graph roots --relation R` (las cimas de R: nodos que alcanzan a otro por R
+> y que nadie alcanza por R — un nodo fuera de R no es cima suya y un ciclo cerrado no tiene ninguna) y
+> `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
 > mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
@@ -583,6 +585,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_graph_neighbors` | `node`, `relation?` | `graph neighbors NODE [--relation R]` |
 | `kimun_graph_descendants` | `node`, `relation` | `graph descendants NODE --relation R` |
 | `kimun_graph_cycles` | `relation?`, `limit?` (número) | `graph cycles [--relation R] [--limit N]` |
+| `kimun_graph_roots` | `relation` | `graph roots --relation R` |
 | `kimun_graph_parent` | `node`, `relation` | `graph parent NODE --relation R` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 
@@ -624,10 +627,10 @@ Tabla de rutas como datos en `src/kimun/surface/http/routes.cljc`; cada ruta del
 - `/stores/sense` y `/stores/health` son lecturas puras: devuelven el envelope de `stores sense` / `stores health` sin transformarlo (no escriben en el store ni en `cache/`). `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
 - `GET /graph/{cycles,components,central,isolated,neighborhood,path}` y `GET /similar`. **Vivo
   (2026-12-13):** el grafo de las declaraciones se sirve en `/api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,cycles,find}`, cada uno el envelope de su
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find}`, cada uno el envelope de su
   subcomando de `kimun graph` (`src/kimun/face/http/routes.cljc`); nodo, `edges-from` y `edges-to`
   piden `?node=ID` como parámetro de ruta, `neighbors` acepta además `?relation=`, `descendants` lo
-  exige, `cycles` acepta `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, y `find` pide `?q=TEXTO` y acepta `?kind=` y `?limit=`. Un parámetro que falta es
+  exige, `cycles` acepta `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y `find` pide `?q=TEXTO` y acepta `?kind=` y `?limit=`. Un parámetro que falta es
   `serve/missing-parameter` (400); un nodo que el grafo no nombra es `graph/missing` (404).
 - `POST /save /docs /docs/create /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
 

@@ -205,6 +205,27 @@
       (out/ok "graph parent"
               {:data {:node id :relation rel :count (count parents) :parents parents}}))))
 
+(defn roots-cmd
+  "`graph roots --relation R`: the tops of relation R, the nodes that reach another node
+   over R and that no other node reaches over R (so a node outside R is not a root of it,
+   and a cycle with no entrance has no root). Ordered by node."
+  [args opts {:keys [cwd]}]
+  (let [_ (when (seq args)
+            (cli-args/usage! "graph" "roots" "`graph roots` takes no positional arguments"
+                             {:args (vec args)}))
+        rel (:relation (opts-> opts))]
+    (when-not rel
+      (cli-args/usage! "graph" "roots"
+                       "`graph roots` needs --relation R: the relation whose tops are asked for"
+                       {:args []}))
+    (let [[_ edges] (walk-graph cwd)
+          of-r (filter #(= rel (:relation %)) edges)
+          reaching (set (map :source of-r))
+          reached (set (map :target of-r))
+          roots (->> (remove reached reaching) sort vec)]
+      (out/ok "graph roots"
+              {:data {:relation rel :count (count roots) :roots roots}}))))
+
 (defn find-cmd
   "`graph find TEXT [--kind K] [--limit N]`: the nodes whose ID or label holds TEXT, case
    insensitive, best match first (exact label, label prefix, exact ID, then the ones that
@@ -243,7 +264,8 @@
    "neighbors" neighbors-cmd
    "descendants" descendants-cmd
    "find" find-cmd
-   "parent" parent-cmd})
+   "parent" parent-cmd
+   "roots" roots-cmd})
 
 (defn dispatch
   "Runs subcommand `sub` of the `graph` group; missing or unknown is `cli/usage`."

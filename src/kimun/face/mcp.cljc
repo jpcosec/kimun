@@ -182,6 +182,10 @@
     :inputSchema (obj {:node {:type "string" :description "The node ID"}
                        :relation {:type "string" :description "The relation to walk"}} ["node" "relation"])
     :argv (fn [a] ["graph" "parent" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_roots" :read-only true
+    :description "The tops of `relation`: the nodes that reach another node over it and that no other node reaches over it. A node outside the relation is not a root of it, and a cycle with no entrance has no root."
+    :inputSchema (obj {:relation {:type "string" :description "The relation whose tops are asked for"}} ["relation"])
+    :argv (fn [a] ["graph" "roots" "--relation" (get a "relation")])}
    {:name "kimun_graph_find" :read-only true
     :description "The nodes whose ID or label holds `text`, case insensitive, best match first (exact label, label prefix, exact ID, then the ones that hold it). Text over the graph the declarations name, not over the files."
     :inputSchema (obj {:text {:type "string" :description "The text to look for"}
