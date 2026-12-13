@@ -264,6 +264,9 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales.md
 graph_backend: networkx
 policy: {}
 project_graph:
