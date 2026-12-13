@@ -7,7 +7,8 @@ tags:
 - artifact:task
 - source:inbox
 current_node: ''
-history: []
+history:
+- superseded
 references: []
 depends_on: []
 pills: []

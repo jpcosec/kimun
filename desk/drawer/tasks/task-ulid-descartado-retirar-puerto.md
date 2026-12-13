@@ -7,7 +7,8 @@ tags:
 - artifact:task
 - architecture:kernel
 current_node: ''
-history: []
+history:
+- superseded
 references: []
 depends_on: []
 pills: []
