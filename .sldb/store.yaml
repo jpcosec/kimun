@@ -780,6 +780,16 @@ include:
     name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-evidence-commit-1
   - path: desk/reviews/task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/evidence-document-1.md
     name: review-task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18-evidence-document-1
+  - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/preflight-1.md
+    name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-preflight-1
+  - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/bundle-1.md
+    name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-bundle-1
+  - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/evidence-tests-1.md
+    name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-evidence-tests-1
+  - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/evidence-commit-1.md
+    name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-evidence-commit-1
+  - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/evidence-atom-1.md
+    name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

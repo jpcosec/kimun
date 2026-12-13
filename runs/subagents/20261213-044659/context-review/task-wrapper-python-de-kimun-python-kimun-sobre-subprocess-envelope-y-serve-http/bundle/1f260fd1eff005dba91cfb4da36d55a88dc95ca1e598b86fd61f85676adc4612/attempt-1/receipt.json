@@ -1,0 +1,9 @@
+{
+  "key": "task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "1f260fd1eff005dba91cfb4da36d55a88dc95ca1e598b86fd61f85676adc4612",
+  "output_sha256": "4373f10f7c0a4abd7a41d27947fbd390eb214b4f6adc5e94e5f947719655b056",
+  "start": "2026-12-13T04:46:59.980611+00:00",
+  "end": "2026-12-13T04:47:10.666835+00:00"
+}

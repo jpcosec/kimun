@@ -1,0 +1,138 @@
+{
+  "key": "task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/bundle",
+  "input_sha256": "1f260fd1eff005dba91cfb4da36d55a88dc95ca1e598b86fd61f85676adc4612",
+  "argv": [
+    "pi",
+    "--provider",
+    "deepseek",
+    "--model",
+    "deepseek-flash",
+    "--thinking",
+    "low",
+    "--offline",
+    "--no-session",
+    "--no-context-files",
+    "--no-skills",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-tools",
+    "--print",
+    "--system-prompt",
+    "Revisor barato aislado de un encargo de planificación. Trabajas solo con el input explícito: sin herramientas, historial ni otras fuentes. No ejecutas nada. Responde en español con estas secciones exactas: REFORMULACION (propósito, resultado, repo, límites), AMBIGUEDADES (numeradas, cada una con cita textual del input y qué obligaría a inventar; escribe \"ninguna\" si no hay), DRY-RUN (lecturas, cambios previstos, dependencias y validaciones futuras, sin ejecutar), FUTURO (lo que produce otro nodo o decide un humano, no ambigüedad). REFORMULACION describe el encargo del nodo, no esta revisión. DRY-RUN describe cómo lo ejecutaría un ejecutor futuro, hipotéticamente y sin ejecutar nada. Si el nodo es un agregado o paquete no ejecutable, dilo y además recorre cómo lo cumplen sus hijos, qué transfiere cada uno al siguiente y cómo se valida el resultado conjunto. Máximo 350 palabras.",
+    "@/home/jp/proyectos/kimun/runs/subagents/20261213-044659/context-review/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/bundle/1f260fd1eff005dba91cfb4da36d55a88dc95ca1e598b86fd61f85676adc4612/attempt-1/input.md"
+  ],
+  "binary": "pi",
+  "model": "deepseek/deepseek-flash",
+  "input_delivery": "file",
+  "isolation_flags": [
+    "--offline",
+    "--no-session",
+    "--no-context-files",
+    "--no-skills",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-tools"
+  ],
+  "profile": "runtime-pi-deepseek-flash",
+  "selection_reason": "deepseek-flash: perfil barato verificado en esta máquina por ritual-context-review (D4)",
+  "sources": [
+    {
+      "path": "desk/tasks/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http.md",
+      "sha256": "8ea396afe87bf00ba67e66aa9a9f27994a807006345cd86c3b09174d15b80cf6",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/pyproject.toml",
+      "sha256": "6359953e9daf0f85333a60c5594878e9a4d55ec0a2f06bcc6d5e9373cb499686",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/README.md",
+      "sha256": "d97bea8b05771b36327576b7d9ef1715dea7af515c13946ee1d9b02c3ce091e2",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/__init__.py",
+      "sha256": "dced58bb619df2d50330a408bcd2b76b1e6bea8584f8c9a0f1ccb9ee711dbc89",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/cli.py",
+      "sha256": "1e9736841aee6efc8b6a98a60cacf1a90744fedf14b61f5930e6d67a5871f927",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/ingest.py",
+      "sha256": "bd8f8e20a202b0b76ca7ceea482a49f00d4ff54a5f1625b24707a7d473c6e7fd",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/models.py",
+      "sha256": "7571633b33faedd973a328418fdf58eb6e153269ed19bd6af1b160879225cef4",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/declare.py",
+      "sha256": "75bd85ddf974c5147b44034a7d911584ed2e520cf6694c45e1599d553b64a2a3",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/packages.py",
+      "sha256": "57d679bfa379e8b9d214a85db551337ef0cfb2d969594ff280e0128a7275b31c",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/include.py",
+      "sha256": "be432b09e20b483a971704cff89414b45a0bd799455a7154b197e0e6e90aa54a",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/kimun/serve.py",
+      "sha256": "5f57b97c6d6900b5a053a68dd2d56273edd681619437c8695e500d817546b2f2",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/conftest.py",
+      "sha256": "97c916c00afdfd22c7acf6773b4dad5c061b3f25c7e84609850996cab503ec4e",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_cli.py",
+      "sha256": "850cde37888974cb6ad74c59ecc58b215cdd3eee104c47253dba9e66a3923641",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_ingest.py",
+      "sha256": "0864bd98a81fffd2b778473d10120a781bee58ea9c1e2ae24434f2e5ba3cd740",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_declare.py",
+      "sha256": "ef1099486e3face17b02636de08b1194629c961c24e2f4e94eb3c6207e71e8d6",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_serve.py",
+      "sha256": "9a1a1746a3a6f5dd43df8ffc81d3abb98e7af5818ea9125df09425f5ea4f1a11",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_real_binary.py",
+      "sha256": "28615f1a76a047eb536d4bb3388c199474dfbe8189ef27bc1b38b4f52a7201a9",
+      "projection": "whole_file"
+    },
+    {
+      "path": "python/tests/test_surface.py",
+      "sha256": "b6f79a65c4c5e548521a33daabb060445895d2c9de31b05e20b099c4c4e1b606",
+      "projection": "whole_file"
+    }
+  ],
+  "omitted_sources": [
+    {
+      "path": "desk/tasks/Board.md rituals",
+      "reason": "missing"
+    }
+  ],
+  "started": "2026-12-13T04:46:59.980611+00:00",
+  "finished": "2026-12-13T04:47:10.666835+00:00"
+}
