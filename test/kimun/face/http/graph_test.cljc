@@ -81,3 +81,13 @@
         (is (= "models/unknown" (get-in show-r [:json :error :type])))
         (testing "the name is required"
           (is (= 400 (:status (sup/req :get (str base "/api/models/show"))))))))))
+
+(deftest models-check-is-served
+  ;; `/api/models/check` (2026-12-13): a project with no declared model has nothing to read, so
+  ;; the answer is ok with zero documents.
+  (sup/with-server project-with-a-cycle!
+    (fn [base _proj]
+      (let [r (sup/req :get (str base "/api/models/check"))]
+        (is (= 200 (:status r)) (pr-str r))
+        (is (= "models check" (get-in r [:json :command])))
+        (is (zero? (get-in r [:json :data :read])))))))

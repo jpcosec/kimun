@@ -8,10 +8,15 @@
 > git, `13`. Los anillos y reglas de dependencia son `03`.
 
 > **Nota 2026-12-13: el cuerpo de este documento es de la era del store.** El inventario que
-> sigue (grupos `docs`, `models`, `find`, `edges`, `graph`, `semantic`, `corpus`, `sections`,
-> `predicates`, `rebuild-indexes` y `include build`, más el store `.kimun/` de formato 4 de §2)
-> describe la superficie **anterior al 2026-12-02**: esos grupos y ese store se retiraron
-> entonces (`05-estado.md`, nota del 2026-12-02) y hoy sólo la §1 (envelope, opciones
+> sigue (grupos `docs`, `find`, `edges`, `semantic`, `corpus`, `sections`, `predicates`,
+> `rebuild-indexes` y `include build`, más el store `.kimun/` de formato 4 de §2) describe la
+> superficie **anterior al 2026-12-02**: esos grupos y ese store se retiraron entonces
+> (`05-estado.md`, nota del 2026-12-02); `graph` volvió el 2026-12-13 con otra forma, y `models`
+> es un caso aparte —sigue registrado como plugin base con `commands: []`
+> (`plugins show models`), pero `models list` y `models show NAME` contestan igual (exit 0 y
+> `models/unknown`) mientras el resto del grupo es `cli/usage` (exit 6): comprobado el
+> 2026-12-13, y es una incoherencia entre el registro y el comportamiento, no una superficie
+> documentada. Hoy sólo la §1 (envelope, opciones
 > globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
 > `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
 > `src/kimun/face/cli/main.cljc:26-49`, y `bin/kimun --help` los lista: `eval` (y la forma
@@ -585,6 +590,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
 | `kimun_models_list` | — | `models list` |
 | `kimun_models_show` | `name` | `models show NAME` |
+| `kimun_models_check` | `name?` | `models check [NAME]` |
 | `kimun_graph_data` | `relation?`, `kind?`, `limit?` (número) | `graph data [--relation R] [--kind K] [--limit N]` |
 | `kimun_graph_node` | `node` | `graph node NODE` |
 | `kimun_graph_neighbors` | `node`, `relation?` | `graph neighbors NODE [--relation R]` |
@@ -663,6 +669,8 @@ Tabla de rutas como datos en `src/kimun/face/http/routes.cljc` (el módulo se ll
 - agregadas: `GET /db/summary`, `/api/catalog`, `/api/types`, `/api/plugins`;
 - modelos declarados: `GET /api/models` (`models list`) y `GET /api/models/show?name=`
   (`models show NAME`); un nombre que el proyecto no declara es `models/unknown` (404).
+- `GET /api/models/check[?name=]` (`models check NAME`): 200 si los documentos que esos modelos
+  ligan se leen y se escriben; `models/unreadable`, `models/roundtrip` o `models/shape` dan 3 y 400/409.
 
 **Retiradas de la era del store (404 en el `serve` de hoy, comprobado con `curl`):**
 `/stores/check`, `/stores/links`, `/docs` (y `/docs/*`), `/document`, `/document/ir`,

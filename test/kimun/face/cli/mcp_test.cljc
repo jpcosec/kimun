@@ -54,7 +54,7 @@
             "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
             "kimun_eval" "kimun_eval_write" "kimun_sexpr_catalog"
             "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"
-            "kimun_models_list" "kimun_models_show"
+            "kimun_models_list" "kimun_models_show" "kimun_models_check"
             "kimun_graph_data" "kimun_graph_node" "kimun_graph_neighbors"
             "kimun_graph_descendants" "kimun_graph_parent" "kimun_graph_roots" "kimun_graph_find" "kimun_graph_cycles"]
            (mapv #(get % "name") listed)))
@@ -104,6 +104,8 @@
                ["kimun_types_check" {} ["types" "check"]]
                ["kimun_types_compact" {"paths" ["README.md"]} ["types" "compact" "README.md"]]
                ["kimun_models_list" {} ["models" "list"]]
+               ["kimun_models_check" {} ["models" "check"]]
+               ["kimun_models_check" {"name" "TaskDoc"} ["models" "check" "TaskDoc"]]
                ["kimun_models_show" {"name" "TaskDoc"} ["models" "show" "TaskDoc"]]
                ["kimun_graph_data" {} ["graph" "data"]]
                ["kimun_graph_data" {"relation" "desk/isa" "kind" "term" "limit" 10}
@@ -203,7 +205,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 31 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 32 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

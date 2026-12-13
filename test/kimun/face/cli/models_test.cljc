@@ -2,6 +2,7 @@
   "`kimun models list` and `kimun models show NAME`: the `(def-projection …)` models a project
    declares, and the rules of one. The fixture project of the projection tests declares NoteDoc."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.test-util :as ktu]))
@@ -48,4 +49,34 @@
         (is (= 6 (:exit e))))
       (let [e (run-cli dir "models" "nope" "--format" "json")]
         (is (= "cli/usage" (get-in e [:error :type])))
-        (is (= ["list" "show"] (get-in e [:error :data :known])))))))
+        (is (= ["check" "list" "show"] (get-in e [:error :data :known])))))))
+
+(deftest models-check-says-whether-the-documents-round-trip
+  ;; The documents of the declared models: unreadable ones fail (exit 3), and a loss the model
+  ;; declares (`:lost`) is a warning, not a failure.
+  (let [dir (fixture-project)
+        ;; the fixture's note-beta points at `note-missing`, which its shape rejects: the copy
+        ;; drops that line so the healthy case is healthy for the right reason.
+        beta (fs/path dir "notes" "note-beta.md")
+        _ (spit (str beta) (str/replace (slurp (str beta)) "- note-missing\n" ""))
+        ok-run (run-cli dir "models" "check" "--format" "json")]
+    (is (true? (:ok ok-run)) (pr-str ok-run))
+    (is (= "models check" (:command ok-run)))
+    (is (= 2 (get-in ok-run [:data :read])) "the two notes the fixture links")
+    (testing "a document that cannot be read under its model is models/roundtrip (3)"
+      (spit (str (fs/path dir "notes" "note-broken.md")) "sin frontmatter ni títulos\n")
+      (let [e (run-cli dir "models" "check" "--format" "json")]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= "models/unreadable" (get-in e [:error :type])))
+        (is (= 3 (:exit e)))
+        (is (some #(= "notes/note-broken.md" (:path %)) (get-in e [:error :data :findings])))))
+    (testing "one model at a time, and an unknown one is models/unknown"
+      (let [clean (fixture-project)
+            cb (fs/path clean "notes" "note-beta.md")
+            _ (spit (str cb) (str/replace (slurp (str cb)) "- note-missing\n" ""))
+            e (run-cli clean "models" "check" "NoteDoc" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "NoteDoc" (get-in e [:data :model]))))
+      (let [e (run-cli dir "models" "check" "Nope" "--format" "json")]
+        (is (= "models/unknown" (get-in e [:error :type])))
+        (is (= 1 (:exit e)))))))

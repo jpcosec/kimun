@@ -314,6 +314,9 @@
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/api/models" :handler (command-route ["models" "list"])}
+   {:method :get :path "/api/models/check"
+    :handler (command-route ["models" "check"]
+                            :argv-fn (fn [request] (when-let [n (param request :name)] [n])))}
    {:method :get :path "/api/models/show" :paths [:name]
     :handler (command-route ["models" "show"] :positional [:name] :required [:name])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}

@@ -45,14 +45,63 @@
       (let [[rules] (ops-stores/eval-ro cwd (list 'projection-rules name))]
         (out/ok "models show" {:data rules})))))
 
+(defn check-cmd
+  "`models check [NAME]`: reads the documents the declared models link and says whether each one
+   round-trips (`projection-report`). A document whose extraction or render loses something is
+   `models/roundtrip` (3); a shape violation is `models/shape` (3). `NAME` limits it to one model."
+  [args _opts {:keys [cwd]}]
+  (let [name (first args)
+        _ (when (some? name)
+            (when (str/blank? (str/trim name))
+              (cli-args/usage! "models" "check" "`models check` takes at most one model name" {:args (vec args)})))
+        name (when (some? name) (str/trim name))
+        rep (if name
+              (let [[names] (ops-stores/eval-ro cwd '(vec (map (fn [p] (get p :name)) (projections))))]
+                (if (some #{name} names)
+                  (first (ops-stores/eval-ro cwd (list 'projection-report name)))
+                  (out/failure :models/unknown
+                               (str "the project declares no projection named " (pr-str name))
+                               {:projection name :known (vec (sort (map str names)))} 1)))
+              (first (ops-stores/eval-ro cwd '(projection-report))))
+        ;; A document that only loses what its model declares as `:lost` (YAML comments, style) is
+        ;; not a failure: it is a warning. One that could not be read or written is.
+        broken (vec (filter :error (:roundtrips rep)))
+        inexact (vec (remove :exact? (:roundtrips rep)))
+        violations (vec (:violations rep))
+        data (cond-> {:read (:read rep)
+                     :files (:files rep)
+                     :findings (vec (:findings rep))
+                     :roundtrips (:roundtrips rep)
+                     :violations violations}
+               name (assoc :model name))]
+    (cond
+      (and (map? rep) (false? (:ok rep))) rep
+      (seq (:findings rep))
+      (out/failure :models/unreadable
+                   (str (count (:findings rep)) " document(s) cannot be read under their model")
+                   data 3)
+      (seq violations)
+      (out/failure :models/shape
+                   (str (count violations) " shape violation(s) in the documents of the declared models")
+                   data 3)
+      (seq broken)
+      (out/failure :models/roundtrip
+                   (str (count broken) " document(s) cannot be read or written under their model")
+                   data 3)
+      :else
+      (out/ok "models check"
+              {:data (assoc data :exact (- (count (:roundtrips rep)) (count inexact)))
+               :warnings (mapv (fn [rt] {:path (:path rt) :losses (:losses rt)}) inexact)}))))
+
 (defn dispatch
   "Runs subcommand `sub` of `models` (`list` or `show`)."
   [sub args opts ctx]
   (case sub
     "list" (list-cmd (vec args) opts ctx)
     "show" (show-cmd (vec args) opts ctx)
+    "check" (check-cmd (vec args) opts ctx)
     (out/failure :cli/usage
                  (str (if sub (str "unknown subcommand `models " sub "`") "missing subcommand for `models`")
-                      "; expected one of: list, show")
-                 {:group "models" :subcommand sub :known ["list" "show"]}
+                      "; expected one of: check, list, show")
+                 {:group "models" :subcommand sub :known ["check" "list" "show"]}
                  6)))

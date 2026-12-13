@@ -161,6 +161,11 @@
     :description "The rules of one declared model: its class, shape, template, the fields it reads and what a round trip may not keep."
     :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}} ["name"])
     :argv (fn [a] ["models" "show" (get a "name")])}
+   {:name "kimun_models_check" :read-only true
+    :description "Whether the documents the declared models link can be read and written under them: unreadable documents, broken round trips and shape violations fail."
+    :inputSchema (obj {:name {:type "string" :description "Optional: only this model"}})
+    :argv (fn [a] (cond-> ["models" "check"]
+                    (get a "name") (conj (get a "name"))))}
    {:name "kimun_graph_data" :read-only true
     :description "The propositions of the project as a node/link graph: nodes (id, label, kind, semantics), edges (source, target, relation as its context writes it, at) and stats. Same data as GET /api/graph."
     :inputSchema (obj {:relation {:type "string" :description "Only this relation, e.g. desk/isa"}
