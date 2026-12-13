@@ -186,6 +186,25 @@
       (str/includes? id q) 4
       :else nil)))
 
+(defn parent-cmd
+  "`graph parent NODE --relation R`: the nodes that reach NODE in one step over R
+   (`descendants` walked backwards), nearest first; a node nobody reaches over R has none."
+  [args opts {:keys [cwd]}]
+  (let [id (node-id "parent" args)
+        rel (:relation (opts-> opts))]
+    (when-not rel
+      (cli-args/usage! "graph" "parent"
+                       "`graph parent` needs --relation R: the relation to walk"
+                       {:args (vec args)}))
+    (let [[_ edges] (walk-graph cwd)
+          parents (->> edges
+                       (filter #(and (= rel (:relation %)) (= id (:target %))))
+                       (map #(edge->view % :to))
+                       (sort-by (comp str :node))
+                       vec)]
+      (out/ok "graph parent"
+              {:data {:node id :relation rel :count (count parents) :parents parents}}))))
+
 (defn find-cmd
   "`graph find TEXT [--kind K] [--limit N]`: the nodes whose ID or label holds TEXT, case
    insensitive, best match first (exact label, label prefix, exact ID, then the ones that
@@ -223,7 +242,8 @@
    "node" node-cmd
    "neighbors" neighbors-cmd
    "descendants" descendants-cmd
-   "find" find-cmd})
+   "find" find-cmd
+   "parent" parent-cmd})
 
 (defn dispatch
   "Runs subcommand `sub` of the `graph` group; missing or unknown is `cli/usage`."

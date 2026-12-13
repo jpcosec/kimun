@@ -68,7 +68,7 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node"]
+      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node" "parent"]
              (get-in e [:error :data :known]))))))
 
 (deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
@@ -136,5 +136,22 @@
         (is (zero? (get-in e [:data :count])) "the fixture declares no anchor")))
     (testing "no text is cli/usage"
       (let [e (run-cli dir "graph" "find" "--format" "json")]
+        (is (= "cli/usage" (get-in e [:error :type])))
+        (is (= 6 (:exit e)))))))
+
+(deftest graph-parent-walks-one-step-backwards
+  (let [dir (project)]
+    (testing "the nodes that reach the node in one step over the relation"
+      (let [e (run-cli dir "graph" "parent" "b" "--relation" "p/isa" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "b" (get-in e [:data :node])))
+        (is (= ["a"] (mapv :node (get-in e [:data :parents]))))
+        (is (= 1 (get-in e [:data :count])))))
+    (testing "a node nobody reaches over that relation has no parent"
+      (let [e (run-cli dir "graph" "parent" "a" "--relation" "p/knows" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (zero? (get-in e [:data :count])))))
+    (testing "without --relation it is cli/usage"
+      (let [e (run-cli dir "graph" "parent" "b" "--format" "json")]
         (is (= "cli/usage" (get-in e [:error :type])))
         (is (= 6 (:exit e)))))))

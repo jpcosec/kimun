@@ -177,6 +177,11 @@
     :inputSchema (obj {:node {:type "string" :description "The node ID"}
                        :relation {:type "string" :description "The relation to walk, e.g. vocab.rdfs/subClassOf"}} ["node" "relation"])
     :argv (fn [a] ["graph" "descendants" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_parent" :read-only true
+    :description "The nodes that reach `node` in one step over `relation` (the reverse of one step of `descendants`), each with its proposition."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "The relation to walk"}} ["node" "relation"])
+    :argv (fn [a] ["graph" "parent" (get a "node") "--relation" (get a "relation")])}
    {:name "kimun_graph_find" :read-only true
     :description "The nodes whose ID or label holds `text`, case insensitive, best match first (exact label, label prefix, exact ID, then the ones that hold it). Text over the graph the declarations name, not over the files."
     :inputSchema (obj {:text {:type "string" :description "The text to look for"}

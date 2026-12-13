@@ -303,6 +303,9 @@
                             :query {:relation "--relation"})}
    {:method :get :path "/api/graph/cycles"
     :handler (command-route ["graph" "cycles"] :query {:relation "--relation" :limit "--limit"})}
+   {:method :get :path "/api/graph/parent" :paths [:node]
+    :handler (command-route ["graph" "parent"] :positional [:node] :required [:node :relation]
+                            :query {:relation "--relation"})}
    {:method :get :path "/api/graph/find"
     :handler (command-route ["graph" "find"] :positional [:q] :required [:q]
                             :query {:kind "--kind" :limit "--limit"})}

@@ -38,6 +38,10 @@
         (testing "cycles, with and without a limit"
           (is (= [["a" "b"]] (get-in (get! "/api/graph/cycles") [:json :data])))
           (is (= 1 (count (get-in (get! "/api/graph/cycles?limit=1") [:json :data])))))
+        (testing "parent: one step backwards over a relation"
+          (let [r (get! "/api/graph/parent?node=b&relation=p/isa")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= ["a"] (mapv :node (get-in r [:json :data :parents]))))))
         (testing "find looks for a node by its text"
           (let [r (get! "/api/graph/find?q=A")]
             (is (= 200 (:status r)) (pr-str r))
@@ -53,7 +57,7 @@
   (sup/with-server project-with-a-cycle!
     (fn [base _proj]
       (doseq [path ["/api/graph/node" "/api/graph/edges-from" "/api/graph/neighbors"
-                    "/api/graph/descendants?node=a" "/api/graph/find"]]
+                    "/api/graph/descendants?node=a" "/api/graph/find" "/api/graph/parent?relation=p/isa"]]
         (let [r (sup/req :get (str base path))]
           (is (= 400 (:status r)) path)
           (is (= "serve/missing-parameter" (get-in r [:json :error :type])) path))))))
