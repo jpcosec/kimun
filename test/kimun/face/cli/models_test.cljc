@@ -27,7 +27,10 @@
       (is (= "NoteDoc" (:name m)))
       (is (= "note.model/Note" (:class m)))
       (is (= "note.model/NoteShape" (:shape m)))
-      (is (some #{"body"} (:fields m)) "the fields the projection reads"))))
+      (is (some #{"body"} (:fields m)) "the fields the projection reads")
+      (is (= 2 (:documents m)) "the notes the model links")
+      (is (= 2 (:read m)))
+      (is (zero? (:unreadable m))))))
 
 (deftest models-show-answers-the-rules-of-one
   (let [dir (fixture-project)]

@@ -588,7 +588,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_generate_check` | — | `declare generate --check` (solo lectura; falla con exit 3 si algo difiere) |
 | `kimun_declare_generate` | — | `declare generate` (escribe los archivos generados) |
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
-| `kimun_models_list` | — | `models list` |
+| `kimun_models_list` | — | `models list` (nombre, clase, forma, campos y cuántos documentos liga y lee) |
 | `kimun_models_show` | `name` | `models show NAME` |
 | `kimun_models_check` | `name?` | `models check [NAME]` |
 | `kimun_graph_data` | `relation?`, `kind?`, `limit?` (número) | `graph data [--relation R] [--kind K] [--limit N]` |

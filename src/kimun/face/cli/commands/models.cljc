@@ -18,13 +18,20 @@
      :fields (vec (sort (map (comp name :key val) (get spec :fields))))}))
 
 (defn list-cmd
-  "`models list`: every `(def-projection …)` of the project, by name, with its class, its shape
-   and the fields it reads."
+  "`models list`: every `(def-projection …)` of the project, by name, with its class, its shape,
+   the fields it reads and how many documents it links, reads and cannot read."
   [args _opts {:keys [cwd]}]
   (when (seq args)
     (cli-args/usage! "models" "list" "`models list` takes no arguments" {:args (vec args)}))
   (let [[ps] (ops-stores/eval-ro cwd '(vec (projections)))
-        rows (->> ps (map summary-of) (sort-by (comp str :name)) vec)]
+        [counts] (ops-stores/eval-ro cwd '(->> (projection-report) :per-projection))
+        by-name (into {} (map (juxt (comp str :projection) identity) counts))
+        rows (->> ps
+                  (map (fn [p]
+                         (let [c (get by-name (str (:name p)))]
+                           (cond-> (summary-of p)
+                             c (assoc :documents (:files c) :read (:read c) :unreadable (:unreadable c))))))
+                  (sort-by (comp str :name)) vec)]
     (out/ok "models list"
             {:data {:count (count rows) :models rows}})))
 
