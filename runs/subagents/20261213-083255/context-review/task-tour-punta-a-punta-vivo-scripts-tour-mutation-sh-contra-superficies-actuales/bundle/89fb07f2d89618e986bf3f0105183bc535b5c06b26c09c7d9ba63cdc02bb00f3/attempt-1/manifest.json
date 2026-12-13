@@ -1,0 +1,53 @@
+{
+  "key": "task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/bundle",
+  "input_sha256": "89fb07f2d89618e986bf3f0105183bc535b5c06b26c09c7d9ba63cdc02bb00f3",
+  "argv": [
+    "pi",
+    "--provider",
+    "deepseek",
+    "--model",
+    "deepseek-flash",
+    "--thinking",
+    "low",
+    "--offline",
+    "--no-session",
+    "--no-context-files",
+    "--no-skills",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-tools",
+    "--print",
+    "--system-prompt",
+    "Revisor barato aislado de un encargo de planificación. Trabajas solo con el input explícito: sin herramientas, historial ni otras fuentes. No ejecutas nada. Responde en español con estas secciones exactas: REFORMULACION (propósito, resultado, repo, límites), AMBIGUEDADES (numeradas, cada una con cita textual del input y qué obligaría a inventar; escribe \"ninguna\" si no hay), DRY-RUN (lecturas, cambios previstos, dependencias y validaciones futuras, sin ejecutar), FUTURO (lo que produce otro nodo o decide un humano, no ambigüedad). REFORMULACION describe el encargo del nodo, no esta revisión. DRY-RUN describe cómo lo ejecutaría un ejecutor futuro, hipotéticamente y sin ejecutar nada. Si el nodo es un agregado o paquete no ejecutable, dilo y además recorre cómo lo cumplen sus hijos, qué transfiere cada uno al siguiente y cómo se valida el resultado conjunto. Máximo 350 palabras.",
+    "@/home/jp/proyectos/kimun/runs/subagents/20261213-083255/context-review/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/bundle/89fb07f2d89618e986bf3f0105183bc535b5c06b26c09c7d9ba63cdc02bb00f3/attempt-1/input.md"
+  ],
+  "binary": "pi",
+  "model": "deepseek/deepseek-flash",
+  "input_delivery": "file",
+  "isolation_flags": [
+    "--offline",
+    "--no-session",
+    "--no-context-files",
+    "--no-skills",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-tools"
+  ],
+  "profile": "runtime-pi-deepseek-flash",
+  "selection_reason": "deepseek-flash: perfil barato verificado en esta máquina por ritual-context-review (D4)",
+  "sources": [
+    {
+      "path": "desk/tasks/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales.md",
+      "sha256": "1b1a5b27d1d3e1b50e7870c58e9d8165644271286a8f2dcd2ddfe5e880351acc",
+      "projection": "whole_file"
+    }
+  ],
+  "omitted_sources": [
+    {
+      "path": "desk/tasks/Board.md rituals",
+      "reason": "missing"
+    }
+  ],
+  "started": "2026-12-13T08:32:55.385479+00:00",
+  "finished": "2026-12-13T08:33:02.158038+00:00"
+}
