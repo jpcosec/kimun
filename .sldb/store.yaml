@@ -794,6 +794,16 @@ include:
     name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-evidence-tests-2
   - path: desk/reviews/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http/evidence-commit-2.md
     name: review-task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http-evidence-commit-2
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/preflight-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-preflight-1
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/bundle-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-bundle-1
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/evidence-tests-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-tests-1
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/evidence-commit-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-commit-1
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/evidence-atom-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

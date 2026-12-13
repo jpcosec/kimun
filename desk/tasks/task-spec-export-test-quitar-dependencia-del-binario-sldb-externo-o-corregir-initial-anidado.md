@@ -1,16 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T04:48:40Z'
+  at: '2026-12-13T04:50:58Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado
 status: draft
 summary: ''
 tags: []
 current_node: ritual-execution
 history: []
-references: []
+references:
+- test/kimun/lib/notation/spec_export_test.cljc
+- runs/subagents/2026-12-12-spec-export/result-summary.md
+- d3f7b1fb96a2353f66126f1412ab64cfc1bb8a45
 depends_on: []
 pills: []
 files: []

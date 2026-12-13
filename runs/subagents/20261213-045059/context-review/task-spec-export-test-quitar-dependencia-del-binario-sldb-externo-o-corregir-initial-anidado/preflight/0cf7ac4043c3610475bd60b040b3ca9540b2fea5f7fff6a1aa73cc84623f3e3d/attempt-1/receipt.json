@@ -1,0 +1,9 @@
+{
+  "key": "task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0cf7ac4043c3610475bd60b040b3ca9540b2fea5f7fff6a1aa73cc84623f3e3d",
+  "output_sha256": "d12ba3922962708af503867915c8b235d3a6153a19d362d89f444a27a11c34b8",
+  "start": "2026-12-13T04:50:59.397473+00:00",
+  "end": "2026-12-13T04:51:05.597392+00:00"
+}
