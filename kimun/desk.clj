@@ -226,10 +226,11 @@
 
 (def-projection TaskDoc
   "Projection between `desk/tasks/task-*.md` and `desk/Task` + `desk/TaskShape`.
-   Cada sección tiene que llevar su línea de consigna (`_Explain why…_`, `_Name the observable
-   condition…_`): la receta de extracción casa los nodos de la plantilla en orden, así que una
-   sección sin su consigna no se extrae y el campo queda vacío — pasó con dos tareas cerradas
-   el 2026-12-13, que el doctor denunciaba como `shapes/Violation` de `desk/done-when`."
+   Las líneas de consigna de la plantilla (`_Explain why…_`, `_Name the observable condition…_`)
+   son texto para el lector, no un valor: una sección las lleva o no, y su cuerpo se extrae
+   igual (el ancla de un paso lee el bloque que nombra, `kimun.lib.models.selector`). Lo que sí
+   hace falta es la sección: sin ella el campo queda vacío y el doctor lo denuncia como
+   `shapes/Violation` de `desk/done-when`."
   {:class desk/Task
    :shape desk/TaskShape
    :template task-template
