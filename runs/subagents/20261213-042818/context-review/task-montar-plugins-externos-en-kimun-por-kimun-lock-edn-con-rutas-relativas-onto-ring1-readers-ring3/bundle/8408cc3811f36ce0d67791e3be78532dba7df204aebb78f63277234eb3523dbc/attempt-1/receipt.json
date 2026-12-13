@@ -1,0 +1,9 @@
+{
+  "key": "task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "8408cc3811f36ce0d67791e3be78532dba7df204aebb78f63277234eb3523dbc",
+  "output_sha256": "7f1bebd49a8966bed02b9f3878965f058ffb912665680d74342341657ce9112f",
+  "start": "2026-12-13T04:28:18.586660+00:00",
+  "end": "2026-12-13T04:28:26.063558+00:00"
+}
