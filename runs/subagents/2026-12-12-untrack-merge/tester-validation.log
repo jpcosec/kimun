@@ -1,0 +1,52 @@
+=== TESTER untrack-merge Sun Dec 13 04:23:58 AM UTC 2026 HEAD=1c39fdb4 ===
+--- check1: bb test authoring-structural + declare-project ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.authoring-structural-test
+
+Ran 4 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 0 s
+      279 ms  kimun.face.cli.declare-project-test
+       25 ms  kimun.lib.declare.authoring-structural-test
+{:test 14, :pass 111, :fail 0, :error 0, :namespaces 2}
+exit=0
+
+--- check2: bb test spec-export-test ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.lib.notation.spec-export-test
+
+FAIL in (state-spec-validates) (/home/jp/proyectos/kimun/test/kimun/lib/notation/spec_export_test.cljc:75)
+state: error: [notations/spec-invalid] /tmp/kimun-spec-export-5430895567169318560/state.yml: Initial state 'Machine_Running' is contained by 'Machine': each region has a single initial and the diagram initial must be a top-level state in kimun-view
+
+expected: (zero? (:exit r))
+  actual: (not (zero? 1))
+
+Ran 7 tests containing 40 assertions.
+1 failures, 0 errors.
+
+Ran 1 namespaces in 0 s
+      982 ms  kimun.lib.notation.spec-export-test
+{:test 7, :pass 39, :fail 1, :error 0, :namespaces 1}
+exit=1
+
+--- check3: bb lint ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+exit=0
+--- check4: bb oracle ---
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+exit=0
