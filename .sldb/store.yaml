@@ -806,6 +806,18 @@ include:
     name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-atom-1
   - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/reproduction-1.md
     name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-reproduction-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/preflight-1.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-preflight-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/bundle-1.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-bundle-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-tests-1.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-tests-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-commit-1.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-commit-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-atom-1.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-atom-1
+  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-commit-2.md
+    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-commit-2
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -815,6 +827,7 @@ include:
   - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
   - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
   - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
+  - desk/tasks/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
