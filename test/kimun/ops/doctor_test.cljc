@@ -240,3 +240,22 @@
       (is (true? (get-in rep [:compact :compacted?])))
       (is (pos? (get-in rep [:compact :bytes-before])))
       (is (pos? (get-in rep [:compact :bytes-after]))))))
+
+(deftest a-document-that-cannot-be-written-back-is-a-finding
+  ;; `models check` (and `projection-report`) know when a document cannot be read and written
+  ;; back under its model; the doctor only looked at `:findings`, so it said ok (2026-12-13).
+  (let [check-models (deref (requiring-resolve 'kimun.ops.doctor/check-models))
+        report {:findings []
+                :roundtrips [{:path "desk/tasks/task-x.md" :exact? false
+                              :error "projection `TaskDoc` requires field `done_when` (desk/done-when)"}
+                             {:path "desk/reviews/r.md" :exact? false
+                              :losses ["yaml-or-section-normalization"]}
+                             {:path "desk/reviews/ok.md" :exact? true :losses []}]}
+        findings (check-models {} (fn [_] "") report)
+        roundtrip (filter #(= "models/roundtrip" (:code %)) findings)]
+    (is (= 1 (count roundtrip)) (pr-str findings))
+    (is (= "desk/tasks/task-x.md" (:doc (first roundtrip))))
+    (is (= :error (:severity (first roundtrip))))
+    (is (re-find #"done_when" (:detail (first roundtrip))))
+    (is (not-any? #(= "desk/reviews/r.md" (:doc %)) roundtrip)
+        "a loss the model declares is not a finding")))

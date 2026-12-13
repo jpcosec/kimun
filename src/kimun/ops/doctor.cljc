@@ -226,7 +226,9 @@
             :detail (or (ex-message e) (pr-str e))}])))))
 
 (defn- check-models
-  "Evaluates projection findings, universal type validation, and SCXML machine checks."
+  "Evaluates projection findings, the documents that cannot be written back, universal type
+   validation, and SCXML machine checks. A round trip that only loses what the model declares
+   (`:losses`, YAML comments and style) is not a finding: it is the model's known loss."
   [db read-now proj-report]
   (let [proj-findings (for [f (:findings proj-report)]
                         {:severity :error
@@ -234,6 +236,14 @@
                          :code (name-or-str (or (:code f) "projection/error"))
                          :doc (:path f)
                          :detail (or (:message f) (pr-str f))})
+        roundtrip-findings (for [rt (:roundtrips proj-report)
+                                 :when (:error rt)]
+                             {:severity :error
+                              :category :models
+                              :code "models/roundtrip"
+                              :doc (:path rt)
+                              :detail (str "the document cannot be read and written back under its"
+                                           " model: " (:error rt))})
         tres (typing/validate host/host db {:read-now read-now})
         type-findings (for [r (:results tres)
                             :when (not (:valid? r))]
@@ -251,7 +261,7 @@
                           :code (name-or-str (or (:code f) "scxml/invalid"))
                           :doc nil
                           :detail (or (:message f) (pr-str f))})]
-    (vec (concat proj-findings type-findings scxml-findings))))
+    (vec (concat proj-findings roundtrip-findings type-findings scxml-findings))))
 
 (def ^:private history-roots
   "Paths whose Markdown is history, not live documentation: `docs/archive/` (the archived
