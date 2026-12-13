@@ -41,6 +41,9 @@
    with that name."
   [args _opts {:keys [cwd]}]
   (let [name (first args)
+        _ (when (next args)
+            (cli-args/usage! "models" "show" "`models show` takes exactly one model name"
+                             {:args (vec args)}))
         _ (when-not (and (string? name) (not (str/blank? (str/trim name))))
             (cli-args/usage! "models" "show" "`models show` needs the projection name" {:args (vec args)}))
         name (str/trim name)
@@ -61,6 +64,9 @@
    `models/roundtrip` (3); a shape violation is `models/shape` (3). `NAME` limits it to one model."
   [args _opts {:keys [cwd]}]
   (let [name (first args)
+        _ (when (next args)
+            (cli-args/usage! "models" "check" "`models check` takes at most one model name"
+                             {:args (vec args)}))
         _ (when (some? name)
             (when (str/blank? (str/trim name))
               (cli-args/usage! "models" "check" "`models check` takes at most one model name" {:args (vec args)})))

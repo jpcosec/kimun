@@ -184,3 +184,22 @@
     (is (true? (:ok e)) (pr-str e))
     (is (= ["zz"] (get-in e [:data :roots]))
         "a<->b is a closed cycle with no entrance; ww is reached by zz; x/y are outside isa")))
+
+(deftest extra-positional-arguments-are-usage-errors
+  ;; A command that takes one node ID and gets two must say so, not ignore the second one
+  ;; (2026-12-13: `graph edges-from a b` and `graph find x y` answered as if nothing happened).
+  (let [dir (project)]
+    (doseq [[argv known] [[["graph" "node" "a" "b"] "exactly one node"]
+                          [["graph" "edges-from" "a" "b"] "exactly one node"]
+                          [["graph" "edges-to" "a" "b"] "exactly one node"]
+                          [["graph" "neighbors" "a" "b"] "exactly one node"]
+                          [["graph" "parent" "a" "b" "--relation" "p/isa"] "exactly one node"]
+                          [["graph" "descendants" "a" "b" "--relation" "p/isa"] "exactly one node"]
+                          [["graph" "find" "a" "b"] "exactly one text"]
+                          [["graph" "data" "x"] "takes no positional"]
+                          [["graph" "cycles" "x"] "takes no positional"]
+                          [["graph" "roots" "x" "--relation" "p/isa"] "takes no positional"]]]
+      (let [e (apply run-cli dir (conj argv "--format" "json"))]
+        (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
+        (is (= 6 (:exit e)) (str argv))
+        (is (re-find (re-pattern known) (get-in e [:error :message])) (str argv))))))

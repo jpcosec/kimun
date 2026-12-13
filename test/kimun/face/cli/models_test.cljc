@@ -85,3 +85,12 @@
       (let [e (run-cli dir "models" "check" "Nope" "--format" "json")]
         (is (= "models/unknown" (get-in e [:error :type])))
         (is (= 1 (:exit e)))))))
+
+(deftest extra-positional-arguments-are-usage-errors
+  (let [dir (fixture-project)]
+    (doseq [argv [["models" "show" "NoteDoc" "extra"]
+                  ["models" "check" "NoteDoc" "extra"]
+                  ["models" "list" "extra"]]]
+      (let [e (apply run-cli dir (conj argv "--format" "json"))]
+        (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
+        (is (= 6 (:exit e)) (str argv))))))

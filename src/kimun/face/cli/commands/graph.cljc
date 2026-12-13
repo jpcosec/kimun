@@ -32,10 +32,30 @@
       kind (assoc :kind kind)
       limit (assoc :limit limit))))
 
+(defn- no-args!
+  "`cli/usage` when `sub` got positional arguments it does not take."
+  [sub args]
+  (when (seq args)
+    (cli-args/usage! "graph" sub (str "`graph " sub "` takes no positional arguments")
+                     {:args (vec args)})))
+
+(defn- single-arg!
+  "The only positional argument of `sub`, trimmed, or `cli/usage`: it needs one and takes just
+   one (an extra one is a mistake, not something to ignore)."
+  [sub args what]
+  (let [arg (first args)]
+    (when (next args)
+      (cli-args/usage! "graph" sub (str "`graph " sub "` takes exactly one " what)
+                       {:args (vec args)}))
+    (when-not (and (string? arg) (not (str/blank? (str/trim arg))))
+      (cli-args/usage! "graph" sub (str "`graph " sub "` needs " what) {:args (vec args)}))
+    (str/trim arg)))
+
 (defn data-cmd
   "`graph data [--relation R] [--kind K] [--limit N]`: the propositions as a
    node/link graph, the same `(graph-data …)` `GET /api/graph` returns."
-  [_args opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
+  (no-args! "data" args)
   (let [o (opts-> opts)
         sexpr (if (seq o) (list 'graph-data o) '(graph-data))
         [g] (ops-stores/eval-ro cwd sexpr)
@@ -50,7 +70,8 @@
 (defn cycles-cmd
   "`graph cycles [--relation R] [--limit N]`: the relations a declaration closes
    into a cycle, with the paths, as `(graph-cycles …)`."
-  [_args opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
+  (no-args! "cycles" args)
   (let [o (dissoc (opts-> opts) :kind)
         sexpr (if (seq o) (list 'graph-cycles o) '(graph-cycles))
         [c] (ops-stores/eval-ro cwd sexpr)]
@@ -71,10 +92,7 @@
 (defn- node-id
   "The ID argument of a traversal subcommand, or `cli/usage`."
   [sub args]
-  (let [id (first args)]
-    (when-not (and (string? id) (not (str/blank? (str/trim id))))
-      (cli-args/usage! "graph" sub (str "`graph " sub "` needs a node ID") {:args (vec args)}))
-    (str/trim id)))
+  (single-arg! sub args "node ID"))
 
 (defn- edge->view
   "An edge as the traversal answers show it: the node at `side` and the rest."
@@ -210,9 +228,7 @@
    over R and that no other node reaches over R (so a node outside R is not a root of it,
    and a cycle with no entrance has no root). Ordered by node."
   [args opts {:keys [cwd]}]
-  (let [_ (when (seq args)
-            (cli-args/usage! "graph" "roots" "`graph roots` takes no positional arguments"
-                             {:args (vec args)}))
+  (let [_ (no-args! "roots" args)
         rel (:relation (opts-> opts))]
     (when-not rel
       (cli-args/usage! "graph" "roots"
@@ -231,9 +247,7 @@
    insensitive, best match first (exact label, label prefix, exact ID, then the ones that
    hold it). It is text over the graph, not over the files: what the declarations name."
   [args opts {:keys [cwd]}]
-  (let [query (let [q (first args)] (when (string? q) (str/trim q)))
-        _ (when (str/blank? (str query))
-            (cli-args/usage! "graph" "find" "`graph find` needs the text to look for" {:args (vec args)}))
+  (let [query (single-arg! "find" args "text to look for")
         kind (:kind (opts-> opts))
         limit (or (:limit (opts-> opts)) 20)
         [nodes _] (walk-graph cwd)
