@@ -1,0 +1,29 @@
+== A. no KIMUN_BIN (fake binary, zero kimun needed) ==
+........................sssssss.............                             [100%]
+37 passed, 7 skipped in 4.70s
+
+== B. KIMUN_BIN=/tmp/kimun-smoke/kimun-2.0.0-alpha.1-linux-amd64/bin/kimun (published bundle) ==
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_real_binary.py:115: binary predates `stores ingest --from-v1`: Unknown option: --from-v1
+43 passed, 1 skipped in 8.79s
+
+== C. KIMUN_BIN=/home/jp/proyectos/kimun/bin/kimun (repo HEAD) ==
+............................................                             [100%]
+44 passed in 8.41s
+
+== files ==
+kimun/cli.py
+kimun/declare.py
+kimun/include.py
+kimun/ingest.py
+kimun/__init__.py
+kimun/models.py
+kimun/packages.py
+kimun/serve.py
+tests/conftest.py
+tests/test_cli.py
+tests/test_declare.py
+tests/test_ingest.py
+tests/test_real_binary.py
+tests/test_serve.py
+tests/test_surface.py

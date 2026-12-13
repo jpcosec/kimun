@@ -789,6 +789,7 @@ include:
   - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
   - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
   - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
+  - desk/tasks/task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-

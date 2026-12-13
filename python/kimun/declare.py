@@ -1,0 +1,87 @@
+"""Declarations of a project: the `declare` group (docs/v2/18 §1, §6).
+
+Every call runs the CLI in the project and returns the command's `data`: propositions,
+relations, anchors, terms or generated files, as the CLI renders them. The wrapper adds
+argument building, nothing else.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Mapping, Optional, Sequence
+
+from .cli import KimunResult, run
+
+
+def _data(argv: Sequence[str], *, project: Optional[str], binary: Optional[str],
+          timeout: float) -> Mapping[str, Any]:
+    result: KimunResult = run(list(argv), project=project, binary=binary, timeout=timeout)
+    return result.data
+
+
+def read(project: Optional[str] = None, *, binary: Optional[str] = None,
+         timeout: float = 600.0, declared_only: bool = False) -> Mapping[str, Any]:
+    """`kimun declare read`: the project's declarations, their propositions and readings."""
+    argv = ["declare", "read", *(["--declared-only"] if declared_only else [])]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def add(form: str, to: Optional[str] = None, *, project: Optional[str] = None,
+        binary: Optional[str] = None, timeout: float = 600.0,
+        context: Optional[str] = None) -> Mapping[str, Any]:
+    """`kimun declare add --to FILE FORM`: appends one signed declaration form."""
+    argv = ["declare", "add", "--to", str(to), str(form)]
+    if context:
+        argv += ["--context", str(context)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def anchors(project: Optional[str] = None, files: Optional[Sequence[str]] = None, *,
+            binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun declare anchors [FILE…]`: the anchor of every declaration and its status."""
+    argv = ["declare", "anchors", *[str(f) for f in files or []]]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def terms(project: Optional[str] = None, *, binary: Optional[str] = None,
+          timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun declare terms`: the vocabulary terms the project declares and uses."""
+    return _data(["declare", "terms"], project=project, binary=binary, timeout=timeout)
+
+
+def about(term: str, project: Optional[str] = None, *, binary: Optional[str] = None,
+          timeout: float = 600.0, exact: bool = False,
+          path: Optional[str] = None) -> Mapping[str, Any]:
+    """`kimun declare about TERM [--exact] [--path PATH]`: what the project says about a term."""
+    argv = ["declare", "about", str(term)]
+    if exact:
+        argv.append("--exact")
+    if path:
+        argv += ["--path", str(path)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def members(pattern: str, project: Optional[str] = None, *, binary: Optional[str] = None,
+            timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun declare members 'PATRÓN'`: the members of a declared type or class."""
+    return _data(["declare", "members", str(pattern)], project=project, binary=binary,
+                 timeout=timeout)
+
+
+def generate(project: Optional[str] = None, *, binary: Optional[str] = None,
+             timeout: float = 600.0, check: bool = False,
+             paths: Optional[Sequence[str]] = None) -> Mapping[str, Any]:
+    """`kimun declare generate [--check] [PATH…]`: the documents the recipes generate.
+
+    With `check=True` nothing is written and the answer says which generated files differ
+    (the command exits 3 when any does, which surfaces as `KimunError` with `exit == 3`).
+    """
+    argv = ["declare", "generate", *(["--check"] if check else []),
+            *[str(p) for p in paths or []]]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def preview(project: Optional[str] = None, *, binary: Optional[str] = None,
+            paths: Optional[Sequence[str]] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun declare preview [PATH…]`: the generated documents without writing them."""
+    argv = ["declare", "preview", *[str(p) for p in paths or []]]
+    return _data(argv, project=project, binary=binary, timeout=timeout)

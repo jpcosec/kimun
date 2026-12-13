@@ -1,0 +1,20 @@
+== A. repo root, no KIMUN_BIN ==
+........................sssssss...............                           [100%]
+39 passed, 7 skipped in 4.83s
+
+== B. repo root, PYTHONPATH=python ==
+........................sssssss...............                           [100%]
+39 passed, 7 skipped in 4.75s
+
+== C. cd python, pytest -q ==
+........................sssssss...............                           [100%]
+39 passed, 7 skipped in 4.77s
+
+== D. root, KIMUN_BIN=repo bin/kimun + KIMUN_POD ==
+..............................................                           [100%]
+46 passed in 8.59s
+
+== E. KIMUN_BIN=published bundle ==
+=========================== short test summary info ============================
+SKIPPED [1] python/tests/test_real_binary.py:115: binary predates `stores ingest --from-v1`: Unknown option: --from-v1
+45 passed, 1 skipped in 9.60s
