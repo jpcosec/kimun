@@ -153,6 +153,14 @@
     :inputSchema (obj {:paths {:type "array" :items {:type "string"}
                                :description "Optional project file paths to compact; omit for all project files."}})
     :argv (fn [a] (into ["types" "compact"] (get a "paths")))}
+   {:name "kimun_models_list" :read-only true
+    :description "The `(def-projection …)` models the project declares: each one's name, class, shape and the fields it reads."
+    :inputSchema (obj {})
+    :argv (fn [_] ["models" "list"])}
+   {:name "kimun_models_show" :read-only true
+    :description "The rules of one declared model: its class, shape, template, the fields it reads and what a round trip may not keep."
+    :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}} ["name"])
+    :argv (fn [a] ["models" "show" (get a "name")])}
    {:name "kimun_graph_data" :read-only true
     :description "The propositions of the project as a node/link graph: nodes (id, label, kind, semantics), edges (source, target, relation as its context writes it, at) and stats. Same data as GET /api/graph."
     :inputSchema (obj {:relation {:type "string" :description "Only this relation, e.g. desk/isa"}

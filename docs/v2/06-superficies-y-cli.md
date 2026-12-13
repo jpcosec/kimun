@@ -583,6 +583,8 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_generate_check` | — | `declare generate --check` (solo lectura; falla con exit 3 si algo difiere) |
 | `kimun_declare_generate` | — | `declare generate` (escribe los archivos generados) |
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
+| `kimun_models_list` | — | `models list` |
+| `kimun_models_show` | `name` | `models show NAME` |
 | `kimun_graph_data` | `relation?`, `kind?`, `limit?` (número) | `graph data [--relation R] [--kind K] [--limit N]` |
 | `kimun_graph_node` | `node` | `graph node NODE` |
 | `kimun_graph_neighbors` | `node`, `relation?` | `graph neighbors NODE [--relation R]` |
@@ -591,6 +593,22 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_graph_roots` | `relation` | `graph roots --relation R` |
 | `kimun_graph_parent` | `node`, `relation` | `graph parent NODE --relation R` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
+| `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
+| `kimun_eval` | `code` | `eval --read-only -- CODE` |
+| `kimun_eval_write` | `code` | `eval -- CODE` (el único `readOnlyHint: false` junto con `declare_add`/`declare_generate`) |
+| `kimun_sexpr_catalog` | — | `(sdk-catalog)` por `eval --read-only` |
+| `kimun_code_catalog` | — | `code catalog` |
+| `kimun_code_eval` | `code` | `code eval CODE` |
+| `kimun_plugins_list` | — | `plugins list` |
+| `kimun_types_list` | — | `types list` |
+| `kimun_types_check` | — | `types check` |
+| `kimun_types_compact` | `paths?` | `types compact [PATH…]` |
+
+La tabla es una muestra y `tools/list` es la autoridad: el 2026-12-13 el servidor anunciaba
+**29** herramientas (las 19 de arriba más estas diez), y la familia `graph_*` ya está expuesta
+por el grupo `graph` del árbol. El protocolo contesta `initialize` con
+`protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
+devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 
 Lo que supone del protocolo (sin poder contrastarlo con la especificación): `tools/list` devuelve `{tools [{name description inputSchema annotations {readOnlyHint bool}}]}`; `tools/call` recibe `{name arguments}` y devuelve `{content [{type "text" text}] isError bool}`; `initialize` devuelve `{protocolVersion capabilities serverInfo {name version}}`, con la versión pedida si es `2024-11-05`, `2025-03-26` o `2025-06-18`, y `2024-11-05` si no; no hay lotes JSON-RPC (un arreglo es `-32600`); un valor de cadena (suelto o dentro de un arreglo) que empieza por `-` es `-32602` y `run` no se llama, para que ninguna herramienta reciba opciones que su esquema no declara.
 
@@ -624,20 +642,33 @@ movimientos: el sensor informa ausencia y el actor declara. Evidencia:
 
 ## 4. Rutas de `serve`
 
-Tabla de rutas como datos en `src/kimun/surface/http/routes.cljc`; cada ruta delega en un comando de §3. Familias:
+Tabla de rutas como datos en `src/kimun/face/http/routes.cljc` (el módulo se llamó
+`kimun.surface.http` antes de la reorganización por anillos); cada ruta delega en un comando de
+§3 o en una vista de `views.cljc`.
 
-- `GET /health /schema /stores /stores/check /stores/links /stores/sense /stores/health /docs /document /document/ir /document/segments /ast /lint /fields /sections /find /extract /models /models/detail /render /graph /edges /edges/node /edges/nodes /corpus/rank`.
-- `/stores/sense` y `/stores/health` son lecturas puras: devuelven el envelope de `stores sense` / `stores health` sin transformarlo (no escriben en el store ni en `cache/`). `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
-- `GET /graph/{cycles,components,central,isolated,neighborhood,path}` y `GET /similar`. **Vivo
-  (2026-12-13):** el grafo de las declaraciones se sirve en `/api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find}`, cada uno el envelope de su
-  subcomando de `kimun graph` (`src/kimun/face/http/routes.cljc`); nodo, `edges-from` y `edges-to`
-  piden `?node=ID` como parámetro de ruta, `neighbors` acepta además `?relation=`, `descendants` lo
-  exige, `cycles` acepta `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y `find` pide `?q=TEXTO` y acepta `?kind=` y `?limit=`. Un parámetro que falta es
-  `serve/missing-parameter` (400); un nodo que el grafo no nombra es `graph/missing` (404).
-- `POST /save /docs /docs/create /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
+**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (35 rutas en la tabla del código):
 
-`POST /docs/ingest` fue retirado por la decisión `SERVE-4` y devuelve 404. La CLI local conserva `docs ingest FILE`.
+- lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/lint`, `/ast`, `/fields`,
+  `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
+  `/detector/status`;
+- grafo de las declaraciones: `GET /api/graph` (`graph data`) y
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find}`, cada
+  uno el envelope de su subcomando de `kimun graph`; `node`/`edges-from`/`edges-to` piden
+  `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
+  `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y
+  `find` pide `?q=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
+  grafo no nombra es `graph/missing` (404);
+- escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save}`,
+  `/api/eval`, `/db/query`, `/detector/tick`;
+- agregadas: `GET /db/summary`, `/api/catalog`, `/api/types`, `/api/plugins`;
+- modelos declarados: `GET /api/models` (`models list`) y `GET /api/models/show?name=`
+  (`models show NAME`); un nombre que el proyecto no declara es `models/unknown` (404).
+
+**Retiradas de la era del store (404 en el `serve` de hoy, comprobado con `curl`):**
+`/stores/check`, `/stores/links`, `/docs` (y `/docs/*`), `/document`, `/document/ir`,
+`/similar`, `/graph/{cycles,components,central,isolated,neighborhood,path}`, `/models/*`,
+`POST /docs/ingest` (decisión `SERVE-4`). La CLI local tampoco las tiene: `docs ingest` no
+existe, y el grafo vive en `graph`/`/api/graph`.
 
 ## 5. Mapeo sldb v1 → kimun
 

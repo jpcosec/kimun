@@ -34,6 +34,7 @@
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.fields/dispatch sub args opts ctx))
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.sparql/dispatch sub args opts ctx))
    "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.graph/dispatch sub args opts ctx))
+   "models"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.models/dispatch sub args opts ctx))
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.vocab/dispatch sub args opts ctx))
    ;; `run` is injected: the HTTP surface cannot require this namespace
    "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.serve/dispatch sub args opts (assoc ctx :run run)))
@@ -76,6 +77,7 @@
              "  graph node ID | edges-from NODE | edges-to NODE | neighbors NODE [--relation R] | descendants NODE --relation R   one node with what leaves and reaches it, the propositions of a node, its neighbors, or the transitive closure of a relation"
              "  graph parent NODE --relation R | roots --relation R   the nodes that reach NODE in one step over R, or the tops of R (nodes that reach another one and that nobody reaches)"
              "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
+             "  models list | show NAME   the (def-projection …) models the project declares, or the rules of one: class, shape, template and the fields it reads"
              ""
              "groups:"
              "  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer"

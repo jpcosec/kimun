@@ -65,3 +65,19 @@
         (let [r (sup/req :get (str base path))]
           (is (= 400 (:status r)) path)
           (is (= "serve/missing-parameter" (get-in r [:json :error :type])) path))))))
+
+(deftest the-models-a-project-declares-are-served
+  ;; `/api/models` and `/api/models/show?name=` (2026-12-13): the same answers `kimun models`
+  ;; gives. The fixture project of this namespace declares no projection, so both are empty
+  ;; or unknown, which is the honest answer.
+  (sup/with-server project-with-a-cycle!
+    (fn [base _proj]
+      (let [list-r (sup/req :get (str base "/api/models"))
+            show-r (sup/req :get (str base "/api/models/show?name=NoteDoc"))]
+        (is (= 200 (:status list-r)) (pr-str list-r))
+        (is (= "models list" (get-in list-r [:json :command])))
+        (is (= 0 (get-in list-r [:json :data :count])))
+        (is (= 404 (:status show-r)) "an unknown model is the exit-1 failure, and serve maps it to 404")
+        (is (= "models/unknown" (get-in show-r [:json :error :type])))
+        (testing "the name is required"
+          (is (= 400 (:status (sup/req :get (str base "/api/models/show"))))))))))

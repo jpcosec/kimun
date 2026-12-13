@@ -313,6 +313,9 @@
                             :query {:kind "--kind" :limit "--limit"})}
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
+   {:method :get :path "/api/models" :handler (command-route ["models" "list"])}
+   {:method :get :path "/api/models/show" :paths [:name]
+    :handler (command-route ["models" "show"] :positional [:name] :required [:name])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
    {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}
    {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}])
