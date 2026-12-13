@@ -1,0 +1,24 @@
+run: https://github.com/jpcosec/kimun/actions/runs/49077042645
+head: 1c0ed820  ref: v2.0.0-alpha.2  event: push
+created: 2026-12-13T06:31:04Z  updated: 2026-12-13T06:46:09Z
+conclusion: success
+
+jobs:
+  success pod (windows-amd64, windows-latest, pod-kimun-treesitter.exe, target)
+  success pod (macos-amd64, macos-latest, pod-kimun-treesitter, target, x86_64-apple-darwin)
+  success pod (linux-aarch64, ubuntu-24.04-arm, pod-kimun-treesitter, -C target-feature=+crt-static, target...
+  success pod (linux-amd64, ubuntu-latest, pod-kimun-treesitter, -C target-feature=+crt-static, target-static)
+  success pod (macos-aarch64, macos-latest, pod-kimun-treesitter, target)
+  success build
+  success publish
+
+approval: environment id 21430734706 (release), deployment 8508514562, comment 'self-review, owner-authorized 2026-12-12'
+
+release:
+tag=v2.0.0-alpha.2 prerelease=false url=https://github.com/jpcosec/kimun/releases/tag/v2.0.0-alpha.2
+  kimun-2.0.0-alpha.2-linux-aarch64.tar.gz  32774342 bytes
+  kimun-2.0.0-alpha.2-linux-amd64.tar.gz  30726224 bytes
+  kimun-2.0.0-alpha.2-macos-aarch64.tar.gz  30916520 bytes
+  kimun-2.0.0-alpha.2-macos-amd64.tar.gz  30256524 bytes
+  kimun-2.0.0-alpha.2-windows-amd64.zip  31172168 bytes
+  SHA256SUMS  528 bytes
