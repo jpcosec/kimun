@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T08:30:16Z'
+  at: '2026-12-13T08:33:14Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- Tour punta a punta vivo: scripts/tour_mutation.sh contra superficies actuales [draft] - scripts/tour_mutation.sh runs end-to-end on a fresh temp git project using a kimun binary (KIMUN_BIN env or repo bin/kimun): init spec+declarations, declare read, declare anchors before/after a committed edit (git-driven change detection), stores seen/changed/sense/health, declare about, declare add + read-back, fields get on a projection-linked doc if cheap, exit non-zero on any failed step with set -euo pipefail.

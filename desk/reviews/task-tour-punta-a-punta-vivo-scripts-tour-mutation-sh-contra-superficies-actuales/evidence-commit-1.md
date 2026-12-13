@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T07:06:17Z'
+  at: '2026-12-13T08:33:13Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-tests-1
+id: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
-fact: tests
+fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: ''
+value: f43f4d03b179f96086a0bde38b636548f9695ae9
 # doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskCodeDoc:task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun@sha256:a156c051e1a28cd4bbf2a8d25111577f703440433f64beed6aa4c7689b99bd69
+subject: doc:TaskDocsDoc:task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales@sha256:9da648adb0855eb4546821b1e877ead1c74fadd39ca3b0adbf2aa0672198cfca
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -21,32 +21,32 @@ engine: deskops-closeout
 actor: kimun
 # Run evidence directory under runs/, relative to the project root
 run_dir: ''
-input_sha256: a431a6a23f2dbfc97851779877f912c9aec0fe7c3c98e1127fc5216b53c518d1
+input_sha256: 051e91ae131d9844e6952cc8bcb04878e450f835a1be0fa1dd480611f6363867
 # preflight/bundle: SHA-256 of the input with the TaskDoc replaced by its __contract__ digest
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
-verdict: rejected
-reason: No resolvable test evidence reference found.
+verdict: accepted
+reason: 'verified: commit f43f4d03b179f96086a0bde38b636548f9695ae9'
 # ISO 8601 timestamp
-created_at: '2026-12-13T07:06:17.086255+00:00'
+created_at: '2026-12-13T08:33:13.749442+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-13T07:06:17.086255+00:00'
+disposed_at: '2026-12-13T08:33:13.749442+00:00'
 disposed_by: kimun
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence tests of task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun
+# Closeout evidence commit of task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked tests: (nothing found)
+closeout verify checked commit: f43f4d03b179f96086a0bde38b636548f9695ae9
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict rejected: No resolvable test evidence reference found.
+Verdict accepted: verified: commit f43f4d03b179f96086a0bde38b636548f9695ae9

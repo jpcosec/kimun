@@ -236,22 +236,14 @@ include:
   - desk/lifecycle/rule-adr-supersedes.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/preflight-1.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-preflight-1
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/bundle-1.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-bundle-1
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-tests-1.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-tests-1
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-commit-1.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-commit-1
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-atom-1.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-atom-1
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-commit-2.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-commit-2
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-tests-2.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-tests-2
-  - path: desk/reviews/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun/evidence-commit-3.md
-    name: review-task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun-evidence-commit-3
+  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/preflight-1.md
+    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-preflight-1
+  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/bundle-1.md
+    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-bundle-1
+  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/evidence-commit-1.md
+    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-commit-1
+  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/evidence-document-1.md
+    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-document-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -264,9 +256,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales.md
 graph_backend: networkx
 policy: {}
 project_graph:
