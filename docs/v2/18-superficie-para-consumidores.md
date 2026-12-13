@@ -1,0 +1,132 @@
+# Superficie de kimun para sus consumidores (contrato RS2)
+
+Contrato de superficie de kimun para quien hoy importa sldb en proceso: qué operación de sldb
+tiene equivalente en kimun, en qué superficie (CLI, HTTP, MCP, paquete montado, envoltorio
+Python), con qué garantía y qué **no** se garantiza. Se escribe contra el uso real inventariado
+en `runs/research/2026-11-15/reemplazo-sldb/superficie-consumidores.md` (527 sitios de import:
+deskops 330, pron 75, graph_ui 56, IR 37, spec2viz 29), no contra la API interna de sldb.
+
+Fila `RS2` de `12-ecosistema-y-pendientes.md`; `RS1` (leer el sldb de hoy, sin reemplazarlo) está
+en `kimun.ops.ingest` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
+códigos de salida y el envelope son de `06 §1` y siguen valiendo tal cual.
+
+## 0. Regla de anillo para el consumidor
+
+Un consumidor **no** entra por sldb ni por el núcleo de kimun: entra por una superficie.
+
+| Cómo entra el consumidor | Qué puede usar | Regla |
+|---|---|---|
+| Paquete de Anillo 3/4 montado en kimun (`kimun.lock.edn`) | relaciones y proyecciones declaradas sobre Anillo 1, `(reading …)`, `(def-projection …)`, vistas | sólo depende hacia anillos menores; lo hace cumplir `pkg check` (`src/kimun/face/cli/commands/pkg.cljc:15-26`) y la monotonía de `:ring` (`src/kimun/lib/pkg/resolver.cljc`) |
+| Fuera de kimun (envoltorio Python, otro lenguaje) | CLI `kimun …` por subprocess, `serve` HTTP, MCP | el núcleo **nunca** depende del consumidor; nada de kimun importa `sldb`, `deskops`, `pron`, `spec2viz` ni `graph_ui` |
+
+Lo que esta regla prohíbe, explícitamente: un paquete de Anillo 1/2 no puede hacer I/O ni depender
+de una cara; un consumidor no puede importar módulos internos de kimun (`kimun.kernel.*`,
+`kimun.lib.*`) ni leer `.kimun/` a mano sin pasar por una superficie (ver §5).
+
+## 1. deskops (330 sitios: 181 no-test, 149 test)
+
+| Uso inventariado en sldb | Equivalente en kimun | Superficie | Estabilidad |
+|---|---|---|---|
+| `stores check --store .sldb --format json` leído como `models[].documents[].{path,name,note}`, `errors[].{code,subject,document,what}` (`inventario §5`) | `kimun pkg check` (paquetes) + `kimun doctor` (hallazgos del desk) + `kimun include check` (deriva git) — **no** hay un `stores check` con esa forma de `:data` | CLI | alpha (forma de `:data` distinta; ver §5) |
+| `extract_model_data`, `render_model_markdown`, `validate_model_input_roundtrip` (75 refs, `inventario §2.1`) | `kimun extract`, `kimun render`, `kimun validate` (`src/kimun/face/cli/commands/direct.cljc:91,104,113`; núcleo en `src/kimun/ops/models.cljc:56,66`) | CLI | estable |
+| `doc_status`, `track_document_file`, `untrack_document`, `documents_hash`, transacciones de documento (fachada, `inventario §2.3`) | `kimun stores ingest --from-v1 PATH` lee el store v1 **sin trackearlo** (`src/kimun/ops/ingest.cljc`, CLI en `src/kimun/face/cli/commands/stores.cljc:201-210`) | CLI (lectura) | alpha (sólo lectura; no hay escritura a v1, por diseño) |
+| lecturas crudas de `.sldb/core/*.yaml`, `store_index.yaml`, mtime como firma (`inventario §6`) | `kimun stores ingest --from-v1` devuelve `{:documents :lost :summary}` con `path`/`hashes` por documento; el motivo de cada pérdida está en `:lost` con vocabulario cerrado | CLI | alpha |
+| `load_runtime_documents`, `find_structural`, `where_matches`, `DocumentFilter` (`inventario §2.1`, pron y graph_ui también) | `kimun declare read` (proposiciones del proyecto), `kimun sparql`, `kimun view` | CLI | alpha |
+| `bootstrap.py` invoca el CLI sólo si sldb no se puede importar: `models add`, `stores update`, `models list --format json` (`inventario §5`) | no hay verbos equivalentes: la superficie de kimun es declarativa (`declare`), no un espejo de `models add`/`stores update` | — | **ninguna (gap)** |
+| `stores sense|health|changed|seen` vía CLI y `GET /stores/*` (`inventario §5`) | `kimun stores sense|health|changed|seen` (`src/kimun/face/cli/commands/stores.cljc`, grupos en `src/kimun/face/cli/main.cljc:32`) y `GET /stores/sense`, `GET /stores/health` (`src/kimun/face/http/routes.cljc:269-270`) | CLI + HTTP | sense/changed estable; health alpha |
+| reglas: `rules check --format json` leído como `findings[].code` (`inventario §5`) | `kimun doctor --only` (hallazgos) y `(rules-check)`/hooks declarativos; no hay `rules check` con `findings[]` | CLI | alpha |
+| lectura/escritura de `.sldb/runtime/graphs/*.kg.json` (`inventario §6`) | **no hay grupo `graph`** (`bin/kimun graph` → `cli/usage`, exit 6). Más cerca: `kimun view export` para diagramas (Anillo 3) y `kimun stores ingest --from-v1` para leer el `.sldb`; `.kg.json` no tiene formato ni lector | — | **ninguna (gap)** |
+
+## 2. pron (75 sitios: 65 no-test)
+
+| Uso inventariado | Equivalente en kimun | Superficie | Estabilidad |
+|---|---|---|---|
+| `resolve_model_ref`, `describe_model`, `describe_model_fields`, `load_registered_model`, `is_model_registered` | modelos como descriptores EDN; `kimun fields`, `kimun models` | CLI | alpha |
+| `add_model`, `add_model_field`, `remove_model_field`, `edit_model_template`, `promote_model_draft`, `validate_model_draft` | no hay edición de modelos por CLI: los modelos se declaran en `kimun/*.clj` y se validan con `kimun validate` / `pkg check` | — | **ninguna (gap)** |
+| `Corpus`, `CorpusEntry`, `Hit`, `Matcher`, `cosine`, `DocumentIndex`, `Embedder` (`sldb.api.corpus/matching`, `inventario §2.2`) | **no hay `kimun find`** (`bin/kimun find` → `cli/usage`, exit 6). Más cerca: `kimun declare terms` / `about` / `members` (vocabulario del proyecto) y `kimun sparql` para consultar por predicado; no hay matcher difuso ni embeddings | CLI | **ninguna (gap)** |
+| `children`, `descendants`, `neighbors_via`, `parent`, `roots`, `sources`, `targets` sobre `GraphSnapshot` | **no hay `kimun graph`** (exit 6). Vecindad y cierre por `kimun sparql` con property paths (`rdfs:subClassOf+`, `skos:broader*`) y `kimun view`/`view export` para verlo; no hay `GraphSnapshot` propio ni sus verbos | CLI | **ninguna (gap)** |
+| `deep_get`, `deep_set`, `deep_delete`, `WherePredicateError` | `kimun fields`, `kimun sparql`; los errores son `:declare/*`/`:query/*` | CLI | alpha |
+| `edges_from`, `edges_to`, `rebuild_edges`, `check_edges`, `load_edge_index` | **no existe**: ni `kimun graph` ni `kimun include build` (`bin/kimun include build` → `cli/usage`, exit 6; `include` sólo tiene `check`, `gitignore`, `hook`, `src/kimun/face/cli/commands/include.cljc:132-136`). Las proposiciones viven en el grafo evaluado, no en un índice de aristas que se reconstruya | — | **ninguna (gap)** |
+| `store.yaml` commiteado con `version/links/models/predicates/generate/derived/include/graph_backend/policy` (`inventario §6`) | `.sldb/store.yaml` se **lee** (`stores ingest --from-v1`); el include propio de kimun es `kimun.include.edn` (`docs/v2/13`) | CLI | alpha |
+
+## 3. graph_ui (56 sitios: 36 no-test)
+
+| Uso inventariado | Equivalente en kimun | Superficie | Estabilidad |
+|---|---|---|---|
+| `python -m sldb serve` + `GET /views/<name>` con ETag, `GET /health` (`inventario §5`) | `kimun serve` (`src/kimun/face/cli/main.cljc:38`), `GET /health` (`src/kimun/face/http/routes.cljc:268`), `GET /schema`, `GET /graph`, `GET /ast`, `GET /fields`, `GET /extract`, `GET /render` (`:274-281`), `POST /save`, `POST /db/query` (`:278,286`) | HTTP | alpha (no hay `/views/<name>` ni ETag) |
+| `load_runtime_documents`, `resolve_indexed_document`, `indexed_model_bases`, `AmbiguousDocument` | **no hay `kimun find`** (exit 6). Más cerca: `kimun declare read` (proposiciones del proyecto) y `kimun fields`; no hay resolución de documento por índice ni `AmbiguousDocument` | CLI | **ninguna (gap)** |
+| `build_document_ir_json` | `GET /ast` y `kimun eval '(ast …)'`; `kimun view export` para diagramas | HTTP + CLI | alpha |
+| `parse_links`, `split_anchor`, `extract_section` (`sldb.links`) | `kimun declare anchors`, `kimun fields` | CLI | alpha |
+| escritura de `.sldb/runtime/mindmap-view.json` (`inventario §6`) | `kimun view export --out`; el archivo es del consumidor | CLI | ninguna (gap) |
+| `GET /plugins`, `GET /types/check`, `GET /db/summary` (`repl_plugins_test`) | existen en kimun (`src/kimun/face/http/routes.cljc:283-286`) | HTTP | alpha |
+
+## 4. specIR / spec2viz (37 + 29 sitios)
+
+| Uso inventariado | Equivalente en kimun | Superficie | Estabilidad |
+|---|---|---|---|
+| `sldb.api.notations`: `load_spec`, `validate_spec`, `resolve_view`, `evaluate_projection_view`, `node_id`, `SpecSync` (`inventario §2.2`) | `kimun view` y `kimun view export --notation` (`src/kimun/face/cli/main.cljc:31`), notaciones en `src/kimun/lib/notation/` | CLI | alpha |
+| `sldb.mcp.{changes,paging,registry,write}`: `ReadTools`/`WriteTools`, `PROPOSES`/`READ_ONLY`/`WRITES` (`inventario §2.2`) | `kimun mcp` (`src/kimun/face/cli/main.cljc:42`), herramientas `kimun_*` con `:read-only` explícito (`src/kimun/face/mcp.cljc:40-115`) | MCP | alpha (nombres y conjunto de herramientas no son los de sldb) |
+| `python -m sldb mcp --extension specir.mcp_extension:register` (`inventario §5`) | no hay extensiones de proceso en `kimun mcp`: los verbos nuevos son paquetes de Anillo 4 | MCP | ninguna (gap) |
+| `import sldb.api as api` + `create_document`, `save_document_payload`, `load_runtime_documents` (29 sitios, `inventario §2`) | `kimun extract`/`render`/`validate` y `kimun declare generate` (documentos generados desde proposiciones) | CLI | alpha |
+| `sldb.models.notation.diagram_specs.*`, `BaseDiagram`, `DiagramType`, `DiagramStoreEnvelope` (`inventario §2.2`) | las notaciones de `lib/notation/` y `kimun view export`; el envoltorio de diagrama es de spec2viz | CLI | ninguna (gap: no hay clases de diagrama expuestas) |
+
+## 5. El contrato común: envelope, códigos de salida, errores
+
+Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
+`src/kimun/ops/envelope.cljc`):
+
+```clojure
+{:ok true  :command "stores ingest" :data {…} :warnings []}
+{:ok false :error {:type "pkg/check-failed" :message "…" :data {…}} :exit 1}
+```
+
+- **Exit codes** (`src/kimun/face/errors.cljc:42-60`, fachada `src/kimun/face/cli/errors.cljc:8`):
+  0 ok · 1 `*/missing`, `*/empty` · 2 `*/ambiguous` · 3 rechazo · 4 `*/conflict`, `*/stale`,
+  `:store/busy` · 5 store, `:route/*`, markdown, índice · 6 uso · 7 `:plan/rejected` con
+  `{:check :capability}` · 70 cualquier otra cosa.
+- **Errores son datos, nunca stacktraces**: `:type` es un keyword con namespace, el `:message`
+  es el texto de la excepción tal cual (`ex-message`, `src/kimun/face/errors.cljc:83-85`) y `:data`
+  es el ex-data reproductor sin `:type` (`cli-data`, `src/kimun/face/errors.cljc:66-69`); el
+  envelope lo arma `src/kimun/ops/envelope.cljc:30-31`.
+- **`:lost` en vez de silencio**: lo que una lectura no mapea se informa con documento y motivo
+  (vocabulario cerrado en `src/kimun/ops/ingest.cljc`), y nunca aborta la lectura entera.
+- Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
+  y `:exit`.
+
+## 6. Envoltorio Python: la superficie que implementará la tarea siguiente
+
+Sólo nombres; nada de esto existe todavía y esta tarea no lo implementa. Se derivan del uso real
+(`inventario §2.3`), agrupados por lo que el consumidor hace:
+
+| Módulo/entrada | Nombres | Equivale a |
+|---|---|---|
+| `kimun.cli` | `run(argv) -> envelope`, `envelope_to_exit(envelope)`, `Envelope`, `KimunError`, `KimunResult` | `kimun …` por subprocess + el contrato de §5 |
+| `kimun.ingest` | `ingest_v1(path) -> {documents, lost, summary}`, `Document`, `Lost` | `stores ingest --from-v1` |
+| `kimun.models` | `extract(model, text)`, `render(model, payload)`, `validate(model, text)` | `kimun extract|render|validate` |
+| `kimun.declare` | `read(project)`, `add(project, form)`, `anchors(project)`, `terms(project)`, `about(project, term)`, `generate(project, check=False)` | grupo `declare` |
+| `kimun.packages` | `check(project)`, `list(project, ring=None)`, `mount(lock_path)` | `pkg check`, `pkg list`, montaje por `kimun.lock.edn` |
+| `kimun.include` | `check(project)`, `plan(project)` | `include check` |
+| `kimun.serve` | `client(base_url)` con `health()`, `sense()`, `schema()`, `graph()`, `ast(doc)`, `extract(doc)`, `render(doc, data)`, `eval_(sexpr)` | `serve` HTTP (`routes.cljc:268-289`) |
+
+Regla para ese envoltorio: **subprocess y envelope, no import de Clojure**; sin estado propio que
+pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de Python.
+
+## 7. Lo que este contrato NO garantiza
+
+- **Nombres internos.** Ni `kimun.kernel.*` ni `kimun.lib.*` ni `kimun.ops.*` son superficie:
+  cambian sin aviso. Lo único estable son los nombres de grupo/subcomando, las rutas HTTP, las
+  herramientas MCP y los nombres de §6.
+- **Forma exacta de `:data`.** Es estable por comando en lo que la tabla marca *estable*; en lo
+  marcado *alpha* puede crecer, y crece con campos nuevos, nunca quitando los citados aquí.
+- **Paridad con sldb.** No habrá `stores check` con la forma de sldb, ni `models add`, ni
+  `edges rebuild`, ni `rules check`, ni `.kg.json`, ni extensiones de proceso en `mcp`. Los
+  gaps de las tablas son gaps decididos por el retiro del store (2026-12-02, `05-estado.md`), no
+  deuda pendiente.
+- **Escritura sobre un store v1.** `stores ingest --from-v1` es de sólo lectura; ningún consumidor
+  puede esperar que kimun escriba en un `.sldb`.
+- **`.kimun/`** como formato de datos del consumidor: no hay store propio que leer ni versionar.
+- **El envoltorio Python** (§6) no existe: hoy el único camino estable fuera de Clojure es el CLI.
+- **`docs/v2/06 §3`** describe grupos retirados el 2026-12-02 (`docs`, `models`, `find`, `edges`,
+  `graph`, `semantic`, `corpus`, `sections`, `predicates`, `rebuild-indexes`); la lista viva de
+  grupos es `src/kimun/face/cli/main.cljc:26-49`. Este documento manda sobre 06 en cuanto a qué
+  existe hoy.

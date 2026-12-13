@@ -1,0 +1,38 @@
+== fix pass: probes ==
+bin/kimun graph          exit=6 type=cli/usage
+bin/kimun find           exit=6 type=cli/usage
+bin/kimun include build  exit=6 type=cli/usage
+
+== citation recheck (file:line -> first line) ==
+src/kimun/face/cli/commands/direct.cljc:91       (defn extract-cmd
+src/kimun/face/cli/commands/include.cljc:132-136 (def commands
+src/kimun/face/cli/commands/pkg.cljc:15-26       (defn check-cmd
+src/kimun/face/cli/commands/stores.cljc:201-210  (defn ingest-v1
+src/kimun/face/cli/errors.cljc:8                 (defn exit-for
+src/kimun/face/cli/main.cljc:26-49                 {"eval"     (fn [sub args opts ctx]
+src/kimun/face/cli/main.cljc:31                     "view"     (fn [sub args opts ctx] (lazy-call 'ki
+src/kimun/face/cli/main.cljc:32                     "stores"   (fn [sub args opts ctx] (lazy-call 'ki
+src/kimun/face/cli/main.cljc:38                     "serve"    (fn [sub args opts ctx] (lazy-call 'ki
+src/kimun/face/cli/main.cljc:42                     "mcp"      (fn [sub args opts ctx] (lazy-call 'ki
+src/kimun/face/errors.cljc:42-60                 (defn exit-for
+src/kimun/face/errors.cljc:66-69                   (if (= :org.babashka/cli type)
+src/kimun/face/errors.cljc:83-85                              (with-meta (env/failure type (ex-messag
+src/kimun/face/http/routes.cljc:268                [{:method :get :path "/health" :handler health}
+src/kimun/face/http/routes.cljc:269-270             {:method :get :path "/stores/sense" :handler (com
+src/kimun/face/http/routes.cljc:283-286             {:method :get :path "/plugins" :handler (command-
+src/kimun/face/mcp.cljc:40-115                     [{:name "kimun_declare_read" :read-only true
+src/kimun/ops/envelope.cljc:30-31                  {:ok false
+src/kimun/ops/models.cljc:56                     (defn extract
+
+== counts ==
+citations: 19 unique
+gap rows: 9
+estable: 1  alpha: 15
+
+== include check ==
+  },
+  "warnings" : [ ]
+}
+
+== graph missing ==
+No missing graph references found.
