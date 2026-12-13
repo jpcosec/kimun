@@ -33,6 +33,7 @@
    "declare"  (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.declare/dispatch sub args opts ctx))
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.fields/dispatch sub args opts ctx))
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.sparql/dispatch sub args opts ctx))
+   "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.graph/dispatch sub args opts ctx))
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.vocab/dispatch sub args opts ctx))
    ;; `run` is injected: the HTTP surface cannot require this namespace
    "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.face.cli.commands.serve/dispatch sub args opts (assoc ctx :run run)))
@@ -71,6 +72,7 @@
              "  vocab compile SOURCE --prefix P [--iri I] [--out F] | check [PREFIX]   compile a Turtle / RDF-XML vocabulary to a deterministic vocab.<P> context, or check sources and round trip"
              "  sparql QUERY | -f FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
+             "  graph data [--relation R] [--kind K] [--limit N] | cycles [--relation R] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves) or the relation cycles"
              ""
              "groups:"
              "  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer"

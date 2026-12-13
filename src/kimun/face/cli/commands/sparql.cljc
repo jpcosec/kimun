@@ -49,7 +49,7 @@
 
 (def spec
   "Options of the `sparql` group (`-f`/`--file` lives in `kimun.ops.plugins/spec`)."
-  {:limit {:ref "N" :desc "Maximum number of results (`sparql`)"}})
+  {:limit {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}})
 
 (defn dispatch
   "Runs `kimun sparql QUERY | -f FILE [--context C] [--limit N]` over a read-only project session."

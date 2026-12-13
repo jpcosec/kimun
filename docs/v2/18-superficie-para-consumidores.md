@@ -35,7 +35,7 @@ de una cara; un consumidor no puede importar módulos internos de kimun (`kimun.
 | `bootstrap.py` invoca el CLI sólo si sldb no se puede importar: `models add`, `stores update`, `models list --format json` (`inventario §5`) | no hay verbos equivalentes: la superficie de kimun es declarativa (`declare`), no un espejo de `models add`/`stores update` | — | **ninguna (gap)** |
 | `stores sense|health|changed|seen` vía CLI y `GET /stores/*` (`inventario §5`) | `kimun stores sense|health|changed|seen` (`src/kimun/face/cli/commands/stores.cljc`, grupos en `src/kimun/face/cli/main.cljc:32`) y `GET /stores/sense`, `GET /stores/health` (`src/kimun/face/http/routes.cljc:269-270`) | CLI + HTTP | sense/changed estable; health alpha |
 | reglas: `rules check --format json` leído como `findings[].code` (`inventario §5`) | `kimun doctor --only` (hallazgos) y `(rules-check)`/hooks declarativos; no hay `rules check` con `findings[]` | CLI | alpha |
-| lectura/escritura de `.sldb/runtime/graphs/*.kg.json` (`inventario §6`) | **no hay grupo `graph`** (`bin/kimun graph` → `cli/usage`, exit 6). Más cerca: `kimun view export` para diagramas (Anillo 3) y `kimun stores ingest --from-v1` para leer el `.sldb`; `.kg.json` no tiene formato ni lector | — | **ninguna (gap)** |
+| lectura/escritura de `.sldb/runtime/graphs/*.kg.json` (`inventario §6`) | **hay grupo `graph` desde el 2026-12-13**: `kimun graph data [--relation R] [--kind K] [--limit N]` y `kimun graph cycles` sobre las proposiciones (`src/kimun/face/cli/commands/graph.cljc`), el mismo `{:nodes :edges :stats}` de `GET /api/graph`; `.kg.json` sigue sin lector. Más cerca: `kimun view export` para diagramas (Anillo 3) y `kimun stores ingest --from-v1` para leer el `.sldb`; `.kg.json` no tiene formato ni lector | — | **ninguna (gap)** |
 
 ## 2. pron (75 sitios: 65 no-test)
 
@@ -93,10 +93,13 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 - Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
   y `:exit`.
 
-## 6. Envoltorio Python: la superficie que implementará la tarea siguiente
+## 6. Envoltorio Python: `python/kimun` (implementado el 2026-12-13)
 
-Sólo nombres; nada de esto existe todavía y esta tarea no lo implementa. Se derivan del uso real
-(`inventario §2.3`), agrupados por lo que el consumidor hace:
+**Ya existe**: `python/kimun/` implementa esta tabla con la biblioteca estándar y sin importar
+Clojure (`python/kimun/{cli,ingest,models,declare,packages,include,serve}.py`, pruebas en
+`python/tests/`; `kimun.cli.Envelope` es el mismo tipo que `KimunResult` y
+`kimun.packages.list` es el nombre que esta tabla pide). Lo que sigue es la tabla de nombres,
+derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor hace:
 
 | Módulo/entrada | Nombres | Equivale a |
 |---|---|---|
@@ -125,7 +128,9 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
 - **Escritura sobre un store v1.** `stores ingest --from-v1` es de sólo lectura; ningún consumidor
   puede esperar que kimun escriba en un `.sldb`.
 - **`.kimun/`** como formato de datos del consumidor: no hay store propio que leer ni versionar.
-- **El envoltorio Python** (§6) no existe: hoy el único camino estable fuera de Clojure es el CLI.
+- **El envoltorio Python** (§6) existe pero es **alpha**: cubre los nombres de esa tabla sobre
+  el CLI y `serve`, y su forma puede crecer; el camino estable fuera de Clojure sigue siendo el
+  CLI por subprocess con el envelope de §5.
 - **`docs/v2/06 §3`** describe grupos retirados el 2026-12-02 (`docs`, `models`, `find`, `edges`,
   `graph`, `semantic`, `corpus`, `sections`, `predicates`, `rebuild-indexes`); la lista viva de
   grupos es `src/kimun/face/cli/main.cljc:26-49`. Este documento manda sobre 06 en cuanto a qué

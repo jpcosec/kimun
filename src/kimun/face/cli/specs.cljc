@@ -33,7 +33,7 @@
    :iri         {:ref "IRI" :desc "Namespace IRI of the vocabulary (vocab compile)"}
    :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}
    :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
-   :limit       {:ref "N" :desc "Maximum number of results (`sparql`)"}
+   :limit       {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}
    :lock        {:ref "PATH" :desc "Lock file path for resident single-instance guard"}
    :memory      {:desc "Force pure in-memory Ring 0 Datalog backend instead of Datalevin pod" :coerce :boolean}
    :min-run     {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
@@ -55,6 +55,7 @@
    :rdf-format  {:ref "RDF" :desc "Input RDF format override: turtle | xml"}
    :read-only   {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :retire-when {:ref "CRITERIA" :desc "Required retirement condition when --quarantine is set"}
+   :relation    {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}
    :ring        {:ref "N" :desc "Filter packages or target ring (1-4)"}
    :root        {:ref "PATH" :desc "Project root directory (resident start)"}
    :set         {:ref "COMMIT" :desc "Commit to record in seen.edn (stores seen)" :coerce [:string]}

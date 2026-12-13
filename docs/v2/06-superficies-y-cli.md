@@ -7,6 +7,20 @@
 > distribución, `08`; los formatos del store y la escala, `10`; la inclusión en
 > git, `13`. Los anillos y reglas de dependencia son `03`.
 
+> **Nota 2026-12-13: el cuerpo de este documento es de la era del store.** El inventario que
+> sigue (grupos `docs`, `models`, `find`, `edges`, `graph`, `semantic`, `corpus`, `sections`,
+> `predicates`, `rebuild-indexes` y `include build`, más el store `.kimun/` de formato 4 de §2)
+> describe la superficie **anterior al 2026-12-02**: esos grupos y ese store se retiraron
+> entonces (`05-estado.md`, nota del 2026-12-02) y hoy sólo la §1 (envelope, opciones
+> globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
+> `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
+> `src/kimun/face/cli/main.cljc:26-49`, y `bin/kimun --help` los lista: `eval` (y la forma
+> suelta `'(...)'`), `repl`, `plugins`, `types`, `pkg`, `doctor`, `vocab`, `sparql`, `view`,
+> `stores`, `include`, `extract`, `render`, `validate`, `fields`, `declare`, `code`, `serve`,
+> `mcp` y `resident` — veinte. Para el contrato de superficie del consumidor manda
+> `18-superficie-para-consumidores.md`, que se escribió ya contra esta CLI; aquí queda la
+> historia, útil para leer lo que se retiró y por qué.
+
 ## 1. Envelope, opciones globales y códigos de salida
 
 Todo comando escribe **un** valor en stdout, construido por `kimun.cli.out`:
@@ -446,6 +460,15 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 | `predicates remove NAME` | — | `{:changed …}` |
 
 ### graph
+
+> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`
+> y `graph cycles [--relation R] [--limit N]` sobre las declaraciones del proyecto
+> (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
+> `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}`, aristas
+> `{:id :source :target :relation :context :at}` con `:relation` calificada (`contexto/nombre`) y
+> `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
+> caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las filas de abajo son de la era del
+> store y describen la superficie anterior al 2026-12-02.
 
 Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del store). Salvo `--snapshot`, `--local` limita la lectura al store actual; sin él, los stores enlazados alcanzables entran calificados por nombre de enlace (v1). Nada se escribe salvo el fichero de `snapshot save`, `export -o` e `ingest-sldb -o`; las rutas de salida no son absolutas.
 
