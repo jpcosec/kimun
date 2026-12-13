@@ -152,7 +152,38 @@
     :description "Compact ASTs and infer structural signatures for project files (optional `paths`, else whole project)."
     :inputSchema (obj {:paths {:type "array" :items {:type "string"}
                                :description "Optional project file paths to compact; omit for all project files."}})
-    :argv (fn [a] (into ["types" "compact"] (get a "paths")))}])
+    :argv (fn [a] (into ["types" "compact"] (get a "paths")))}
+   {:name "kimun_graph_data" :read-only true
+    :description "The propositions of the project as a node/link graph: nodes (id, label, kind, semantics), edges (source, target, relation as its context writes it, at) and stats. Same data as GET /api/graph."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation, e.g. desk/isa"}
+                       :kind {:type "string" :description "Only the edges that touch a node of this kind"}
+                       :limit {:type "integer" :description "Keep at most this many edges (default 300)"}})
+    :argv (fn [a] (cond-> ["graph" "data"]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (get a "kind") (into ["--kind" (get a "kind")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
+   {:name "kimun_graph_node" :read-only true
+    :description "One node of the graph with what leaves it (`out`) and what reaches it (`in`), each edge with its relation, context and declaration site."
+    :inputSchema (obj {:node {:type "string" :description "The node ID, e.g. a term or an anchor ID"}} ["node"])
+    :argv (fn [a] ["graph" "node" (get a "node")])}
+   {:name "kimun_graph_neighbors" :read-only true
+    :description "The nodes joined to `node` by any relation (or by `relation`), each with the relation and whether it leaves (`out`) or reaches (`in`) the node."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "Only this relation"}} ["node"])
+    :argv (fn [a] (cond-> ["graph" "neighbors" (get a "node")]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_graph_descendants" :read-only true
+    :description "The transitive closure of `node` over `relation`, nearest first; a cycle is walked once."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "The relation to walk, e.g. vocab.rdfs/subClassOf"}} ["node" "relation"])
+    :argv (fn [a] ["graph" "descendants" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_cycles" :read-only true
+    :description "The node paths that close a cycle over the declared relations (optionally only `relation`)."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation"}
+                       :limit {:type "integer" :description "At most this many paths (default 20)"}})
+    :argv (fn [a] (cond-> ["graph" "cycles"]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}])
 
 (defn- all-tools [ctx]
   (into tools (:extra-tools ctx)))
@@ -172,6 +203,8 @@
     "string" (string? v)
     "boolean" (boolean? v)
     "array" (and (sequential? v) (every? #(type-ok? items %) v))
+    "integer" (integer? v)
+    "number" (number? v)
     false))
 
 (defn- option-like
