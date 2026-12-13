@@ -83,3 +83,4 @@
 {"task_id": "task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
 {"task_id": "task-wrapper-python-de-kimun-python-kimun-sobre-subprocess-envelope-y-serve-http", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}
+{"task_id": "task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "manual", "commit": null}

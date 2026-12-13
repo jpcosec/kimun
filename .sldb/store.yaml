@@ -804,6 +804,8 @@ include:
     name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-commit-1
   - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/evidence-atom-1.md
     name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-evidence-atom-1
+  - path: desk/reviews/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado/reproduction-1.md
+    name: review-task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado-reproduction-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -816,9 +818,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskDebugDoc
-  paths:
-  - desk/tasks/task-spec-export-test-quitar-dependencia-del-binario-sldb-externo-o-corregir-initial-anidado.md
 graph_backend: networkx
 policy: {}
 project_graph:
