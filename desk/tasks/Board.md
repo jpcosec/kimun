@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T07:00:59Z'
+  at: '2026-12-13T07:08:02Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,7 +13,6 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
-- desk/tasks/task-kimun-plugin-graphui-paquete-ring4-graphui-snapshot-sobre-proposiciones-kimun.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -61,4 +60,3 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
-- kimun-plugin-graphui: paquete Ring4 graphui snapshot sobre proposiciones kimun [draft] - New plugin repo kimun-plugin-graphui with packages/graphui/onto (Ring1: GraphData/UINode/UIEdge ontology+shapes mirroring deskops onto pkg.edn shape) and packages/graphui/cli (Ring4: governed command 'graphui snapshot' emitting {nodes:[{id,label,node_type,metadata}],edges:[{source,target,relation_type,metadata}],metadata:{snapshot_version:'kimun-graphui-1',snapshot_created_at:...}} built from the host project's declare propositions), plus README stating the contract and non-compat with the retired sldb producer.
