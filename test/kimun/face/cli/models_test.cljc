@@ -39,7 +39,9 @@
         (is (true? (:ok e)) (pr-str e))
         (is (= "NoteDoc" (get-in e [:data :projection])))
         (is (= "note.model/Note" (get-in e [:data :class])))
-        (is (seq (get-in e [:data :rules])))))
+        (is (seq (get-in e [:data :rules])))
+        (is (re-find #"## Body" (str (get-in e [:data :template])))
+            "the template comes back, so a model can be read and copied")))
     (testing "an unknown name is models/unknown with exit 1"
       (let [e (run-cli dir "models" "show" "Nope" "--format" "json")]
         (is (false? (:ok e)))

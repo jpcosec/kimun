@@ -36,7 +36,7 @@
             {:data {:count (count rows) :models rows}})))
 
 (defn show-cmd
-  "`models show NAME`: the rules of projection NAME — class, shape, template, its fields and
+  "`models show NAME`: the rules of projection NAME — class, shape, its template, its fields and
    what a round trip may not keep — or `models/unknown` (1) when the project declares none
    with that name."
   [args _opts {:keys [cwd]}]
@@ -44,13 +44,16 @@
         _ (when-not (and (string? name) (not (str/blank? (str/trim name))))
             (cli-args/usage! "models" "show" "`models show` needs the projection name" {:args (vec args)}))
         name (str/trim name)
-        [names] (ops-stores/eval-ro cwd '(vec (map (fn [p] (get p :name)) (projections))))]
-    (if-not (some #{name} names)
+        [ps] (ops-stores/eval-ro cwd '(vec (projections)))
+        names (mapv (comp str :name) ps)
+        found (first (filter #(= name (str (:name %))) ps))]
+    (if-not found
       (out/failure :models/unknown
                    (str "the project declares no projection named " (pr-str name))
-                   {:projection name :known (vec (sort (map str names)))} 1)
+                   {:projection name :known (vec (sort names))} 1)
       (let [[rules] (ops-stores/eval-ro cwd (list 'projection-rules name))]
-        (out/ok "models show" {:data rules})))))
+        (out/ok "models show"
+                {:data (assoc rules :template (get-in found [:spec :template]))})))))
 
 (defn check-cmd
   "`models check [NAME]`: reads the documents the declared models link and says whether each one
