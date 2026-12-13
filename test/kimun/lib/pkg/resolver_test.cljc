@@ -5,6 +5,7 @@
    verification, and live repository verification."
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.lib.pkg.manifest :as manifest]
             [kimun.lib.pkg.resolver :as resolver]
@@ -136,6 +137,54 @@
         (let [bad-lock (resolver/check-project (str root))]
           (is (false? (:ok bad-lock)))
           (is (some #(= :pkg/lock-sha256-mismatch (:code %)) (:findings bad-lock))))))))
+
+(defn- lock-rel-path
+  "`dir` as a `kimun.lock.edn` `:path` relative to `root`, with forward slashes: the
+   `../`-escaping form a host project uses for a sibling repository."
+  [root dir]
+  (str/replace (str (fs/normalize (fs/relativize (fs/path root) (fs/path dir)))) "\\" "/"))
+
+(def ^:private plugin-fixtures
+  "Minimal external plugin packages, shaped like a real `kimun-plugin-deskops`
+   package: `fakeonto` is Ring 1, `fakereaders` is Ring 3 over it."
+  (str (fs/path repo "test" "fixtures" "plugins")))
+
+(deftest locked-packages-resolve-by-relative-path-escaping-the-root
+  (let [root (ktu/temp-dir "kimun-pkg-rel-")
+        onto (fs/path plugin-fixtures "fakeonto")
+        readers (fs/path plugin-fixtures "fakereaders")
+        onto-rel (lock-rel-path root onto)
+        readers-rel (lock-rel-path root readers)]
+    (testing "the lock path really escapes the host root"
+      (is (str/starts-with? onto-rel "..") (str onto-rel))
+      (is (not (fs/starts-with? (fs/normalize (fs/absolutize (fs/path root onto-rel)))
+                                (fs/normalize (fs/absolutize root))))
+          "the resolved package lives outside the host project"))
+    (spit (str (fs/path root "kimun.lock.edn"))
+          (pr-str [{:id 'fake/onto :path onto-rel}
+                   {:id 'fake/readers :path readers-rel}]))
+    (let [res (resolver/check-project (str root))]
+      (is (true? (:ok res)) (pr-str (:findings res)))
+      (is (= {:bundled 21 :project 0 :locked 2} (:by-origin res))
+          "both external packages are discovered from kimun.lock.edn, none from the project"))
+    (testing "the Ring 3 package resolves on the Ring 1 one, in ring order"
+      (is (= ['fake/onto 'fake/readers]
+             (mapv :id (:manifests (resolver/discover-locked (str root))))))
+      (is (= ["locked:fake/onto/src/fake/onto.clj" "locked:fake/readers/src/fake/readers.clj"]
+             (mapv :rel (resolver/locked-clj-entries (str root))))
+          "both entry files are reachable for a session"))
+    (testing "an id that does not match its pkg.edn is still a finding"
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'fake/wrong :path onto-rel}]))
+      (let [bad (resolver/check-project (str root))]
+        (is (false? (:ok bad)))
+        (is (some #(= :pkg/lock-id-mismatch (:code %)) (:findings bad)))))
+    (testing "a relative path that points nowhere is a finding, not a crash"
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'fake/onto :path "../does-not-exist/onto"}]))
+      (let [gone (resolver/check-project (str root))]
+        (is (false? (:ok gone)))
+        (is (some #(= :pkg/lock-missing (:code %)) (:findings gone)))))))
 
 (deftest check-rings-script-validates-packages
   (let [root (ktu/temp-dir "kimun-lint-pkg-")

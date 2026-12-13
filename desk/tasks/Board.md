@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T03:41:06Z'
+  at: '2026-12-13T04:24:58Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -13,6 +13,7 @@ tasks:
 - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
 - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
+- desk/tasks/task-montar-plugins-externos-en-kimun-por-kimun-lock-edn-con-rutas-relativas-onto-ring1-readers-ring3.md
 # List of pill-xxx paths
 pills: []
 # List of ritual-xxx paths
@@ -60,3 +61,4 @@ _Generated from the task references above._
 - Compiladores neutros en Ring 1 y renderizado de subgrafo [closed] - 1. Añadir en `kimun/packages/sldb/migrate/src/sldb/migrate.cljc` los compiladores deterministas neutros (`compile-store-yaml`, `compile-relations`, `compile-rules`), reportando en `:lost` todo constructo no mapeable sin abortar en silencio.
 2. Añadir `project-subgraph->markdown` en `src/kimun/lib/models/classes.cljc` sobre datos puros de subgrafo/clases EDN.
 3. Probar determinismo, evaluación real con `kimun.lib.declare.declare/read-project` y reporte de `:lost`.
+- Montar plugins externos en kimun por kimun.lock.edn con rutas relativas (onto Ring1 + readers Ring3) [draft] - A host project pins external plugin packages by relative path in kimun.lock.edn (../ sibling repos), pkg check resolves them, and a session loads a Ring 3 readers package from a locked external path so declare/read over desk artifacts works — all pinned by tests with in-repo fixtures (no dependency on sibling repos at test time).

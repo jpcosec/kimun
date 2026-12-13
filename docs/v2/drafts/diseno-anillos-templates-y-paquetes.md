@@ -113,6 +113,7 @@ Un paquete es un directorio (empaquetado como recurso de Kimun, dentro del proye
    - **Bundled:** dentro de Kimun (los 18 vocabularios compilados en `resources/kimun/vocab/` y las proyecciones base pasan a declararse como paquetes oficiales de Anillo 1 y Anillo 3).
    - **Del proyecto:** `kimun/packages/*` versionados en git dentro del repositorio.
    - **Externos fijados:** declarados en `kimun.lock.edn` por path local o ref git fijado con su `sha256`. Nada se descarga implícitamente al evaluar declaraciones.
+     El path se resuelve contra la raíz del proyecto y puede escaparla (`../`): un repo hermano se fija con una ruta relativa, y sus paquetes de Anillo 1 y 3 se cargan igual que los del proyecto (probado en `test/kimun/lib/pkg/locked_plugins_test.cljc`).
 4. **Coherencia con las capacidades declaradas:** si un paquete en `:ring 1` intenta declarar `:faces`, o un paquete fuera de `:ring 4` marca `:quarantine? true`, `kimun pkg check` falla antes de cargar la sesión.
 
 ---
