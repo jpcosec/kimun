@@ -99,7 +99,7 @@
              "  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)"
              "  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
              "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"
-             "  mcp                         MCP server over stdio (JSON-RPC, one message per line): the declare and stores read commands as tools"
+             "  mcp                         MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins and types commands as tools (docs/v2/06, section mcp)"
              ""
              "options:"
              "  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up"
