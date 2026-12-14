@@ -179,6 +179,27 @@ class Client:
         return self.data("GET", "/api/graph/find",
                          query={"q": text, "kind": kind, "limit": limit})
 
+    def graph_path(self, source: str, target: str, relation: Optional[str] = None,
+                   directed: Optional[bool] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/path?from=&to=[&relation=R&directed=true]`: shortest path."""
+        return self.data("GET", "/api/graph/path",
+                         query={"from": source, "to": target, "relation": relation,
+                                "directed": "true" if directed else None})
+
+    def graph_order(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/order[?relation=R]`: dependency layers of the graph."""
+        return self.data("GET", "/api/graph/order", query={"relation": relation})
+
+    def graph_components(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/components[?relation=R]`: components and isolated nodes."""
+        return self.data("GET", "/api/graph/components", query={"relation": relation})
+
+    def graph_similar(self, node: str, relation: Optional[str] = None,
+                      limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/similar?node=ID[&relation=R&limit=N]`: nodes sharing targets."""
+        return self.data("GET", "/api/graph/similar",
+                         query={"node": node, "relation": relation, "limit": limit})
+
     def fields(self, doc: str, path: Optional[str] = None) -> Mapping[str, Any]:
         """`GET /fields?doc=PATH[&path=FIELD]`: one field (with `path`) or all of a document."""
         return self.data("GET", "/fields", query={"doc": doc, "path": path})

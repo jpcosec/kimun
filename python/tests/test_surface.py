@@ -53,7 +53,8 @@ def test_the_serve_client_offers_the_documented_routes():
     for method in ("health", "sense", "schema", "graph", "ast", "extract", "render",
                    "eval_", "graph_node", "graph_edges_from", "graph_edges_to",
                    "graph_neighbors", "graph_descendants", "graph_parent", "graph_roots",
-                   "graph_cycles", "graph_export", "graph_find", "catalog",
+                   "graph_cycles", "graph_export", "graph_find", "graph_path",
+                   "graph_order", "graph_components", "graph_similar", "catalog",
                    "db_summary", "plugins", "models", "models_show", "models_check",
                    "doctor", "lint", "detector_status", "fields", "author_document",
                    "types_check", "stores_health"):

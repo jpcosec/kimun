@@ -109,7 +109,8 @@ def test_the_graph_traversals_use_their_route_and_query(server):
     routes = ["/api/graph/node", "/api/graph/edges-from", "/api/graph/edges-to",
               "/api/graph/neighbors", "/api/graph/descendants", "/api/graph/parent",
               "/api/graph/roots", "/api/graph/cycles", "/api/graph/export",
-              "/api/graph/find"]
+              "/api/graph/find", "/api/graph/path", "/api/graph/order",
+              "/api/graph/components", "/api/graph/similar"]
     for path in routes:
         _Handler.answers[f"GET {path}"] = (200, {"ok": True, "data": {"route": path}})
     client = serve.client(server)
@@ -127,6 +128,11 @@ def test_the_graph_traversals_use_their_route_and_query(server):
     client.graph_export("app/depends-on")
     client.graph_find("a/b")
     client.graph_find("a/b", kind="term", limit=3)
+    assert client.graph_path("a/b", "c/d", relation="app/depends-on")["route"] == "/api/graph/path"
+    client.graph_path("a/b", "c/d", directed=True)
+    assert client.graph_order(relation="app/depends-on")["route"] == "/api/graph/order"
+    assert client.graph_components()["route"] == "/api/graph/components"
+    assert client.graph_similar("a/b", relation="app/depends-on", limit=3)["route"] == "/api/graph/similar"
     assert [path for _, path, _, _ in _Handler.seen] == [
         "/api/graph/node?node=a%2Fb",
         "/api/graph/edges-from?node=a%2Fb",
@@ -142,6 +148,11 @@ def test_the_graph_traversals_use_their_route_and_query(server):
         "/api/graph/export?relation=app%2Fdepends-on",
         "/api/graph/find?q=a%2Fb",
         "/api/graph/find?q=a%2Fb&kind=term&limit=3",
+        "/api/graph/path?from=a%2Fb&to=c%2Fd&relation=app%2Fdepends-on",
+        "/api/graph/path?from=a%2Fb&to=c%2Fd&directed=true",
+        "/api/graph/order?relation=app%2Fdepends-on",
+        "/api/graph/components",
+        "/api/graph/similar?node=a%2Fb&relation=app%2Fdepends-on&limit=3",
     ]
 
 
