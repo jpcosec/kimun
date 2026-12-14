@@ -256,3 +256,15 @@
                       "params" {"name" "kimun_graph_data" "arguments" {"limit" "25"}}})]
       (is (empty? @calls))
       (is (str/includes? (pr-str r) "wrong type") (pr-str r)))))
+
+(deftest the-tool-table-in-the-docs-is-the-tool-table-of-the-code
+  ;; `docs/v2/06 §mcp` is the only map of the MCP surface. Once it announced a tool that did not
+  ;; exist (`kimun_models_remove_field`, 2026-12-14); the table and `m/tools` are compared both ways.
+  (let [doc (slurp "docs/v2/06-superficies-y-cli.md")
+        in-doc (set (map second (re-seq #"\| `(kimun_[a-z_]+)`" doc)))
+        tools (set (map :name mcp/tools))]
+    (is (seq tools))
+    (is (= [] (vec (sort (remove tools in-doc))))
+        "a tool the doc names and the code does not have")
+    (is (= [] (vec (sort (remove in-doc tools))))
+        "a tool the code has and the doc does not name")))
