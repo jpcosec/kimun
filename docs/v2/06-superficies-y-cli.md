@@ -403,6 +403,7 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_declare_generate_check` | — | `declare generate --check` (solo lectura; falla con exit 3 si algo difiere) |
 | `kimun_declare_generate` | — | `declare generate` (escribe los archivos generados) |
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
+| `kimun_declare_remove` | `to`, `form` | `declare remove --to FILE FORM` (escribe; `:removed false` si no hay forma que coincida) |
 | `kimun_models_list` | — | `models list` (nombre, clase, forma, campos y cuántos documentos liga y lee) |
 | `kimun_models_add_field` | `name`, `term`, `key`, `placement`, `title?` | `models add-field NAME TERM --key K --placement P [--title T]` |
 | `kimun_models_remove_field` | `name`, `term` | `models remove-field NAME TERM` (escribe) |

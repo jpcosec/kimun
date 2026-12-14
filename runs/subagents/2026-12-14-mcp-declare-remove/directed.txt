@@ -1,0 +1,10 @@
+WARNING: this project requires babashka 1.13.231 or newer, but you have: 1.13.219
+
+Testing kimun.face.cli.mcp-test
+
+Testing kimun.wittgenstein-manifest-test
+
+Testing kimun.face.cli.main-test
+
+Ran 27 tests containing 1610 assertions.
+0 failures, 0 errors.

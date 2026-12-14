@@ -107,7 +107,9 @@
     (is (str/includes? readme "not yet implemented"))
     ;; 2026-11-16: the README no longer carries the D0 box; it states the direction and points to the plan
     (is (str/includes? readme "docs/v2/drafts/plan-producto.md"))
-    (is (str/includes? readme "no published release"))
+    ;; 2026-12-14: alpha.2 is published while the re-architecture continues
+    (is (str/includes? readme "still being re-architected"))
+    (is (str/includes? readme "v2.0.0-alpha.2"))
     (is (str/includes? readme "`D-G`"))
     (is (not (str/includes? readme "remain open under")))
     (is (str/includes? faq "not yet implemented"))
