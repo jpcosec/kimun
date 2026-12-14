@@ -46,12 +46,19 @@
                                        (= kind (get-in all-nodes [(:to %) :type])))))
          capped-edges (vec (take (max 1 (long (or limit 300))) filtered-edges))
          edge-node-ids (into #{} (mapcat (juxt :from :to)) capped-edges)
+         ;; A filter's answer is empty when nothing matches it: `--relation` that no edge has used
+         ;; to answer every node with no edges (`graph-node-link` fixed the same thing, 2026-12-14).
+         rel? (and (string? relation) (not (str/blank? relation)))
+         kind? (and (string? kind) (not (str/blank? kind)))
          filtered-nodes (cond
                           (seq capped-edges)
                           (select-keys all-nodes edge-node-ids)
 
-                          (and (string? kind) (not (str/blank? kind)))
+                          kind?
                           (into {} (filter #(= kind (:type (val %)))) all-nodes)
+
+                          rel?
+                          {}
 
                           :else
                           (into {} (take (max 1 (long (or limit 300)))) all-nodes))
