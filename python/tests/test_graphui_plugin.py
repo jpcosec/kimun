@@ -21,9 +21,15 @@ import pytest
 
 from kimun import cli
 
-pytestmark = pytest.mark.real
-
 PLUGIN_REPO = Path("/home/jp/proyectos/kimun-plugins/kimun-plugin-graphui")
+
+pytestmark = [
+    pytest.mark.real,
+    pytest.mark.skipif(
+        not PLUGIN_REPO.is_dir(),
+        reason=f"sibling plugin repository not present: {PLUGIN_REPO}",
+    ),
+]
 REPO = Path(__file__).resolve().parents[2]
 
 APP = """(ns app
