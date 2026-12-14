@@ -1,0 +1,16 @@
+## drawer restante
+task-busqueda-de-texto-libre-sobre-el-grafo.md
+task-declaration-files-cannot-share-helper-functions.md
+task-design-kimun-as-the-core-of-sldb.md
+task-lean-para-probar-invariantes-de-kimun-jp-2026-12-01-al-drawer-poster.md
+task-tags-on-any-node-code-nodes-and-kimun-indexing-itself.md
+task-ulid-descartado-retirar-puerto.md
+
+## deskops list tasks
+task-compiladores-neutros-anillo-1-y-renderizado-subgrafo | closed |  | Compiladores neutros en Ring 1 y renderizado de subgrafo | host: - | depends_on: -
+task-remates-residente-disco-v3-y-clases-edn | closed |  | Remates de residente, compactación v3, declare remove y escala en disco | host: - | depends_on: task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur
+task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur | closed |  | Residente transparente y cache por archivo: la CLI de kimun le habla a una sesion viva y una escritura reevalua solo el archivo que cambio | host: - | depends_on: -
+
+## deskops doctor
+
+Desk is healthy, with 2 alert(s).

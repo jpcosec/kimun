@@ -1,0 +1,53 @@
+== task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-ker
+Error: No drawer file matches 'task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-ker'
+FAILED task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-ker
+== task-cache-of-readings-by-git-blob-hash
+Error: No drawer file matches 'task-cache-of-readings-by-git-blob-hash'
+FAILED task-cache-of-readings-by-git-blob-hash
+== task-compare-declare-about-with-the-sldb-edge-index-on-the-desk
+Removed drawer entry desk/drawer/tasks/task-compare-declare-about-with-the-sldb-edge-index-on-the-desk.md
+Reason: done: comparison evidence, 2417 common docs and differences explained
+Refs: fe230f82
+== task-declared-debt-of-the-new-path
+Removed drawer entry desk/drawer/tasks/task-declared-debt-of-the-new-path.md
+Reason: done: 6/6 items closed or kept with evidence
+Refs: 75c663e6
+== task-deskops-views-as-declare-generate-recipes
+Removed drawer entry desk/drawer/tasks/task-deskops-views-as-declare-generate-recipes.md
+Reason: done: Board generated from propositions, 41/41 match, same bytes
+Refs: 74ed6abd
+== task-fichas-and-graph-queries-over-propositions
+Removed drawer entry desk/drawer/tasks/task-fichas-and-graph-queries-over-propositions.md
+Reason: done: ficha related to an anchored region found through the relation
+Refs: 0b90ada1
+== task-frontmatter-with-a-blank-line-inside-is-taken-as-no-frontmatter
+Error: No drawer file matches 'task-frontmatter-with-a-blank-line-inside-is-taken-as-no-frontmatter'
+FAILED task-frontmatter-with-a-blank-line-inside-is-taken-as-no-frontmatter
+== task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co
+Error: No drawer file matches 'task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co'
+FAILED task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co
+== task-readers-for-every-class-of-the-deskops-desk
+Error: No drawer file matches 'task-readers-for-every-class-of-the-deskops-desk'
+FAILED task-readers-for-every-class-of-the-deskops-desk
+== task-retire-the-previous-store-once-declarations-replace-it
+Error: No drawer file matches 'task-retire-the-previous-store-once-declarations-replace-it'
+FAILED task-retire-the-previous-store-once-declarations-replace-it
+== task-sacar-del-kernel-lo-que-no-es-kernel-jp-lo-aprobo-para-registrar-2026
+Error: No drawer file matches 'task-sacar-del-kernel-lo-que-no-es-kernel-jp-lo-aprobo-para-registrar-2026'
+FAILED task-sacar-del-kernel-lo-que-no-es-kernel-jp-lo-aprobo-para-registrar-2026
+== task-documentos-reversibles-generados-desde-el-grafo
+Removed drawer entry desk/drawer/tasks/task-documentos-reversibles-generados-desde-el-grafo.md
+Reason: implemented: reversible block writeback (writeback-plan) with round-trip test
+Refs: a93f0855
+== task-editar-diagramas-con-notacion-y-que-vuelva-al-grafo
+Removed drawer entry desk/drawer/tasks/task-editar-diagramas-con-notacion-y-que-vuelva-al-grafo.md
+Reason: implemented: append-only diagram amend forms (retract/redirect/retype/rename) with :replaces/:retracts and reason
+Refs: a93f0855
+== task-editor-estructural-mas-alla-de-bloques
+Removed drawer entry desk/drawer/tasks/task-editor-estructural-mas-alla-de-bloques.md
+Reason: implemented: structural block ops move/wrap/unwrap/extract with expected-hash guard
+Refs: a93f0855
+== task-propagar-ediciones-de-markdown-y-codigo-con-nodos-de-correccion
+Removed drawer entry desk/drawer/tasks/task-propagar-ediciones-de-markdown-y-codigo-con-nodos-de-correccion.md
+Reason: implemented: propagation-plan and correction proposals on anchor degradation
+Refs: a93f0855
