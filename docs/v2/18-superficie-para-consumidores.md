@@ -105,11 +105,11 @@ derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor ha
 |---|---|---|
 | `kimun.cli` | `run(argv) -> envelope`, `envelope_to_exit(envelope)`, `Envelope`, `KimunError`, `KimunResult` | `kimun …` por subprocess + el contrato de §5 |
 | `kimun.ingest` | `ingest_v1(path) -> {documents, lost, summary}`, `Document`, `Lost` | `stores ingest --from-v1` |
-| `kimun.models` | `extract(model, text)`, `render(model, payload)`, `validate(model, text)` | `kimun extract|render|validate` |
-| `kimun.declare` | `read(project)`, `add(form, to=…)`, `remove(form, to=…)`, `anchors(project)`, `terms(project)`, `about(project, term)`, `members(pattern)`, `generate(project, check=False)`, `preview(project)` | grupo `declare` |
+| `kimun.models` | `extract(document, model)`, `render(payload, model=None)`, `validate(document=None, payload=None, model=None, mode=None)` | `kimun extract|render|validate` |
+| `kimun.declare` | `read(project=None, declared_only=False)`, `add(form, to=…, context=…)`, `remove(form, to=…)`, `anchors(project=None, files=…)`, `terms(project=None)`, `about(term, project=None, exact=False, path=…)`, `members(pattern, project=None)`, `generate(project=None, check=False, paths=…)`, `preview(project=None, paths=…)` | grupo `declare` |
 | `kimun.packages` | `check(project)`, `list(project, ring=None)`, `mount(lock_path)` | `pkg check`, `pkg list`, montaje por `kimun.lock.edn` |
-| `kimun.include` | `check(project)`, `plan(project)` | `include check` |
-| `kimun.serve` | `client(base_url)` con `health()`, `sense()`, `schema()`, `graph()`, `ast(doc)`, `extract(doc)`, `render(doc, data)`, `eval_(sexpr)` | `serve` HTTP (`routes.cljc:268-289`) |
+| `kimun.include` | `check(project=None, staged=False)`, `plan(paths, project=None)` | `include check` |
+| `kimun.serve` | `client(base_url, token=…)` con `health()`, `sense()`, `schema()`, `types()`, `graph()`, `documents()`, `ast(doc)`, `extract(doc, model=None)`, `render(doc=…, model=…, data=…)`, `eval_(sexpr, write=False)`, `query(…)`, `save(doc, payload=None)`, `apply_changes(changes)` | `serve` HTTP (`routes.cljc:268-289`) |
 
 Regla para ese envoltorio: **subprocess y envelope, no import de Clojure**; sin estado propio que
 pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de Python.
