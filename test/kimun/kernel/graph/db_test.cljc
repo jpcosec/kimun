@@ -5,7 +5,8 @@
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.kernel.graph.types :as types]
+            [kimun.lib.views.graph :as graph-db]))
 
 (def h host/host)
 
@@ -133,6 +134,27 @@
       (is (= 0 (count (db/typed-nodes d {:type "UI.vi"}))))
       (is (= 1 (count (db/typed-nodes d {:kind :anchor}))))
       (is (= 1 (count (db/typed-nodes d {:kind :term})))))))
+
+(deftest a-node-carries-several-classes-one-per-isa-proposition
+  ;; docs/v2/05-estado.md, decision 51: a node carries several classes, one per axis; a class a
+  ;; reader asserts with (isa X C) is a binding as much as one the REPL's (type …) records
+  (let [d (db/transact (db/empty-db) h
+                       [{:op :def-relation :relation "app/isa" :doc "A es de la clase B." :context "app"}
+                        {:op :assert :r "app/isa" :a 'nota-1 :b {:term "Task"} :context "app"
+                         :how :observed :by "reading kimun/app.clj:13"}
+                        {:op :assert :r "app/isa" :a 'nota-1 :b {:term "Doc"} :context "app"
+                         :how :observed :by "reading kimun/app.clj:14"}
+                        {:op :bind-type :target 'tarea-1 :type "Task" :context "app"}])
+        of (fn [target] (filter #(= (:target %) target) (db/typed-nodes d)))]
+    (is (= #{"Task" "Doc"} (into #{} (map :type) (of {:term "nota-1"}))))
+    (is (= "reading kimun/app.clj:13" (:by (first (filter #(= (:type %) "Task") (of {:term "nota-1"}))))))
+    (testing "a recorded binding wins over the isa it also asserts: one entry per [target type]"
+      (is (= 1 (count (of {:term "tarea-1"})))))
+    (testing "the graph view shows both classes on the node"
+      (is (= ["Doc" "Task"] (get-in (graph-db/db->graph d) [:nodes "nota-1" :facets :types]))))
+    (testing "typed-nodes filters by class: one entry per node and class"
+      (is (= 2 (count (db/typed-nodes d {:type "Task"}))))   ; the bound one and the asserted one
+      (is (= 1 (count (db/typed-nodes d {:type "Doc"})))))))
 
 (deftest queries-terms-about-proposition-about-path-and-q
   (let [d0 (db/transact (db/empty-db) h

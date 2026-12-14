@@ -873,6 +873,37 @@
             :when (some #(= path (clean-path (:path %))) (:sources p))]
         {:via :source :proposition p}))}))
 
+(defn- isa-binding
+  "The type binding an asserted `isa` proposition makes: `target` is of class `type`.
+   A node may be bound to several classes at once, one per `(isa X C)` (or per reader that
+   says so); class membership asserted in a declaration is as much a binding as `:bind-type`."
+  [p]
+  (when (and (= "isa" (last (str/split (str (:r p)) #"/"))) (map? (:b p)) (string? (:term (:b p))))
+    (let [target (:a p)]
+      (merge {:target target
+              :type (:term (:b p))
+              :kind (types/node-kind target)
+              :context (:context p)
+              :at (:at p)}
+             (select-keys p [:how :by])))))
+
+(defn type-bindings
+  "Every type binding of `db`: the ones `:bind-type` recorded, then the ones the asserted `isa`
+   propositions make, one per `[target type]` (a recorded binding wins over the assertion it
+   also makes). A node may be bound to several classes at once, one per `(isa X C)`; a class
+   membership a reader emits is a binding as much as one the REPL's `(type …)` records."
+  [db]
+  (let [recorded (vals (:type-bindings db))
+        key-of (fn [e] [(pr-str (:target e)) (:type e)])
+        seen (atom (into #{} (map key-of) recorded))
+        derived (reduce (fn [acc p]
+                          (if-let [e (isa-binding p)]
+                            (let [k (key-of e)]
+                              (if (@seen k) acc (do (swap! seen conj k) (conj acc e))))
+                            acc))
+                        [] (:propositions db))]
+    (vec (concat recorded derived))))
+
 (defn typed-nodes
   "Lists bound typed targets from `db`, optionally filtered by `rdfs:subClassOf`
    / dotted `:type` hierarchy or target `:kind`."
@@ -880,7 +911,7 @@
   ([db {:keys [type kind]}]
    (let [type-str (when (some? type) (name-str type "type"))
          hidx (when type-str (hierarchy/db-index db))]
-     (vec (for [entry (vals (:type-bindings db))
+     (vec (for [entry (type-bindings db)
                 :when (and (or (nil? type-str)
                                (hierarchy/descends? hidx type-str false (:type entry)))
                            (or (nil? kind)

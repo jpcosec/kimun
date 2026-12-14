@@ -76,7 +76,9 @@
       (is (= 1 (count (filter #(= "kimun dotted-hierarchy" (:by %)) (:propositions (:db snap))))))
       (is (= [{:term "Module.src"}] (mapv :a (db/q (:db snap) {:r "vocab.rdfs/subClassOf"}))))
       (is (= [{:term "t.ui"}] (mapv :a (db/q (:db snap) {:r "base/isa"}))))
-      (is (= 1 (count (db/typed-nodes (:db snap) {:type "Module"})))))
+      ;; the `type-of` binding and the `isa` assertion: several classes/bindings per node
+      (is (= 2 (count (db/typed-nodes (:db snap) {:type "Module"}))))
+      (is (contains? (into #{} (map :target) (db/typed-nodes (:db snap) {:type "Module"})) {:term "t.ui"})))
     (testing "load-sources! fails atomically on broken batch"
       (let [s (session/open)]
         (session/eval! s "(def-relation keep-me \"kept\")")
