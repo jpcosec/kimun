@@ -134,15 +134,24 @@ se revisan en el diff del commit; un asset cuyo digest no coincide aborta el bui
 
 ## 6. Workflows y gobernanza
 
-- `.github/workflows/ci.yml` (push y PR): `bb lint`, `bb test`, `bb oracle`, smoke del
-  uberjar (`bb jar` y `bb --jar target/kimun.jar --version`) y smoke del bundle local
-  (`bb release --local-bb --platforms linux-amd64`, descomprimir y correr `--version`).
-- `.github/workflows/release.yml` (tag `v*`): job `build` corre `bb lint && bb test` (sin
-  oracle), exige que el tag sea `v$(resources/VERSION)`, compila el pod linux-amd64 (job `pod-linux-amd64`), construye el bundle linux-amd64 (las demás
-  plataformas no se publican: sin pod ni prueba) y
-  `SHA256SUMS` con `bb release --platforms linux-amd64 --out dist` y los sube como artefacto; job `publish` crea la
-  GitHub Release con `bundles` y `SHA256SUMS`, y está protegido con `environment: release`,
-  cuya única regla es un *required reviewer* humano.
+- `.github/workflows/ci.yml` (push y PR): compila el pod (`bb pod`), crea el entorno del
+  adaptador semántico (`bb semantic-env`) y corre sus tests pytest; luego `bb lint`,
+  `bb test`, `bb test-python` y `bb oracle`; smoke del uberjar (`bb jar` y
+  `bb --jar target/kimun.jar -- --version | grep '"command" *: *"version"'`, que exige el
+  envelope de kimun) y del bundle local (`bb release --local-bb --platforms linux-amd64`,
+  descomprimir y correr `bin/kimun --version` sin `bb` en `PATH`).
+- `.github/workflows/release.yml` (tag `v*` y `workflow_dispatch` con `platforms`):
+  - job `pod`: matriz de las 5 plataformas (`linux-amd64`, `linux-aarch64`, `macos-amd64`,
+    `macos-aarch64`, `windows-amd64`) compila el pod de cada una y lo sube como artefacto.
+  - job `build` (necesita `pod`): baja los pods a `target/pods/<plataforma>/`, corre
+    `bb semantic-env` + pytest del adaptador, `bb lint && bb test && bb test-python &&
+    bb oracle`, exige en tag que `${GITHUB_REF_NAME}` sea `v$(resources/VERSION)`, construye
+    los bundles con `bb release --platforms "$plats" --out dist` (por defecto las 5; sin pod
+    de una plataforma el build falla), verifica que el bundle linux-amd64 lleve su pod y corra
+    (`MANIFEST.edn`, pod ejecutable, `--version` con el envelope de kimun) y sube `bundles`.
+  - job `publish` (solo en tag): baja `bundles` y crea la GitHub Release con los tar.gz/zip y
+    `SHA256SUMS`; está protegido con `environment: release`, cuya regla es un *required
+    reviewer* humano.
 - Por qué el gate: la regla ID-5 de `hum-ecosystem`
   (`core/knowledge/protocols/house_rules.md:63`) exige aprobación
   humana para lo que sale de la topología —*published artifacts* incluidos—; el build es
