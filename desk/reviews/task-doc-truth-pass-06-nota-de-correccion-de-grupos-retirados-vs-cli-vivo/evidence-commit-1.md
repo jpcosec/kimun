@@ -1,19 +1,19 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-13T08:33:13Z'
+  at: '2026-12-14T08:01:42Z'
   authority: generated
   via: create_document
 # review-<task>-<kind>-<n>
-id: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-commit-1
+id: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-evidence-commit-1
 # preflight | bundle | reproduction | goldens | owner | node | evidence
 kind: evidence
 # kind evidence only: tests | commit | atom | materialization | document | external
 fact: commit
 # kind evidence only: what the producer verified, one item per line
-value: f43f4d03b179f96086a0bde38b636548f9695ae9
+value: f2ac7b5d68b1f5646ecf4b8103fe5c6cd1df820c
 # doc:<Model>:<id> or empty for reviews of plan nodes
-subject: doc:TaskDocsDoc:task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales@sha256:9da648adb0855eb4546821b1e877ead1c74fadd39ca3b0adbf2aa0672198cfca
+subject: doc:TaskDocsDoc:task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo@sha256:a9a7abdd1e9bb7a1c11c4116a1f9364c02864d075af4873ce5ea19dbb9da3d8e
 # <plan>/dag.yaml#node:<ID>; empty when subject names a document
 subject_ref: ''
 # RuntimeProfileDoc name or "human"
@@ -21,32 +21,32 @@ engine: deskops-closeout
 actor: kimun
 # Run evidence directory under runs/, relative to the project root
 run_dir: ''
-input_sha256: 051e91ae131d9844e6952cc8bcb04878e450f835a1be0fa1dd480611f6363867
+input_sha256: 7a61b363de7ae43d07cb28b1ab00669661795cb9e4374e75f8a8591b6f9f9fd2
 # preflight/bundle: SHA-256 of the input with the TaskDoc replaced by its __contract__ digest
 contract_sha256: ''
 output_sha256: ''
 # pending | accepted | rejected | incomplete
 verdict: accepted
-reason: 'verified: commit f43f4d03b179f96086a0bde38b636548f9695ae9'
+reason: 'verified: commit f2ac7b5d68b1f5646ecf4b8103fe5c6cd1df820c'
 # ISO 8601 timestamp
-created_at: '2026-12-13T08:33:13.749442+00:00'
+created_at: '2026-12-14T08:01:41.696954+00:00'
 # ISO 8601 timestamp, empty while pending
-disposed_at: '2026-12-13T08:33:13.749442+00:00'
+disposed_at: '2026-12-14T08:01:41.696954+00:00'
 disposed_by: kimun
 # e.g. system:deskops
 tags: []
 ---
 
-# Closeout evidence commit of task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales
+# Closeout evidence commit of task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo
 
 ## Summary
 
 _Summarize what was reviewed and the evidence this receipt records._
 
-closeout verify checked commit: f43f4d03b179f96086a0bde38b636548f9695ae9
+closeout verify checked commit: f2ac7b5d68b1f5646ecf4b8103fe5c6cd1df820c
 
 ## Disposition
 
 _Record the verdict rationale and who disposed of the review._
 
-Verdict accepted: verified: commit f43f4d03b179f96086a0bde38b636548f9695ae9
+Verdict accepted: verified: commit f2ac7b5d68b1f5646ecf4b8103fe5c6cd1df820c

@@ -216,34 +216,19 @@ include:
     name: ritual-testing
 - model: RuleDoc
   paths:
-  - desk/lifecycle/rule-activation-task-aggregate.md
-  - desk/lifecycle/rule-activation-task-code.md
-  - desk/lifecycle/rule-activation-task-debug.md
-  - desk/lifecycle/rule-activation-task-decision.md
-  - desk/lifecycle/rule-activation-task-docs.md
-  - desk/lifecycle/rule-activation-task-external.md
-  - desk/lifecycle/rule-activation-task-refactor.md
-  - desk/lifecycle/rule-closeout-alert-implicit-code.md
-  - desk/lifecycle/rule-closeout-alert-pill-graduation.md
-  - desk/lifecycle/rule-closeout-task-aggregate.md
-  - desk/lifecycle/rule-closeout-task-code.md
-  - desk/lifecycle/rule-closeout-task-debug.md
-  - desk/lifecycle/rule-closeout-task-decision.md
-  - desk/lifecycle/rule-closeout-task-docs.md
-  - desk/lifecycle/rule-closeout-task-external.md
-  - desk/lifecycle/rule-closeout-task-refactor.md
   - desk/lifecycle/rule-adr-owner-receipt.md
   - desk/lifecycle/rule-adr-supersedes.md
+  - desk/lifecycle/rule-closeout-implicit-code.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/preflight-1.md
-    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-preflight-1
-  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/bundle-1.md
-    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-bundle-1
-  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/evidence-commit-1.md
-    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-commit-1
-  - path: desk/reviews/task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales/evidence-document-1.md
-    name: review-task-tour-punta-a-punta-vivo-scripts-tour-mutation-sh-contra-superficies-actuales-evidence-document-1
+  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/preflight-1.md
+    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-preflight-1
+  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/bundle-1.md
+    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-bundle-1
+  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/evidence-commit-1.md
+    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-evidence-commit-1
+  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/evidence-document-1.md
+    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-evidence-document-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
@@ -702,8 +687,8 @@ tag_namespaces:
   hierarchical: true
   folder_axis: false
   definition: Part of the system a task changes (kernel, ops, face, lib, packages).
-  scope_note: 'Use when: The task is scoped to one part of the architecture as a whole. Not when: A
-    module, domain or layer tag names the subject more precisely.'
+  scope_note: 'Use when: The task is scoped to one part of the architecture as a whole. Not when: A module,
+    domain or layer tag names the subject more precisely.'
   examples:
   - architecture:kernel
   - architecture:packages
