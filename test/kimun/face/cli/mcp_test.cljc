@@ -54,7 +54,8 @@
             "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
             "kimun_eval" "kimun_eval_write" "kimun_sexpr_catalog"
             "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"
-            "kimun_models_list" "kimun_models_show" "kimun_models_check"
+            "kimun_models_list" "kimun_models_show"
+            "kimun_models_remove_field" "kimun_models_add_field" "kimun_models_check"
             "kimun_graph_data" "kimun_graph_node" "kimun_graph_neighbors"
             "kimun_graph_descendants" "kimun_graph_export" "kimun_graph_parent" "kimun_graph_roots" "kimun_graph_find" "kimun_graph_cycles"]
            (mapv #(get % "name") listed)))
@@ -63,9 +64,11 @@
       (is (= "object" (get-in t ["inputSchema" "type"])))
       (is (map? (get-in t ["inputSchema" "properties"])))
       (is (every? (set (keys (get-in t ["inputSchema" "properties"]))) (get-in t ["inputSchema" "required"])))
-      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate" "kimun_eval_write"} (get t "name")))
+      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate" "kimun_eval_write"
+                    "kimun_models_add_field" "kimun_models_remove_field"}
+                   (get t "name")))
              (get-in t ["annotations" "readOnlyHint"]))
-          "only declare_add, declare_generate and eval_write are not read-only"))))
+          "only the writers are not read-only (declare add/generate, eval_write, models add/remove-field)"))))
 
 (deftest each-tool-builds-its-argv
   (let [cases [["kimun_declare_read" {} ["declare" "read"]]
@@ -104,6 +107,10 @@
                ["kimun_types_check" {} ["types" "check"]]
                ["kimun_types_compact" {"paths" ["README.md"]} ["types" "compact" "README.md"]]
                ["kimun_models_list" {} ["models" "list"]]
+               ["kimun_models_add_field" {"name" "NoteDoc" "term" "note.model/summary" "key" "summary" "placement" "section" "title" "Summary"}
+                ["models" "add-field" "NoteDoc" "note.model/summary" "--key" "summary" "--placement" "section" "--title" "Summary"]]
+               ["kimun_models_remove_field" {"name" "NoteDoc" "term" "note.model/tags"}
+                ["models" "remove-field" "NoteDoc" "note.model/tags"]]
                ["kimun_models_check" {} ["models" "check"]]
                ["kimun_models_check" {"name" "TaskDoc"} ["models" "check" "TaskDoc"]]
                ["kimun_models_show" {"name" "TaskDoc"} ["models" "show" "TaskDoc"]]
@@ -207,7 +214,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 33 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 35 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

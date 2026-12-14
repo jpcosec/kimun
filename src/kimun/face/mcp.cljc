@@ -161,6 +161,22 @@
     :description "The rules of one declared model: its class, shape, template, the fields it reads and what a round trip may not keep."
     :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}} ["name"])
     :argv (fn [a] ["models" "show" (get a "name")])}
+   {:name "kimun_models_remove_field" :read-only false
+    :description "WRITES: stops the declared model from reading a field, taking its entry out of the projection's :fields map. The shape keeps the property; the write is rolled back, with the reason, when the project stops reading or a shape is left with nothing to read a field it requires."
+    :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}
+                       :term {:type "string" :description "The field term, e.g. note.model/tags"}} ["name" "term"])
+    :argv (fn [a] ["models" "remove-field" (get a "name") (get a "term")])}
+   {:name "kimun_models_add_field" :read-only false
+    :description "WRITES: makes the declared model read a field its shape already declares, appending the entry to the projection's :fields map. A field the shape does not declare is refused; the write is rolled back with what the reader said."
+    :inputSchema (obj {:name {:type "string" :description "The projection name"}
+                       :term {:type "string" :description "The field term, e.g. note.model/summary"}
+                       :key {:type "string" :description "The key the field is read from"}
+                       :placement {:type "string" :description "frontmatter, title or section"}
+                       :title {:type "string" :description "The section title, for a section field"}}
+                      ["name" "term" "key" "placement"])
+    :argv (fn [a] (cond-> ["models" "add-field" (get a "name") (get a "term")
+                           "--key" (get a "key") "--placement" (get a "placement")]
+                    (get a "title") (into ["--title" (get a "title")])))}
    {:name "kimun_models_check" :read-only true
     :description "Whether the documents the declared models link can be read and written under them: unreadable documents, broken round trips and shape violations fail."
     :inputSchema (obj {:name {:type "string" :description "Optional: only this model"}})
