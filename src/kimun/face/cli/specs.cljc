@@ -31,6 +31,7 @@
    :install     {:desc "Install the pre-commit hook" :coerce :boolean}
    :interval    {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
    :iri         {:ref "IRI" :desc "Namespace IRI of the vocabulary (vocab compile)"}
+   :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
    :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}
    :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
    :limit       {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}
@@ -48,6 +49,7 @@
    :output      {:alias :o :ref "FILE" :desc "Write the result to FILE (`-` = envelope only)"}
    :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}
    :path        {:ref "PATH" :desc "declare about: project file path relative to working directory"}
+   :placement   {:ref "P" :desc "Where a projection field is read from: frontmatter, title or section (models add-field)"}
    :port        {:ref "N" :desc "TCP port (default 8787; 0 picks a free one)"}
    :prefix      {:ref "PREFIX" :desc "Prefix name for vocab.<prefix> (vocab compile)"}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
@@ -69,5 +71,6 @@
    :tolerant    {:desc "Isolate broken declaration files and missing includes instead of aborting" :coerce :boolean}
    :uninstall   {:desc "Remove the pre-commit hook" :coerce :boolean}
    :url         {:ref "URL" :desc "Canonical source URL recorded in :origin"}
+   :title       {:ref "T" :desc "The title of the section a projection field is read from (models add-field)"}
    :view        {:ref "NAME|EDN" :desc "A declared view name or an EDN view spec (`view export`)"}
    :write       {:desc "Write the managed block into .gitignore (default: print it)" :coerce :boolean}})

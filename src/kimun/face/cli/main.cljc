@@ -84,6 +84,7 @@
              "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
              "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"
              "  models list | show NAME | check [NAME]   the (def-projection …) models the project declares, the rules of one (class, shape, template, fields), or whether the documents they link round-trip"
+             "  models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]   make a projection read a field its shape already declares"
              ""
              "groups:"
              "  stores health [--full]      verdict: ok | degraded (run: …) | needs-human (inspect: …); opens only what git says changed since the pointer"

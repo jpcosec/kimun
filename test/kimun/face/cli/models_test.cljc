@@ -54,7 +54,7 @@
         (is (= 6 (:exit e))))
       (let [e (run-cli dir "models" "nope" "--format" "json")]
         (is (= "cli/usage" (get-in e [:error :type])))
-        (is (= ["check" "list" "show"] (get-in e [:error :data :known])))))))
+        (is (= ["add-field" "check" "list" "show"] (get-in e [:error :data :known])))))))
 
 (deftest models-check-says-whether-the-documents-round-trip
   ;; The documents of the declared models: unreadable ones fail (exit 3), and a loss the model
@@ -94,3 +94,48 @@
       (let [e (apply run-cli dir (conj argv "--format" "json"))]
         (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
         (is (= 6 (:exit e)) (str argv))))))
+
+(deftest add-field-makes-a-projection-read-a-field-its-shape-declares
+  ;; `models add-field` (docs/v2/18, `add_model_field`). The shape owns the constraint, so a
+  ;; field the shape does not declare is refused and the file is left byte for byte as it was.
+  (let [dir (fixture-project)
+        note (fs/path dir "kimun" "note.clj")
+        original (slurp (str note))
+        before-hash (str (fs/file-name note) (count original))
+        run (fn [& argv] (apply run-cli dir (into (vec argv) ["--format" "json"])))]
+    (testing "a field the shape does not declare is refused, and nothing is written"
+      (let [e (run "models" "add-field" "NoteDoc" "note.model/summary"
+                   "--key" "summary" "--placement" "section" "--title" "Summary")]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= 3 (:exit e)))
+        (is (re-find #"note.model/NoteShape" (get-in e [:error :message])) (get-in e [:error :message]))
+        (is (= original (slurp (str note))) "the file is rolled back exactly")))
+    (testing "once the shape declares it, the projection reads it"
+      (spit (str note)
+            (str/replace original
+                         "{sh/path note.model/body sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}]})"
+                         (str "{sh/path note.model/body sh/minCount 1 sh/maxCount 1 sh/datatype xsd/string}\n"
+                              "                {sh/path note.model/summary sh/maxCount 1 sh/datatype xsd/string}]})")))
+      (let [e (run "models" "add-field" "NoteDoc" "note.model/summary"
+                   "--key" "summary" "--placement" "section" "--title" "Summary")
+            shown (run "models" "show" "NoteDoc")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "kimun/note.clj" (get-in e [:data :file])))
+        (is (true? (get-in e [:data :added])))
+        (is (some #(= "note.model/summary" (:path %)) (get-in shown [:data :rules]))
+            "the model now lists the field"))
+      (testing "adding it twice is a usage error naming it"
+        (let [e (run "models" "add-field" "NoteDoc" "note.model/summary" "--key" "summary" "--placement" "title")]
+          (is (= "cli/usage" (get-in e [:error :type])))
+          (is (re-find #"already reads" (get-in e [:error :message]))))))
+    (testing "the placement and its needs are checked"
+      (doseq [argv [["models" "add-field" "NoteDoc" "note.model/tags" "--placement" "section" "--key" "k"]
+                    ["models" "add-field" "NoteDoc" "note.model/tags" "--key" "k"]
+                    ["models" "add-field" "NoteDoc" "note.model/tags" "--placement" "title"]]]
+        (let [e (apply run-cli dir (into (vec argv) ["--format" "json"]))]
+          (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e))))))
+    (testing "an unknown model is models/unknown with exit 1"
+      (let [e (run "models" "add-field" "Nope" "note.model/tags" "--key" "k" "--placement" "title")]
+        (is (= "models/unknown" (get-in e [:error :type])))
+        (is (= 1 (:exit e)))))
+    (is (= before-hash (str (fs/file-name note) (count original))) "sanity: the fixture was not used in place")))

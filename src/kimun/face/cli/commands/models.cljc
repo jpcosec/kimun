@@ -2,7 +2,8 @@
   "The `kimun models` command group: `list` (the projections a project declares) and
    `show NAME` (the rules of one: class, shape, template and the fields it reads).
    Read-only, over the declarations of the project in `kimun/*.clj`."
-  (:require [clojure.string :as str]
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.ops.stores :as ops-stores]))
@@ -57,6 +58,118 @@
       (let [[rules] (ops-stores/eval-ro cwd (list 'projection-rules name))]
         (out/ok "models show"
                 {:data (assoc rules :template (get-in found [:spec :template]))})))))
+
+(defn- map-end
+  "Index of the `}` that closes the map opened at `start` in `text`, honouring strings (with
+   `\\` escapes) and `;` comments; nil when it does not close."
+  [text start]
+  (loop [i (inc start)
+         depth 1
+         in-string? false]
+    (when (< i (count text))
+      (let [c (.charAt ^String text i)]
+        (cond
+          in-string?
+          (cond (= c \\) (recur (+ i 2) depth true)
+                (= c \") (recur (inc i) depth false)
+                :else (recur (inc i) depth true))
+
+          (= c \") (recur (inc i) depth true)
+          (= c \;) (recur (let [nl (str/index-of text "\n" i)]
+                            (if nl (inc nl) (count text)))
+                          depth false)
+          (= c \{) (recur (inc i) (inc depth) false)
+          (= c \}) (if (= depth 1) i (recur (inc i) (dec depth) false))
+          :else (recur (inc i) depth false))))))
+
+(defn- fields-map
+  "`{:end :indent}` of the `:fields {…}` map of the form that starts at `line` of `text`, or nil
+   when that form has none: where a field entry goes and how it is indented."
+  [text line]
+  (let [lines (vec (str/split-lines text))
+        offset (reduce + (map #(inc (count %)) (take (dec line) lines)))
+        kw (str/index-of text ":fields" (or offset 0))
+        open (when kw (str/index-of text "{" kw))
+        end (when open (map-end text open))]
+    (when (and open end)
+      (let [line-start (or (str/last-index-of text "\n" open) -1)
+            before (subs text (inc line-start) open)]
+        {:end end
+         :indent (if (re-matches #"\s*" before) (str before "  ") "  ")}))))
+
+(def ^:private placements
+  "Where a projection field is read from."
+  {"frontmatter" :frontmatter "title" :title "section" :section})
+
+(defn- field-entry
+  "One `:fields` entry, indented with `indent`, for `term`."
+  [indent term placement k title]
+  (str indent term " {:key " (pr-str k) " :placement " placement
+       (when (= :section placement) (str " :title " (pr-str title)))
+       "}\n"))
+
+(defn add-field-cmd
+  "`models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]`: makes
+   the projection NAME read the field TERM, appending the entry to its `:fields` map. The field
+   must already be in the model's shape (`sh:path`): the shape owns the constraint, so adding one
+   there is a separate edit, and the write is rolled back with what the reader said when the
+   model stops reading. A model that already reads it, or a section without `--title`, is
+   `cli/usage`."
+  [args opts {:keys [cwd]}]
+  (let [[model term & more] args
+        _ (when (or more (nil? model) (nil? term))
+            (cli-args/usage! "models" "add-field"
+                             "`models add-field NAME TERM` needs a model and a field term"
+                             {:args (vec args)}))
+        model (str/trim (str model))
+        term (str/trim (str term))
+        placement (get placements (str (:placement opts)))
+        _ (when-not placement
+            (cli-args/usage! "models" "add-field"
+                             "`models add-field` needs --placement frontmatter|title|section" {}))
+        k (let [v (:key opts)] (when (and (string? v) (seq (str/trim v))) (str/trim v)))
+        _ (when-not k
+            (cli-args/usage! "models" "add-field"
+                             "`models add-field` needs --key K: the key the field is read from" {}))
+        title (let [v (:title opts)] (when (and (string? v) (seq (str/trim v))) (str/trim v)))
+        _ (when (and (= :section placement) (not title))
+            (cli-args/usage! "models" "add-field"
+                             "a section field needs --title T: the title of its section" {}))
+        [ps] (ops-stores/eval-ro cwd '(vec (projections)))
+        found (first (filter #(= model (str (:name %))) ps))]
+    (if-not found
+      (out/failure :models/unknown
+                   (str "the project declares no projection named " (pr-str model))
+                   {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
+      (let [[rules] (ops-stores/eval-ro cwd (list 'projection-rules model))]
+        (if (some #(= term (str (:path %))) (:rules rules))
+          (cli-args/usage! "models" "add-field"
+                           (str "the model `" model "` already reads `" term "`")
+                           {:model model :field term})
+          (let [file (str (get-in found [:at :file]))
+                abs (fs/path cwd file)
+                text (slurp (str abs))
+                fm (fields-map text (get-in found [:at :line]))]
+            (if-not fm
+              (cli-args/usage! "models" "add-field"
+                               (str "the projection `" model "` has no `:fields` map to add to")
+                               {:model model})
+              (let [edited (str (subs text 0 (:end fm))
+                                (field-entry (:indent fm) term placement k title)
+                                (subs text (:end fm)))
+                    _ (spit (str abs) edited)
+                    check (try (ops-stores/eval-ro cwd '(vec (projections)))
+                               (catch clojure.lang.ExceptionInfo e e))]
+                (if (instance? Throwable check)
+                  (do (spit (str abs) text)
+                      (out/failure (or (:type (ex-data check)) "models/invalid")
+                                   (str "the field was not added, the model stays as it was: "
+                                        (or (ex-message check) "the project stopped reading"))
+                                   {:model model :field term :file file} 3))
+                  (out/ok "models add-field"
+                          {:data {:root (str cwd) :file file :model model :field term
+                                  :placement (name placement) :key k :title title
+                                  :added true}}))))))))))
 
 (defn check-cmd
   "`models check [NAME]`: reads the documents the declared models link and says whether each one
@@ -115,9 +228,10 @@
   (case sub
     "list" (list-cmd (vec args) opts ctx)
     "show" (show-cmd (vec args) opts ctx)
+    "add-field" (add-field-cmd (vec args) opts ctx)
     "check" (check-cmd (vec args) opts ctx)
     (out/failure :cli/usage
                  (str (if sub (str "unknown subcommand `models " sub "`") "missing subcommand for `models`")
-                      "; expected one of: check, list, show")
-                 {:group "models" :subcommand sub :known ["check" "list" "show"]}
+                      "; expected one of: add-field, check, list, show")
+                 {:group "models" :subcommand sub :known ["add-field" "check" "list" "show"]}
                  6)))
