@@ -172,51 +172,84 @@
         (fs/delete-tree root)
         (fs/delete-tree rdir)))))
 
-(deftest a-resident-running-older-code-does-not-answer-for-the-cli
-  ;; The resident serves the code it loaded at start. After `kimun graph` was added, a live
-  ;; resident answered `unknown subcommand` and the CLI reported that answer (2026-12-13): the
-  ;; CLI now runs such a command locally instead, which is where the answer is right.
-  (let [root (ktu/temp-dir "kimun-stale-proj-")
+(defn- serve-fake
+  "Serves `answer-fn` on `srv` for `:run` ops and `{:ok true}` for `:ping`, until `srv` closes."
+  [srv answer-fn]
+  (let [server (Thread.
+                ^Runnable
+                (fn []
+                  (loop []
+                    (when-let [conn (try (.accept srv) (catch Throwable _ nil))]
+                      (with-open [c conn]
+                        (let [r (BufferedReader. (Channels/newReader c "UTF-8"))
+                              w (BufferedWriter. (Channels/newWriter c "UTF-8"))]
+                          (when-let [line (.readLine r)]
+                            (let [req (json/parse-string line true)
+                                  resp (if (= "ping" (:op req))
+                                         {:ok true :pid 424242}
+                                         (answer-fn req))]
+                              (.write w (str (json/generate-string resp) "\n"))
+                              (.flush w)))))
+                      (recur)))))]
+    (.setDaemon server true)
+    (.start server)))
+
+(defn- with-fake-resident
+  "Binds a fake resident at `root`'s socket that answers `{:op :ping}` with `:ok` and every
+   `:run` with `(answer-fn req)`, calls `f` with `{:root :env}` and tears it down."
+  [answer-fn f]
+  (let [root (ktu/temp-dir "kimun-fake-proj-")
         rdir (ktu/temp-dir "kr-")
         env {"KIMUN_RESIDENT_DIR" (str rdir)}
-        paths (client/runtime-paths env (str root))
-        sock (fs/path (:socket paths))
+        sock (fs/path (:socket (client/runtime-paths env (str root))))
         srv (ServerSocketChannel/open StandardProtocolFamily/UNIX)]
     (fs/create-dirs (fs/path root "kimun"))
     (spit (str (fs/path root "kimun" "p.clj"))
           "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
     (fs/create-dirs (fs/parent sock))
     (.bind srv (UnixDomainSocketAddress/of (str sock)))
-    (let [answer (fn [req]
-                   (if (= "ping" (:op req))
-                     {:ok true :pid 424242}
-                     {:exit 6 :err "" :streamed false
-                      :output (str (json/generate-string
-                                    {:ok false
-                                     :error {:type "cli/usage"
-                                             :message "unknown subcommand `graph cycles`; known: "}})
-                                   "\n")}))
-          server (Thread.
-                  ^Runnable
-                  (fn []
-                    (loop []
-                      (when-let [conn (try (.accept srv) (catch Throwable _ nil))]
-                        (with-open [c conn]
-                          (let [r (BufferedReader. (Channels/newReader c "UTF-8"))
-                                w (BufferedWriter. (Channels/newWriter c "UTF-8"))]
-                            (when-let [line (.readLine r)]
-                              (.write w (str (json/generate-string (answer (json/parse-string line true))) "\n"))
-                              (.flush w))))
-                        (recur)))))]
-      (.setDaemon server true)
-      (.start server)
-      (try
-        (let [res (run-cli root env "graph" "cycles")]
-          (is (= 0 (:exit res)) (pr-str res))
-          (is (str/includes? (str (:err res)) "older code") (pr-str (:err res)))
-          (is (true? (get-in res [:json :ok])) (pr-str res))
-          (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res)))
-        (finally
-          (.close srv)
-          (fs/delete-tree root)
-          (fs/delete-tree rdir))))))
+    (serve-fake srv answer-fn)
+    (try
+      (f {:root root :env env})
+      (finally
+        (.close srv)
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))
+
+(deftest a-resident-running-older-code-does-not-answer-for-the-cli
+  ;; The resident serves the code it loaded at start. After `kimun graph` was added, a live
+  ;; resident answered `unknown subcommand` and the CLI reported that answer (2026-12-13): the
+  ;; CLI now runs such a command locally instead, which is where the answer is right.
+  (with-fake-resident
+    (fn [_]
+      {:exit 6 :err "" :streamed false
+       :output (str (json/generate-string
+                     {:ok false
+                      :error {:type "cli/usage"
+                              :message "unknown subcommand `graph cycles`; known: "}})
+                    "\n")})
+    (fn [{:keys [root env]}]
+      (let [res (run-cli root env "graph" "cycles")]
+        (is (= 0 (:exit res)) (pr-str res))
+        (is (str/includes? (str (:err res)) "older code") (pr-str (:err res)))
+        (is (true? (get-in res [:json :ok])) (pr-str res))
+        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))))
+
+(deftest a-residents-own-project-load-does-not-answer-for-the-cli
+  ;; 2026-12-14: a live resident with stale session state answered `models check`, `find x` and
+  ;; `graph export` with exit 3 `graph/bad-object-kind`, while the same argv was right locally.
+  ;; That error is the resident's own project load, so the CLI runs the command locally.
+  (with-fake-resident
+    (fn [_]
+      {:exit 3 :err "" :streamed false
+       :output (str (json/generate-string
+                     {:ok false :exit 3
+                      :error {:type "graph/bad-object-kind"
+                              :message "relation `p/isa` is :object and requires a non-literal object"}})
+                    "\n")})
+    (fn [{:keys [root env]}]
+      (let [res (run-cli root env "graph" "cycles")]
+        (is (= 0 (:exit res)) (pr-str res))
+        (is (str/includes? (str (:err res)) "could not answer") (pr-str (:err res)))
+        (is (true? (get-in res [:json :ok])) (pr-str res))
+        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))))
