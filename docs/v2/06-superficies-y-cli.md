@@ -13,19 +13,18 @@
 > superficie **anterior al 2026-12-02**: esos grupos y ese store se retiraron entonces
 > (`05-estado.md`, nota del 2026-12-02); `graph` volvió el 2026-12-13 con otra forma, y `models`
 > es un caso aparte —sigue registrado como plugin base con `commands: []`
-> (`plugins show models`), pero `models list` y `models show NAME` contestan igual (exit 0 y
-> `models/unknown`) mientras el resto del grupo es `cli/usage` (exit 6): comprobado el
-> 2026-12-13, y es una incoherencia entre el registro y el comportamiento, no una superficie
-> documentada. Hoy sólo la §1 (envelope, opciones
+> (`plugins show models`, sin cambios), pero el grupo ya despacha: `models list`, `models show`,
+> `models check` y `models add-field` existen y contestan (`models check` sale 0, probado el
+> 2026-12-13). La incoherencia es ya **sólo de metadatos del registro**, no de comportamiento.
+> Hoy sólo la §1 (envelope, opciones
 > globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
 > `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
 > `src/kimun/face/cli/main.cljc:26-49`, y `bin/kimun --help` los lista: `eval` (y la forma
 > suelta `'(...)'`), `repl`, `plugins`, `types`, `pkg`, `doctor`, `vocab`, `sparql`, `view`,
 > `stores`, `include`, `extract`, `render`, `validate`, `fields`, `declare`, `code`, `serve`,
 > `mcp`, `resident` y `graph` (con sus subcomandos `data`, `cycles`, `node`, `edges-from`,
-> `edges-to`, `neighbors`, `descendants`, `parent`, `roots` y `find`). No cuento los grupos a
-> propósito: caduca a la semana siguiente (esta nota se escribió con veinte grupos y el día
-> que entró `graph` ya eran veintiuno). Para el contrato de superficie del consumidor manda
+> `edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`). No cuento los
+> grupos a propósito: caduca a la semana siguiente. Para el contrato de superficie del consumidor manda
 > `18-superficie-para-consumidores.md`; aquí queda la historia, útil para leer lo que se retiró
 > y por qué.
 
