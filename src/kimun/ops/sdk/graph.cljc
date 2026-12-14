@@ -138,10 +138,19 @@
       ([]
        (analysis-io/to-node-link (graph-db/db->graph (current-db))))
       ([opts]
+       ;; With `:relation` the answer is that relation's links **and the nodes they touch**: keeping
+       ;; every node of the graph left orphans behind (a filter by an unknown relation answered with
+       ;; nodes and no links, 2026-12-14).
        (analysis-io/to-node-link
         (let [g (graph-db/db->graph (current-db))
               rels (when (:relation opts) #{(:relation opts)})]
-          (if (seq rels) (update g :edges (fn [es] (filterv #(contains? rels (:type %)) es))) g)))))
+          (if (seq rels)
+            (let [edges (filterv #(contains? rels (:type %)) (:edges g))
+                  touched (into #{} (mapcat (juxt :from :to)) edges)]
+              (-> g
+                  (assoc :edges edges)
+                  (update :nodes #(into {} (filter (fn [[id _]] (contains? touched id))) %))))
+            g)))))
 
     'graph-cycles
      (fn

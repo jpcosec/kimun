@@ -218,10 +218,17 @@
             "the node-link keys are strings, as the JSON shape has them")
         (is (every? #(and (get % "source") (get % "target") (get % "relation"))
                         (get-in e [:data :links])))))
-    (testing "--relation keeps the links of that relation"
+    (testing "--relation keeps the links of that relation and the nodes they touch"
       (let [e (run-cli dir "graph" "export" "--relation" "p/knows" "--format" "json")]
         (is (= 1 (count (get-in e [:data :links]))))
-        (is (= ["p/knows"] (mapv #(get % "relation") (get-in e [:data :links]))))))
+        (is (= ["p/knows"] (mapv #(get % "relation") (get-in e [:data :links]))))
+        (is (= #{"a" "c"} (set (map #(get % "id") (get-in e [:data :nodes]))))
+            "the endpoints of the kept links, and no orphans"))
+      (testing "a relation nothing declares answers no node and no link"
+        (let [e (run-cli dir "graph" "export" "--relation" "p/nope" "--format" "json")]
+          (is (true? (:ok e)) (pr-str e))
+          (is (zero? (count (get-in e [:data :nodes]))))
+          (is (zero? (count (get-in e [:data :links])))))))
     (testing "-o writes the node-link under the project root and answers with the counts"
       (let [e (run-cli dir "graph" "export" "-o" "out/graph.json" "--format" "json")
             f (fs/path dir "out" "graph.json")]
@@ -238,6 +245,12 @@
       (let [e (run-cli dir "graph" "export" "-o" out "--format" "json")]
         (is (false? (:ok e)) (str out " " (pr-str e)))
         (is (contains? #{"path/forbidden" "cli/usage"} (get-in e [:error :type])) (str out))))
+    (testing "a directory is not a file to write, and says so"
+      (fs/create-dirs (fs/path dir "adir"))
+      (let [e (run-cli dir "graph" "export" "-o" "adir" "--format" "json")]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= "path/not-a-file" (get-in e [:error :type])))
+        (is (not= 70 (:exit e)) "an unexpected failure (70) would hide the mistake")))
     (testing "a relative path under the root is written, and the answer names it relative"
       (let [e (run-cli dir "graph" "export" "-o" "out/g.json" "--format" "json")]
         (is (true? (:ok e)) (pr-str e))

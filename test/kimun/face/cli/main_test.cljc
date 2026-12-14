@@ -1,7 +1,8 @@
 (ns kimun.face.cli.main-test
   "The CLI entry point: version, usage, formats and the not-yet-available
    evaluator surface (docs/v2/06 §1)."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is testing]]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -143,3 +144,17 @@
     (doseq [k (sort (keys specs/group-specs))]
       (is (str/includes? usage (str "--" (name k)))
           (str "the option `--" (name k) "` parses and `kimun --help` does not name it")))))
+
+(deftest a-path-that-cannot-be-written-is-the-callers-mistake
+  ;; `path/forbidden` and `path/not-a-file` exited 70 ("anything else") when they first appeared
+  ;; (2026-12-14): the caller's bad path is exit 6, as every usage error, not an internal failure.
+  (let [dir (ktu/temp-dir "kimun-paths-")
+        _ (fs/create-dirs (fs/path dir "kimun"))
+        _ (spit (str (fs/path dir "kimun" "p.clj")) "(ns p)\n(relation isa \"d\")\n(isa a b)\n")
+        _ (fs/create-dirs (fs/path dir "adir"))
+        run (fn [& argv] (:envelope (main/run (into (vec argv) ["--format" "json"]) {"USER" "tester"} (str dir))))]
+    (doseq [[argv type] [[["graph" "export" "-o" "../fuera.json"] "path/forbidden"]
+                         [["graph" "export" "-o" "adir"] "path/not-a-file"]]]
+      (let [e (apply run argv)]
+        (is (= type (get-in e [:error :type])) (pr-str e))
+        (is (= 7 (:exit e)) (str argv " → " (:exit e) " (7: cannot do that here, not 70)"))))))

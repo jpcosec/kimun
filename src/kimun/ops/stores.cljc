@@ -91,10 +91,14 @@
 
 (defn write-project-file!
   "Writes `content` to `rel` under `root`, confined: a path that leaves the project, an absolute
-   path or a `.git`/`.kimun` segment is `path/forbidden` (`authoring/safe-project-path`). Returns
+   path, a `.git`/`.kimun` segment or a directory is `path/forbidden`/`path/not-a-file`
+   (`authoring/safe-project-path`). Returns
    `rel` as it was normalized, relative to `root`."
   [root rel content]
   (let [{:keys [abs rel]} (authoring/safe-project-path root rel {:must-exist? false})]
+    (when (fs/directory? abs)
+      ;; a directory is not a file: saying so is the caller's answer, not an unexpected failure
+      (err/raise :path/not-a-file (str rel " is a directory, not a file to write") {:path rel}))
     (fs/create-dirs (fs/parent abs))
     (spit (str abs) content)
     rel))
