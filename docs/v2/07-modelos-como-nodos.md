@@ -6,6 +6,12 @@
 > se resuelve por herencia. Este documento sigue describiendo lo **implementado** hoy (descriptores,
 > template, marcas) hasta que se implemente `16-modelos-como-subgrafos.md` tras `P1`, `D0` y `K1`.
 
+> **Nota 2026-12-14 — documento histórico.** El modelo como nodo del pool y su árbol
+> `models` se fueron con el store el 2026-12-02 (`05-estado.md`). Hoy un modelo es una
+> `(def-projection …)` con su forma SHACL en `kimun/` (`lib.models.*`, `17-estandares.md §5`),
+> y los documentos se leen bajo esa proyección (`fields`, `extract|render|validate`). Lo que
+> sigue describe el mecanismo retirado; se conserva como historia.
+
 > Cómo un modelo de documento (lo que v1 llamaba `StructuredNLDoc`) deja de ser una clase
 > Python y pasa a ser un nodo del pool, sin tocar el kernel. Requisito del usuario, textual:
 > **"los modelos siguen siendo elementos en el árbol, pero tienen que poder definirse y

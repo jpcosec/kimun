@@ -1,10 +1,10 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-04T18:02:59Z'
+  at: '2026-12-14T10:31:24Z'
   authority: generated
   via: save_document_payload
-# unclear | suggestion
+# unclear | suggestion | alert
 kind: unclear
 # e.g., other_repo
 sender_project: kimun
@@ -17,9 +17,13 @@ status: closed
 # project identity that acknowledged the note
 acknowledged_by: kimun
 # ISO 8601 timestamp, set when acknowledged
-acknowledged_at: '2026-12-04T15:02:58'
+acknowledged_at: '2026-12-14T07:31:22'
 # why the note was acknowledged; empty when no reason was given
-ack_reason: ''
+ack_reason: 'Still true in the installed deskops (core/closeout_gates.py: reference_points_to_test
+  requires suffix .py). The task task-finish-wip-leer-readers-by-class no longer exists
+  in desk/tasks; its readers moved to SLDB_1/deskops/kimun/packages/deskops/readers
+  (checked 2026-12-14). No kimun-side action: widen the gate in deskops if Clojure
+  tests must count.'
 # conversation thread/message the note came from, e.g. #hilo/1234
 ---
 

@@ -1,0 +1,57 @@
+ .sldb/store.yaml                                   | 36 +++++++++++-----------
+ desk/lifecycle/closeout-task_completes.md          |  2 +-
+ desk/lifecycle/execution-task_activates.md         | 16 ----------
+ desk/lifecycle/rule-activation-task-aggregate.md   | 10 ------
+ desk/lifecycle/rule-activation-task-code.md        | 13 --------
+ desk/lifecycle/rule-activation-task-debug.md       | 13 --------
+ desk/lifecycle/rule-activation-task-decision.md    | 12 --------
+ desk/lifecycle/rule-activation-task-docs.md        | 12 --------
+ desk/lifecycle/rule-activation-task-external.md    | 12 --------
+ desk/lifecycle/rule-activation-task-refactor.md    | 12 --------
+ .../lifecycle/rule-closeout-alert-implicit-code.md | 13 --------
+ .../rule-closeout-alert-pill-graduation.md         | 11 -------
+ desk/lifecycle/rule-closeout-task-aggregate.md     | 12 --------
+ desk/lifecycle/rule-closeout-task-code.md          | 16 ----------
+ desk/lifecycle/rule-closeout-task-debug.md         | 16 ----------
+ desk/lifecycle/rule-closeout-task-decision.md      | 13 --------
+ desk/lifecycle/rule-closeout-task-docs.md          | 13 --------
+ desk/lifecycle/rule-closeout-task-external.md      | 12 --------
+ desk/lifecycle/rule-closeout-task-refactor.md      | 12 --------
+ desk/lifecycle/testing-task_hands_to_closeout.md   |  2 +-
+ desk/lifecycle/type-task_activates.md              | 17 ----------
+ 21 files changed, 20 insertions(+), 255 deletions(-)
+ M desk/lifecycle/closeout-task_completes.md
+ D desk/lifecycle/execution-task_activates.md
+ D desk/lifecycle/rule-activation-task-aggregate.md
+ D desk/lifecycle/rule-activation-task-code.md
+ D desk/lifecycle/rule-activation-task-debug.md
+ D desk/lifecycle/rule-activation-task-decision.md
+ D desk/lifecycle/rule-activation-task-docs.md
+ D desk/lifecycle/rule-activation-task-external.md
+ D desk/lifecycle/rule-activation-task-refactor.md
+ D desk/lifecycle/rule-closeout-alert-implicit-code.md
+ D desk/lifecycle/rule-closeout-alert-pill-graduation.md
+ D desk/lifecycle/rule-closeout-task-aggregate.md
+ D desk/lifecycle/rule-closeout-task-code.md
+ D desk/lifecycle/rule-closeout-task-debug.md
+ D desk/lifecycle/rule-closeout-task-decision.md
+ D desk/lifecycle/rule-closeout-task-docs.md
+ D desk/lifecycle/rule-closeout-task-external.md
+ D desk/lifecycle/rule-closeout-task-refactor.md
+ M desk/lifecycle/testing-task_hands_to_closeout.md
+ D desk/lifecycle/type-task_activates.md
+?? desk/lifecycle/closeout-legacy-resolved.md
+?? desk/lifecycle/closeout-resolved-by.md
+?? desk/lifecycle/closeout-superseded.md
+?? desk/lifecycle/execution-legacy-resolved.md
+?? desk/lifecycle/execution-resolved-by.md
+?? desk/lifecycle/execution-superseded.md
+?? desk/lifecycle/execution-task_hands_to_testing.md
+?? desk/lifecycle/rule-closeout-implicit-code.md
+?? desk/lifecycle/testing-legacy-resolved.md
+?? desk/lifecycle/testing-resolved-by.md
+?? desk/lifecycle/testing-superseded.md
+?? desk/lifecycle/type-legacy-resolved.md
+?? desk/lifecycle/type-resolved-by.md
+?? desk/lifecycle/type-superseded.md
+?? desk/lifecycle/type-task_hands_to_testing.md

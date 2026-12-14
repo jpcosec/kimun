@@ -1,0 +1,8 @@
+files: []
+levels: 1
+proposition: 7e0e80c06068a420cf151fe50f2cd767eae5c4d6f748c8270fc3295164b37cdc
+proposition-record: {:r "demo/about", :a {:term "a-uno"}, :b {:term "b-dos"}, :context "demo", :at {:file "kimun/d.clj", :line 5}, :id "7e0e80c06068a420cf151fe50f2cd767eae5c4d6f748c8270fc3295164b37cdc", :how :declared, :by nil}
+results: []
+root: /tmp/declaredoc-qVkkhQ
+summary: {:results 0}
+target-proposition: {:r "demo/about", :a {:term "a-uno"}, :b {:term "b-dos"}, :context "demo", :at {:file "kimun/d.clj", :line 5}, :id "7e0e80c06068a420cf151fe50f2cd767eae5c4d6f748c8270fc3295164b37cdc", :how :declared, :by nil}

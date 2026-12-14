@@ -1,0 +1,1 @@
+  mcp                         MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins and types commands as tools (docs/v2/06, section mcp)

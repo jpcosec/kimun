@@ -32,9 +32,9 @@ above; the plan, in stages, is `docs/v2/drafts/plan-producto.md` (approved by th
   files; git says which files changed, and only those are opened.
 - Sensor & health: `stores seen [--set COMMIT]` (`.kimun/seen.edn` pointer only), `stores changed`,
   `stores sense`, `stores health`, and `stores heartbeat`.
-- Asking & querying: `declare terms`, `declare about TERM | --path PATH`, `declare members 'PATTERN'`,
+- Asking & querying: `declare terms`, `declare about TERM | --path PATH | --proposition ID`, `declare members 'PATTERN'`,
   `kimun eval`, `kimun sparql`, `kimun pkg check|list|new`, and `kimun serve` (HTTP API).
-- `kimun mcp`: an MCP server over stdio exposing the `declare`, `stores`, `code`, and `eval` tools.
+- `kimun mcp`: an MCP server over stdio exposing the `declare`, `stores`, `code`, `eval`, `plugins` and `types` commands as tools.
 - The contextual `G` layer waits for owner decision `D-G`; its capabilities (`docs/v2/tests/wittgenstein-manifest.md`) are not yet implemented.
 
 The previous content-addressed `.kimun/` store (`kimun.legacy.*`, `stores init`, `docs *`, `models *`,
@@ -106,13 +106,16 @@ kimun stores seen --set HEAD            # record the "looked up to this commit" 
 kimun stores changed                    # git diff since pointer + anchors on changed paths
 kimun stores sense --once --format text # certainty + consequences + git changes
 kimun stores health --format text       # verdict: ok | degraded | needs-human
-kimun fields get docs/note.md title     # read a field of a projection-linked document
 ```
+
+`fields get|set` works on a document that has a `(def-projection ...)`; the tour's
+`docs/spec.md` is plain Markdown, so it has no fields.
 
 ## Build and test
 
 ```bash
 bb lint && bb test && bb oracle   # rings/docstrings, suite, canonical-bytes oracle (needs Python 3)
+bb test-python                    # Python tests under tests/ (e.g. scripts/deskops_compare.py)
 bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 ```
 
@@ -128,9 +131,9 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 
 ## Layout
 
-- `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support}/` — the kernel in its eight-module partition (`bb lint` enforces the module rules)
-- `src/kimun/lib/` — libraries over the kernel: `declare`, `session`, `models`, `links`, `analysis`, `notation`, `typing`, `views`, `rdf`, `pkg`, and the languages `markdown` and `clojure`
-- `src/kimun/ops/` — what composes the rest (`sdk`, `plugins`, `author`, `envelope`, `pkg`)
+- `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support,action}/` — the kernel in its nine-module partition (`bb lint` enforces the module rules)
+- `src/kimun/lib/` — libraries over the kernel: `declare`, `session`, `models`, `links`, `analysis`, `notation`, `typing`, `views`, `rdf`, `pkg`, `scxml`, `code`, and the language registry `languages` with `markdown` and `clojure`
+- `src/kimun/ops/` — what composes the rest (`sdk`, `plugins`, `author`, `envelope`, `pkg`, `detector`, `contrib`)
 - `src/kimun/face/` — the faces: `cli/`, `mcp.cljc`, `http/`, `errors.cljc`, `code_mode.cljc`
 - `test/`, `test/fixtures/cli/` — suite and golden envelopes
 - `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)

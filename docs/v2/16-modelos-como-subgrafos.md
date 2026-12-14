@@ -7,6 +7,13 @@
 >
 > **Implementación:** M1a implementada (forma, jerarquía y composición del descriptor, `kimun.surface.models.subgraph`); resto de M1 pendiente.
 >
+> **Nota 2026-12-14.** El store se retiró el 2026-12-02 (`05-estado.md`) y con él el árbol
+> `models` del pool; los descriptores y selectores de esta spec viven hoy en
+> `kimun.lib.models.*` (no `kimun.surface.models.*`), y el modelo de documento vigente es la
+> `(def-projection …)` con su forma SHACL (`17-estandares.md §5`). Lo implementado de M1 que
+> sigue en pie está en `lib.models.{subgraph,selector,selector-cst,capture,projection}`; lo que
+> depende del pool o de `M2`/v1 es historia.
+
 > **Autoridad:** subordinado a [`01-orden-filosofico.md`](01-orden-filosofico.md) y
 > [`14-juego-del-lenguaje.md`](14-juego-del-lenguaje.md) (`§9`, `§13`, `§18–§21`), decisiones
 > `28`, `29`, `39`, `40–44` de [`05-estado.md`](05-estado.md), y evidencia medida en

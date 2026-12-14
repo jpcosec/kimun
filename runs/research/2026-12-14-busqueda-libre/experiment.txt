@@ -1,0 +1,18 @@
+## declare about ornitorrinco
+root: /tmp/search-eval-t4Wlrw
+summary: {:results 0}
+term: ornitorrinco
+
+## declare about --path docs/spec.md
+path: docs/spec.md
+results: [{:via :anchor, :proposition {:r "demo/about", :a {:term "at-one"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec"]]}}, :context "demo", :at {:file "kimun/d.clj", :line 3}, :id "7291f1d30be67d69d81d2e01d130170db8e015d75e713f7fd61268ac74c165f7", :how :declared, :by nil}, :side :b, :locator [["Spec"]], :other {:term "at-one"}}]
+root: /tmp/search-eval-t4Wlrw
+summary: {:results 1}
+
+## declare members docs/**/*.md
+pattern: docs/**/*.md
+root: /tmp/search-eval-t4Wlrw
+summary: {:members 1}
+
+## git grep ornitorrinco
+docs/spec.md:5:El ornitorrinco vive en el parrafo y no en el titulo.

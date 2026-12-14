@@ -1,0 +1,3 @@
+files: [{:path "out/hola.md", :text "# Hola\n", :bytes 7, :declared-at {:file "kimun/d.clj", :line 4}, :projection {:rules "receta page en kimun/d.clj:4", :conserves :part, :check :origin-per-block, :lost {:blocks-without-origin 1}}}]
+root: /tmp/declaredoc-qVkkhQ
+summary: {:files 1, :bytes 7}

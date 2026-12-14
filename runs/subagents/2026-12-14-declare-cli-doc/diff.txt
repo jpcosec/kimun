@@ -1,0 +1,4 @@
+subcomandos doc: ['read', 'anchors', 'add', 'terms', 'about', 'members', 'generate', 'preview']
+subcomandos código: ['read', 'anchors', 'add', 'terms', 'about', 'members', 'generate', 'preview']
+faltan en doc: [] · sobran: []
+opciones del grupo fuera de la sección: []

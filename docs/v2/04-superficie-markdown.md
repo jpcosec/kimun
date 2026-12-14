@@ -1,5 +1,10 @@
 # SLDB v2 — Superficie Markdown (perfil SLDB-MD)
 
+> **Nota 2026-12-14 — vigencia.** El perfil SLDB-MD y su AST siguen vigentes; cambió el
+> entorno: el parser es solo el pod de tree-sitter (decisión 13, 2026-12-01), las lenguas viven
+> en `kimun.lib.markdown.*` (no `kimun.surface.markdown.*`) y el «pool» del store se retiró el
+> 2026-12-02 (`05-estado.md`). La medición de §11.2 se conserva como evidencia del parser.
+
 > Primera superficie del kernel: texto Markdown → CST → AST estructural neutro → árbol
 > de documento + hojas de texto en el pool, y de vuelta. Precisa `docs/v2/02 §7` con
 > reglas cerradas para implementarla. Vive en el anillo 2 (`kimun.surface.markdown.*`),

@@ -8,7 +8,7 @@
 
 | nombre | qué es | repo | pip / binario |
 |---|---|---|---|
-| **`kimun`** (Mapudungun *kimün*, saber) | este producto: kernel SLDB v2 y modelos, en Clojure/bb | `jpcosec/kimun`, local `~/proyectos/kimun` | binario `kimun`, store `.kimun/`, `$KIMUN_STORE`; no hay cliente pip `kimun` (`C2` retirada el 2026-11-15) |
+| **`kimun`** (Mapudungun *kimün*, saber) | este producto: kernel SLDB v2 y modelos, en Clojure/bb | `jpcosec/kimun`, local `~/proyectos/kimun` | binario `kimun`; el único estado local es el puntero opcional `.kimun/seen.edn` (`$KIMUN_STORE`/`--store`); no hay cliente pip `kimun` (`C2` diferida) |
 | **`pron`** (Mapudungun, el cordel anudado de registro) | la base de conocimiento de provenance **y** el evaluador que la opera, en un paquete Python que depende de `sldb` y `kgdb`. **Vivo**: lo importa `kinesis` | `jpcosec/pron`, local `legos/pron` | pip `pron`, binario `pron` |
 | **`knowledge`** | congelado 2026-09-07: solo el CLI de julio sobre archivos (`knowledge_legacy.py`) y la rama `iso-lab/knowledge` | `jpcosec/knowledge` (`master`), local `hum-ecosystem/tools/knowledge` | ninguno |
 
@@ -52,12 +52,13 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb lint` | anillos + docstrings + regla "sin `def` mutable en anillo 0" (`scripts/check_rings.clj`) |
 | `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
 | `bb oracle` | oráculo independiente en Python (`scripts/canon_oracle.py`) |
-| `bb store-size [DIR]` | bytes de objeto por clase, log y total de un store (`scripts/store_size.clj`) |
-| `bb cli <args>` | ejecuta `kimun.cli.main/-main` desde `src/` (desarrollo; `bin/kimun` es su envoltorio) |
-| `bb jar` | llama al `bb uberjar` **nativo** (`--classpath src:resources`, main `kimun.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
-| `bb desk` | alias fino de `kimun include build`: construye `.kimun/` desde `kimun.include.edn` |
+| `bb test-python` | pruebas Python bajo `tests/` (`unittest`, p. ej. `scripts/deskops_compare.py`); no forma parte de `bb test` |
+| `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
+| `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
+| `bb cli <args>` | ejecuta `kimun.face.cli.main/-main` desde `src/` (desarrollo; `bin/kimun` es su envoltorio) |
+| `bb jar` | llama al `bb uberjar` **nativo** (`--classpath src:resources`, main `kimun.face.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
 | `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); el pod se descubre en runtime (`KIMUN_POD`, `lib/`, dev) |
-| `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
+| `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
 
 ## 4. Layout de release y launcher
 
@@ -112,8 +113,13 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
 {:version   "2.0.0-alpha.1"
  :bb        "1.13.219"
  :platforms [:linux-amd64 :linux-aarch64 :macos-amd64 :macos-aarch64 :windows-amd64]
- :sha256    {:linux-amd64 "…" :linux-aarch64 "…" :macos-amd64 "…" :macos-aarch64 "…" :windows-amd64 "…"}}
+ :sha256    {:linux-amd64 "…" :linux-aarch64 "…" :macos-amd64 "…" :macos-aarch64 "…" :windows-amd64 "…"}
+ :pods      {:linux-amd64 {:asset "pod-kimun-treesitter-linux-amd64" :bin "pod-kimun-treesitter" :sha256 nil}
+             …}}
 ```
+
+`:pods` nombra el pod tree-sitter de cada plataforma; su `:sha256` es `nil` hasta que se
+publique uno compilado en CI (`--pin` solo fija pods staged por CI).
 
 | plataforma | asset de bb | archivo | notas |
 |---|---|---|---|
@@ -128,15 +134,24 @@ se revisan en el diff del commit; un asset cuyo digest no coincide aborta el bui
 
 ## 6. Workflows y gobernanza
 
-- `.github/workflows/ci.yml` (push y PR): `bb lint`, `bb test`, `bb oracle`, smoke del
-  uberjar (`bb jar` y `bb --jar target/kimun.jar --version`) y smoke del bundle local
-  (`bb release --local-bb --platforms linux-amd64`, descomprimir y correr `--version`).
-- `.github/workflows/release.yml` (tag `v*`): job `build` corre `bb lint && bb test` (sin
-  oracle), exige que el tag sea `v$(resources/VERSION)`, compila el pod linux-amd64 (job `pod-linux-amd64`), construye el bundle linux-amd64 (las demás
-  plataformas no se publican: sin pod ni prueba) y
-  `SHA256SUMS` con `bb release --platforms linux-amd64 --out dist` y los sube como artefacto; job `publish` crea la
-  GitHub Release con `bundles` y `SHA256SUMS`, y está protegido con `environment: release`,
-  cuya única regla es un *required reviewer* humano.
+- `.github/workflows/ci.yml` (push y PR): compila el pod (`bb pod`), crea el entorno del
+  adaptador semántico (`bb semantic-env`) y corre sus tests pytest; luego `bb lint`,
+  `bb test`, `bb test-python` y `bb oracle`; smoke del uberjar (`bb jar` y
+  `bb --jar target/kimun.jar -- --version | grep '"command" *: *"version"'`, que exige el
+  envelope de kimun) y del bundle local (`bb release --local-bb --platforms linux-amd64`,
+  descomprimir y correr `bin/kimun --version` sin `bb` en `PATH`).
+- `.github/workflows/release.yml` (tag `v*` y `workflow_dispatch` con `platforms`):
+  - job `pod`: matriz de las 5 plataformas (`linux-amd64`, `linux-aarch64`, `macos-amd64`,
+    `macos-aarch64`, `windows-amd64`) compila el pod de cada una y lo sube como artefacto.
+  - job `build` (necesita `pod`): baja los pods a `target/pods/<plataforma>/`, corre
+    `bb semantic-env` + pytest del adaptador, `bb lint && bb test && bb test-python &&
+    bb oracle`, exige en tag que `${GITHUB_REF_NAME}` sea `v$(resources/VERSION)`, construye
+    los bundles con `bb release --platforms "$plats" --out dist` (por defecto las 5; sin pod
+    de una plataforma el build falla), verifica que el bundle linux-amd64 lleve su pod y corra
+    (`MANIFEST.edn`, pod ejecutable, `--version` con el envelope de kimun) y sube `bundles`.
+  - job `publish` (solo en tag): baja `bundles` y crea la GitHub Release con los tar.gz/zip y
+    `SHA256SUMS`; está protegido con `environment: release`, cuya regla es un *required
+    reviewer* humano.
 - Por qué el gate: la regla ID-5 de `hum-ecosystem`
   (`core/knowledge/protocols/house_rules.md:63`) exige aprobación
   humana para lo que sale de la topología —*published artifacts* incluidos—; el build es

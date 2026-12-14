@@ -94,14 +94,19 @@
                                       :exact (mapv :matched ((:about ask) \"UI.view\" {:exact true}))
                                       :path (mapv (juxt :via :pattern) ((:about-path ask) \"src/m/x.py\"))
                                       :members ((:members ask) \"src/**/*.py\")
-                                      :terms (mapv (juxt :term :count) ((:terms ask)))})))")
+                                      :terms (mapv (juxt :term :count) ((:terms ask)))
+                                      :n (count ((:propositions ask)))
+                                      :rs (sort (distinct (map (comp :r :proposition) ((:about ask) \"x\"))))})))")
         out (read-string (get (run-all rs {:paths ["src/a.py" "src/m/x.py" "README.md"]}) "o.md"))]
     (is (= [[:term "UI.view" :b {:term "x"}] [:term "UI.view.dash" :b {:term "y"}]] (:about out))
         "the rows of props/about (not its wrapper), with `:term` as strings; a symbol asks like a string")
     (is (= ["UI.view"] (:exact out)))
     (is (= [[:files "src/**/*.py"]] (:path out)))
     (is (= ["src/a.py" "src/m/x.py"] (:members out)))
-    (is (= [["Python" 1] ["UI" 0] ["UI.view" 1] ["UI.view.dash" 1] ["x" 2] ["y" 1]] (:terms out)))))
+    (is (= [["Python" 1] ["UI" 0] ["UI.view" 1] ["UI.view.dash" 1] ["x" 2] ["y" 1]] (:terms out)))
+    (is (= (count (mapcat :propositions rs)) (:n out))
+        "`(:propositions ask)` is the whole project, the same data `:about` queries")
+    (is (= ["a/anchors" "a/isa"] (:rs out)) "and the rows `about` gives come from it")))
 
 (deftest ask-text-reads-the-region-an-anchor-names
   (let [doc "# Spec\n\nPrimer parrafo.\n\n## Caché\n\nLa caché no es una fuente.\n"
@@ -153,7 +158,7 @@
       (is (contains? #{:declare/unresolved :declare/recipe :declare/eval} (:type e)) (str body " -> " (:type e)))))
   (is (not (.exists (java.io.File. "/tmp/never-written-by-a-recipe"))))
   (testing "a recipe only sees `ask`: the host functions it gets are the ones in the map"
-    (is (= #{:about :about-path :members :terms :text}
+    (is (= #{:about :about-path :members :terms :propositions :text}
            (set (keys (generate/ask-for host/host {:propositions [] :paths [] :read-now (constantly nil)})))))))
 
 (deftest a-recipe-called-after-the-evaluation-and-from-another-namespace-works

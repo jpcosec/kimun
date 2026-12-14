@@ -1,0 +1,8 @@
+Quitando la línea de vocab de main/usage (mutación temporal, restaurada):
+FAIL in (usage-lists-every-group-and-option) (/mnt/ssd/proyectos/kimun/test/kimun/face/cli/main_test.cljc:27)
+expected: (str/includes? main/usage (str g " "))
+FAIL in (usage-lists-every-group-and-option) (/mnt/ssd/proyectos/kimun/test/kimun/face/cli/main_test.cljc:27)
+FAIL in (usage-lists-every-group-and-option) (/mnt/ssd/proyectos/kimun/test/kimun/face/cli/main_test.cljc:27)
+FAIL in (usage-lists-every-group-and-option) (/mnt/ssd/proyectos/kimun/test/kimun/face/cli/main_test.cljc:27)
+Ran 8 tests containing 112 assertions.
+4 failures, 0 errors.

@@ -1,0 +1,2 @@
+vigentes en código: ['check', 'gitignore', 'hook']
+fallos: []

@@ -1,0 +1,3 @@
+rutas en el código: 25 · en la tabla: 25
+faltan en la tabla: []
+sobran en la tabla: []

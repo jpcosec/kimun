@@ -1,0 +1,6 @@
+Quitando los helpers del prelude de imports (mutación temporal de src/kimun/lib/declare/declare.cljc, restaurada con diff):
+ERROR in (shared-fn-helpers-work-via-refer-and-as) (/mnt/ssd/proyectos/kimun/test/kimun/lib/declare/declare_helpers_test.cljc:20)
+ERROR in (helper-only-context-and-private-or-missing-errors) (/mnt/ssd/proyectos/kimun/test/kimun/lib/declare/declare_helpers_test.cljc:39)
+ERROR in (shared-helpers-work-in-reading-and-generated-recipes) (/mnt/ssd/proyectos/kimun/test/kimun/lib/declare/declare_helpers_test.cljc:61)
+Ran 4 tests containing 19 assertions.
+0 failures, 3 errors.

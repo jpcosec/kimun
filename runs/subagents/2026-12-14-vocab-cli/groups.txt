@@ -1,0 +1,2 @@
+groups: ['code', 'declare', 'extract', 'fields', 'include', 'mcp', 'pkg', 'plugins', 'render', 'repl', 'serve', 'sparql', 'stores', 'types', 'validate', 'view', 'vocab']
+missing in help: []

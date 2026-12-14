@@ -1,0 +1,5 @@
+
+Testing kimun.lib.declare.generate-test
+
+Ran 16 tests containing 151 assertions.
+0 failures, 0 errors.

@@ -1,0 +1,8 @@
+check: false
+files: [{:path "desk/views/board-kimun.md", :status :created, :bytes 10226, :declared-at {:file "kimun/board_view.clj", :line 47}}]
+root: /tmp/deskops-cmp
+summary: {:files 1, :created 1}
+
+real	0m21.498s
+user	0m19.305s
+sys	0m1.110s

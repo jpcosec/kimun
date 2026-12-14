@@ -312,3 +312,52 @@
         (let [text (:text (t/compile-db d {:format :trig :anchors res}))]
           (is (str/includes? text "oa:exact \"def f(x):\\n    return x\""))
           (is (str/includes? text "rdf:value \"line=5,7\"")))))))
+
+;; ---------------------------------------- Web Annotation of code anchors
+;; `docs/v2/17-estandares.md` §3: a code symbol anchored with `(at path {:symbol
+;; "Foo.bar"})` is projected with the same rule as a Markdown section.
+
+(def ^:private code-src
+  "(ns notes)
+
+(relation uses \"A uses B.\")
+
+(uses (at \"mod.py\" {:symbol \"Foo.bar\"}) foo-bar)
+")
+
+(def ^:private code-py
+  "class Foo:\n    \"\"\"A foo.\"\"\"\n\n    def bar(self, x):\n        \"\"\"Return x.\"\"\"\n        return x\n")
+
+(defmacro ^:private with-pod
+  "Runs `body` only when the pod parses `grammar`; otherwise says it skipped."
+  [name grammar & body]
+  `(if (and (ts/available?)
+            (try (ts/parse-lang "" ~grammar) true (catch Exception _# false)))
+     (do ~@body)
+     (println (str "SKIPPED (no tree-sitter pod with " ~grammar "): " ~name))))
+
+(deftest code-anchors-are-web-annotation-specific-resources
+  (with-pod "code-anchors-web-annotation" "python"
+    (let [d (:db (session/snapshot (session/open {:sources [{:file "kimun/notes.clj" :text code-src}]})))
+          texts {"mod.py" code-py}
+          res (resolution d texts)
+          [ref r] (first res)
+          out (t/compile-db d {:format :trig :anchors res})
+          text (:text out)
+          nq (:text (t/compile-nquads d {:format :trig :anchors res}))
+          A (fn [x] (str "<" (iri/ref-iri x) ">"))]
+      (testing "the code adapter resolves the symbol to its lines and exact text"
+        (is (= 1 (count res)))
+        (is (= {:lines [3 6]
+                :exact "    def bar(self, x):\n        \"\"\"Return x.\"\"\"\n        return x\n"}
+               r)))
+      (testing "it is an oa:SpecificResource of its file, like a Markdown section"
+        (is (str/includes? nq (str (A ref) " <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/oa#SpecificResource>")))
+        (is (str/includes? nq (str (A ref) " <http://www.w3.org/ns/oa#hasSource> " (A "at:mod.py"))))
+        (is (str/includes? text "rdf:type oa:TextQuoteSelector"))
+        (is (str/includes? text "rdf:type oa:FragmentSelector"))
+        (is (str/includes? text "rdf:value \"line=3,6\""))
+        (is (str/includes? text "dcterms:conformsTo <http://tools.ietf.org/rfc/rfc5147>"))
+        (is (empty? (filter #(= :anchor-selector (:what %)) (:lost out)))))
+      (testing "deterministic and nothing lost"
+        (is (= text (:text (t/compile-db (update d :propositions (comp vec reverse)) {:format :trig :anchors res}))))))))
