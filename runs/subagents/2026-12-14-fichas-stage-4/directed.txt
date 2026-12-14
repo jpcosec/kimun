@@ -1,0 +1,5 @@
+
+Testing kimun.lib.declare.ficha-test
+
+Ran 2 tests containing 12 assertions.
+0 failures, 0 errors.
