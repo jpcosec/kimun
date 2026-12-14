@@ -1,0 +1,19 @@
+generated: 47 tasks · deskops view: 41 tasks
+comunes: 41 · solo generado: 6 · solo vista: 0 · distintos: 0
+
+solo en el generado (causa en la vista de deskops):
+- task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops (ritual-execution · draft): Board reference points to a missing task file.
+- task-deskops-doctor-no-marca-layout-viejo-por-sldb-runtime-ni-falla-al-importar-las-clases-del-desk-en-un (ritual-execution · draft): Board reference points to a missing task file.
+- task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas (ritual-execution · draft): Board reference points to a missing task file.
+- task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu (ritual-execution · draft): Board reference points to a missing task file.
+- task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil (ritual-execution · draft): Board reference points to a missing task file.
+- task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo (ritual-execution · deferred): Board reference points to a missing task file.
+  (las referencias del Board a archivos de tarea ausentes; deskops view board las lista en `errors`)
+
+las 6 referencias sin archivo, según la vista:
+- desk/tasks/task-borrar-las-referencias-de-reviewdoc-a-tareas-que-ya-no-existen-en-el-desk-de-deskops.md: Board reference points to a missing task file.
+- desk/tasks/task-deskops-doctor-no-marca-layout-viejo-por-sldb-runtime-ni-falla-al-importar-las-clases-del-desk-en-un.md: Board reference points to a missing task file.
+- desk/tasks/task-fusionar-dos-desks-un-comando-o-una-receta-en-el-manual-con-las-colisiones-nombradas.md: Board reference points to a missing task file.
+- desk/tasks/task-limpieza-masiva-de-desks-retire-sin-revalidar-tags-ajenos-cierre-por-lotes-skip-ci-namespaces-con-gu.md: Board reference points to a missing task file.
+- desk/tasks/task-queue-job-set-puede-crear-un-kind-nuevo-y-el-tope-de-intentos-de-review-avisa-en-vez-de-salir-en-sil.md: Board reference points to a missing task file.
+- desk/tasks/task-verificar-y-arreglar-dependencias-inexistentes-n7-y-la-autorreferencia-que-exime-del-gate-de-vinculo.md: Board reference points to a missing task file.

@@ -1,0 +1,4 @@
+check: true
+files: [{:path "desk/views/board-kimun.md", :status :same, :bytes 10226, :declared-at {:file "kimun/board_view.clj", :line 38}}]
+root: /tmp/deskops-cmp
+summary: {:files 1, :same 1}
