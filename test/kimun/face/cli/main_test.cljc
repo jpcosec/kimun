@@ -158,3 +158,24 @@
       (let [e (apply run argv)]
         (is (= type (get-in e [:error :type])) (pr-str e))
         (is (= 7 (:exit e)) (str argv " → " (:exit e) " (7: cannot do that here, not 70)"))))))
+
+(deftest a-value-that-starts-with-a-colon-is-a-value
+  ;; A term written as a Clojure keyword is a value a command may want. babashka.cli took it for
+  ;; an option and answered "Unknown option: :desk/goal" before the command saw it (2026-12-14).
+  (let [dir (ktu/temp-dir "kimun-colon-")
+        _ (fs/create-dirs (fs/path dir "kimun"))
+        _ (spit (str (fs/path dir "kimun" "p.clj")) "(ns p)\n(relation isa \"d\")\n(isa a b)\n")
+        run (fn [& argv] (:envelope (main/run (into (vec argv) ["--format" "json"]) {"USER" "tester"} (str dir))))]
+    (testing "as a positional it reaches the command, colon and all"
+      (let [e (run "graph" "node" ":a")]
+        (is (= "graph/missing" (get-in e [:error :type])) (pr-str e))
+        (is (= ":a" (get-in e [:error :data :node])) "the token arrives as it was written"))
+      (let [e (run "graph" "find" ":a")]
+        (is (true? (:ok e)) (pr-str e))))
+    (testing "an unknown option is still an option error"
+      (let [e (run "graph" "data" "--nope" "1")]
+        (is (= "org.babashka/cli" (get-in e [:error :type])) (pr-str e))))
+    (testing "the ordinary options still parse"
+      (let [e (run "graph" "data" "--limit" "2")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= 1 (get-in e [:data :stats :returned-edges])) (str "one proposition, one edge: " (pr-str e)))))))

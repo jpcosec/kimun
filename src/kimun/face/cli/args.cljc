@@ -3,6 +3,7 @@
    §B): global options, positional tokens, and rejection of unknown options as
    usage errors."
   (:require [babashka.cli :as cli]
+            [clojure.string :as str]
             [kimun.kernel.base.err :as err]))
 
 (def formats
@@ -91,7 +92,7 @@
    options raise the babashka.cli ex-info (`:type :org.babashka/cli`); a
    value-taking option without a value raises `:cli/usage`. Options may come
    after positional arguments, also after `--opt value POSITIONAL` (see
-   `parse-all`). `:actor` defaults from `env` (`default-actor`), `:format` to
+   `parse-all`); a token that starts with `:` is a value, never an option. `:actor` defaults from `env` (`default-actor`), `:format` to
    \"json\"."
   ([argv] (parse argv {} {}))
   ([argv env] (parse argv env {}))
@@ -99,7 +100,20 @@
    (let [full (into {} (map (fn [[k v]] [k (-> (if (contains? v :coerce) v (assoc v :coerce :string))
                                                 (dissoc :default))]))
                     (merge extra spec))
-         {:keys [args opts]} (parse-all argv full)]
+         ;; babashka.cli takes a token that starts with `:` for an option, and a term written as a
+         ;; Clojure keyword is a value a command may want (`models remove-field NoteDoc :desk/goal`):
+         ;; it answered "Unknown option" before the command saw it (2026-12-14). A leading colon is
+         ;; never an option of this CLI, so the token is carried through behind a sentinel and put
+         ;; back in the positionals and the option values.
+         sentinel "\u0001"
+         protect (fn [t] (if (and (string? t) (str/starts-with? t ":") (> (count t) 1)) (str sentinel t) t))
+         restore (fn [v] (if (and (string? v) (str/starts-with? v sentinel)) (subs v 1) v))
+         {:keys [args opts]} (parse-all (mapv protect argv) full)
+         opts (into {} (map (fn [[k v]]
+                              [k (cond (string? v) (restore v)
+                                       (sequential? v) (mapv restore v)
+                                       :else v)])
+                            opts))]
      (doseq [k (value-options full)] (require-string! opts k))
-     {:args (vec args)
+     {:args (mapv restore (vec args))
       :opts (merge {:format "json" :actor (default-actor env)} opts)})))

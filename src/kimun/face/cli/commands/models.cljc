@@ -123,7 +123,8 @@
                              "`models add-field NAME TERM` needs a model and a field term"
                              {:args (vec args)}))
         model (str/trim (str model))
-        term (str/trim (str term))
+        ;; a term is a name; writing it as a Clojure keyword (`:desk/goal`) names the same one
+        term (str/replace (str/trim (str term)) #"^:" "")
         placement (get placements (str (:placement opts)))
         _ (when-not placement
             (cli-args/usage! "models" "add-field"
@@ -220,7 +221,8 @@
                              "`models remove-field NAME TERM` needs a model and a field term"
                              {:args (vec args)}))
         model (str/trim (str model))
-        term (str/trim (str term))
+        ;; a term is a name; writing it as a Clojure keyword (`:desk/goal`) names the same one
+        term (str/replace (str/trim (str term)) #"^:" "")
         [ps] (ops-stores/eval-ro cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found
