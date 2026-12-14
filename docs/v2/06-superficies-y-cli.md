@@ -14,8 +14,9 @@
 > (`05-estado.md`, nota del 2026-12-02); `graph` volvió el 2026-12-13 con otra forma, y `models`
 > es un caso aparte —sigue registrado como plugin base con `commands: []`
 > (`plugins show models`, sin cambios), pero el grupo ya despacha: `models list`, `models show`,
-> `models check` y `models add-field` existen y contestan (`models check` sale 0, probado el
-> 2026-12-13). La incoherencia es ya **sólo de metadatos del registro**, no de comportamiento.
+> `models check`, `models add-field` y `models remove-field` existen y contestan (`models check`
+> sale 0, probado el 2026-12-14). La incoherencia es ya **sólo de metadatos del registro**, no de
+> comportamiento.
 > Hoy sólo la §1 (envelope, opciones
 > globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
 > `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
@@ -33,7 +34,7 @@
 > - `view` — `export` de una vista a specIR YAML.
 > - `graph` — grafo de proposiciones: `data`, `cycles`, `node`, `edges-from`, `edges-to`,
 >   `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`.
-> - `models` — modelos `def-projection`: `list`, `show`, `check`, `add-field` (ver arriba el registro).
+> - `models` — modelos `def-projection`: `list`, `show`, `check`, `add-field`, `remove-field` (ver arriba el registro).
 > - `stores` — `health`, `sense`, `changed`, `seen`, `heartbeat`, `ingest`.
 > - `include` — qué versiona git según `kimun.include.edn` (`check`, `gitignore`, `hook`).
 > - `extract` — payload tipado de un documento, sin store.
@@ -619,7 +620,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
 | `kimun_models_list` | — | `models list` (nombre, clase, forma, campos y cuántos documentos liga y lee) |
 | `kimun_models_add_field` | `name`, `term`, `key`, `placement`, `title?` | `models add-field NAME TERM --key K --placement P [--title T]` |
-| `kimun_models_remove_field` | `name`, `term` | `models remove-field NAME TERM` |
+| `kimun_models_remove_field` | `name`, `term` | `models remove-field NAME TERM` (escribe) |
 | `kimun_models_show` | `name` | `models show NAME` |
 | `kimun_models_check` | `name?` | `models check [NAME]` |
 | `kimun_graph_data` | `relation?`, `kind?`, `limit?` (número) | `graph data [--relation R] [--kind K] [--limit N]` |
