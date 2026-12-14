@@ -1,0 +1,7 @@
+ok: True
+checked: 20
+mismatches: 0
+stale: 0
+statuses: ['ok']
+isomorphic-without-lost all true: True
+prefixes: dc dcat dcterms foaf geo oa odrl org owl prov qudt rdf rdfs schema sh sioc skos time vann vcard

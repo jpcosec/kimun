@@ -8,7 +8,7 @@ end = doc.find("### stores", start)
 section = doc[start:end]
 expected = ["eval [", "repl [", "plugins list", "plugins show", "types list",
             "types check", "types compact", "pkg check", "pkg list", "pkg new",
-            "sparql QUERY", "view export", "code catalog", "code eval"]
+            "sparql QUERY", "vocab check", "vocab compile", "view export", "code catalog", "code eval"]
 missing = [e for e in expected if e not in section]
 print("esperados:", len(expected), "· faltan:", missing)
 sys.exit(1 if missing else 0)

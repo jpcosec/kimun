@@ -17,7 +17,7 @@
 > marcadas de `stores` (`init|check|verify|show|update|reconcile|link|unlink|links`) e `include`
 > (`build`, `status`). La superficie vigente es la
 > de `kimun --help` (2026-12-14): `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
-> `pkg check|list|new`, `sparql`, `view export`, `stores health|sense|changed|seen|heartbeat`,
+> `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
 > módulos viven en `src/kimun/face/cli/**` (no `src/kimun/cli/**`), y los del kernel y las
@@ -98,6 +98,8 @@ declaraciones de `kimun/` y una sesión en memoria o Datalevin.
 | `pkg list [--ring N]` | — | `{:count :ring-filter :by-ring :by-origin :order :packages}` |
 | `pkg new --ring <1\|2\|3\|4> <id>` | `--dir DIR`, `--prefix PREFIX`, `--iri IRI`, `--quarantine`, `--retire-when CRITERIA`, `--overwrite` | esqueleto del anillo (pkg.edn, fuente y prueba de contrato) y lo verifica con `pkg check` |
 | `sparql QUERY \| -f FILE` | `--context C`, `--limit N` | `{:form :vars \| :rows \| :boolean \| :triples :looked}` de la proyección TriG, de solo lectura |
+| `vocab check [PREFIX]` | — | comprueba los vocabularios compilados (`resources/kimun/vocab/*.clj`): sha de la fuente (si cambió, `:vocab/stale`), ida y vuelta isomorfa salvo `:lost` catalogado; `{:checked :mismatches :stale :results}`; uno declarado a mano (`scxml`) es `:vocab/declared` |
+| `vocab compile FILE --prefix P` | `--iri IRI`, `--out FILE`, `--author NOMBRE`, `--url URL`, `--rdf-format turtle\|xml` | compila un vocabulario Turtle/RDF-XML a `vocab.<P>` determinista (`resources/kimun/vocab/<P>.clj` por defecto); `--prefix` y `--iri` son obligatorios si no están en `sources.edn` (`cli/usage`) |
 | `view export --view NAME\|EDN --notation ID` | `--out FILE` | `{:root :notation :bytes :projection}` + `:out` si se escribió, o `:yaml` si no; la ruta queda bajo la raíz |
 | `code catalog` | — | el catálogo del SDK de solo lectura de Code Mode (`sdk/*`, límites y ejemplos) |
 | `code eval CODE` | — (usar `--` antes de CODE si empieza por `-`) | evalúa en un subproceso SCI aislado y de solo lectura (`$KIMUN_CODE_MODE_TIMEOUT_MS`, 5 s; 64 KiB); devuelve el envelope del worker (`{:ns :result :bytes}`) o `code-mode/timeout` / `code-mode/worker-failed` (3) |

@@ -5,7 +5,7 @@ import sys
 
 help_text = open("runs/subagents/2026-12-14-cli-inventory-note/help.txt").read()
 lines = help_text.split("\n")
-current = ["eval", "repl", "plugins", "types", "pkg", "sparql", "view",
+current = ["eval", "repl", "plugins", "types", "pkg", "sparql", "vocab", "view",
            "stores", "include", "extract", "render", "validate", "fields",
            "declare", "serve", "mcp", "code"]
 retired = ["docs", "models", "edges", "graph", "predicates", "corpus",
