@@ -11,7 +11,7 @@
 > adaptadores, los formatos de store anteriores al 4, la paridad v1, journal, packs y `docs status`. **En
 > curso**: `declare generate`. **No existe todavía**: nodos de código, relaciones como nodos, varias clases por
 > nodo, que las declaraciones reemplacen al store, generar desde las proposiciones, la capa G. Las secciones
-> de abajo conservan el texto del 2026-10-09 salvo donde se indica; las decisiones 48–56 son las del dueño.
+> de abajo conservan el texto del 2026-10-09 salvo §1 y las cifras de suite de §2 (al día 2026-12-14); las decisiones 48–56 son las del dueño.
 
 > Solo estado actual y decisiones vigentes. La autoridad y el orden de lectura están en
 > `docs/v2/README.md`. Los pendientes, en `12-ecosistema-y-pendientes.md`. La historia
@@ -19,51 +19,50 @@
 
 ## 1. Qué hay hoy
 
-Un motor de versionado content-addressed sobre lenguaje estructurado, en Clojure `.cljc`
-puro sobre Babashka, más las superficies que lo usan (PENDIENTE: el hash detecta mutaciones,
-no es identidad — `14 §21`). Cada capacidad tiene un dueño:
+kimun es Clojure `.cljc` sobre Babashka, **sin store**: proposiciones `(R A B)` en contexto,
+identidad por contenido SHA-256 (el hash detecta mutaciones, no es identidad — `14 §21`) y
+superficies que las leen, las consultan y las sirven. Cada capacidad tiene su dueño:
 
-- **Kernel (formato 4)** — pool de nodos S/M/G, árboles de posiciones con Merkle, aristas
-  tipadas con evidencia, revisiones inmutables con sucesión, estados de anclaje derivados y
-  reconciliación de ediciones externas. `open` lee las cabezas sin replay; solo existe el
-  formato 4 (los anteriores y su código se borraron el 2026-11-15; un store anterior se reconstruye con `include build --rebuild`). En formato 4 un documento con archivo se registra (anchor + clase + hashes) y su árbol vive en un caché por hash. Contrato: `02-sustrato-computacional.md`;
-  forma en disco: `10-escala.md`.
-- **Superficie Markdown** — perfil cerrado SLDB-MD: texto → CST → AST neutro → árbol de
-  documento en el pool, render canónico y reingesta de ficheros editados por fuera. Dueño:
-  `04-superficie-markdown.md`.
-- **Modelos** — descriptores EDN como nodos opacos del árbol `models`, versionados por
-  sucesión y proyectables para auditarlos, más el modo directo de extract/render/validate.
-  Dueño: `07-modelos-como-nodos.md`; CLI: `06-superficies-y-cli.md`.
-- **Documentos tipados** — documentos Markdown rastreados contra un modelo, con estado,
-  payload extraíble y reingesta. CLI: `06-superficies-y-cli.md`.
-- **Campos y secciones** — edición y consulta de campos y secciones de un documento. CLI:
-  `06-superficies-y-cli.md`.
-- **Índice, `find` y corpus** — índice derivado cacheado, direcciones, búsqueda física y
-  semántica, `--where` y ranking de corpus. CLI: `06-superficies-y-cli.md`.
-- **Aristas, grafo y predicates** — el grafo como vista derivada: relaciones y tipos,
-  recorridos, análisis y export; con los stores enlazados alcanzables dentro (calificados
-  por nombre de enlace; `--local` los deja fuera). CLI: `06-superficies-y-cli.md`.
-- **Semántica** — tags como términos `:symbol/:term`, jerarquía de padres y equivalencias.
-  CLI: `06-superficies-y-cli.md`.
-- **Diagnósticos** — veredictos y reparaciones del store, con categorías que nombran la
-  acción. CLI: `06-superficies-y-cli.md`.
-- **Inclusión en git** — `kimun.include.edn` declara qué versiona un repo. Dueño:
-  `13-include.md`.
-- **Descomposición de código** — la hace el pod de tree-sitter (`pods/treesitter`,
-  `kimun.host.treesitter`), único mecanismo; no hay adaptadores ni código Python (borrados el 2026-11-15).
-- **`serve`** — API HTTP sobre los comandos; segura por defecto (rutas confinadas al proyecto; token
-  obligatorio fuera de loopback o con `--cors`). CLI: `06-superficies-y-cli.md`.
-- **Declaraciones y MCP (sin store)** — `declare *` evalúa archivos Clojure bajo `kimun/` a proposiciones
-  y `kimun mcp` los sirve por stdio. CLI: `06-superficies-y-cli.md`; diseño: `drafts/diseno-evaluar.md`.
-- **Empaquetado** — `bb jar`, `bb release` y el launcher. Dueño: `08-distribucion.md`.
-- **No implementado** — el evaluador anclado (S4) y los derivados (S5), los motores de derivados
-  (el cliente Python no existe: `C2` quedó diferida el 2026-11-15 hasta que kimun esté probado, decisión 47 y `12 §1`). `06 §6`, `docs/archive/v2/09-evaluador-anclado.md`.
+- **Núcleo (anillo 0)** — `kernel.graph.{db,types,literal}` y `kernel.base.{ref,canon}`: el
+  grafo inmutable de proposiciones, sus 7 clases de nodo y 4 de relación, la procedencia
+  (`:how`, `:by`) y la identidad canónica. `kernel.query.datalog` lo consulta y
+  `kernel.support` calcula lo que un cambio sostiene.
+- **Anclaje y lenguajes** — `kernel.anchoring.{declared,marks}` y `kernel.trees.language`; las
+  lenguas viven en `lib.markdown`, `lib.clojure` y `lib.code` (un adaptador genérico de
+  tree-sitter para Python/JS/TS/TSX/SQL), con el registro en `lib.languages`. El pod
+  (`pods/treesitter`, `kimun.host.treesitter`) es el único parser; las anclas se exportan como
+  Web Annotation.
+- **Proyecciones y modelos** — `kernel.projection.write` (escritura transaccional con lock,
+  rollback y `prov:Activity`), `lib.models.*` (`def-projection` con forma SHACL, herencia de
+  clases, `fields get|set`, `extract|render|validate`).
+- **Declaraciones y sesión** — `lib.declare.*` y `lib.session.*`: `declare
+  read|add|anchors|terms|about|members|generate|preview` evalúan archivos Clojure bajo
+  `kimun/` con `sci` aislado; los contextos comparten relaciones y funciones públicas (`defn`/`fn`);
+  los lectores por clase y las recetas de `generated` corren sobre esas proposiciones.
+- **Grafo, RDF y estándares** — `lib.rdf.{turtle,sparql,shapes,reason,iri}`: Turtle/TriG
+  determinista, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; 21 vocabularios
+  compilados en `resources/kimun/vocab/`; `lib.pkg` con `pkg.edn`, anillos y resolución
+  (bundled, `kimun/packages/*`, `kimun.lock.edn`).
+- **Acción y vida** — `kernel.action.{hooks,rules}`, `lib.scxml.machine` y `ops.detector`:
+  hooks antes de una escritura y tras un cambio detectado, reglas cerradas
+  mutación × clase → acción con sellos de idempotencia, detector residente y máquinas de estado
+  (SCXML) para el ciclo de vida de un nodo.
+- **Caras** — `face.cli` (`eval`, `repl`, `declare`, `stores`, `types`, `pkg`, …),
+  `face.http` (`serve` seguro por defecto), `face.mcp` (21 herramientas sobre stdio) y
+  `face.code_mode` (SDK de solo lectura en un subproceso).
+- **Monitoreo con git** — `stores seen|changed|sense|health|heartbeat` y el puntero opcional
+  `.kimun/seen.edn`: git dice qué archivo cambió; dentro de un archivo solo importa lo anclado.
+- **Inclusión y empaquetado** — `kimun.include.edn` (`include check|gitignore|hook`), `bb jar`,
+  `bb release` y el launcher; el bundle lleva el pod de su plataforma.
+- **No implementado** — el evaluador anclado (S4/S5), la capa G (espera `D-G`), los embeddings
+  (`G3`), el cliente Python (`C2`, diferido por la decisión 47) y la paridad de host Node.
+  Detalle: `06 §6`, `12 §1`.
 
 ## 2. Medidas
 
 **Paridad con sldb v1**: suspendida desde el 2026-11-15 (decisión 54). Sus pruebas, scripts y marcador se borraron el 2026-11-16; viven en el historial de git.
 
-**Store real** (1.551 documentos migrados de v1; antes → después, `10-escala.md §9`):
+**Store real (retirado el 2026-12-02; cifras históricas)** (1.551 documentos migrados de v1; antes → después, `10-escala.md §9`):
 `docs show` 187,9 s → 0,37 s; `docs list` 180,3 s → 0,77 s; `stores check` 173,2 s → 18,7 s;
 `stores verify` 228,4 s → 32,0 s; `.kimun/` 606 MB → 97,7 MB; migración desde v1 522 s → 71 s.
 Abrir y commitear no crecen con la historia.
