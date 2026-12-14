@@ -1,8 +1,9 @@
 """The `graph` group of a project (docs/v2/06): the propositions as nodes and links.
 
-The eleven subcommands the CLI serves (`data`, `cycles`, `node`, `edges-from`,
-`edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find`, `export`) and the
-same answer each one gives over HTTP (`/api/graph*`, see `kimun.serve`). Every call
+The fifteen subcommands the CLI serves (`data`, `cycles`, `node`, `edges-from`,
+`edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find`, `export`, `path`,
+`order`, `components`, `similar`) and the same answer each one gives over HTTP
+(`/api/graph*`, see `kimun.serve`). Every call
 runs the CLI in the project and returns the command's `data`; a usage mistake the
 CLI rejects (a missing `NODE`, a traversal without `--relation`) surfaces as
 `KimunError` with its `:exit`.
@@ -108,4 +109,36 @@ def export(project: Optional[str] = None, *, relation: Optional[str] = None,
     `{path, nodes, links}`; without it the answer carries `{nodes, links, graph}`.
     """
     argv = ["graph", "export", *_flag("--relation", relation), *_flag("-o", output)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def path(source: str, target: str, project: Optional[str] = None, *,
+         relation: Optional[str] = None, directed: bool = False,
+         binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph path FROM TO [--relation R] [--directed]`: the shortest path."""
+    argv = ["graph", "path", str(source), str(target),
+            *_flag("--relation", relation), *(["--directed"] if directed else [])]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def order(project: Optional[str] = None, *, relation: Optional[str] = None,
+          binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph order [--relation R]`: dependency layers of the graph."""
+    argv = ["graph", "order", *_flag("--relation", relation)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def components(project: Optional[str] = None, *, relation: Optional[str] = None,
+               binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph components [--relation R]`: components and isolated nodes."""
+    argv = ["graph", "components", *_flag("--relation", relation)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def similar(node_id: str, project: Optional[str] = None, *, relation: Optional[str] = None,
+            limit: Optional[int] = None, binary: Optional[str] = None,
+            timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph similar ID [--relation R] [--limit N]`: nodes sharing targets."""
+    argv = ["graph", "similar", str(node_id), *_flag("--relation", relation),
+            *_flag("--limit", limit)]
     return _data(argv, project=project, binary=binary, timeout=timeout)

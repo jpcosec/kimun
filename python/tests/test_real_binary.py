@@ -66,6 +66,12 @@ def test_graph_data_and_find_answer_from_the_propositions(project):
     assert found["query"] == "a/b"
     assert found["count"] >= 1
     assert found["nodes"][0]["id"] == "a/b"
+    path = graph.path("a/b", "c/d", str(project))
+    assert path["path"] == ["a/b", "c/d"]
+    layers = graph.order(str(project), relation="app/depends-on")
+    assert layers["layers"] == [["c/d"], ["a/b"]]
+    assert graph.components(str(project))["components"]
+    assert "similar" in graph.similar("a/b", str(project))
 
 
 def test_a_usage_error_is_the_typed_error_with_its_exit(project):
