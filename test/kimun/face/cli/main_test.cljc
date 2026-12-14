@@ -133,3 +133,13 @@
         (doseq [sub (or known [])]
           (is (str/includes? usage (str sub))
               (str "`" g " " sub "` is a subcommand and `kimun --help` does not name it")))))))
+
+(deftest every-option-is-in-the-usage-text
+  ;; An option the parser accepts and `kimun --help` never names is an option nobody finds
+  ;; (2026-12-13: 17 of the 64 were in that state). The spec is the source, so the test reads it.
+  (let [dir (ktu/temp-dir "kimun-usage-options-")
+        usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))]
+    (is (seq specs/group-specs))
+    (doseq [k (sort (keys specs/group-specs))]
+      (is (str/includes? usage (str "--" (name k)))
+          (str "the option `--" (name k) "` parses and `kimun --help` does not name it")))))
