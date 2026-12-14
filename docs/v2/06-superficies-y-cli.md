@@ -19,8 +19,10 @@
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
 > módulos viven en `src/kimun/face/cli/**` (no `src/kimun/cli/**`), y los del kernel y las
-> librerías, en `src/kimun/{kernel,lib}/**`. Los comandos nuevos que sí están documentados en §3
-> (`declare`, `serve`, `mcp`, `stores health/sense/changed/seen/heartbeat`) siguen valiendo.
+> librerías, en `src/kimun/{kernel,lib}/**`. Las secciones de §3 que describen la superficie de
+> hoy —`kernel y plugins`, `extract · render · validate`, `fields`, `include` (salvo
+> `build`/`status`), `declare`, `serve`, `mcp` y `stores health|sense|changed|seen|heartbeat`—
+> siguen valiendo.
 
 ## 1. Envelope, opciones globales y códigos de salida
 
@@ -88,6 +90,27 @@ Layout de un store formato 4 (`kimun.kernel.store`; detalle en `10`):
 - `index/` es derivado: leer nunca escribe; `rebuild-indexes` lo reconstruye bajo orden.
 
 ## 3. Grupos de la CLI
+
+### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)
+
+Esta es la superficie del núcleo actual (2026-12-14), sin store; trabaja sobre las
+declaraciones de `kimun/` y una sesión en memoria o Datalevin.
+
+| comando | opciones | `:data` y notas |
+|---|---|---|
+| `eval [EXPR \| -f FILE \| --stdin]` | `--datalevin` \| `--memory` \| `--engine ENGINE`, `--read-only`, `--no-reading`, `--tolerant` | `{:root :backend :value :summary}` (+`:declaration-errors`); con `--read-only`, si la expresión cambia la base es `eval/read-only` (3) |
+| `repl [--datalevin\|--memory\|--engine ENGINE]` | — | REPL de S-expressions sobre la misma sesión, por stdin/stdout; no imprime un envelope |
+| `plugins list` \| `plugins show NAME` | — | `list`: `{:root :plugins :summary {:total :base :governed}}`; `show`: la entrada del plugin con `:root` |
+| `types list` | — | `{:root :types :bindings :summary {:types :bindings}}` |
+| `types check [FILE…]` | — | resultado del validador universal con `:root`; si algo no valida, `types/invalid` (3) |
+| `types compact [PATH…]` | `--cluster`, `--min-run N` | `{:root :files :summary {:files :original-blocks :compacted-nodes}}` (+`:clusters` con `--cluster` o varios archivos) |
+| `pkg check [--ring N]` | — | `{:ok :checked :by-ring :by-origin :findings :order :packages :mutual-ring1 :ring-filter}`; violaciones ⇒ `pkg/check-failed` (1) |
+| `pkg list [--ring N]` | — | `{:count :ring-filter :by-ring :by-origin :order :packages}` |
+| `pkg new --ring <1\|2\|3\|4> <id>` | `--dir DIR`, `--prefix PREFIX`, `--iri IRI`, `--quarantine`, `--retire-when CRITERIA`, `--overwrite` | esqueleto del anillo (pkg.edn, fuente y prueba de contrato) y lo verifica con `pkg check` |
+| `sparql QUERY \| -f FILE` | `--context C`, `--limit N` | `{:form :vars \| :rows \| :boolean \| :triples :looked}` de la proyección TriG, de solo lectura |
+| `view export --view NAME\|EDN --notation ID` | `--out FILE` | `{:root :notation :bytes :projection}` + `:out` si se escribió, o `:yaml` si no; la ruta queda bajo la raíz |
+| `code catalog` | — | el catálogo del SDK de solo lectura de Code Mode (`sdk/*`, límites y ejemplos) |
+| `code eval CODE` | — (usar `--` antes de CODE si empieza por `-`) | evalúa en un subproceso SCI aislado y de solo lectura (`$KIMUN_CODE_MODE_TIMEOUT_MS`, 5 s; 64 KiB); devuelve el envelope del worker (`{:ns :result :bytes}`) o `code-mode/timeout` / `code-mode/worker-failed` (3) |
 
 ### stores
 
