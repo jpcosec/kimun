@@ -95,8 +95,8 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
   bundle sin pod a propósito: su `MANIFEST.edn` dice `:pod nil` y su launcher quita
   `KIMUN_POD`; **nota (2026-12-01, decisión 13):** Markdown se lee solo con el pod, así que ese
   bundle no lee Markdown (`:markdown/parser-unavailable`); ya no hay `KIMUN_PARSER`. `MANIFEST.edn` registra siempre el sha256 de lo empaquetado;
-  `release.edn` `:pods` `:sha256` se verifica solo si no es `nil` (hoy lo es: ningún pod
-  publicado). `bb release` hace smoke de `version` a través del pod empaquetado (solo en la
+  `release.edn` `:pods` `:sha256` se verifica solo si no es `nil` (hoy lo es, aunque
+  `v2.0.0-alpha.2` ya publicó bundles con pod: sus hashes no se fijaron en `release.edn`). `bb release` hace smoke de `version` a través del pod empaquetado (solo en la
   plataforma de la máquina). `--local-bb` solo vale para la plataforma de la máquina.
 
 - Instalación típica: `ln -s <bundle>/bin/kimun ~/.local/bin/kimun`; el launcher resuelve el enlace (test `release_test`, caso symlink).
@@ -118,8 +118,9 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
              …}}
 ```
 
-`:pods` nombra el pod tree-sitter de cada plataforma; su `:sha256` es `nil` hasta que se
-publique uno compilado en CI (`--pin` solo fija pods staged por CI).
+`:pods` nombra el pod tree-sitter de cada plataforma; en `release.edn` su `:sha256` sigue en
+`nil` (la release `v2.0.0-alpha.2` publicó los pods como assets; `--pin` solo fija pods staged
+por CI).
 
 | plataforma | asset de bb | archivo | notas |
 |---|---|---|---|
