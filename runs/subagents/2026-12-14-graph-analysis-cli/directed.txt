@@ -1,0 +1,8 @@
+WARNING: this project requires babashka 1.13.231 or newer, but you have: 1.13.219
+
+Testing kimun.face.cli.graph-test
+
+Testing kimun.face.cli.main-test
+
+Ran 26 tests containing 498 assertions.
+0 failures, 0 errors.

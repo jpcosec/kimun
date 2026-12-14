@@ -1,9 +1,10 @@
 (ns kimun.face.cli.commands.graph
   "The `kimun graph` command group over the project's propositions: `data` (the node/link graph
    `GET /api/graph` serves, `{:nodes :edges :stats}`), `cycles`, `node`, `edges-from`,
-   `edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find` and `export` (the portable
-   node-link, which `-o` writes inside the project). Read-only except `export -o`; all take the
-   same live session `eval` takes (`--memory`, `--no-reading`)."
+   `edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `path`, `order`, `components`,
+   `similar`, `find` and `export` (the portable node-link, which `-o` writes inside the project).
+   Read-only except `export -o`; all take the same live session `eval` takes (`--memory`,
+   `--no-reading`)."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
@@ -289,10 +290,62 @@
                     :count (count found)
                     :nodes found}})))
 
+(defn path-cmd
+  "`graph path FROM TO [--relation R] [--directed]`: shortest path between two
+   node ids as `{:from :to :path [ids] :length n}`; `:path` nil when there is none."
+  [args opts {:keys [cwd]}]
+  (when-not (= 2 (count args))
+    (cli-args/usage! "graph" "path" "`graph path` takes FROM and TO, exactly two node ids"
+                     {:args (vec args)}))
+  (let [[from to] (mapv #(str/trim (str %)) args)
+        _ (when (or (str/blank? from) (str/blank? to))
+            (cli-args/usage! "graph" "path" "`graph path` needs two non-blank node ids" {:args (vec args)}))
+        o (cond-> (dissoc (opts-> opts) :kind :limit)
+            (:directed opts) (assoc :directed true))
+        form (if (seq o) (list 'graph-path from to o) (list 'graph-path from to))
+        [path] (ops-stores/eval-ro cwd form)]
+    (out/ok "graph path"
+            {:data {:from from :to to :path path
+                    :length (when path (dec (count path)))}})))
+
+(defn order-cmd
+  "`graph order [--relation R]`: dependency layers of the graph
+   (`{:layers [[id ...] ...] :order [id ...]}`); a cycle is `graph/cycle` (3)."
+  [args opts {:keys [cwd]}]
+  (no-args! "order" args)
+  (let [o (dissoc (opts-> opts) :kind :limit)
+        form (if (seq o) (list 'graph-order o) '(graph-order))
+        [layers] (ops-stores/eval-ro cwd form)]
+    (out/ok "graph order"
+            {:data {:layers layers :order (vec (mapcat identity layers))}})))
+
+(defn components-cmd
+  "`graph components [--relation R]`: weakly connected components and isolated
+   nodes as `{:components [[id ...] ...] :isolated [id ...]}`."
+  [args opts {:keys [cwd]}]
+  (no-args! "components" args)
+  (let [o (dissoc (opts-> opts) :kind :limit)
+        form (if (seq o) (list 'graph-components o) '(graph-components))
+        [res] (ops-stores/eval-ro cwd form)]
+    (out/ok "graph components" {:data res})))
+
+(defn similar-cmd
+  "`graph similar ID [--relation R] [--limit N]`: nodes that share targets with
+   ID along the walked relations, as `{:node id :similar [{:id :shared}]}`."
+  [args opts {:keys [cwd]}]
+  (let [id (single-arg! "similar" args "node ID")
+        o (dissoc (opts-> opts) :kind)
+        form (if (seq o) (list 'graph-similar id o) (list 'graph-similar id))
+        [pairs] (ops-stores/eval-ro cwd form)]
+    (out/ok "graph similar"
+            {:data {:node id
+                    :similar (mapv (fn [[i n]] {:id i :shared n}) pairs)}})))
+
 (def spec
   "Option of the `graph` command group that no other group owns; `--kind` and
    `--limit` are the shared options of `kimun.face.cli.specs`."
-  {:relation {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}})
+  {:relation {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}
+   :directed  {:desc "Follow the graph directed (graph path)" :coerce :boolean}})
 
 (def commands
   "Subcommand name -> command fn `(fn [args opts ctx] envelope)`."
@@ -306,7 +359,11 @@
    "find" find-cmd
    "export" export-cmd
    "parent" parent-cmd
-   "roots" roots-cmd})
+   "roots" roots-cmd
+   "path" path-cmd
+   "order" order-cmd
+   "components" components-cmd
+   "similar" similar-cmd})
 
 (defn dispatch
   "Runs subcommand `sub` of the `graph` group; missing or unknown is `cli/usage`."
