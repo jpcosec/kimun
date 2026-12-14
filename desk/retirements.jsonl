@@ -16,3 +16,4 @@
 {"path": "desk/lifecycle/rule-closeout-task-docs.md", "reason": "the linked package store applies the lifecycle rule rule-closeout-task-docs; desk update retires the local copy", "refs": ["RuleDoc:rule-closeout-task-docs"]}
 {"path": "desk/lifecycle/rule-closeout-task-external.md", "reason": "the linked package store applies the lifecycle rule rule-closeout-task-external; desk update retires the local copy", "refs": ["RuleDoc:rule-closeout-task-external"]}
 {"path": "desk/lifecycle/rule-closeout-task-refactor.md", "reason": "the linked package store applies the lifecycle rule rule-closeout-task-refactor; desk update retires the local copy", "refs": ["RuleDoc:rule-closeout-task-refactor"]}
+{"path": "desk/lifecycle/rule-closeout-implicit-code.md", "reason": "the linked package store applies the lifecycle rule rule-closeout-implicit-code; desk update retires the local copy", "refs": ["RuleDoc:rule-closeout-implicit-code"]}

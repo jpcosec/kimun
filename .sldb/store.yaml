@@ -262,7 +262,6 @@ include:
   paths:
   - desk/lifecycle/rule-adr-owner-receipt.md
   - desk/lifecycle/rule-adr-supersedes.md
-  - desk/lifecycle/rule-closeout-implicit-code.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/preflight-1.md
