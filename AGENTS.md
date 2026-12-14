@@ -30,14 +30,17 @@ Then the documents the task references. Always cite files by path when reporting
 
 kimun sees, synthesizes and generates; it asks nothing of the sources, because reality lives
 outside it. Declarations are Clojure that runs. Up to the file level git does the monitoring;
-inside a file only what is anchored matters. As of 2026-11-16 this exists, with no store:
-`declare read|add|anchors|terms|about|members` over the `*.clj` under `kimun/`, the sensor that
-asks git (`stores changed|seen`; `sense|health|heartbeat` with `:scope`), and `kimun mcp`.
-Generating from the propositions (`declare generate`, `docs/v2/drafts/diseno-generar.md`) entered
-on 2026-11-16; reading sources by class (`docs/v2/drafts/diseno-leer.md`) is unfinished, on branch
-`wip/leer`; code nodes, the replacement of the old store and the `G` layer do not exist.
+inside a file only what is anchored matters. As of 2026-12-14 this exists, with no store (the
+old `.kimun/objects` store was retired on 2026-12-02): declarations under `kimun/`
+(`declare read|add|anchors|terms|about|members|generate|preview`) with readers by class and
+projections, packages and rings (`pkg`), RDF / SPARQL / SHACL / OWL RL through the semantic
+adapter, action hooks and rules and SCXML lifecycles, git monitoring
+(`stores changed|seen|sense|health|heartbeat`), the CLI, REPL, `serve`, `mcp` and Code Mode, and
+code languages (Python/JS/TS/TSX/SQL) through the tree-sitter pod. The contextual `G` layer waits
+for decision `D-G`; what is not implemented is in `docs/v2/05-estado.md §1` and
+`docs/v2/06-superficies-y-cli.md §6`.
 **The owner's criterion of done (2026-11-16): kimun is the new core of sldb and ingests an
-advanced project such as deskops.** Start from `docs/v2/drafts/traspaso-2026-11-17.md`.
+advanced project such as deskops.**
 Do not implement anything that depends on an open
 decision (`docs/v2/drafts/preguntas-abiertas.md`; today `D-G`, the truth axis of the G layer,
 among others). Invariants no work may break: `bb lint` and `bb test` green, `bb oracle`,
