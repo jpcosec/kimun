@@ -1,5 +1,10 @@
 # SLDB v2 — Sustrato computacional
 
+> **Nota 2026-12-14 — vigencia.** Este documento fija el contrato del store y sus revisiones;
+> el store `.kimun/objects` se retiró el 2026-12-02 (`05-estado.md`). Lo que sigue valiendo
+> —proposiciones `(R A B)`, canon, grafo y consulta— está en `00-nucleo.md`, `14 §21` y
+> `17-estandares.md`; lo que describe el store en disco y el «rehacer git» queda como historia.
+
 > **Corrección del dueño, 2026-11-14:** este documento describe el kernel
 > implementado, pero `id(nodo) = H(contenido)` ya no es la identidad objetivo;
 > tampoco lo es el anclaje estructural/topológico. Revisar el contrato antes de
