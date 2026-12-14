@@ -298,3 +298,18 @@
         (run-cli root env "resident" "stop")
         (fs/delete-tree root)
         (fs/delete-tree rdir)))))
+
+(deftest resident-status-names-the-groups-the-resident-does-not-know
+  ;; `resident status` now says which local groups the resident's frozen map lacks, so a stale
+  ;; resident (06 §resident) is visible without guessing why a group is answered locally.
+  (with-fake-resident
+    (fn [_]
+      {:ok true :pid 424242 :root "/tmp/x" :groups ["declare" "eval"] :sessions 0})
+    (fn [{:keys [root env]}]
+      (let [st (run-cli root env "resident" "status")
+            data (get-in st [:json :data])]
+        (is (= 0 (:exit st)) (pr-str st))
+        (is (true? (:stale? data)) (pr-str data))
+        (is (some #{"graph"} (:missing-groups data)) (pr-str data))
+        (is (not (some #{"declare"} (:missing-groups data))) (pr-str data))))
+    {:ok true :pid 424242 :groups ["declare" "eval"]}))

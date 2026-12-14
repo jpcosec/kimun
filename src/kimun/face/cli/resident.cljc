@@ -288,6 +288,7 @@
                                             {:ok true
                                              :pid (.pid (java.lang.ProcessHandle/current))
                                              :root root
+                                             :groups (vec (sort (keys main/groups)))
                                              :sessions (count sessions)
                                              :last-syncs (ws/sessions-status state-atom)
                                              :idle-ms idle-ms
@@ -347,7 +348,11 @@
       (let [resp (try (client/send-request socket {:op "status"}) (catch Throwable _ nil))]
         (out/ok "resident status"
                 {:data (if resp
-                         (assoc resp :running true :socket socket)
+                         (let [rg (set (:groups resp))
+                               missing (when (seq rg)
+                                         (vec (sort (remove rg (keys main/groups)))))]
+                           (cond-> (assoc resp :running true :socket socket)
+                             (seq missing) (assoc :missing-groups missing :stale? true)))
                          {:running false :root root :socket socket})}))
 
       "stop"

@@ -667,7 +667,8 @@ clases de respuesta que no son veredictos sobre `argv` — el `cli/usage` de com
 `graph/undeclared-relation`, exit 3) — avisa por stderr (`kimun: the resident could not answer
 (…); running locally`) y ejecuta el mismo `argv` en proceso. Y si el `ping` del residente anuncia
 sus `:groups` (los del arranque) y el grupo pedido no está, ni siquiera reenvía: ejecuta en
-proceso sin aviso. `resident stop` deja de ser
+proceso sin aviso. `resident status` informa además los `:groups` del residente y, si le faltan
+grupos locales, `:missing-groups` y `:stale? true`. `resident stop` deja de ser
 necesario para obtener una respuesta correcta; sigue siéndolo para que el residente cargue el
 mapa de grupos nuevo y vuelva a atender él, y vale para cualquier cara nueva que se agregue a
 `groups` en `main.cljc`.
