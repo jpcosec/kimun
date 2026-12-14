@@ -1,0 +1,56 @@
+{
+  "ok" : true,
+  "command" : "declare read",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "root" : "/tmp/declaredoc-qVkkhQ",
+    "files" : [ {
+      "context" : "demo",
+      "relations" : {
+        "about" : {
+          "doc" : "A is about B.",
+          "kind" : "property",
+          "how" : "declared",
+          "by" : null
+        }
+      },
+      "propositions" : [ {
+        "r" : "demo/about",
+        "a" : {
+          "term" : "a-uno"
+        },
+        "b" : {
+          "term" : "b-dos"
+        },
+        "context" : "demo",
+        "at" : {
+          "file" : "kimun/d.clj",
+          "line" : 5
+        },
+        "id" : "7e0e80c06068a420cf151fe50f2cd767eae5c4d6f748c8270fc3295164b37cdc",
+        "how" : "declared",
+        "by" : null
+      } ],
+      "generated" : [ {
+        "path" : "out/hola.md",
+        "at" : {
+          "file" : "kimun/d.clj",
+          "line" : 4
+        },
+        "context" : "demo"
+      } ],
+      "readings" : [ ],
+      "file" : "kimun/d.clj"
+    } ],
+    "summary" : {
+      "files" : 1,
+      "relations" : 1,
+      "propositions" : 1
+    },
+    "readings" : [ ],
+    "read-propositions" : [ ],
+    "reading-errors" : [ ]
+  },
+  "warnings" : [ ]
+}
