@@ -331,3 +331,28 @@ Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del stor
 | `semantic parent-remove CHILD PARENT` | — | `{:changed …}` |
 | `semantic equivalent-add A B` | — | `{:changed …}` |
 | `semantic export` | `-o FILE` | payload (productor `kimun`, rutas relativas) |
+
+## Mapeo sldb v1 → kimun (2026-10-09)
+
+| v1 (sldb) | kimun | nota |
+|---|---|---|
+| `stores init` | `stores init [--name]` | `init` es explícito y falla si ya existe (`cli/store-exists`, 5) |
+| `stores add`, `store update` | `stores link NAME PATH` | enlaces federados con ruta relativa al store |
+| `stores list`, `store show` | `stores show` | descriptor y cabeceras sin replay |
+| `stores check` | `stores check` | abre por replay; findings como warnings |
+| — | `stores verify` | nuevo: recomputa hashes y verifica el replay |
+| — | `stores health`, `stores update`, `stores reconcile [--apply]` | nuevos: diagnóstico, reparación sin decisión, federación |
+| `stores semantic-map` | `rebuild-indexes` | solo reconstruye bajo orden; leer nunca escribe |
+| `stores semantic-export`, `query` | `graph export\|snapshot\|query`, `semantic export` | export con rutas relativas, `producer kimun`, contrato v2 |
+| `models add\|update` | `models define` | modelo = datos en el árbol, no clase Python |
+| `models list\|show\|validate\|template\|schema\|fields` | `models list\|show\|check\|history\|template\|field-add\|field-remove` | |
+| `extract`, `render`, `validate` | mismos | CST/AST, sin store en modo directo |
+| `docs create\|track\|update\|untrack\|show\|list\|recover\|compose` | mismos | más `docs ingest\|render\|delete\|status` |
+| `fields show\|query\|clean`, `doc … fields` | `fields get\|schema\|query\|set\|append\|unset\|clean\|clear` con alias `show\|create\|update\|remove` | un solo parser de `--where` |
+| `sections show\|find\|fields` | `sections list\|find\|fields` | las secciones salen del Markdown, sin índice persistido |
+| `predicates add\|list\|show\|validate\|remove` | `predicates` (mismos) | predicados como nodos del árbol `relations` |
+| `edges …` | `edges …` | grafo como vista derivada |
+| `graph …` | `graph …` | |
+| `find`, `serve` | `find`, `serve` | |
+
+Retirados, no portados: `explore`, `faq`, `inbox`, `ast show|schema` (→ `docs show --ast`), `lint`, `legacy ls|get|glob|raw-find`, textos de `help` hardcodeados (→ `--help` genérico), `project init|example`, la materialización de kgdb (`project`), y las banderas `--kgdb-output`/`--kgdb-command`.
