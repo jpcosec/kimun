@@ -1,0 +1,48 @@
+rings and docstrings ok: 166 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.code-mode-worker-test
+
+Ran 2 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.code-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.direct-test
+
+Ran 3 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.models-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.stores-test
+
+Ran 5 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.repl-test
+
+Ran 1 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.resident-unit-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Ran 7 namespaces in 0 s
+        1 ms  kimun.face.cli.commands.code-test
+        1 ms  kimun.face.cli.commands.direct-test
+        1 ms  kimun.face.cli.repl-test
+        0 ms  kimun.face.cli.code-mode-worker-test
+        0 ms  kimun.face.cli.commands.models-test
+        0 ms  kimun.face.cli.commands.stores-test
+        0 ms  kimun.face.cli.resident-unit-test
+{:test 18, :pass 89, :fail 0, :error 0, :namespaces 7}

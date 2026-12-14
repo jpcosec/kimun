@@ -1,0 +1,17 @@
+(ns kimun.face.cli.code-mode-worker-test
+  "Direct tests of `kimun.face.cli.code-mode-worker/evaluate-payload`: payload shape errors and
+   a pure expression evaluated through the worker entry (no subprocess)."
+  (:require [clojure.test :refer [deftest is]]
+            [kimun.face.cli.code-mode-worker :as worker]))
+
+(defn- err-type [thunk]
+  (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+
+(deftest evaluate-payload-rejects-a-non-map
+  (is (= :code-mode/syntax (err-type #(worker/evaluate-payload "not-a-map")))))
+
+(deftest evaluate-payload-returns-an-envelope-for-a-pure-expression
+  (let [e (worker/evaluate-payload {:code "(+ 1 2)" :cwd "/p" :env {}})]
+    (is (true? (:ok e)))
+    (is (= "code eval" (:command e)))
+    (is (some? (:data e)))))
