@@ -1,0 +1,2 @@
+subcomandos: ['check', 'gitignore', 'hook'] · claves: ['documents', 'exclude', 'force', 'include/version', 'models', 'store']
+fallos: []
