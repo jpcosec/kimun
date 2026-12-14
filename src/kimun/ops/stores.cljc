@@ -5,6 +5,7 @@
             [kimun.kernel.base.err :as err]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
+            [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))
 
@@ -87,3 +88,13 @@
     (seen/write-pointer! sdir sha)
     (cond-> {:commit sha :head head :behind (not= sha head)}
       (some? previous) (assoc :previous previous))))
+
+(defn write-project-file!
+  "Writes `content` to `rel` under `root`, confined: a path that leaves the project, an absolute
+   path or a `.git`/`.kimun` segment is `path/forbidden` (`authoring/safe-project-path`). Returns
+   `rel` as it was normalized, relative to `root`."
+  [root rel content]
+  (let [{:keys [abs rel]} (authoring/safe-project-path root rel {:must-exist? false})]
+    (fs/create-dirs (fs/parent abs))
+    (spit (str abs) content)
+    rel))

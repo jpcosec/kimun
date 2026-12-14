@@ -1,10 +1,10 @@
 (ns kimun.face.cli.commands.graph
-  "The `kimun graph` command group over the project's propositions: `data`
-   (the node/link graph `GET /api/graph` serves, `{:nodes :edges :stats}`) and
-   `cycles` (declared relations that close a cycle). Both are read-only and
-   take the same live session `eval` takes (`--memory`, `--no-reading`)."
-  (:require [babashka.fs :as fs]
-            [cheshire.core :as json]
+  "The `kimun graph` command group over the project's propositions: `data` (the node/link graph
+   `GET /api/graph` serves, `{:nodes :edges :stats}`), `cycles`, `node`, `edges-from`,
+   `edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find` and `export` (the portable
+   node-link, which `-o` writes inside the project). Read-only except `export -o`; all take the
+   same live session `eval` takes (`--memory`, `--no-reading`)."
+  (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
@@ -252,13 +252,15 @@
   (no-args! "export" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
         [nl] (ops-stores/eval-ro cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
-        out-file (or (:output opts) (:out opts))]
-    (if (and (string? out-file) (seq (str/trim out-file)))
-      (let [p (fs/path cwd (str/trim out-file))]
-        (fs/create-dirs (fs/parent p))
-        (spit (str p) (json/generate-string nl))
+        out-file (or (:output opts) (:out opts))
+        _ (when (and (some? out-file) (str/blank? (str out-file)))
+            (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {}))]
+    (if (some? out-file)
+      ;; the written file stays inside the project, as every file this CLI writes: `..`, an
+      ;; absolute path or `.git`/`.kimun` are `path/forbidden`, not a place to write (2026-12-14).
+      (let [rel (ops-stores/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
         (out/ok "graph export"
-                {:data {:path (str (str/trim out-file))
+                {:data {:path rel
                         :nodes (count (get nl "nodes"))
                         :links (count (get nl "links"))}}))
       (out/ok "graph export"

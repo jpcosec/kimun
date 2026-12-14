@@ -229,3 +229,17 @@
         (is (= "out/graph.json" (get-in e [:data :path])))
         (is (fs/regular-file? f))
         (is (re-find #"\"nodes\"" (slurp (str f))))))))
+
+(deftest graph-export-writes-only-inside-the-project
+  ;; `-o` is the one file this group writes: it stays under the project root, as every file the
+  ;; CLI writes (`authoring/safe-project-path`); before 2026-12-14 it took any path (2026-12-14).
+  (let [dir (project)]
+    (doseq [out ["../fuera.json" "/tmp/fuera.json" ".git/x.json" ".kimun/x.json" ""]]
+      (let [e (run-cli dir "graph" "export" "-o" out "--format" "json")]
+        (is (false? (:ok e)) (str out " " (pr-str e)))
+        (is (contains? #{"path/forbidden" "cli/usage"} (get-in e [:error :type])) (str out))))
+    (testing "a relative path under the root is written, and the answer names it relative"
+      (let [e (run-cli dir "graph" "export" "-o" "out/g.json" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "out/g.json" (get-in e [:data :path])))
+        (is (fs/regular-file? (fs/path dir "out" "g.json")))))))
