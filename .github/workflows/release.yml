@@ -109,7 +109,7 @@ jobs:
           cat /tmp/kimun-*-linux-amd64/MANIFEST.edn
           grep -q ':pod {:bin "pod-kimun-treesitter"' /tmp/kimun-*-linux-amd64/MANIFEST.edn
           test -x /tmp/kimun-*-linux-amd64/lib/pod-kimun-treesitter
-          PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version
+          PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version | grep -q '"command" *: *"version"'
       - uses: actions/upload-artifact@v4
         with:
           name: bundles

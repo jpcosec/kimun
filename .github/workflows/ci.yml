@@ -31,7 +31,7 @@ jobs:
       - name: Build uberjar and smoke-test it
         run: |
           bb jar
-          cd /tmp && bb --jar "$GITHUB_WORKSPACE/target/kimun.jar" --version
+          cd /tmp && bb --jar "$GITHUB_WORKSPACE/target/kimun.jar" -- --version | grep -q '"command" *: *"version"'
       - name: Local bundle (linux-amd64) runs without bb on PATH
         run: |
           bb release --local-bb --platforms linux-amd64 --out /tmp/dist
