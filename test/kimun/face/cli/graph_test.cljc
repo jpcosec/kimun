@@ -68,7 +68,7 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "export" "find" "neighbors" "node" "parent" "roots"]
+      (is (= ["components" "cycles" "data" "descendants" "edges-from" "edges-to" "export" "find" "neighbors" "node" "order" "parent" "path" "roots" "similar"]
              (get-in e [:error :data :known]))))))
 
 (deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
@@ -256,3 +256,36 @@
         (is (true? (:ok e)) (pr-str e))
         (is (= "out/g.json" (get-in e [:data :path])))
         (is (fs/regular-file? (fs/path dir "out" "g.json")))))))
+
+(deftest graph-path-order-components-and-similar
+  (let [dir (project)]
+    (testing "path: undirected by default, directed only forward with --directed"
+      (let [e (run-cli dir "graph" "path" "a" "c" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= {:from "a" :to "c" :path ["a" "c"] :length 1} (:data e))))
+      (let [e (run-cli dir "graph" "path" "c" "a" "--directed" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= {:from "c" :to "a" :path nil :length nil} (:data e))))
+      (let [e (run-cli dir "graph" "path" "a" "b" "--relation" "p/isa" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= ["a" "b"] (get-in e [:data :path]))))
+      (is (= "cli/usage" (get-in (run-cli dir "graph" "path" "a" "--format" "json")
+                                 [:error :type]))))
+    (testing "order: layers over a DAG relation"
+      (let [e (run-cli dir "graph" "order" "--relation" "p/knows" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= [["b" "c"] ["a"]] (get-in e [:data :layers]))
+            "b and c point at nothing; a points only at c")))
+    (testing "components: the knows component and the isolated node"
+      (let [e (run-cli dir "graph" "components" "--relation" "p/knows" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= [["a" "c"] ["b"]] (get-in e [:data :components])))
+        (is (= ["b"] (get-in e [:data :isolated])))))
+    (testing "similar: nodes sharing a target along the relation"
+      (let [d (ktu/temp-dir "kimun-graph-similar-")]
+        (fs/create-dirs (fs/path d "kimun"))
+        (spit (str (fs/path d "kimun" "s.clj"))
+              "(ns s)\n(relation tagged \"d\")\n(tagged x t)\n(tagged y t)\n(tagged z u)\n")
+        (let [e (run-cli d "graph" "similar" "x" "--relation" "s/tagged" "--format" "json")]
+          (is (true? (:ok e)) (pr-str e))
+          (is (= {:node "x" :similar [{:id "y" :shared 1}]} (:data e))))))))

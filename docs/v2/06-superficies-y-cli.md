@@ -309,8 +309,12 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > y que nadie alcanza por R — un nodo fuera de R no es cima suya y un ciclo cerrado no tiene ninguna) y
 > `graph export [-o FILE] [--relation R]` (el grafo entero como node-link portable
 > `{"directed" "multigraph" "graph" "nodes" "links"}`, `lib/analysis/io`; con `-o` lo escribe bajo la raíz
-> y responde `{:path :nodes :links}`) y `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
-> mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
+> y responde `{:path :nodes :links}`), `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
+> mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto),
+> `graph path FROM TO [--relation R] [--directed]` (`{:from :to :path :length}`, `:path` nil si no hay),
+> `graph order [--relation R]` (`{:layers :order}`, ciclo ⇒ `graph/cycle`),
+> `graph components [--relation R]` (`{:components :isolated}`) y
+> `graph similar ID [--relation R] [--limit N]` (`{:node :similar [{:id :shared}]}`);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}`, aristas
