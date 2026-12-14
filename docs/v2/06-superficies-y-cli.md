@@ -659,8 +659,16 @@ lo usa cuando está vivo, y **eso congela el mapa de grupos del arranque**: un g
 después no existe para el residente hasta que se reinicia. Comprobado el 2026-12-13 con el
 grupo `graph` recién escrito — en proceso fresco `graph data` contesta `:ok true`,
 `stats-nodes 5779`; por `bin/kimun` con el residente viejo, `cli/usage: unknown subcommand`
-(sin subcomandos conocidos). `resident stop` es lo que lo destraba, y vale para cualquier
-cara nueva que se agregue a `groups` en `main.cljc`.
+(sin subcomandos conocidos).
+
+Desde el 2026-12-14 el cliente no repite esa respuesta: `client/stale-answer?` reconoce las dos
+clases de respuesta que no son veredictos sobre `argv` — el `cli/usage` de comando desconocido
+(exit 6) y un fallo de carga del propio proyecto (`graph/bad-object-kind`,
+`graph/undeclared-relation`, exit 3) — avisa por stderr (`kimun: the resident could not answer
+(…); running locally`) y ejecuta el mismo `argv` en proceso. `resident stop` deja de ser
+necesario para obtener una respuesta correcta; sigue siéndolo para que el residente cargue el
+mapa de grupos nuevo y vuelva a atender él, y vale para cualquier cara nueva que se agregue a
+`groups` en `main.cljc`.
 
 ### Recorrido observable de una mutación
 
