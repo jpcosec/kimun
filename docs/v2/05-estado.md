@@ -40,6 +40,20 @@
 > declaraciones reemplacen al store** (el store sigue siendo la fuente de `stores changed|seen`); y la
 > **capa G**, que además es un paquete aparte por decisión 43 (`12 §`«wittgenstein») y no vive en
 > `src/`.
+> **Corrección 2026-12-14**: **los nodos de código ya existen**, como proposiciones
+> (`kimun/packages/code/symbols`, anillo 1, lectores sobre el `:code` del adaptador genérico de
+> tree-sitter): un símbolo *es* su ancla `(at ruta {:symbol …})` y el archivo `(at ruta)`, con
+> `identifier`, `isPartOf`, `signature`, `language`, `type` y `decorator`, y `Command`/`Argument`
+> para comandos de CLI. Medido hoy en este repo: `kimun declare read` → 5.473 proposiciones
+> leídas, 5.525 posiciones con nodo ancla sobre 163 archivos de código, 0 errores de lectura
+> (`identifier` 871, `isPartOf` 871, `signature` 784, `language` 163, `type` 1.034);
+> `kimun.code-packages-test` y `kimun.architecture-self-index-test` en verde. Siguen sin existir,
+> comprobado hoy: **relaciones como nodos** (solo se reifican en la proyección RDF,
+> `src/kimun/lib/rdf/turtle.cljc`), **varias clases por nodo** (`:class` sigue solo en hooks y
+> documentos, `db.cljc:424`) y la **capa G** (pendiente de `D-G`). **Que las declaraciones
+> reemplacen al store** ya no aplica: el store se retiró el 2026-12-02 (nota de arriba);
+> `kimun stores seen` contesta `{:head … :behind false}` con `"store": null` desde git y
+> `.kimun/seen.edn` (comprobado hoy).
 > Las secciones de abajo conservan el texto del 2026-10-09 salvo §1 y las cifras de suite de §2 (al día 2026-12-14); las decisiones 48–56 son las del dueño.
 
 > Solo estado actual y decisiones vigentes. La autoridad y el orden de lectura están en
@@ -60,7 +74,9 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   lenguas viven en `lib.markdown`, `lib.clojure` y `lib.code` (un adaptador genérico de
   tree-sitter para Python/JS/TS/TSX/SQL), con el registro en `lib.languages`. El pod
   (`pods/treesitter`, `kimun.host.treesitter`) es el único parser; las anclas se exportan como
-  Web Annotation.
+  Web Annotation. `kimun/packages/code/symbols` (anillo 1) declara los símbolos y los comandos de
+  CLI como proposiciones sobre esas anclas (`identifier`, `isPartOf`, `signature`, `language`,
+  `type`, `decorator`; `Command`/`Argument`).
 - **Proyecciones y modelos** — `kernel.projection.write` (escritura transaccional con lock,
   rollback y `prov:Activity`), `lib.models.*` (`def-projection` con forma SHACL, herencia de
   clases, `fields get|set`, `extract|render|validate`).
