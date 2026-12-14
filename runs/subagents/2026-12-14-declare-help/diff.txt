@@ -1,0 +1,2 @@
+opciones: ['--by', '--check', '--context', '--declared-only', '--entry', '--exact', '--path', '--proposition']
+faltan en --help: []
