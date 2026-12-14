@@ -3,7 +3,9 @@
    (the node/link graph `GET /api/graph` serves, `{:nodes :edges :stats}`) and
    `cycles` (declared relations that close a cycle). Both are read-only and
    take the same live session `eval` takes (`--memory`, `--no-reading`)."
-  (:require [clojure.string :as str]
+  (:require [babashka.fs :as fs]
+            [cheshire.core :as json]
+            [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.ops.stores :as ops-stores]))
@@ -242,6 +244,28 @@
       (out/ok "graph roots"
               {:data {:relation rel :count (count roots) :roots roots}}))))
 
+(defn export-cmd
+  "`graph export [-o FILE] [--relation R]`: the whole graph as the portable node-link map
+   (`{\"directed\" \"multigraph\" \"graph\" \"nodes\" \"links\"}`), the shape a graph UI
+   consumes; `-o FILE` writes it under the project root instead of answering with it."
+  [args opts {:keys [cwd]}]
+  (no-args! "export" args)
+  (let [o (dissoc (opts-> opts) :kind :limit)
+        [nl] (ops-stores/eval-ro cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
+        out-file (or (:output opts) (:out opts))]
+    (if (and (string? out-file) (seq (str/trim out-file)))
+      (let [p (fs/path cwd (str/trim out-file))]
+        (fs/create-dirs (fs/parent p))
+        (spit (str p) (json/generate-string nl))
+        (out/ok "graph export"
+                {:data {:path (str (str/trim out-file))
+                        :nodes (count (get nl "nodes"))
+                        :links (count (get nl "links"))}}))
+      (out/ok "graph export"
+              {:data {:nodes (get nl "nodes")
+                      :links (get nl "links")
+                      :graph (dissoc nl "nodes" "links")}}))))
+
 (defn find-cmd
   "`graph find TEXT [--kind K] [--limit N]`: the nodes whose ID or label holds TEXT, case
    insensitive, best match first (exact label, label prefix, exact ID, then the ones that
@@ -278,6 +302,7 @@
    "neighbors" neighbors-cmd
    "descendants" descendants-cmd
    "find" find-cmd
+   "export" export-cmd
    "parent" parent-cmd
    "roots" roots-cmd})
 

@@ -480,7 +480,9 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > `graph parent NODE --relation R` (los nodos que alcanzan NODE en un paso sobre R, el reverso de un
 > paso de `descendants`), `graph roots --relation R` (las cimas de R: nodos que alcanzan a otro por R
 > y que nadie alcanza por R — un nodo fuera de R no es cima suya y un ciclo cerrado no tiene ninguna) y
-> `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
+> `graph export [-o FILE] [--relation R]` (el grafo entero como node-link portable
+> `{"directed" "multigraph" "graph" "nodes" "links"}`, `lib/analysis/io`; con `-o` lo escribe bajo la raíz
+> y responde `{:path :nodes :links}`) y `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
 > mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
@@ -662,11 +664,11 @@ Tabla de rutas como datos en `src/kimun/face/http/routes.cljc` (el módulo se ll
   `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
   `/detector/status`;
 - grafo de las declaraciones: `GET /api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find}`, cada
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find,export}`, cada
   uno el envelope de su subcomando de `kimun graph`; `node`/`edges-from`/`edges-to` piden
   `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y
-  `find` pide `?q=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
+  `find` pide `?q=` y `export` acepta `?relation=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
   grafo no nombra es `graph/missing` (404);
 - escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save}`,
   `/api/eval`, `/db/query`, `/detector/tick`;

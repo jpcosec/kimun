@@ -78,6 +78,7 @@
              "  graph node ID | edges-from NODE | edges-to NODE | neighbors NODE [--relation R] | descendants NODE --relation R   one node with what leaves and reaches it, the propositions of a node, its neighbors, or the transitive closure of a relation"
              "  graph parent NODE --relation R | roots --relation R   the nodes that reach NODE in one step over R, or the tops of R (nodes that reach another one and that nobody reaches)"
              "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
+             "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"
              "  models list | show NAME | check [NAME]   the (def-projection …) models the project declares, the rules of one (class, shape, template, fields), or whether the documents they link round-trip"
              ""
              "groups:"

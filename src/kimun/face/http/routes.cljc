@@ -308,6 +308,8 @@
                             :query {:relation "--relation"})}
    {:method :get :path "/api/graph/roots"
     :handler (command-route ["graph" "roots"] :required [:relation] :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/export"
+    :handler (command-route ["graph" "export"] :query {:relation "--relation"})}
    {:method :get :path "/api/graph/find"
     :handler (command-route ["graph" "find"] :positional [:q] :required [:q]
                             :query {:kind "--kind" :limit "--limit"})}

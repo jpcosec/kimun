@@ -91,3 +91,13 @@
         (is (= 200 (:status r)) (pr-str r))
         (is (= "models check" (get-in r [:json :command])))
         (is (zero? (get-in r [:json :data :read])))))))
+
+(deftest the-portable-node-link-is-served
+  (sup/with-server project-with-a-cycle!
+    (fn [base _proj]
+      (let [r (sup/req :get (str base "/api/graph/export"))]
+        (is (= 200 (:status r)) (pr-str r))
+        (is (= "graph export" (get-in r [:json :command])))
+        (is (true? (get-in r [:json :data :graph :directed]))
+            (str "the node-link header travels under :graph: " (pr-str (get-in r [:json :data :graph]))))
+        (is (= 3 (count (get-in r [:json :data :links]))) "isa a b, isa b a and knows a c")))))

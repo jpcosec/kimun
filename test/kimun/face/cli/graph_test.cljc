@@ -68,7 +68,7 @@
   (testing "the subcommand list is declared"
     (let [e (run-cli (project) "graph" "nope" "--format" "json")]
       (is (= "cli/usage" (get-in e [:error :type])))
-      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "find" "neighbors" "node" "parent" "roots"]
+      (is (= ["cycles" "data" "descendants" "edges-from" "edges-to" "export" "find" "neighbors" "node" "parent" "roots"]
              (get-in e [:error :data :known]))))))
 
 (deftest graph-edges-and-neighbors-answer-what-a-consumer-asks-of-a-snapshot
@@ -203,3 +203,29 @@
         (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
         (is (= 6 (:exit e)) (str argv))
         (is (re-find (re-pattern known) (get-in e [:error :message])) (str argv))))))
+
+(deftest graph-export-gives-the-portable-node-link
+  ;; The shape a graph UI consumes (lib/analysis/io `to-node-link`), which `18 §1` listed as a gap:
+  ;; `graph data` answers with the kernel's `:nodes/:edges`, not with `nodes/links`.
+  (let [dir (project)]
+    (testing "the whole graph, unfiltered"
+      (let [e (run-cli dir "graph" "export" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (true? (get-in e [:data :graph "directed"])))
+        (is (= 3 (count (get-in e [:data :nodes]))) "a, b and c")
+        (is (= 3 (count (get-in e [:data :links]))))
+        (is (every? #(and (get % "id") (get % "type")) (get-in e [:data :nodes]))
+            "the node-link keys are strings, as the JSON shape has them")
+        (is (every? #(and (get % "source") (get % "target") (get % "relation"))
+                        (get-in e [:data :links])))))
+    (testing "--relation keeps the links of that relation"
+      (let [e (run-cli dir "graph" "export" "--relation" "p/knows" "--format" "json")]
+        (is (= 1 (count (get-in e [:data :links]))))
+        (is (= ["p/knows"] (mapv #(get % "relation") (get-in e [:data :links]))))))
+    (testing "-o writes the node-link under the project root and answers with the counts"
+      (let [e (run-cli dir "graph" "export" "-o" "out/graph.json" "--format" "json")
+            f (fs/path dir "out" "graph.json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "out/graph.json" (get-in e [:data :path])))
+        (is (fs/regular-file? f))
+        (is (re-find #"\"nodes\"" (slurp (str f))))))))

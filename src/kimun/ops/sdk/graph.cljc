@@ -1,8 +1,11 @@
 (ns kimun.ops.sdk.graph
-  "Graph and view operations of the Kernel SDK: graph data, cycles, neighborhoods, centrality, paths, order, components, similarity, notations, rendering and spec export."
+  "Graph and view operations of the Kernel SDK: graph data, node-link export,
+   cycles, neighborhoods, centrality, paths, order, components, similarity, notations,
+   rendering and spec export."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.lib.analysis.analysis :as analysis]
+            [kimun.lib.analysis.io :as analysis-io]
             [kimun.lib.notation.notation :as notation]
             [kimun.lib.notation.spec-export :as spec-export]
             [kimun.lib.notation.spec-read :as spec-read]
@@ -130,7 +133,17 @@
        ([] (graph-from-db (current-db) {}))
        ([opts] (graph-from-db (current-db) (or opts {}))))
 
-     'graph-cycles
+     'graph-node-link
+    (fn
+      ([]
+       (analysis-io/to-node-link (graph-db/db->graph (current-db))))
+      ([opts]
+       (analysis-io/to-node-link
+        (let [g (graph-db/db->graph (current-db))
+              rels (when (:relation opts) #{(:relation opts)})]
+          (if (seq rels) (update g :edges (fn [es] (filterv #(contains? rels (:type %)) es))) g)))))
+
+    'graph-cycles
      (fn
        ([] (analysis/cycles (graph-db/db->graph (current-db))))
        ([opts] (let [{:keys [relation limit]} opts
