@@ -19,7 +19,8 @@
 > comportamiento.
 > Hoy sólo la §1 (envelope, opciones
 > globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
-> `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
+> `src/kimun/face/errors.cljc`) sigue siendo la parte viva, con las correcciones del 2026-12-14
+> dentro de la propia §1 (envelope sin store, `eval` existente, `cli/no-store` sin productor). Los **grupos vivos** son los de
 > `src/kimun/face/cli/main.cljc:26-50` y `bin/kimun --help` los lista así, con su propósito en una
 > línea (comprobado el 2026-12-13):
 >
@@ -63,6 +64,9 @@ Todo comando escribe **un** valor en stdout, construido por `kimun.cli.out`:
 {:ok false :error {:type "store/corrupt" :message "…" :data {…}} :exit 5}
 ```
 
+En un proyecto sin store (declaraciones en `kimun/`, sin `.kimun/`), `:store` y `:revision` salen
+`null` (comprobado el 2026-12-14 con `declare read` y `eval`).
+
 - `:type` es el keyword del error (`03 §2`) impreso como `"ns/name"`; el stacktrace solo con `--debug` (a stderr).
 - Un comando con `:warnings` sigue en `:ok true`.
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
@@ -79,7 +83,7 @@ Opciones globales (`kimun.cli.args`):
 | `--wait` | si otro proceso escribe, espera en vez de fallar con `store/busy` |
 | `--help`, `--version` | uso y versión |
 
-Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador anclado no existe todavía (ver §6).
+Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
 Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 store/serve (runtime), 6 uso, 70 inesperado. La tabla explícita:
 
@@ -90,7 +94,7 @@ Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous
 | 2 | `*/ambiguous` |
 | 3 | namespaces `query` `models` `validate` `docs` `fields` `sections` `find` `graph` `edges` `semantic` `include` `links` `declare`; `:plan/rejected` salvo chequeo de capability |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy` |
-| 5 | namespaces `store` `route` `markdown` `index` `serve`; `cli/no-store`, `cli/store-exists` |
+| 5 | namespaces `store` `route` `markdown` `index` `serve`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc:17-18` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `org.babashka/cli`, `eval/not-available` |
 | 7 | `plan/rejected` con `{:check :capability}` |
 | 70 | cualquier otra cosa |
