@@ -1,0 +1,11 @@
+## declare read (autoindexacion)
+root: /mnt/ssd/proyectos/kimun
+summary: {:files 7, :relations 68, :propositions 459, :readings 12, :read-propositions 2012, :reading-errors 0}
+
+## cycles de kimun.architecture/requires-ns
+summary: {:relations 463, :propositions 12331, :types 2, :type-bindings 5, :plugins 21, :commands 16}
+value: []
+
+## capas de kimun.architecture/requires-ns
+summary: {:relations 463, :propositions 12331, :types 2, :type-bindings 5, :plugins 21, :commands 16}
+value: [5809 26 27 16 10 9 3 1 2 1 4 4 2 2 1 1 1 7 2 1 1 1 1]
