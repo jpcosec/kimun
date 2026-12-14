@@ -136,6 +136,12 @@
         _ (when (and (= :section placement) (not title))
             (cli-args/usage! "models" "add-field"
                              "a section field needs --title T: the title of its section" {}))
+        ;; `--title` with another placement does nothing: saying so beats ignoring it
+        _ (when (and title (not= :section placement))
+            (cli-args/usage! "models" "add-field"
+                             (str "--title names a section; a field read from " (name placement)
+                                  " does not take one")
+                             {:placement (name placement) :title title}))
         [ps] (ops-stores/eval-ro cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found

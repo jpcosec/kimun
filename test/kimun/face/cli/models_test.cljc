@@ -137,7 +137,10 @@
     (testing "the placement and its needs are checked"
       (doseq [argv [["models" "add-field" "NoteDoc" "note.model/tags" "--placement" "section" "--key" "k"]
                     ["models" "add-field" "NoteDoc" "note.model/tags" "--key" "k"]
-                    ["models" "add-field" "NoteDoc" "note.model/tags" "--placement" "title"]]]
+                    ["models" "add-field" "NoteDoc" "note.model/tags" "--placement" "title"]
+                    ;; an option that would do nothing is a usage error, not something to ignore
+                    ["models" "add-field" "NoteDoc" "note.model/tags" "--key" "k"
+                     "--placement" "frontmatter" "--title" "No aplica"]]]
         (let [e (apply run-cli dir (into (vec argv) ["--format" "json"]))]
           (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e))))))
     (testing "an unknown model is models/unknown with exit 1"
