@@ -51,9 +51,16 @@
 > por nodo ya funcionan**: `db/type-bindings` deriva un binding de cada `isa` afirmado —de un
 > lector o de la declaración— además de los que registra `:bind-type` (el registrado gana su
 > par); `db/typed-nodes` y el grafo los leen (`graph node nota-1` → `:types ["Doc" "Task"]`,
-> comprobado hoy en un proyecto de prueba; `views/graph.cljc` usa `db/type-bindings`). Sigue sin
-> existir, comprobado hoy: **relaciones como nodos** (solo se reifican en la proyección RDF,
-> `src/kimun/lib/rdf/turtle.cljc`) y la **capa G** (pendiente de `D-G`). **Que las declaraciones
+> comprobado hoy en un proyecto de prueba; `views/graph.cljc` usa `db/type-bindings`).
+> **Relaciones como nodos también existen**: una proposición se nombra `prop:<id>` —en una
+> declaración de otro archivo o desde un lector— y es un nodo del grafo (`graph node prop:<id>`
+> → `kind: proposition`, con lo que dice de ella y lo que dice ella; `declare about
+> --proposition ID` da su registro), comprobado hoy en un proyecto de prueba con dos lectores.
+> El nodo `prop:<id>` reifica su tripleta en el grafo: aristas `vocab.rdf/subject`,
+> `vocab.rdf/predicate` y `vocab.rdf/object` hacia los tres términos que une (`views/graph.cljc`,
+> `reify-proposition-nodes`); la proyección RDF reifica así todas las proposiciones
+> (`rdf:Statement`, `src/kimun/lib/rdf/turtle.cljc`). Queda sin existir la **capa G**
+> (pendiente de `D-G`). **Que las declaraciones
 > reemplacen al store** ya no aplica: el store se retiró el 2026-12-02 (nota de arriba);
 > `kimun stores seen` contesta `{:head … :behind false}` con `"store": null` desde git y
 > `.kimun/seen.edn` (comprobado hoy).
@@ -115,7 +122,7 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
 `stores verify` 228,4 s → 32,0 s; `.kimun/` 606 MB → 97,7 MB; migración desde v1 522 s → 71 s.
 Abrir y commitear no crecen con la historia.
 
-**Suite** — última corrida completa de `bb test` con el pod (2026-12-14, tras `5cd20c7e` y las clases por nodo): 852 tests, 8.281 aserciones, 140 namespaces, 0 fallos y 0 errores (`runs/subagents/2026-12-14-multi-clase-por-nodo/full-test.txt`); `bb oracle` sin desajustes (14 filas); `include check` limpio. `bb lint`: 166 archivos y 27 paquetes (corrida de este corte).
+**Suite** — última corrida completa de `bb test` con el pod (2026-12-14, tras `5cd20c7e`, clases por nodo y proposición como nodo): 853 tests, 8.285 aserciones, 140 namespaces, 0 fallos y 0 errores (`runs/subagents/2026-12-14-relaciones-como-nodos/full-test.txt`); `bb oracle` sin desajustes (14 filas); `include check` limpio. `bb lint`: 166 archivos y 27 paquetes (corrida de este corte).
 
 **Inclusión Wittgenstein (`C01–C28`, 2026-11-14)** — manifiesto `T01` en
 `tests/wittgenstein-manifest.md` y `test/fixtures/wittgenstein/manifest.edn`: **28**

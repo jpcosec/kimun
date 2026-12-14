@@ -313,7 +313,7 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
-> `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}` (`:types` lista todas las clases del nodo: una por `isa` o binding), aristas
+> `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}` (`:types` lista todas las clases del nodo: una por `isa` o binding; un nodo `prop:<id>` es `kind: proposition` y trae `vocab.rdf/subject`, `predicate` y `object` de la proposición que reifica), aristas
 > `{:id :source :target :relation :context :at}` con `:relation` calificada (`contexto/nombre`) y
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
 > caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las consultas por nodo devuelven

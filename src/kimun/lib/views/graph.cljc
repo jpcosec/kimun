@@ -35,6 +35,30 @@
      :facets (cond-> {}
                (seq bound-types) (assoc :types (vec (sort bound-types))))}))
 
+(defn- reify-proposition-nodes
+  "The edges of the triple each proposition node reifies. A proposition named as a term
+   (`{:proposition id}`, written `prop:<id>`) is a node of the graph whose own triple was not
+   otherwise visible: it gets `vocab.rdf/subject`, `vocab.rdf/predicate` and `vocab.rdf/object`
+   edges to the three terms it joins (the RDF projection states the same as `rdf:Statement`)."
+  [nodes edges propositions hidx by-id]
+  (let [by-prop-id (into {} (keep #(when (:id %) [(:id %) %])) propositions)]
+    (reduce (fn [[ns es] [nid {:keys [type semantics]}]]
+              (if-let [p (and (= "proposition" type) (get by-prop-id (:id semantics)))]
+                (reduce (fn [[ns es] [rel node]]
+                          (let [tid (ref/node-id node)]
+                            [(assoc ns tid (node-attrs hidx node (get by-id tid)))
+                             (conj es {:from nid :to tid :type rel
+                                       :metadata (cond-> {:id (:id p)}
+                                                   (:context p) (assoc :context (:context p))
+                                                   (:at p) (assoc :at (:at p)))})]))
+                        [ns es]
+                        [["vocab.rdf/subject" (:a p)]
+                         ["vocab.rdf/predicate" {:term (:r p)}]
+                         ["vocab.rdf/object" (:b p)]])
+                [ns es]))
+            [nodes edges]
+            (seq nodes))))
+
 (defn propositions->graph
   "Projects a sequence of evaluated/read `propositions` onto a canonical
    `kimun.lib.views.model` graph. Optional `opts` map accepts `:type-bindings`
@@ -71,7 +95,8 @@
                                     (:at p) (assoc :at (:at p))
                                     (:how p) (assoc :how (:how p))
                                     (:by p) (assoc :by (:by p)))})
-                     propositions)]
+                     propositions)
+         [nodes edges] (reify-proposition-nodes nodes edges propositions hidx by-id)]
      (canonical (m/graph nodes edges)))))
 
 (defn db->graph
