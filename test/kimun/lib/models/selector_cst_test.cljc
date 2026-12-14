@@ -76,8 +76,11 @@
   (with-pod "the-same-steps-agree-on-both-substrates"
     (let [plain (sel/extract-selector c1-c2-steps doc-b)
           mixed (sel/extract-selector (conj c1-c2-steps matrix-step) doc-b)
-          no-pod (with-redefs [ts/available? (constantly false)] (sel/extract-selector c1-c2-steps doc-b))]
+          no-pod (with-redefs [ts/available? (constantly false)]
+                   (try (sel/extract-selector c1-c2-steps doc-b) :returned
+                        (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))]
       (is (= {"title" "T" "notes_first" "first note"} plain))
-      (is (= plain no-pod) "block view served by the pod or by the in-process parser")
+      (is (= :markdown/parser-unavailable no-pod)
+          "decision 11: the block view has one reader, so without the pod there is no reading")
       (is (= (assoc plain "matrix" [["k" "v"] ["x" "1"] ["y" "2 | 3"]]) mixed)
           "C3-C5 steps add their fields and leave the others unchanged"))))

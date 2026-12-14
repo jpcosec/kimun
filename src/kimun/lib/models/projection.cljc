@@ -154,16 +154,41 @@
                       :rel-kind (get-in db [:relations path-str :kind] :property)}))))
              prop-edges)))))
 
+(defn projection-shape-fields
+  "The field descriptors (`fields-from-shape`) that apply to the documents of
+   projection `proj`: those of its own `:shape` first, then those of every
+   other `sh:NodeShape` whose `sh:targetClass` is a strict superclass of its
+   `:class` (SHACL: a shape targeting a class applies to the instances of its
+   subclasses), in shape-name order; a path keeps its first descriptor. Nil
+   when its own shape does not exist."
+  [db proj]
+  (let [own (get-in proj [:spec :shape])
+        cls (get-in proj [:spec :class])
+        hidx (hierarchy/db-index db)
+        inherited (->> (:propositions db)
+                       (keep (fn [p]
+                               (when (contains? #{"vocab.sh/targetClass" "sh/targetClass"} (:r p))
+                                 (let [s (term->string (:a p))
+                                       c (term->string (:b p))]
+                                   (when (and s c (not= s own) (not= c cls) (hierarchy/descends? hidx c false cls))
+                                     s)))))
+                       distinct
+                       sort)]
+    (when-let [fs (fields-from-shape db own)]
+      (reduce (fn [acc f] (if (some #(= (:path f) (:path %)) acc) acc (conj acc f)))
+              fs
+              (mapcat #(fields-from-shape db %) inherited)))))
+
 (defn validate-projection!
   "Verifies bidirectional field parity between `(def-projection ...)` and its
-   `sh:NodeShape`: every field in `:fields` must have a `sh:property` in the shape,
+   `sh:NodeShape` (with the shapes of its superclasses, `projection-shape-fields`): every field in `:fields` must have a `sh:property` in the shape,
    and every required `sh:property` (`minCount >= 1`) must have a place in `:fields`;
    otherwise raises `:projection/field-mismatch`."
   [db proj]
   (let [pname (:name proj)
         sname (get-in proj [:spec :shape])
         pfields (get-in proj [:spec :fields])
-        sfields (fields-from-shape db sname)]
+        sfields (projection-shape-fields db proj)]
     (when (nil? sfields)
       (err/raise :projection/field-mismatch
                  (str "projection `" pname "` references missing shape `" sname "`")
@@ -192,7 +217,7 @@
   "Joined ordered list of projection field entries merging shape constraints
    with projection `:fields` layout (`:key`, `:placement`, `:title`)."
   [db proj]
-  (let [sfields (fields-from-shape db (get-in proj [:spec :shape]))
+  (let [sfields (projection-shape-fields db proj)
         pfields (get-in proj [:spec :fields])]
     (vec
      (for [sf sfields
@@ -374,8 +399,15 @@
                 (cond
                   (and (or (not present?) (nil? v)) (:required? f))
                   (err/raise :projection/bad-value
-                             (str "projection `" pname "` requires field `" fkey "` (" (:path f) ")")
-                             {:projection pname :field fkey :path (:path f) :reason :missing-required})
+                             (str "projection `" pname "` requires field `" fkey "` (" (:path f) ")"
+                                  (when (and (= :section (:placement f)) (:title f))
+                                    (str ": the document needs a `## " (:title f) "` section whose body "
+                                         "comes first, with the template's prompt line in front of it"
+                                         " (the projection matches the template's nodes in order)")))
+                             (cond-> {:projection pname :field fkey :path (:path f)
+                                      :reason :missing-required}
+                               (and (= :section (:placement f)) (:title f))
+                               (assoc :section (:title f) :prompt "the template's prompt line comes before the body")))
 
                   (or (not present?) (nil? v))
                   out
@@ -495,7 +527,7 @@
          sort
          vec)))
 
-(defn- assign-projection-files
+(defn assign-projection-files
   "Computes `{proj-name [sorted rel-paths]}` across `projs`, preferring the most
    specific projection class (via `hierarchy/descends?`) when both a superclass
    projection and a strict subclass projection match the same path."
@@ -688,9 +720,12 @@
    (including `:projection/unreadable`), `:per-projection`, and `:docs`.
    `opts`: `:roundtrip?` (default true) controls whether `compare-roundtrip` runs
    per doc; `:cache` (from `reading-cache/open-cache`) caches unchanged clean git
-   blobs by `[spec-key path blob-sha]`."
+   blobs by `[spec-key path blob-sha]`; `:known-ids` (`id → path` of the documents
+   not in `repo-paths`) lets a subset of documents resolve references to the rest.
+   Also returns `:id->path` (known ids merged with the ones read) and `:linked`
+   (the set of `repo-paths` some projection reads)."
   ([db repo-paths read-now] (ingest-project db repo-paths read-now {}))
-  ([db repo-paths read-now {:keys [roundtrip? cache] :or {roundtrip? true}}]
+  ([db repo-paths read-now {:keys [roundtrip? cache known-ids] :or {roundtrip? true}}]
    (let [projs (db/projections db)
          _ (validate-projections! db)
          assigned (assign-projection-files db repo-paths projs)
@@ -757,7 +792,9 @@
                                    files)))
                        {:raw-docs [] :id->path {} :findings []}
                        projs)
-         id->path (:id->path pass1)
+         linked (into #{} (mapcat val) assigned)
+         id->path (merge (into {} (remove #(contains? linked (val %))) known-ids)
+                         (:id->path pass1))
          id-fp (when (seq id->path) (pr-str (sort id->path)))
          docs (mapv (fn [{:keys [proj path text payload blob]}]
                       (let [pname (:name proj)
@@ -795,7 +832,9 @@
       :findings (vec (:findings pass1))
       :per-projection per-proj
       :docs docs
-      :ops all-ops})))
+      :ops all-ops
+      :id->path id->path
+      :linked linked})))
 
 (defn project-document
   "Projects `fields-map` under projection `proj-name` in `db` using the uniform

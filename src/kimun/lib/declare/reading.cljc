@@ -9,6 +9,7 @@
    `{:path \"desk/tasks/task-1.md\"
      :front {\"id\" \"task-1\" \"depends_on\" [\"task-0\"]}   ; the YAML frontmatter, string keys, or nil
      :sections [{:title \"Goal\" :level 2 :path [\"Task\" \"Goal\"] :text \"…\"}]
+     :tables [{:path [\"Task\" \"Goal\"] :line 12 :header [\"Id\" \"Estado\"] :rows [[\"t1\" \"hecho\"]]}]
      :text \"the body, without the frontmatter\"}`
    - `:front` is the frontmatter as a map with string keys at every level, vectors for lists,
      and nothing but strings, numbers, booleans and nil as scalars: a YAML date or timestamp
@@ -19,8 +20,15 @@
      ancestors and its own; `:text` is what lies between the heading and the NEXT heading of
      any level (its subsections are separate entries), without the heading, blank lines at both
      ends removed. The text before the first heading is in no section (it is in `:text`).
+   - `:tables` are the pipe tables that are blocks of the body (not inside a list or a
+     quote), in order, read from the tree-sitter CST (`kimun.lib.markdown.tables/read-table`):
+     `:path` the titles of the section that holds the table (`[]` before the first heading),
+     `:line` the 0-based line of the file where it starts, `:header` the header cells and
+     `:rows` the data rows, each a vector of cell strings (trimmed). A reader that wants a
+     proposition per row or per cell emits it from here; nothing is indexed unless a reader
+     does. `[]` when the pod is not there.
    - A file that is not Markdown (its name does not end in `.md` or `.markdown`) has
-     `:front nil`, `:sections []` and `:text` its content as it is. Markdown has its CRLF read as LF.
+     `:front nil`, `:sections []`, `:tables []` and `:text` its content as it is. Markdown has its CRLF read as LF.
    - A source file also has `:code` when the tree-sitter pod is there: for Clojure
      (`.clj`/`.cljc`) `kimun.lib.clojure.anchors/code-outline`; for a code language of
      `kimun.lib.code.grammars` (Python, JavaScript, TypeScript, TSX, SQL)
@@ -35,114 +43,19 @@
    plus `:source {:path p}`; `combine` merges the ones of the same `:id`."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
+            [kimun.kernel.base.canon :as canon]
+            [kimun.kernel.ports.default :as host-default]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.lib.clojure.anchors :as clojure-anchors]
-            [kimun.lib.code.anchors :as code-anchors]
-            [kimun.lib.code.cli :as code-cli]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
-            [kimun.lib.markdown.cst-ast :as cst-ast]
-            [kimun.lib.markdown.lines :as md-lines]
-            [kimun.lib.declare.propositions :as props]))
+            [kimun.lib.declare.propositions :as props]
+            [kimun.lib.languages.doc :as doc]))
 
 ;; --- doc -----------------------------------------------------------------------------------
 
-(defn- markdown? [path] (boolean (re-find #"(?i)\.(md|markdown)$" (str path))))
-(defn- clojure-source? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" (str path))))
-
-(defn- plain
-  "The YAML value `v` as plain data: string keys, vectors, and scalars that are strings, numbers,
-   booleans or nil (dates and any other object become strings)."
-  [v]
-  (cond
-    (nil? v) nil
-    (map? v) (into {} (map (fn [[k x]] [(if (string? k) k (str (plain k))) (plain x)])) v)
-    (or (sequential? v) (set? v)) (mapv plain v)
-    (or (string? v) (boolean? v)) v
-    (number? v) v
-    #?@(:clj [(instance? java.util.Date v)
-              (let [i (.toInstant ^java.util.Date v)
-                    s (str i)]
-                (if (str/ends-with? s "T00:00:00Z") (subs s 0 10) s))])
-    (keyword? v) (name v)
-    :else (str v)))
-
-(defn- front-of
-  "The frontmatter map of the frontmatter block `lines` (fences included), or nil."
-  [lines]
-  (let [yaml-text (str/join "\n" (butlast (rest lines)))
-        data (try (yaml/parse-string yaml-text :keywords false)
-                  (catch #?(:clj Exception :cljs :default) _ nil))]
-    (when (map? data) (plain data))))
-
-(defn- heading
-  "`[level title]` of a heading block, or nil."
-  [b]
-  (when (= :heading (:kind b))
-    (when-let [[_ hashes more] (re-matches #"^ {0,3}(#{1,6})(?: (.*)|)$" (md-lines/strip-cr (first (:lines b))))]
-      [(count hashes) (-> (or more "") (str/replace #"(?<!\\)\s+#+\s*$" "") (str/replace #"^#+$" "") str/trim)])))
-
-(defn- strip-blank-edges [s] (str/replace s #"^(\s*\n)+|(\n\s*)+$" ""))
-
-(defn- sections-of
-  "The sections of the body blocks `blocks` (see the namespace docstring)."
-  [blocks]
-  (loop [bs blocks, stack [], cur nil, out []]
-    (let [flush (fn [out] (if cur (conj out (update cur :text #(strip-blank-edges (str/join "\n" %)))) out))]
-      (if-let [b (first bs)]
-        (if-let [[level title] (heading b)]
-          (let [stack' (conj (vec (take-while #(< (:level %) level) stack)) {:level level :title title})]
-            (recur (rest bs) stack'
-                   {:title title :level level :path (mapv :title stack') :text []}
-                   (flush out)))
-          (recur (rest bs) stack (when cur (update cur :text into (map md-lines/strip-cr (:lines b)))) out))
-        (flush out)))))
-
-(defn- code-outline
-  "The `:code` of a code file of grammar `table`, or nil when the pod cannot parse it."
-  [table text]
-  (try (let [cst (code-anchors/parse table text)]
-         (cond-> (code-anchors/code-outline table text cst)
-           (= :python (:id table)) (assoc :commands (code-cli/commands text cst))))
-       (catch #?(:clj Exception :cljs :default) _ nil)))
-
-(defn doc-of
-  "The `doc` (see the namespace docstring) of the file `path` whose content is
-   `text`. Clojure sources (`.clj`/`.cljc`) also carry `:code` from
-   `clojure-anchors/code-outline`, and the code languages of `code-anchors/table-for`
-   from `code-anchors/code-outline` (Python with `:commands`), when the tree-sitter
-   pod is available."
-  [path text]
-  (cond
-    (markdown? path)
-    (let [{:keys [blocks]} (cst-ast/segment (str/replace text "\r\n" "\n"))
-          fm? (= :frontmatter (:kind (first blocks)))
-          body (if fm? (rest blocks) blocks)]
-      {:path path
-       :front (when fm? (front-of (:lines (first blocks))))
-       :sections (sections-of body)
-       :text (str/join "\n" (map md-lines/strip-cr (mapcat :lines body)))})
-
-    (clojure-source? path)
-    {:path path
-     :front nil
-     :sections []
-     :text text
-     :code (when (ts/available?)
-             (clojure-anchors/code-outline text))}
-
-    (code-anchors/table-for path)
-    {:path path
-     :front nil
-     :sections []
-     :text text
-     :code (when (ts/available?)
-             (code-outline (code-anchors/table-for path) text))}
-
-    :else
-    {:path path :front nil :sections [] :text text}))
-
-;; --- running --------------------------------------------------------------------------------
+(def doc-of
+  "The `doc` of file `path` with content `text`: `kimun.lib.languages.doc/doc-of`."
+  doc/doc-of)
 
 (defn- clean [p] (str/replace (include/normalize-path p) #"^(\./)+" ""))
 
@@ -171,6 +84,34 @@
                 (str (:file (:at r)) ":" line ": " msg)
                 msg)}))
 
+(def ^:private max-doc-cache-entries
+  "Maximum number of parsed source documents retained in `doc-cache*`."
+  2048)
+
+(def doc-cache*
+  "Bounded in-memory cache of parsed `doc/doc-of` maps keyed by
+   `[path ts/parser-version content-sha]`."
+  (atom {}))
+
+(defn clear-doc-cache!
+  "Clears the in-memory parsed document cache (`doc-cache*`)."
+  []
+  (reset! doc-cache* {}))
+
+(defn- cached-doc-of
+  "Returns `(doc/doc-of path text)` cached by `[path ts/parser-version ts-avail content-sha]`."
+  [path text]
+  (let [ckey [path ts/parser-version (boolean (ts/available?)) (canon/digest host-default/host (str text))]]
+    (or (get @doc-cache* ckey)
+        (let [d (doc/doc-of path text)]
+          (swap! doc-cache*
+                 (fn [m]
+                   (let [m' (if (>= (count m) max-doc-cache-entries)
+                              (dissoc m (first (keys m)))
+                              m)]
+                     (assoc m' ckey d))))
+          d))))
+
 (defn run
   "Runs the `readers` (`declare/readers`) over the project `paths` (relative to the root) and
    returns `{:emitted [p…] :errors [row…] :readings [row…]}`:
@@ -183,14 +124,22 @@
      plus `:cache-hits` and `:cache-misses` when `:cache` is supplied.
    `opts`: `:read-now` `(fn [path] text-or-nil)`, `:timeout-ms` (default `declare/default-timeout-ms`),
    `:exclude` (paths never read, e.g. the generated ones), and optional `:cache`
-   `{:blob-hashes {path sha} :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
+   `{:blob-hashes {path sha} :content-hash? bool :reader-key (fn [r] str) :get (fn [key] {:emitted [...]}) :put! (fn [key entry] ...)}`.
    Files under `kimun/` are never read. What a reader returns is ignored: only what it emits counts."
   [readers paths {:keys [read-now timeout-ms exclude cache] :or {timeout-ms declare/default-timeout-ms}}]
   (let [skip (into #{} (map clean) exclude)
         candidates (vec (remove #(or (contains? skip %) (str/starts-with? % "kimun/")) (map clean paths)))
         docs (atom {})
-        doc-for (fn [path text] (or (get @docs path) (let [d (doc-of path text)] (swap! docs assoc path d) d)))
+        doc-for (fn [path text] (or (get @docs path) (let [d (cached-doc-of path text)] (swap! docs assoc path d) d)))
+        texts (atom {})
+        read-cached (fn [path]
+                      (if (contains? @texts path)
+                        (get @texts path)
+                        (let [t (read-now path)]
+                          (swap! texts assoc path t)
+                          t)))
         blob-hashes (:blob-hashes cache)
+        content-hash? (boolean (:content-hash? cache))
         rkey-fn (:reader-key cache)
         cache-get (:get cache)
         cache-put! (:put! cache)
@@ -204,19 +153,25 @@
                                      cached (when (and ckey cache-get) (cache-get ckey))]]
                            (if (and (map? cached) (vector? (:emitted cached)))
                              {:emitted (:emitted cached) :cache-hit? true}
-                             (let [text (read-now path)]
+                             (let [text (read-cached path)]
                                (if (nil? text)
                                  {:error {:path path :pattern (:pattern r) :at (:at r) :type :declare/unreadable
                                           :message (str "the file could not be read: " path)}}
-                                 (try (let [emitted (mapv #(assoc % :source {:path path})
-                                                          (declare/collect (:file (:at r)) timeout-ms
-                                                                           (let [d (doc-for path text)] (fn [] ((:fn r) d)))
-                                                                           (declare/reading-by r)))]
-                                        (when (and ckey cache-put!)
-                                          (cache-put! ckey {:emitted emitted}))
-                                        {:emitted emitted :cache-hit? false})
-                                      (catch #?(:clj Throwable :cljs :default) e
-                                        {:error (error-row r path e timeout-ms)}))))))
+                                 (let [csha (when (and rkey content-hash? (nil? blob-sha))
+                                              (str "sha256:" (canon/digest host-default/host text)))
+                                       ckey2 (or ckey (when (and rkey csha) [rkey path csha]))
+                                       cached2 (when (and (nil? ckey) ckey2 cache-get) (cache-get ckey2))]
+                                   (if (and (map? cached2) (vector? (:emitted cached2)))
+                                     {:emitted (:emitted cached2) :cache-hit? true}
+                                     (try (let [emitted (mapv #(assoc % :source {:path path})
+                                                              (declare/collect (:file (:at r)) timeout-ms
+                                                                               (let [d (doc-for path text)] (fn [] ((:fn r) d)))
+                                                                               (declare/reading-by r)))]
+                                            (when (and ckey2 cache-put!)
+                                              (cache-put! ckey2 {:emitted emitted}))
+                                            {:emitted emitted :cache-hit? false})
+                                          (catch #?(:clj Throwable :cljs :default) e
+                                            {:error (error-row r path e timeout-ms)}))))))))
                      hits (count (filter :cache-hit? per))
                      misses (count (remove :cache-hit? per))
                      base-reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)

@@ -1,0 +1,55 @@
+=== TESTER ingest-v1 Sun Dec 13 03:38:43 AM UTC 2026 ===
+--- bb lint ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+exit=0
+--- bb test ingest-test + main-test ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.main-test
+
+Ran 8 tests containing 101 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.ingest-test
+
+Ran 9 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 0 s
+      962 ms  kimun.face.cli.main-test
+        3 ms  kimun.ops.ingest-test
+{:test 17, :pass 129, :fail 0, :error 0, :namespaces 2}
+exit=0
+--- bb oracle ---
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+exit=0
+--- include check ---
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+exit=0
+
+--- fixture probe ---
+summary: {"input": 4, "documents": 2, "lost": 4, "lost-documents": 2, "lost-fields": 2, "by-reason": {"missing-payload": 1, "unknown-field": 1, "unmappable-model": 1, "unsupported-field-type": 1}, "models": 2, "store": "/home/jp/proyectos/kimun/test/fixtures/v1-store"}
+reasons: ['unmappable-model', 'unknown-field', 'unsupported-field-type', 'missing-payload']
+--- real store copy ---
+yaml files: 8
+summary: input 8, documents 8, lost 0
+--- read-only proof ---
+store tree sha256 identical before/after ingest: 01cf87b0f3677777c019a9550fceaf5244cb03ea49e83656dd26771b619800a2
+--- SLDB_1/deskops status (report only) ---
+?? build/
+?? desk/lifecycle/closeout-legacy-resolved.md
+?? desk/lifecycle/closeout-resolved-by.md
+?? desk/lifecycle/closeout-superseded.md
+?? desk/lifecycle/execution-legacy-resolved.md
+(all ?? entries mtime 00:28-00:29 local, before tester run)

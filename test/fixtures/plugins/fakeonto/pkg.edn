@@ -1,0 +1,1 @@
+{:id fake/onto, :ring 1, :version "0.1.0", :iri "urn:kimun:pkg:fake:onto:", :entry "src/fake/onto.clj", :default-prefix "fake", :requires #:vocab{rdf "1.0.0", rdfs "1.0.0"}, :provides {:ontologies [fake.onto]}, :governance {:lint {:rings? true :docstrings? true}}, :sha256 "73272a338f12bbe09ba597cecaab1c874f5dadefc8c18a095072972686211600"}

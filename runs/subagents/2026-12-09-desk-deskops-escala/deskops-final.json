@@ -1,0 +1,27 @@
+{
+  "desk_markdown_files": 2166,
+  "kimun_head": "db518314",
+  "project": "/dev/shm/kimun-deskops-mFln",
+  "propositions": 29951,
+  "propositions_after_edit": 29951,
+  "samples": {
+    "query_warm": [
+      10.45651049099979,
+      0.5768727789982222,
+      0.5916215640027076
+    ],
+    "resident_warm": [
+      0.6291595560032874,
+      0.6259021650184877,
+      0.5878885179990903
+    ]
+  },
+  "steps": {
+    "cold_local": 12.14,
+    "edit_query": 0.96,
+    "edit_read": 3.59,
+    "query_warm": 0.59,
+    "resident_first": 15.94,
+    "resident_warm": 0.63
+  }
+}

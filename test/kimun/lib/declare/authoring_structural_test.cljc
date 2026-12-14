@@ -139,12 +139,8 @@
            :a {:term "ServiceA"}
            :b {:term "ServiceB"}
            :at {:file "kimun/arch.clj" :line 12}}]
-    (testing "retract preserves history via :retracts"
-      (let [r (amend/retract-form p "edge removed in diagram")]
-        (is (= :retract (:action r)))
-        (is (= "abc123" (:retracts r)))
-        (is (= "kimun/arch.clj" (:to r)))
-        (is (= "(retract prop:abc123 \"edge removed in diagram\")" (:form r)))))
+    (testing "there is no retraction form: a proposition is taken out with `declare remove`"
+      (is (nil? (resolve 'kimun.lib.declare.amend/retract-form))))
     (testing "redirect, retype, and rename emit :replaces forms without deleting old ones"
       (let [rd (amend/redirect-form p {:b {:term "ServiceC"}} "redirected edge")
             rt (amend/retype-form p "desk.arch/calls" "edge relabeled")
@@ -156,5 +152,5 @@
         (is (= "(depends-on Gateway ServiceB)" (:form rn)))))
     (testing "blank reason is rejected"
       (is (= :amend/no-reason
-             (try (amend/retract-form p "   ") nil
+             (try (amend/retype-form p "desk.arch/calls" "   ") nil
                   (catch clojure.lang.ExceptionInfo ex (:type (ex-data ex)))))))))

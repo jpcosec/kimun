@@ -1,0 +1,4 @@
+kimun before: 2.83 3.21 2.66 3/2304 2594101
+kimun exit 0 after: 2.05 2.98 2.60 5/2314 2596675
+deskops before: 2.05 2.98 2.60 3/2314 2596676
+deskops exit 0 after: 1.24 2.28 2.39 2/2301 2640187

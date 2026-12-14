@@ -1,0 +1,33 @@
+== bin/kimun include check ==
+    }
+  },
+  "warnings" : [ ]
+}
+
+== deskops graph missing ==
+No missing graph references found.
+
+== citation spot-check (each file:line must resolve) ==
+src/kimun/face/cli/commands/direct.cljc:91     (defn extract-cmd
+src/kimun/face/cli/commands/pkg.cljc:15-26     (defn check-cmd
+src/kimun/face/cli/commands/stores.cljc:201-210 (defn ingest-v1
+src/kimun/face/cli/errors.cljc:8               (defn exit-for
+src/kimun/face/cli/main.cljc:26-49               {"eval"     (fn [sub args opts ctx]
+src/kimun/face/cli/main.cljc:31                   "view"     (fn [sub args opts ctx] (lazy-call '
+src/kimun/face/cli/main.cljc:32                   "stores"   (fn [sub args opts ctx] (lazy-call '
+src/kimun/face/cli/main.cljc:38                   "serve"    (fn [sub args opts ctx] (lazy-call '
+src/kimun/face/cli/main.cljc:42                   "mcp"      (fn [sub args opts ctx] (lazy-call '
+src/kimun/face/errors.cljc:42-60               (defn exit-for
+src/kimun/face/errors.cljc:62-68               (defn- cli-data
+src/kimun/face/http/routes.cljc:268              [{:method :get :path "/health" :handler health}
+src/kimun/face/http/routes.cljc:269-270           {:method :get :path "/stores/sense" :handler (c
+src/kimun/face/http/routes.cljc:283-286           {:method :get :path "/plugins" :handler (comman
+src/kimun/face/mcp.cljc:40-115                   [{:name "kimun_declare_read" :read-only true
+src/kimun/ops/models.cljc:56                   (defn extract
+
+== counts ==
+18 lines: 130
+citations: 16 unique file:line
+estable rows: 1
+alpha rows: 18
+gap rows (ninguna): 4

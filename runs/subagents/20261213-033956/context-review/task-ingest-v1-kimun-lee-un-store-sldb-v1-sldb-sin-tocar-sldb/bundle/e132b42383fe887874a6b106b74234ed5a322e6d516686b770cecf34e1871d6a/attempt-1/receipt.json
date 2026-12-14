@@ -1,0 +1,9 @@
+{
+  "key": "task-ingest-v1-kimun-lee-un-store-sldb-v1-sldb-sin-tocar-sldb/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "e132b42383fe887874a6b106b74234ed5a322e6d516686b770cecf34e1871d6a",
+  "output_sha256": "656c4fa7e5461663c20137ac5a635ea51baf68a24a54255f25cf4bf0b04e7aee",
+  "start": "2026-12-13T03:39:56.945807+00:00",
+  "end": "2026-12-13T03:40:05.688049+00:00"
+}

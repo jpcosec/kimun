@@ -25,14 +25,21 @@
    :ref/unknown 1
    :view/unknown 1
    :notation/unknown 1
-   :path/forbidden 7})
+   :path/forbidden 7
+   ;; a path that is a directory where a file goes belongs to the same family (7, "cannot do
+   ;; that here"); 70 hid it as an internal failure (2026-12-14).
+   :path/not-a-file 7})
 
 (def ^:private exit-by-namespace
   {"query" 3 "models" 3 "validate" 3 "docs" 3 "fields" 3 "sections" 3 "find" 3
    "graph" 3 "edges" 3 "links" 3 "semantic" 3 "serve" 5
    "include" 3 "git" 3
    "declare" 3 "code-mode" 3 "session" 3 "author" 3 "types" 3 "plugins" 3 "ref" 3 "view" 3 "notation" 3 "export" 3 "projection" 3
-   "store" 5 "route" 5 "markdown" 5 "index" 5})
+   "store" 5 "route" 5 "markdown" 5 "index" 5
+   ;; A v1 store that cannot be opened is a store error, not an unexpected one: the command
+   ;; says so itself (`:ingest/unreadable-store`) and exit 70 hid it (docs/v2/06 §1: 5 =
+   ;; store errors, 70 = anything else).
+   "ingest" 5})
 
 (def ^:private exit-by-name
   "Exit code by the *name* of an error type, whatever its namespace: the

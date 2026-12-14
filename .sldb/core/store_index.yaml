@@ -252,7 +252,11 @@ models:
   version: 1
   canonical: false
   family: null
-  semantics: []
+  semantics:
+  - representation.markdown
+  - source.document.markdown
+  - type.knowledge.atom
+  - workspace.desk.atoms
   origin: deskops
 predicates:
 - name: is_solved_by
@@ -332,4 +336,4 @@ predicates:
   description: A composed field of the source (`__compositions__`) renders this document's
     payload into the source's text; the edge carries the composed field, the field
     holding the refs and the ref as authored.
-store_hash: 3c70a14fd31a4dc3bd7b6cbd0d6d6bfe1c3d6348824f4a5b73a7fcc8c0dda02a
+store_hash: b590fd79c29dc7410df83759550731daa6002164c1ed0badd15075f06b39934c

@@ -1,4 +1,19 @@
-# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-02)
+# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-12)
+
+> **Decisiones del dueño, 2026-12-12** (chat; se citan verbatim y en el orden en que las dio):
+> (1) **RS1** — «dale, pero no vamos a reemplazar sldb ahora»: el criterio de la prueba sobre el
+> sldb actual queda aprobado y el reemplazo de sldb queda **diferido**, no ejecutado
+> (`12 §1` fila `RS1`). (2) **`D-G`** — «esto esta fuera del alcance actual»: sale del alcance
+> actual, **diferida y no decidida** (`drafts/preguntas-abiertas.md`, fila `D-G`).
+> (3) **Modelo semántico, tabla revisada #1-10** (`drafts/decisiones-pendientes.md`, del
+> 2026-12-01) — «dale»: ratificada; la tabla queda como historia de las propuestas.
+> (4) **Inferencias del equipo sobre spec 16 y los anillos** (`M1e`, `16-det`, `P1-linea`,
+> `A1.1`) — «dale»: ratificadas. (5) **Descartar las preguntas de la era del store** (`U1`,
+> `F1-H3`, `RENOMBRAR`, `K1f-campo`, `LATIDO` —salvo la pieza que ya respondió el sensor por
+> git—, `S2b-anclas`) — «dale»: obsoletas desde la retirada de la superficie de store el
+> 2026-12-02 (nota siguiente en este archivo). (6) **Primera release** — «dale»:
+> **autorizada**; se ejecuta en su propia tarea y aquí solo queda registrada. El detalle, fila
+> por fila, en `drafts/preguntas-abiertas.md` («Cerradas el 2026-12-12»).
 
 > **Nota 2026-12-02.** El módulo en cuarentena `kimun.legacy.*` y el store anterior (`.kimun/objects`, `stores init|check|verify`, `docs *`, `models *`, `find`, `edges`, `graph`, `semantic`, `include build`) quedaron retirados. La superficie activa corre sin store sobre declaraciones Clojure en `kimun/`, paquetes por anillos (`kimun/packages/`), proyecciones (`def-projection` + SHACL) y monitoreo con git (`.kimun/seen.edn` como único puntero opcional).
 >
@@ -9,9 +24,23 @@
 > evaluadas a proposiciones (`declare read|add|anchors|terms|about|members`) y `kimun mcp`; y el sensor que
 > pregunta a git (`stores changed|seen`; `sense|health|heartbeat` con `:scope`). Se borraron `python/`, los
 > adaptadores, los formatos de store anteriores al 4, la paridad v1, journal, packs y `docs status`. **En
-> curso**: `declare generate`. **No existe todavía**: nodos de código, relaciones como nodos, varias clases por
-> nodo, que las declaraciones reemplacen al store, generar desde las proposiciones, la capa G. Las secciones
-> de abajo conservan el texto del 2026-10-09 salvo §1 y las cifras de suite de §2 (al día 2026-12-14); las decisiones 48–56 son las del dueño.
+> curso en esa fecha**: `declare generate` (entregado: corrección 2026-12-12, abajo). **No existe todavía**: nodos de código, relaciones como nodos, varias clases por
+> nodo, que las declaraciones reemplacen al store, la capa G. Las secciones
+> de abajo conservan el texto del 2026-10-09 salvo donde se indica; las decisiones 48–56 son las del dueño.
+>
+> **Corrección 2026-12-12**, verificada contra el código, de la lista de «no existe todavía» de la
+> nota anterior. **Generar desde las proposiciones ya existe**: `src/kimun/lib/declare/generate.cljc`
+> (`run`, `preview`, `select-recipes`, `writeback-plan`), llamado desde
+> `src/kimun/ops/sdk.cljc:743,1138`, `src/kimun/ops/doctor.cljc:297` y
+> `src/kimun/lib/declare/authoring.cljc:666`. Siguen sin existir, comprobado hoy: **nodos de código**
+> (`src/kimun/lib/code/` tiene solo anclas —`anchors.cljc`, `cli.cljc`, `grammars.cljc`—, ningún nodo
+> del grafo); **relaciones como nodos** (una relación se registra como declaración en `db.cljc:108-140`
+> y solo se reifica en la proyección RDF, `src/kimun/lib/rdf/turtle.cljc:25`); **varias clases por
+> nodo** (`:class` aparece solo en especificaciones de hook y de documento, `db.cljc:424,559`); **que las
+> declaraciones reemplacen al store** (el store sigue siendo la fuente de `stores changed|seen`); y la
+> **capa G**, que además es un paquete aparte por decisión 43 (`12 §`«wittgenstein») y no vive en
+> `src/`.
+> Las secciones de abajo conservan el texto del 2026-10-09 salvo §1 y las cifras de suite de §2 (al día 2026-12-14); las decisiones 48–56 son las del dueño.
 
 > Solo estado actual y decisiones vigentes. La autoridad y el orden de lectura están en
 > `docs/v2/README.md`. Los pendientes, en `12-ecosistema-y-pendientes.md`. La historia

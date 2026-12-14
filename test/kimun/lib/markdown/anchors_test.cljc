@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
+            [kimun.kernel.ports.treesitter :as ports]
             [kimun.kernel.base.canon :as canon]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.markdown.ast :as ast]
@@ -165,3 +166,21 @@
   ;; kept from the retired native/pod comparison: the line spans the pod gives
   (is (= [[0 3] [4 5] [6 7] [8 9] [10 11] [12 13] [14 15] [16 18] [19 22] [23 24] [25 26] [27 28]]
          (mapv :lines (:blocks (anchors-of doc))))))
+
+(deftest without-the-pod-markdown-is-not-read-here-either
+  ;; A5/decision 11: there is one reader (the pod). The AST layer already had
+  ;; no fallback; the block layer gave that up with decision 11, so both doors
+  ;; of `aligned-spans` answer the same typed error instead of a second reading.
+  (with-redefs [ports/available? (constantly false)]
+    (is (= :markdown/parser-unavailable
+           (:type (try (anchors/aligned-spans doc) nil
+                       (catch clojure.lang.ExceptionInfo e (ex-data e)))))
+        "the anchors layer inherits it from its readers; it invents no ranges")
+    (is (= :markdown/parser-unavailable
+           (:type (try (blocks/parse doc) nil
+                       (catch clojure.lang.ExceptionInfo e (ex-data e)))))
+        "the block layer raises it directly, with no second parser to fall back to")
+    (testing "and the reason says which gap it is"
+      (is (= :pod-missing
+             (:reason (try (blocks/parse doc) nil
+                           (catch clojure.lang.ExceptionInfo e (ex-data e)))))))))

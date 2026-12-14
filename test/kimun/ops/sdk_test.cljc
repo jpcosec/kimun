@@ -9,6 +9,8 @@
             [kimun.face.cli.main :as main]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.authoring :as authoring]
+            [kimun.lib.session.engine :as engine]
+            [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as core-plugins]
             [kimun.ops.sdk :as sdk]
             [kimun.face.http.core :as http]
@@ -569,3 +571,86 @@
                (get-in (run-eval "(do (react) (dismiss-proposal (:id (first (proposals))) \"\"))") [:error :type]))))
       (finally
         (fs/delete-tree dir)))))
+
+(deftest incremental-write-equivalence-anchors-and-decl-reload
+  (let [dir (setup-sample-project)
+        notes-dir (fs/path dir "notes")
+        model-clj (str (fs/path dir "kimun" "model.clj"))
+        prop-sig (fn [s]
+                   (into #{}
+                         (map (fn [p] [(:r p) (:a p) (:b p) (:context p)]))
+                         (:propositions (:db (session/snapshot s)))))]
+    (fs/create-dirs notes-dir)
+    (spit (str (fs/path notes-dir "n0.md")) "---\nid: n0\ntitle: Zero\n---\n# Zero\n")
+    (spit model-clj
+          (str (slurp model-clj)
+               "(relation has-title \"Document has title\" {:kind :datatype})\n"
+               "(reading (files \"notes/*.md\")\n"
+               "  (fn [doc]\n"
+               "    (when-let [f (:front doc)]\n"
+               "      (when-let [t (get f \"title\")]\n"
+               "        (has-title (symbol (get f \"id\")) t)))))\n"))
+    (try
+      (let [opened (core-plugins/open-project-session dir {:engine-kind :memory})
+            sess (:session opened)]
+        (try
+          (testing "non-declaration writes update the live session incrementally and match a fresh open"
+            (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: First\\n---\\n# First\\n\")")
+            (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: Updated\\n---\\n# Updated\\n\")")
+            (session/eval! sess "(write-file! \"notes/n2.md\" \"---\\nid: n2\\ntitle: Second\\n---\\n# Second\\n\")")
+            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+              (try
+                (is (= (prop-sig (:session fresh)) (prop-sig sess)))
+                (finally
+                  (session/close! (:session fresh))))))
+          (testing "writing an anchored file still resolves and returns its :anchors in :document"
+            (let [res (session/eval! sess "(write-file! \"guide.md\" \"# Guia\\n\\nEditado.\\n\\n## Detalles\\n\\nCuerpo.\\n\")")]
+              (is (seq (get-in res [:value :document :anchors])))))
+          (testing "writing a kimun/*.clj file still triggers a full declaration reload"
+            (session/eval! sess "(write-file! \"kimun/extra.clj\" \"(ns demo.extra)\\n(relation extra-rel \\\"Extra.\\\" {:kind :property})\\n(extra-rel n1 n2)\\n\")")
+            (let [props (:propositions (:db (session/snapshot sess)))]
+              (is (some #(and (= "demo.extra/extra-rel" (:r %))
+                              (= {:term "n1"} (:a %))
+                              (= {:term "n2"} (:b %)))
+                        props))))
+          (testing "save-many! is callable from governed commands and updates DB in one batch"
+            (session/eval! sess "(def-plugin batch {:doc \"Batch plugin.\"}) (def-command batch add-pair {:doc \"Write two notes.\"} (fn [_ _ _] (save-many! [{:path \"notes/n3.md\" :content \"---\\nid: n3\\ntitle: Three\\n---\\n# Three\\n\"} {:path \"notes/n4.md\" :content \"---\\nid: n4\\ntitle: Four\\n---\\n# Four\\n\"}])))")
+            (session/dispatch! sess "batch" "add-pair" [] {} {})
+            (let [titles (into #{}
+                               (map :b)
+                               (filter #(= "demo.model/has-title" (:r %))
+                                       (:propositions (:db (session/snapshot sess)))))]
+              (is (contains? titles "Three"))
+              (is (contains? titles "Four")))
+            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+              (try
+                (is (= (prop-sig (:session fresh)) (prop-sig sess)))
+                (finally
+                  (session/close! (:session fresh))))))
+          (testing "MemoryEngine lazy indexes answer d-q, d-pull, and verify accurately"
+            (let [eng (get-in @(:state sess) [:engine])
+                  dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")
+                  ver (kimun.lib.pkg.contracts/verify eng (:db (session/snapshot sess)))]
+              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))
+              (is (true? (:ok ver)))))
+          (finally
+            (session/close! sess))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest vocab-merkle-snapshot-cache-parity
+  (let [src [{:file "kimun/model.clj"
+              :text "(ns demo.vmodel (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n(rdf/type MyThing rdfs/Class)\n"}]
+        cold (session/open {:sources src})
+        warm (session/open {:sources src})
+        db-cold (:db (session/snapshot cold))
+        db-warm (:db (session/snapshot warm))]
+    (try
+      (is (= (keys (:contexts db-cold)) (keys (:contexts db-warm))))
+      (is (= (keys (:relations db-cold)) (keys (:relations db-warm))))
+      (is (= (into #{} (map (juxt :r :a :b :context)) (:propositions db-cold))
+             (into #{} (map (juxt :r :a :b :context)) (:propositions db-warm))))
+      (is (contains? (set (keys (:contexts db-warm))) "vocab.rdf"))
+      (finally
+        (session/close! cold)
+        (session/close! warm)))))

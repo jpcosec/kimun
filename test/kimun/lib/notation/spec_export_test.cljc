@@ -78,8 +78,13 @@
         text (se/view->yaml r)]
     (is (= {"id" "kimun-view" "title" "Machine.Running" "type" "state" "version" "1"}
            (dissoc m "data")) "no view name: kimun-view, titled by the focus label")
+    (testing "the diagram's initial is the top-level ancestor of the focus"
+      ;; `sldb`'s committed rule (`notations validate`): the one initial a state diagram
+      ;; declares is the diagram's, so it must be a first-level state. `Machine.Running`
+      ;; is contained by `Machine`, so the initial is `Machine`.
+      (is (= "Machine" (get-in m ["data" "initial"]))))
     (is (= {"entity" "Machine.Running"
-            "initial" "Machine_Running"
+            "initial" "Machine"
             "states" [{"id" "Machine" "label" "Machine" "contains" ["Machine_Idle" "Machine_Running"]}
                       {"id" "Machine_Idle" "label" "Machine.Idle"}
                       {"id" "Machine_Running" "label" "Machine.Running"}]

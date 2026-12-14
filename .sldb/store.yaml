@@ -186,6 +186,36 @@ include:
   - desk/lifecycle/type-resolved-by.md
   - desk/lifecycle/type-superseded.md
   - desk/lifecycle/type-task_hands_to_testing.md
+  - path: sldb/relation_types/applies_to_source.md
+    name: reltype-applies_to_source
+  - path: sldb/relation_types/applies_to_target.md
+    name: reltype-applies_to_target
+  - path: sldb/relation_types/composes.md
+    name: reltype-composes
+  - path: sldb/relation_types/contains.md
+    name: reltype-contains
+  - path: sldb/relation_types/extends.md
+    name: reltype-extends
+  - path: sldb/relation_types/has_document.md
+    name: reltype-has_document
+  - path: sldb/relation_types/has_field.md
+    name: reltype-has_field
+  - path: sldb/relation_types/has_model.md
+    name: reltype-has_model
+  - path: sldb/relation_types/has_section.md
+    name: reltype-has_section
+  - path: sldb/relation_types/links_to.md
+    name: reltype-links_to
+  - path: sldb/relation_types/names.md
+    name: reltype-names
+  - path: sldb/relation_types/references.md
+    name: reltype-references
+  - path: sldb/relation_types/semantic_equivalent.md
+    name: reltype-semantic_equivalent
+  - path: sldb/relation_types/semantic_parent.md
+    name: reltype-semantic_parent
+  - path: sldb/relation_types/tagged_as.md
+    name: reltype-tagged_as
 - model: RelationTypeDoc
   paths:
   - path: sldb/relation_types/applies_to_source.md
@@ -235,515 +265,488 @@ include:
   - desk/lifecycle/rule-closeout-implicit-code.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/bundle-1.md
-    name: review-task-toolchain-on-robocop2-and-suite-reproduced-bundle-1
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/bundle-1.md
-    name: review-task-finish-wip-leer-readers-by-class-bundle-1
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/bundle-1.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-bundle-1
-  - path: desk/reviews/task-open-owner-decisions-that-hold-work/bundle-1.md
-    name: review-task-open-owner-decisions-that-hold-work-bundle-1
-  - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/preflight-4.md
-    name: review-task-toolchain-on-robocop2-and-suite-reproduced-preflight-4
-  - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/bundle-2.md
-    name: review-task-toolchain-on-robocop2-and-suite-reproduced-bundle-2
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/preflight-4.md
-    name: review-task-finish-wip-leer-readers-by-class-preflight-4
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/bundle-2.md
-    name: review-task-finish-wip-leer-readers-by-class-bundle-2
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/preflight-4.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-preflight-4
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/bundle-2.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-bundle-2
-  - path: desk/reviews/task-open-owner-decisions-that-hold-work/preflight-4.md
-    name: review-task-open-owner-decisions-that-hold-work-preflight-4
-  - path: desk/reviews/task-open-owner-decisions-that-hold-work/bundle-2.md
-    name: review-task-open-owner-decisions-that-hold-work-bundle-2
-  - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/evidence-external-1.md
-    name: review-task-toolchain-on-robocop2-and-suite-reproduced-evidence-external-1
-  - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/evidence-external-2.md
-    name: review-task-toolchain-on-robocop2-and-suite-reproduced-evidence-external-2
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/evidence-tests-1.md
-    name: review-task-finish-wip-leer-readers-by-class-evidence-tests-1
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/evidence-commit-1.md
-    name: review-task-finish-wip-leer-readers-by-class-evidence-commit-1
-  - path: desk/reviews/task-finish-wip-leer-readers-by-class/evidence-atom-1.md
-    name: review-task-finish-wip-leer-readers-by-class-evidence-atom-1
-  - path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/preflight-2.md
-    name: review-task-readers-for-every-class-of-the-deskops-desk-preflight-2
-  - path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/bundle-1.md
-    name: review-task-readers-for-every-class-of-the-deskops-desk-bundle-1
-  - path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/preflight-3.md
-    name: review-task-readers-for-every-class-of-the-deskops-desk-preflight-3
-  - path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/evidence-commit-1.md
-    name: review-task-readers-for-every-class-of-the-deskops-desk-evidence-commit-1
-  - path: desk/reviews/task-readers-for-every-class-of-the-deskops-desk/evidence-document-1.md
-    name: review-task-readers-for-every-class-of-the-deskops-desk-evidence-document-1
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/owner-1.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-owner-1
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/evidence-commit-1.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-evidence-commit-1
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/evidence-document-1.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-evidence-document-1
-  - path: desk/reviews/task-owner-decides-what-new-core-of-sldb-means/owner-2.md
-    name: review-task-owner-decides-what-new-core-of-sldb-means-owner-2
-  - path: desk/reviews/task-integrar-demo-web-de-kimun/preflight-1.md
-    name: review-task-integrar-demo-web-de-kimun-preflight-1
-  - path: desk/reviews/task-integrar-demo-web-de-kimun/preflight-2.md
-    name: review-task-integrar-demo-web-de-kimun-preflight-2
-  - path: desk/reviews/task-agregar-code-mode-de-solo-lectura-por-mcp/preflight-1.md
-    name: review-task-agregar-code-mode-de-solo-lectura-por-mcp-preflight-1
-  - path: desk/reviews/task-aplicar-astryx-y-mostrar-codigo/preflight-1.md
-    name: review-task-aplicar-astryx-y-mostrar-codigo-preflight-1
-  - path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-1.md
-    name: review-task-comparar-taskdoc-con-sldb-preflight-1
-  - path: desk/reviews/task-conectar-composiciones-con-procedencia-por-bloque/preflight-1.md
-    name: review-task-conectar-composiciones-con-procedencia-por-bloque-preflight-1
-  - path: desk/reviews/task-conectar-documento-y-anchorings-a-kimun/preflight-1.md
-    name: review-task-conectar-documento-y-anchorings-a-kimun-preflight-1
-  - path: desk/reviews/task-integrar-react-flow-en-el-grafo/preflight-1.md
-    name: review-task-integrar-react-flow-en-el-grafo-preflight-1
-  - path: desk/reviews/task-migrar-navegacion-web-a-react-y-xstate/preflight-1.md
-    name: review-task-migrar-navegacion-web-a-react-y-xstate-preflight-1
-  - path: desk/reviews/task-previsualizar-recetas-de-kimun/preflight-1.md
-    name: review-task-previsualizar-recetas-de-kimun-preflight-1
-  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-1.md
-    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-1
-  - path: desk/reviews/task-migrar-navegacion-web-a-react-y-xstate/preflight-2.md
-    name: review-task-migrar-navegacion-web-a-react-y-xstate-preflight-2
-  - path: desk/reviews/task-integrar-react-flow-en-el-grafo/preflight-2.md
-    name: review-task-integrar-react-flow-en-el-grafo-preflight-2
-  - path: desk/reviews/task-aplicar-astryx-y-mostrar-codigo/preflight-2.md
-    name: review-task-aplicar-astryx-y-mostrar-codigo-preflight-2
-  - path: desk/reviews/task-conectar-documento-y-anchorings-a-kimun/preflight-2.md
-    name: review-task-conectar-documento-y-anchorings-a-kimun-preflight-2
-  - path: desk/reviews/task-previsualizar-recetas-de-kimun/preflight-2.md
-    name: review-task-previsualizar-recetas-de-kimun-preflight-2
-  - path: desk/reviews/task-conectar-composiciones-con-procedencia-por-bloque/preflight-2.md
-    name: review-task-conectar-composiciones-con-procedencia-por-bloque-preflight-2
-  - path: desk/reviews/task-agregar-code-mode-de-solo-lectura-por-mcp/preflight-2.md
-    name: review-task-agregar-code-mode-de-solo-lectura-por-mcp-preflight-2
-  - path: desk/reviews/task-comparar-taskdoc-con-sldb/preflight-2.md
-    name: review-task-comparar-taskdoc-con-sldb-preflight-2
-  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-2.md
-    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-2
-  - path: desk/reviews/task-resolver-anclajes-estructurales-de-clojure/preflight-3.md
-    name: review-task-resolver-anclajes-estructurales-de-clojure-preflight-3
-  - path: desk/reviews/task-open-owner-decisions-that-hold-work/evidence-commit-1.md
-    name: review-task-open-owner-decisions-that-hold-work-evidence-commit-1
-  - path: desk/reviews/task-open-owner-decisions-that-hold-work/evidence-document-1.md
-    name: review-task-open-owner-decisions-that-hold-work-evidence-document-1
-  - path: desk/reviews/task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli/preflight-1.md
-    name: review-task-definir-anillos-estrictos-y-eliminar-dependencias-hacia-cli-preflight-1
-  - path: desk/reviews/task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions/preflight-1.md
-    name: review-task-implementar-kernel-como-bd-tipada-y-repl-de-s-expressions-preflight-1
-  - path: desk/reviews/task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion/preflight-1.md
-    name: review-task-tipado-universal-y-compactacion-de-ast-con-auto-indexacion-preflight-1
-  - path: desk/reviews/task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd/preflight-1.md
-    name: review-task-cli-declarativo-por-plugins-repl-y-superficies-sobre-bd-preflight-1
-  - path: desk/reviews/task-verificar-y-blindar-compilable-autonomo-con-babashka/preflight-1.md
-    name: review-task-verificar-y-blindar-compilable-autonomo-con-babashka-preflight-1
-  - path: desk/reviews/task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria/preflight-1.md
-    name: review-task-unificar-superficie-s-expressions-en-cli-mcp-http-y-servicio-de-autoria-preflight-1
-  - path: desk/reviews/task-reconstruir-kimun-web-con-astryx-templates-grafo-real-autoria-y-repl/preflight-1.md
-    name: review-task-reconstruir-kimun-web-con-astryx-templates-grafo-real-autoria-y-repl-preflight-1
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/preflight-1.md
-    name: review-task-control-de-conflictos-al-guardar-preflight-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/preflight-1.md
-    name: review-task-referencias-comunes-entre-vistas-preflight-1
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/preflight-1.md
-    name: review-task-vistas-como-query-con-jerarquia-preflight-1
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/preflight-1.md
-    name: review-task-notaciones-de-specir-en-kimun-preflight-1
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/preflight-1.md
-    name: review-task-exportar-vista-a-spec-de-specir-preflight-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/preflight-1.md
-    name: review-task-web-navegacion-por-referencias-preflight-1
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/preflight-1.md
-    name: review-task-web-vista-de-grafo-por-foco-preflight-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/preflight-1.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-preflight-1
-  - path: desk/reviews/task-web-navegador-de-documentos/preflight-1.md
-    name: review-task-web-navegador-de-documentos-preflight-1
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/preflight-1.md
-    name: review-task-web-crear-relacion-desde-el-grafo-preflight-1
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/preflight-2.md
-    name: review-task-control-de-conflictos-al-guardar-preflight-2
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/preflight-2.md
-    name: review-task-referencias-comunes-entre-vistas-preflight-2
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/preflight-2.md
-    name: review-task-vistas-como-query-con-jerarquia-preflight-2
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/preflight-2.md
-    name: review-task-notaciones-de-specir-en-kimun-preflight-2
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/preflight-2.md
-    name: review-task-exportar-vista-a-spec-de-specir-preflight-2
-  - path: desk/reviews/task-web-navegacion-por-referencias/preflight-2.md
-    name: review-task-web-navegacion-por-referencias-preflight-2
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/preflight-2.md
-    name: review-task-web-vista-de-grafo-por-foco-preflight-2
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/preflight-2.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-preflight-2
-  - path: desk/reviews/task-web-navegador-de-documentos/preflight-2.md
-    name: review-task-web-navegador-de-documentos-preflight-2
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/preflight-2.md
-    name: review-task-web-crear-relacion-desde-el-grafo-preflight-2
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/bundle-1.md
-    name: review-task-control-de-conflictos-al-guardar-bundle-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/bundle-1.md
-    name: review-task-referencias-comunes-entre-vistas-bundle-1
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/bundle-1.md
-    name: review-task-vistas-como-query-con-jerarquia-bundle-1
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/bundle-1.md
-    name: review-task-notaciones-de-specir-en-kimun-bundle-1
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/bundle-1.md
-    name: review-task-exportar-vista-a-spec-de-specir-bundle-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/bundle-1.md
-    name: review-task-web-navegacion-por-referencias-bundle-1
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/bundle-1.md
-    name: review-task-web-vista-de-grafo-por-foco-bundle-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/bundle-1.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-bundle-1
-  - path: desk/reviews/task-web-navegador-de-documentos/bundle-1.md
-    name: review-task-web-navegador-de-documentos-bundle-1
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/bundle-1.md
-    name: review-task-web-crear-relacion-desde-el-grafo-bundle-1
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-tests-1.md
-    name: review-task-control-de-conflictos-al-guardar-evidence-tests-1
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-commit-1.md
-    name: review-task-control-de-conflictos-al-guardar-evidence-commit-1
-  - path: desk/reviews/task-control-de-conflictos-al-guardar/evidence-atom-1.md
-    name: review-task-control-de-conflictos-al-guardar-evidence-atom-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/evidence-tests-1.md
-    name: review-task-referencias-comunes-entre-vistas-evidence-tests-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/evidence-commit-1.md
-    name: review-task-referencias-comunes-entre-vistas-evidence-commit-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/evidence-atom-1.md
-    name: review-task-referencias-comunes-entre-vistas-evidence-atom-1
-  - path: desk/reviews/task-referencias-comunes-entre-vistas/evidence-tests-2.md
-    name: review-task-referencias-comunes-entre-vistas-evidence-tests-2
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/evidence-tests-1.md
-    name: review-task-vistas-como-query-con-jerarquia-evidence-tests-1
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/evidence-commit-1.md
-    name: review-task-vistas-como-query-con-jerarquia-evidence-commit-1
-  - path: desk/reviews/task-vistas-como-query-con-jerarquia/evidence-atom-1.md
-    name: review-task-vistas-como-query-con-jerarquia-evidence-atom-1
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-tests-1.md
-    name: review-task-notaciones-de-specir-en-kimun-evidence-tests-1
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-commit-1.md
-    name: review-task-notaciones-de-specir-en-kimun-evidence-commit-1
-  - path: desk/reviews/task-notaciones-de-specir-en-kimun/evidence-atom-1.md
-    name: review-task-notaciones-de-specir-en-kimun-evidence-atom-1
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/evidence-tests-1.md
-    name: review-task-exportar-vista-a-spec-de-specir-evidence-tests-1
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/evidence-commit-1.md
-    name: review-task-exportar-vista-a-spec-de-specir-evidence-commit-1
-  - path: desk/reviews/task-exportar-vista-a-spec-de-specir/evidence-atom-1.md
-    name: review-task-exportar-vista-a-spec-de-specir-evidence-atom-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-tests-1.md
-    name: review-task-web-navegacion-por-referencias-evidence-tests-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-commit-1.md
-    name: review-task-web-navegacion-por-referencias-evidence-commit-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-atom-1.md
-    name: review-task-web-navegacion-por-referencias-evidence-atom-1
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-tests-1.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-tests-1
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-commit-1.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-commit-1
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-atom-1.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-atom-1
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-tests-2.md
-    name: review-task-web-navegacion-por-referencias-evidence-tests-2
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-commit-2.md
-    name: review-task-web-navegacion-por-referencias-evidence-commit-2
-  - path: desk/reviews/task-web-navegacion-por-referencias/evidence-atom-2.md
-    name: review-task-web-navegacion-por-referencias-evidence-atom-2
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-tests-2.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-tests-2
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-commit-2.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-commit-2
-  - path: desk/reviews/task-web-vista-de-grafo-por-foco/evidence-atom-2.md
-    name: review-task-web-vista-de-grafo-por-foco-evidence-atom-2
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/preflight-1.md
-    name: review-task-legibilidad-del-grafo-por-foco-preflight-1
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/preflight-2.md
-    name: review-task-legibilidad-del-grafo-por-foco-preflight-2
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/bundle-1.md
-    name: review-task-legibilidad-del-grafo-por-foco-bundle-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-tests-1.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-tests-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-commit-1.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-commit-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-atom-1.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-atom-1
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-tests-2.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-tests-2
-  - path: desk/reviews/task-web-notaciones-migradas-de-graph-ui/evidence-commit-2.md
-    name: review-task-web-notaciones-migradas-de-graph-ui-evidence-commit-2
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/evidence-tests-1.md
-    name: review-task-legibilidad-del-grafo-por-foco-evidence-tests-1
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/evidence-commit-1.md
-    name: review-task-legibilidad-del-grafo-por-foco-evidence-commit-1
-  - path: desk/reviews/task-legibilidad-del-grafo-por-foco/evidence-atom-1.md
-    name: review-task-legibilidad-del-grafo-por-foco-evidence-atom-1
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/evidence-tests-1.md
-    name: review-task-web-crear-relacion-desde-el-grafo-evidence-tests-1
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/evidence-commit-1.md
-    name: review-task-web-crear-relacion-desde-el-grafo-evidence-commit-1
-  - path: desk/reviews/task-web-crear-relacion-desde-el-grafo/evidence-atom-1.md
-    name: review-task-web-crear-relacion-desde-el-grafo-evidence-atom-1
-  - path: desk/reviews/task-web-navegador-de-documentos/evidence-tests-1.md
-    name: review-task-web-navegador-de-documentos-evidence-tests-1
-  - path: desk/reviews/task-web-navegador-de-documentos/evidence-commit-1.md
-    name: review-task-web-navegador-de-documentos-evidence-commit-1
-  - path: desk/reviews/task-web-navegador-de-documentos/evidence-atom-1.md
-    name: review-task-web-navegador-de-documentos-evidence-atom-1
-  - path: desk/reviews/task-cada-entrada-expone-una-operacion/preflight-1.md
-    name: review-task-cada-entrada-expone-una-operacion-preflight-1
-  - path: desk/reviews/task-cada-entrada-expone-una-operacion/bundle-1.md
-    name: review-task-cada-entrada-expone-una-operacion-bundle-1
-  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/preflight-1.md
-    name: review-task-autor-y-origen-de-cada-proposicion-preflight-1
-  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/bundle-1.md
-    name: review-task-autor-y-origen-de-cada-proposicion-bundle-1
-  - path: desk/reviews/task-editar-conserva-lo-ajeno/preflight-1.md
-    name: review-task-editar-conserva-lo-ajeno-preflight-1
-  - path: desk/reviews/task-editar-conserva-lo-ajeno/bundle-1.md
-    name: review-task-editar-conserva-lo-ajeno-bundle-1
-  - path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/preflight-1.md
-    name: review-task-proyecciones-que-dicen-sus-reglas-preflight-1
-  - path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/bundle-1.md
-    name: review-task-proyecciones-que-dicen-sus-reglas-bundle-1
-  - path: desk/reviews/task-cada-entrada-expone-una-operacion/evidence-tests-1.md
-    name: review-task-cada-entrada-expone-una-operacion-evidence-tests-1
-  - path: desk/reviews/task-cada-entrada-expone-una-operacion/evidence-commit-1.md
-    name: review-task-cada-entrada-expone-una-operacion-evidence-commit-1
-  - path: desk/reviews/task-cada-entrada-expone-una-operacion/evidence-atom-1.md
-    name: review-task-cada-entrada-expone-una-operacion-evidence-atom-1
-  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-tests-1.md
-    name: review-task-autor-y-origen-de-cada-proposicion-evidence-tests-1
-  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-commit-1.md
-    name: review-task-autor-y-origen-de-cada-proposicion-evidence-commit-1
-  - path: desk/reviews/task-autor-y-origen-de-cada-proposicion/evidence-atom-1.md
-    name: review-task-autor-y-origen-de-cada-proposicion-evidence-atom-1
-  - path: desk/reviews/task-editar-conserva-lo-ajeno/evidence-tests-1.md
-    name: review-task-editar-conserva-lo-ajeno-evidence-tests-1
-  - path: desk/reviews/task-editar-conserva-lo-ajeno/evidence-commit-1.md
-    name: review-task-editar-conserva-lo-ajeno-evidence-commit-1
-  - path: desk/reviews/task-editar-conserva-lo-ajeno/evidence-atom-1.md
-    name: review-task-editar-conserva-lo-ajeno-evidence-atom-1
-  - path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/evidence-tests-1.md
-    name: review-task-proyecciones-que-dicen-sus-reglas-evidence-tests-1
-  - path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/evidence-commit-1.md
-    name: review-task-proyecciones-que-dicen-sus-reglas-evidence-commit-1
-  - path: desk/reviews/task-proyecciones-que-dicen-sus-reglas/evidence-atom-1.md
-    name: review-task-proyecciones-que-dicen-sus-reglas-evidence-atom-1
-  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/preflight-1.md
-    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-preflight-1
-  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/bundle-1.md
-    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-bundle-1
-  - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/preflight-1.md
-    name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-preflight-1
-  - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/bundle-1.md
-    name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-bundle-1
-  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-tests-1.md
-    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-tests-1
-  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-commit-1.md
-    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-commit-1
-  - path: desk/reviews/task-cierre-de-pendientes-de-vistas-y-proyecciones/evidence-atom-1.md
-    name: review-task-cierre-de-pendientes-de-vistas-y-proyecciones-evidence-atom-1
-  - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/evidence-tests-1.md
-    name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-tests-1
-  - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/evidence-commit-1.md
-    name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-commit-1
-  - path: desk/reviews/task-sosten-minimo-certeza-y-consecuencia-de-un-cambio/evidence-atom-1.md
-    name: review-task-sosten-minimo-certeza-y-consecuencia-de-un-cambio-evidence-atom-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-2.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-2
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-2.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-2
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/preflight-3.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-preflight-3
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/preflight-3.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-preflight-3
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/bundle-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-bundle-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/goldens-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-goldens-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/goldens-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-goldens-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/evidence-tests-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-evidence-tests-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/evidence-commit-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-evidence-commit-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/evidence-atom-1.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-evidence-atom-1
-  - path: desk/reviews/task-cortar-los-cruces-de-modulo-antes-de-mover/goldens-2.md
-    name: review-task-cortar-los-cruces-de-modulo-antes-de-mover-goldens-2
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/bundle-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-bundle-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/goldens-2.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-goldens-2
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/goldens-3.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-goldens-3
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-tests-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-tests-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-commit-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-commit-1
-  - path: desk/reviews/task-namespaces-por-modulo-y-regla-en-check-rings/evidence-atom-1.md
-    name: review-task-namespaces-por-modulo-y-regla-en-check-rings-evidence-atom-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/preflight-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-preflight-1
-  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/preflight-1.md
-    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-preflight-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/preflight-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-preflight-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/bundle-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-bundle-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/goldens-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-goldens-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/goldens-2.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-goldens-2
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/evidence-tests-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-evidence-tests-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/evidence-commit-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-evidence-commit-1
-  - path: desk/reviews/task-sacar-del-kernel-lo-que-no-es-kernel/evidence-atom-1.md
-    name: review-task-sacar-del-kernel-lo-que-no-es-kernel-evidence-atom-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/bundle-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-bundle-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/goldens-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-goldens-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/bundle-2.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-bundle-2
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/goldens-2.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-goldens-2
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/evidence-tests-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-evidence-tests-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/evidence-commit-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-evidence-commit-1
-  - path: desk/reviews/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel/evidence-atom-1.md
-    name: review-task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-kernel-evidence-atom-1
-  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/bundle-1.md
-    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-bundle-1
-  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-tests-1.md
-    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-tests-1
-  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-commit-1.md
-    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-commit-1
-  - path: desk/reviews/task-modulo-accion-del-kernel-primer-corte-con-hooks/evidence-atom-1.md
-    name: review-task-modulo-accion-del-kernel-primer-corte-con-hooks-evidence-atom-1
-  - path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/preflight-1.md
-    name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-preflight-1
-  - path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/bundle-1.md
-    name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-bundle-1
-  - path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/evidence-tests-1.md
-    name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-evidence-tests-1
-  - path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/evidence-commit-1.md
-    name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-evidence-commit-1
-  - path: desk/reviews/task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer/evidence-atom-1.md
-    name: review-task-modulo-accion-segundo-corte-disparo-por-cambio-de-ancla-observar-y-proponer-evidence-atom-1
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/preflight-1.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-preflight-1
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/preflight-2.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-preflight-2
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/bundle-1.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-bundle-1
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-tests-1.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-tests-1
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-commit-1.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-commit-1
-  - path: desk/reviews/task-literales-tipados-y-textos-con-idioma-en-el-kernel/evidence-atom-1.md
-    name: review-task-literales-tipados-y-textos-con-idioma-en-el-kernel-evidence-atom-1
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-1.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-1
-  - path: desk/reviews/task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados/preflight-1.md
-    name: review-task-compilador-de-vocabularios-turtle-y-rdf-xml-a-contextos-clojure-y-los-vocabularios-compilados-preflight-1
-  - path: desk/reviews/task-nombres-canonicos-con-skos-y-namespace-por-store/preflight-1.md
-    name: review-task-nombres-canonicos-con-skos-y-namespace-por-store-preflight-1
-  - path: desk/reviews/task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador/preflight-1.md
-    name: review-task-razonamiento-owl-rl-y-formas-shacl-por-el-adaptador-preflight-1
-  - path: desk/reviews/task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl/preflight-1.md
-    name: review-task-modelo-de-documento-como-proyeccion-de-clase-y-forma-shacl-preflight-1
-  - path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-1.md
-    name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-1
-  - path: desk/reviews/task-nombres-canonicos-con-skos-y-namespace-por-store/preflight-2.md
-    name: review-task-nombres-canonicos-con-skos-y-namespace-por-store-preflight-2
-  - path: desk/reviews/task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle/preflight-1.md
-    name: review-task-sparql-por-un-motor-existente-sobre-la-proyeccion-a-turtle-preflight-1
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-1.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-1
-  - path: desk/reviews/task-retirar-kimun-legacy-el-store-viejo/preflight-2.md
-    name: review-task-retirar-kimun-legacy-el-store-viejo-preflight-2
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-2.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-2
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-2.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-2
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-2.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-2
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-3.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-3
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-3.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-3
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-3.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-3
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/preflight-4.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-preflight-4
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-4.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-4
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/preflight-4.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-preflight-4
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/bundle-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-bundle-1
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/bundle-1.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-bundle-1
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/bundle-1.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-bundle-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/goldens-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-goldens-1
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-tests-1.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-tests-1
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-commit-1.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-commit-1
-  - path: desk/reviews/task-politica-de-aportes-de-modelos-y-propuestas-persistidas/evidence-atom-1.md
-    name: review-task-politica-de-aportes-de-modelos-y-propuestas-persistidas-evidence-atom-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-5.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-5
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/preflight-6.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-preflight-6
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/evidence-tests-1.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-evidence-tests-1
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/evidence-commit-1.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-evidence-commit-1
-  - path: desk/reviews/task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida/evidence-atom-1.md
-    name: review-task-compilador-clojure-a-turtle-y-adaptador-semantico-python-de-larga-vida-evidence-atom-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/bundle-2.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-bundle-2
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/goldens-2.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-goldens-2
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/evidence-tests-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-evidence-tests-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/evidence-commit-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-evidence-commit-1
-  - path: desk/reviews/task-un-solo-parser-de-markdown-con-tree-sitter/evidence-atom-1.md
-    name: review-task-un-solo-parser-de-markdown-con-tree-sitter-evidence-atom-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/preflight-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-preflight-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/bundle-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-bundle-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-tests-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-tests-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-commit-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-commit-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-atom-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+  - desk/inbox/20261209-214229-suggestion-medir-kimun-sobre-un-desk-real-de-unos-1-600-documentos-jp-2026-12-09.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
+  - desk/tasks/task-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md
+  - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
 graph_backend: networkx
 policy: {}
+project_graph:
+  document_extractor: desk_doc_nodes_v1
+  file_extractor: desk_source_file_nodes_v1
+  edge_extractor: desk_declared_edges_v1
+  surfaces:
+  - kind: atom
+    directory: desk/atoms
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: materialization
+    directory: desk/materializations
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: role
+    directory: desk/roles
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: runtime_profile
+    directory: desk/runtimes
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: run
+    directory: desk/runs
+    pattern: '**/*.md'
+    identity: document_id
+  - kind: pill
+    directory: desk/contexts
+    pattern: '*.md'
+    identity: document_id
+  - kind: task
+    directory: desk/tasks
+    pattern: '*.md'
+    excluded_names:
+    - Board.md
+    identity: document_id
+  - kind: issue
+    directory: desk/drawer/issues
+    pattern: '*.md'
+    identity: document_id_or_slug
+    closed: status ~ "(?i)^\s*[\"']*closed:*(\s|[\"']*\s*$)" or Status ~ "(?i)^\s*[\"']*closed:*(\s|[\"']*\s*$)"
+  - kind: question
+    directory: desk/drawer/questions
+    pattern: '*.md'
+  - kind: task
+    directory: desk/drawer/tasks
+    pattern: '*.md'
+    excluded_names:
+    - Board.md
+    identity: document_id
+  - kind: feature
+    directory: desk/drawer/features
+    pattern: '*.md'
+  - kind: use_case
+    directory: desk/drawer/use-cases
+    pattern: '*.md'
+  - kind: stress_test
+    directory: desk/drawer/stress-tests
+    pattern: '**/*.md'
+  - kind: diagram
+    directory: docs/diagrams
+    pattern: '**/*'
+    suffixes:
+    - .md
+    - .mmd
+  - kind: doc
+    directory: docs
+    pattern: '**/*.md'
+    excluded_parts:
+    - diagrams
+  - kind: doc
+    directory: ''
+    pattern: README.md
+  - kind: doc
+    directory: deskops/data
+    pattern: '**/*.md'
+  - kind: spec
+    directory: spec
+    pattern: '**/*'
+    suffixes:
+    - .md
+    - .yaml
+    - .yml
+  - kind: board
+    directory: desk/tasks
+    pattern: Board.md
+    identity: document_id
+  - kind: drawer_board
+    directory: desk/drawer/tasks
+    pattern: Board.md
+  - kind: ritual
+    directory: desk/rituals
+    pattern: '*.md'
+    identity: document_id
+  - kind: step
+    directory: desk/steps
+    pattern: '*.md'
+    identity: document_id
+  file_rules:
+  - kind: spec
+    file_kind: spec
+    path_prefixes:
+    - spec
+    - docs/architecture
+    suffixes:
+    - .md
+    - .yaml
+    - .yml
+  - kind: test_file
+    file_kind: test
+    path_prefixes:
+    - tests
+    suffixes:
+    - .py
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .cfg
+    - .ini
+    - .toml
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .json
+    - .yaml
+    - .yml
+    hidden_name: true
+  - kind: config_file
+    file_kind: config
+    suffixes:
+    - .json
+    - .yaml
+    - .yml
+    stem_keywords:
+    - config
+    - namespace
+    - registry
+  - kind: source_file
+    file_kind: source
+    path_prefixes:
+    - desk
+    - deskops
+    suffixes:
+    - .py
+  exclusions:
+    directories:
+    - .git
+    - .mypy_cache
+    - .pytest_cache
+    - .ruff_cache
+    - .tmp
+    - .venv
+    - __pycache__
+    - build
+    - dist
+    - node_modules
+    - tools
+    - venv
+    path_prefixes:
+    - .sldb/runtime
+    - .sldb/core/documents
+    - .sldb_cache
+    - tests/fixtures
+    unwalked_prefixes:
+    - runs
+    suffixes:
+    - .pyc
+    - .pyo
+    path_endings:
+    - .graph.json
+    - .kgdb.json
+    - .snapshot.json
+  declared_file_targets:
+  - directory: desk/materializations
+    field: target_identity
+    kind: source_file
+    file_kind: source
+    source_kind: declared_materialization_target
+  reference_fields:
+  - path:
+    - atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+    index_owned: true
+  - path:
+    - source_atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+    index_owned: true
+  - path:
+    - materialization
+    - source_atoms
+    target_prefix: 'atom:'
+    default_role: references
+    allowed_roles:
+    - references
+    - documents
+    - specifies
+    - constrains
+    - validates
+  - path:
+    - materialization
+    - target_identity
+    default_role: references
+    scalar_only: true
+  - path:
+    - target_identity
+    default_role: references
+    scalar_only: true
+  fields_by_kind:
+    drawer_board:
+    - tasks
+    - pills
+    - rituals
+    step: []
+    atom:
+    - supersedes
+    - partial_supersedes
+    pill: []
+    task:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    role: []
+    runtime_profile: []
+    ritual: []
+    board:
+    - tasks
+    - pills
+    - rituals
+    run:
+    - task_id
+    - role_id
+  fields_by_model:
+    AtomAdrDoc:
+    - supersedes
+    - partial_supersedes
+    AtomDoc: []
+    OperationalArtifactDoc: []
+    PrimitiveDoc: []
+    BoardDoc:
+    - tasks
+    - pills
+    - rituals
+    CrossroadDoc: []
+    DeskFAQDoc: []
+    InboxNoteDoc: []
+    MaterializationContractDoc: []
+    PillDoc: []
+    ProtoAtomDoc: []
+    RepositoryDoc: []
+    ReviewDoc: []
+    RitualDoc: []
+    RoleDoc: []
+    RunDoc:
+    - task_id
+    - role_id
+    RuntimeProfileDoc: []
+    StepDoc: []
+    TaskDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskAggregateDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskCodeDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDebugDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDecisionDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskDocsDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskExternalDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+    TaskRefactorDoc:
+    - references
+    - depends_on
+    - inherits_from
+    - current_node
+    - pills
+    - atoms
+  kind_by_model:
+    AtomAdrDoc: atom
+    AtomDoc: atom
+    BoardDoc: board
+    CrossroadDoc: crossroad
+    DeskFAQDoc: faq
+    InboxNoteDoc: inbox-note
+    MaterializationContractDoc: materialization
+    PillDoc: pill
+    ProtoAtomDoc: protoatom
+    RepositoryDoc: repository
+    ReviewDoc: review
+    RitualDoc: ritual
+    RoleDoc: role
+    RunDoc: run
+    RuntimeProfileDoc: runtime_profile
+    StepDoc: step
+    TaskDoc: task
+    TaskAggregateDoc: task
+    TaskCodeDoc: task
+    TaskDebugDoc: task
+    TaskDecisionDoc: task
+    TaskDocsDoc: task
+    TaskExternalDoc: task
+    TaskRefactorDoc: task
+  provenance_fields:
+  - from_drawer
+  section_mentions:
+  - headings:
+    - related atoms
+    - source atoms
+    - related tasks
+    - related issues
+    - related task
+    - related issue
+    patterns:
+    - regex: (?<![\w:./-])atom:atom-[a-z0-9][a-z0-9-]*(?![\w:/-]|\.\w)
+      target: '{0}'
+    - regex: \batom-[a-z0-9][a-z0-9-]*\b
+      target: atom:{0}
+    - regex: (?<![\w-])(?P<kind>task|issue)-[a-z0-9][a-z0-9-]*\b
+      target: '{kind}:{0}'
+    role: references
+  - headings:
+    - source
+    - sources
+    - diagram source
+    - diagram sources
+    patterns:
+    - regex: (?<![\w/.-])(?P<path>(?:deskops|desk|tests|spec|docs)/[A-Za-z0-9_./-]+\.(?:py|yaml|yml|md|toml|json|mmd))(?![\w/.-])
+      target: '{path}'
+    role: references
+    kinds:
+    - diagram
+  line_mentions:
+  - kinds:
+    - task
+    - issue
+    excluded_path_prefixes:
+    - desk/drawer/tasks
+    skipped_frontmatter_fields:
+    - from_drawer
+    patterns:
+    - regex: (?<![\w/.-])(?P<path>(?:deskops|desk|tests|spec|docs)/[A-Za-z0-9_./-]+\.(?:py|yaml|yml|md|toml|json|mmd))(?![\w/.-])
+      target: '{path}'
+    role: references
+    locator: source-file-reference
+  - kinds:
+    - task
+    - issue
+    excluded_path_prefixes:
+    - desk/drawer/tasks
+    skipped_frontmatter_fields:
+    - from_drawer
+    patterns:
+    - regex: (?<![\w:./-])atom:atom-[a-z0-9][a-z0-9-]*(?![\w:/-]|\.\w)
+      target: '{0}'
+    role: references
+    locator: atom-mention
+  - kinds:
+    - drawer_board
+    patterns:
+    - regex: (?<=^- `)(?:tasks/|issues/)?(?P<id>(?P<kind>task|issue)-[^`\s/]+?)(?:\.md)?(?=`)
+      target: '{kind}:{id}'
+    role: references
+    locator: drawer-bullet
+  missing_target_kinds:
+  - parts:
+    - docs
+    - diagrams
+    kind: diagram
+  - parts:
+    - docs
+    kind: doc
+  - parts:
+    - tests
+    kind: test_file
+  - parts:
+    - spec
+    kind: spec
+  - parts: []
+    one_of_first:
+    - desk
+    - deskops
+    ending: .py
+    kind: source_file
 tag_models:
 - AtomDoc
 - ProtoAtomDoc
 - TaskDoc
 tag_namespaces:
+- name: architecture
+  hierarchical: true
+  folder_axis: false
+  definition: Part of the system a task changes (kernel, ops, face, lib, packages).
+  scope_note: 'Use when: The task is scoped to one part of the architecture as a whole. Not when: A module,
+    domain or layer tag names the subject more precisely.'
+  examples:
+  - architecture:kernel
+  - architecture:packages
+- name: area
+  hierarchical: true
+  folder_axis: false
+  definition: Work area or migration batch a task belongs to.
+  scope_note: 'Use when: The task is grouped by the area of the system it touches. Not when: A domain,
+    system, or layer tag already names that grouping.'
+  examples:
+  - area:models
+  - area:sldb-migrate
 - name: artifact
   hierarchical: false
   folder_axis: false
@@ -754,21 +757,44 @@ tag_namespaces:
     model: CrossroadDoc
     field: path
     value: bare
+  definition: Problem domain or durable area of concern.
+  scope_note: 'Use when: The atom belongs to a reusable problem domain. Not when: A more specific system,
+    topic, layer, or pattern tag applies.'
+  examples:
+  - domain:knowledge-management
+  - domain:task-execution
 - name: host
   hierarchical: false
   folder_axis: false
 - name: layer
   hierarchical: true
   folder_axis: false
+  definition: Architectural layer where the atom applies.
+  scope_note: 'Use when: The atom is scoped to a layer of the system. Not when: The tag names only a broad
+    topic or system.'
+  examples:
+  - layer:document-model
+  - layer:runtime
+  - layer:cli
 - name: source
   hierarchical: false
   folder_axis: false
 - name: system
   hierarchical: true
   folder_axis: false
+  definition: System, project, or tool the atom belongs to.
+  scope_note: 'Use when: The atom is about a specific system. Not when: The tag is only a general topic.'
+  examples:
+  - system:deskops
 - name: topic
   hierarchical: true
   folder_axis: false
+  definition: Subject area discussed by the atom.
+  scope_note: 'Use when: The atom is about a conceptual topic. Not when: The atom describes a reusable
+    implementation shape.'
+  examples:
+  - topic:atoms
+  - topic:composition
 - name: workspace
   hierarchical: false
   folder_axis: false

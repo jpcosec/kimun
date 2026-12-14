@@ -151,14 +151,23 @@
   [node]
   (first (remove #(= "comment" (:type %)) (named-children node))))
 
+(defn- leading-blank-lines
+  "How many lines `cleandoc` drops at the start of `s`: the blank lines before
+   its first non-blank one."
+  [s]
+  (count (take-while str/blank? (butlast (str/split s #"\n" -1)))))
+
 (defn- first-string-doc
-  "`{:node n :text s}` when the first statement of `body` is a string literal."
+  "`{:node n :text s :text-line l}` when the first statement of `body` is a
+   string literal, `l` the 0-based line of the file where `s` starts."
   [table bytes body]
   (when-let [stmt (first-statement body)]
     (when (= "expression_statement" (:type stmt))
       (let [kids (named-children stmt)]
         (when (and (= 1 (count kids)) (contains? (:string-types table) (:type (first kids))))
-          {:node stmt :text (cleandoc (string-value bytes (first kids)))})))))
+          (let [raw (string-value bytes (first kids))]
+            {:node stmt :text (cleandoc raw)
+             :text-line (+ (first (:start_point stmt)) (leading-blank-lines raw))}))))))
 
 (defn- strip-comment
   "The text of a doc comment without its delimiters (`/** … */`, ` * `, `--`, `//`, `#`)."
@@ -182,19 +191,24 @@
                     (recur (dec j) c (cons c out))
                     out))))]
     (when (seq run)
-      {:lines [(first (span-lines (first run))) (second (span-lines (last run)))]
-       :bytes [(:start_byte (first run)) (:end_byte (last run))]
-       :text (cleandoc (str/join "\n" (map #(strip-comment (node-text bytes %)) run)))})))
+      (let [raw (str/join "\n" (map #(strip-comment (node-text bytes %)) run))
+            first-line (first (span-lines (first run)))]
+        {:lines [first-line (second (span-lines (last run)))]
+         :bytes [(:start_byte (first run)) (:end_byte (last run))]
+         :text (cleandoc raw)
+         :text-line (+ first-line (leading-blank-lines raw))}))))
 
 (defn- docstring-of
-  "`{:lines :bytes :text}` of the docstring of the definition `d` (`unwrap`) at
+  "`{:lines :bytes :text :text-line}` (`:text-line` the 0-based line of the file
+   where `:text` starts) of the docstring of the definition `d` (`unwrap`) at
    `siblings[i]`, or nil."
   [table bytes d siblings i]
   (let [{:keys [strategy] :as rule} (:docstring table)]
     (case strategy
       :first-string (when-let [body (pick (:node d) (or (:body (:spec d)) {:field "body"}))]
-                      (when-let [{:keys [node text]} (first-string-doc table bytes body)]
-                        {:lines (span-lines node) :bytes [(:start_byte node) (:end_byte node)] :text text}))
+                      (when-let [{:keys [node text text-line]} (first-string-doc table bytes body)]
+                        {:lines (span-lines node) :bytes [(:start_byte node) (:end_byte node)] :text text
+                         :text-line text-line}))
       :leading-comment (leading-comment-doc rule bytes siblings i)
       nil)))
 
@@ -306,8 +320,9 @@
 (defn elements
   "The anchorable parts of `text` under `table`: one `{:locator {:symbol path}
    :kind :definition :symbol-kind k :name :lines :bytes :hash :text}` per symbol
-   and one `{:locator {:docstring path} :kind :docstring …}` per docstring, in
-   source order."
+   and one `{:locator {:docstring path} :kind :docstring … :text-line l}` per
+   docstring (`l` the 0-based line where its cleaned `:text` starts), in source
+   order."
   ([host table text] (elements host table text (parse table text)))
   ([host table text cst]
    (into []
@@ -316,7 +331,7 @@
                              (assoc :locator {:symbol path} :kind :definition :symbol-kind kind
                                     :hash (canon/digest host (:text s))))
                          (when doc
-                           [(-> (select-keys doc [:lines :bytes :text])
+                           [(-> (select-keys doc [:lines :bytes :text :text-line])
                                 (assoc :name (:name s) :locator {:docstring path} :kind :docstring
                                        :symbol-kind kind :hash (canon/digest host (:text doc))))]))))
          (symbols table text cst))))
@@ -406,7 +421,8 @@
 
 (defn language
   "The `kimun.kernel.trees.language` map of the grammar `table`: the parts are
-   `elements`, none when the pod is not there or does not know the grammar."
+   `elements`, none when the pod is not there or does not know the grammar; the
+   inner text of a docstring part (`:content`) is its cleaned text."
   [table]
   (let [exts (:extensions table)]
     {:id (:id table)
@@ -417,6 +433,9 @@
                 (try (elements host table text)
                      (catch #?(:clj Exception :cljs :default) _ nil))))
      :find matching-elements
+     :content (fn [_ part]
+                (when (= :docstring (:kind part))
+                  {:text (:text part) :line (:text-line part)}))
      :unsupported (str "a " (name (:id table)) " file anchors whole or by {:symbol \"Class.method\"} or {:docstring \"Class.method\"}")}))
 
 (def languages

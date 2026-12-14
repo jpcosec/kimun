@@ -152,7 +152,89 @@
     :description "Compact ASTs and infer structural signatures for project files (optional `paths`, else whole project)."
     :inputSchema (obj {:paths {:type "array" :items {:type "string"}
                                :description "Optional project file paths to compact; omit for all project files."}})
-    :argv (fn [a] (into ["types" "compact"] (get a "paths")))}])
+    :argv (fn [a] (into ["types" "compact"] (get a "paths")))}
+   {:name "kimun_models_list" :read-only true
+    :description "The `(def-projection …)` models the project declares: each one's name, class, shape and the fields it reads."
+    :inputSchema (obj {})
+    :argv (fn [_] ["models" "list"])}
+   {:name "kimun_models_show" :read-only true
+    :description "The rules of one declared model: its class, shape, template, the fields it reads and what a round trip may not keep."
+    :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}} ["name"])
+    :argv (fn [a] ["models" "show" (get a "name")])}
+   {:name "kimun_models_remove_field" :read-only false
+    :description "WRITES: stops the declared model from reading a field, taking its entry out of the projection's :fields map. The shape keeps the property; the write is rolled back, with the reason, when the project stops reading or a shape is left with nothing to read a field it requires."
+    :inputSchema (obj {:name {:type "string" :description "The projection name, as models list gives it"}
+                       :term {:type "string" :description "The field term, e.g. note.model/tags"}} ["name" "term"])
+    :argv (fn [a] ["models" "remove-field" (get a "name") (get a "term")])}
+   {:name "kimun_models_add_field" :read-only false
+    :description "WRITES: makes the declared model read a field its shape already declares, appending the entry to the projection's :fields map. A field the shape does not declare is refused; the write is rolled back with what the reader said."
+    :inputSchema (obj {:name {:type "string" :description "The projection name"}
+                       :term {:type "string" :description "The field term, e.g. note.model/summary"}
+                       :key {:type "string" :description "The key the field is read from"}
+                       :placement {:type "string" :description "frontmatter, title or section"}
+                       :title {:type "string" :description "The section title, for a section field"}}
+                      ["name" "term" "key" "placement"])
+    :argv (fn [a] (cond-> ["models" "add-field" (get a "name") (get a "term")
+                           "--key" (get a "key") "--placement" (get a "placement")]
+                    (get a "title") (into ["--title" (get a "title")])))}
+   {:name "kimun_models_check" :read-only true
+    :description "Whether the documents the declared models link can be read and written under them: unreadable documents, broken round trips and shape violations fail."
+    :inputSchema (obj {:name {:type "string" :description "Optional: only this model"}})
+    :argv (fn [a] (cond-> ["models" "check"]
+                    (get a "name") (conj (get a "name"))))}
+   {:name "kimun_graph_data" :read-only true
+    :description "The propositions of the project as a node/link graph: nodes (id, label, kind, semantics), edges (source, target, relation as its context writes it, at) and stats. Same data as GET /api/graph."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation, e.g. desk/isa"}
+                       :kind {:type "string" :description "Only the edges that touch a node of this kind"}
+                       :limit {:type "integer" :description "Keep at most this many edges (default 300)"}})
+    :argv (fn [a] (cond-> ["graph" "data"]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (get a "kind") (into ["--kind" (get a "kind")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
+   {:name "kimun_graph_node" :read-only true
+    :description "One node of the graph with what leaves it (`out`) and what reaches it (`in`), each edge with its relation, context and declaration site."
+    :inputSchema (obj {:node {:type "string" :description "The node ID, e.g. a term or an anchor ID"}} ["node"])
+    :argv (fn [a] ["graph" "node" (get a "node")])}
+   {:name "kimun_graph_neighbors" :read-only true
+    :description "The nodes joined to `node` by any relation (or by `relation`), each with the relation and whether it leaves (`out`) or reaches (`in`) the node."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "Only this relation"}} ["node"])
+    :argv (fn [a] (cond-> ["graph" "neighbors" (get a "node")]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_graph_descendants" :read-only true
+    :description "The transitive closure of `node` over `relation`, nearest first; a cycle is walked once."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "The relation to walk, e.g. vocab.rdfs/subClassOf"}} ["node" "relation"])
+    :argv (fn [a] ["graph" "descendants" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_export" :read-only true
+    :description "The whole graph as the portable node-link map ({\"directed\" \"multigraph\" \"graph\" \"nodes\" \"links\"}), the shape a graph UI consumes; `relation` keeps the links of one relation."
+    :inputSchema (obj {:relation {:type "string" :description "Only the links of this relation, as its context writes it"}})
+    :argv (fn [a] (cond-> ["graph" "export"]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_graph_parent" :read-only true
+    :description "The nodes that reach `node` in one step over `relation` (the reverse of one step of `descendants`), each with its proposition."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "The relation to walk"}} ["node" "relation"])
+    :argv (fn [a] ["graph" "parent" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_roots" :read-only true
+    :description "The tops of `relation`: the nodes that reach another node over it and that no other node reaches over it. A node outside the relation is not a root of it, and a cycle with no entrance has no root."
+    :inputSchema (obj {:relation {:type "string" :description "The relation whose tops are asked for"}} ["relation"])
+    :argv (fn [a] ["graph" "roots" "--relation" (get a "relation")])}
+   {:name "kimun_graph_find" :read-only true
+    :description "The nodes whose ID or label holds `text`, case insensitive, best match first (exact label, label prefix, exact ID, then the ones that hold it). Text over the graph the declarations name, not over the files."
+    :inputSchema (obj {:text {:type "string" :description "The text to look for"}
+                       :kind {:type "string" :description "Only nodes of this kind"}
+                       :limit {:type "integer" :description "At most this many nodes (default 20)"}} ["text"])
+    :argv (fn [a] (cond-> ["graph" "find" (get a "text")]
+                    (get a "kind") (into ["--kind" (get a "kind")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
+   {:name "kimun_graph_cycles" :read-only true
+    :description "The node paths that close a cycle over the declared relations (optionally only `relation`)."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation"}
+                       :limit {:type "integer" :description "At most this many paths (default 20)"}})
+    :argv (fn [a] (cond-> ["graph" "cycles"]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}])
 
 (defn- all-tools [ctx]
   (into tools (:extra-tools ctx)))
@@ -172,6 +254,8 @@
     "string" (string? v)
     "boolean" (boolean? v)
     "array" (and (sequential? v) (every? #(type-ok? items %) v))
+    "integer" (integer? v)
+    "number" (number? v)
     false))
 
 (defn- option-like

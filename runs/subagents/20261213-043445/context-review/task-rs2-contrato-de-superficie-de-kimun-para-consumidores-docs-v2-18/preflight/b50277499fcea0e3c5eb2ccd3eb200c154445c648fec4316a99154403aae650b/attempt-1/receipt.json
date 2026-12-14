@@ -1,0 +1,9 @@
+{
+  "key": "task-rs2-contrato-de-superficie-de-kimun-para-consumidores-docs-v2-18/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "b50277499fcea0e3c5eb2ccd3eb200c154445c648fec4316a99154403aae650b",
+  "output_sha256": "71ec3ebce5cc9061ce1b4a405cff32360c5874e5193dc14789098d8b423d5217",
+  "start": "2026-12-13T04:34:46.038210+00:00",
+  "end": "2026-12-13T04:34:53.399643+00:00"
+}

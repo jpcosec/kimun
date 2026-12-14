@@ -99,10 +99,19 @@
       (is (= 1 exit) (str from " -> " to))
       (is (str/includes? out (str from ": forbidden require " to)) out)))
   (doseq [[from to] [["kimun.lib.models.good" "kimun.lib.markdown.ast"]
-                     ["kimun.lib.models.good" "kimun.lib.session.session"]
+                     ["kimun.lib.models.good" "kimun.kernel.graph.db"]
                      ["kimun.face.good" "kimun.ops.plugins"]
-                     ["kimun.face.good" "kimun.face.errors"]]]
+                     ["kimun.face.good" "kimun.face.errors"]
+                     ["kimun.face.good" "kimun.kernel.base.err"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to)))
+  ;; lib -> lib only along a frozen edge of `lib-deps`, and a face reaches kernel and lib
+  ;; only through ops (scripts/check_rings.clj, 2026-12-09)
+  (doseq [[from to] [["kimun.lib.models.bad" "kimun.lib.session.session"]
+                     ["kimun.face.bad" "kimun.lib.session.session"]
+                     ["kimun.face.bad" "kimun.kernel.graph.db"]]]
+    (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
+      (is (= 1 exit) (str from " -> " to))
+      (is (str/includes? out (str from ": forbidden require " to)) out)))
   (let [{:keys [exit out]} (lint-of {"kimun/old/gone.cljc" (ns-source "kimun.old.gone" "clojure.string")})]
     (is (= 1 exit))
     (is (str/includes? out "namespace outside every module") out)))
@@ -127,8 +136,9 @@
       (is (str/includes? out (str from ": forbidden require " to)) out)))
   (is (= 1 (exit-of "kimun.kernel.action.bad" "sci.core")) "the kernel never requires sci")
   (is (= 1 (exit-of "kimun.kernel.action.bad" "babashka.fs")))
-  (doseq [from ["kimun.lib.models.good" "kimun.ops.good" "kimun.face.good"]]
-    (is (= 0 (exit-of from "kimun.kernel.action.hooks")) from)))
+  (doseq [from ["kimun.lib.models.good" "kimun.ops.good"]]
+    (is (= 0 (exit-of from "kimun.kernel.action.hooks")) from))
+  (is (= 1 (exit-of "kimun.face.bad" "kimun.kernel.action.hooks")) "a face reaches actions through ops"))
 
 (deftest a-namespace-outside-every-module-fails
   (let [{:keys [exit out]} (lint-of {"kimun/surface/bad.cljc" (ns-source "kimun.surface.bad" "clojure.string")})]

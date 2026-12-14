@@ -26,7 +26,8 @@ above; the plan, in stages, is `docs/v2/drafts/plan-producto.md` (approved by th
   share relations.
 - Readers & projections by class: `(reading ...)` and `(def-projection ...)` with SHACL shapes;
   `fields get|set` and `extract|render|validate` read/write projection-linked Markdown files directly.
-- `declare add` appends one form to a declaration file (the only write of the group).
+- `declare add` appends one form to a declaration file and `declare remove --to FILE 'FORM'` takes
+  that same top-level form out again (both verify the project still evaluates; git keeps the history).
 - `declare anchors [--since COMMIT]` resolves the `(at …)` anchors of declarations against the
   files; git says which files changed, and only those are opened.
 - Sensor & health: `stores seen [--set COMMIT]` (`.kimun/seen.edn` pointer only), `stores changed`,

@@ -3,20 +3,15 @@
    as a path ending in `.edn` (loaded directly) or the name of a declared
    `(def-projection ...)` in the project session (`:cli/unknown-model` if absent)."
   (:require [babashka.fs :as fs]
+            [kimun.ops.models :as ops-models]
             [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.walk :as walk]
+            [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
-            [kimun.lib.models.descriptor :as descriptor]
-            [kimun.lib.models.edit :as edit]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.models.render :as render]
-            [kimun.lib.models.validate :as validate]
-            [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))
 
 (def spec
@@ -50,16 +45,32 @@
       (err/raise :validate/bad-data (str "payload " p " must be a mapping of field -> value") {:path p}))
     (walk/postwalk #(cond (map? %) (into {} %) (seq? %) (vec %) :else %) v)))
 
+(defn- section-hint
+  "The hint for `field` when its description says it is read from a section: the extraction
+   matches the template's nodes in order, so the body has to be preceded by the template's
+   prompt line. Nil for the other placements."
+  [field]
+  (let [desc (str (:description field))]
+    (when (str/includes? desc "(section)")
+      (str "«" desc "»: the section body needs the template's prompt line in front of it"))))
+
 (defn- extract-strict
-  "Extracts `text` under `d` and raises `:validate/missing` if any `rev` field is nil or blank."
+  "Extracts `text` under `d` and raises `:validate/missing` if any `rev` field is nil or blank.
+   The raw extraction runs first, so the failure can name where the field lives: a section field
+   needs the template's prompt line before its body, and that is invisible in a bare field name
+   (2026-12-13: two desk tasks lost their prompts and the projection said only `done_when`)."
   [d text]
-  (let [payload (extract/extract d text)
-        empty (vec (filter #(contains? #{nil ""} (get payload %)) (edit/rev-fields d)))]
+  (let [raw (ops-models/extract-raw (:template d) text)
+        empty (vec (filter #(contains? #{nil ""} (get raw %)) (ops-models/rev-fields d)))
+        by-name (into {} (map (juxt :name identity) (:fields d)))
+        hints (into {} (keep (fn [k] (when-let [h (section-hint (get by-name k))] [k h])) empty))]
     (when (seq empty)
       (err/raise :validate/missing
-                 (str "the document has no value for required field(s): " (str/join ", " empty))
-                 {:model (:model/name d) :fields empty}))
-    payload))
+                 (str "the document has no value for required field(s): " (str/join ", " empty)
+                      (when (seq hints) (str ". " (str/join "; " (map (fn [[k h]] (str k " — " h)) hints)))))
+                 (cond-> {:model (:model/name d) :fields empty}
+                   (seq hints) (assoc :sections hints))))
+    (ops-models/extract d text)))
 
 (defn resolve-model
   "Resolves `MODEL`: if ending in `.edn`, reads and validates the model descriptor
@@ -71,19 +82,19 @@
       (err/raise :cli/usage "missing MODEL (path to .edn or declared projection name)" {}))
     (if (str/ends-with? m ".edn")
       (let [p (file! m cwd "model")]
-        (descriptor/validate! (edn/read-string (slurp p))))
+        (ops-models/validate-descriptor! (edn/read-string (slurp p))))
       (let [root (plugins/project-root (or cwd "."))]
         (plugins/with-project-session
          (str root)
          {:memory true :read-only true :no-reading true}
          (fn [{:keys [session]}]
-           (let [db (:db (session/snapshot session))
+           (let [db (ops-models/session-db session)
                  proj (get-in db [:projections m])]
              (when-not proj
                (err/raise :cli/unknown-model
                           (str "unknown projection model `" m "`")
                           {:model m}))
-             (projection/projection-descriptor db proj))))))))
+             (ops-models/descriptor db proj))))))))
 
 (defn- write-out
   "Writes rendered `text` to `:output` file unless nil or `\"-\"`."
@@ -112,7 +123,7 @@
   [sub opts {:keys [cwd] :as ctx}]
   (let [d (resolve-model sub opts ctx)
         data (or (:data opts) (err/raise :cli/usage "`render` needs --data FILE" {:command "render"}))
-        md (render/render d (read-data data cwd))
+        md (ops-models/render d (read-data data cwd))
         written (write-out opts cwd (str md "\n"))]
     (out/ok "render" {:data (if written {:model (:model/name d) :output written} md)})))
 
@@ -129,7 +140,7 @@
                 (:input opts) {:markdown (slurp (file! (:input opts) cwd "input"))}
                 (:data opts) {:data (read-data (:data opts) cwd)}
                 :else (err/raise :cli/usage "`validate` needs --input FILE or --data FILE" {:command "validate"}))
-        r (validate/validate d input mode)]
+        r (ops-models/validate d input mode)]
     (if (:ok r)
       (out/ok "validate" {:data {:ok true :model (:model/name d) :mode mode :errors []}})
       (out/failure :validate/invalid
@@ -138,7 +149,16 @@
                    3))))
 
 (defn dispatcher
-  "Group dispatcher for `extract`, `render`, and `validate`."
+  "Group dispatcher for `extract`, `render`, and `validate`. The group takes the model as its
+   first positional argument and nothing else: an extra one is a mistake, not something to
+   ignore (`extract TaskDoc --input doc.md extra` used to answer ok, 2026-12-13)."
   [command]
   (let [f ({"extract" extract-cmd "render" render-cmd "validate" validate-cmd} command)]
-    (fn [sub _args opts ctx] (f sub opts ctx))))
+    (fn [sub args opts ctx]
+      ;; The model arrives as `sub` (`kimun extract TaskDoc …`); any positional after it is extra.
+      (when (seq args)
+        (cli-args/usage! command sub
+                         (str "`" command "` takes at most one MODEL, got "
+                              (pr-str (vec (cons sub args))))
+                         {:args (vec (cons sub args))}))
+      (f sub opts ctx))))

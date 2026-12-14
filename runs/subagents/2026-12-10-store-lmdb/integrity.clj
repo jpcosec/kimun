@@ -1,0 +1,7 @@
+(require '[kimun.kernel.ports.datalevin :as d])
+(def c (d/open-conn (first *command-line-args*) {}))
+(def kv (d/datalog-kv c))
+(d/open-dbi! kv "kimun-files")
+(def ks (map first (d/get-kv-range kv "kimun-files")))
+(println "keys" (count ks))
+(println "integrity" (try (d/transact-kv! kv (mapv #(vector :del "kimun-files" %) ks)) :ok (catch Throwable _ :CORRUPT)))

@@ -21,6 +21,7 @@
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.models.projection :as projection]
+            [kimun.lib.pkg.resolver :as pkg-resolver]
             [kimun.lib.session.engine :as engine]))
 
 (def project-dir
@@ -75,17 +76,11 @@
     :doc "Export views drawn with a notation to the spec YAML specIR and sldb render"
     :commands {"export" {:doc "Write the specIR spec of a view (`--view NAME|EDN --notation ID [--out FILE]`)"}}}
    {:name "stores" :doc "Manage local content-addressed stores and git change sensing" :commands {}}
-   {:name "docs" :doc "Ingest, track, render, recover links, and compose documents" :commands {}}
    {:name "models" :doc "Define, inspect, and evolve typed document models" :commands {}}
    {:name "graph" :doc "Query and analyze knowledge graphs (from `.kimun` store or governed declarations)" :commands {}}
-   {:name "edges" :doc "Inspect and link store graph edges" :commands {}}
-   {:name "predicates" :doc "Manage relation predicate definitions" :commands {}}
-   {:name "find" :doc "Search documents, structured addresses, and semantic tags" :commands {}}
-   {:name "corpus" :doc "Rank and search corpus full-text indexes" :commands {}}
    {:name "fields" :doc "Query and update typed fields" :commands {}}
-   {:name "sections" :doc "List and query document sections" :commands {}}
-   {:name "semantic" :doc "Inspect and mutate semantic tag DAGs" :commands {}}
    {:name "include" :doc "Check and materialize git-versioned include boundaries" :commands {}}
+   {:name "doctor" :doc "Unified project diagnostics classifying expected, repairable, and error findings" :commands {}}
    {:name "code" :doc "Sandboxed read-only SDK Clojure Code Mode" :commands {}}
    {:name "serve" :doc "Expose Kimun CLI and DB surfaces over HTTP" :commands {}}
    {:name "mcp" :doc "Serve JSON-RPC Model Context Protocol tools over stdio" :commands {}}])
@@ -115,10 +110,21 @@
       [])))
 
 (defn project-sources
-  "Reads `{:file rel :text ...}` entries for all `*.clj` under `<root>/kimun/`."
+  "Reads `{:file rel :text ...}` entries for all `.clj` entries pinned via
+   `kimun.lock.edn` (deduplicated against local files) and all `*.clj` under
+   `<root>/kimun/`."
   [root]
-  (mapv (fn [f] {:file f :text (slurp (str (fs/path root f)))})
-        (project-files root)))
+  (let [local-rels (project-files root)
+        local-reals (into #{}
+                          (map (fn [f] (str (fs/real-path (fs/path root f)))))
+                          local-rels)
+        locked-items (->> (pkg-resolver/locked-clj-entries root)
+                          (remove #(contains? local-reals (:real %))))]
+    (into (mapv (fn [{:keys [abs rel]}]
+                  {:file rel :text (slurp (str abs))})
+                locked-items)
+          (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
+               local-rels))))
 
 (defn project-reader
   "Returns `(fn [relative-path] text-or-nil)` safely scoped under `root`."
@@ -177,60 +183,248 @@
               :propositions (reading/combine declared emitted)
               :reading-errors errors})))))))
 
+(defn- ops-from-emitted
+  "Converts emitted `(reading ...)` propositions into `:assert` transaction ops."
+  [emitted]
+  (mapv (fn [p]
+          (cond-> {:op :assert
+                   :r (:r p)
+                   :a (:a p)
+                   :b (:b p)
+                   :context (:context p)
+                   :at (:at p)
+                   :how (:how p)
+                   :by (:by p)}
+            (:source p) (assoc :source (:source p))
+            (:sources p) (assoc :sources (:sources p))))
+        emitted))
+
+(defn declaration-or-lock-path?
+  "True when relative path `rel` is a governed `.clj` declaration, `kimun.edn`,
+   or `kimun.lock.edn` whose change requires reloading project declarations."
+  [rel]
+  (let [norm (authoring/normalize-rel-path (str rel))]
+    (or (and (str/starts-with? norm (str project-dir "/"))
+             (str/ends-with? norm ".clj"))
+        (= norm "kimun.lock.edn")
+        (= norm "kimun.edn"))))
+
+(defn- incremental-reading-ops
+  "Runs compiled readers `rs` directly on `changed-vec` without re-scanning
+   project declarations or opening the git-blob cache."
+  [root rs gen-paths changed-vec]
+  (let [{:keys [emitted errors]} (reading/run rs changed-vec {:read-now (project-reader root)
+                                                             :exclude gen-paths})]
+    {:ops (ops-from-emitted emitted)
+     :reading-errors errors}))
+
 (defn reading-assert-ops
   "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`.
    When `file-paths` is supplied, limits inspection to those project paths.
-   When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting."
-  ([root sources] (reading-assert-ops root sources nil false))
-  ([root sources file-paths] (reading-assert-ops root sources file-paths false))
-  ([root sources file-paths tolerant?]
+   When `tolerant?` is true, isolates broken `.clj` declaration files instead of aborting.
+   Optional `opts`: `{:eval-cache atom :reading-mem-cache atom}`."
+  ([root sources] (reading-assert-ops root sources nil false {}))
+  ([root sources file-paths] (reading-assert-ops root sources file-paths false {}))
+  ([root sources file-paths tolerant?] (reading-assert-ops root sources file-paths tolerant? {}))
+  ([root sources file-paths tolerant? opts]
    (when (seq sources)
-     (let [t-res (when tolerant? (declare/read-project-tolerant host/host sources {}))
+     (let [eval-opts {:eval-cache (or (:eval-cache opts) declare/eval-cache*)}
+           t-res (when tolerant? (declare/read-project-tolerant host/host sources eval-opts))
            results (if tolerant?
                      (:results t-res)
-                     (declare/read-project host/host sources {}))
-           rs (declare/readers results)]
+                     (declare/read-project host/host sources eval-opts))
+           rs (declare/readers results)
+           gen-paths (into #{} (map :path) (declare/recipes results))]
        (if (seq rs)
          (let [ps (if (some? file-paths) (vec file-paths) (repo-files root))]
            (if (seq ps)
-             (let [rcache (reading-cache/open-cache root sources)
+             (let [rcache (reading-cache/open-cache root sources
+                                                    (cond-> {}
+                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                      (:no-disk-write? opts) (assoc :no-disk-write? true)))
                    {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                               :exclude (into #{} (map :path) (declare/recipes results))
+                                                               :exclude gen-paths
                                                                :cache (:cache-opt rcache)})
                    _ ((:flush! rcache))
-                   ops (mapv (fn [p]
-                               (cond-> {:op :assert
-                                        :r (:r p)
-                                        :a (:a p)
-                                        :b (:b p)
-                                        :context (:context p)
-                                        :at (:at p)
-                                        :how (:how p)
-                                        :by (:by p)}
-                                 (:source p) (assoc :source (:source p))
-                                 (:sources p) (assoc :sources (:sources p))))
-                             emitted)]
+                   ops (ops-from-emitted emitted)]
                {:ops ops
+                :readers rs
+                :exclude gen-paths
                 :reading-errors errors
                 :decl-errors (vec (:errors t-res))})
-             {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))}))
-         {:ops [] :reading-errors [] :decl-errors (vec (:errors t-res))})))))
+             {:ops [] :readers rs :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))}))
+         {:ops [] :readers [] :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))})))))
+
+(declare projection-post-db-fn)
+
+(def ^:private projection-by-prefix
+  "Prefix of the `:by` of every proposition a `def-projection` ingest emits."
+  "projection ")
+
+(defn- projection-prop?
+  "True when proposition `p` was emitted by a `def-projection` ingest."
+  [p]
+  (and (= :observed (:how p))
+       (string? (:by p))
+       (str/starts-with? (:by p) projection-by-prefix)))
+
+(defn- projection-props-by-file
+  "Source file → set of the projection propositions of `db` read from it."
+  [db]
+  (reduce (fn [m p]
+            (if (projection-prop? p)
+              (update m (db/prop-source-file p) (fnil conj #{}) p)
+              m))
+          {}
+          (:propositions db)))
+
+(defn- refresh-all-projections
+  "Re-ingests every linked projection document of `db` (unchanged clean ones come
+   from the git-blob reading cache) and replaces its projection propositions.
+   Returns `{:db :files :state-extra}`: `:files` are the source files whose
+   projection propositions changed."
+  [root sources db cache-opts]
+  (let [before (projection-props-by-file db)
+        stripped (db/transact db host/host [{:op :retract-by :how :observed :by-prefix projection-by-prefix}])
+        {:keys [ops state-extra]} ((projection-post-db-fn root sources cache-opts) stripped)
+        db' (if (seq ops) (db/transact stripped host/host ops) stripped)
+        after (projection-props-by-file db')]
+    {:db db'
+     :files (into #{} (remove #(= (get before %) (get after %))) (into (set (keys before)) (keys after)))
+     :state-extra state-extra
+     :work {:projection-docs (count (:projection-linked state-extra))}}))
+
+(defn- refresh-projections
+  "Brings the projection propositions of `db` up to date after `changed` files
+   were edited or added and `deleted` ones removed (their `:observed`
+   propositions already retracted from `db`). A document's propositions depend
+   only on its own text and on the project's `id → path` map, kept in the session
+   (`state` `:projection-ids`, `:projection-linked`): when no linked document
+   appeared or disappeared and the map is the same, only the changed linked
+   documents are read. Otherwise (or without that state) every linked document is
+   re-ingested. Returns `{:db :files :state-extra :work}`; `db` unchanged when it
+   declares no projection. `:work` `{:projection-docs n :full-ingest reason}` says how
+   many documents were read and, when all were, why: `:no-state`,
+   `:linked-deleted`, `:linked-set-changed` or `:ids-changed` (nil: incremental)."
+  [root sources db cache-opts state changed deleted]
+  (let [old-ids (:projection-ids state)
+        old-linked (:projection-linked state)]
+    (cond
+      (empty? (db/projections db))
+      {:db db :files #{} :work {:projection-docs 0}}
+
+      (or (nil? old-ids) (nil? old-linked))
+      (assoc-in (refresh-all-projections root sources db cache-opts) [:work :full-ingest] :no-state)
+
+      (some old-linked deleted)
+      (assoc-in (refresh-all-projections root sources db cache-opts) [:work :full-ingest] :linked-deleted)
+
+      :else
+      (let [paths (vec (sort changed))
+            {:keys [ops id->path linked findings]}
+            (if (seq paths)
+              ((projection-post-db-fn root sources (assoc cache-opts :paths paths :known-ids old-ids)) db)
+              {:id->path old-ids :linked #{}})
+            same-linked? (every? #(= (contains? old-linked %) (contains? linked %)) paths)]
+        (if-not (and same-linked? (= id->path old-ids))
+          (assoc-in (refresh-all-projections root sources db cache-opts)
+                    [:work :full-ingest] (if same-linked? :ids-changed :linked-set-changed))
+          (let [reread (set paths)]
+            {:db (if (seq ops) (db/transact db host/host ops) db)
+             :work {:projection-docs (count linked)}
+             :files linked
+             :state-extra {:projection-report
+                           (-> (:projection-report state)
+                               (update :findings #(vec (concat (remove (comp reread :path) %) findings))))}}))))))
+
+(defn apply-incremental-files!
+  "The one incremental sync of project files into a live `session`: retracts the
+   `:observed` propositions of `retract-set`, re-reads `changed-vec` with the
+   cached compiled readers in `readers-cache` (small batches) or the declared
+   ones, and, when the project declares `def-projection`s, re-ingests the linked
+   documents and replaces the projection propositions. Declarations are not
+   re-evaluated. The engine gets an exact per-file delta: every file whose
+   propositions may differ is retracted and its propositions in `db-after` sent.
+   `:activity-fn` `(fn [touched delta-db])` builds the `prov:Activity` of the delta
+   and `:watermark` is stored with it. Returns `{:db-after :delta-db :touched
+   :reading-errors :work}`; `:work` `{:files-read :retracted :projection-docs
+   :full-ingest :touched}` is also kept in the session state as `:last-sync`, so
+   a fall back to reading everything is visible (`:full-ingest` names why)."
+  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn watermark]}]
+  (let [db0 (:db (session/snapshot session))
+        retract-set (set retract-set)
+        db-retracted (db/retract-source-files db0 retract-set)
+        cached-rs (when readers-cache @readers-cache)
+        rdata (when (seq changed-vec)
+                (if (and cached-rs (<= (count changed-vec) 8))
+                  (incremental-reading-ops root (:readers cached-rs) (:exclude cached-rs) changed-vec)
+                  (let [srcs (or sources (project-sources root))
+                        res (reading-assert-ops root srcs changed-vec tol? (or cache-opts {}))]
+                    (when (and readers-cache res)
+                      (reset! readers-cache {:readers (:readers res) :exclude (:exclude res)}))
+                    res)))
+        delta-ops (vec (:ops rdata))
+        db-read (if (seq delta-ops)
+                  (db/transact db-retracted host/host delta-ops)
+                  db-retracted)
+        {db-after :db proj-files :files state-extra :state-extra proj-work :work}
+        (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {})
+                             @(:state session) (set changed-vec) (remove (set changed-vec) retract-set))
+        touched (into retract-set proj-files)
+        kept (if (= retract-set touched)
+               db-retracted
+               (db/retract-source-files db0 touched))
+        delta-props (filterv #(contains? touched (db/prop-source-file %)) (:propositions db-after))
+        work (merge {:files-read (count changed-vec)
+                     :retracted (count retract-set)
+                     :touched (count touched)}
+                    proj-work)
+        delta-db (when (seq delta-props)
+                   (assoc db-after
+                          :propositions delta-props
+                          :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
+    (swap! (:state session) merge state-extra {:last-sync work})
+    (session/apply-incremental! session db-after
+                                (cond-> {:retract-sources touched
+                                         :delta-db delta-db
+                                         :seq-offset (count (:propositions kept))}
+                                  activity-fn (assoc :activity (activity-fn touched delta-db))
+                                  watermark (assoc :watermark watermark)))
+    {:db-after db-after
+     :delta-db delta-db
+     :touched touched
+     :reading-errors (vec (:reading-errors rdata))
+     :work work}))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
    that ingests linked projection documents when `def-projection` specs exist,
-   reusing git-blob cache when available."
-  ([root] (projection-post-db-fn root nil))
-  ([root sources]
+   reusing git-blob cache when available. `opts` `:paths` limits the ingest to
+   those files and `:known-ids` gives the `id → path` of the rest. The result
+   carries `:id->path`, `:linked` and `:findings`; its `:state-extra` keeps the
+   first two in the session (`:projection-ids`, `:projection-linked`)."
+  ([root] (projection-post-db-fn root nil {}))
+  ([root sources] (projection-post-db-fn root sources {}))
+  ([root sources opts]
    (fn [db]
      (when (seq (db/projections db))
-       (let [rcache (when sources (reading-cache/open-cache root sources))
-             ing (projection/ingest-project db (repo-files root) (project-reader root)
+       (let [rcache (when sources
+                      (reading-cache/open-cache root sources
+                                                (cond-> {}
+                                                  (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
+                                                  (:no-disk-write? opts) (assoc :no-disk-write? true))))
+             ing (projection/ingest-project db (or (:paths opts) (repo-files root)) (project-reader root)
                                             (cond-> {:roundtrip? false}
+                                              (:known-ids opts) (assoc :known-ids (:known-ids opts))
                                               (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
          (when rcache ((:flush! rcache)))
          {:ops (:ops ing)
-          :state-extra {:projection-report (dissoc ing :ops :docs)}})))))
+          :id->path (:id->path ing)
+          :linked (:linked ing)
+          :findings (:findings ing)
+          :state-extra {:projection-report (dissoc ing :ops :docs :id->path :linked)
+                        :projection-ids (:id->path ing)
+                        :projection-linked (:linked ing)}})))))
 
 (defn- resolve-engine-choice
   "Resolves Ring 2 engine selection from `opts` (`:engine`, `:memory`,
@@ -306,10 +500,13 @@
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
                 db-retracted (db/retract-source-files hdb retract-set)
+                cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (when (seq changed-vec)
-                        (reading-assert-ops root sources changed-vec tol?))
+                        (reading-assert-ops root sources changed-vec tol? cache-opts))
                 rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                         (reading-cache/open-cache root sources))
+                         (reading-cache/open-cache root sources
+                                                   (cond-> {:no-disk-write? true}
+                                                     (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                       (projection/ingest-project db-retracted changed-vec (project-reader root)
                                                  (cond-> {:roundtrip? false}
@@ -348,13 +545,14 @@
              :session s})
 
           :else
-          (let [rdata (reading-assert-ops root sources all-files tol?)
+          (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
+                rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 s (session/open (assoc base-opts
                                        :engine eng
                                        :datalevin-dir dir-opt
                                        :sources sources
                                        :post-source-ops (:ops rdata)
-                                       :post-db-fn (projection-post-db-fn root sources)
+                                       :post-db-fn (projection-post-db-fn root sources cache-opts)
                                        :watermark new-wm
                                        :state-extra {:engine-mode :rebuild
                                                      :watermark new-wm}))]
@@ -381,22 +579,50 @@
          {:keys [engine-obj kind dir]} (resolve-engine-choice root opts)
          allow-writes? (not (:read-only opts))
          tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
+         cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
          post-db-fn (when-not (:no-reading opts)
-                      (projection-post-db-fn root sources))
+                      (projection-post-db-fn root sources cache-opts))
          session-box (atom nil)
-         reload-fn (fn []
-                     (when-let [s @session-box]
-                       (let [srcs (project-sources root)
-                             rdata (when-not (:no-reading opts)
-                                     (reading-assert-ops root srcs nil tol?))]
-                         (session/reload! s {:sources srcs
-                                             :post-source-ops (:ops rdata)
-                                             :post-db-fn post-db-fn
-                                             :tolerant? tol?}))))
+         readers-cache (or (:readers-cache-atom opts) (atom nil))
+         synced-files (or (:synced-files-atom opts) (atom #{}))
+         full-reload! (fn []
+                        (when-let [s @session-box]
+                          (let [srcs (project-sources root)
+                                rdata (when-not (:no-reading opts)
+                                        (reading-assert-ops root srcs nil tol? cache-opts))]
+                            (when rdata
+                              (reset! readers-cache {:readers (:readers rdata) :exclude (:exclude rdata)}))
+                            (reset! synced-files #{})
+                            (session/reload! s {:sources srcs
+                                                :post-source-ops (:ops rdata)
+                                                :post-db-fn (projection-post-db-fn root srcs cache-opts)
+                                                :tolerant? tol?}))))
+         reload-fn (fn
+                     ([] (full-reload!))
+                     ([changed-paths]
+                      (let [paths (->> (if (string? changed-paths) [changed-paths] changed-paths)
+                                       (remove nil?)
+                                       (map #(authoring/normalize-rel-path (str %)))
+                                       distinct
+                                       vec)
+                            s @session-box]
+                        (if (and s
+                                 (seq paths)
+                                 (not (:no-reading opts))
+                                 (every? #(not (declaration-or-lock-path? %)) paths))
+                          (do
+                            (apply-incremental-files! root s (set paths) paths
+                                                      {:readers-cache readers-cache
+                                                       :tol? tol?
+                                                       :cache-opts cache-opts})
+                            (swap! synced-files into paths)
+                            (db/summary (:db (session/snapshot s))))
+                          (full-reload!)))))
          extra-fns (sexpr-sdk/make-sdk-fns {:root root
                                             :session-box session-box
                                             :allow-writes? allow-writes?
-                                            :reload-fn reload-fn})
+                                            :reload-fn reload-fn
+                                            :cache-opts cache-opts})
          base-opts {:host host/host
                     :root (str root)
                     :base-plugins base-plugins
@@ -404,9 +630,13 @@
                     :allow-writes? allow-writes?
                     :tolerant? tol?}]
      (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
-       (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+       (assoc (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+              :readers-cache readers-cache
+              :synced-files synced-files)
        (let [reading-data (when-not (:no-reading opts)
-                            (reading-assert-ops root sources nil tol?))
+                            (reading-assert-ops root sources nil tol? cache-opts))
+             _ (when reading-data
+                 (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
              session (session/open (cond-> (assoc base-opts
                                                   :sources sources
                                                   :post-source-ops (:ops reading-data)
@@ -418,6 +648,8 @@
          {:root root
           :reading-errors (vec (or (:reading-errors reading-data) []))
           :declaration-errors (:declaration-errors (session/snapshot session))
+          :readers-cache readers-cache
+          :synced-files synced-files
           :session session})))))
 
 (defn with-project-session
@@ -525,6 +757,9 @@
   "Dispatches `kimun plugins [list|show NAME]`."
   [sub args opts {:keys [cwd]}]
   (let [action (or sub "list")]
+    (when (and (contains? #{"list"} action) (seq args))
+      (err/raise :cli/usage (str "`plugins " action "` takes no arguments, got " (pr-str (vec args)))
+                 {:group "plugins" :subcommand action :args (vec args)}))
     (with-project-session cwd (assoc opts :no-reading true)
       (fn [{:keys [root session]}]
         (let [db (:db (session/snapshot session))
@@ -590,6 +825,9 @@
   "Dispatches `kimun types [list|check|compact]`."
   [sub args opts {:keys [cwd]}]
   (let [action (or sub "list")]
+    (when (and (= "list" action) (seq args))
+      (err/raise :cli/usage (str "`types list` takes no arguments, got " (pr-str (vec args)))
+                 {:group "types" :subcommand action :args (vec args)}))
     (case action
       "list"
       (with-project-session cwd (assoc opts :no-reading true)
@@ -683,14 +921,57 @@
                   (envelope/ok "view export" {:data (assoc data :out (:rel target))}))
               (envelope/ok "view export" {:data (assoc data :yaml yaml)}))))))))
 
+(defn- has-project-sources?
+  "True when `root` has local `kimun/**/*.clj` files or `.clj` entries pinned via `kimun.lock.edn`."
+  [root]
+  (boolean (or (seq (project-files root))
+               (seq (pkg-resolver/locked-clj-entries root)))))
+
+(defn dispatch-governed-in-session
+  "Looks up and executes governed plugin command (`group` / `sub`) against an
+   already-open `session`. Returns `nil` when `group` is not declared in
+   `session`, or an envelope map when `group` exists."
+  [session group sub args opts ctx]
+  (let [{:keys [db handlers]} (session/snapshot session)
+        known? (boolean (or (get (db/plugins db) group)
+                            (some #(str/starts-with? % (str group "/")) (keys handlers))))]
+    (when known?
+      (let [cmd-names (set (map (comp :name val) (db/commands db group)))
+            chosen-sub (cond
+                         (some? sub) sub
+                         (contains? handlers (str group "/default")) "default"
+                         (contains? handlers (str group "/run")) "run"
+                         (= 1 (count cmd-names)) (first cmd-names)
+                         :else nil)
+            cmd-key (str group "/" chosen-sub)]
+        (cond
+          (nil? chosen-sub)
+          (envelope/failure :cli/usage
+                            (str "missing subcommand for plugin `" group "`; known: " (str/join ", " (sort cmd-names)))
+                            {:group group :known (vec (sort cmd-names))}
+                            6)
+
+          (not (contains? handlers cmd-key))
+          (envelope/failure :cli/usage
+                            (str "unknown subcommand `" group " " chosen-sub "`; known: " (str/join ", " (sort cmd-names)))
+                            {:group group :subcommand chosen-sub :known (vec (sort cmd-names))}
+                            6)
+
+          :else
+          (let [res (session/dispatch! session group chosen-sub (vec args) opts ctx)]
+            (if (and (map? res) (boolean? (:ok res)) (contains? res :command))
+              res
+              (envelope/ok (str group " " chosen-sub)
+                           {:data (safe-data res)}))))))))
+
 (defn dispatch-governed
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in
-   `<root>/kimun/`. First checks lightweight metadata (`:no-reading true :memory
-   true`) so unknown commands short-circuit to `nil` without spawning Datalevin
-   or scanning project files."
+   `<root>/kimun/` or pinned via `kimun.lock.edn`. First checks lightweight
+   metadata (`:no-reading true :memory true`) so unknown commands short-circuit
+   to `nil` without spawning Datalevin or scanning project files."
   [group sub args opts {:keys [cwd] :as ctx}]
   (let [root (project-root cwd)]
-    (when (seq (project-files root))
+    (when (has-project-sources? root)
       (let [exists? (with-project-session cwd (assoc opts :no-reading true :memory true)
                       (fn [{:keys [session]}]
                         (let [{:keys [db handlers]} (session/snapshot session)]
@@ -699,34 +980,7 @@
         (when exists?
           (with-project-session cwd opts
             (fn [{:keys [session]}]
-              (let [{:keys [db handlers]} (session/snapshot session)
-                    cmd-names (set (map (comp :name val) (db/commands db group)))
-                    chosen-sub (cond
-                                 (some? sub) sub
-                                 (contains? handlers (str group "/default")) "default"
-                                 (contains? handlers (str group "/run")) "run"
-                                 (= 1 (count cmd-names)) (first cmd-names)
-                                 :else nil)
-                    cmd-key (str group "/" chosen-sub)]
-                (cond
-                  (nil? chosen-sub)
-                  (envelope/failure :cli/usage
-                                    (str "missing subcommand for plugin `" group "`; known: " (str/join ", " (sort cmd-names)))
-                                    {:group group :known (vec (sort cmd-names))}
-                                    6)
-
-                  (not (contains? handlers cmd-key))
-                  (envelope/failure :cli/usage
-                                    (str "unknown subcommand `" group " " chosen-sub "`; known: " (str/join ", " (sort cmd-names)))
-                                    {:group group :subcommand chosen-sub :known (vec (sort cmd-names))}
-                                    6)
-
-                  :else
-                  (let [res (session/dispatch! session group chosen-sub (vec args) opts ctx)]
-                    (if (and (map? res) (boolean? (:ok res)) (contains? res :command))
-                      res
-                      (envelope/ok (str group " " chosen-sub)
-                                   {:data (safe-data res)}))))))))))))
+              (dispatch-governed-in-session session group sub args opts ctx))))))))
 
 (defn- mcp-schema-for
   "Builds an MCP JSON Schema object for a governed plugin command spec."
@@ -748,11 +1002,12 @@
       (seq req) (assoc :required req))))
 
 (defn governed-mcp-tools
-  "Discovers governed plugin commands under `<cwd>/kimun/` marked `:mcp` truthy
-   and returns MCP tool table entries `{:name :read-only :description :inputSchema :argv}`."
+  "Discovers governed plugin commands under `<cwd>/kimun/` or `kimun.lock.edn`
+   marked `:mcp` truthy and returns MCP tool table entries
+   `{:name :read-only :description :inputSchema :argv}`."
   [cwd]
   (let [root (project-root cwd)]
-    (if (empty? (project-files root))
+    (if-not (has-project-sources? root)
       []
       (try
         (with-project-session cwd {:no-reading true :memory true}

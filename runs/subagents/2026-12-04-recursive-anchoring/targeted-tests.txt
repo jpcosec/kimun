@@ -1,0 +1,60 @@
+
+Testing kimun.kernel.anchoring.recursive-test
+
+Testing kimun.kernel.anchoring.declared-test
+
+Testing kimun.kernel.trees.language-test
+
+Testing kimun.lib.markdown.anchors-test
+
+Testing kimun.lib.markdown.cst-ast-test
+
+Testing kimun.lib.markdown.mark-states-test
+
+Testing kimun.lib.markdown.roundtrip-test
+
+Testing kimun.lib.clojure.anchors-test
+
+Testing kimun.lib.code.anchors-test
+
+Testing kimun.lib.code.cli-test
+
+Testing kimun.lib.declare.reading-test
+
+Testing kimun.lib.declare.frontmatter-test
+
+Testing kimun.lib.declare.generate-test
+
+Testing kimun.lib.declare.declare-test
+
+Testing kimun.lib.declare.authoring-structural-test
+
+Testing kimun.lib.rdf.turtle-test
+
+Testing kimun.lib.typing.typing-test
+
+Testing kimun.kernel.support.support-test
+
+Testing kimun.lib.views.views-test
+
+Testing kimun.ops.doctor-test
+
+Testing kimun.ops.rdf-sdk-test
+
+Testing kimun.lint-test
+
+Testing kimun.kernel.action.hooks-test
+
+Testing kimun.ops.sdk-test
+
+Testing kimun.face.cli.sense-test
+
+Testing kimun.face.cli.golden-test
+
+Testing kimun.face.cli.main-test
+
+Testing kimun.lib.rdf.vocab-test
+
+Ran 202 tests containing 1815 assertions.
+0 failures, 0 errors.
+exit 0

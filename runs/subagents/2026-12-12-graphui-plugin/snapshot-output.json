@@ -1,0 +1,72 @@
+{
+  "ok" : true,
+  "command" : "graphui snapshot",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "nodes" : [ {
+      "id" : "lit:\"API surface\"",
+      "label" : "API surface",
+      "node_type" : "literal",
+      "metadata" : { }
+    }, {
+      "id" : "term:app/api",
+      "label" : "api",
+      "node_type" : "term",
+      "metadata" : { }
+    }, {
+      "id" : "term:app/db",
+      "label" : "db",
+      "node_type" : "term",
+      "metadata" : { }
+    }, {
+      "id" : "term:app/worker",
+      "label" : "worker",
+      "node_type" : "term",
+      "metadata" : { }
+    }, {
+      "id" : "term:docs/architecture",
+      "label" : "architecture",
+      "node_type" : "term",
+      "metadata" : { }
+    } ],
+    "edges" : [ {
+      "source" : "term:app/api",
+      "target" : "term:app/worker",
+      "relation_type" : "app/calls",
+      "metadata" : {
+        "proposition" : "11150347973025a3e344c45fa8b9fd05191f35c75959bff28427d8d9f911b5aa"
+      }
+    }, {
+      "source" : "term:app/api",
+      "target" : "term:app/db",
+      "relation_type" : "app/owns",
+      "metadata" : {
+        "proposition" : "33e998a2fd4f7801c6e7009244a11b7dfc11eccb7e76d62e7a0351e54d84b9fa"
+      }
+    }, {
+      "source" : "term:app/api",
+      "target" : "term:docs/architecture",
+      "relation_type" : "app/documented-by",
+      "metadata" : {
+        "proposition" : "6117cff1b3eeba27bf3a71b91fc4c2d35637abf8bafc59e90014df581385e5ce"
+      }
+    }, {
+      "source" : "term:app/api",
+      "target" : "lit:\"API surface\"",
+      "relation_type" : "app/titled",
+      "metadata" : {
+        "proposition" : "aad2ff1b02acd57fb4b28e7b5a8787520f3b503ac13916b74834e950e7ff2113"
+      }
+    } ],
+    "metadata" : {
+      "snapshot_version" : "kimun-graphui-1",
+      "graph_source" : "/tmp/graphui-host",
+      "counts" : {
+        "nodes" : 5,
+        "edges" : 4
+      }
+    }
+  },
+  "warnings" : [ ]
+}

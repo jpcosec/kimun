@@ -6,7 +6,7 @@
 //!   (parse-block text)           -> Markdown block CST only
 //!   (parse-inline text)          -> Markdown inline CST
 //!   (parse-lang text language)   -> CST with grammar "markdown"|"markdown-inline"|"python"|"clojure"
-//!                                   |"javascript"|"typescript"|"tsx"|"sql"
+//!                                   |"javascript"|"typescript"|"tsx"|"sql"|"yaml"
 //!   (query text query-string lang) -> capture list
 //!   (version)                    -> plugin version and grammar ABI info
 //!
@@ -58,11 +58,11 @@ fn node_json(node: &Node, src: &[u8], depth: usize) -> Value {
     }
     if depth < MAX_DEPTH {
         let n = node.child_count();
-        let mut kids = Vec::with_capacity(n);
+        let mut kids = Vec::with_capacity(n as usize);
         for i in 0..n {
-            if let Some(child) = node.child(i as u32) {
+            if let Some(child) = node.child(i) {
                 let mut c = node_json(&child, src, depth + 1);
-                if let Some(f) = node.field_name_for_child(i as u32) {
+                if let Some(f) = node.field_name_for_child(i) {
                     c.as_object_mut()
                         .unwrap()
                         .insert("field".into(), json!(f));
@@ -137,6 +137,7 @@ fn language(name: &str) -> Result<Language, String> {
         "tsx" => Ok(tree_sitter_typescript::LANGUAGE_TSX.into()),
         "sql" => Ok(tree_sitter_sequel::LANGUAGE.into()),
         "clojure" | "clj" | "cljc" => Ok(tree_sitter_clojure_orchard::LANGUAGE.into()),
+        "yaml" | "yml" => Ok(tree_sitter_yaml::LANGUAGE.into()),
         other => Err(format!("unknown language: {other}")),
     }
 }
@@ -159,7 +160,7 @@ fn run_query(src: &[u8], query_src: &str, lang_name: &str) -> Result<Value, Stri
     let mut out = Vec::new();
     while let Some(m) = matches.next() {
         let mut caps = Vec::new();
-        for c in m.captures {
+        for c in m.captures() {
             let node = c.node;
             let name = names
                 .get(c.index as usize)
@@ -197,7 +198,7 @@ fn dispatch(var: &str, args: &[Value]) -> Result<Value, String> {
             "pod": "pod-kimun-treesitter",
             "version": VERSION,
             "tree_sitter": "0.26",
-            "languages": ["markdown", "markdown-inline", "python", "clojure", "javascript", "typescript", "tsx", "sql"],
+            "languages": ["markdown", "markdown-inline", "python", "clojure", "javascript", "typescript", "tsx", "sql", "yaml"],
         })),
         "parse" => {
             let text = arg_str(args, 0)?;

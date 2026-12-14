@@ -1,0 +1,1 @@
+{:id fake/readers, :ring 3, :version "0.1.0", :requires {fake/onto "0.1.0", vocab/rdf "1.0.0"}, :provides {:projections [fake/notes]}, :governance {:lint {:rings? true :docstrings? true}}, :entry "src/fake/readers.clj", :sha256 "e80cd19ce5c1f42979c5a982a0d4ecad5c0ae730bf6c9018a2b3e3d6731ec3d6"}

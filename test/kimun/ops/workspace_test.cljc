@@ -1,0 +1,80 @@
+(ns kimun.ops.workspace-test
+  "`kimun.ops.workspace/stat-signature` over the previous signature: reusing trees
+   and leaf hashes gives exactly the signature computed from scratch."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.lib.session.session]
+            [kimun.ops.workspace :as ws]
+            [kimun.test-util :as ktu]))
+
+(deftest a-signature-over-the-previous-one-equals-a-fresh-one
+  (let [tmp (ktu/temp-dir "kimun-sig-")
+        put! (fn [rel text]
+               (let [f (fs/path tmp rel)]
+                 (fs/create-dirs (fs/parent f))
+                 (spit (str f) text)))]
+    (try
+      (doseq [i (range 40)] (put! (str "docs/d" (mod i 4) "/n" i ".md") (str "note " i)))
+      (put! "kimun/model.clj" "(ns model)")
+      (let [s1 (ws/stat-signature tmp)]
+        (testing "nothing changed: the same trees"
+          (let [s2 (ws/stat-signature tmp s1)]
+            (is (= s1 s2))
+            (is (identical? (:file-tree s1) (:file-tree s2)))))
+        (testing "an edit, a new file and a deleted one"
+          (Thread/sleep 5)
+          (put! "docs/d1/n5.md" "note 5, edited and longer")
+          (put! "docs/d9/new.md" "new")
+          (fs/delete (fs/path tmp "docs/d2/n6.md"))
+          (put! "kimun/model.clj" "(ns model) ;; edited")
+          (let [incremental (ws/stat-signature tmp s1)
+                fresh (ws/stat-signature tmp)]
+            (is (= fresh incremental))
+            (is (not= (get-in s1 [:file-tree :root]) (get-in fresh [:file-tree :root])))
+            (is (not= (get-in s1 [:decl-tree :root]) (get-in fresh [:decl-tree :root]))))))
+      (finally (fs/delete-tree tmp)))))
+
+(deftest the-declarations-decide-which-files-count
+  ;; kimun is not sldb: `.sldb/` counts when a declaration reads it, and `runs/` does not
+  ;; when none does (no fixed list of directories besides .git and .kimun).
+  (let [tmp (ktu/temp-dir "kimun-scope-")
+        put! (fn [rel text]
+               (let [f (fs/path tmp rel)]
+                 (fs/create-dirs (fs/parent f))
+                 (spit (str f) text)))
+        st (atom {:eval-cache (atom {}) :reading-mem-cache (atom {}) :sessions {}})
+        sess-key (ws/session-key tmp {:memory true})
+        request! (fn [] (let [sig (ws/current-signature! tmp st)]
+                          (ws/ensure-session! tmp st sess-key sig {:memory true})))
+        titles (fn [] (pr-str (map :b (filter #(str/ends-with? (str (:r %)) "has-title")
+                                              (:propositions (:db (kimun.lib.session.session/snapshot
+                                                                   (:session (get-in @st [:sessions sess-key])))))))))]
+    (try
+      (put! "kimun/notes.clj"
+            (str "(ns notes \"Notes.\" {:iri \"urn:notes:\" :how :declared :by \"test\"})\n"
+                 "(relation has-title \"Title of note A.\" {:kind :datatype})\n"
+                 "(reading (files \".sldb/notes/*.md\")\n"
+                 "  (fn [doc]\n"
+                 "    (when-let [f (:front doc)]\n"
+                 "      (has-title (symbol (get f \"id\")) (get f \"title\")))))\n"))
+      (put! ".sldb/notes/a.md" "---\nid: a\ntitle: Alpha\n---\n# A\n")
+      (put! "runs/log.txt" "run 1\n")
+      (request!)
+      (request!)
+      (let [stats (:file-stats (:last-stat-sig @st))]
+        (is (contains? stats ".sldb/notes/a.md") "a file a declaration reads counts, under .sldb too")
+        (is (not (contains? stats "runs/log.txt")) "a file nothing reads does not"))
+      (testing "editing what a declaration reads syncs the session"
+        (Thread/sleep 5)
+        (put! ".sldb/notes/a.md" "---\nid: a\ntitle: Alpha edited\n---\n# A\n")
+        (request!)
+        (is (str/includes? (titles) "Alpha edited") (titles)))
+      (testing "touching a file nothing reads does not"
+        (let [before (get-in @st [:sessions sess-key])]
+          (put! "runs/log.txt" "run 2, longer\n")
+          (request!)
+          (is (identical? before (get-in @st [:sessions sess-key])))))
+      (finally
+        (some-> (get-in @st [:sessions sess-key :session]) kimun.lib.session.session/close!)
+        (fs/delete-tree tmp)))))

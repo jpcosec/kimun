@@ -1,0 +1,2 @@
+rings and docstrings ok: 140 files, 27 packages
+lint exit 0

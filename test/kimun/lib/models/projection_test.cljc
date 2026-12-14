@@ -3,12 +3,14 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.face.cli.main :as main]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.projection :as projection]
             [kimun.lib.session.session :as session]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.plugins :as plugins]
+            [kimun.test-util :as ktu]))
 
 (def ^:private fixture-root
   "Path to the projection test fixture project."
@@ -285,3 +287,59 @@
                    (is (= :action/rejected (:type (ex-data e))))
                    (throw e)))))
           (is (= orig (slurp (str (fs/path tmp "notes/note-alpha.md"))))))))))
+
+(def ^:private special-forms
+  "A projection over a subclass of note.model/Note whose own shape only adds `extra`."
+  (str "\n(relation extra \"Extra.\" {:kind :datatype})\n"
+       "(rdfs/subClassOf note.model/Special note.model/Note)\n"
+       "(sh/NodeShape note.model/SpecialShape {sh/targetClass note.model/Special "
+       "sh/property [{sh/path note.model/extra sh/maxCount 1 sh/datatype xsd/integer}]})\n"
+       "(def-projection SpecialDoc \"A note with an extra.\" {:class note.model/Special :shape note.model/SpecialShape "
+       ":template \"---\\nid: ⸢rev•id⸥\\nstatus: ⸢rev•status⸥\\n---\\n\\n# ⸢rev•title⸥\\n\\n## Body\\n\\n⸢rev•body⸥\\n\\n## Extra\\n\\n⸢optrev•extra⸥\\n\" "
+       ":fields {note.model/id {:key \"id\" :placement :frontmatter} note.model/status {:key \"status\" :placement :frontmatter} "
+       "dcterms/title {:key \"title\" :placement :title} note.model/body {:key \"body\" :placement :section :title \"Body\"} "
+       "note.model/extra {:key \"extra\" :placement :section :title \"Extra\"}}})\n"))
+
+(deftest a-projection-over-a-subclass-takes-the-fields-of-the-base-shape
+  ;; SHACL: a shape whose sh:targetClass is Note applies to the instances of its subclasses
+  (let [src (str (slurp (str fixture-root "/kimun/note.clj")) special-forms)
+        s (session/open {:host host/host :sources [{:file "kimun/note.clj" :text src}]})
+        db (:db (session/snapshot s))
+        proj (get-in db [:projections "SpecialDoc"])
+        paths (set (map :path (projection/projection-shape-fields db proj)))]
+    (is (contains? paths "note.model/extra"))
+    (is (contains? paths "note.model/body") "the base shape's property")
+    (is (= "note.model/extra" (:path (first (projection/projection-shape-fields db proj)))) "own shape first")
+    (testing "a required property of the base shape cannot be left out of the projection"
+      (let [bad (str/replace src "note.model/body {:key \"body\" :placement :section :title \"Body\"} note.model/extra" "note.model/extra")]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"omits it from :fields"
+                              (session/open {:host host/host :sources [{:file "kimun/note.clj" :text bad}]})))))))
+
+    (deftest a-section-is-read-with-or-without-its-prompt-and-its-absence-is-named
+  ;; The guidance line a template puts under a heading (`_Name it._`) is text for the reader,
+  ;; not a value: a document that leaves it out still extracts its section (2026-12-13). When
+  ;; the section itself is gone, the failure names the section and the prompt.
+  (let [tmp (ktu/temp-dir "kimun-prompt-")
+        real (slurp "desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md")
+        prompt "_Name the observable condition that makes the task complete._\n\n"
+        doc (fs/path tmp "task.md")
+        run (fn [] (:envelope (main/run ["extract" "TaskDoc" "--input" (str doc)]
+                                       {"USER" "tester"} ".")))]
+    (testing "with the prompt, as the template writes it"
+      (spit (str doc) real)
+      (let [e (run)]
+        (is (true? (:ok e)) (pr-str e))
+        (is (re-find #"El residente refleja" (str (get-in e [:data :payload "done_when"]))))))
+    (testing "without the prompt the section body is still read"
+      (spit (str doc) (str/replace real prompt ""))
+      (let [e (run)]
+        (is (true? (:ok e)) (pr-str e))
+        (is (re-find #"El residente refleja" (str (get-in e [:data :payload "done_when"]))))))
+    (testing "a document without the section is `validate/missing`, and says which section"
+      (spit (str doc) (str/replace real (str "## Done When\n\n" prompt
+                                             "El residente refleja una edición de `kimun/**/*.clj` sin reiniciar, `doctor --compact` reporta `compacted? true`, `declare remove` falla en vez de escribir si el proyecto deja de evaluar, los helpers de los readers viven en un solo lugar, y el benchmark de ~2.500 documentos queda medido (eval inicial 33.310,6 ms; residente tibio 515,6 ms).\n") ""))
+      (let [e (run)]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= "validate/missing" (get-in e [:error :type])))
+        (is (re-find #"done_when" (get-in e [:error :message])))
+        (is (re-find #"prompt line" (get-in e [:error :message])) (get-in e [:error :message]))))))

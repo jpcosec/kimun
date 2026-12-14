@@ -1,0 +1,24 @@
+name: 20261201-140500-with-fields
+path: desk/inbox/20261201-140500-with-fields.md
+source_hash: 1111111111111111111111111111111111111111111111111111111111111111
+content_hash: 2222222222222222222222222222222222222222222222222222222222222222
+field_hashes:
+  kind: aaa
+  status: bbb
+  count: ccc
+  tags_list: ddd
+  meta: eee
+  attachments: fff
+kind: unclear
+status: open
+count: 3
+tags_list:
+- alfa
+- beta
+meta:
+  sender: deskops
+  target: kimun
+attachments:
+- name: a.bin
+  size: 3
+mystery: unaccounted

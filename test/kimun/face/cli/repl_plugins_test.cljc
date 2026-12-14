@@ -152,3 +152,41 @@
             (is (= 2 (get-in j-q [:data :value]))))
           (finally
             (h/stop! server)))))))
+
+(deftest governed-command-sees-reading-propositions
+  (let [dir2 (setup-governed-project!)]
+    (testing "governed plugin command sees propositions emitted by (reading ...)"
+      (spit (str (fs/path dir2 "kimun" "obs.clj"))
+            (str "(ns project.obs (:require [project.model]))\n"
+                 "(relation flagged \"Doc A has flag B.\")\n"
+                 "(reading (files \"docs/*.md\")\n"
+                 "  (fn [doc] (when-let [id (get (:front doc) \"id\")] (flagged (symbol id) \"yes\"))))\n"
+                 "(def-plugin reader-audit {:doc \"Reader audit\"})\n"
+                 "(def-command reader-audit count-flagged {:doc \"Count observed flagged docs\" :read-only true}\n"
+                 "  (fn [_args _opts _ctx] {:flagged (count (q {:r \"project.obs/flagged\"}))}))\n"))
+      (let [res (run dir2 "reader-audit" "count-flagged")]
+        (is (true? (:ok res)) (pr-str res))
+        (is (= {:flagged 1} (:data res)))))))
+
+(deftest governed-command-can-write-files-via-sdk
+  (let [dir (setup-governed-project!)]
+    (testing "governed plugin command can read/write project files and respects --read-only"
+      (spit (str (fs/path dir "kimun" "writer.clj"))
+            (str "(ns project.writer (:require [project.model]))\n"
+                 "(def-plugin writer {:doc \"File writer plugin\"})\n"
+                 "(def-command writer add-note {:doc \"Create note markdown file\"}\n"
+                 "  (fn [args _opts _ctx]\n"
+                 "    (let [slug (or (first args) \"demo\")\n"
+                 "          path (str \"docs/\" slug \".md\")\n"
+                 "          res (write-file! path (str \"---\\nid: \" slug \"\\n---\\n# \" slug \"\\n\"))]\n"
+                 "      {:written (:written res) :path path :exists (some? (:content (read-file path)))})))\n"))
+      (let [dr (run dir "declare" "read" "--format" "json")
+            ro (run dir "writer" "add-note" "blocked-note" "--read-only" "--memory")
+            wr (run dir "writer" "add-note" "live-note" "--memory")]
+        (is (true? (:ok dr)) (pr-str dr))
+        (is (false? (:ok ro)) (pr-str ro))
+        (is (= "eval/read-only" (get-in ro [:error :type])))
+        (is (not (fs/exists? (fs/path dir "docs" "blocked-note.md"))))
+        (is (true? (:ok wr)) (pr-str wr))
+        (is (= {:written true :path "docs/live-note.md" :exists true} (:data wr)))
+        (is (fs/exists? (fs/path dir "docs" "live-note.md")))))))

@@ -1,0 +1,16 @@
+types: 211
+  exit 1    17
+  exit 3   156
+  exit 4     8
+  exit 5    16
+  exit 6     2
+  exit 7     8
+  exit 70    4
+
+== exit 70 (unexpected) by namespace ==
+  action          1  failed
+  cli             1  unexpected
+  datalevin       1  missing-fn
+  detector        1  closed
+
+== raised types in the retired namespaces == none

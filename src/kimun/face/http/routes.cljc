@@ -4,12 +4,9 @@
    (`views/command-route`) or over a projection/session view in
    `kimun.face.http.views`."
   (:require [clojure.string :as str]
+            [kimun.ops.models :as ops-models]
             [babashka.fs :as fs]
             [kimun.face.http.views :as v :refer [command-route run-command param]]
-            [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.models.render :as render]
             [kimun.ops.author :as author]
             [kimun.ops.detector :as detector]
             [kimun.ops.envelope :as env]
@@ -29,12 +26,12 @@
       (run-command ctx ["fields" "get" doc path])
 
       :else
-      (let [rel (authoring/normalize-rel-path doc)]
+      (let [rel (ops-models/normalize-path doc)]
         (v/with-session
          ctx
          (fn [db root]
            (let [abs (fs/path root rel)
-                 proj (projection/find-projection-for-path db (plugins/repo-files root) rel)]
+                 proj (ops-models/linked-projection db root rel)]
              (cond
                (not (fs/regular-file? abs))
                (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
@@ -43,7 +40,7 @@
                (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
 
                :else
-               (let [raw (extract/extract-raw (get-in proj [:spec :template]) (slurp (str abs)))]
+               (let [raw (ops-models/raw-fields proj (slurp (str abs)))]
                  (env/ok "fields get"
                          {:data {:doc rel
                                  :projection (:name proj)
@@ -64,12 +61,12 @@
       (run-command ctx ["extract" model "--input" doc])
 
       :else
-      (let [rel (authoring/normalize-rel-path doc)]
+      (let [rel (ops-models/normalize-path doc)]
         (v/with-session
          ctx
          (fn [db root]
            (let [abs (fs/path root rel)
-                 proj (projection/find-projection-for-path db (plugins/repo-files root) rel)]
+                 proj (ops-models/linked-projection db root rel)]
              (cond
                (not (fs/regular-file? abs))
                (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
@@ -78,8 +75,8 @@
                (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
 
                :else
-               (let [d (projection/projection-descriptor db proj)
-                     payload (extract/extract d (slurp (str abs)))]
+               (let [d (ops-models/descriptor db proj)
+                     payload (ops-models/extract d (slurp (str abs)))]
                  (env/ok "extract" {:data {:doc rel :model (:name proj) :payload payload}}))))))))))
 
 (defn- render-route
@@ -100,16 +97,16 @@
          (let [proj (get-in db [:projections model])]
            (if-not proj
              (v/fail :cli/unknown-model (str "unknown projection model `" model "`") {:model model} 1)
-             (let [d (projection/projection-descriptor db proj)]
+             (let [d (ops-models/descriptor db proj)]
                (env/ok "render" {:data {:model model :template (:template d)}}))))))
 
       (and (string? doc) (seq doc))
-      (let [rel (authoring/normalize-rel-path doc)]
+      (let [rel (ops-models/normalize-path doc)]
         (v/with-session
          ctx
          (fn [db root]
            (let [abs (fs/path root rel)
-                 proj (projection/find-projection-for-path db (plugins/repo-files root) rel)]
+                 proj (ops-models/linked-projection db root rel)]
              (cond
                (not (fs/regular-file? abs))
                (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
@@ -118,9 +115,9 @@
                (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
 
                :else
-               (let [d (projection/projection-descriptor db proj)
-                     payload (extract/extract d (slurp (str abs)))]
-                 (env/ok "render" {:data {:doc rel :model (:name proj) :markdown (render/render d payload)}})))))))
+               (let [d (ops-models/descriptor db proj)
+                     payload (ops-models/extract d (slurp (str abs)))]
+                 (env/ok "render" {:data {:doc rel :model (:name proj) :markdown (ops-models/render d payload)}})))))))
 
       :else
       (v/missing-parameter :doc))))
@@ -271,6 +268,7 @@
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}
    {:method :get :path "/stores/health" :handler (command-route ["stores" "health"])}
+   {:method :get :path "/doctor" :handler (command-route ["doctor"] :query {:only "--only"})}
    {:method :get :path "/detector/status" :handler detector-status}
    {:method :post :path "/detector/tick" :write? true :handler detector-tick}
    {:method :get :path "/schema" :handler v/schema}
@@ -290,8 +288,39 @@
    {:method :get :path "/api/catalog" :handler (command-route ["eval" "--read-only" "--" "(sdk-catalog)"])}
    {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
    {:method :get :path "/api/graph" :handler api-graph}
+   ;; the graph traversals of `kimun graph` (2026-12-13): the same argv, the same envelope
+   {:method :get :path "/api/graph/node" :paths [:node]
+    :handler (command-route ["graph" "node"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/edges-from" :paths [:node]
+    :handler (command-route ["graph" "edges-from"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/edges-to" :paths [:node]
+    :handler (command-route ["graph" "edges-to"] :positional [:node] :required [:node])}
+   {:method :get :path "/api/graph/neighbors" :paths [:node]
+    :handler (command-route ["graph" "neighbors"] :positional [:node] :required [:node]
+                            :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/descendants" :paths [:node]
+    :handler (command-route ["graph" "descendants"] :positional [:node] :required [:node :relation]
+                            :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/cycles"
+    :handler (command-route ["graph" "cycles"] :query {:relation "--relation" :limit "--limit"})}
+   {:method :get :path "/api/graph/parent" :paths [:node]
+    :handler (command-route ["graph" "parent"] :positional [:node] :required [:node :relation]
+                            :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/roots"
+    :handler (command-route ["graph" "roots"] :required [:relation] :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/export"
+    :handler (command-route ["graph" "export"] :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/find"
+    :handler (command-route ["graph" "find"] :positional [:q] :required [:q]
+                            :query {:kind "--kind" :limit "--limit"})}
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
+   {:method :get :path "/api/models" :handler (command-route ["models" "list"])}
+   {:method :get :path "/api/models/check"
+    :handler (command-route ["models" "check"]
+                            :argv-fn (fn [request] (when-let [n (param request :name)] [n])))}
+   {:method :get :path "/api/models/show" :paths [:name]
+    :handler (command-route ["models" "show"] :positional [:name] :required [:name])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
    {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}
    {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}])

@@ -53,16 +53,22 @@
             "kimun_declare_preview" "kimun_code_catalog" "kimun_code_eval"
             "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
             "kimun_eval" "kimun_eval_write" "kimun_sexpr_catalog"
-            "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"]
+            "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"
+            "kimun_models_list" "kimun_models_show"
+            "kimun_models_remove_field" "kimun_models_add_field" "kimun_models_check"
+            "kimun_graph_data" "kimun_graph_node" "kimun_graph_neighbors"
+            "kimun_graph_descendants" "kimun_graph_export" "kimun_graph_parent" "kimun_graph_roots" "kimun_graph_find" "kimun_graph_cycles"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
       (is (= "object" (get-in t ["inputSchema" "type"])))
       (is (map? (get-in t ["inputSchema" "properties"])))
       (is (every? (set (keys (get-in t ["inputSchema" "properties"]))) (get-in t ["inputSchema" "required"])))
-      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate" "kimun_eval_write"} (get t "name")))
+      (is (= (not (#{"kimun_declare_add" "kimun_declare_generate" "kimun_eval_write"
+                    "kimun_models_add_field" "kimun_models_remove_field"}
+                   (get t "name")))
              (get-in t ["annotations" "readOnlyHint"]))
-          "only declare_add, declare_generate and eval_write are not read-only"))))
+          "only the writers are not read-only (declare add/generate, eval_write, models add/remove-field)"))))
 
 (deftest each-tool-builds-its-argv
   (let [cases [["kimun_declare_read" {} ["declare" "read"]]
@@ -99,7 +105,36 @@
                ["kimun_plugins_list" {} ["plugins" "list"]]
                ["kimun_types_list" {} ["types" "list"]]
                ["kimun_types_check" {} ["types" "check"]]
-               ["kimun_types_compact" {"paths" ["README.md"]} ["types" "compact" "README.md"]]]]
+               ["kimun_types_compact" {"paths" ["README.md"]} ["types" "compact" "README.md"]]
+               ["kimun_models_list" {} ["models" "list"]]
+               ["kimun_models_add_field" {"name" "NoteDoc" "term" "note.model/summary" "key" "summary" "placement" "section" "title" "Summary"}
+                ["models" "add-field" "NoteDoc" "note.model/summary" "--key" "summary" "--placement" "section" "--title" "Summary"]]
+               ["kimun_models_remove_field" {"name" "NoteDoc" "term" "note.model/tags"}
+                ["models" "remove-field" "NoteDoc" "note.model/tags"]]
+               ["kimun_models_check" {} ["models" "check"]]
+               ["kimun_models_check" {"name" "TaskDoc"} ["models" "check" "TaskDoc"]]
+               ["kimun_models_show" {"name" "TaskDoc"} ["models" "show" "TaskDoc"]]
+               ["kimun_graph_data" {} ["graph" "data"]]
+               ["kimun_graph_data" {"relation" "desk/isa" "kind" "term" "limit" 10}
+                ["graph" "data" "--relation" "desk/isa" "--kind" "term" "--limit" "10"]]
+               ["kimun_graph_node" {"node" "desk/isa"} ["graph" "node" "desk/isa"]]
+               ["kimun_graph_neighbors" {"node" "desk/isa"} ["graph" "neighbors" "desk/isa"]]
+               ["kimun_graph_neighbors" {"node" "desk/isa" "relation" "desk/isa"}
+                ["graph" "neighbors" "desk/isa" "--relation" "desk/isa"]]
+               ["kimun_graph_descendants" {"node" "A" "relation" "vocab.rdfs/subClassOf"}
+                ["graph" "descendants" "A" "--relation" "vocab.rdfs/subClassOf"]]
+               ["kimun_graph_cycles" {} ["graph" "cycles"]]
+               ["kimun_graph_cycles" {"relation" "desk/isa" "limit" 5}
+                ["graph" "cycles" "--relation" "desk/isa" "--limit" "5"]]
+               ["kimun_graph_export" {} ["graph" "export"]]
+               ["kimun_graph_export" {"relation" "desk/isa"} ["graph" "export" "--relation" "desk/isa"]]
+               ["kimun_graph_parent" {"node" "A" "relation" "vocab.rdfs/subClassOf"}
+                ["graph" "parent" "A" "--relation" "vocab.rdfs/subClassOf"]]
+               ["kimun_graph_roots" {"relation" "vocab.rdfs/subClassOf"}
+                ["graph" "roots" "--relation" "vocab.rdfs/subClassOf"]]
+               ["kimun_graph_find" {"text" "desk"} ["graph" "find" "desk"]]
+               ["kimun_graph_find" {"text" "desk" "kind" "term" "limit" 3}
+                ["graph" "find" "desk" "--kind" "term" "--limit" "3"]]]]
     (doseq [[tool args argv] cases]
       (let [[calls ctx] (ctx-with ok-envelope)
             r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call" "params" {"name" tool "arguments" args}})]
@@ -179,7 +214,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 21 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 35 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))
@@ -206,3 +241,30 @@
       (is (false? (get-in r ["result" "isError"])))
       (is (str/includes? (slurp file) "(isa z Y)") "add wrote")
       (is (re-find #"\^\{:by \"Mcp Autor\" :at \"[^\"]+\"\} \(isa z Y\)" (slurp file)) "signed by the author it was given"))))
+
+(deftest a-number-argument-is-a-number
+  ;; `limit` is the first numeric argument of the tool table (the graph tools, 2026-12-13): the
+  ;; schema validator knew string, boolean and array only, so a JSON integer was "the wrong type".
+  (let [[calls ctx] (ctx-with ok-envelope)
+        r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                    "params" {"name" "kimun_graph_data" "arguments" {"limit" 25}}})]
+    (is (= ["graph" "data" "--limit" "25"] (:argv (first @calls))) (pr-str r))
+    (is (false? (get-in r ["result" "isError"]))))
+  (testing "a string where the schema says integer is still rejected"
+    (let [[calls ctx] (ctx-with ok-envelope)
+          r (ask ctx {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                      "params" {"name" "kimun_graph_data" "arguments" {"limit" "25"}}})]
+      (is (empty? @calls))
+      (is (str/includes? (pr-str r) "wrong type") (pr-str r)))))
+
+(deftest the-tool-table-in-the-docs-is-the-tool-table-of-the-code
+  ;; `docs/v2/06 §mcp` is the only map of the MCP surface. Once it announced a tool that did not
+  ;; exist (`kimun_models_remove_field`, 2026-12-14); the table and `m/tools` are compared both ways.
+  (let [doc (slurp "docs/v2/06-superficies-y-cli.md")
+        in-doc (set (map second (re-seq #"\| `(kimun_[a-z_]+)`" doc)))
+        tools (set (map :name mcp/tools))]
+    (is (seq tools))
+    (is (= [] (vec (sort (remove tools in-doc))))
+        "a tool the doc names and the code does not have")
+    (is (= [] (vec (sort (remove in-doc tools))))
+        "a tool the code has and the doc does not name")))

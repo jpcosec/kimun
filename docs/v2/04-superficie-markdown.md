@@ -240,7 +240,7 @@ determinista de una pasada con una pila de delimitadores:
 
 ## 7. Regiones opacas (addressability; `docs/v2/01` §4, principio 7)
 
-Se conservan como `:sign/:opaque`, hash sobre el blob, y no se descienden:
+Por defecto, el perfil las conserva como `:sign/:opaque`, con hash sobre el blob y sin bajar a su contenido. Un modelo puede declarar que se baje (§7.1). Son estas:
 
 - bloques `:html` → `"markdown/html"`; bloques `:table` → `"markdown/table"`;
 - un frontmatter inicial → `"markdown/frontmatter"` (bloque completo, `---` incluidos;
@@ -254,6 +254,80 @@ Se conservan como `:sign/:opaque`, hash sobre el blob, y no se descienden:
 
 Las regiones opacas se re-emiten byte a byte, así que un documento fuera del perfil
 sigue cumpliendo `parse(render(parse(s))) == parse(s)`.
+
+### 7.1 Profundidad declarada: lo opaco y la recursión (JP, 2026-12-04)
+
+Que el perfil deje un bloque como `:opaque` no fija hasta dónde llega el modelo, y
+tampoco es un hueco que haya que llenar. Las dos lecturas son a priori, y en kimun no
+hay a prioris: **cada caso o modelo declara** hasta dónde se baja y qué se rastrea.
+
+- **El AST es recursivo.** Son solo grafos de la misma forma, a cualquier profundidad.
+  Un archivo no es "un tipo por archivo": un Markdown puede llevar un bloque Python, ese
+  bloque un docstring, el docstring Markdown, y así hacia abajo, con un tipo y un
+  lenguaje por nodo.
+- **Dejar un bloque opaco es una opción válida.** Muchas veces no interesa saber qué
+  hay adentro. Entonces el bloque es un solo nodo, se ancla entero y su contenido es
+  texto. Un párrafo con un `[[link]]` puede quedar así si el modelo no necesita tratar
+  ese link como algo propio, por ejemplo cuando no le importa que el link cambie.
+- **Bajar un nivel es otra opción.** Cuando el modelo lo declara, el contenido del
+  bloque se vuelve a parsear con la gramática que le corresponde, y sus partes pasan a
+  ser nodos del grafo, que se pueden recorrer y anclar. Ejemplos: los campos de un
+  frontmatter, las filas y celdas de una tabla, un `wiki_link` dentro de un párrafo.
+  Un caso existente: la superficie de modelos parsea el frontmatter con `clj-yaml`
+  (`07` §5).
+- **Qué se rastrea también se declara.** Un modelo puede indexar todos los campos de
+  un frontmatter y rastrear solo algunos.
+
+El estándar para pasar de una gramática a otra es el de las **inyecciones de
+tree-sitter** (`injections.scm`). `tree-sitter-md` 0.5.3, que ya usa el pod, declara
+estas inyecciones:
+
+- yaml en el frontmatter `---` y toml en `+++`;
+- html en los bloques html;
+- en el código con cerca, el lenguaje de su info string;
+- `markdown_inline` en el texto, con el nodo `wiki_link`.
+
+Las tablas son `pipe_table` en la gramática de bloques. El pod parsea Markdown,
+`markdown_inline`, Python, JS/TS/TSX, SQL, Clojure y YAML (`tree-sitter-yaml` 0.7.2,
+desde 2026-12-04); html no.
+
+**Lo que existe (2026-12-04).** Bajar se declara de dos maneras, y ninguna baja sola:
+
+1. **Por caso: anclas recursivas** (`kernel/anchoring/declared.cljc`, la composición
+   `refinedBy` de Web Annotation). Un localizador sigue más allá de una parte con un
+   paso `{:in <lenguaje>}` y un localizador de ese lenguaje, que se resuelve sobre el
+   **contenido** de la parte que eligieron los pasos anteriores; se encadena sin límite
+   de profundidad. El lenguaje lo declara quien ancla, no se deduce de la info string.
+   El contenido lo da cada lenguaje (`:content` del contrato,
+   `kernel/trees/language.cljc`): el cuerpo de un bloque de código con cerca, el YAML
+   entre los `---` del frontmatter, el blob de cualquier otro bloque opaco (una tabla,
+   html), el texto de un docstring de Clojure o de Python/JS/TS/SQL. Las líneas que
+   devuelve son líneas del ARCHIVO, el hash es el de la parte más interna, `:kind` es
+   el más interno y la fila lleva `:in [lenguajes…]`. Se vigila como cualquier ancla:
+   `stores health`, `(certainty)` y el doctor la ven, y queda `:unresolved` o
+   `:mutated` cuando la parte interna se va o cambia aunque el bloque de afuera siga
+   en su lugar. Formas:
+   - una función Python dentro de un bloque de código:
+     `(at "docs/a.md" ["Intro"] {:type :code :n 1} {:in :python} {:symbol "f"})`;
+   - un campo del frontmatter (el frontmatter es el primer bloque opaco de la sección
+     raíz): `(at "docs/a.md" [] {:type :opaque :n 1} {:in :yaml} {:key ["status"]})`;
+     en un `.yaml`/`.yml` la misma forma sin pasos: `(at "c.yaml" {:key ["deps" 0 "id"]})`
+     (cada clave es un string; un entero es el índice de un ítem de secuencia, desde 0
+     como en JSON Pointer);
+   - una celda de una tabla (filas de datos desde 1; la cabecera no es fila de datos):
+     `(at "docs/a.md" ["Estado"] {:type :opaque :n 1} {:in :table} {:row 2 :col "Estado"})`,
+     o la fila entera con `{:row 2}`;
+   - recursión: una sección del Markdown del docstring de una función que está en un
+     bloque de código, y una función dentro de ese Markdown:
+     `(at "docs/a.md" ["Intro"] {:type :code :n 1} {:in :python} {:docstring "f"} {:in :markdown} ["Uso"] {:type :code :n 1} {:in :python} {:symbol "g"})`.
+2. **Por modelo: el índice como grafo.** El `doc` que ve un lector
+   (`lib/declare/reading.cljc`) trae `:front` (el frontmatter) y `:tables` (cada tabla
+   de pipes del cuerpo con su ruta de secciones, su línea, la cabecera y las filas como
+   vectores de celdas). Un lector que quiere una proposición por fila o por celda la
+   emite desde ahí; nada se indexa si ningún lector lo declara.
+
+Las inyecciones de `tree-sitter-md` (`injections.scm`) no se consultan: dicen qué
+gramática *podría* ir adentro; en kimun la elige la declaración.
 
 ## 8. Mapeo al pool (docs/v2/02 §2.1)
 
@@ -373,10 +447,12 @@ recrear el árbol o `:replace` de nodos por parte del llamante).
 ### 11.1 Parser de bloques: pod tree-sitter (decisión 29, R2 §5)
 
 La segmentación de bloques de la capa M la hace el pod `pod-kimun-treesitter`
-(`kimun.host.treesitter`); `kimun.surface.models.blocks/parse-native` queda como oráculo
-diferencial hasta la paridad byte a byte (`docs/v2/14 §13`, etapa S.2). (2026-12-01: el AST
-neutro ya no tiene parser in-process, §11.2; `blocks/parse-native` es el de la vista de bloques
-de los modelos y no cambió.) El pod no cambia
+(`kimun.host.treesitter`), y solo el pod. **Decisión 11 (owner, 2026-12-01) cumplida:** el
+parser in-process y su oráculo diferencial (R2 §5 fase 1) están retirados. Markdown tiene una lectura, no dos: sin pod, o ante un `kind` del pod sin
+contrapartida aquí, `parse` lanza `:markdown/parser-unavailable` con `:reason :pod-missing` o
+`:reason :unknown-block-kind` (el mismo error tipado que el AST neutro, §11.2); una excepción
+del propio pod propaga intacta. Donde los fences del pod difieren del perfil, **gana
+tree-sitter (decisión 13a)**. El pod no cambia
 este perfil: sigue siendo un perfil **cerrado** y las reglas del perfil se aplican *después*
 del parse (la vista sobre el CST, fase 2).
 
@@ -384,8 +460,8 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
 
 - **setext (`===`, y `-` como subrayado): no entra al perfil.** Sigue fuera (§11), como
   párrafo; la vista de fase 2 mapea `setext_heading` a las reglas del perfil para que el AST
-  no cambie. La segmentación de bloques del modelos sí lo ve como heading (deuda conocida del
-  oráculo, R2 §6), y así lo fija el test dirigido.
+  no cambie. La segmentación de bloques de los modelos sí lo ve como heading (era deuda
+  conocida del oráculo retirado, R2 §6), y así lo fija el test dirigido.
 - **bloques HTML: `:opaque "markdown/html"`.** Ya era el comportamiento (§7); el pod solo
   los nombra (`html_block`). Se confirma que entran al perfil como región opaca, nunca como
   contenido descendido.

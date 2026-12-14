@@ -3,6 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
+            [kimun.lib.pkg.manifest :as manifest]
             [kimun.test-util :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
@@ -73,3 +74,79 @@
     (is (= [] (get-in chk [:data :findings])))
     (is (true? (:ok lst)))
     (is (false? (:ok bad)))))
+
+(deftest cli-locked-package-directory-and-declare-read-eval
+  (testing "kimun.lock.edn with package directory :path passes pkg check and loads .clj entry in declare read + eval"
+    (let [root (ktu/temp-dir "kimun-locked-use-")
+          ext-pkg (ktu/temp-dir "kimun-locked-ext-")
+          ext-src (fs/path ext-pkg "src" "ext")
+          onto-clj (str "(ns ext.onto (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n"
+                        "(rdf/type ext.onto/Widget rdfs/Class)\n"
+                        "(relation widget-title \"Widget title\" {:kind :property})\n")
+          _ (fs/create-dirs ext-src)
+          _ (spit (str (fs/path ext-src "onto.clj")) onto-clj)
+          ext-sha (manifest/sha256-str onto-clj)]
+      (spit (str (fs/path ext-pkg "pkg.edn"))
+            (pr-str {:id 'ext/onto
+                     :ring 1
+                     :version "0.1.0"
+                     :default-prefix "ext"
+                     :iri "urn:kimun:test:ext:onto:"
+                     :entry "src/ext/onto.clj"
+                     :sha256 ext-sha
+                     :requires {'vocab/rdf "1.0.0" 'vocab/rdfs "1.0.0"}
+                     :provides {:ontologies ['ext.onto]}}))
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'ext/onto :path (str ext-pkg)}]))
+      (fs/create-dirs (fs/path root "kimun"))
+      (spit (str (fs/path root "kimun" "app.clj"))
+            (str "(ns app.main (:require [ext.onto :as ext] [vocab.rdf :as rdf]))\n"
+                 "(rdf/type btn-save ext/Widget)\n"
+                 "(ext/widget-title btn-save \"Save\")\n"))
+      (let [chk (run-cli root "pkg" "check")
+            rd (run-cli root "declare" "read")
+            rd-one (run-cli root "declare" "read" "kimun/app.clj")
+            ev (run-cli root "eval" "--read-only" "--memory" "--" "(count (q {:r \"ext.onto/widget-title\"}))")
+            vd (run-cli root "eval" "--read-only" "--memory" "--"
+                        "(view-data {:query \"[:find ?n :where [?p :prop/r \\\"ext.onto/widget-title\\\"] [?p :prop/a ?a] [?a :term/name ?n]]\"})")]
+        (is (true? (:ok chk)) (pr-str chk))
+        (is (= {:bundled 21 :project 0 :locked 1} (get-in chk [:data :by-origin])))
+        (is (true? (:ok rd)) (pr-str rd))
+        (is (= #{"ext.onto" "app.main"} (set (map :context (get-in rd [:data :files])))))
+        (is (true? (:ok rd-one)) (pr-str rd-one))
+        (is (= ["locked:ext/onto/src/ext/onto.clj"] (get-in rd-one [:data :required])))
+        (is (true? (:ok ev)) (pr-str ev))
+        (is (= 1 (get-in ev [:data :value])))
+        (is (true? (:ok vd)) (pr-str vd))
+        (is (= [["btn-save"]] (get-in vd [:data :value :rows]))))))
+
+  (testing "Ring 4 governed CLI plugin pinned solely via kimun.lock.edn dispatches CLI and lists in plugins"
+    (let [root (ktu/temp-dir "kimun-locked-cli-use-")
+          ext-cli (ktu/temp-dir "kimun-locked-cli-ext-")
+          ext-src (fs/path ext-cli "src" "greeter")
+          cli-clj (str "(ns greeter.cli)\n"
+                       "(def-plugin greeter {:doc \"Locked greeter plugin\"})\n"
+                       "(def-command greeter hello\n"
+                       "  {:doc \"Greet caller\" :read-only true :mcp {:arg \"who\"}}\n"
+                       "  (fn [args _opts _ctx] {:hello (or (first args) \"world\")}))\n")
+          _ (fs/create-dirs ext-src)
+          _ (spit (str (fs/path ext-src "cli.clj")) cli-clj)
+          cli-sha (manifest/sha256-str cli-clj)]
+      (spit (str (fs/path ext-cli "pkg.edn"))
+            (pr-str {:id 'greeter/cli
+                     :ring 4
+                     :version "0.1.0"
+                     :entry "src/greeter/cli.clj"
+                     :sha256 cli-sha
+                     :provides {:faces ['greeter/cli] :commands ['greeter/hello]}}))
+      (spit (str (fs/path root "kimun.lock.edn"))
+            (pr-str [{:id 'greeter/cli :path (str ext-cli) :sha256 cli-sha}]))
+      (let [chk (run-cli root "pkg" "check")
+            lst (run-cli root "plugins" "list")
+            cmd (run-cli root "greeter" "hello" "kimun")
+            by-name (into {} (map (juxt :name identity)) (get-in lst [:data :plugins]))]
+        (is (true? (:ok chk)) (pr-str chk))
+        (is (true? (:ok lst)) (pr-str lst))
+        (is (= :governed (get-in by-name ["greeter" :origin])))
+        (is (true? (:ok cmd)) (pr-str cmd))
+        (is (= {:hello "kimun"} (:data cmd)))))))

@@ -1,0 +1,38 @@
+=== TESTER plugin-mount Sun Dec 13 04:27:22 AM UTC 2026 HEAD=01a7d6a8 ===
+--- check1: bb lint ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+exit=0
+--- check2: bb test resolver-test locked-plugins-test ---
+rings and docstrings ok: 164 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.lib.pkg.locked-plugins-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.resolver-test
+
+Ran 9 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 1 s
+     1057 ms  kimun.lib.pkg.locked-plugins-test
+      312 ms  kimun.lib.pkg.resolver-test
+{:test 12, :pass 70, :fail 0, :error 0, :namespaces 2}
+exit=0
+--- check3: bb oracle ---
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+exit=0
+--- check3b: include check ---
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+exit=0

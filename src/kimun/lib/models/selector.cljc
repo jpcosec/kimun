@@ -125,9 +125,21 @@
     :yaml (yaml-data b r)
     :table (table-data b r)))
 
-(defn- match-at [b r]
+(defn- match-at
+  "What step `r` reads from block `b`, `{}` when it is an anchor that the block answers.
+   An anchor of the `:text` handler matches on its text as well: its type and tag alone are
+   not enough, or a missing literal line (the guidance line a template puts under a heading)
+   would take the block that holds the section body and the body would read as empty
+   (2026-12-13: a desk task without its prompt lost `done_when`)."
+  [b r]
   (when (and (= (:type b) (:outer-type r)) (= (:tag b) (:outer-tag r)))
-    (if (:anchor r) {} (let [v (data-of b r)] (when (seq v) v)))))
+    (cond
+      (and (:anchor r) (= :text (:handler r)) (string? (:regex r)))
+      (when (some? (re-matches (re-pattern (:regex r)) (str/trim (str (blocks/text-of b))))) {})
+
+      (:anchor r) {}
+
+      :else (let [v (data-of b r)] (when (seq v) v)))))
 
 (defn- matches-position? [b r]
   (and (= (:type b) (:outer-type r)) (= (:tag b) (:outer-tag r))
@@ -212,7 +224,9 @@
    the captured values and `:src` the line range of the blocks each came from."
   [steps text]
   (check-steps! steps)
-  (let [bs (blocks/parse text) rs (vec steps) lines (vec (str/split-lines text))]
+  ;; A selector served entirely by the CST steps has no block view to read: with
+  ;; no pod it must reach the CST's typed error, not the block layer's.
+  (let [bs (if (seq steps) (blocks/parse text) []) rs (vec steps) lines (vec (str/split-lines text))]
     (select-keys (reduce (fn [st i]
                     (let [r (nth rs i)
                           st (if (not= (:outer-index r) (:last st))

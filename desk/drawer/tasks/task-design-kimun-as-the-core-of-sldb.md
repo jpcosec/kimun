@@ -1,7 +1,7 @@
 ---
 id: task-design-kimun-as-the-core-of-sldb
-status: deferred
-summary: ''
+status: done
+summary: 'Arquitectura v2 y paquetes sldb/* (onto, addresses, docs, cli, migrate) definidos y operativos'
 tags:
 - workspace:desk
 - artifact:task

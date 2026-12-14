@@ -19,46 +19,73 @@ jobs:
             bin: pod-kimun-treesitter
             rustflags: "-C target-feature=+crt-static"
             target_dir: target-static
+            target: ""
           - platform: linux-aarch64
             os: ubuntu-24.04-arm
             bin: pod-kimun-treesitter
             rustflags: "-C target-feature=+crt-static"
             target_dir: target-static
+            target: ""
           - platform: macos-amd64
-            os: macos-13
+            # macos-13 (Intel) never got a runner in run 49029692781; the arm64
+            # image cross-builds the x86_64 pod instead
+            os: macos-latest
             bin: pod-kimun-treesitter
             rustflags: ""
             target_dir: target
+            target: x86_64-apple-darwin
           - platform: macos-aarch64
             os: macos-latest
             bin: pod-kimun-treesitter
             rustflags: ""
             target_dir: target
+            target: ""
           - platform: windows-amd64
             os: windows-latest
             bin: pod-kimun-treesitter.exe
             rustflags: ""
             target_dir: target
+            target: ""
     runs-on: ${{ matrix.os }}
     steps:
+      # The repo carries paths past the Windows 260-character MAX_PATH (run
+      # 49029692781 lost windows-amd64 at checkout for that reason).
+      - name: Long paths on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --system core.longpaths true
+      # The pod build needs pods/ and nothing else: runs/ never reaches the runner.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: pods
       - name: Build pod for ${{ matrix.platform }}
         working-directory: pods/treesitter
         shell: bash
         env:
           RUSTFLAGS: ${{ matrix.rustflags }}
           CARGO_TARGET_DIR: ${{ matrix.target_dir }}
-        run: cargo build --release --locked
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ -n "$TARGET" ]; then
+            rustup target add "$TARGET"
+            cargo build --release --locked --target "$TARGET"
+          else
+            cargo build --release --locked
+          fi
       - name: Show what was built
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
-          f="pods/treesitter/${{ matrix.target_dir }}/release/${{ matrix.bin }}"
+          sub=""
+          if [ -n "$TARGET" ]; then sub="$TARGET/"; fi
+          f="pods/treesitter/${{ matrix.target_dir }}/${sub}release/${{ matrix.bin }}"
           ls -lh "$f"
           sha256sum "$f" || shasum -a 256 "$f"
       - uses: actions/upload-artifact@v4
         with:
           name: pod-${{ matrix.platform }}
-          path: pods/treesitter/${{ matrix.target_dir }}/release/${{ matrix.bin }}
+          path: pods/treesitter/${{ matrix.target_dir }}/${{ matrix.target != '' && format('{0}/', matrix.target) || '' }}release/${{ matrix.bin }}
           if-no-files-found: error
   build:
     needs: pod
@@ -91,6 +118,13 @@ jobs:
           done
           mkdir -p pods/treesitter/target/release
           cp target/pods/linux-amd64/pod-kimun-treesitter pods/treesitter/target/release/
+      # bb test runs kimun.lib.pkg.governance-test, which fails with
+      # :pkg/lean-missing-tool when no Lean toolchain is on PATH (run 49034513800).
+      # elan reads the pinned formal/lean/lean-toolchain; same action as ci.yml:43.
+      - name: Install Lean toolchain (elan)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean
       - name: Create semantic adapter venv and run adapter tests
         run: |
           bb semantic-env

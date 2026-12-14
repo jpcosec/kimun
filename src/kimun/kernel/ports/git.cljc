@@ -110,6 +110,20 @@
              (remove #(excluded? px %))
              distinct sort vec)))))
 
+(defn ignored-paths
+  "What git ignores in `dir`'s work tree, relative to `dir`: untracked ignored files, and
+   whole untracked ignored directories collapsed to their path (`ls-files --others
+   --ignored --exclude-standard --directory`, trailing `/` removed). The complement of
+   `list-files` for a walk that wants to skip them. Nil outside a git work tree."
+  [dir]
+  (let [inside (git dir "rev-parse" "--is-inside-work-tree")]
+    (when (and (zero? (:exit inside)) (= "true" (str/trim (:out inside))))
+      (let [r (git dir "ls-files" "-z" "--others" "--ignored" "--exclude-standard" "--directory" "--" ".")]
+        (when-not (zero? (:exit r))
+          (err/raise :git/error (str "git failed: " (str/trim (:err r))) {:dir (str dir)}))
+        (into #{} (comp (remove str/blank?) (map #(str/replace % #"/$" "")))
+              (str/split (:out r) #"\u0000"))))))
+
 (defn repo-root
   "The top directory of the git work tree that holds `dir` (absolute, as git prints it), or
    nil when `dir` is not inside one (or git is absent)."

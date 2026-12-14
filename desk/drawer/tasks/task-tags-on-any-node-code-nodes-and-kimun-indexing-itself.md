@@ -1,7 +1,7 @@
 ---
 id: task-tags-on-any-node-code-nodes-and-kimun-indexing-itself
-status: deferred
-summary: ''
+status: done
+summary: 'Implementado en kimun/architecture.clj, kimun/packages/code/symbols, gramatica Clojure en tree-sitter pod y validado por kimun.architecture-self-index-test.'
 tags:
 - workspace:desk
 - artifact:task

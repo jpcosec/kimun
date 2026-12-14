@@ -4,6 +4,7 @@
    `:as`, the relation belonging to the context that defines it, dependency
    order, and every declared error with file and line."
   (:require [clojure.test :refer [deftest is testing]]
+            [kimun.kernel.ports.default :as host]
             [kimun.lib.declare.declare :as declare]))
 
 (def a-file {:file "kimun/a.clj" :text "(ns a)\n(relation isa \"A is of class B.\")\n(relation anchors \"A is in B.\")\n(def z 5)\n(isa own Thing)"})
@@ -88,3 +89,60 @@
   (let [in-other (binding [*ns* (create-ns 'some.other.ns)] (declare/read-project [b-file a-file c-file]))]
     (is (= (declare/read-project [b-file a-file c-file]) in-other))
     (is (= 4 (count (:propositions (first in-other)))))))
+
+(deftest eval-cache-and-affected-evaluation-skip-unrelated-files
+  (let [leaf-file {:file "kimun/leaf.clj" :text "(ns leaf)\n(relation note \"A note.\")\n(note x \"v1\")"}
+        leaf-v2 {:file "kimun/leaf.clj" :text "(ns leaf)\n(relation note \"A note.\")\n(note x \"v1\")\n(note x \"v2\")"}
+        cache (atom {})
+        calls (atom [])
+        real @#'declare/evaluate-file]
+    (with-redefs [declare/evaluate-file (fn [host text file & more] (swap! calls conj file) (apply real host text file more))]
+      (declare/read-project host/host [a-file c-file b-file leaf-file] {:eval-cache cache})
+      (is (= 4 (count @calls)))
+      (reset! calls [])
+      (let [{:keys [results affected-files]}
+            (declare/read-project-affected host/host [a-file c-file b-file leaf-v2] ["kimun/leaf.clj"] {:eval-cache cache})]
+        (is (= ["kimun/leaf.clj"] @calls) "only the changed leaf file is evaluated")
+        (is (= #{"kimun/leaf.clj"} affected-files))
+        (is (= 2 (count (:propositions (first results)))))))))
+
+(deftest local-decl-graph-validates-neighborhood-without-unrelated-files
+  (let [leaf {:file "kimun/leaf.clj" :text "(ns leaf)\n(relation note \"A note.\")\n(note x \"v1\")"}
+        gen1 {:file "kimun/g1.clj" :text "(ns g1)\n(generated \"out/a.md\" (fn [_] \"a\"))"}
+        sn1 {:file "kimun/sn1.clj" :text "(ns sn1)\n(store-namespace demo {:iri \"https://example.org/demo\"})"}
+        graph (declare/build-decl-graph host/host [a-file c-file b-file leaf gen1 sn1] {})
+        calls (atom [])
+        real @#'declare/evaluate-file]
+    (with-redefs [declare/evaluate-file (fn [host text file & more] (swap! calls conj file) (apply real host text file more))]
+      (testing "adding a proposition to a parent context evaluates ONLY that file (no downstream, no siblings)"
+        (reset! calls [])
+        (let [res (declare/validate-file-in-graph host/host graph "kimun/a.clj"
+                                                  (str (:text a-file) "\n(isa extra Thing)") {})]
+          (is (= ["kimun/a.clj"] @calls))
+          (is (= #{"kimun/a.clj"} (:affected-files res)))
+          (is (= 2 (count (:propositions (:after res)))))))
+      (testing "adding a proposition to a leaf evaluates ONLY that leaf"
+        (reset! calls [])
+        (let [res (declare/validate-file-in-graph host/host graph "kimun/leaf.clj"
+                                                  (str (:text leaf) "\n(note x \"v2\")") {})]
+          (is (= ["kimun/leaf.clj"] @calls))
+          (is (= 2 (count (:propositions (:after res))))))))
+    (testing "graph checks duplicate-context, unknown-context, require-cycle, duplicate-namespace, generated-conflict, and broken relations"
+      (is (= :declare/duplicate-context
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/new.clj" "(ns a)\n" {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (is (= :declare/unknown-context
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/new.clj" "(ns n (:require missing))\n" {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (is (= :declare/require-cycle
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/a.clj" "(ns a (:require b))\n(relation isa \"A is of class B.\")\n" {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (is (= :declare/duplicate-namespace
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/new.clj" "(ns n)\n(store-namespace demo2 {:iri \"https://example.org/2\"})\n" {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (is (= :declare/generated-conflict
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/new.clj" "(ns n)\n(generated \"out/a.md\" (fn [_] \"b\"))\n" {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e))))))
+      (is (= :declare/relation-redefined
+             (:type (try (declare/validate-file-in-graph host/host graph "kimun/a.clj" (str (:text a-file) "\n(relation isa \"conflict\")") {})
+                         (catch clojure.lang.ExceptionInfo e (ex-data e)))))))))

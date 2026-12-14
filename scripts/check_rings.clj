@@ -46,7 +46,8 @@
    "kimun.lib.markdown."      #{"clojure."}
    "kimun.lib.clojure."       #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
-   "kimun.lib.languages."     #{}
+   "kimun.lib.yaml."          #{"clojure."}
+   "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
    "kimun.lib.scxml."         #{"clojure."}
@@ -56,13 +57,67 @@
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
   #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
-    "markdown" "clojure" "code" "languages" "rdf" "pkg" "scxml"})
+    "markdown" "clojure" "code" "yaml" "languages" "rdf" "pkg" "scxml"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
-   written down so that it can only shrink. Empty now that all module crossings
-   are resolved."
+   written down so that it can only shrink (an entry no longer used is itself a
+   violation). Since 2026-12-09 a face may require only `kimun.ops.*` and
+   `kimun.face.*` (the ring-4 contract of drafts/diseno-anillos-templates-y-paquetes.md);
+   they were the faces' direct kernel/lib requires of that day (70), all paid by
+   2026-12-09. Empty: a new crossing is a violation, never a new entry."
   {})
+
+(def face-kernel-allowed
+  "Kernel namespaces a face may require besides `kimun.ops.*`: the error
+   vocabulary every layer raises and reads (`err/raise`, `err/err?`)."
+  #{"kimun.kernel.base.err"})
+
+(def lib-deps
+  "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
+   rdf, session and typing formed one dependency cycle (declare→pkg→rdf→session→
+   declare, rdf→typing→declare), broken the same day: rdf takes the grammar db
+   instead of opening a session, the file `doc` moved to languages, and authoring
+   takes the pinned package sources from its caller. It is a DAG now: a new lib→lib
+   edge is a violation (`lib-cycles` also fails any cycle), and an edge no longer
+   used must be deleted here."
+  {"analysis"
+    #{"code"
+      "markdown"
+      "views"}
+   "declare"
+    #{"analysis"
+      "clojure"
+      "languages"
+      "markdown"}
+   "languages"
+    #{"clojure"
+      "code"
+      "markdown"
+      "yaml"}
+   "markdown"
+    #{"code"}
+   "models"
+    #{"markdown"}
+   "notation"
+    #{"views"}
+   "pkg"
+    #{"declare"
+      "rdf"}
+   "rdf"
+    #{"markdown"
+      "typing"}
+   "session"
+    #{"declare"
+      "models"
+      "pkg"
+      "scxml"}
+   "typing"
+    #{"clojure"
+      "languages"
+      "markdown"}
+   "yaml"
+    #{"code"}})
 
 (def mutable-constructors
   "Heads of a `def` value form that create mutable state; forbidden in the kernel
@@ -104,9 +159,12 @@
         :kernel (not (and (= :kernel (first target))
                           (let [t (second target)]
                             (or (= t "base") (contains? (kernel-modules name) t)))))
-        :lib (not (contains? #{:kernel :lib} (first target)))
+        :lib (not (or (= :kernel (first target))
+                      (and (= :lib (first target))
+                           (contains? (get lib-deps name) (second target)))))
         :ops (= :face (first target))
-        :face false))))
+        :face (not (or (contains? #{:ops :face} (first target))
+                       (contains? face-kernel-allowed req)))))))
 
 (defn- external-violation?
   "True when `req` is a non-kimun library `module` may not use."
@@ -173,6 +231,24 @@
          :when target]
      target)))
 
+(def incremental-sync-primitives
+  "Kernel/lib primitives of the incremental file sync. Outside kernel and lib only
+   `sync-owner` calls them (`apply-incremental-files!`): one incremental sync, so
+   a face or another ops namespace cannot drift from it (2026-12-09)."
+  #{"retract-source-files" "apply-incremental!"})
+
+(def sync-owner
+  "The one ops namespace that may call `incremental-sync-primitives`."
+  "kimun.ops.plugins")
+
+(defn- sync-primitive-calls
+  "Qualified calls to `incremental-sync-primitives` inside `forms`."
+  [forms]
+  (distinct
+   (for [f (tree-seq coll? seq forms)
+         :when (and (symbol? f) (namespace f) (contains? incremental-sync-primitives (name f)))]
+     (str f))))
+
 (defn check-file [file]
   (let [forms (read-forms file)
         ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
@@ -194,7 +270,9 @@
         ports? (= module [:kernel "ports"])
         cond-in-kernel (when (and kernel? (not ports?) (not= ns-name "kimun.kernel.base.err"))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
-        mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))]
+        mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))
+        sync-calls (when (and (#{:ops :face} (first module)) (not= ns-name sync-owner))
+                     (sync-primitive-calls forms))]
     (concat
      (when-not module [(str ns-name ": namespace outside every module")])
      (map #(str ns-name ": forbidden require " %) crossings)
@@ -202,6 +280,7 @@
      (map #(str ns-name ": pending crossing no longer needed, remove it from the lint: " %) stale-crossings)
      (map #(str ns-name ": " %) cond-in-kernel)
      (map #(str ns-name ": " %) mutable-in-kernel)
+     (map #(str ns-name ": incremental sync primitive " % " outside " sync-owner "/apply-incremental-files!") sync-calls)
      (when-not ns-doc? [(str ns-name ": ns without docstring")])
      (map #(str ns-name ": missing docstring on " %) (public-vars-without-doc forms))
      (map #(str ns-name ": missing docstring on " %) (protocol-methods-without-doc forms)))))
@@ -269,13 +348,45 @@
     {:files files
      :problems (concat read-errors manifest-problems)}))
 
+(defn- stale-lib-deps
+  "Entries of `lib-deps` that no namespace in `files` uses any more."
+  [files]
+  (let [used (set (for [f files
+                        :let [forms (read-forms f)
+                              ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))
+                              m (module-of (str (second ns-form)))]
+                        :when (= :lib (first m))
+                        req (concat (requires-of ns-form) (requiring-resolves-of forms))
+                        :let [t (module-of req)]
+                        :when (and (= :lib (first t)) (not= (second t) (second m)))]
+                    [(second m) (second t)]))]
+    (when (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+      (for [[from tos] (sort lib-deps) to (sort tos)
+            :when (not (used [from to]))]
+        (str "lib-deps " from " -> " to " is no longer used, remove it from the lint")))))
+
+(defn- lib-cycles
+  "A violation per lib that reaches itself through `lib-deps`: the lib graph must
+   stay a DAG (2026-12-09), so a new edge may not close a cycle."
+  [deps]
+  (let [reaches (fn [from]
+                  (loop [seen #{} todo (vec (get deps from))]
+                    (if-let [x (peek todo)]
+                      (if (contains? seen x)
+                        (recur seen (pop todo))
+                        (recur (conj seen x) (into (pop todo) (get deps x))))
+                      seen)))]
+    (for [lib (sort (keys deps))
+          :when (contains? (reaches lib) lib)]
+      (str "lib-deps " lib " reaches itself: the lib graph must be a DAG"))))
+
 (defn -main [& roots]
   (let [cljc-roots (if (seq roots) roots ["src"])
         pkg-roots (if (seq roots)
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
         files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
-        cljc-problems (mapcat check-file files)
+        cljc-problems (concat (mapcat check-file files) (stale-lib-deps files) (lib-cycles lib-deps))
         {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))

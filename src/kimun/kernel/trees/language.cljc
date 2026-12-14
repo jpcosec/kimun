@@ -27,6 +27,14 @@
                   `kimun.kernel.anchoring.marks/mark-states` gives, when the language
                   proposes candidates of its own (by hash); without it the state comes
                   from `:find` alone;
+   - `:content`   optional, `(fn [parts part] {:text s :line l} | nil)`: the INNER text
+                  of `part` (one of the parts `:find` returned from `parts`) and the
+                  0-based line of the outer text where that inner text starts, or nil
+                  when the part has none. It is what a `{:in id}` step of a locator
+                  re-reads with the language `id` (`kimun.kernel.anchoring.declared`):
+                  the body of a fenced code block, the YAML of a frontmatter, the text
+                  of a docstring. The inner text is read on its own, so its lines are
+                  counted from 0 and the kernel adds `l` to place them in the file;
    - `:unsupported` optional, a string: the reason, in this language's words, why an
                   inner locator is `:unsupported` when this language is the one that
                   cannot place it (it accepts the path but does not read the locator,
@@ -55,7 +63,7 @@
             (str "missing key " k))
           (when (and (contains? lang :id) (not (keyword? (:id lang))))
             [(str ":id must be a keyword, got " (pr-str (:id lang)))])
-          (for [k [:accepts? :locator :parts :find :states]
+          (for [k [:accepts? :locator :parts :find :states :content]
                 :when (and (contains? lang k) (not (fn? (get lang k))))]
             (str k " must be a function"))
           (when (and (contains? lang :unsupported) (not (string? (:unsupported lang))))

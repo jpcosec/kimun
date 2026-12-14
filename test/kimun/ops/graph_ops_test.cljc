@@ -136,3 +136,19 @@
                (:problems lint-sub)))
         (is (some? (:type (run-eval dir "(links-recover \"../outside.md\")")))))
       (finally (fs/delete-tree dir)))))
+
+(deftest a-filter-with-no-match-answers-no-nodes
+  ;; `graph-data` used to answer every node with no edges when `--relation` matched nothing
+  ;; (2026-12-14: `graph export` was fixed first; `graph data` kept the orphans).
+  (let [dir (sample-project)]
+    (try
+      (let [none (run-eval dir "(graph-data {:relation \"demo.model/nope\"})")
+            dep (run-eval dir "(graph-data {:relation \"demo.model/depends\"})")
+            all (run-eval dir "(graph-data)")]
+        (is (empty? (:nodes none)) (pr-str none))
+        (is (empty? (:edges none)))
+        (is (= ["A" "B" "C" "D" "E"] (mapv :id (:nodes dep)))
+            "the endpoints of the kept edges")
+        (is (= 3 (count (:edges dep))))
+        (is (every? some? (map :id (:nodes all))) "unfiltered keeps its nodes"))
+      (finally (fs/delete-tree dir)))))

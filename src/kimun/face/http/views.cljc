@@ -5,17 +5,13 @@
    views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from
    declarations, projections, and authoring SDK calls."
   (:require [babashka.fs :as fs]
+            [kimun.ops.models :as ops-models]
             [cheshire.core :as json]
             [kimun.kernel.base.err :as err]
-            [kimun.kernel.ports.core :as ports]
-            [kimun.kernel.ports.default :as host]
-            [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.markdown.blocks :as blocks]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.session.session :as session]
             [kimun.ops.envelope :as env]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.plugins :as plugins]
+            [kimun.ops.sdk :as sdk]
+            [kimun.ops.sdk.corpus :as sdk-corpus]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -98,7 +94,7 @@
      root
      {:memory true :read-only true}
      (fn [{:keys [session]}]
-       (f (:db (session/snapshot session)) root)))))
+       (f (ops-models/session-db session) root)))))
 
 (defn with-temp-file
   "Writes `text` to a temp file called `fname`, calls `(f path)`, deletes it."
@@ -127,7 +123,7 @@
    (fn [db _root]
      (let [views (for [p (sort-by :name (vals (:projections db)))]
                    (try
-                     (let [d (projection/projection-descriptor db p)]
+                     (let [d (ops-models/descriptor db p)]
                        {:ok {:id (:name p)
                              :model (:name p)
                              :model_ref (:name p)
@@ -154,7 +150,7 @@
    ctx
    (fn [db root]
      (let [by-name (into {} (map (juxt :name identity)) (vals (:projections db)))
-           assigned (projection/assign-projection-files db (plugins/repo-files root) (vals by-name))
+           assigned (ops-models/assign-files db root (vals by-name))
            pairs (sort-by :path
                           (for [[proj-name paths] assigned
                                 :let [proj (get by-name proj-name)]
@@ -164,8 +160,8 @@
            views (for [{:keys [path projection]} pairs]
                    (try
                      (let [text (slurp (str (fs/path root path)))
-                           payload (extract/extract-raw (get-in projection [:spec :template]) text)
-                           ver (ports/digest-str (ports/hasher host/host) text)]
+                           payload (ops-models/raw-fields projection text)
+                           ver (ops-models/digest text)]
                        {:ok {:id path
                              :model_name (:name projection)
                              :path path
@@ -192,10 +188,10 @@
 (defn- stale-save? [ctx {:keys [id expected]}]
   (when (some? expected)
     (let [root (project-root-of ctx)
-          abs (fs/path root (authoring/normalize-rel-path id))]
+          abs (fs/path root (ops-models/normalize-path id))]
       (when (fs/regular-file? abs)
         (let [text (slurp (str abs))
-              actual (ports/digest-str (ports/hasher host/host) text)]
+              actual (ops-models/digest text)]
           (not= actual (str expected)))))))
 
 (defn save
@@ -233,10 +229,13 @@
 ;; ------------------------------------------------------------------ lint / ast
 
 (defn lint
-  "`GET /lint`: the `stores health` verdict formatted in `{:count :problems [{:kind :severity :doc :detail}]}`."
+  "`GET /lint`: `stores health` anchor findings merged with unresolved Markdown
+   `[[links]]` from `kimun.ops.sdk.corpus/lint-links-project`, formatted as `{:count :problems
+   [{:kind :severity :doc :detail}]}`."
   [_request ctx]
   (let [e (run-command ctx ["stores" "health"])
         d (:data e)
+        link-res (sdk-corpus/lint-links-project (project-root-of ctx))
         problems (vec
                   (concat
                    (when-not (:ok e)
@@ -249,7 +248,15 @@
                    (for [p (:moved d)]
                      {:kind "anchors/moved" :severity "warning" :doc p :detail (str "moved anchor lines: " p)})
                    (for [p (:loose d)]
-                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})))]
+                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})
+                   (for [lp (:problems link-res)]
+                     (cond-> {:kind (or (:kind lp) "links/unresolved")
+                              :severity "error"
+                              :doc (:doc lp)
+                              :target (:target lp)
+                              :reason (:reason lp)
+                              :detail (str "unresolved link [[" (:target lp) "]] (" (:reason lp) ")")}
+                       (:predicate lp) (assoc :predicate (:predicate lp))))))]
     (env/ok "lint" {:data {:count (count problems) :problems problems}})))
 
 (defn ast
@@ -257,7 +264,7 @@
    document and its matching projection."
   [request ctx]
   (if-let [d (param request :doc)]
-    (let [rel (authoring/normalize-rel-path d)]
+    (let [rel (ops-models/normalize-path d)]
       (with-session
        ctx
        (fn [db root]
@@ -265,14 +272,10 @@
            (if-not (fs/regular-file? abs)
              (fail :docs/missing (str "document not found: " rel) {:path rel} 1)
              (let [text (slurp (str abs))
-                   proj (projection/find-projection-for-path db (plugins/repo-files root) rel)
+                   proj (ops-models/linked-projection db root rel)
                    payload (when proj
-                             (extract/extract-raw (get-in proj [:spec :template]) text))
-                   sections (vec (for [b (blocks/parse text)
-                                       :when (= "heading" (:type b))]
-                                   {:title (blocks/text-of b)
-                                    :level (:level b)
-                                    :lines [(:start b) (:end b)]}))]
+                             (ops-models/raw-fields proj text))
+                   sections (ops-models/headings text)]
                (env/ok "ast"
                        {:data {:name rel
                                :model (:name proj)

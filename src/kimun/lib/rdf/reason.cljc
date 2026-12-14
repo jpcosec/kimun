@@ -10,8 +10,7 @@
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]
-            [kimun.lib.session.session :as session]))
+            [kimun.lib.rdf.turtle :as turtle]))
 
 (def reasoned-context
   "The context assigned to inferred propositions produced by `owlrl`."
@@ -24,23 +23,6 @@
 (def ^:private xsd-ns
   "XSD datatype IRI prefix."
   "http://www.w3.org/2001/XMLSchema#")
-
-(def ^:private grammar-cache
-  "Lazy cached in-memory grammar vocabulary db (avoids Datalevin 511B limit)."
-  (atom nil))
-
-(defn grammar-db
-  "Returns a cached in-memory `kimun.kernel.graph.db` holding `vocab.rdf`,
-   `vocab.rdfs`, `vocab.owl`, `vocab.prov`, and `vocab.sh` without touching disk
-   or Datalevin."
-  []
-  (or @grammar-cache
-      (let [s (session/open)]
-        (doseq [p grammar-prefixes]
-          (session/ensure-vocab! s p))
-        (let [d (:db (session/snapshot s))]
-          (reset! grammar-cache d)
-          d))))
 
 (defn- decode-double
   "Parses XSD double lexical string `lex`."
@@ -142,8 +124,8 @@
    :unmapped :corrected-skipped}}` by exporting non-owlrl propositions of `db`
    to TriG (with grammar context IRIs overlaid), running `owlrl` via `eng`, and
    converting inferred triples back to `:calculated` assertions in
-   `kimun.reasoned` excluding corrected proposition IDs."
-  ([host db] (reason-ops host db (process/engine) {}))
+   `kimun.reasoned` excluding corrected proposition IDs. `opts`: `:profile`
+   (`:owlrl` or `:rdfs`) and `:grammar-db` (the grammar vocabularies, required)."
   ([host db eng opts]
    (let [profile (or (:profile opts) :owlrl)
          _ (when-not (#{:owlrl :rdfs} profile)
@@ -151,7 +133,8 @@
                         (str "reason profile must be :owlrl or :rdfs, got " (pr-str profile))
                         {:profile profile}))
          [base-db removed] (strip-owlrl db)
-         g-db (grammar-db)
+         g-db (or (:grammar-db opts)
+                  (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
          export-db (update base-db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          trig (:text (turtle/compile-db export-db {:format :trig :provenance? false}))

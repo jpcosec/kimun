@@ -1,0 +1,25 @@
+== retired group probes (expect exit 6) ==
+docs             exit=6
+models           exit=6
+find             exit=6
+edges            exit=6
+graph            exit=6
+semantic         exit=6
+corpus           exit=6
+sections         exit=6
+predicates       exit=6
+rebuild-indexes  exit=6
+include build    exit=6
+
+== live group probes (subcommand runs, expect exit 0) ==
+declare read     exit=0
+stores health    exit=0
+include check    exit=0
+types check      exit=0
+plugins list     exit=0
+
+== validation ==
+  },
+  "warnings" : [ ]
+}
+No missing graph references found.

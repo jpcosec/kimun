@@ -5,6 +5,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
+            [kimun.kernel.ports.treesitter :as ts]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]))
@@ -184,9 +185,24 @@
         out (run-readers rs {"a.md" "---\nid: a\nwhen: 2026-11-15\n---\n# T\n\nbody\n" "n.txt" "# no\n"})
         docs (into {} (map (fn [p] [(:a p) (read-string (:b p))])) (:emitted out))]
     (is (= {:path "a.md" :front {"id" "a" "when" "2026-11-15"} :text (count "# T\n\nbody")
-            :sections [{:title "T" :level 1 :path ["T"] :text "body"}]}
+            :sections [{:title "T" :level 1 :path ["T"] :text "body"}] :tables []}
            (get docs "a.md")))
-    (is (= {:path "n.txt" :front nil :sections [] :text (count "# no\n")} (get docs "n.txt")))))
+    (is (= {:path "n.txt" :front nil :sections [] :tables [] :text (count "# no\n")} (get docs "n.txt")))))
+
+(deftest a-reader-sees-the-tables-and-may-index-them
+  (if-not (ts/available?)
+    (println "SKIPPED (no tree-sitter pod): a-reader-sees-the-tables-and-may-index-them")
+    (let [md "---\nid: t\n---\n# Tareas\n\nIntro.\n\n## Estado\n\n| Id | Estado |\n|----|--------|\n| t1 | hecho |\n| t2 | abierto |\n\n- | no es tabla |\n"
+          d (reading/doc-of "a.md" md)]
+      (is (= [{:path ["Tareas" "Estado"] :line 9 :header ["Id" "Estado"] :rows [["t1" "hecho"] ["t2" "abierto"]]}]
+             (:tables d)))
+      (is (= [] (:tables (reading/doc-of "a.md" "# Sin tablas\n"))))
+      (testing "nothing is indexed unless a reader declares it: here one proposition per row"
+        (let [rs (project "kimun/c.clj" "(ns c) (relation estado \"A está en B.\")
+(reading (files \"*.md\") (fn [doc] (doseq [t (:tables doc) [id e] (:rows t)] (estado (symbol id) e))))")
+              out (run-readers rs {"a.md" md})]
+          (is (= [["t1" "hecho"] ["t2" "abierto"]]
+                 (mapv (juxt (comp :term :a) :b) (:emitted out)))))))))
 
 (deftest doc-of-front
   (is (= {"id" "x" "n" 3 "l" ["a" "b"] "m" {"k" 1} "b" true "z" nil "d" "2026-11-15" "ts" "2026-11-15T10:20:30Z" "1" "k"}

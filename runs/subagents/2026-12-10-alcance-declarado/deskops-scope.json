@@ -1,0 +1,27 @@
+{
+  "desk_markdown_files": 2166,
+  "kimun_head": "d780c7da",
+  "project": "/dev/shm/kimun-deskops-VFeD",
+  "propositions": 29951,
+  "propositions_after_edit": 29951,
+  "samples": {
+    "query_warm": [
+      12.939540424995357,
+      0.6194407230068464,
+      0.5876424569869414
+    ],
+    "resident_warm": [
+      0.7387046060175635,
+      0.5960750670055859,
+      0.6344008230080362
+    ]
+  },
+  "steps": {
+    "cold_local": 12.35,
+    "edit_query": 1.06,
+    "edit_read": 2.2,
+    "query_warm": 0.62,
+    "resident_first": 15.87,
+    "resident_warm": 0.63
+  }
+}

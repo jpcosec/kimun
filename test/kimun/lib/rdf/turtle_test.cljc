@@ -297,6 +297,22 @@
         (is (not (str/includes? (:text out) "oa:hasSelector")))
         (is (empty? (filter #(= :anchor-selector (:what %)) (:lost out))))))))
 
+(deftest a-recursive-anchor-exports-the-innermost-text-and-file-lines
+  (if-not (ts/available?)
+    (println "SKIPPED (no tree-sitter pod): a-recursive-anchor-exports-the-innermost-text-and-file-lines")
+    (let [src "(ns notes)\n\n(relation about \"A is about B.\")\n\n(about notes/w (at \"docs/b.md\" [\"Code\"] {:type :code :n 1} {:in :python} {:symbol \"f\"}))\n"
+          d (:db (session/snapshot (session/open {:sources [{:file "kimun/notes.clj" :text src}]})))
+          b-md "# Code\n\n```python\nimport os\n\ndef f(x):\n    return x\n```\n"
+          res (resolution d {"docs/b.md" b-md})
+          [[r v]] (seq res)]
+      (testing "the resolution: lines of the file, the exact text of the innermost part"
+        (is (= {:lines [5 7] :exact "def f(x):\n    return x"} v))
+        (is (str/includes? r "{:in :python}")))
+      (testing "the selectors of the export"
+        (let [text (:text (t/compile-db d {:format :trig :anchors res}))]
+          (is (str/includes? text "oa:exact \"def f(x):\\n    return x\""))
+          (is (str/includes? text "rdf:value \"line=5,7\"")))))))
+
 ;; ---------------------------------------- Web Annotation of code anchors
 ;; `docs/v2/17-estandares.md` §3: a code symbol anchored with `(at path {:symbol
 ;; "Foo.bar"})` is projected with the same rule as a Markdown section.

@@ -6,6 +6,12 @@
 
 ## Modelo semántico del grafo
 
+> **Ratificada por el dueño el 2026-12-12: «dale».** Las filas 1 a 10 de la tabla de abajo, con las
+> respuestas de los principios del dueño (2026-12-01), quedan **aprobadas**; la tabla se conserva
+> como historia de las propuestas. Las filas 11 y 12 no entran en esa ratificación: la 11 está
+> cumplida (2026-12-11, `40331019`) y la 12 ya no tiene objeto en el código (`kimun.legacy` no está
+> bajo `src/`), con su sustancia semántica todavía en manos del dueño.
+
 Detalle en:
 - el diseño de kimun: `docs/v2/drafts/diseno-modelo-semantico-del-grafo.md` §7;
 - el diseño de sldb: `~/proyectos/SLDB_1/sldb/docs/spec/mecanismos/modelo-semantico.md`;
@@ -126,7 +132,15 @@ Lo actualiza el coordinador en cada vuelta del loop.
   - `kernel.trees` solo tiene el contrato de un lenguaje.
   - Markdown y Clojure se registran desde `lib.languages`.
   - Las anclas dan idéntico byte a byte antes y después.
-  - Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista. Se resuelve en la decisión 11.
+  - ~~Deuda anotada: un localizador que no ubica ningún lenguaje lo lee el primero de la lista.~~
+    **Corregido en el código (verificado 2026-12-13):** ningún lector se elige por el orden del
+    registro. Un localizador interno que el lenguaje que acepta el archivo no lee lo lee el lenguaje
+    marcado `:reads-unaccepted`, que `check-all` limita a uno
+    (`src/kimun/kernel/trees/language.cljc:97-108`, `src/kimun/lib/languages.cljc:7-8`), y
+    `translate-flat` lo excluye cuando es el mismo lenguaje del archivo
+    (`src/kimun/kernel/anchoring/declared.cljc:94-104`). Sin ese lenguaje el ancla queda `:inner`
+    con el motivo de reserva (`declared.cljc:87-88,100-104`), que es lo que fija
+    `test/kimun/kernel/anchoring/declared_test.cljc:122`.
 - **C.** `task-modulo-accion-del-kernel-primer-corte-con-hooks`: integrada en `d43265a4` y cerrada.
   - `def-hook` en `kimun/*.clj` y `kimun.kernel.action.hooks`, con condición Datalog, efectos calcular y rechazar, y las cuatro compuertas.
   - El puerto `ports.exec`, con la implementación en `ops` y sin sci en el kernel.
@@ -149,11 +163,25 @@ Lo actualiza el coordinador en cada vuelta del loop.
 **Lo que sigue depende de las decisiones de arriba:**
 - el resto del modelo semántico: decisiones 1 a 9;
 - `graph.types`: decisión 10;
-- los caminos de Markdown: decisión 11;
-- el retiro de `kimun.legacy`: decisión 12, que depende del modelo semántico.
+- ~~los caminos de Markdown: decisión 11~~ — **cumplida el 2026-12-11** (`40331019`, cerrada en
+  `53a794fb`): `blocks/parse` y `cst_ast` son pod-only y sin pod lanzan
+  `:markdown/parser-unavailable` (`src/kimun/lib/markdown/blocks.cljc`); no queda parser
+  in-process ni oráculo;
+- el retiro de `kimun.legacy`: decisión 12. `kimun.legacy` ya no está en el código —
+  `find src -path '*legacy*'` no devuelve nada —; la sustancia semántica de la decisión sigue
+  abierta para el dueño.
 
 Quedan en el drawer, con diseño abierto: documentos reversibles, propagar ediciones, editor estructural y editar diagramas.
 
-Deuda menor anotada:
-- las propuestas pendientes viven solo en la sesión viva y no se persisten (tarea D, decisión a);
-- un localizador que ningún lenguaje ubica lo lee el primero de la lista (tarea B).
+Deuda menor anotada, **corregida el 2026-12-12 contra el código**: las dos quedaron saldadas.
+
+- **Propuestas (tarea D, decisión a): persistidas.** Se guardan en `kimun/contributions.edn`,
+  el registro de propuestas y decisiones versionado con el proyecto
+  (`src/kimun/ops/sdk.cljc:58-60` lo declara; `src/kimun/ops/sdk.cljc:890-895` lo escribe en
+  cada guardado). El registro sobrevive al cierre de la sesión: no hay estado en memoria que
+  sea la única fuente.
+- **Localizador sin lenguaje que lo ubique (tarea B): resuelto sin depender del orden.** El
+  lector de un localizador que ningún lenguaje acepta lo marca `:reads-unaccepted`, y
+  `check-all` admite como mucho uno o lanza `trees/bad-language`
+  (`src/kimun/kernel/trees/language.cljc:97-108`); `src/kimun/lib/languages.cljc:7-8` afirma que
+  el orden del registro no cambia ninguna respuesta y `:20-22` monta `default` con esa marca.
