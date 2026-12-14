@@ -26,6 +26,7 @@ jobs:
         run: adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
       - run: bb lint
       - run: bb test
+      - run: bb test-python
       - run: bb oracle
       - name: Build uberjar and smoke-test it
         run: |

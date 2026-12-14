@@ -95,7 +95,7 @@ jobs:
         run: |
           bb semantic-env
           adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
-      - run: bb lint && bb test && bb oracle
+      - run: bb lint && bb test && bb test-python && bb oracle
       - name: Verify tag matches resources/VERSION (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(tr -d '[:space:]' < resources/VERSION)" = "${GITHUB_REF_NAME}"
