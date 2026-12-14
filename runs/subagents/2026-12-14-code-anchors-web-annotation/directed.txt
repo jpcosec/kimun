@@ -1,0 +1,5 @@
+
+Testing kimun.lib.rdf.turtle-test
+
+Ran 12 tests containing 121 assertions.
+0 failures, 0 errors.
