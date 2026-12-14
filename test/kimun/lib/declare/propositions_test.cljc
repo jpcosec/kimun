@@ -84,4 +84,8 @@
   (let [paths ["src/ui/a.py" "src/ui/x/b.py" "src/c.py" "README.md" "src/ui/a.py" "src/ui/d.txt"]]
     (is (= ["src/ui/a.py" "src/ui/x/b.py"] (p/members "src/ui/**/*.py" paths)))
     (is (= ["src/ui/a.py"] (p/members "src/ui/*.py" paths)) "* does not cross a slash")
-    (is (= [] (p/members "nothing/**" paths)))))
+    (is (= [] (p/members "nothing/**" paths)))
+    (is (= ["src/ui/a.py" "src/ui/x/b.py"] (p/members "src/ui/{,x/}*.py" paths))
+        "braces expand to their alternatives")
+    (is (= ["src/c.py"] (p/members "src/[a-c].py" paths))
+        "a class takes one character of its set")))

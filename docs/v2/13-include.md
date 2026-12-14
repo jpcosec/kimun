@@ -30,7 +30,11 @@ Cada repo tiene su propio fichero: nada del código fija la elección de este re
 ### Globs
 
 `**` cruza separadores (`desk/atoms/**/*.md` también casa `desk/atoms/x.md`),
-`*` y `?` se quedan dentro de un segmento. El **nombre** de un documento es el
+`*` y `?` se quedan dentro de un segmento. `[abc]`/`[a-z]` toma un carácter del
+conjunto (negado con `!` o `^` delante) y nunca `/`; `{a,b}` casa cualquiera de
+sus alternativas, con llaves anidadas. Un `[` o `{` sin cerrar, o una clase
+vacía, es un carácter literal. Es el mismo glob que `(files patrón)` en las
+declaraciones (`06`, `declare about --path`, `declare members`). El **nombre** de un documento es el
 tallo del fichero (`desk/atoms/cache.md` → `cache`); dos documentos declarados
 con el mismo nombre son el conflicto `:include/conflict` (salida 4).
 

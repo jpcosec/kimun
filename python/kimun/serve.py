@@ -117,18 +117,121 @@ class Client:
         data = self.data("GET", "/api/types")
         return data.get("value") or data
 
-    def graph(self) -> Mapping[str, Any]:
-        """`GET /api/graph`: the project's propositions as a node/link graph.
+    def graph(self, relation: Optional[str] = None, kind: Optional[str] = None,
+              limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph[?relation=R&kind=K&limit=N]`: the propositions as a node/link graph.
 
         `{nodes, edges, stats}` — the same shape `kimun graph data` prints and the graphui
         plugin's contract mirrors (docs/v2/18). It is **not** `GET /graph`, which answers
         `{documents, unavailable}`: that is the store-era view list, empty on a project without
         a store (`src/kimun/face/http/routes.cljc:275` vs `:285`, `views.cljc`).
         """
-        data = self.data("GET", "/api/graph")
+        data = self.data("GET", "/api/graph",
+                         query={"relation": relation, "kind": kind, "limit": limit})
         # The route is a command route over `eval`, so the graph arrives under `value`: a
         # caller asking for the graph should not have to know that.
         return data.get("value") or data
+
+    def graph_node(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/node?node=ID`: one node with what leaves and reaches it."""
+        return self.data("GET", "/api/graph/node", query={"node": node})
+
+    def graph_edges_from(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/edges-from?node=ID`: the propositions whose subject is ID."""
+        return self.data("GET", "/api/graph/edges-from", query={"node": node})
+
+    def graph_edges_to(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/edges-to?node=ID`: the propositions whose object is ID."""
+        return self.data("GET", "/api/graph/edges-to", query={"node": node})
+
+    def graph_neighbors(self, node: str, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/neighbors?node=ID[&relation=R]`: the propositions of a node."""
+        return self.data("GET", "/api/graph/neighbors",
+                         query={"node": node, "relation": relation})
+
+    def graph_descendants(self, node: str, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/descendants?node=ID&relation=R`: the closure of R from ID."""
+        return self.data("GET", "/api/graph/descendants",
+                         query={"node": node, "relation": relation})
+
+    def graph_parent(self, node: str, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/parent?node=ID&relation=R`: the nodes that reach ID in one step."""
+        return self.data("GET", "/api/graph/parent",
+                         query={"node": node, "relation": relation})
+
+    def graph_roots(self, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/roots?relation=R`: the tops of relation R."""
+        return self.data("GET", "/api/graph/roots", query={"relation": relation})
+
+    def graph_cycles(self, relation: Optional[str] = None, limit: Optional[int] = None
+                     ) -> Mapping[str, Any]:
+        """`GET /api/graph/cycles[?relation=R&limit=N]`: the relations that close a cycle."""
+        return self.data("GET", "/api/graph/cycles",
+                         query={"relation": relation, "limit": limit})
+
+    def graph_export(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/export[?relation=R]`: the whole graph as a node-link map."""
+        return self.data("GET", "/api/graph/export", query={"relation": relation})
+
+    def graph_find(self, text: str, kind: Optional[str] = None,
+                   limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/find?q=TEXT[&kind=K&limit=N]`: nodes whose ID or label holds TEXT."""
+        return self.data("GET", "/api/graph/find",
+                         query={"q": text, "kind": kind, "limit": limit})
+
+    def fields(self, doc: str, path: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /fields?doc=PATH[&path=FIELD]`: one field (with `path`) or all of a document."""
+        return self.data("GET", "/fields", query={"doc": doc, "path": path})
+
+    def author_document(self, path: str) -> Mapping[str, Any]:
+        """`GET /api/author/document?path=`: blocks, locators, AST outline and types."""
+        return self.data("GET", "/api/author/document", query={"path": path})
+
+    def types_check(self) -> Mapping[str, Any]:
+        """`GET /types/check`: `types check` over the project's declared types."""
+        return self.data("GET", "/types/check")
+
+    def stores_health(self) -> Mapping[str, Any]:
+        """`GET /stores/health`: the `stores health` envelope, untransformed."""
+        return self.data("GET", "/stores/health")
+
+    def catalog(self) -> Mapping[str, Any]:
+        """`GET /api/catalog`: the SDK catalog, unwrapped from the `eval` envelope."""
+        data = self.data("GET", "/api/catalog")
+        return data.get("value") or data
+
+    def db_summary(self) -> Mapping[str, Any]:
+        """`GET /db/summary`: `(summary)` of the kernel DB, unwrapped."""
+        data = self.data("GET", "/db/summary")
+        return data.get("value") or data
+
+    def plugins(self) -> Mapping[str, Any]:
+        """`GET /api/plugins`: `plugins list`, the active and project-governed plugins."""
+        return self.data("GET", "/api/plugins")
+
+    def models(self) -> Mapping[str, Any]:
+        """`GET /api/models`: `models list` over the project's models."""
+        return self.data("GET", "/api/models")
+
+    def models_show(self, name: str) -> Mapping[str, Any]:
+        """`GET /api/models/show?name=NAME`: `models show NAME`."""
+        return self.data("GET", "/api/models/show", query={"name": name})
+
+    def models_check(self, name: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/models/check[?name=NAME]`: `models check [NAME]`."""
+        return self.data("GET", "/api/models/check", query={"name": name})
+
+    def doctor(self, only: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /doctor[?only=…]`: `kimun doctor`, with its findings and alerts."""
+        return self.data("GET", "/doctor", query={"only": only})
+
+    def lint(self) -> Mapping[str, Any]:
+        """`GET /lint`: the projection/lint view over the project's declarations."""
+        return self.data("GET", "/lint")
+
+    def detector_status(self) -> Mapping[str, Any]:
+        """`GET /detector/status`: the resident mutation detector's snapshot."""
+        return self.data("GET", "/detector/status")
 
     def documents(self) -> Mapping[str, Any]:
         """`GET /graph`: `{documents, unavailable}`, the store-era document list.
