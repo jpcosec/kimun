@@ -273,3 +273,28 @@
         (is (= "" (str (:err res))) (pr-str (:err res)))
         (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))
     {:ok true :pid 424242 :groups ["declare" "eval"]}))
+
+(deftest a-resident-recovers-after-the-project-declarations-are-fixed
+  ;; 2026-12-14: a resident whose project load fails (`graph/bad-object-kind`) answered unrelated
+  ;; commands with that failure. The CLI now runs those locally, and the resident itself is not
+  ;; poisoned: once the declarations are fixed the next command reloads and answers.
+  (let [root (ktu/temp-dir "kimun-baddecl-proj-")
+        rdir (ktu/temp-dir "kr-")
+        env {"KIMUN_RESIDENT_DIR" (str rdir)}
+        decl (fs/path root "kimun" "p.clj")]
+    (fs/create-dirs (fs/path root "kimun"))
+    (spit (str decl) "(ns p)\n(relation isa \"object-only\" {:kind :object})\n(isa (at \"kimun/p.clj\") \"a-literal-object\")\n")
+    (try
+      (let [bad (run-cli root env "declare" "read")]
+        (is (= 3 (:exit bad)) (pr-str bad))
+        (is (str/includes? (str (:err bad)) "could not answer") (pr-str (:err bad)))
+        (is (= "graph/bad-object-kind" (get-in bad [:json :error :type])) (pr-str bad)))
+      (spit (str decl) "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
+      (let [ok (run-cli root env "declare" "read")]
+        (is (= 0 (:exit ok)) (pr-str ok))
+        (is (= "" (str (:err ok))) (pr-str (:err ok)))
+        (is (true? (get-in ok [:json :ok])) (pr-str ok)))
+      (finally
+        (run-cli root env "resident" "stop")
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))
