@@ -68,7 +68,7 @@ no es identidad — `14 §21`). Cada capacidad tiene un dueño:
 `stores verify` 228,4 s → 32,0 s; `.kimun/` 606 MB → 97,7 MB; migración desde v1 522 s → 71 s.
 Abrir y commitear no crecen con la historia.
 
-**Suite** — última corrida completa de `bb test` con el pod (2026-11-16, commit `8e5780a6`): 1.053 tests, 10.064 aserciones, 129 namespaces, 0 fallos y 0 errores; `bb oracle` sin desajustes; `include check` limpio. `bb lint`: 109 archivos (corrida de este documento, sobre `main`).
+**Suite** — última corrida completa de `bb test` con el pod (2026-12-14, commit `446f7d2f`): 723 tests, 6.913 aserciones, 117 namespaces, 0 fallos y 0 errores (`runs/subagents/2026-12-14-full-suite/`); `bb oracle` sin desajustes (14 filas); `include check` limpio. `bb lint`: 136 archivos y 27 paquetes (corrida de este corte, sobre `main`).
 
 **Inclusión Wittgenstein (`C01–C28`, 2026-11-14)** — manifiesto `T01` en
 `tests/wittgenstein-manifest.md` y `test/fixtures/wittgenstein/manifest.edn`: **28**
