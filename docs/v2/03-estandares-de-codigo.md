@@ -21,14 +21,16 @@ kimun.kernel.<módulo>.*   ← el kernel, en los módulos del spec de sldb:
   support     sostén (`support`)
   action      acción (`hooks`)
 kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`
-                            (también `ast-compact`), `notation`, `typing`, `views` (`views`,
-                            `graph`, `model`, `traversal`), `markdown` (`cst`, `cst-ast`,
-                            `profile`, `ast`, `inline`, `render`, `blocks`, `anchors`) y
-                            `clojure` (`anchors`), `rdf` (`iri`, `turtle`, `engine`,
-                            `process`); `kimun.lib.languages` es el registro de
-                            lenguajes por defecto
-kimun.legacy.*            ← el store viejo, en cuarentena (conserva su estructura interna)
-kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`)
+                            (`analysis`, `ast-compact`, `io`, `query`), `notation`, `typing`,
+                            `views` (`views`, `graph`, `model`, `traversal`), `markdown`
+                            (`ast`, `inline`, `render`, `blocks`, `anchors`, `profile`,
+                            `cst-ast`, `lines`), `clojure` (`anchors`), `code` (`anchors`,
+                            `grammars`, `cli`), `rdf` (`iri`, `turtle`, `engine`, `process`,
+                            `sparql`, `shapes`, `reason`, `vocab`), `pkg` (`manifest`,
+                            `resolver`, `contracts`, `scaffold`) y `scxml` (`machine`);
+                            `kimun.lib.languages` es el registro de lenguajes por defecto
+kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`, `pkg`,
+                            `detector`, `contrib`)
 kimun.face.*              ← las caras: `cli`, `mcp`, `http`, `errors`, `code-mode`
 ```
 
@@ -50,9 +52,8 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   aislado de las declaraciones vive en `ops` (`kimun.ops.sdk/session-executor`); el kernel nunca
   requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
   función `:fingerprint` que recibe `run!` (en `ops`, el hash de `kimun.kernel.anchoring.declared/states`).
-- Ningún módulo del kernel requiere `lib`, `legacy`, `ops` ni `face`.
-- `lib` requiere el kernel y `lib`. `legacy` requiere kernel, `lib` y `legacy`. `ops`
-  requiere todo menos `face`. `face` requiere todo.
+- Ningún módulo del kernel requiere `lib`, `ops` ni `face`.
+- `lib` requiere el kernel y `lib`. `ops` requiere todo menos `face`. `face` requiere todo.
 - Las bibliotecas externas (`clojure.*`, `babashka.*`, `sci.*`, `cheshire.*`, `clj-yaml.*`,
   `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
   las necesita.
@@ -80,9 +81,11 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   ficheros) lo define como **puerto** (un `defprotocol`) en `kimun.kernel.ports.core` y lo
   recibe como argumento (`host`). Ningún `def` global mutable, ningún dynamic var para
   inyectar el host.
-- **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `Backend`);
-  `kimun.kernel.ports.default` compone la implementación estándar del host Babashka/JVM.
-- `kimun.legacy.kernel.store` define el puerto `Backend`; `kimun.legacy.host.fs-store` lo implementa.
+- **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
+  `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
+  seen, exec…); `kimun.kernel.ports.default` compone la implementación estándar del host
+  Babashka/JVM. (El `Backend` del store viejo, `kimun.legacy.*`, se retiró el 2026-12-02,
+  `05-estado.md`.)
 
 ## 2. Compartimentación
 
@@ -122,7 +125,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   `docs/v2/tests/promises.md` lo registra. Un test que compara la función consigo misma
   no cuenta.
 - Tres capas por hito: fixture dorado congelado (`test/fixtures/*.edn`), propiedades
-  test.check con generadores compartidos (`test/kimun/legacy/kernel/generators.cljc`) y casos
+  test.check con generadores compartidos en `test/kimun/kernel/base/test_util.cljc` y casos
   negativos (cada `reject`/`fail` del código tiene al menos un test que lo dispara).
 - Los fixtures se generan **una vez** con la implementación, se revisan a mano y se
   congelan; regenerarlos exige una nota en el propio fichero con el motivo (norma de
