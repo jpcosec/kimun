@@ -313,6 +313,18 @@
    {:method :get :path "/api/graph/find"
     :handler (command-route ["graph" "find"] :positional [:q] :required [:q]
                             :query {:kind "--kind" :limit "--limit"})}
+   {:method :get :path "/api/graph/path"
+    :handler (command-route ["graph" "path"] :positional [:from :to] :required [:from :to]
+                            :query {:relation "--relation"}
+                            :argv-fn (fn [request] (when (#{"1" "true"} (param request :directed))
+                                                     ["--directed"])))}
+   {:method :get :path "/api/graph/order"
+    :handler (command-route ["graph" "order"] :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/components"
+    :handler (command-route ["graph" "components"] :query {:relation "--relation"})}
+   {:method :get :path "/api/graph/similar" :paths [:node]
+    :handler (command-route ["graph" "similar"] :positional [:node] :required [:node]
+                            :query {:relation "--relation" :limit "--limit"})}
    {:method :get :path "/api/types" :handler (command-route ["eval" "--read-only" "--" "(type-report)"])}
    {:method :get :path "/api/plugins" :handler (command-route ["plugins" "list"])}
    {:method :get :path "/api/models" :handler (command-route ["models" "list"])}

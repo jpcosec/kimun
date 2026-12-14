@@ -416,6 +416,10 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_graph_roots` | `relation` | `graph roots --relation R` |
 | `kimun_graph_export` | `relation?` | `graph export [--relation R]` |
 | `kimun_graph_parent` | `node`, `relation` | `graph parent NODE --relation R` |
+| `kimun_graph_path` | `from`, `to`, `relation?`, `directed?` | `graph path FROM TO [--relation R] [--directed]` |
+| `kimun_graph_order` | `relation?` | `graph order [--relation R]` |
+| `kimun_graph_components` | `relation?` | `graph components [--relation R]` |
+| `kimun_graph_similar` | `node`, `relation?`, `limit?` (número) | `graph similar ID [--relation R] [--limit N]` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
 | `kimun_eval` | `code` | `eval --read-only -- CODE` |
@@ -512,7 +516,7 @@ corte; la tabla vigente es la de arriba, 2026-12-14):
   `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
   `/detector/status`;
 - grafo de las declaraciones: `GET /api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find,export}`, cada
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find,export,path,order,components,similar}`, cada
   uno el envelope de su subcomando de `kimun graph`; `node`/`edges-from`/`edges-to` piden
   `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y

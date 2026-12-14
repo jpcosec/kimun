@@ -46,6 +46,21 @@
           (let [r (get! "/api/graph/roots?relation=p/isa")]
             (is (= 200 (:status r)) (pr-str r))
             (is (= [] (get-in r [:json :data :roots])) "the fixture's isa is one closed cycle")))
+        (testing "path, order, components and similar"
+          (let [r (get! "/api/graph/path?from=a&to=c")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= ["a" "c"] (get-in r [:json :data :path]))))
+          (let [r (get! "/api/graph/path?from=c&to=a&directed=true")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (nil? (get-in r [:json :data :path]))))
+          (let [r (get! "/api/graph/order?relation=p/knows")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= [["b" "c"] ["a"]] (get-in r [:json :data :layers]))))
+          (let [r (get! "/api/graph/components?relation=p/knows")]
+            (is (= 200 (:status r)) (pr-str r))
+            (is (= [["a" "c"] ["b"]] (get-in r [:json :data :components]))))
+          (is (= [] (get-in (get! "/api/graph/similar?node=a&relation=p/knows")
+                            [:json :data :similar]))))
         (testing "find looks for a node by its text"
           (let [r (get! "/api/graph/find?q=A")]
             (is (= 200 (:status r)) (pr-str r))
@@ -61,7 +76,8 @@
   (sup/with-server project-with-a-cycle!
     (fn [base _proj]
       (doseq [path ["/api/graph/node" "/api/graph/edges-from" "/api/graph/neighbors"
-                    "/api/graph/descendants?node=a" "/api/graph/find" "/api/graph/parent?relation=p/isa" "/api/graph/roots"]]
+                    "/api/graph/descendants?node=a" "/api/graph/find" "/api/graph/parent?relation=p/isa" "/api/graph/roots"
+                    "/api/graph/path?from=a" "/api/graph/similar"]]
         (let [r (sup/req :get (str base path))]
           (is (= 400 (:status r)) path)
           (is (= "serve/missing-parameter" (get-in r [:json :error :type])) path))))))

@@ -1,0 +1,6 @@
+WARNING: this project requires babashka 1.13.231 or newer, but you have: 1.13.219
+
+Testing kimun.face.http.models-fields-test
+
+Ran 6 tests containing 35 assertions.
+0 failures, 0 errors.
