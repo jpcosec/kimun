@@ -30,7 +30,9 @@
      the recipes travel in the metadata of each file result (`recipes` reads them) and
      `kimun.lib.declare.generate` runs them. The recipe is not part of the node nor of the `:id`.
    - `(reading (files pattern) reader)` (docs/v2/drafts/diseno-leer.md) registers `reader`, a
-     function of one file (`fn?`), for the project files `pattern` reaches. Evaluating opens no
+     function of one file (`fn?`), for the project files `pattern` reaches; with `:ids` as a
+     third argument the `doc` of each file also carries `:ids`, plain data `{path id}` of the
+     project files that declare an `id` in their frontmatter (`lib/declare/reading.cljc`). Evaluating opens no
      file and runs no reader: the readers travel in the metadata of each file result (`readers`
      reads them), the result's data has `:readings [{:pattern :at :context}]`, and
      `kimun.lib.declare.reading` runs them later through `collect`: what the relation uses inside a
@@ -403,14 +405,15 @@
 (defn- reading!
   "Registers the reader `f` of the files `conjunto` (a `(files pattern)` node) and returns nil.
    Nothing is opened or run here."
-  [st conjunto f line]
+  [st conjunto f line ids?]
   (let [file (:file @st)
         bad (fn [why] (fail :declare/bad-reading (str file ":" line ": `reading` " why) line {:file file}))]
     (when-not (and (map? conjunto) (string? (:files conjunto)) (node? conjunto))
       (bad (str "needs a (files \"pattern\") as its first argument, got " (pr-str conjunto))))
     (when-not (fn? f)
       (bad (str "needs a function of the file as its second argument (a `fn` or a `defn` of this file), got " (pr-str f))))
-    (swap! st update :readings conj {:pattern (:files conjunto) :at {:file file :line line} :context (str (:context @st)) :fn f :st st})
+    (swap! st update :readings conj (cond-> {:pattern (:files conjunto) :at {:file file :line line} :context (str (:context @st)) :fn f :st st}
+                                     ids? (assoc :ids? true)))
     nil))
 
 (defn- reading-macro
@@ -418,11 +421,12 @@
   [st]
   (with-meta
     (fn [form _env & args]
-      (let [line (or (:line (meta form)) 0)]
-        (when (not= 2 (count args))
-          (fail :declare/bad-reading (str (:file @st) ":" line ": `reading` takes a set of files and a reader: (reading (files \"docs/*.md\") (fn [doc] …))")
+      (let [line (or (:line (meta form)) 0)
+            ids? (and (= 3 (count args)) (= :ids (nth args 2)))]
+        (when-not (or (= 2 (count args)) ids?)
+          (fail :declare/bad-reading (str (:file @st) ":" line ": `reading` takes a set of files and a reader, and optionally :ids: (reading (files \"docs/*.md\") (fn [doc] …))")
                 line {:file (:file @st) :arity (count args)}))
-        (list 'kimun.declare.impl/reading st (first args) (second args) line)))
+        (list 'kimun.declare.impl/reading st (first args) (second args) line ids?)))
     {:sci/macro true}))
 
 (defn- ext-name
@@ -867,7 +871,7 @@
                           'kimun.declare.impl {'emit                   (fn [r line args st' by note] (emit! st' r line (first args) (second args) by note))
                                                'define                 (fn [r doc line st' by opts] (define! st' r doc line by opts))
                                                'generated              (fn [st' path recipe line recipe-name] (generate! st' path recipe line recipe-name))
-                                               'reading                (fn [st' conjunto f line] (reading! st' conjunto f line))
+                                               'reading                (fn [st' conjunto f line ids?] (reading! st' conjunto f line ids?))
                                                'def-type               (fn [st' nm spec line by] (def-type! st' nm spec line by))
                                                'type-of                (fn [st' target type-nm line by] (type-of! st' target type-nm line by))
                                                'def-plugin             (fn [st' nm spec line by] (def-plugin! st' nm spec line by))
@@ -1273,7 +1277,7 @@
    `[{:pattern :at {:file :line} :context :fn}]`. Like the recipes, the functions travel only in
    the metadata of the results, never in their data (`:readings` of a result has no `:fn`)."
   [results]
-  (vec (for [e (mapcat #(::readers (meta %)) results)] (select-keys e [:pattern :at :context :fn]))))
+  (vec (for [e (mapcat #(::readers (meta %)) results)] (select-keys e [:pattern :at :context :fn :ids?]))))
 
 (defn command-handlers
   "Merged map of `\"plugin/command\" -> handler-fn` extracted from the metadata

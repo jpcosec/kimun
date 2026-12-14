@@ -884,6 +884,15 @@ def compare_desk(
         return edges.setdefault(key, {"relation": relation, "source_model": model, "field": field, "kimun_relation": "", "sldb": 0, "kimun": 0, "matches": 0, "differences": 0})
 
     doc_by_path = {normalize_rel_path(d["path"]): d for d in documents}
+
+    def _sldb_ref(value: Any) -> str:
+        """A field value of sldb's payload, named as sldb resolves it: a value that is a project
+        path of a known document (`desk/rituals/phase.md`) is that document's name (`ritual-phase`),
+        not the file stem `phase` the path reduces to."""
+        doc = doc_by_path.get(normalize_rel_path(normalize_ref(value)))
+        if doc is not None and isinstance(doc.get("name"), str):
+            return canonical_ref(doc["name"])
+        return canonical_ref(value)
     edges_by_source: dict[tuple[str, str], set[str]] = {}
     for e in sldb.get("doc_edges") or []:
         if e.get("origin") == "relation_doc":
@@ -915,7 +924,7 @@ def compare_desk(
             src_val = payload.get(field)
             if field == "task_summaries":
                 continue  # composed: rendered from `tasks`, checked as the `composes` edge below
-            sldb_vals = sorted({canonical_ref(v) for v in _as_list(src_val)} - {""})
+            sldb_vals = sorted({_sldb_ref(v) for v in _as_list(src_val)} - {""})
             kim_vals = sorted({canonical_ref(p["b"]) for p in kprops if p["rel"] == rel} - {""})
             r = erow("field", model, field)
             r["kimun_relation"] = rel
@@ -927,7 +936,12 @@ def compare_desk(
             only_k = sorted(set(kim_vals) - both)
             if only_s or only_k:
                 r["differences"] += len(only_s) + len(only_k)
-                add("field_values_differ", path, {"model": model, "field": field, "relation": rel, "only_sldb": only_s, "only_kimun": only_k})
+                # the field holds paths of tracked documents and the reader named their file stems:
+                # the same reader gap the edge row reports, not an unexplained value
+                stems = {name_by_stem.get(t) for t in only_k}
+                stem_gap = bool(only_s) and bool(only_k) and None not in stems and stems == set(only_s)
+                add("field_values_differ", path, {"model": model, "field": field, "relation": rel, "only_sldb": only_s, "only_kimun": only_k},
+                    **(EXPLANATIONS.get("edge_target_by_file_stem") and {"category": "reader gap", "explanation": EXPLANATIONS["edge_target_by_file_stem"][1]} if stem_gap else {}))
             # the edges sldb indexed for this field, against the same kimun values
             if field in ("source_id", "target_id"):
                 continue

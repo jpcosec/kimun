@@ -29,6 +29,11 @@
      does. `[]` when the pod is not there.
    - A file that is not Markdown (its name does not end in `.md` or `.markdown`) has
      `:front nil`, `:sections []`, `:tables []` and `:text` its content as it is. Markdown has its CRLF read as LF.
+   - A reader registered with `:ids` (`(reading (files pattern) reader :ids)`) also gets `:ids`,
+     plain data `{path id}` of the project files that declare an `id` in their frontmatter: a
+     field that names another document by its path (a board listing `desk/rituals/phase.md`)
+     reaches the node of that document (`ritual-phase`). Only those readers pay for reading the
+     frontmatter of the files the pattern does not reach.
    - A source file also has `:code` when the tree-sitter pod is there: for Clojure
      (`.clj`/`.cljc`) `kimun.lib.clojure.anchors/code-outline`; for a code language of
      `kimun.lib.code.grammars` (Python, JavaScript, TypeScript, TSX, SQL)
@@ -131,6 +136,7 @@
         candidates (vec (remove #(or (contains? skip %) (str/starts-with? % "kimun/")) (map clean paths)))
         docs (atom {})
         doc-for (fn [path text] (or (get @docs path) (let [d (cached-doc-of path text)] (swap! docs assoc path d) d)))
+        candidate-set (set candidates)
         texts (atom {})
         read-cached (fn [path]
                       (if (contains? @texts path)
@@ -138,6 +144,14 @@
                         (let [t (read-now path)]
                           (swap! texts assoc path t)
                           t)))
+        id-of (fn [path]
+                (when-let [t (read-cached path)]
+                  (let [id (get (:front (doc-for path t)) "id")]
+                    (when (and (string? id) (not (str/blank? id))) id))))
+        ids-for (fn []
+                  (into {} (keep (fn [path] (when-let [id (id-of path)] [path id]))) candidates))
+        ids-cache (atom nil)
+        ids (fn [] (or @ids-cache (reset! ids-cache (ids-for))))
         blob-hashes (:blob-hashes cache)
         content-hash? (boolean (:content-hash? cache))
         rkey-fn (:reader-key cache)
@@ -165,7 +179,7 @@
                                      {:emitted (:emitted cached2) :cache-hit? true}
                                      (try (let [emitted (mapv #(assoc % :source {:path path})
                                                               (declare/collect (:file (:at r)) timeout-ms
-                                                                               (let [d (doc-for path text)] (fn [] ((:fn r) d)))
+                                                                               (let [d (cond-> (doc-for path text) (:ids? r) (assoc :ids (ids)))] (fn [] ((:fn r) d)))
                                                                                (declare/reading-by r)))]
                                             (when (and ckey2 cache-put!)
                                               (cache-put! ckey2 {:emitted emitted}))
