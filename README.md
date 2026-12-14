@@ -110,6 +110,7 @@ kimun stores health --format text       # verdict: ok | degraded | needs-human
 
 ```bash
 bb lint && bb test && bb oracle   # rings/docstrings, suite, canonical-bytes oracle (needs Python 3)
+bb test-python                    # Python tests under tests/ (e.g. scripts/deskops_compare.py)
 bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 ```
 

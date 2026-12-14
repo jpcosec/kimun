@@ -52,6 +52,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb lint` | anillos + docstrings + regla "sin `def` mutable en anillo 0" (`scripts/check_rings.clj`) |
 | `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
 | `bb oracle` | oráculo independiente en Python (`scripts/canon_oracle.py`) |
+| `bb test-python` | pruebas Python bajo `tests/` (`unittest`, p. ej. `scripts/deskops_compare.py`); no forma parte de `bb test` |
 | `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.face.cli.main/-main` desde `src/` (desarrollo; `bin/kimun` es su envoltorio) |
