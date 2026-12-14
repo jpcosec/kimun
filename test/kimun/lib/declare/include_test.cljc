@@ -50,7 +50,30 @@
     (is (not (glob-match? "a/?.md" "a/xy.md")))
     (is (glob-match? "**/x.md" "x.md"))
     (is (glob-match? "**/x.md" "a/b/x.md"))
-    (is (glob-match? "desk/models/*.edn" "desk/models/AtomDoc.edn"))))
+    (is (glob-match? "desk/models/*.edn" "desk/models/AtomDoc.edn")))
+  (testing "[abc]/[a-z] takes one character of the set inside a segment and never /",
+    (is (glob-match? "a/[bc].md" "a/b.md"))
+    (is (glob-match? "a/[bc].md" "a/c.md"))
+    (is (not (glob-match? "a/[bc].md" "a/d.md")))
+    (is (glob-match? "a/[a-c]?.md" "a/bx.md"))
+    (is (not (glob-match? "a/[j-m].md" "a/b.md")))
+    (is (not (glob-match? "a/[/].md" "a//.md")) "a class never matches a separator"))
+  (testing "a leading ! or ^ negates the class",
+    (is (glob-match? "a/[!a].md" "a/b.md"))
+    (is (not (glob-match? "a/[!a].md" "a/a.md")))
+    (is (not (glob-match? "a/[^a].md" "a/a.md"))))
+  (testing "{a,b} matches any of its alternatives, nested braces included",
+    (is (glob-match? "a/{x,y}.md" "a/x.md"))
+    (is (glob-match? "a/{x,y}.md" "a/y.md"))
+    (is (not (glob-match? "a/{x,y}.md" "a/z.md")))
+    (is (glob-match? "{a,{b,c}}.md" "c.md"))
+    (is (glob-match? "{a,b/{x,y}}/*.md" "b/y/z.md"))
+    (is (glob-match? "src/{a,b}/**.py" "src/b/x/y.py")))
+  (testing "an unclosed bracket or brace, and an empty class, are literal",
+    (is (glob-match? "a/[bc.md" "a/[bc.md"))
+    (is (glob-match? "a/x{y.md" "a/x{y.md"))
+    (is (glob-match? "a/[]" "a/[]"))
+    (is (glob-match? "a/[!].md" "a/[!].md"))))
 
 (deftest plan-over-a-tree
   (let [cfg (inc/parse cfg-text)

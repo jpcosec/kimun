@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from kimun import KimunError, cli, declare, include, models, packages
+from kimun import KimunError, cli, declare, graph, include, models, packages
 
 pytestmark = pytest.mark.real
 
@@ -56,6 +56,16 @@ def test_declare_remove_takes_the_form_back_out(project):
     assert data["removed"] is True
     assert "(depends-on a/b c/d)" not in (project / "kimun" / "app.clj").read_text(
         encoding="utf-8")
+
+
+def test_graph_data_and_find_answer_from_the_propositions(project):
+    data = graph.data(str(project))
+    ids = {n["id"] for n in data["nodes"]}
+    assert {"a/b", "c/d"} <= ids
+    found = graph.find("a/b", str(project))
+    assert found["query"] == "a/b"
+    assert found["count"] >= 1
+    assert found["nodes"][0]["id"] == "a/b"
 
 
 def test_a_usage_error_is_the_typed_error_with_its_exit(project):

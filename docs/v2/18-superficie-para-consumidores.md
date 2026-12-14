@@ -96,7 +96,7 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 ## 6. Envoltorio Python: `python/kimun` (implementado el 2026-12-13)
 
 **Ya existe**: `python/kimun/` implementa esta tabla con la biblioteca estándar y sin importar
-Clojure (`python/kimun/{cli,ingest,models,declare,packages,include,serve}.py`, pruebas en
+Clojure (`python/kimun/{cli,ingest,models,declare,graph,packages,include,serve}.py`, pruebas en
 `python/tests/`; `kimun.cli.Envelope` es el mismo tipo que `KimunResult` y
 `kimun.packages.list` es el nombre que esta tabla pide). Lo que sigue es la tabla de nombres,
 derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor hace:
@@ -109,7 +109,8 @@ derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor ha
 | `kimun.declare` | `read(project)`, `add(form, to=…)`, `remove(form, to=…)`, `anchors(project)`, `terms(project)`, `about(project, term)`, `members(pattern)`, `generate(project, check=False)`, `preview(project)` | grupo `declare` |
 | `kimun.packages` | `check(project)`, `list(project, ring=None)`, `mount(lock_path)` | `pkg check`, `pkg list`, montaje por `kimun.lock.edn` |
 | `kimun.include` | `check(project)`, `plan(project)` | `include check` |
-| `kimun.serve` | `client(base_url)` con `health()`, `sense()`, `schema()`, `graph()`, `ast(doc)`, `extract(doc)`, `render(doc, data)`, `eval_(sexpr)` | `serve` HTTP (`routes.cljc:268-289`) |
+| `kimun.graph` | `data(project, relation=…)`, `cycles(project, relation=…)`, `node(id)`, `edges_from(id)`, `edges_to(id)`, `neighbors(id, relation=…)`, `descendants(id, relation=…)`, `parent(id, relation=…)`, `roots(project, relation=…)`, `find(text, kind=…)`, `export(project, output=…)` | grupo `graph` (los once subcomandos de `06`) |
+| `kimun.serve` | `client(base_url)` con `health()`, `sense()`, `schema()`, `graph(relation=…, kind=…, limit=…)`, `graph_node(id)`, `graph_edges_from(id)`, `graph_edges_to(id)`, `graph_neighbors(id, relation=…)`, `graph_descendants(id, relation)`, `graph_parent(id, relation)`, `graph_roots(relation)`, `graph_cycles(relation=…)`, `graph_export(relation=…)`, `graph_find(text, kind=…)`, `ast(doc)`, `extract(doc)`, `render(doc, data)`, `eval_(sexpr)`, `catalog()`, `db_summary()`, `plugins()`, `models()`, `models_show(name)`, `models_check(name=…)`, `doctor(only=…)`, `lint()`, `detector_status()`, `fields(doc, path=…)`, `author_document(path)`, `types_check()`, `stores_health()` | `serve` HTTP (`routes.cljc:268-330`; las once `/api/graph*` y el resto de lecturas) |
 
 Regla para ese envoltorio: **subprocess y envelope, no import de Clojure**; sin estado propio que
 pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de Python.

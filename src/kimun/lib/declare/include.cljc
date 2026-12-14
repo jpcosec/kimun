@@ -35,15 +35,46 @@
 (defn- regex-escape [c]
   (if (contains? #{\\ \. \[ \] \{ \} \( \) \* \+ \? \^ \$ \|} c) (str "\\" c) (str c)))
 
-(defn glob->regex
-  "The regular expression (a string) matching exactly the paths a glob matches:
-   `**` spans path separators (`**/` also matches none), `*` and `?` stay inside
-   one path segment."
-  [glob]
-  (let [cs (vec glob) n (count cs)]
+(defn- class-escape
+  "The body of a character class with the characters a class reads as syntax
+   escaped: `\\` and `]`. A leading `^` is the caller's business."
+  [body]
+  (-> body
+      (str/replace "\\" "\\\\")
+      (str/replace "]" "\\]")))
+
+(defn- close-of
+  "Index of the `]`/`}` that closes the one opened just before `from`, counting
+   nesting of `open`/`close`, or nil when the glob leaves it open."
+  [cs from open close]
+  (loop [i from depth 1]
+    (cond
+      (>= i (count cs)) nil
+      (= open (nth cs i)) (recur (inc i) (inc depth))
+      (= close (nth cs i)) (if (= depth 1) i (recur (inc i) (dec depth)))
+      :else (recur (inc i) depth))))
+
+(defn- split-alternatives
+  "The top-level `,`-separated alternatives of a brace body (nested braces stay
+   whole), as strings."
+  [body]
+  (loop [i 0 depth 0 start 0 out []]
+    (if (>= i (count body))
+      (conj out (subs body start))
+      (let [c (nth body i)]
+        (cond
+          (or (= c \{) (= c \[)) (recur (inc i) (inc depth) start out)
+          (and (or (= c \}) (= c \])) (pos? depth)) (recur (inc i) (dec depth) start out)
+          (and (= c \,) (zero? depth)) (recur (inc i) depth (inc i) (conj out (subs body start i)))
+          :else (recur (inc i) depth start out))))))
+
+(defn- glob-fragment
+  "The regex source for the characters of `cs` (see `glob->regex`)."
+  [cs]
+  (let [n (count cs)]
     (loop [i 0 out []]
       (if (>= i n)
-        (str "\\A" (apply str out) "\\z")
+        (apply str out)
         (let [c (nth cs i)]
           (cond
             (and (= c \*) (< (inc i) n) (= \* (nth cs (inc i))))
@@ -52,7 +83,40 @@
               (recur (+ i 2) (conj out ".*")))
             (= c \*) (recur (inc i) (conj out "[^/]*"))
             (= c \?) (recur (inc i) (conj out "[^/]"))
+            (= c \[)
+            (let [j (loop [k (inc i)]
+                      (cond (>= k n) nil
+                            (= \] (nth cs k)) k
+                            :else (recur (inc k))))]
+              (if (nil? j)
+                (recur (inc i) (conj out "\\["))
+                (let [body (apply str (subvec cs (inc i) j))
+                      neg? (and (pos? (count body)) (contains? #{\! \^} (first body)))
+                      body' (if neg? (subs body 1) body)]
+                  (if (str/blank? body')
+                    (recur (inc i) (conj out "\\["))
+                    (recur (inc j)
+                           (conj out (str "(?![/])[" (if neg? "^" "")
+                                           (class-escape body') "]")))))))
+            (= c \{)
+            (if-let [j (close-of cs (inc i) \{ \})]
+              (let [body (apply str (subvec cs (inc i) j))
+                    parts (split-alternatives body)]
+                (if (> (count parts) 1)
+                  (recur (inc j) (conj out (str "(?:" (str/join "|" (map #(glob-fragment (vec %)) parts)) ")")))
+                  (recur (inc i) (conj out "\\{"))))
+              (recur (inc i) (conj out "\\{")))
             :else (recur (inc i) (conj out (regex-escape c)))))))))
+
+(defn glob->regex
+  "The regular expression (a string) matching exactly the paths a glob matches:
+   `**` spans path separators (`**/` also matches none), `*` and `?` stay inside
+   one path segment, `[abc]`/`[a-z]` (negated with a leading `!` or `^`) matches
+   one character of a set inside a segment and never `/`, and `{a,b}` matches any
+   of its `,`-separated alternatives (nested `{}` allowed). An unclosed `[` or
+   `{`, or an empty class, is a literal character."
+  [glob]
+  (str "\\A" (glob-fragment (vec glob)) "\\z"))
 
 (defn compile-glob
   "The compiled `Pattern` of `glob` (see `glob->regex`), for callers that
