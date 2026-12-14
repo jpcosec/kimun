@@ -118,3 +118,18 @@
       (let [e (:envelope (main/run (conj argv "--format" "json") {"USER" "tester"} (str dir)))]
         (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
         (is (= 6 (:exit e)) (str argv))))))
+
+(deftest every-subcommand-is-in-the-usage-text
+  ;; `kimun --help` is the only map of the CLI (docs/v2/06 §3). A subcommand the group knows and
+  ;; the usage does not mention is invisible (`fields update`, `pkg init` and `stores ingest` were,
+  ;; 2026-12-13). Asking each group for an unknown subcommand returns its `:known` list.
+  (let [dir (ktu/temp-dir "kimun-usage-sync-")
+        usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))
+        groups (sort (keys main/groups))]
+    (is (seq groups))
+    (doseq [g groups]
+      (let [e (:envelope (main/run [g "__not-a-subcommand__" "--format" "json"] {} (str dir)))
+            known (get-in e [:error :data :known])]
+        (doseq [sub (or known [])]
+          (is (str/includes? usage (str sub))
+              (str "`" g " " sub "` is a subcommand and `kimun --help` does not name it")))))))

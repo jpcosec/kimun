@@ -98,6 +98,10 @@ Layout de un store formato 4 (`kimun.kernel.store`; detalle en `10`):
 
 ### stores
 
+> **Vivo (2026-12-13):** además de las filas de la era del store, `stores ingest --from-v1 PATH` lee
+> un store SLDB v1 (`.sldb`) y devuelve sus documentos como registros kimun, con cada documento o
+> campo descartado en `:lost` y su motivo (`src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
+
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
 | `stores init` | `--name NAME`, `--content by-reference\|inline` | `{:path :name :actor :capabilities}`; `--content inline` escribe `:content :inline` en `store.edn` (docs/v2/10 §10); falla `cli/store-exists` (5) si ya hay store |
@@ -705,6 +709,17 @@ Retirados, no portados: `explore`, `faq`, `inbox`, `ast show|schema` (→ `docs 
 
 ## 6. No implementado
 
-- **Evaluador anclado** (S4/S5 de la planificación retirada): un primer token desconocido devuelve `eval/not-available` (6). No existen `eval`, `next`, `check`, `rel`, `anchors`, `anchor add`, ni el grupo `derive`; tampoco hay `.kimun/session.edn` ni outbox. Diseño en `docs/archive/v2/09-evaluador-anclado.md`.
-- **Cliente Python y wheels** (tarea `C2` diferida el 2026-11-15, decisión 47 del dueño: el wrapper Python se agrega después de `RS1` y `RS2`, `12 §1`): no existe código Python en el repositorio (`python/` se borró el 2026-11-15) ni la task `bb wheel`.
-- **Motores de derivados**: las capacidades `kimun/derive` y `kimun/materialize` se registran al crear el store, pero ningún comando las ejercita todavía.
+Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
+
+- **Evaluador anclado** (S4/S5 de la planificación retirada). El grupo `eval` **sí** existe
+  (`kimun eval '(+ 1 2)'` → exit 0), pero no hay evaluador anclado: `next`, `check`, `rel`,
+  `anchors`, `anchor add` y `derive` devuelven `eval/not-available` (exit 6), y tampoco hay
+  `.kimun/session.edn` ni outbox. Diseño en `docs/archive/v2/09-evaluador-anclado.md`.
+- **Task `bb wheel`**: no existe (el envoltorio se distribuye como árbol, no como wheel).
+  El *cliente Python* **sí** existe desde el 2026-12-13: `python/kimun/` (ocho módulos,
+  contrato en `18 §6`, con su gate en `ci.yml`). La nota que daba `python/` por borrado el
+  2026-11-15 hablaba del adaptador viejo.
+- **Motores de derivados**: las capacidades `kimun/derive` y `kimun/materialize` ya no se
+  registran —no hay store que las registre desde el 2026-12-02— y ningún comando las
+  ejercita; `derive` no es un grupo.
+
