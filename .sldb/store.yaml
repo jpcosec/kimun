@@ -221,14 +221,16 @@ include:
   - desk/lifecycle/rule-closeout-implicit-code.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/preflight-1.md
-    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-preflight-1
-  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/bundle-1.md
-    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-bundle-1
-  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/evidence-commit-1.md
-    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-evidence-commit-1
-  - path: desk/reviews/task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/evidence-document-1.md
-    name: review-task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo-evidence-document-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/preflight-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-preflight-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/bundle-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-bundle-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-tests-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-tests-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-commit-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-commit-1
+  - path: desk/reviews/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/evidence-atom-1.md
+    name: review-task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70-evidence-atom-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md

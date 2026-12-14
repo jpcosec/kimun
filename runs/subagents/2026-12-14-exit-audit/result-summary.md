@@ -53,3 +53,10 @@ store contract keeps its code. `semantic` is NOT removed: `:semantic/*` is raise
 | `bb test` (full, MemAvailable 5.2 GiB) | 141 namespaces, 853 tests, 8229 asserts, 0 fail, 0 errors |
 | `bin/kimun include check` | `ok: true`, six counters 0, `staged?: false` |
 | `deskops graph missing --root .` | `No missing graph references found.` |
+
+## 6. Gate
+
+`test/kimun/face/errors_exit_test.cljc` now carries the gate too:
+`no-raised-error-type-falls-into-unexpected` re-scans `src/` with the same pattern and fails when
+any raised type reaches 70 outside `#{:action/failed :cli/unexpected :datalevin/missing-fn
+:detector/closed}`. `bb test errors-exit` → 4 tests, 60 assertions, 0 fail (~0.4 s).
