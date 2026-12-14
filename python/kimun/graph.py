@@ -149,35 +149,3 @@ def export(project: Optional[str] = None, *, relation: Optional[str] = None,
     """
     argv = ["graph", "export", *_flag("--relation", relation), *_flag("-o", output)]
     return _data(argv, project=project, binary=binary, timeout=timeout)
-
-
-def path(source: str, target: str, project: Optional[str] = None, *,
-         relation: Optional[str] = None, directed: bool = False,
-         binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
-    """`kimun graph path FROM TO [--relation R] [--directed]`: the shortest path."""
-    argv = ["graph", "path", str(source), str(target),
-            *_flag("--relation", relation), *(["--directed"] if directed else [])]
-    return _data(argv, project=project, binary=binary, timeout=timeout)
-
-
-def order(project: Optional[str] = None, *, relation: Optional[str] = None,
-          binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
-    """`kimun graph order [--relation R]`: dependency layers of the graph."""
-    argv = ["graph", "order", *_flag("--relation", relation)]
-    return _data(argv, project=project, binary=binary, timeout=timeout)
-
-
-def components(project: Optional[str] = None, *, relation: Optional[str] = None,
-               binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
-    """`kimun graph components [--relation R]`: components and isolated nodes."""
-    argv = ["graph", "components", *_flag("--relation", relation)]
-    return _data(argv, project=project, binary=binary, timeout=timeout)
-
-
-def similar(node_id: str, project: Optional[str] = None, *, relation: Optional[str] = None,
-            limit: Optional[int] = None, binary: Optional[str] = None,
-            timeout: float = 600.0) -> Mapping[str, Any]:
-    """`kimun graph similar ID [--relation R] [--limit N]`: nodes sharing targets."""
-    argv = ["graph", "similar", str(node_id), *_flag("--relation", relation),
-            *_flag("--limit", limit)]
-    return _data(argv, project=project, binary=binary, timeout=timeout)
