@@ -1,0 +1,2 @@
+vigentes en código: ['changed', 'health', 'heartbeat', 'seen', 'sense']
+fallos: []

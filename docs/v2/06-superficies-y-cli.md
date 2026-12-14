@@ -91,6 +91,10 @@ Layout de un store formato 4 (`kimun.kernel.store`; detalle en `10`):
 
 ### stores
 
+> **Vigentes (2026-12-14):** `stores health`, `sense`, `changed`, `seen` y `heartbeat`. Las
+> demás filas de esta sección (`init`, `check`, `verify`, `show`, `update`, `reconcile`, `link`,
+> `unlink`, `links`) describen el store retirado el 2026-12-02 y quedan como historia.
+
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
 | `stores init` | `--name NAME`, `--content by-reference\|inline` | `{:path :name :actor :capabilities}`; `--content inline` escribe `:content :inline` en `store.edn` (docs/v2/10 §10); falla `cli/store-exists` (5) si ya hay store |
@@ -370,11 +374,11 @@ Declaración en `kimun.include.edn`; detalle en `13`.
 
 | subcomando | opciones | notas |
 |---|---|---|
-| `include check` | `--staged` | deriva entre declaración, git y store; `include/drift` (3) |
+| `include check` | `--staged` | deriva entre `kimun.include.edn`, git y el árbol de trabajo (sin abrir store); `include/drift` (3) |
 | `include gitignore` | `--write` | sin `--write` imprime el bloque gestionado en vez de escribirlo |
 | `include hook` | `--install` \| `--uninstall` | hook pre-commit; encadena uno ajeno |
-| `include build` | `--rebuild` | construye el store; `--rebuild` mueve el existente a `<store>.bak-<marca>-<ulid>` (nombre único; nunca pisa un respaldo anterior) y **arrastra la identidad de los documentos** (id de documento e id de árbol, leídos del store viejo por ruta cualificada antes de moverlo): :identities {:source :available :carried :minted :units-carried :models {:tree-carried :kept :advanced :new} :models-not-carried :not-carried :ambiguous :without-file}` (`:source` es el `.bak` del que se leyeron; `:without-file` cuenta los documentos sin archivo, que no tienen ruta por la que seguirlos). Lo que no se puede seguir se declara: warning `include/identities-not-carried` (rutas que ya no están, documentos que la declaración no construye —también los de clase genérica ingeridos a mano— o duplicadas) y `include/identities-unavailable` si el store viejo no se pudo abrir (el rebuild sigue con ids nuevos). Los modelos son **clases**: el rebuild conserva el id del árbol `models` y la versión y el contrato de cada modelo (`:kept` misma versión, `:advanced` contrato distinto ⇒ versión + 1, `:new` nombre nuevo); un modelo que la declaración ya no define se nombra en `:models-not-carried` y en el warning `include/identities-not-carried`. La dirección del descriptor (su hash) es la de un valor, no la identidad de una unidad: si un modelo pasa a ser unidad del grafo lo decide `M1`. Límite: el **historial** de versiones (`models history`) no se arrastra, ni el historial de documentos (`14 §21`, K1a, K1d) |
-| `include status` | — | recuentos de la declaración |
+| `include build` (retirado con el store el 2026-12-02; fila histórica) | `--rebuild` | construye el store; `--rebuild` mueve el existente a `<store>.bak-<marca>-<ulid>` (nombre único; nunca pisa un respaldo anterior) y **arrastra la identidad de los documentos** (id de documento e id de árbol, leídos del store viejo por ruta cualificada antes de moverlo): :identities {:source :available :carried :minted :units-carried :models {:tree-carried :kept :advanced :new} :models-not-carried :not-carried :ambiguous :without-file}` (`:source` es el `.bak` del que se leyeron; `:without-file` cuenta los documentos sin archivo, que no tienen ruta por la que seguirlos). Lo que no se puede seguir se declara: warning `include/identities-not-carried` (rutas que ya no están, documentos que la declaración no construye —también los de clase genérica ingeridos a mano— o duplicadas) y `include/identities-unavailable` si el store viejo no se pudo abrir (el rebuild sigue con ids nuevos). Los modelos son **clases**: el rebuild conserva el id del árbol `models` y la versión y el contrato de cada modelo (`:kept` misma versión, `:advanced` contrato distinto ⇒ versión + 1, `:new` nombre nuevo); un modelo que la declaración ya no define se nombra en `:models-not-carried` y en el warning `include/identities-not-carried`. La dirección del descriptor (su hash) es la de un valor, no la identidad de una unidad: si un modelo pasa a ser unidad del grafo lo decide `M1`. Límite: el **historial** de versiones (`models history`) no se arrastra, ni el historial de documentos (`14 §21`, K1a, K1d) |
+| `include status` (retirado con el store el 2026-12-02; fila histórica) | — | recuentos de la declaración |
 
 ### models
 
