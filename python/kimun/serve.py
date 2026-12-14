@@ -187,6 +187,28 @@ class Client:
         """`GET /api/author/document?path=`: blocks, locators, AST outline and types."""
         return self.data("GET", "/api/author/document", query={"path": path})
 
+    def author_save(self, path: str, *, blocks: Optional[Sequence[Mapping[str, Any]]] = None,
+                    content: Optional[str] = None) -> Mapping[str, Any]:
+        """`POST /api/author/save` `{path, blocks|content}`: save edited blocks or full text.
+
+        With `blocks` the route calls `save-blocks!`; with `content` it calls `write-file!`.
+        Both answer `{path, written, document}`.
+        """
+        body: dict = {"path": path}
+        if content is not None:
+            body["content"] = content
+        elif blocks is not None:
+            body["blocks"] = list(blocks)
+        return self.data("POST", "/api/author/save", body=body)
+
+    def author_declare(self, to: str, form: str, context: Optional[str] = None
+                       ) -> Mapping[str, Any]:
+        """`POST /api/author/declare` `{to, form, context?}`: validate and append one form."""
+        body: dict = {"to": to, "form": form}
+        if context:
+            body["context"] = context
+        return self.data("POST", "/api/author/declare", body=body)
+
     def types_check(self) -> Mapping[str, Any]:
         """`GET /types/check`: `types check` over the project's declared types."""
         return self.data("GET", "/types/check")

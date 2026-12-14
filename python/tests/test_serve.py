@@ -233,6 +233,28 @@ def test_fields_author_types_check_and_stores_health_use_their_routes(server):
     ]
 
 
+def test_author_save_and_declare_post_their_bodies(server):
+    _Handler.answers["POST /api/author/save"] = (200, {"ok": True,
+                                                   "data": {"path": "docs/x.md",
+                                                            "written": True}})
+    _Handler.answers["POST /api/author/declare"] = (200, {"ok": True,
+                                                        "data": {"added": True}})
+    client = serve.client(server)
+    assert client.author_save("docs/x.md", content="# X\n")["written"] is True
+    client.author_save("docs/x.md", blocks=[{"id": "b1", "content": "x"}])
+    client.author_declare("kimun/app.clj", "(isa a b)")
+    client.author_declare("kimun/app.clj", "(isa a b)", context="c")
+    bodies = [json.loads(seen[3]) for seen in _Handler.seen]
+    assert bodies == [
+        {"path": "docs/x.md", "content": "# X\n"},
+        {"path": "docs/x.md", "blocks": [{"id": "b1", "content": "x"}]},
+        {"to": "kimun/app.clj", "form": "(isa a b)"},
+        {"to": "kimun/app.clj", "form": "(isa a b)", "context": "c"},
+    ]
+    assert all(seen[0] == "POST" for seen in _Handler.seen)
+    assert all(seen[2]["Content-Type"] == "application/json" for seen in _Handler.seen)
+
+
 def test_the_token_goes_as_a_bearer_header(server):
     _Handler.answers["GET /health"] = (200, {"ok": True, "data": {}})
     serve.client(server, token="s3cret").health()

@@ -55,7 +55,7 @@ def test_the_serve_client_offers_the_documented_routes():
                    "graph_cycles", "graph_export", "graph_find", "catalog",
                    "db_summary", "plugins", "models", "models_show", "models_check",
                    "doctor", "lint", "detector_status", "fields", "author_document",
-                   "types_check", "stores_health"):
+                   "types_check", "stores_health", "author_save", "author_declare"):
         assert callable(getattr(client, method)), method
 
 
