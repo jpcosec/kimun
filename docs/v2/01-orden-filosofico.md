@@ -5,6 +5,11 @@
 > La unidad es un nodo con identidad propia cuya definición positiva sigue abierta.
 > La dirección vigente y su alcance están en la cabecera de `14-juego-del-lenguaje.md`.
 
+> **Nota 2026-12-14.** El «pool de nodos», las revisiones y el log que describen §2 y §4 son
+> del store retirado el 2026-12-02 (`05-estado.md`). El núcleo vigente —proposiciones `(R A B)`
+> en declaraciones `kimun/*.clj`, sin store, con la realidad en las fuentes— está en
+> `00-nucleo.md`, `principios.md` y `05-estado.md §1`; identidad y continuidad, en `14 §21`.
+
 > De dónde se decanta la arquitectura. Este documento no describe mecanismos;
 > describe qué es el objeto que se persiste y qué garantías tiene sentido pedirle.
 > El sustrato que lo construye está en `02-sustrato-computacional.md`.
