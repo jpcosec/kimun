@@ -592,14 +592,33 @@ movimientos: el sensor informa ausencia y el actor declara. Evidencia:
 
 ## 4. Rutas de `serve`
 
-Tabla de rutas como datos en `src/kimun/surface/http/routes.cljc`; cada ruta delega en un comando de §3. Familias:
+Tabla de rutas como datos en `src/kimun/face/http/routes.cljc`; cada ruta delega en un comando
+de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 
-- `GET /health /schema /stores /stores/check /stores/links /stores/sense /stores/health /docs /document /document/ir /document/segments /ast /lint /fields /sections /find /extract /models /models/detail /render /graph /edges /edges/node /edges/nodes /corpus/rank`.
-- `/stores/sense` y `/stores/health` son lecturas puras: devuelven el envelope de `stores sense` / `stores health` sin transformarlo (no escriben en el store ni en `cache/`). `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
-- `GET /graph/{cycles,components,central,isolated,neighborhood,path}` y `GET /similar`.
-- `POST /save /docs /docs/create /docs/track /docs/untrack /extract/segments /models/define /models/fields-add /models/fields-remove /models/template-edit /models/validate`.
+| método | ruta | qué hace |
+|---|---|---|
+| GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
+| GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
+| GET | `/stores/health` | envelope de `stores health`, sin transformar |
+| GET | `/detector/status` | foto del detector residente de mutaciones |
+| POST | `/detector/tick` | avanza el detector residente un ciclo (escribe) |
+| GET | `/schema`, `/graph`, `/lint`, `/ast` | vistas de proyección y análisis sobre las declaraciones |
+| POST | `/save` | guarda bloques editados de un documento (escribe; `doc` en la query) |
+| GET | `/fields`, `/extract`, `/render` | campos, payload y Markdown de un documento con proyección |
+| GET | `/plugins` | `plugins list` |
+| GET | `/types/check` | `types check` |
+| GET | `/db/summary` | `eval "(summary)"` |
+| POST | `/db/query` | consulta Datalog/S-expression de solo lectura |
+| GET | `/api/catalog` | `eval --read-only "(sdk-catalog)"` |
+| POST | `/api/eval` | evalúa una S-expression (escribe) |
+| GET | `/api/graph`, `/api/types`, `/api/plugins` | grafo, informe de tipos y plugins |
+| GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
+| POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 
-`POST /docs/ingest` fue retirado por la decisión `SERVE-4` y devuelve 404. La CLI local conserva `docs ingest FILE`.
+`/stores/sense` y `/stores/health` son lecturas puras (no escriben en el store ni en `cache/`);
+`stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope. `POST /docs/ingest` fue
+retirado por la decisión `SERVE-4` y la ruta ya no existe (404 de ruta desconocida); la CLI
+local conserva `docs ingest FILE`.
 
 ## 5. Mapeo sldb v1 → kimun
 
