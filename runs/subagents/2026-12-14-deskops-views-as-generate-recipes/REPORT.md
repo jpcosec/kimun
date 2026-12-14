@@ -60,14 +60,15 @@ declara como error.
   (`sha256-run1.txt`, `sha256-run2.txt`).
 - `check.txt`: `declare generate --check` después, exit 0, `:status :same`.
 
-## Límite medido (siguiente corte posible)
+## Coste, y el corte que lo cerró
 
-La receta tarda **~32 s** para 47 tareas y necesita `KIMUN_DECLARE_TIMEOUT_MS=120000` (el
-límite por receta es 10 s). La causa es la API de `ask`: solo hay consulta por término
-(`:about`), así que el Board es O(tareas × proposiciones) — 47 recorridas de 25 143
-proposiciones. No se cambió kimun aquí. Un corte natural es exponer en `ask` las proposiciones
-del proyecto (una pasada, `propositions/about` reutilizado) o una consulta por relación; con eso
-el límite de 10 s no haría falta. Queda anotado, no implementado.
+La primera versión pedía `(:about ask)` una vez por tarea (47 recorridos de 25 143
+proposiciones): **~33 s** y por encima del límite de 10 s por receta, así que hubo que subir
+`KIMUN_DECLARE_TIMEOUT_MS`. De esa medición salió un corte de kimun (evidencia en
+`runs/subagents/2026-12-14-generate-ask-propositions/`): `ask` ahora ofrece `:propositions`, y
+la receta indexa en una sola pasada. Corre **sin** la variable de entorno: el límite de 10 s
+alcanza. El comando completo tarda ~21,5 s, pero eso es la lectura del proyecto (25 143
+proposiciones), no la receta. Los bytes generados no cambian (`b22ad33d…`).
 
 ## No intentado
 

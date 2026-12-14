@@ -32,8 +32,11 @@ de Clojure, escrita en el mismo archivo de declaración, que pregunta y devuelve
   ruta}}` que entra en proposiciones como cualquier otro (el archivo generado se puede etiquetar,
   relacionar, anclar) y deja registrada la receta de esa ruta. Una ruta, una receta.
 - **La receta recibe `ask`**: un mapa de funciones para preguntar a las proposiciones del proyecto
-  (`:about`, `:about-path`, `:members`, `:terms`, las de `diseno-evaluar.md §9`) y `:text`, que da el
-  texto actual de un ancla `(at …)`. Es lo único que la receta puede ver: sigue aislada del disco.
+  (`:about`, `:about-path`, `:members`, `:terms`, las de `diseno-evaluar.md §9`), `:propositions`,
+  que devuelve todas las proposiciones para recorrerlas en una sola pasada cuando la vista toca
+  muchas (`desk/views/board` de un desk real, 2026-12-14: 47 tareas y 25 143 proposiciones), y
+  `:text`, que da el texto actual de un ancla `(at …)`. Es lo único que la receta puede ver: sigue
+  aislada del disco.
 - **Devuelve una cadena.** No hay lenguaje de plantillas aparte: `str`, `for`, funciones. Las
   plantillas con marcadores de SLDB se pueden ofrecer después como una función más.
 - **Muchos documentos de una clase** se declaran con código: un `doseq` que emite un `(generated …)`

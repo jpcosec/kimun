@@ -15,7 +15,6 @@ mkdir -p /tmp/deskops-cmp/desk/views
 ```
 cd /tmp/deskops-cmp
 export KIMUN_POD=/mnt/ssd/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter
-export KIMUN_DECLARE_TIMEOUT_MS=120000   # la receta tarda ~32 s; el default por receta es 10 s
 K=/mnt/ssd/proyectos/kimun/bin/kimun
 $K --format text declare generate          # run 1, sha256 de desk/views/board-kimun.md
 sha256sum desk/views/board-kimun.md

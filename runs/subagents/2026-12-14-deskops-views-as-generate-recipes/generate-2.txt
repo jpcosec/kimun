@@ -1,8 +1,8 @@
 check: false
-files: [{:path "desk/views/board-kimun.md", :status :unchanged, :bytes 10226, :declared-at {:file "kimun/board_view.clj", :line 38}}]
+files: [{:path "desk/views/board-kimun.md", :status :unchanged, :bytes 10226, :declared-at {:file "kimun/board_view.clj", :line 47}}]
 root: /tmp/deskops-cmp
 summary: {:files 1, :unchanged 1}
 
-real	0m33.776s
-user	0m31.762s
-sys	0m1.126s
+real	0m22.659s
+user	0m19.430s
+sys	0m1.131s

@@ -12,6 +12,9 @@
    - `(:about-path ask) path`: the rows of `props/about-path`
    - `(:members ask) pattern`: the project files a `(files pattern)` reaches
    - `(:terms ask)` (call it with no argument): the vector of `props/terms`
+   - `(:propositions ask)` (call it with no argument): the plain propositions of the whole
+     project, the same data `:about` queries, for a recipe that scans them in one pass instead
+     of calling `:about` once per term
    - `(:text ask) node`: the current text of the region an `(at …)` node (or `{:anchor …}`)
      names (the whole file, a section, a block or a span), or nil when it does not resolve.
      A section or a block is its source lines, which need the block layer to align with the
@@ -102,6 +105,7 @@
        :about-path (fn [path] (:results (props/about-path propositions path)))
        :members (fn [pattern] (props/members pattern paths))
        :terms (fn [] (props/terms propositions))
+       :propositions (fn [] propositions)
        :text (fn [node] (text-of read-cached anchors-of elements-of node))}
       {::read-now read-cached
        ::anchors-of anchors-of
