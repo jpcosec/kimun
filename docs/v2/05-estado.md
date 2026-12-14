@@ -112,7 +112,7 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
 `stores verify` 228,4 s → 32,0 s; `.kimun/` 606 MB → 97,7 MB; migración desde v1 522 s → 71 s.
 Abrir y commitear no crecen con la historia.
 
-**Suite** — última corrida completa de `bb test` con el pod (2026-12-14, commit `446f7d2f`): 723 tests, 6.913 aserciones, 117 namespaces, 0 fallos y 0 errores (`runs/subagents/2026-12-14-full-suite/`); `bb oracle` sin desajustes (14 filas); `include check` limpio. `bb lint`: 136 archivos y 27 paquetes (corrida de este corte, sobre `main`).
+**Suite** — última corrida completa de `bb test` con el pod (2026-12-14, árbol del merge de `robocop2` en `5cd20c7e`): 851 tests, 8.274 aserciones, 140 namespaces, 0 fallos y 0 errores (`runs/subagents/2026-12-14-full-suite-merge/full-test.txt`); `bb oracle` sin desajustes (14 filas); `include check` limpio. `bb lint`: 166 archivos y 27 paquetes (corrida de este corte).
 
 **Inclusión Wittgenstein (`C01–C28`, 2026-11-14)** — manifiesto `T01` en
 `tests/wittgenstein-manifest.md` y `test/fixtures/wittgenstein/manifest.edn`: **28**
