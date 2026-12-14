@@ -1,0 +1,22 @@
+## drawer restante
+task-busqueda-de-texto-libre-sobre-el-grafo.md
+task-declaration-files-cannot-share-helper-functions.md
+task-design-kimun-as-the-core-of-sldb.md
+task-documentos-reversibles-generados-desde-el-grafo.md
+task-editar-diagramas-con-notacion-y-que-vuelva-al-grafo.md
+task-editor-estructural-mas-alla-de-bloques.md
+task-first-release-ci-run-pod-published-version-tagged.md
+task-generate-leftovers-http-over-propositions-and-orphan-files.md
+task-lean-para-probar-invariantes-de-kimun-jp-2026-12-01-al-drawer-poster.md
+task-propagar-ediciones-de-markdown-y-codigo-con-nodos-de-correccion.md
+task-tags-on-any-node-code-nodes-and-kimun-indexing-itself.md
+
+## deskops list tasks
+
+## deskops message list
+20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k | unclear | kimun -> kimun | closed | deskops closeout: the tests gate only accepts a .py file under tests/. k
+
+## deskops doctor
+  register edits, moves and new documents with: deskops desk update --apply
+
+Desk is healthy, with 1 alert(s).
