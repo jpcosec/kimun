@@ -665,7 +665,9 @@ Desde el 2026-12-14 el cliente no repite esa respuesta: `client/stale-answer?` r
 clases de respuesta que no son veredictos sobre `argv` — el `cli/usage` de comando desconocido
 (exit 6) y un fallo de carga del propio proyecto (`graph/bad-object-kind`,
 `graph/undeclared-relation`, exit 3) — avisa por stderr (`kimun: the resident could not answer
-(…); running locally`) y ejecuta el mismo `argv` en proceso. `resident stop` deja de ser
+(…); running locally`) y ejecuta el mismo `argv` en proceso. Y si el `ping` del residente anuncia
+sus `:groups` (los del arranque) y el grupo pedido no está, ni siquiera reenvía: ejecuta en
+proceso sin aviso. `resident stop` deja de ser
 necesario para obtener una respuesta correcta; sigue siéndolo para que el residente cargue el
 mapa de grupos nuevo y vuelva a atender él, y vale para cualquier cara nueva que se agregue a
 `groups` en `main.cljc`.

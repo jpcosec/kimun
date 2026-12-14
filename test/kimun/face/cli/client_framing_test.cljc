@@ -60,3 +60,23 @@
     (is (not (client/stale-load-answer? {:exit 3 :output "{\"error\":{\"type\":\"models/unknown\"}}"}))))
   (testing "the usage case still is one"
     (is (client/stale-answer? {:exit 6 :output "unknown subcommand `graph cycles`"}))))
+
+(deftest a-resident-that-froze-its-groups-skips-the-groups-it-does-not-have
+  ;; `resident` freezes its group map at start (06 §resident): a group added after it started is
+  ;; not in its `:groups`. Forwarding it can only cost a round trip and a stale answer, so the
+  ;; client skips it and runs locally, without the "could not answer" notice.
+  (testing "a local group the resident does not list is skipped"
+    (is (client/resident-misses-group? {:ok true :groups ["declare" "eval"]}
+                                       ["graph" "cycles"] ["declare" "eval" "graph"])))
+  (testing "a group the resident lists is forwarded, and so is an expression"
+    (is (not (client/resident-misses-group? {:ok true :groups ["declare" "eval" "graph"]}
+                                            ["graph" "cycles"] ["declare" "eval" "graph"])))
+    (is (not (client/resident-misses-group? {:ok true :groups ["declare" "eval"]}
+                                            ["(inc 1)"] ["declare" "eval" "graph"]))))
+  (testing "a governed plugin (not a local group) and a ping without :groups skip nothing"
+    (is (not (client/resident-misses-group? {:ok true :groups ["declare"]}
+                                            ["my-plugin" "list"] ["declare" "graph"])))
+    (is (not (client/resident-misses-group? {:ok true :pid 1} ["graph" "cycles"]
+                                            ["declare" "graph"])))
+    (is (not (client/resident-misses-group? {:ok true :groups ["declare"]}
+                                            ["graph" "cycles"] nil)))))

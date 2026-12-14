@@ -195,7 +195,7 @@
   [& argv]
   (let [env (System/getenv)
         cwd (System/getProperty "user.dir")
-        fwd (client/try-forward argv env cwd)]
+        fwd (client/try-forward argv env cwd (keys groups))]
     (if (:forwarded fwd)
       (do
         (when (and (not (:streamed fwd)) (some? (:output fwd)))

@@ -233,52 +233,74 @@
   [resp]
   (or (stale-usage-answer? resp) (stale-load-answer? resp)))
 
+(defn resident-misses-group?
+  "True when the resident's `ping` map carries its frozen `:groups` and the group `argv` names is
+   one the local CLI knows (`local-groups`) but the resident does not: it started before that
+   group existed, so forwarding would only cost a round trip and a stale answer. `argv` that is
+   not a local group (an expression, a governed plugin) is never skipped, and a ping without
+   `:groups` (an older resident) skips nothing."
+  [ping argv local-groups]
+  (let [rg (set (:groups ping))
+        g (first argv)]
+    (boolean
+     (and (seq rg)
+          (seq local-groups)
+          (contains? (set local-groups) g)
+          (not (contains? rg g))))))
+
 (defn ensure-resident!
   "Ensures a resident process is listening at `(:socket paths)` for `root`,
-   spawning one on demand and polling until ready. Returns true when ready."
+   spawning one on demand and polling until ready. Returns the resident's `ping`
+   map when ready, else nil."
   [root paths env]
   (let [ping (fn []
                (try
-                 (true? (:ok (send-request (:socket paths) {:op "ping"})))
-                 (catch Throwable _ false)))]
-    (if (ping)
-      true
-      (let [proc (spawn-resident! root paths env)
-            deadline (+ (System/currentTimeMillis) 10000)]
-        (loop []
-          (cond
-            (ping) true
-            (>= (System/currentTimeMillis) deadline) false
-            (and (not (.isAlive proc)) (not (ping))) false
-            :else (do (Thread/sleep 20) (recur))))))))
+                 (let [resp (send-request (:socket paths) {:op "ping"})]
+                   (when (true? (:ok resp)) resp))
+                 (catch Throwable _ nil)))]
+    (or (ping)
+        (let [proc (spawn-resident! root paths env)
+              deadline (+ (System/currentTimeMillis) 10000)]
+          (loop []
+            (or (ping)
+                (cond
+                  (>= (System/currentTimeMillis) deadline) nil
+                  (not (.isAlive proc)) nil
+                  :else (do (Thread/sleep 20) (recur)))))))))
 
 (defn try-forward
   "Attempts to forward `argv` to the per-project resident. Returns
    `{:forwarded true :output str :err str :exit n :streamed bool}` or
    `{:forwarded false}` when not forwardable, or `{:forwarded false :failure msg}` when
-   the resident or the transport failed (the caller then runs locally, and says so)."
-  [argv env cwd]
-  (if-not (forwardable? argv env)
-    {:forwarded false}
-    (try
-      (let [root (project-root-fast argv cwd)
-            paths (runtime-paths env root)]
-        (if (ensure-resident! root paths env)
-          (if-let [resp (send-request (:socket paths)
-                                      {:op "run"
-                                       :argv (vec argv)
-                                       :env (into {} env)
-                                       :cwd (str cwd)})]
-            (cond
-              (not (contains? resp :exit)) {:forwarded false}
-              (stale-answer? resp) (throw (ex-info stale-answer {:resp resp}))
-              :else {:forwarded true
-                     :output (:output resp)
-                     :err (:err resp)
-                     :exit (int (:exit resp))
-                     :streamed (boolean (:streamed resp))})
-            {:forwarded false})
-          {:forwarded false}))
+   the resident or the transport failed (the caller then runs locally, and says so).
+   `local-groups` (the CLI's own `groups` keys) lets a resident that does not list a group be
+   skipped silently instead of answering for it."
+  ([argv env cwd] (try-forward argv env cwd nil))
+  ([argv env cwd local-groups]
+   (if-not (forwardable? argv env)
+     {:forwarded false}
+     (try
+       (let [root (project-root-fast argv cwd)
+             paths (runtime-paths env root)
+             ping (ensure-resident! root paths env)]
+         (if-not ping
+           {:forwarded false}
+           (if (resident-misses-group? ping argv local-groups)
+             {:forwarded false}
+             (if-let [resp (send-request (:socket paths)
+                                         {:op "run"
+                                          :argv (vec argv)
+                                          :env (into {} env)
+                                          :cwd (str cwd)})]
+               (cond
+                 (not (contains? resp :exit)) {:forwarded false}
+                 (stale-answer? resp) (throw (ex-info stale-answer {:resp resp}))
+                 :else {:forwarded true
+                        :output (:output resp)
+                        :err (:err resp)
+                        :exit (int (:exit resp))
+                        :streamed (boolean (:streamed resp))})
+               {:forwarded false}))))
       (catch Throwable t
         {:forwarded false
-         :failure (or (ex-message t) (str (class t)))}))))
+         :failure (or (ex-message t) (str (class t)))})))))

@@ -173,8 +173,8 @@
         (fs/delete-tree rdir)))))
 
 (defn- serve-fake
-  "Serves `answer-fn` on `srv` for `:run` ops and `{:ok true}` for `:ping`, until `srv` closes."
-  [srv answer-fn]
+  "Serves `answer-fn` on `srv` for `:run` ops and `ping` for `:ping`, until `srv` closes."
+  [srv answer-fn ping]
   (let [server (Thread.
                 ^Runnable
                 (fn []
@@ -186,7 +186,7 @@
                           (when-let [line (.readLine r)]
                             (let [req (json/parse-string line true)
                                   resp (if (= "ping" (:op req))
-                                         {:ok true :pid 424242}
+                                         ping
                                          (answer-fn req))]
                               (.write w (str (json/generate-string resp) "\n"))
                               (.flush w)))))
@@ -195,9 +195,11 @@
     (.start server)))
 
 (defn- with-fake-resident
-  "Binds a fake resident at `root`'s socket that answers `{:op :ping}` with `:ok` and every
-   `:run` with `(answer-fn req)`, calls `f` with `{:root :env}` and tears it down."
-  [answer-fn f]
+  "Binds a fake resident at `root`'s socket that answers `{:op :ping}` with `ping` (default: a
+   resident that lists no `:groups`, as an older one does) and every `:run` with
+   `(answer-fn req)`, calls `f` with `{:root :env}` and tears it down."
+  ([answer-fn f] (with-fake-resident answer-fn f {:ok true :pid 424242}))
+  ([answer-fn f ping]
   (let [root (ktu/temp-dir "kimun-fake-proj-")
         rdir (ktu/temp-dir "kr-")
         env {"KIMUN_RESIDENT_DIR" (str rdir)}
@@ -208,13 +210,13 @@
           "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
     (fs/create-dirs (fs/parent sock))
     (.bind srv (UnixDomainSocketAddress/of (str sock)))
-    (serve-fake srv answer-fn)
+    (serve-fake srv answer-fn ping)
     (try
       (f {:root root :env env})
       (finally
         (.close srv)
         (fs/delete-tree root)
-        (fs/delete-tree rdir)))))
+        (fs/delete-tree rdir))))))
 
 (deftest a-resident-running-older-code-does-not-answer-for-the-cli
   ;; The resident serves the code it loaded at start. After `kimun graph` was added, a live
@@ -253,3 +255,21 @@
         (is (str/includes? (str (:err res)) "could not answer") (pr-str (:err res)))
         (is (true? (get-in res [:json :ok])) (pr-str res))
         (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))))
+
+(deftest a-resident-that-does-not-list-the-group-is-skipped-without-noise
+  ;; A resident freezes `groups` at start, so a group added later is not in its ping `:groups`.
+  ;; The client now skips forwarding for it silently: the local run answers and nothing is said
+  ;; on stderr, instead of a round trip that can only produce a stale `unknown subcommand`.
+  (with-fake-resident
+    (fn [_]
+      {:exit 6 :err "" :streamed false
+       :output (str (json/generate-string
+                     {:ok false
+                      :error {:type "cli/usage" :message "unknown subcommand `graph cycles`"}})
+                    "\n")})
+    (fn [{:keys [root env]}]
+      (let [res (run-cli root env "graph" "cycles")]
+        (is (= 0 (:exit res)) (pr-str res))
+        (is (= "" (str (:err res))) (pr-str (:err res)))
+        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))
+    {:ok true :pid 424242 :groups ["declare" "eval"]}))

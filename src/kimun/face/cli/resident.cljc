@@ -277,7 +277,9 @@
                             op (:op req)]
                         (cond
                           (= "ping" op)
-                          (do (.write w (str (json/generate-string {:ok true :pid (.pid (java.lang.ProcessHandle/current))}) "\n"))
+                          (do (.write w (str (json/generate-string {:ok true
+                                                                    :pid (.pid (java.lang.ProcessHandle/current))
+                                                                    :groups (vec (sort (keys main/groups)))}) "\n"))
                               (.flush w))
 
                           (= "status" op)
