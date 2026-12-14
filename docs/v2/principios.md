@@ -101,7 +101,8 @@ operación de kimun, y cada entrada solo la expone.
   :calculate`). Fuera de este corte: el disparo por cambio de estado, persistir las propuestas
   pendientes y los comandos externos.
   `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
-  módulos (`bb lint`), y el store viejo vive en `kimun.legacy`, en cuarentena.
+  módulos (`bb lint`); el store viejo (`kimun.legacy`, en cuarentena) se retiró el 2026-12-02
+  (`05-estado.md`).
 
 ## Criterios para revisar una pieza de kimun
 
