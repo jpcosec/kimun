@@ -32,6 +32,7 @@
    :interval    {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
    :iri         {:ref "IRI" :desc "Namespace IRI of the vocabulary (vocab compile)"}
    :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
+   :counts      {:desc "Include how many documents each model links and reads (models list; reads them all)" :coerce :boolean}
    :kind        {:ref "KIND" :desc "Plugin repo template kind: clj (default) or ui (pkg init)"}
    :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
    :limit       {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}

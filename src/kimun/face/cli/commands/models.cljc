@@ -19,13 +19,16 @@
      :fields (vec (sort (map (comp name :key val) (get spec :fields))))}))
 
 (defn list-cmd
-  "`models list`: every `(def-projection …)` of the project, by name, with its class, its shape,
-   the fields it reads and how many documents it links, reads and cannot read."
-  [args _opts {:keys [cwd]}]
+  "`models list [--counts]`: every `(def-projection …)` of the project, by name, with its class,
+   its shape and the fields it reads; `--counts` adds how many documents it links, reads and
+   cannot read, which costs reading them all (16 s against 5 s on this repo, 2026-12-14)."
+  [args opts {:keys [cwd]}]
   (when (seq args)
     (cli-args/usage! "models" "list" "`models list` takes no arguments" {:args (vec args)}))
   (let [[ps] (ops-stores/eval-ro cwd '(vec (projections)))
-        [counts] (ops-stores/eval-ro cwd '(->> (projection-report) :per-projection))
+        [counts] (if (:counts opts)
+                   (ops-stores/eval-ro cwd '(->> (projection-report) :per-projection))
+                   [nil])
         by-name (into {} (map (juxt (comp str :projection) identity) counts))
         rows (->> ps
                   (map (fn [p]
@@ -34,7 +37,8 @@
                              c (assoc :documents (:files c) :read (:read c) :unreadable (:unreadable c))))))
                   (sort-by (comp str :name)) vec)]
     (out/ok "models list"
-            {:data {:count (count rows) :models rows}})))
+            {:data (cond-> {:count (count rows) :models rows}
+                     (:counts opts) (assoc :counts true))})))
 
 (defn show-cmd
   "`models show NAME`: the rules of projection NAME — class, shape, its template, its fields and

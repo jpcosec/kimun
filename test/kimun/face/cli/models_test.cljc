@@ -34,9 +34,16 @@
       (is (= "note.model/Note" (:class m)))
       (is (= "note.model/NoteShape" (:shape m)))
       (is (some #{"body"} (:fields m)) "the fields the projection reads")
-      (is (= 2 (:documents m)) "the notes the model links")
-      (is (= 2 (:read m)))
-      (is (zero? (:unreadable m))))))
+      (is (nil? (:documents m)) "without --counts the documents are not read")
+      (is (nil? (:counts (get-in e [:data])))))
+    (testing "--counts reads them and says how many"
+      (let [e (run-cli dir "models" "list" "--counts" "--format" "json")
+            m (first (get-in e [:data :models]))]
+        (is (true? (:ok e)) (pr-str e))
+        (is (true? (get-in e [:data :counts])))
+        (is (= 2 (:documents m)) "the notes the model links")
+        (is (= 2 (:read m)))
+        (is (zero? (:unreadable m)))))))
 
 (deftest models-show-answers-the-rules-of-one
   (let [dir (fixture-project)]
