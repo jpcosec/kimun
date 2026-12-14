@@ -190,6 +190,11 @@
     :inputSchema (obj {:node {:type "string" :description "The node ID"}
                        :relation {:type "string" :description "The relation to walk, e.g. vocab.rdfs/subClassOf"}} ["node" "relation"])
     :argv (fn [a] ["graph" "descendants" (get a "node") "--relation" (get a "relation")])}
+   {:name "kimun_graph_export" :read-only true
+    :description "The whole graph as the portable node-link map ({\"directed\" \"multigraph\" \"graph\" \"nodes\" \"links\"}), the shape a graph UI consumes; `relation` keeps the links of one relation."
+    :inputSchema (obj {:relation {:type "string" :description "Only the links of this relation, as its context writes it"}})
+    :argv (fn [a] (cond-> ["graph" "export"]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
    {:name "kimun_graph_parent" :read-only true
     :description "The nodes that reach `node` in one step over `relation` (the reverse of one step of `descendants`), each with its proposition."
     :inputSchema (obj {:node {:type "string" :description "The node ID"}

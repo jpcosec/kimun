@@ -603,6 +603,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_graph_descendants` | `node`, `relation` | `graph descendants NODE --relation R` |
 | `kimun_graph_cycles` | `relation?`, `limit?` (número) | `graph cycles [--relation R] [--limit N]` |
 | `kimun_graph_roots` | `relation` | `graph roots --relation R` |
+| `kimun_graph_export` | `relation?` | `graph export [--relation R]` |
 | `kimun_graph_parent` | `node`, `relation` | `graph parent NODE --relation R` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
