@@ -1,0 +1,23 @@
+== gap: neither CI nor the release ran python/tests ==
+before: ci.yml steps ran adapter tests + bb lint/test/oracle; no pytest on python/tests
+
+== after: the same step in both workflows ==
+.github/workflows/ci.yml:31:      - name: Python wrapper tests (kimun.cli / kimun.serve contract)
+.github/workflows/release.yml:134:      - name: Python wrapper tests (kimun.cli / kimun.serve contract)
+
+== the exact command, locally, from the repo root ==
+....................sss......................sssssss...............      [100%]
+57 passed, 10 skipped in 2.82s
+
+== with a binary pinned (what a future release step could do) ==
+...................................................................      [100%]
+67 passed in 12.66s
+
+== YAML parses, jobs unchanged ==
+.github/workflows/ci.yml ['test', 'lean']
+.github/workflows/release.yml ['pod', 'build', 'publish']
+
+== bb lint / include check / doctor ==
+versions ok: every manifest matches versions.edn
+  "warnings" : [ ]
+Desk is healthy, with 2 alert(s).

@@ -1,0 +1,12 @@
+== the models group, probed ==
+models                 exit=6 cli/usage | missing subcommand for `models`; expected one of: check, lis
+models list            exit=0 models list | {"count": 0, "models": []}
+models show x          exit=1 models/unknown | the project declares no projection named "x"
+models add             exit=6 (no JSON)
+stores update          exit=6 (no JSON)
+plugins show models    exit=0 plugins show | {"name": "models", "origin": "base", "doc": "Define, inspect, and evol
+
+== repo checks ==
+  "warnings" : [ ]
+No missing graph references found.
+versions ok: every manifest matches versions.edn

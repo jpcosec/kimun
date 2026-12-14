@@ -15,6 +15,17 @@
 > **autorizada**; se ejecuta en su propia tarea y aquí solo queda registrada. El detalle, fila
 > por fila, en `drafts/preguntas-abiertas.md` («Cerradas el 2026-12-12»).
 
+> **Nota 2026-12-13: la primera release está publicada.** `v2.0.0-alpha.2` salió el 2026-12-13
+> (`gh release view v2.0.0-alpha.2`), con los cinco bundles por plataforma y sus pods; `v2.0.0-alpha.1`
+> había salido el 2026-12-12 y quedó superada. Las dos salieron con el flujo de
+> `.github/workflows/release.yml` (tag `v*` → matriz de pods → `bb lint`/`test`/`oracle` → aprobación
+> del entorno `release` → `softprops`); desde el 2026-12-13 ese flujo corre además `python/tests`, paso
+> que **alpha.2 no tuvo** porque se publicó antes. Así que la nota del 2026-11-16 que dice «no hay
+> release publicada» queda como historia: **el proyecto sigue en rearquitectura, pero ya entrega un
+> bundle ejecutable**, y el envoltorio Python (`docs/v2/18` §6, `python/kimun/`) viaja en ese árbol con
+> su propio gate en CI. El `python/` que la nota del 2026-11-16 da por borrado es el adaptador viejo, no
+> éste: el de hoy se escribió el 2026-12-13 y sólo habla con el CLI y con `serve`.
+
 > **Nota 2026-12-02.** El módulo en cuarentena `kimun.legacy.*` y el store anterior (`.kimun/objects`, `stores init|check|verify`, `docs *`, `models *`, `find`, `edges`, `graph`, `semantic`, `include build`) quedaron retirados. La superficie activa corre sin store sobre declaraciones Clojure en `kimun/`, paquetes por anillos (`kimun/packages/`), proyecciones (`def-projection` + SHACL) y monitoreo con git (`.kimun/seen.edn` como único puntero opcional).
 >
 > **Nota 2026-11-16.** El 2026-11-15 el dueño cambió el marco y el 2026-11-16 aprobó un plan

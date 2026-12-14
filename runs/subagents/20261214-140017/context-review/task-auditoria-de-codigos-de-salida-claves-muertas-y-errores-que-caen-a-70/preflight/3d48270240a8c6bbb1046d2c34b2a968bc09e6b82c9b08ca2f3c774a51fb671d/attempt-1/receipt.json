@@ -1,0 +1,9 @@
+{
+  "key": "task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "3d48270240a8c6bbb1046d2c34b2a968bc09e6b82c9b08ca2f3c774a51fb671d",
+  "output_sha256": "e26328af97b407bf962fb50fb4f7bea8fbdd86a4a9d99d718ea5fde1877ab54b",
+  "start": "2026-12-14T14:00:17Z",
+  "end": "2026-12-14T14:00:28Z"
+}

@@ -309,8 +309,12 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > y que nadie alcanza por R — un nodo fuera de R no es cima suya y un ciclo cerrado no tiene ninguna) y
 > `graph export [-o FILE] [--relation R]` (el grafo entero como node-link portable
 > `{"directed" "multigraph" "graph" "nodes" "links"}`, `lib/analysis/io`; con `-o` lo escribe bajo la raíz
-> y responde `{:path :nodes :links}`) y `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
-> mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto);
+> y responde `{:path :nodes :links}`), `graph find TEXT [--kind K] [--limit N]` (los nodos cuyo id o etiqueta contiene TEXT, sin distinguir
+> mayúsculas, mejor coincidencia primero: etiqueta exacta, prefijo de etiqueta, id exacto, y el resto),
+> `graph path FROM TO [--relation R] [--directed]` (`{:from :to :path :length}`, `:path` nil si no hay),
+> `graph order [--relation R]` (`{:layers :order}`, ciclo ⇒ `graph/cycle`),
+> `graph components [--relation R]` (`{:components :isolated}`) y
+> `graph similar ID [--relation R] [--limit N]` (`{:node :similar [{:id :shared}]}`);
 > todas leen las declaraciones del proyecto
 > (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}` (`:types` lista todas las clases del nodo: una por `isa` o binding; un nodo `prop:<id>` es `kind: proposition` y trae `vocab.rdf/subject`, `predicate` y `object` de la proposición que reifica), aristas
@@ -363,7 +367,7 @@ lectura para `get`.
 | `declare add` | `--to ARCHIVO`, `--context NOMBRE`, `--by NOMBRE`, `--entry NOMBRE` (autor de la forma: `$KIMUN_AUTHOR`, `git config user.name` o `kimun-<entry>`), `'FORMA'` | agrega el texto de FORMA (exactamente una forma, leída con el lector; varias o ninguna es `cli/usage`; en una línea nueva al final) a un archivo de declaración; con `--context` y sin el archivo, lo crea con su `(ns NOMBRE)`; si el archivo existe y `--context` no es su `ns`, `cli/usage`; sin archivo ni `--context`, `cli/usage`. Antes de escribir evalúa en memoria el conjunto con la forma (el proyecto `kimun/` si ARCHIVO cuelga de él, si no ese archivo solo): si no evalúa devuelve el error `declare/*` y no escribe; si la forma no aporta proposición ni relación nuevas, `:added false` con `:reason` y no escribe. Escritura atómica (temporal + renombrado) y solo de ese archivo: una de las dos escrituras del grupo. Data `{:file :added :propositions [las nuevas] :relations [nombres nuevos]}` |
 | `declare remove` | `--to ARCHIVO`, `'FORMA'` | saca del archivo la forma de nivel superior que coincide con FORMA (la última coincidencia estructural, ignorando la metadatos de firma `^{:by … :at …}`) y deja el resto del texto; git guarda la historia (no hay forma de retractación). Antes de escribir evalúa el proyecto sin esa forma: si no evalúa devuelve el error `declare/*` y no escribe. Sin coincidencia, `:removed false` con `:reason` y no escribe. Escritura atómica y solo de ese archivo. Data `{:root :file :removed :propositions [las que se van] :relations [las que se van] :declarations [las que se van]}`; `declare/missing` si el archivo no existe, `cli/usage` si FORMA está vacía o hay más de una, o falta `--to` |
 | `declare terms` | `[FILE…]` (como `declare read`: sin archivos, el proyecto `kimun/`; sin store) | `{:root :terms [{:term :count :ancestors :implicit}] :files :summary {:terms :implicit}}`. Todos los términos `{:term}` de las proposiciones, ordenados, con cuántas proposiciones los nombran y sus ancestros por puntos (`UI.view.dashboard` → `UI.view`, `UI`); un ancestro que nadie escribió sale con `:count` 0 e `:implicit true`. No interpreta el nombre de ninguna relación; no escribe nada |
-| `declare about` | `TÉRMINO [FILE…] [--exact]`, `--path RUTA [FILE…]` o `--proposition ID [FILE…]` (RUTA relativa al cwd y traducida a la raíz, fuera de ella es `cli/usage`, nunca se abre; `--exact` solo con término); sin store | Con término: `{:root :term :exact :levels 1 :results [{:via :term :proposition :side :matched :other}…{:via :proposition :proposition :side :about :other}] :files :summary}`. Las proposiciones donde el término aparece como `:a` o `:b` (por defecto también los más específicos: `UI.view` incluye `UI.view.dashboard`; `--exact` no), con el lado y lo que hay al otro; después, un solo nivel, las proposiciones que tienen como término a una ya incluida (`:via :proposition`). Con `--path`: `{:root :path :results [{:via :anchor\|:files :proposition :side :other :locator?\|:pattern?}] :files :summary}`: las proposiciones con un `(at …)` sobre esa ruta y las con un `(files patrón)` que la cubre (`*` dentro de un segmento, `**` entre segmentos); varias clases por varios patrones dan varias filas. `--path` es la opción compartida con `docs create`. Sin `--path` ni término ⇒ `cli/usage`; no escribe nada |
+| `declare about` | `TÉRMINO [FILE…] [--exact]`, `--path RUTA [FILE…]` o `--proposition ID [FILE…]` (RUTA relativa al cwd y traducida a la raíz, fuera de ella es `cli/usage`, nunca se abre; `--exact` solo con término); sin store | Con término: `{:root :term :exact :levels 1 :results [{:via :term :proposition :side :matched :other}…{:via :proposition :proposition :side :about :other}] :files :summary}`. Las proposiciones donde el término aparece como `:a` o `:b` (por defecto también los más específicos: `UI.view` incluye `UI.view.dashboard`; `--exact` no), con el lado y lo que hay al otro; después, un solo nivel, las proposiciones que tienen como término a una ya incluida (`:via :proposition`). Con `--path`: `{:root :path :results [{:via :anchor\|:files :proposition :side :other :locator?\|:pattern?}] :files :summary}`: las proposiciones con un `(at …)` sobre esa ruta y las con un `(files patrón)` que la cubre (`*` y `?` dentro de un segmento, `**` entre segmentos, `[abc]`/`[a-z]` un carácter del conjunto —nunca `/`— y `{a,b}` cualquiera de sus alternativas); varias clases por varios patrones dan varias filas. `--path` es la opción compartida con `docs create`. Sin `--path` ni término ⇒ `cli/usage`; no escribe nada |
 | `declare members` | `'PATRÓN'` relativo a la raíz (un solo argumento, más es `cli/usage`; sin store; no lee declaraciones) | `{:root :pattern :members [ruta…] :files-from :git\|:walk :summary {:members}}`. Las rutas del proyecto que calzan con el patrón, expandidas ahora y nunca guardadas. La lista del proyecto sale de git (`ls-files --cached --others --exclude-standard`, los que existen) cuando el cwd es un repositorio, y del recorrido del directorio (sin `.git` ni `.kimun`) si no; `:files-from` lo dice. No escribe nada |
 | `declare generate` | `[--check]`; sin FILE (trabaja sobre el proyecto `kimun/`; un FILE es `cli/usage`); sin store | `{:root :check :files [{:path :status :bytes :declared-at {:file :line}}] :summary {:files :created :updated :unchanged}}` (más `:orphans [rutas]` cuando las hay). Corre las recetas de cada `(generated RUTA RECETA)` de las declaraciones (`diseno-generar.md`) y escribe cada archivo (escritura atómica, crea directorios; dos corridas seguidas dan los mismos bytes). Solo escribe rutas declaradas, dentro de la raíz, nunca bajo `kimun/`, `.git/` ni `.kimun/` ni a través de un enlace simbólico que salga de la raíz o entre en esos lugares (`declare/bad-generated`, sin escribir nada). Se corren todas las recetas antes de escribir: si una falla (`declare/bad-recipe` si no devuelve cadena, `declare/recipe` si lanza, `declare/timeout`) o una ruta se rechaza, no se escribe ninguno. Un archivo generado cuya receta desapareció es `:status :orphan` (se detecta por `.kimun/generated-manifest.edn` y, sin store, por las declaraciones de `git HEAD`; nunca se borra solo) y se lista en `:orphans`. Con `--check` no escribe y `:status` es `:missing\|:differs\|:same\|:orphan` (`:summary` con esas claves); si alguno no es `:same` la respuesta es el fallo `declare/generated-differs` (exit 3, como `include/drift`) con los mismos datos. `declare about --path RUTA` de un archivo generado incluye una fila `:via :generated`; de un archivo leído, filas `{:via :source :proposition p}` con lo que ese archivo dice |
 | `declare preview` | `[PATH…]` (relativos al cwd y normalizados a la raíz; sin PATH, todas las recetas declaradas) | `{:root :files [{:path :text :bytes :declared-at {:file :line} :projection}] :summary {:files :bytes}}`; cada fila lleva además `:blocks` si la receta devolvió bloques, y la respuesta `:reading-errors` si algún lector falló. Corre las recetas en memoria (no escribe nada, no valida el destino como `generate`) y valida antes las rutas seleccionadas (`declare/bad-generated`); un PATH vacío es `cli/usage` |
@@ -399,6 +403,7 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_declare_generate_check` | — | `declare generate --check` (solo lectura; falla con exit 3 si algo difiere) |
 | `kimun_declare_generate` | — | `declare generate` (escribe los archivos generados) |
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
+| `kimun_declare_remove` | `to`, `form` | `declare remove --to FILE FORM` (escribe; `:removed false` si no hay forma que coincida) |
 | `kimun_models_list` | — | `models list` (nombre, clase, forma, campos y cuántos documentos liga y lee) |
 | `kimun_models_add_field` | `name`, `term`, `key`, `placement`, `title?` | `models add-field NAME TERM --key K --placement P [--title T]` |
 | `kimun_models_remove_field` | `name`, `term` | `models remove-field NAME TERM` (escribe) |
@@ -412,6 +417,10 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_graph_roots` | `relation` | `graph roots --relation R` |
 | `kimun_graph_export` | `relation?` | `graph export [--relation R]` |
 | `kimun_graph_parent` | `node`, `relation` | `graph parent NODE --relation R` |
+| `kimun_graph_path` | `from`, `to`, `relation?`, `directed?` | `graph path FROM TO [--relation R] [--directed]` |
+| `kimun_graph_order` | `relation?` | `graph order [--relation R]` |
+| `kimun_graph_components` | `relation?` | `graph components [--relation R]` |
+| `kimun_graph_similar` | `node`, `relation?`, `limit?` (número) | `graph similar ID [--relation R] [--limit N]` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
 | `kimun_eval` | `code` | `eval --read-only -- CODE` |
@@ -479,6 +488,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | método | ruta | qué hace |
 |---|---|---|
 | GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
+| GET | `/doctor` | `doctor` (con `?only=` para una sección): salud del proyecto y de sus declaraciones |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
 | GET | `/detector/status` | foto del detector residente de mutaciones |
@@ -493,6 +503,8 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/catalog` | `eval --read-only "(sdk-catalog)"` |
 | POST | `/api/eval` | evalúa una S-expression (escribe) |
 | GET | `/api/graph`, `/api/types`, `/api/plugins` | grafo, informe de tipos y plugins |
+| GET | `/api/graph/node`, `/api/graph/edges-from`, `/api/graph/edges-to`, `/api/graph/neighbors`, `/api/graph/descendants`, `/api/graph/parent`, `/api/graph/roots`, `/api/graph/cycles`, `/api/graph/export`, `/api/graph/find`, `/api/graph/path`, `/api/graph/order`, `/api/graph/components`, `/api/graph/similar` | cada uno el envelope de su subcomando `kimun graph` (ver la lista de parámetros abajo) |
+| GET | `/api/models`, `/api/models/show`, `/api/models/check` | `models list`, `models show` (`?name=`) y `models check` (`?name=`) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 
@@ -501,14 +513,14 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 retirado por la decisión `SERVE-4` y la ruta ya no existe (404 de ruta desconocida); la CLI
 local conserva `docs ingest FILE`.
 
-**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (35 rutas en la tabla del código en ese
-corte; la tabla vigente es la de arriba, 2026-12-14):
+**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (43 rutas en la tabla del código al
+2026-12-14; la tabla vigente es la de arriba):
 
 - lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/lint`, `/ast`, `/fields`,
   `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
   `/detector/status`;
 - grafo de las declaraciones: `GET /api/graph` (`graph data`) y
-  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find,export}`, cada
+  `/api/graph/{node,edges-from,edges-to,neighbors,descendants,parent,roots,cycles,find,export,path,order,components,similar}`, cada
   uno el envelope de su subcomando de `kimun graph`; `node`/`edges-from`/`edges-to` piden
   `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y

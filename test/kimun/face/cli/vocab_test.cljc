@@ -80,3 +80,24 @@
     (testing "SCXML publishes no RDF: vocab.scxml is declared by hand (sources.edn :declared)"
       (is (= "vocab/declared" (get-in (run-cli dir "vocab" "check" "scxml") [:error :type])))
       (is (= "vocab/declared" (get-in (run-cli dir "vocab" "compile" "x.ttl" "--prefix" "scxml") [:error :type]))))))
+
+(deftest a-compiled-vocabulary-that-is-not-in-the-manifest-says-so
+  ;; `vocab compile` writes the `.clj` and leaves `sources.edn` alone, so `vocab check` (no
+  ;; prefix) used to answer "no compiled vocabularies found" while the file sat right there.
+  (when (available?)
+    (let [dir (ktu/temp-dir "kimun-vocab-unregistered-")
+          out (fs/path dir "resources" "kimun" "vocab" "mini.clj")]
+      (fs/create-dirs (fs/path dir "sources"))
+      (spit (str (fs/path dir "sources" "mini.ttl")) (slurp "test/fixtures/vocab/mini.ttl"))
+      (is (true? (:ok (run-cli dir "vocab" "compile" "sources/mini.ttl"
+                               "--prefix" "mini" "--iri" "http://example.org/mini#"
+                               "--out" "resources/kimun/vocab/mini.clj"))))
+      (is (fs/regular-file? out))
+      (let [chk (run-cli dir "vocab" "check")]
+        (is (false? (:ok chk)))
+        (is (= "vocab/missing" (get-in chk [:error :type])))
+        (is (re-find #"sources\.edn" (get-in chk [:error :message]))
+            "the message names the manifest, not the directory")
+        (is (= ["mini"] (get-in chk [:error :data :compiled]))))
+      (testing "naming the prefix still checks it"
+        (is (true? (:ok (run-cli dir "vocab" "check" "mini"))))))))

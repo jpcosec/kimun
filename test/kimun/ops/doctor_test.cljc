@@ -239,7 +239,13 @@
       (is (= "ok" (:verdict rep)))
       (is (true? (get-in rep [:compact :compacted?])))
       (is (pos? (get-in rep [:compact :bytes-before])))
-      (is (pos? (get-in rep [:compact :bytes-after]))))))
+      (is (pos? (get-in rep [:compact :bytes-after])))
+      (testing "`:reclaimed` is the difference and may be negative on a small store"
+        (is (= (- (get-in rep [:compact :bytes-before])
+                  (get-in rep [:compact :bytes-after]))
+               (get-in rep [:compact :reclaimed]))
+            (pr-str (:compact rep)))
+        (is (integer? (get-in rep [:compact :reclaimed])))))))
 
 (deftest a-document-that-cannot-be-written-back-is-a-finding
   ;; `models check` (and `projection-report`) know when a document cannot be read and written

@@ -15,7 +15,9 @@ debería exigir nada al resto.»
 
 ## Status
 
-**kimun is being re-architected; there is no published release.** The direction is the one
+**kimun is still being re-architected, and it already ships an executable bundle: `v2.0.0-alpha.2`
+(2026-12-13, five platform bundles with their pods; `v2.0.0-alpha.1` was 2026-12-12 and is
+superseded).** The direction is the one
 above; the plan, in stages, is `docs/v2/drafts/plan-producto.md` (approved by the owner on
 2026-11-16; its last section says how far each stage is). What works today, in two blocks.
 
@@ -45,9 +47,13 @@ not owner decisions.
 
 ## Install
 
-There is no published release: no release tag exists (`git tag` lists two old, non-release tags) and the release workflow has never run. From a
-checkout, `bin/kimun` is a development launcher (needs `bb` ≥ 1.13 on PATH, and the tree-sitter
-pod built with `bb pod` for the tree-sitter parser).
+`v2.0.0-alpha.2` is published as a GitHub release (2026-12-13; five platform bundles with their
+pods; `v2.0.0-alpha.1` came on 2026-12-12 and was superseded) from
+`.github/workflows/release.yml` (tag `v*` → pod matrix → `bb lint`/`test`/`oracle` → reviewer
+in `environment: release`). Since 2026-12-13 the workflow also runs `python/tests`; the Python
+wrapper (`python/kimun`, `docs/v2/18 §6`) talks to the CLI and `serve` by subprocess.
+From a checkout, `bin/kimun` is a development launcher (needs `bb` ≥ 1.13 on PATH, and the
+tree-sitter pod built with `bb pod` for the tree-sitter parser).
 
 `bb release --local-bb --platforms linux-amd64` builds a local bundle
 (`dist/kimun-<ver>-linux-amd64.tar.gz`: `bin/kimun`, `lib/bb`, `lib/kimun.jar`,
@@ -56,9 +62,10 @@ pod built with `bb pod` for the tree-sitter parser).
 never carries another platform's pod: without a pod compiled for its platform the build fails,
 unless `--without-pod` asks for a bundle with no pod (declared in `MANIFEST.edn`). Since
 2026-12-01 Markdown is read only with the pod (decision 13, `docs/v2/04 §11.2`), so a bundle
-without it cannot read Markdown (`markdown/parser-unavailable`). The other platforms and the Windows launcher
-(`bin/kimun.cmd`) are not built by CI and have never been run. `release.edn` pins no pod hash:
-no pod has been published yet.
+without it cannot read Markdown (`markdown/parser-unavailable`). The other platforms and the
+Windows launcher (`bin/kimun.cmd`) are built by the release workflow but have not been run
+here (only linux-amd64 is smoke-tested). `release.edn` still has `:pods … :sha256 nil`: the
+alpha.2 pods shipped as release assets, but their hashes were not pinned in `release.edn`.
 
 ## Five-minute tour
 
@@ -91,7 +98,11 @@ kimun declare add --to kimun/decisiones.clj '(decides cache-decision Spec.format
 ```
 
 Also `declare terms`, `declare about --path docs/spec.md` and `declare members 'docs/**/*.md'`.
-A real session of this tour is in `runs/subagents/2026-11-16-docs-al-dia-2/tour.txt`. Every
+That tour is a script: `scripts/tour_mutation.sh` runs it end to end on a fresh temporary
+project and stops at the first step that fails (`KIMUN_BIN=/path/to/kimun` to try another
+binary, `KEEP=1` to keep the project). It is green on the published bundle and on this
+checkout's `bin/kimun`; the session is in `runs/subagents/2026-12-13-tour/transcript.txt`,
+and the earlier one it replaces in `runs/subagents/2026-11-16-docs-al-dia-2/tour.txt`. Every
 command prints one envelope (`--format json|edn|text`) and exits with a documented code;
 `bin/kimun --help` lists every group.
 

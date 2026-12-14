@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from kimun import KimunError, cli, declare, include, models, packages
+from kimun import KimunError, cli, declare, graph, include, models, packages
 
 pytestmark = pytest.mark.real
 
@@ -49,6 +49,29 @@ def test_declare_read_returns_the_project_propositions(project):
     assert data["summary"]["files"] >= 1
     relations = [r for f in data["files"] for r in (f.get("relations") or {})]
     assert "depends-on" in relations
+
+
+def test_declare_remove_takes_the_form_back_out(project):
+    data = declare.remove("(depends-on a/b c/d)", to="kimun/app.clj", project=str(project))
+    assert data["removed"] is True
+    assert "(depends-on a/b c/d)" not in (project / "kimun" / "app.clj").read_text(
+        encoding="utf-8")
+
+
+def test_graph_data_and_find_answer_from_the_propositions(project):
+    data = graph.data(str(project))
+    ids = {n["id"] for n in data["nodes"]}
+    assert {"a/b", "c/d"} <= ids
+    found = graph.find("a/b", str(project))
+    assert found["query"] == "a/b"
+    assert found["count"] >= 1
+    assert found["nodes"][0]["id"] == "a/b"
+    path = graph.path("a/b", "c/d", str(project))
+    assert path["path"] == ["a/b", "c/d"]
+    layers = graph.order(str(project), relation="app/depends-on")
+    assert layers["layers"] == [["c/d"], ["a/b"]]
+    assert graph.components(str(project))["components"]
+    assert "similar" in graph.similar("a/b", str(project))
 
 
 def test_a_usage_error_is_the_typed_error_with_its_exit(project):

@@ -68,15 +68,25 @@
   (str hp ".kimun-prev"))
 
 (defn- hook-script
-  "Shell script for the managed pre-commit hook."
+  "Shell script for the managed pre-commit hook.
+
+   The script runs under `/bin/sh`, so it calls `git`, not this namespace's alias: it used to
+   interpolate `ops-include/git` (the Clojure alias) as if it were a command, and the hook then
+   failed with `ops-include/git: not found` and, with `set -e`, blocked every commit
+   (probed 2026-12-13)."
   []
   (str "#!/bin/sh\n"
        hook-marker "\n"
        "# Managed by `kimun include hook`: rejects staged changes that drift from " ops-include/include-file ".\n"
        "set -e\n"
-       "root=\"$(ops-include/git rev-parse --show-toplevel)\"\n"
-       "\"$root/bin/kimun\" include check --staged\n"
-       "prev=\"$(ops-include/git rev-parse --git-path hooks/" hook-prev ")\"\n"
+       "root=\"$(git rev-parse --show-toplevel)\"\n"
+       "# The checkout keeps `bin/kimun`; any other project has `kimun` on PATH or KIMUN_BIN.\n"
+       "if [ -x \"$root/bin/kimun\" ]; then bin=\"$root/bin/kimun\"; else\n"
+       "  bin=\"${KIMUN_BIN:-$(command -v kimun || true)}\"\n"
+       "fi\n"
+       "if [ -z \"$bin\" ]; then echo \"kimun include hook: no kimun on PATH and KIMUN_BIN is unset\" >&2; exit 1; fi\n"
+       "\"$bin\" include check --staged\n"
+       "prev=\"$(git rev-parse --git-path hooks/" hook-prev ")\"\n"
        "if [ -x \"$prev\" ]; then exec \"$prev\" \"$@\"; fi\n"))
 
 (defn- executable?

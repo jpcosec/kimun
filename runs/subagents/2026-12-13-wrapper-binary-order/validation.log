@@ -1,0 +1,21 @@
+== before: PATH shadowed the checkout (alpha.1 silent include check) ==
+include.check(".") -> cli/unexpected: no JSON envelope on stdout (exit 0)
+
+== after: inside a checkout the checkout wins ==
+resolve_binary() -> /home/jp/proyectos/kimun/bin/kimun
+include.check -> {'ok': True, 'staged?': False}
+
+== mode A: no KIMUN_BIN ==
+.......................sss......................sssssss...............   [100%]
+60 passed, 10 skipped in 5.43s
+== mode B: KIMUN_BIN=bin/kimun + KIMUN_POD ==
+......................................................................   [100%]
+70 passed in 19.93s
+
+== the four resolution rules, pinned ==
+.......                                                                  [100%]
+7 passed, 10 deselected in 0.09s
+
+== repo checks ==
+  "warnings" : [ ]
+versions ok: every manifest matches versions.edn

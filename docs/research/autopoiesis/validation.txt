@@ -1,0 +1,9 @@
+Validated UTC: 2026-10-10T21:08:28.784309+00:00
+SHA256 OK sources/varela-maturana-uribe-1974.pdf
+varela-maturana-uribe-1974.pdf Pages:           10
+Recorded failed attempt: https://reflexus.org/wp-content/uploads/maturana1975organizationlivingtheorylivingorganization.pdf — HTTP Error 404: Not Found
+SHA256 OK sources/wikipedia-autopoiesis-es.html
+SHA256 OK sources/maturana-1975-reprint-1999.pdf
+maturana-1975-reprint-1999.pdf Pages:           20
+SHA256 OK sources/varela-intencionalidad-traduccion-2003.pdf
+varela-intencionalidad-traduccion-2003.pdf Pages:           17

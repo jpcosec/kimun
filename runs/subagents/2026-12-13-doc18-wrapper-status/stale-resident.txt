@@ -1,0 +1,14 @@
+== stale resident finding ==
+pgrep:
+237305 bb --config /home/jp/proyectos/kimun/bb.edn -m kimun.face.cli.resident --root /home/jp/proyectos/kimun --socket /run/user/1000/kimun-resident/bafdcdadae01c45d/s --lock /run/user/1000/kimun-resident/bafdcdadae01c45d/lock --idle-ms 300000
+
+./bin/kimun graph data --limit 1  (resident-backed)
+{
+  "ok" : false,
+  "error" : {
+    "type" : "cli/usage",
+    "message" : "unknown subcommand `graph data`; known: ",
+    "data" : {
+
+fresh process (bb -m, no resident):
+:ok true :stats-nodes 5779

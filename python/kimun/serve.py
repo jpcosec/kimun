@@ -14,7 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from .cli import KimunError, envelope_to_exit
 
@@ -101,11 +101,187 @@ class Client:
         return self.data("GET", "/stores/sense")
 
     def schema(self) -> Mapping[str, Any]:
-        """`GET /schema`: the project's declared types and their shapes."""
+        """`GET /schema`: `{models, unavailable}` — the store-era model list.
+
+        On a project without a store it is empty (probed 2026-12-13). The live answer to "what
+        types does this project declare" is `types()`.
+        """
         return self.data("GET", "/schema")
 
-    def graph(self) -> Mapping[str, Any]:
-        """`GET /graph`: the declared graph of the project."""
+    def types(self) -> Mapping[str, Any]:
+        """`GET /api/types`: `{types, bindings, validation}` — what the project declares today.
+
+        A command route over `eval`, so the answer arrives under `value`; it is unwrapped here
+        for the same reason `graph()` unwraps it.
+        """
+        data = self.data("GET", "/api/types")
+        return data.get("value") or data
+
+    def graph(self, relation: Optional[str] = None, kind: Optional[str] = None,
+              limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph[?relation=R&kind=K&limit=N]`: the propositions as a node/link graph.
+
+        `{nodes, edges, stats}` — the same shape `kimun graph data` prints and the graphui
+        plugin's contract mirrors (docs/v2/18). It is **not** `GET /graph`, which answers
+        `{documents, unavailable}`: that is the store-era view list, empty on a project without
+        a store (`src/kimun/face/http/routes.cljc:275` vs `:285`, `views.cljc`).
+        """
+        data = self.data("GET", "/api/graph",
+                         query={"relation": relation, "kind": kind, "limit": limit})
+        # The route is a command route over `eval`, so the graph arrives under `value`: a
+        # caller asking for the graph should not have to know that.
+        return data.get("value") or data
+
+    def graph_node(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/node?node=ID`: one node with what leaves and reaches it."""
+        return self.data("GET", "/api/graph/node", query={"node": node})
+
+    def graph_edges_from(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/edges-from?node=ID`: the propositions whose subject is ID."""
+        return self.data("GET", "/api/graph/edges-from", query={"node": node})
+
+    def graph_edges_to(self, node: str) -> Mapping[str, Any]:
+        """`GET /api/graph/edges-to?node=ID`: the propositions whose object is ID."""
+        return self.data("GET", "/api/graph/edges-to", query={"node": node})
+
+    def graph_neighbors(self, node: str, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/neighbors?node=ID[&relation=R]`: the propositions of a node."""
+        return self.data("GET", "/api/graph/neighbors",
+                         query={"node": node, "relation": relation})
+
+    def graph_descendants(self, node: str, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/descendants?node=ID&relation=R`: the closure of R from ID."""
+        return self.data("GET", "/api/graph/descendants",
+                         query={"node": node, "relation": relation})
+
+    def graph_parent(self, node: str, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/parent?node=ID&relation=R`: the nodes that reach ID in one step."""
+        return self.data("GET", "/api/graph/parent",
+                         query={"node": node, "relation": relation})
+
+    def graph_roots(self, relation: str) -> Mapping[str, Any]:
+        """`GET /api/graph/roots?relation=R`: the tops of relation R."""
+        return self.data("GET", "/api/graph/roots", query={"relation": relation})
+
+    def graph_cycles(self, relation: Optional[str] = None, limit: Optional[int] = None
+                     ) -> Mapping[str, Any]:
+        """`GET /api/graph/cycles[?relation=R&limit=N]`: the relations that close a cycle."""
+        return self.data("GET", "/api/graph/cycles",
+                         query={"relation": relation, "limit": limit})
+
+    def graph_export(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/export[?relation=R]`: the whole graph as a node-link map."""
+        return self.data("GET", "/api/graph/export", query={"relation": relation})
+
+    def graph_find(self, text: str, kind: Optional[str] = None,
+                   limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/find?q=TEXT[&kind=K&limit=N]`: nodes whose ID or label holds TEXT."""
+        return self.data("GET", "/api/graph/find",
+                         query={"q": text, "kind": kind, "limit": limit})
+
+    def fields(self, doc: str, path: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /fields?doc=PATH[&path=FIELD]`: one field (with `path`) or all of a document."""
+        return self.data("GET", "/fields", query={"doc": doc, "path": path})
+
+    def author_document(self, path: str) -> Mapping[str, Any]:
+        """`GET /api/author/document?path=`: blocks, locators, AST outline and types."""
+        return self.data("GET", "/api/author/document", query={"path": path})
+
+    def author_save(self, path: str, *, blocks: Optional[Sequence[Mapping[str, Any]]] = None,
+                    content: Optional[str] = None) -> Mapping[str, Any]:
+        """`POST /api/author/save` `{path, blocks|content}`: save edited blocks or full text.
+
+        With `blocks` the route calls `save-blocks!`; with `content` it calls `write-file!`.
+        Both answer `{path, written, document}`.
+        """
+        body: dict = {"path": path}
+        if content is not None:
+            body["content"] = content
+        elif blocks is not None:
+            body["blocks"] = list(blocks)
+        return self.data("POST", "/api/author/save", body=body)
+
+    def author_declare(self, to: str, form: str, context: Optional[str] = None
+                       ) -> Mapping[str, Any]:
+        """`POST /api/author/declare` `{to, form, context?}`: validate and append one form."""
+        body: dict = {"to": to, "form": form}
+        if context:
+            body["context"] = context
+        return self.data("POST", "/api/author/declare", body=body)
+
+    def types_check(self) -> Mapping[str, Any]:
+        """`GET /types/check`: `types check` over the project's declared types."""
+        return self.data("GET", "/types/check")
+
+    def stores_health(self) -> Mapping[str, Any]:
+        """`GET /stores/health`: the `stores health` envelope, untransformed."""
+        return self.data("GET", "/stores/health")
+
+    def catalog(self) -> Mapping[str, Any]:
+        """`GET /api/catalog`: the SDK catalog, unwrapped from the `eval` envelope."""
+        data = self.data("GET", "/api/catalog")
+        return data.get("value") or data
+
+    def db_summary(self) -> Mapping[str, Any]:
+        """`GET /db/summary`: `(summary)` of the kernel DB, unwrapped."""
+        data = self.data("GET", "/db/summary")
+        return data.get("value") or data
+
+    def plugins(self) -> Mapping[str, Any]:
+        """`GET /api/plugins`: `plugins list`, the active and project-governed plugins."""
+        return self.data("GET", "/api/plugins")
+
+    def models(self) -> Mapping[str, Any]:
+        """`GET /api/models`: `models list` over the project's models."""
+        return self.data("GET", "/api/models")
+
+    def models_show(self, name: str) -> Mapping[str, Any]:
+        """`GET /api/models/show?name=NAME`: `models show NAME`."""
+        return self.data("GET", "/api/models/show", query={"name": name})
+
+    def models_check(self, name: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/models/check[?name=NAME]`: `models check [NAME]`."""
+        return self.data("GET", "/api/models/check", query={"name": name})
+
+    def doctor(self, only: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /doctor[?only=…]`: `kimun doctor`, with its findings and alerts."""
+        return self.data("GET", "/doctor", query={"only": only})
+
+    def lint(self) -> Mapping[str, Any]:
+        """`GET /lint`: the projection/lint view over the project's declarations."""
+        return self.data("GET", "/lint")
+
+    def detector_status(self) -> Mapping[str, Any]:
+        """`GET /detector/status`: the resident mutation detector's snapshot."""
+        return self.data("GET", "/detector/status")
+
+    def graph_path(self, from_: str, to: str, relation: Optional[str] = None,
+                   directed: bool = False) -> Mapping[str, Any]:
+        """`GET /api/graph/path?from=A&to=B[&relation=R&directed=true]`: shortest path."""
+        return self.data("GET", "/api/graph/path",
+                         query={"from": from_, "to": to, "relation": relation,
+                                "directed": "true" if directed else None})
+
+    def graph_order(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/order[?relation=R]`: dependency layers of the graph."""
+        return self.data("GET", "/api/graph/order", query={"relation": relation})
+
+    def graph_components(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/components[?relation=R]`: connected components and isolated nodes."""
+        return self.data("GET", "/api/graph/components", query={"relation": relation})
+
+    def graph_similar(self, node: str, relation: Optional[str] = None,
+                      limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/similar?node=ID[&relation=R&limit=N]`: nodes sharing targets."""
+        return self.data("GET", "/api/graph/similar",
+                         query={"node": node, "relation": relation, "limit": limit})
+
+    def documents(self) -> Mapping[str, Any]:
+        """`GET /graph`: `{documents, unavailable}`, the store-era document list.
+
+        Kept because the route exists; on a project without a store it is empty, which is why
+        `graph()` is not this.
+        """
         return self.data("GET", "/graph")
 
     def ast(self, doc: str) -> Mapping[str, Any]:
@@ -113,7 +289,12 @@ class Client:
         return self.data("GET", "/ast", query={"doc": doc})
 
     def extract(self, doc: str, model: Optional[str] = None) -> Mapping[str, Any]:
-        """`GET /extract?doc=PATH[&model=]`: the typed payload of one document."""
+        """`GET /extract?doc=PATH[&model=]`: the typed payload of one document.
+
+        Without `model` the server falls back to the document's *linked projection*, which is a
+        store-era link: on a project without a store it answers `docs/missing` (probed
+        2026-12-13). Pass the model to make the answer independent of that link.
+        """
         return self.data("GET", "/extract", query={"doc": doc, "model": model})
 
     def render(self, *, doc: Optional[str] = None, model: Optional[str] = None,
@@ -129,9 +310,30 @@ class Client:
         """`POST /db/query {query}`: read-only S-expression/Datalog evaluation."""
         return self.data("POST", "/db/query", body={"query": query})
 
-    def save(self, doc: str) -> Mapping[str, Any]:
-        """`POST /save {doc}`: write one document through the server."""
-        return self.data("POST", "/save", body={"doc": doc})
+    def save(self, doc: str, payload: Optional[Mapping[str, Any]] = None) -> Mapping[str, Any]:
+        """`POST /save {doc, payload}`: write one projection-backed document.
+
+        `doc` is a document **name**, not a path: the server rejects any name with a path
+        separator (`serve/path-outside-project`) and then looks the name up in the declared
+        projections (`projection/unknown` when nothing matches). The payload is required — the
+        route's contract is `{changes: [{id, action, model?, payload, expected?}]}` or
+        `{doc, payload}`, and `{doc}` alone is `serve/bad-body` (all probed 2026-12-13).
+        """
+        if not isinstance(payload, Mapping):
+            raise ValueError("save needs a payload mapping: the route rejects a bare {doc}")
+        return self.data("POST", "/save", body={"doc": doc, "payload": dict(payload)})
+
+    def apply_changes(self, changes: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
+        """`POST /save {changes: [{id, action, model?, payload, expected?}]}`: the batch form.
+
+        Each `action` is `create` or `update`; the server writes them atomically through
+        `(write-projection! …)`. Same name rules as `save`.
+        """
+        batch = [dict(change) for change in changes]
+        for change in batch:
+            if change.get("action") not in ("create", "update"):
+                raise ValueError(f"action must be create or update, got {change.get('action')!r}")
+        return self.data("POST", "/save", body={"changes": batch})
 
 
 def _parse(payload: str) -> Optional[Mapping[str, Any]]:

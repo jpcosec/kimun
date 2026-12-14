@@ -12,7 +12,11 @@ SURFACE = {
             "resolve_binary", "parse_envelope", "command_argv", "BIN_ENV"],
     "ingest": ["ingest_v1", "Document", "Lost", "Ingest", "LOSS_REASONS"],
     "models": ["extract", "render", "validate"],
-    "declare": ["read", "add", "anchors", "terms", "about", "members", "generate", "preview"],
+    "declare": ["read", "add", "remove", "anchors", "terms", "about", "members",
+                "generate", "preview"],
+    "graph": ["data", "cycles", "node", "edges_from", "edges_to", "neighbors",
+              "descendants", "parent", "roots", "find", "export", "path", "order",
+              "components", "similar"],
     "packages": ["check", "list", "list_packages", "locked", "mount", "Package"],
     "include": ["check", "plan"],
     "serve": ["client", "Client", "DEFAULT_BASE_URL"],
@@ -46,7 +50,14 @@ def test_the_package_exports_the_core_types():
 
 def test_the_serve_client_offers_the_documented_routes():
     client = kimun.serve.client("http://127.0.0.1:1")
-    for method in ("health", "sense", "schema", "graph", "ast", "extract", "render", "eval_"):
+    for method in ("health", "sense", "schema", "graph", "ast", "extract", "render",
+                   "eval_", "graph_node", "graph_edges_from", "graph_edges_to",
+                   "graph_neighbors", "graph_descendants", "graph_parent", "graph_roots",
+                   "graph_cycles", "graph_export", "graph_find", "graph_path",
+                   "graph_order", "graph_components", "graph_similar", "catalog",
+                   "db_summary", "plugins", "models", "models_show", "models_check",
+                   "doctor", "lint", "detector_status", "fields", "author_document",
+                   "types_check", "stores_health", "author_save", "author_declare"):
         assert callable(getattr(client, method)), method
 
 

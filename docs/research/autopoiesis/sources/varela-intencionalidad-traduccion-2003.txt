@@ -1,0 +1,992 @@
+             Autopoiesis y una Biologı́a de la Intencionalidad1
+                                        versión 0.8 de la traducción
+
+
+
+                                        Francisco J. Varela
+                                 Traducción: Xabier Barandiaran
+                                    xabier@barandiaran.net
+
+                                          13 de junio de 2003
+
+
+
+
+1
+    Parte de este texto ha sido publicado en Varela (1991)
+Biologı́a de la Intencionalidad                                                                    Francisco J. Varela
+
+
+Notas Previas                                                         • argument por discusión
+                                                                      • disucussion por argument
+Referencia original
+                                                                      • environment por entorno (fenoménico)
+  Varela, Francisco J. (1992) Autopoiesis and a
+                                                                      • surrounding       por alrededores (no fe-
+Biology of intentionality. McMullin, B. and Murp-
+                                                                        noménico)1
+hy, N. (eds.) Autopoiesis & Perception. pp.1–14.
+Proceedings of a workshop held in Dublin City                         • to emerge throught por emerger a través
+University, August 25th & 26th 1992. School of                          de2
+Electronic Engineering Technical Report, Dublin,
+                                                                   no encuentro fácil traducción para:
+1994.
+                                                                      • Distinct, ni distinguible, ni distinto,
+Este artı́culo, ası́ como el resto de los presen-                       quizás distinguido (pero queda mal su uso
+tados al congreso pueden encontrarse en:                                impersonal)
+    ftp://ftp.eeng.dcu.ie/pub/alife/bmcm9401/                         • Bring forth a veces por hacer surgir,
+    http://www.eeng.dcu.ie/ alife/bmcm9401/                             crear... pero no acaba de satisfacerme.
+
+Copyright del original                                             Entre corchetes [ ] se encuentran tres tipos de
+                                                                   añadidos/comentarios:
+   Copyright c Francisco Varela 1994. Permission
+is granted to private individuals to copy and distri-              EN: es una expresión en inglés en cuya tra-
+bute the files in this archive, for purposes of private               ducción he dudado
+study only, provided that the files are unmodified,                otros añadidos posibles al texto que no son
+that they are accompanied by a copy of this notice,                    traducciones
+and that no charges are made. Commercial use or
+distribution of any sort is specifically prohibited.               Todas las notas a pie de página son notas del
+   All other rights reserved.                                      traductor, el original no incluye ninguna nota.
+
+
+Copyright de la traducción
+   Copyright c Xabier Barandiaran 2003. Licencia
+aún por determinar.
+
+
+Notas del traductor
+  La presente versión está pensada para revisar la
+traducción y no para ser publicada. Es por ello que
+se incluyen comentarios y referencias a términos
+originales en inglés totalmente fuera de lugar pa-
+ra un versión publicable.
+
+    He traducido sistemáticamente:
+       • living por vivo (en lugar de viviente)
+       • entity por entidad (en lugar de ente)                   1 Varela no lo pone fácil porque hasta el párrafo 13 del
+
+       • becomes por deviene                                  texto utiliza esta dicotomı́a entre environment/surrounding,
+                                                              entorno/alrededores y luego más tarde la sustituye por en-
+       • address por tratar                                   vironmet/world, entorno/mundo.
+                                                                 2 el uso más común es ‘emerger de’, pero también lo es
+       • network por red
+                                                              en ingles ‘to emerge from’, ası́ que he decidido mantener la
+       • surplus por excedente                                expresión “heterodoxa” de Varela
+
+
+                                                          1
+Biologı́a de la Intencionalidad                                                                         Francisco J. Varela
+
+
+1.      Introducción                                                 2.     La Cognición y los Sistemas
+   Como ustedes saben3 , autopoiesis es un neolo-                            Vivos Mı́nimos
+gismo, introducido en 1971 por H. Maturana y por
+mı́ para designar la organización de un sistema vi-                  2.1.    La autopoiesis como esqueleto
+vo mı́nimo. El término se hizo representativo de                             bio-lógico
+una perspectiva de la relación entre el organismo y
+su entorno en la que los aspectos de su autocons-                        La célula bacteriana es el más simple de los siste-
+titución y autonomı́a son considerados elementos                     mas vivos porque posee la capacidad de producir, a
+fundamentales. Desde 1971 hasta ahora han suce-                       través de una red (network ) de procesos quı́micos,
+dido muchas cosas que vienen a reforzar esta idea.                    todos los componentes que conducen a la constitu-
+Algunos de los avances tienen que ver con la mis-                     ción de una unidad distinta [EN:distinct] y limitada
+ma noción de autopoiesis en lo referido a la or-                     [EN:bounded ]. Para evitar ser trivial el atributo ‘vi-
+ganización celular y el origen de la vida. Muchos                    vo’ (living) en la descripción anterior debe señalar
+otros tienen que ver con la autonomı́a y propieda-                    el proceso que permite tal constitución, no las ma-
+des auto-organizativas del organismo en lo referido                   terialidades [EN:materialities] que la constituyen,
+a su actividad cognitiva. Por tanto, frente a la pos-                 ni una enumeración de propiedades. ¿Pero qué es
+tura cognitivista de procesamiento de sı́mbolos do-                   este proceso básico? Su descripción debe situarse a
+minante en los años 70, hoy en dı́a somos testigos,                  un nivel muy especı́fico: debe ser lo suficientemen-
+en las ciencias cognitivas, de un renacimiento de la                  te universal como para permitirnos reconocer los
+importancia de la imbricación [EN:embeddedness]                      sistemas vivos como una clase, sin una referencia
+del agente cognitivo, sea este natural o artificial.                  esencial a los componentes materiales. Pero al mis-
+Esto viene sucediendo bajo diferentes denominacio-                    mo tiempo no debe ser demasiado abstracta, esto
+nes [EN:labels] como nouvelle-AI (Brooks, 1991),                      es, debe ser lo suficientemente explı́cita como pa-
+el problema del enraizamiento del sı́mbolo (sym-                      ra permitirnos ver tales patrones dinámicos en ac-
+bol grounding problem) (Harnad, 1991), agentes                        ción en los mismos [EN:actual ] sistemas vivos que
+autónomos en vida artificial (Varela and Bourgi-                     conocemos en la tierra, en aquellos que pudieran
+ne, 1992), o funcionalidad situada (situated func-                    ser encontrados en otros sistemas solares, e incluso
+tionality) (Agree, 1988), por citar algunas de las                    [EN:eventually] en aquellos creados artificialmen-
+denominaciones auto-explicativas más recientes.                      te por el hombre. En palabras del organizador de
+   Cualquiera de estos desarrollos merecerı́a una                     un congreso de vida artificial: “sólo cuando sea-
+conferencia completa; evidentemente no puedo ha-                      mos capaces de ver la vida-tal-como-la-conocemos
+cer eso aquı́. Mi intención, sin embargo, valiéndome                (live-as-we-know-it) en el contexto más amplio de
+de la posición de inaugurar este encuentro, es la de                 la vida-tal-como-podrı́a-ser (life-as-it-could-be) po-
+intentar señalar una serie de temas fundamentales                    dremos realmente comprender la naturaleza de la
+y fundacionales de la relación entre la autopoiesis                  bestia”(Langton, 1989a, p. 2)
+y la percepción. De ahı́ el tı́tulo de esta conferen-                   Hace ya algunos años que la biologı́a celular con-
+cia: una biologı́a de la intencionalidad. Desde que                   temporánea ha hecho posible desplegar [EN:to put
+la crisis de las ciencias cognitivas clásicas ha deja-               forth] la caracterización de esta organización básica
+do abierta la cuestión de la intencionalidad, en mi                  de lo vivo —una bio-lógica— como la de un siste-
+opinión la autopoiesis ofrece un punto de partida                    ma autopoiético (del griego: auto-producción (Ma-
+natural hacia una perspectiva [EN:view ] de la in-                    turana and Varela, 1980; Varela et al., 1974)). Un
+tencionalidad que es fundamental para responder a                     sistema autopoiético —la organización mı́nima de
+los grandes obstáculos que han sido señalados re-                   lo vivo— es aquél que contı́nuamente produce los
+cientemente. Volveré sobre este punto al final. Per-                 componentes que lo especifican, al tiempo que lo
+mitanme comenzar por el principio.                                    realizan (al sistema) como unidad concreta en el
+   3 Este artı́culo está basado en una conferencia para
+                                                                      espacio y en el tiempo, haciendo posible la propia
+psicólogos que tubo lugar en Dublı́n City University durante
+                                                                      red de producción de componentes. Definido con
+los dı́as 25 y 26 de Agosto de 1992 bajo el tı́tulo Autopoiesis       mayor precisión: Un sistema autopoiético está or-
+and Perception                                                        ganizado (definido como unidad) como una red de
+
+                                                                  2
+Biologı́a de la Intencionalidad                                                                   Francisco J. Varela
+
+
+procesos de producción (sı́ntesis y destrucción) de         molecular, más simple que la ya intrincada célu-
+componentes, de tal manera que estos componen-                la bacteriana, satisfacer el criterio de organización
+tes:                                                          autopoiética? Esta pregunta puede ser contestada
+                                                              a través de dos enfoques diferentes: (1) simulacio-
+ (i) continuamente regeneran y realizan la red                nes y (2) sı́ntesis de sistemas autopoiéticos mı́ni-
+     [EN:network ] que los produce, y                         mos. Hay avances en ambos frentes. En relación
+(ii) constituyen el sistema como una unidad dis-              al primero [EN:as to the first], hay algunos resul-
+     tinguible en el dominio en que existen                   tados nuevos en el estallido de investigaciones en
+                                                              vida artificial, en parte extendiendo nuestro tem-
+   Por lo tanto, la autopoiesis pretende capturar los         prano [EN:early] trabajo en autómatas de tesela
+mecanismos o procesos que generan la identidad                [EN:tesselation automata4 ] (Varela et al., 1974). El
+de lo vivo, y servir, ası́, como distinción categorial       segundo frente toma la forma de un acercamiento
+[EN:as a categorical distinction] de lo vivo frente           al origen de la vida centrado en la célula y que bus-
+a lo no-vivo. Esta identidad equivale a coherencia            ca corporalizaciones [EN:embodiments] quı́micas de
+auto-producida: el mecanismo autopoiético se man-            sistemas autopoiéticos mı́nimos. De hecho, la en-
+tendrá a sı́ mismo como unidad distinta mientras             capsulación [EN:encapsulation] de macromoléculas
+su concatenación básica de procesos se mantenga             por vesı́culas lı́pidas [EN:lipide vesicles] ha sido ac-
+intacta en presencia de perturbaciones, y desapa-             tivamente investigada como una prometedora can-
+recerá cuando se enfrente a perturbaciones que su-           didata a célula primigenia [EN:early cell ] (Deamer
+peren cierto umbral de viabilidad que depende del             and Barchfled, 1982; Lazcano, 1986; Baeza et al.,
+sistema bajo consideración. Obviamente, todas las            1987); véase (Deamer, 1986). Luisi y Varela (1989)
+trayectorias [EN:pathway] bioquı́micas y formación           afirman que un sistema micelar inverso [EN:a rever-
+de membranas en las células pueden ser inmediata-            se micelar system] puede acercarse mucho al lı́mite
+mente recogidas bajo esta definición de autopoiesis.         de ser considerado un sistema autopoiético mı́nimo.
+   Un ejercicio diferente —que no persigo aquı́ en            En concreto, discuten el caso de un sistema micelar
+modo alguno— es el de ver cómo esta organiza-                inverso [EN: a reverse micellar system] que acoge
+ción autopoiética básica, presente en los orı́genes        en su interior acuoso una reacción que conduce a
+de la vida terrestre (Fleischaker, 1988) se convierte         la producción de surfactantes [EN:surfactants], que
+progresivamente más compleja a través de mecanis-           constituyen una membrana [EN:boundary] para la
+mos reproductivos, compartimentalización, dimor-             reacción micelar inversa [EN:reverse micellar reac-
+fismo sexual, formas de nutrición, simbiosis, etc.           tion]. El interés de este caso radica en que se sabe
+dando lugar a la vida pro- y eucariota en la tie-             mucho de estos sistemas quı́micos, lo que hace posi-
+rra (Margulis, 1981; Fleischaker, 1988). Concreta-            ble la puesta en marcha de un sistema autopoiético
+mente, en este punto asumo la perspectiva de que              mı́nimo. Pero debo abandonar estos fascinantes re-
+la reproducción no es intrı́nseca a la lógica mı́ni-        sultados [EN:issues] para volver sobre el tema que
+ma de lo vivo. La reproducción debe ser considera-           he escogido para esta conferencia.
+da como una añadida complejificación superpuesta
+sobre una identidad más básica, la de la unidad
+autopoiética, una complejificación que es necesaria
+                                                              2.2.    Identidad de lo vivo y su entor-
+dadas las constricciones impuestas por las condi-                     no
+ciones primarias/iniciales/tempranas [EN:early] en               La autopoiesis trata el tema del organismo co-
+un planeta turbulento. La reproducción es esencial           mo sistema vivo mı́nimo caracterizando su modo
+para la viabilidad de lo vivo, pero sólo cuando hay          básico de identidad. Esto es, propiamente hablan-
+una identidad puede una unidad reproducirse. En               do, tratar el tema a un nivel ontológico: el acento
+este sentido, la identidad tiene una prioridad lógi-         recae sobre la forma en que un sistema se convierte
+ca y ontológica sobre la reproducción, aunque no            [o deviene EN:becomes] en una entidad distingui-
+precedencia histórica.                                       ble, y no sobre su composición molecular especı́fica
+   No perseguimos aquı́ estas complejificaciones              y configuraciones históricas contingentes. Ya que,
+históricas, ni tampoco persigo otra, igualmente per-
+tinente, pregunta empı́rica: ¿puede una estructura              4 N.T. Explicar lo que es un autómata de tesela
+
+
+
+
+                                                          3
+Biologı́a de la Intencionalidad                                                                   Francisco J. Varela
+
+
+en tanto que existe, la organización autopoiética              encuentran explı́citamente entrelazados gracias a
+se mantiene invariante. En otras palabras, un mo-                esta causalidad recı́proca. La autopoiesis es un
+do de aclarar la especificidad de la autopoiesis es              inmejorable ejemplo de este tipo de dialéctica
+pensar en su auto-referencialidad como aquella or-               entre el nivel de componentes locales y el todo
+ganización que mantiene la propia organización co-             global, unidos en relación recı́proca a través de los
+mo invariante. Toda la constitución fı́sico-quı́mica            requerimientos constitutivos de una entidad que
+está en flujo constante; el patrón se mantiene, y              se auto-separa de su entorno. En este sentido la
+solamente a través de su invarianza puede determi-              autopoiesis, como caracterización de lo vivo, no cae
+narse [EN:ascertained ] el flujo de los componentes              en los extremos tradicionales tanto del vitalismo
+que lo realizan.                                                 como del reduccionismo.
+   Aquı́ sólo he señalado la organización mı́nima                Una segunda y complementaria dimensión de la
+que da lugar a semejante autonomı́a viva. Tal y                  bio-lógica básica que resulta central para enfocar
+como he dicho, mi propósito es el de subrayar la                nuestra argumentación es la naturaleza de la re-
+bio-lógica básica que sirva de fundamento desde el             lación entre unidades autopoiéticas autónomas y
+que poder considerar la diversidad presente en los               su entorno. Es evidente ex-hypothesis que un sis-
+organismo actuales: sólo cuando hay una identidad               tema autopoiético depende de su entorno fı́sico-
+pueden sus ramificaciones [EN:elaborations5 ] consi-             quı́mico para su conservación como unidad sepa-
+derarse variaciones familiares de una clase común               rada, de lo contrario volverı́a a disolverse en él. De
+de unidades vivas. Toda clase de entidad tiene una               aquı́ la intrigante paradoja propia de una identi-
+identidad que la caracteriza; la singularidad de lo              dad autónoma: el sistema vivo debe diferenciarse de
+vivo reside en el tipo de organización que posee.               su entorno, mientras mantiene al mismo tiempo su
+  Ahora bien [EN:now ], la historia de la bio-                   acoplamiento [con él]; este engarzamiento (linkage)
+logı́a está, por supuesto, enturbiada [EN:marred ]              es inseparable ya que es precisamente en contraste
+por la tradicional oposición entre mecanicis-                   con ese entorno que el organismo surge [EN:comes
+tas/reduccionistas por un lado y holistas/vitalistas             forth][como unidad diferenciada]. Ahora, en este
+por otro, herencia del espacio-problemático                     acoplamiento dialógico entre la unidad viva y su
+[EN:problem-space] de la biologı́a del siglo XIX.                entorno fı́sico-quı́mico la balanza se encuentra lige-
+Una de las contribuciones especı́ficas del estudio               ramente inclinada del lado de lo vivo ya que posee
+de los mecanismos auto-organizativos —de los                     el rol activo en el acoplamiento recı́proco. Al tiem-
+cuales la autopoiesis es un ejemplo particular                   po que se define a sı́ mismo como unidad define
+[EN:specific]— es que la tradicional distinción en-             qué queda fuera de él, esto es, su entorno circun-
+tre elementos componentes y propiedades globales                 dante [EN:surrounding environment]. Un examen
+desaparece. En el sencillo ejemplo del autómata                 más detenido también hace evidente que esta exte-
+celular explicado anteriormente [sic]6 lo que queda              riorización sólo puede ser entendida, por decirlo de
+en evidencia es precisamente la reciprocidad cau-                algún modo, desde “dentro”; la unidad autopoiéti-
+sal de las reglas locales de interacción (e.d. las              ca crea una perspectiva desde la que el exterior es
+reglas de los componentes, que son análogas a las               uno, que no puede ser confundido con sus alrede-
+interacciones quı́micas) y las propiedades globales              dores fı́sicos [EN:physical surroundings] tal y como
+de la entidad (su demarcación topológica que                   se nos aparece como observadores, exentos de tal
+afecta a la difusión y creción de condiciones locales          perspectivismo, i.e. el terreno [EN:the land ] de las
+para la reacción). Me parece que esta causalidad                leyes fı́sicas y quı́micas simpliciter.
+recı́proca hace mucho para evacuar [EN:does much                    En nuestra práctica como biólogos alternamos
+to evacuate] la oposición mecanicismo/vitalismo, y              constantemente entre estos dos dominios. Usamos y
+nos permite movernos a una fase más productiva                  manipulamos principios y propiedades fı́sico-quı́mi-
+de identificación de diferentes modos de auto-                  cas, mientras cambiamos alternativamente al uso de
+organización en los que lo local y lo global se                 la interpretación y la significatividad vista desde la
+  5 ELABORATE = complicar.
+                                                                 perspectiva del sistema vivo. Ası́ pues [EN:thus],
+   6 N.T.: Esto es un error del original compuesto en par-       una bacteria nadando en un gradiente de azúcar
+te por fragmentos de otro artı́culo (Varela, 1991) FALTA,        queda convenientemente analizada en términos de
+HABRÍA QUE VER EL ORIGINAL                                      los efectos locales del azúcar en la permeabilidad
+
+                                                             4
+Biologı́a de la Intencionalidad                                                                      Francisco J. Varela
+
+
+de la membrana, la viscosidad del medio, la hidro-              que operan en el entorno (i.e. las “leyes”), que la
+mecánica del movimiento del flagelo, etc. Pero por             sacarosa pueda crear un gradiente y atravesar una
+otro lado el gradiente de azúcar y el movimiento del           membrana celular, etc. Por el contrario [EN:on the
+flagelo resultan de interés para el análisis sólo por-       contrary], el mundo del sistema está construido so-
+que la bacteria en su totalidad señala esos elemen-            bre estas regularidades, que es lo que asegura que
+tos como relevantes: su significatividad especı́fica            pueda mantener su acoplamiento en todo momento.
+[EN:specific significance] como componentes de la                  Lo que hace el sistema autopoiético —gracias a
+conducta alimenticia sólo es posible a través de la           su mismı́simo modo de identidad [EN:due to its
+presencia y la perspectiva de la bacteria como una              very mode of identity]— es enfrentarse constan-
+totalidad. Quı́tese a la bacteria como unidad y to-             temente a los encuentros (perturbaciones, choques
+das las correlaciones entre gradiente y propiedades             [EN:shocks], acoplamientos) con su entorno y tra-
+hidrodinámicas se convierten en leyes quı́micas del            tarlos desde una perspectiva que no es intrı́nseca
+entorno, evidentes para nosotros como observadores              a los encuentros mismos. Seguramente a las rocas
+pero carentes de significatividad especial alguna.              o abalorios [EN:beads 7 ] de cristal no les llame la
+   Me he metido en esta larga arenga [EN:I have                 atención el gradiente de azúcar, de entre las infi-
+gone into this lengthy harangue] porque creo que                nitas posibilidades de interacciones fı́sico-quı́micas,
+esta relación verdaderamente dialéctica es un pun-            como especialmente significativa —para que esto
+to clave. De hecho, puede parecer tan obvio que no              suceda es esencial una perspectiva desde una iden-
+apreciemos sus ramificaciones más profundas. Me                tidad activamente constituida. Es tentador, en es-
+refiero a las distinción entre el entorno del sistema          te punto, deslizarse dentro de las vaporosas nubes
+vivo tal y como se le aparece a un observador y                 [EN:vaporous clouds] acerca del “significado”, re-
+sin referencia a la unidad autónoma —que denomi-               miniscente del peor tipo de vitalismo del pasado o
+naremos de aquı́ en adelante simplemente entorno                de la jerga informacional del presente. Lo que en-
+[EN:environment]— y el entorno para el sistema                  fatizo aquı́ es que aquello que es significativo para
+que es definido en el mismo momento que dio lugar               un organismo es precisamente dado por su consti-
+a su identidad y que sólo existe en esa definición            tución como un proceso distribuido, con una unión
+mutua —de aquı́ en adelante el mundo del sistema.               [EN:link ] indisociable entre procesos locales en los
+   La diferencia entre entorno y mundo es el ex-                que ocurre una interacción (i.e. fuerzas fı́sico-quı́mi-
+cedente [EN:surplus] de significación que acoge la             cas actuando en la célula), y la entidad coordinada
+comprensión de lo vivo y la cognición, y que se en-           que es la unidad autopoiética, dando lugar a mane-
+cuentra a la raı́z [EN:at the root] de cómo un yo              jarse con su entorno sin necesidad de acudir a un
+deviene en uno [EN:of how a self becomes one]. En               agente central que gire la manilla desde el exterior
+otras palabras, este excedente es la madre de la in-            —al modo de élan vital — o una orden preexisten-
+tencionalidad. En la práctica resulta bastante difı́cil        te en una localización particular —al modo de un
+mantener a la vista [EN:to keep in view ] la dialécti-         programa genético esperando ser expresado.
+ca de esta definición mutua: ni aislamiento rı́gido,              Me gustarı́a reconstruir esta idea básica dándole
+ni simple continuidad con la quı́mica fı́sica [physi-           la vuelta. La constante creación [EN:bringing forth]
+cal chemistry]. Por el contrario [EN:in contrast], es           de significación es lo que podemos describir como
+fácil confundir [EN:conflate] el mundo de la unidad            una ausencia permanente en lo vivo: está consta-
+con su entorno ya que es tan obvio que estamos es-              mente creando [EN:bringing forth] una significación
+tudiando ésta o aquella interacción molecular en el           que falta, no pre-dada o pre-existente. La relevan-
+contexto de una unidad celular autónoma que resul-             cia debe ser provista [EN:provided ] ex nihilo: dis-
+ta fácil fallar completamente a ver [EN:miss com-              tinguir entre especies moleculares relevantes e irre-
+pletelly] el excedente añadido por la perspectiva del          levantes, seguir un gradiente en contra y no a fa-
+organismo. No existe significatividad alimenticia en            vor, aumentar la permeabilidad a este ion y no a
+la sacarosa [EN:sucrose] excepto cuando una bac-                este otro, etc. Hay un inevitable contratiempo [o
+teria nada gradiente arriba y su metabolismo hace               revés EN:contretemps 8 ] entre un sistema autónomo
+uso de esa molécula como un modo de permitir que
+continúe su identidad. Este excedente no es, eviden-             7 viene ası́ traducido en el diccionario —para cristales
+
+temente, indiferente a las regularidades y textura                8 ambos contratiempo y revés aparecen como traducciones
+
+
+
+
+                                                            5
+Biologı́a de la Intencionalidad                                                                          Francisco J. Varela
+
+
+y su entorno: siempre hay algo que el sistema debe               do los neuronales y lingüı́sticos con los que no va-
+proporcionar desde su perspectiva como todo fun-                 ciları́amos al utilizar la palabra cognitivo. Supongo
+cional. De hecho, un encuentro molecular adquiere                que otros, en cambio, preferirı́an introducir la pa-
+una significación en el contexto de sistema operati-            labra “información”. Pues bien [EN:well ], hay ra-
+vo completo y de muchas interacciones simultáneas.              zones por las que creo que esto serı́a incluso más
+   La fuente de esta creación-de-mundos es siempre              problemático. A pesar de que está claro que des-
+producida por discontinuidades en la autopoiesis,                cribimos un X que perturba desde la exterioridad
+sean menores, como cambios en la concentración                  del organismo, X no es información. De hecho, pa-
+de algún metabolito, o mayores, como la disrup-                 ra el organismo sólo es un esto, un algo, una co-
+ción de la membrana. Debido a la naturaleza misma               sa [EN:basic stuff ] básica que in-formar desde su
+de la autopoiesis —ejemplificada en la reparación               propia perspectiva. En términos fı́sicos hay cosas
+de la membrana del ejemplo anterior de simulación               [EN:there is some stuff ], pero no son para nadie. En
+mı́nima [sic9 ]— toda discontinuidad puede ser vista             cuanto hay alguien (un cuerpo10 )—incluso en esta
+como el comienzo de una acción sobre lo que falta               forma mı́nima— se convierte en in-formada para
+en la parte del sistema para que la identidad pueda              un yo [EN:self ], a través de la dialéctica recı́proca
+ser mantenida. Repito: no hay teleologı́a alguna su-             que acabo de explicar. Tal in-formación no es jamás
+puesta [EN:implied ] en este “para que”: esto es lo              una significación fantasmal o un bit de información
+que la lógica auto-referencial de la autopoiesis im-            esperando a ser recolectado [EN:harvested ] por el
+plica en primer lugar. La acción realizada podrá ser           sistema. Es una presentación, una ocasión para el
+vista como un intento de modificar su mundo —                    acoplamiento y es en este entre-deux que surge el
+cambio de lugar de diferentes nutrientes, aumento                significado (Varela, 1979; Castoriadis, 1987).
+del flujo de un metabolito para sı́ntesis metabólica,              Por lo tanto el término cognitivo posee dos di-
+etc.                                                             mensiones constitutivas: en primer lugar su dimen-
+   En resumen, esta permanente e implacable ac-                  sión de acoplamiento, esto es, una unión [EN:link ]
+ción sobre lo que falta [(sobre lo ausente)] se con-            con su entorno que permite su continuidad como
+vierte, desde el lado del observador, en la continua             entidad individual; en segundo lugar —forzando el
+actividad cognitiva del sistema, que está a la base             lenguaje, lo reconozco— su dimensión imaginaria,
+de la inconmensurable diferencia entre el entorno                es decir, el excedente de significatividad que una in-
+en el que el sistema es observado, y el mundo en el              teracción adquiere desde la perspectiva de la acción
+que opera el sistema. En su propio origen [EN:at its             global del organismo.
+very root] esta actividad cognitiva resulta paradóji-
+ca. Por un lado la acción que da lugar [EN:brings
+forth] a un mundo es un intento de restablecer un                3.      Percepción-acción y neuro-
+acoplamiento con un entorno que desafı́a la cohe-
+rencia interna a través de encuentros y perturba-
+                                                                         lógica básica
+ciones. Pero estas acciones, al mismo tiempo, de-
+                                                                 3.1.      Clausura operacional del siste-
+marcan y separan al sistema de su entorno, dando
+lugar a un mundo diferenciado [EN:distinct].                               ma nervioso
+   Puede que el lector rechace mi uso del término                 En la sección anterior, he presentado la imbri-
+cognitivo para sistemas celulares, ası́ como mi atre-            cación [EN:interlock ] fundamental entre identidad
+vido deslizamiento en el terreno de la intenciona-               y cognición tal como se muestra en un organismo
+lidad. Como ya he dicho, uno de mis principales
+                                                                   10 Se da entre estas dos frases un juego de palabras in-
+argumentos [EN:main points] aquı́ es que salimos
+                                                                 traducible y que refleja además la importancia radical del
+ganando al tener en cuenta la continuidad entre es-              cuerpo y la corporalización en la filosofı́a de la biologı́a y la
+te nivel fundamental del yo [EN:self ] y otro yoes               cognición de Francisco Varela. Estas dos últimas frases en
+regionales [o particulares EN:regionals], incluyen-              el original dicen ası́: “In physical terms there is stuff, but
+                                                                 it is for nobody. Once there is body —even in this mini-
+de contreptem. A mı́ simplemente no me parece un término        mal form— it becomes in-formed for a self, in the reciprocal
+apropiado ni en castellano ni en el original inglés             deialectics I have just explicated”. La palabra ‘nadie’ (no-
+   9 Una vez más conviene mirar el original Varela (1991)       body) significa lo mismo que ‘sin-cuerpo’ o ‘ningún-cuerpo’
+para ver a qué ejemplo se refiere.                              (no-body).
+
+
+                                                             6
+Biologı́a de la Intencionalidad                                                                Francisco J. Varela
+
+
+mı́nimo. En esta sección quiero mostrar cómo el             excursus]. Para mis objetivos aquı́ daré por dada la
+nivel tradicionalmente considerado el propiamente             identidad de un organismo multicelular, distinta,
+cognitivo, el que gira en torno al cerebro de anima-          en su modo de identidad, a una entidad autopoiéti-
+les multicelulares, es en cierto modo la continuación        ca mı́nima, pero similar en tanto que demarca una
+del mismo proceso.                                            entidad autónoma de su entorno.
+   El cambio de celularidad mı́nima [EN:minimal                  Ahora bien, ¿cuál es el lugar especı́fico que ocu-
+cellularity]) a organismos con sistema nervioso es            pa el sistema nervioso en las operaciones corpora-
+repentino y esconde [EN:skips] la complejidad de              les [EN:in the bodily operations] de un multicelu-
+las diversas maneras en las que los organismos mul-           lar? En cuanto el movimiento sea parte integral
+ticelulares surgen y evolucionan (Margulis and Sch-           del estilo de vida de un multicelular, hay un con-
+wartz, 1988; Buss, 1987; Bonner, 1988). Ésta es una          siguiente desarrollo del sistema nervioso que une
+transición de unidades de selección, y una que im-          efectores (musculos, secreciones) y superficies sen-
+plica el equilibrio somático [EN:somatic balance] de         soras (órganos sensitivos, terminaciones nerviosas).
+poblaciones celulares diferenciadas en un organismo           La lógica fundamental del sistema nervioso es la de
+adulto, ası́ como ingeniosos recorridos de desarrollo         acoplar movimientos con una corriente de modu-
+que permiten establecer una estructura corporal.              laciones sensoriales, de una forma circular. El re-
+Tal como Buss afirmaba recientemente: “La evolu-              sultado neto son correlaciones de percepción-acción
+ción del desarrollo [somático] es la generación de         [o sensomotoras] surgidas de y moduladas por un
+una ‘ecologı́a somática’ que media en los conflictos         conjunto de neuronas entrelazadas, la red interneu-
+potenciales entre las células y el indivı́duo, mien-         ronal. Igualmente, las neuronas son únicas entre las
+tras el organismo interactúa efectivamente con el            células de un organismo multicelular en sus ramifi-
+entorno extrasomático” (Buss, 1987).                         caciones axonales y dentrı́ticas que permiten múlti-
+   Para la mayorı́a de los vertebrados, esta “ecologı́a       ples contactos, que se extienden a largas distancias
+somática” está formada [EN:bound together ] por la          (relativas al tamaño somático de las células) cons-
+red de linfocitos que constituyen el centro del siste-        tituyendo el medio esencial para estas correlaciones
+ma inmune. Una vez más la discusión entorno a un            sesomotoras intra-organı́smicas.
+yo [EN:self ] inmunológico no es mi propósito aquı́.           Frente a lo que suele ser habitual [EN:contrary
+No puedo resistir a la tentación, sin embargo, de            to current habit], me gustarı́a enfatizar desde el co-
+señalar [EN:for completeness sake] que en otro lu-           mienzo el situacionismo [EN:situatedness] de esta
+gar he presentado in extenso un tratamiento de red            neuro-lógica: el estado de activación de los senso-
+del sistema nervioso y su papel en el establecimien-          res viene dado, la mayorı́a de las veces [EN:most
+to de un yo celular/molecular flexible durante el de-         typically], por los movimientos del organismo. En
+sarrollo ontogenético [EN:ontogeny] de los mamı́fe-          gran medida, la conducta es la regulación de la per-
+ros, véase (Varela et al., 1988; Varela and Coutinho,        cepción. Esto no excluye, por supuesto, perturba-
+1991). En mi opinión [EN:in my view ] esta identi-           ciones independientes que vienen del entorno. Pero
+dad no es, tal como se considera tradicionalmen-              lo que tı́picamente se describe como “estı́mulo” en
+te, una demarcación del yo como defensa contra el            el laboratorio, una perturbación que es deliberada-
+no-yo de antı́genos invasores. Es la afirmación po-          mente independiente de la actividad presente del
+sitiva auto-referencial de una unidad coherente —             organismo, es menos pertinente [EN:less pertinent]
+una “ecologı́a somática”— mediada por inmunoglo-             (fuera del laboratorio) para entender la biologı́a de
+bulinas y marcadores celulares libres en intercam-            la cognición.
+bio dinámico. Las reacciones inmunológicas contra              Las coherencias percepto-motoras, que describi-
+infecciones, aunque claramente importantes, están            mos externamente como conducta, disfrazan el sur-
+mediadas por un sistema inmune “periférico”, una             gimiento, dentro de la red interneuronal, de un
+sub-población de diferentes linfocitos movilizada no         gran subconjunto —una agrupación [EN:ensemble]
+a través de mecanismos de expansión de la red si-           como suele decirse— de neuronas fugazmente
+no a través de de mecanismos de expansión clóni-           [EN:transiently] correlacionadas. Estas agrupacio-
+cos, al modo de una reactividad refleja [EN:reflex            nes son tanto la fuente como el resultado de la ac-
+reactivity] adquirida a través de la evolución. Pero        tividad de las superficies sensoras y motoras. Lo
+limitemos nuestro excurso [EN:But enought of this             que cambia es la cantidad de interneuronas me-
+
+                                                          7
+Biologı́a de la Intencionalidad                                                                     Francisco J. Varela
+
+
+diadoras, y la arquitectura especı́fica del sistema             neuronales, demostrando que incluso el supuesto fi-
+nervioso concreto, que contiene varias regiones cor-            nal del flujo neuronal, el motorium, entra en reso-
+ticales, capas y núcleos. En los seres humanos al-             nancia con el sensorium (Abeles, 1984).
+rededor de 1011 interneuronas interconectan alre-                  Si me permiten seguir usando la visión como
+dedor de 106 neuronas motoras en relación a 107                ejemplo, puedo llevar la discusión previa a un ni-
+neuronas sensoras distribuidas por todo el cuerpo               vel superior de generalización, para señalar [EN:to
+en superficies receptoras. Ésta es una proporción             note] que en los últimos años la investigación se
+de 10:100.000:1 de interneuronas mediando el aco-               ha convertido en el estudio, no de una “reconstruc-
+plamiento entre superficies sensoras y motoras. La              ción” centralizada de una escena visual para el be-
+ascensión y el declive de la auto-organización neu-           neficio de un ulterior homúnculo [EN:homunculus],
+ronal, digamos, en la modesta retirada gradual de               sino el de un mosaico de modalidades visuales que
+la Aplysia [EN:modest Aplysia siphon withdrawal ]               incluyen, al menos, la forma (figura [EN:shape], ta-
+(Zecevic et al., 1989), es incluso más valida en ce-           maño, rigidez), propiedades de la superficie (co-
+rebros de mayor tamaño [EN:is all the more valid               lor, textura, reflectancia [EN:specular reflectan-
+in larger brains]. Ası́, por ejemplo, un estudio en             ce11 ], transparencia), relaciones espaciales tridi-
+el gato (John et al., 1986) muestra que de 5 a 100              mensionales (posiciones relativas, orientación tri-
+millones de neuronas están activas a lo largo del ce-          dimensional en el espacio, distancia) y movimien-
+rebro durante la simple tarea visuo-motora de apre-             to tridimensional (trayectoria, rotación). Se ha he-
+tar una palanca. Semejantes conjuntos neuronales                cho evidente que estos aspectos diferentes de la vi-
+surgen a través de un mosaico de áreas regionales,            sión son propiedades emergentes de sub-redes con-
+mostrando el enorme paralelismo distribuido de los              currentes, que tienen cierto grado de independencia
+cerebros de vertebrados.                                        e incluso separabilidad anatómica, se correlacionan
+   Las dinámicas neuronales que subyacen a una ta-             entrecruzadamente [EN:cross-correlate] y trabajan
+rea percepto-motora, es un asunto de redes [EN:is a             conjuntamente de tal manera que un percept visual
+network affair ], un sistema bidireccional, altamente           es esta coherencia.
+cooperativo, y no un una secuencia paso a paso de                  Este tipo de arquitectura es fuertemente re-
+abstracción de información. La densa interconexión           miniscente de una “sociedad” de agentes, por
+entre sus sub-redes implica que toda neurona activa             usar la metáfora de Minsky (1987). Esta mul-
+opere como parte de un largo y distribuido conjun-              tiplicidad multidireccional es contraintuitiva pe-
+to de neuronas en el cerebro, incluyendo regiones               ro tı́pica de los sistemas complejos. Son contrain-
+locales y distantes. Por ejemplo, a pesar de que las            tuitivas porque estamos acostumbrados al modo
+neuronas en el cortex visual tienen respuestas dife-            causal tradicional de direccionalidad tipo input-
+rentes para “caracterı́sticas” especı́ficas del estı́mu-        procesamiento-output. No hay nada en la subsi-
+lo visual (posición, dirección, contraste, etc.), estas       guiente [EN:foregoing] descripción que sugiera que
+respuestas ocurren sólo en una animal anestesia-               el cerebro opera como una computadora digital, con
+do con un entorno (interno y externo) enormemen-                procesamiento de información de estado-a-estado;
+te simplificado. En cuanto se permiten condiciones              esta descripción tan popular para este tipo de sis-
+sensoras más normales se ha puesto crecientemente              temas simplemente no da en el clavo [EN:simply
+[EN:increasingly] de manifiesto que las respuestas              goes against the grain12 ].
+neuronales estereotipadas a esas “caracterı́sticas”                Por el contrario, a la red y a la arquitectu-
+son altamente dependientes [EN:labile] y sensitivas             ra paralela le corresponde un tipo diferente de
+al contexto. Esto ha sido mostrado, por ejemplo,                operación: hay un tiempo de “relajación” de idas
+para el efecto de la inclinación corporal en el esti-          y venidas de señales hasta que todas se estabi-
+mulación auditiva. Más aún, las caracterı́sticas de          lizan [EN:settle down] en una actividad coheren-
+respuesta de la mayorı́a de las neuronas en el cortex           te. Por lo que el ejercicio cooperativo conjunto
+visual dependen directamente de otras neuronas lo-              requiere cierto tiempo para culminar [o finalizar
+calizadas lejos de sus campos receptivos (ver, por              EN:culimante], y esto es evidente en tanto que
+ejemplo, Allman et al. (1985)); incluso un cambio                11 no vienen en el diccionario
+en la postura, al tiempo que se mantiene el mismo                 12 to go against the grain está traducido como ir cuesta
+
+e idéntica estimulo sensorial, altera las respuestas           arriba —en el diccionario
+
+
+                                                            8
+Biologı́a de la Intencionalidad                                                                Francisco J. Varela
+
+
+conductualmente todos los animales muestran un               hace surgir ası́ un modo especı́fico de coheren-
+lapso temporal natural. En el cerebro humano es-             cia, que se encuentra imbricado [EN:embeeded ]
+ta ráfaga de cooperación suele durar unos 200-500          en el organismo. Esta coherencia es un yo cog-
+mseg, la “ahoridad” [EN:“nowness”] de una unidad             nitivo [EN:cognitive self]: una unidad de percep-
+percepto-motora. Contrariamente a lo que pueda               ción/movimiento en el espacio, invariantes senso-
+parecer a primera vista, tanto etológicamente co-           motoras mediadas a través de la red interneuro-
+mo en nuestra propia introspección, la vida cogni-          nal. El tránsito [EN:pasage] a la cognición sucede
+tiva no es un flujo constante, sino que aparece pun-         al nivel de la entidad conductual, y no, como en el
+tuado [EN:punctuated ] por patrones conductuales             caso del yo celular básico, como una entidad espa-
+que surgen y amainan [EN:subside13 ] en segmen-              cialmente limitada [EN:not as a spacially bounded
+tos temporales [EN:chunks of time]. Esta revela-             entity]. La clave [EN:the key] en este proceso cogni-
+ción [EN:insight] de la neurociencia reciente —y            tivo es el sistema nervioso a través de su neuro-lógi-
+de hecho de las ciencias cognitivas en general— es           ca. En otras palabras el yo cognitivo es la manera
+fundamental ya que nos alivia de la tiranı́a de la           en la que un organismo, a través de su actividad
+búsqueda de una cualidad homuncular centraliza-             auto-producida, se convierte en unidad distinguida
+da de la conducta normal de un agente cognitivo.             en el espacio, pero siempre acoplada a su corres-
+   Permı́tanme retroceder [EN:backtrack ] un mo-             pondiente entorno del que sin embargo se mantiene
+mento y recontextualizar [EN:reframe] nuestra dis-           distinguido [EN:distinct]. Un yo coherente distin-
+cusión sobre el yo cognitivo junto con aquella en           guido que, a través del mismo proceso de constitu-
+torno a un yo [EN:self ] molecular mı́nimo. Estoy            ción de sı́ mismo, configura un mundo externo de
+defendiendo que las neurociencias contemporáneas            percepción y acción.
+—como la biologı́a celular en el caso de la organiza-
+ción de lo vivo— proveen elementos suficientes para         3.2.    Yo cognitivo y mundo percepti-
+concebir la organización básica de un yo cogniti-
+                                                                     vo
+vo en términos de la clausura operacional (¡que no
+interactiva!) del sistema nervioso (Maturana and              La naturaleza de la identidad del yo cognitivo
+Varela, 1980; Varela, 1979). Hablo de “clausura”            que acabamos de discutir es, igual que la del yo
+para subrayar la cualidad autorreferencial de la red        celular básico, una naturaleza emergente a través
+interneuronal y de las superficies percepto-motoras         de un proceso distribuido. Las propiedades emer-
+cuyas correlaciones sostiene. El calificativo de “ope-      gentes de una red interneuronal son, sin embargo,
+racional” enfatiza que el término de clausura es uti-      bastante diferentes en sus propiedades y posible-
+lizado en su sentido matemático de recursividad y          mente sean muchı́simo más ricas en posibilidades.
+no en su sentido de clausuramiento [EN:closed ness]         Lo que me gustarı́a subrayar aquı́ son los descubri-
+o aislamiento frente a interacciones, lo cual serı́a,       mientos recientes sobre la facilidad con la que mu-
+por supuesto, absurdo. Más concretamente, el sis-          chos agentes simples con propiedades simples pue-
+tema nervioso está organizado por la clausura ope-         den ser agrupados, incluso en de una forma aza-
+racional de una red de sub-redes modulares recı́pro-        rosa, para dar lugar a lo que se le aparece a un
+camente relacionadas que dan lugar a conjuntos de           observador externo como un todo integrado y con
+actividad coherente de tal forma que:                       propósitos [EN:purposes], sin la necesidad de una
+                                                            supervisión central. Ya hemos tocado este punto al
+  (i) median continuamente patrones invariantes de
+                                                            discutir la naturaleza de un proceso autopoiético
+       correlaciones sesomotoras de las superficies
+                                                            y el modelo de autómata celular [sic!], y más tar-
+       sensoras y efectoras;
+                                                            de al discutir el surgimiento constante y relajación
+ (ii) dan lugar a una conducta para el organismo en [EN:subside] del complejo [EN:ensemble] neuronal
+       su conjunto [EN:for the total organism] como que sostiene [EN:underlying] la conducta. Este te-
+       unidad móvil en el espacio.                         ma de la propiedades emergentes es crucial para el
+                                                            conjunto de mi argumentación aquı́, si bien sosten-
+    La clausura operacional del sistema nervioso go mis conclusiones en estudios contemporáneos de
+   13 SUBSIDE: bajar, hundirse, amainar, hacerse menos vio- varios sistemas complejos de inspiración biológica
+lento, disminuir, alejarse, calmarse                        (Farmer et al., 1986; Langton, 1989b).
+
+                                                         9
+Biologı́a de la Intencionalidad                                                                 Francisco J. Varela
+
+
+   Lo que resulta particularmente importante es que            minamos su conducta o acción [EN:performance].
+podamos admitir que (i) un sistema pueda estar for-            Puede que observemos que algunos de estos con-
+mado por componentes locales separados que (ii)                juntos [o complejos EN:ensemble] se repiten con
+sin embargo no tienen un yo central o localizado, y            suficiente regularidad como para describirlos como
+que aún ası́ el todo se comporte como una unidad              siendo programas, pero esto es otro tema. A pesar
+y que se le aparezca al observador como si hubie-              de estar artificialmente construidos,
+ra un “agente” virtual coordinandolo todo desde el                estos complejos [EN:ensembles] emergentes no se
+centro. Esto es lo que quiero decir al referirme a             pueden llamar “computaciones” en el sentido en
+un yo sin centro —también podrı́amos postular un              que sus dinámicas no pueden ser formalmente espe-
+yo virtual: un patrón global coherente que emerge             cificables como implementaciones de algún algorit-
+a través de componentes locales simples, dando la             mo de alto nivel. Las redes neuronales no pueden
+apariencia de tener una localización [EN:location]            ser interpretadas como lenguaje máquina nisiquie-
+central cuando tal localización no puede ser en-              ra en los detalles más finos, ya que simplemente no
+contrada, y aún ası́ esencial como nivel de interac-          hay transición entre semejantes átomos operacio-
+ción para la conducta de la unidad como un todo               nales elementales con semántica y el nivel superior
+[EN:whole unity].                                              emergente
+   La importación [EN:import] de tales modelos,                  en el que ocurre la conducta. Si lo fueran,
+formalismos y casos de estudio de sistemas comple-             el clásico juicio computacionalista [o informático
+jos (i.e. propiedades emergentes a través de elemen-          EN:computer wisdom] se aplicarı́a inmediatamente:
+tos simples coordinados) es, desde mi punto de vista           ignorar el hardware ya que no añade nada significa-
+[EN:in my eyes], bastante profunda [EN:profound ]              tivo a la propia computación (aparte de constriccio-
+para nuestra comprensión de las propiedades cog-              nes de tiempo y espacio). Por el contrario [EN:in
+nitivas. Introduce en el estudio de las propiedades            contrast] en los modelos de red, distribuidos, son
+cognitivas una alternativa explı́cita a la tradición          precisamente estos “detalles” los que hacen posi-
+dominante computacional/cognitivista para la que               ble un efecto global, y los que marcan una afilada
+la idea central es la de una sintaxis independiente            ruptura con la tradición en IA. Naturalmente esto
+de la materialidad, que puede sostener [EN:support]            refuerza la conclusión paralela que es aplicable a las
+una semántica para un entorno. Esto se está convir-          redes neuronales naturales
+tiendo cada vez más evidente para los investigado-               en el cerebro, tal como discutimos anteriormente.
+res de sistemas cognitivos artificiales, tal como las             He sacado este tema [EN:I have rised this point]
+actuales escuelas conexionistas han dejado ya claro.           para prevenir al lector frente a la fuerza de mu-
+Lo que encontramos en los cerebros es un promis-               chos años de dominio del computacionalismo, y la
+cuo remiendo [EN:promiscuous tinkering] de redes               consiguiente tendencia a identificar el yo cogniti-
+y sub-redes que no da lugar a ninguna evidencia                vo con algún programa informático [EN:computer
+en favor de una estructura de descomposición de               program] o descripciones computacionales de alto
+arriba a abajo [EN:from top to bottom] tı́pica de              nivel. Esto no funcionará. El yo cognitivo es su mis-
+los algoritmos informáticos [EN:computer algorit-             ma implementación: su historia y su actuar son la
+hms14 ]. Del mismo modo, uno de los primeros men-              misma pieza [EN:its history and its action are of
+sajes que surgen del estudio de redes neuronales               one piece]. Ahora bien, esto exige que clarifique-
+en términos conexionistas modernos es la ausencia             mos ahora el segundo aspecto del yo que nos queda
+de una distinción primaria [EN:principled15 ] entre           por tratar: su forma de relacionarse con el entorno.
+software y hardware, o, para ser más precisos en-
+tre sı́mbolos y no-sı́mbolos. De hecho, todo lo que
+                                                                3.3.    Intencionalidad y neuro-lógica
+encontramos en las máquinas modernas de redes
+neuronales artificiales son actividades relativas en-              La vida cotidiana [EN:ordinary] es necesaria-
+tre conjuntos [o complejos EN:ensembles] que sos-               mente la de agentes situados, continuamente ha-
+tienen [EN:underlying] las regularidades que deno-              biéndoselas con qué hacer frente a continuas acti-
+  14 No es lo mismo computational algorith que computer         vidades paralelas en marcha en varios de sus siste-
+algorithm, pero no sé cómo traducirlo más apropiadamente     mas percepto-motores. Esta redefinición constante
+  15 no viene en el diccionario                                 del qué hacer no es, en absoluto, como un plan,
+
+                                                              10
+Biologı́a de la Intencionalidad                                                                       Francisco J. Varela
+
+
+almacenado en un repertorio de alternativas po-                       Reformulado en otros términos, la naturaleza del
+tenciales, sino que es enormemente dependiente de                  entorno para un yo cognitivo adquiere un status
+contingencias e improvisación, y más flexible que                curioso: es aquello que se presta
+una planificación. Situacionismo [EN:situatedness]                   (es lehnt sich an...) a un excedente de significati-
+significa que una entidad cognitiva tiene —por de-                 vidad [EN:significance]. Como la improvisación de
+finición— una perspectiva. Esto quiere decir que                  jazz, el entorno provee una “excusa” para la “músi-
+no está relacionada con su entorno “objetivamen-                  ca” neuronal desde la perspectiva del sistema cog-
+te”, es decir independientemente de la localización               nitivo implicado [EN:involved ]. Al mismo tiempo,
+del sistema, encaramiento [EN:heading16 ], actitu-                 el organismo no puede vivir sin este acoplamien-
+des [EN:attitudes] e historia. Por el contrario, se                to constante y sin las regularidades que emergen
+refiere a él [(al entorno)] en relación a la perspecti-          constantemente; sin la posibilidad de una activi-
+va establecida por la emergencia constante de pro-                 dad acoplada el sistema se convertirı́a en un mero
+piedades del agente mismo y en términos del rol                   fantasma solipsista.
+que semejante redefinición en marcha [EN:running]                    Sin ir más lejos [EN:for instance], la luz y la re-
+juega en la coherencia completa [EN:entire] del or-                flectancia (entre otros muchos parámetro macrofı́si-
+ganismo.                                                           cos como las texturas y los contornos, pero simpli-
+   Una vez más, tal como hicimos para el yo celu-                 fiquemos por el bien de la argumentación [EN:for
+lar mı́nimo, tenemos que diferenciar con precisión                the arguments sake]), se prestan a una amplia va-
+[EN:sharply] entre entorno y mundo. Y, una vez                     riedad de espacios de color, dependiendo del sis-
+más, el modo de acomplamiento es doble. Por un                    tema nervioso implicado en el encuentro. Durante
+lado, semejante cuerpo-en-el-espacio sucede eviden-                sus respectivos recorridos evolutivos, peces teleost
+temente a través de las interacciones con el entorno              [EN:teleost18 fishes], pájaros, mamı́feros e insectos
+del que depende. La naturaleza de estas interaccio-                han dado lugar [EN:brought forth] a varios espacios
+nes es la de encuentros macrofı́sicos —transducción               de color diferentes, no sólo con distinta significativi-
+sensora [EN:sensory transduction], fuerza y efecti-                dad conductual sino con dimensionalidad diferente,
+vidad [EN:performance] muscular, luz y radiacio-                   de tal manera que no es un asunto [EN:matter ] de
+nes, etc. — nada hay de sorprendente en ello. Sin                  más o menos resolución de color (Thompson et al.,
+embargo este acoplamiento es posible sólo si los                  1992). Se puede demostrar que el color no es una
+encuentros son abarcados [EN:embraced ] desde la                   propiedad que deba ser “recuperada” de la “infor-
+perspectiva del sistema mismo. Esto equivale, en                   mación” del entorno de alguna forma única. El co-
+concreto [EN:quite specifically], a la elaboración de             lor es una dimensión que se muestra [EN:that shows
+un excedente de significación [EN:a surplus signi-                up] sólo en el diálogo filogenético entre un entorno
+fication] relativo a tal perspectiva. Cualquier cosa               y la historia de un yo [EN:self ] autónomo activo
+que sea encontrada [EN:Whatever is encountered ]                   que define parcialmente lo que cuenta como entor-
+debe ser valorada de una manera o de otra —gusto,                  no. La luz y la reflectancia proveen [EN:provide]
+disgusto, indiferencia— y se debe actuar sobre ella                un modo de acoplamiento, una perturbación que
+de un modo u otro —atracción, rechazo, neutrali-                  gatilla [EN:triggers], que ofrece una ocasión para
+dad. Esta evaluación básica es inseparable del mo-               la enorme capacidad in-formativa de las redes neu-
+do en que el evento de acoplamiento es un ecuentro                 ronales para constituir correlaciones senso-motoras
+[EN:encounters] con una unidad percepto-motora                     y por tanto para poner en acción su capacidad de
+en funcionamiento, 17 y da lugar a una intención                  imaginar y presentar [EN:to put into action their
+(estoy tentado a decir “deseo”), esa cualidad única               capacity for imagining an presenting]. Es sólo des-
+de la cognición viva (Dennett, 1987).                             pués de que todo esto haya sucedido, después de
+                                                                   que el acoplamiento se convierta en regular y repe-
+  16 supongo que Varela querı́a decir encaramiento. La pala-       titivo, como el caso de los colores en nuestro mundo
+bra en inglés (heading) significa encabezamiento, membrete,       —y el de otros—, que nosotros, observadores, por
+sección, apartado... pero nada que encaje con el contexto
+                                                                   facilidad del lenguaje, decimos que el color corres-
+presente.
+  17 En inglés en el original: This basic assessment is insepa-   ponde a o representa un aspecto del mundo.
+rable from the way in which the coupling event encounters
+a functioning perceptuo-motor unit                                  18 No aparece en mi diccionario
+
+
+
+
+                                                               11
+Biologı́a de la Intencionalidad                                                                 Francisco J. Varela
+
+
+   Un reciente ejemplo dramático de este exceden-                     forma real. Algo menos se convierte
+te de significatividad y la titubeante actuación                      en candidato con el que engañarnos
+[EN:dizzling performance] del cerebro como gene-                       a nosotros mismos.
+rador de “narrativas” neuronales lo dan las tec-
+nologı́as de las ası́ llamadas “realidades virtuales”.           Hemos estado siguiendo este enfoque y
+Los movimientos y la percepción visual dan lugar,               hemos construido una serie de robots
+ası́, a regularidades que son propias de esta nue-               autónomos mı́nimos. Hemos llegado a una
+va forma de acoplamiento senso-motor. Lo que más                conclusión inesperada (C) y tenemos una
+significativo me resulta en este punto es la vera-               hipótesis (H) bastante [EN:rather ] radi-
+cidad [EN:veracity] del mundo que brota súbita-                 cal:
+mente [EN:which rapidly springs forth]: habitamos                 C : Al examinar la inteligencia de un ni-
+un cuerpo dentro de este nuevo mundo después de                      vel muy simple encontramos que re-
+un corto periodo de tiempo probando esta nueva                        presentaciones explı́citas y modelos
+situación (i.e. unos 15 minutos), y la experiencia                   del mundo están de sobra [EN:simply
+es verdaderamente la de volar a través de paredes,                   get in the way20 ]. Resulta que es me-
+o la de cavar en universos fractales. Y esto sucede                   jor utilizar el mundo como su pro-
+a pesar de la pobre calidad de la imagen, la ba-                      pio modelo [o un modelo de sı́ mismo
+ja resolución de los sensores y la cantidad limitada                 EN: as its own model ].
+de interconexión [EN:interlinking] entre superficies
+                                                                  H : La representación es la unidad de
+sensoras y superficies de imágenes generadas por
+                                                                     abstracción errónea a la ahora de
+un programa que corre en un ordenador personal.
+                                                                     construir el grueso de un sistema in-
+A través de su clausura, el sistema nervioso es un
+                                                                     teligente.
+sintetizador de regularidades de tal virtuosidad que
+cualquier material básico basta como entorno para               La representación ha sido el tema cen-
+hacer surgir [EN:bring forth] un mundo convincente               tral del trabajo en Inteligencia Artificial
+[EN:compelling19 ].                                              durante los últimos 15 años sólo porque
+   Esta misma estrategia del situacionismo                       proporcionaba un interfaz entre, lo que de
+[EN:situatedness] de un agente que se encuen-                    otro modo, no serı́an más que asignaturas
+tra progresivamente dotado con cada vez más                     y artı́culos de conferencias aislados.
+sofisticados [EN:richer ] módulos internos auto-                Brooks (1987, p. 1)
+organizativos, se está convirtiendo en un programa
+de investigación productivo incluso para el tan            Cuando la sı́ntesis de conducta inteligente es
+pragmáticamente orientado campo de la inteli-            abordada de esta forma incremental, con estricta
+gencia artificial. Citando, con cierta extensión a       observancia [EN:adherence] de la viabilidad senso-
+Rodney Brooks, uno de los mayores exponentes de           motora de un agente, la noción de que el mundo es
+esta tendencia:                                           una fuente de información que debe ser representa-
+                                                          da simplemente desaparece. El foco de la cuestión
+    ... defiendo [EN:argue for ] otra forma de            se centra en la autonomı́a del yo cognitivo. Por lo
+    crear inteligencia artificial:                        tanto en la propuesta de Brooks sus criaturas mini-
+          Tenemos que ir construyendo las ca-             malistas [EN:minimal criatures] unen [EN:join to-
+          pacidades de los sistemas inteligen-            gether ] varias actividades a través de una regla de
+          tes progresivamente a cada paso del             convivencia [EN:cohabitation] entre ellas. Esto es
+          camino y asegurar por tanto que las             homólogo a un recorrido [EN:pathway] evolutivo a
+          piezas y sus interfaces son válidas.           través del cual sub-redes modulares se entrelaza-
+                                                          ron entre sı́ en el cerebro. El resultado esperado
+          A cada paso debemos construir siste-            son aparatos inteligentes autónomos más auténti-
+          mas inteligentes completos que poda-            camente inteligentes [EN:more truly inteligent], en
+          mos dejar sueltos [EN:let loose] en el
+                                                              20 lo más parecido que he encontrado en el diccionario es
+          mundo real sintiendo y actuando de
+                                                           GET INTO THE WAY: adquirir la costumbre. Pero no en-
+ 19 COMPELLING: irresistible, apremiante, convincente.     caja nada bien.
+
+
+                                                         12
+Biologı́a de la Intencionalidad                                                                     Francisco J. Varela
+
+
+lugar de frágiles procesadores de información que                servada como múltiples sub-redes, actuando en pa-
+dependen de un entorno pre-asignado o un plan                      ralelo y entrelazadas en complejos bricolages, dan-
+óptimo.                                                           do lugar una y otra vez a patrones coherentes que
+   Es interesante hacer notar [EN:to note] que en es-              se manifiestan como conductas. Segundo, he inten-
+te artı́culo Brooks también traza el origen de lo que             tado clarificar cómo esta dinámica emergente, pa-
+describe como “decepción de la IA” hasta la ten-                  ralela y distribuida es inseparable de la constitu-
+dencia en IA (y en el resto de las ciencias cognitivas)            ción de un mundo, que no es otro que el exceden-
+a la abstracción, i.e., a la desfactorización [EN:for            te de significado [EN:meaning] e intenciones que
+factoring out21 ] de habilidades motoras y percep-                 lleva aparejada la conducta situada [EN:intentions
+tivas situadas. Tal y como he discutido aquı́ (y                   carried by situated behaviour ]. Si las conexiones
+Brooks discute por sus propias razones), semejan-                  [EN:links] al entorno fı́sico son inevitables, la sin-
+te abstracción pierde la esencia de la inteligencia               gularidad [EN:uniqueness] del yo cognitivo es es-
+cognitiva, que reside sólo en su corporalización. Es             ta constante génesis de significado. O, por inver-
+como si uno pudiera separar los problemas cogni-                   tir la descripción una vez más, la singularidad
+tivos en dos partes: aquellos que pueden resolver-                 del yo cognitivo es la constitutiva falta de sig-
+se por abstracción y los que no. La segunda par-                  nificación [EN:signification] que debe ser suplida
+te la constituyen tı́picamente la percepción-acción              frente a las permanentes perturbaciones y ruptu-
+y habilidades motoras de los agentes en entornos                   ras [EN:breakdowns] de la contı́nua vida percepto-
+inespecı́ficos. Al ser tratado desde esta perspec-                 motora. La cognición es acción sobre lo que falta,
+tiva auto-situada [EN:When approached from this                    rellenando la ausencia [EN:the fault] desde la pers-
+self-situated perspective] no hay destino en el que                pectiva de un yo cognitivo.
+la percepción pudiera entregar una representación
+del mundo en el sentido tradicional. El mundo se
+muestra a través de la enacción22 de regularidades                  Esta perspectiva equivale a una biologı́a de lain-
+percepto-motoras. “Del mismo modo que no hay re-                   tencionalidad. De hecho, responde sin ambigüedad
+presentación central tampoco hay sistema central.                 a dos preguntas clave: los problemas de enraiza-
+Cada capa de actividad [EN:activity layer ] conec-                 miento del sı́mbolo (Harnad, 1991) y de la sinta-
+ta la percepción a la acción directamente. Es sola-              xis (Searle, 1990) (the symbol and syntax groun-
+mente el observador de la Criatura quien introduce                 ding problems). El primero se refiere al misterio
+[EN:imputes] una representación o control central.                del origen del significado de los sı́mbolos natura-
+La criatura en sı́ misma no tiene ninguno: es una co-              les, ya que en la opción clásica cognitivista hay una
+lección de conductas en competición. Del caos local              necesidad intrı́nseca de una asignación semántica
+de sus interacciones emerge, a ojos del observador,                arbitraria. La respuestas que provee nuestra pers-
+un patrón coherente de conducta” (Brooks, 1986,                   pectiva [EN:The answer provided by this approach]
+p. 11).                                                            es que el significado surge en la emergencia de un
+   Para concluir, las dos ideas claves [EN:main                    punto de vista propio de la constitución autóno-
+points] que he estado intentando subrayar en es-                   ma del organismo en todos sus niveles, empezando
+ta sección dedicada al yo cognitivo son las siguien-              por el nivel autopoiético. El problema del enraiza-
+tes23 . Primero, he intentado explicar de forma sen-               miento de la sintaxis dice que todas las operaciones
+cilla [EN:spell out] la naturaleza de su identidad                 sintácticas en un sistema simbólico son dependien-
+como cuerpo en movimiento-y-espacio [EN:motion-                    tes del observador. Nuestra respuesta es, precisa-
+and-space] a través de la clausura operacional de                 mente, que la constitución de una unidad autónoma
+la red interneuronal. Esta actividad puede ser ob-                 provee [EN:provides] los medios para la aparición
+  21 Creo que la expresión es utilizada como metáfora ma-        de regularidades que son la base de la composicio-
+temática: factoring out puede que sea la extracción del máxi-   nalidad. Esto puede manifestarse al nivel celular
+mo común divisor (highest common factor )                         al modo del famoso [EN:celebrated ] código genético
+  22 Explicar neologismo vareliano
+  23 La frase en el original no tiene mucho que ver pero es
+                                                                   para la sı́ntesis de proteinas, o al nivel del cerebro
+horrible: “To conclude, the two main points that I have been
+                                                                   en las propiedades composicionales de los complejos
+trying to bring into full view in this Section devoted to the      neuronales [EN:ensemble]. No hay nada misterioso
+cognitive self are as follows                                      en la emergencia de semejantes regularidades suje-
+
+                                                               13
+Biologı́a de la Intencionalidad                                                                  Francisco J. Varela
+
+
+tas a composición [EN:composable24 ]. Por tanto al              (i) un término dinámico que se refiere a un con-
+contrario que en la mayor parte del debate filosófico               junto [o complejo, ensamblaje EN:enssembly]
+actual (sea este el de Searle, Harnad o Dennett) no                  de componentes en una red de interacciones ca-
+necesitamos tener una asignación arbitraria y de-                   paces de tener propiedades emergentes: redes
+pendiente del observador, ni del significado y ni de                 metabólicas, complejos [EN:assemblies] neuro-
+la composicionalidad. La clave está en la propieda-                 nales, redes clónicas de anticuerpos [EN:clonal
+des identitarias [EN:identity properties] generadas                  antibody networks], recursividad lingüı́stica;
+por la auto-constitución del organismo.
+                                                                 (ii) un término global que se refiere a las propie-
+                                                                      dades emergentes, una totalidad que condicio-
+4.     La doble dialéctica del or-                                   na (hacia abajo [EN:downwardly]) los compo-
+                                                                      nentes de la red: membranas celulares, el cuer-
+       ganismo                                                        po senso-motor en el espacio, discriminación
+                                                                      yo/no-yo, ‘yo’ personal [EN:personal ‘I’ ].
+   El organismo, por tanto, es la clave central pa-
+ra las ciencias cognitivas, y no puede ser abordado
+                                                                   Estos dos términos están realmente en relación
+en un solo proceso. Estamos forzados a descubrir
+                                                                de codefinición. Por un lado el nivel global no pue-
+“regiones” que se entretejen de formas complejas,
+                                                                de existir sin el nivel de red ya que surge de él
+y, en el caso de los humanos, se extienden, más a
+                                                                [EN:it comes forth through it]. Por otro lado el ni-
+allá de los estrictos confines del cuerpo, en el regis-
+                                                                vel dinámico no puede no existir [EN:cannot not
+tro socio-lingüı́stico.
+                                                                exist [sic!]] y operar como tal sin ser contenido
+   Más aún, lo que vengo argumentando es que                  y alojado [EN:lodged ] por una unidad abarcadora
+detrás de este desorden de varios yoes [EN:selves]             [EN:encompasing] que la hace posible.
+que llevamos encima [EN:carry around ], todos estos
+                                                                   En segundo lugar, una dialéctica del conocimien-
+yoes comparten un lógica común y fundamental al
+                                                                to establece un mundo de significatividad cogni-
+tiempo que difieren en su especificidad. Esto es un
+                                                                tiva para esta identidad. Esto sólo puede surgir
+caso de lo que Wittgenstein hubiera llamado “aires
+                                                                desde la perspectiva proporcionada por esta iden-
+de familia”: en lugar de que todas las caracterı́sticas
+                                                                tidad, que añade un excedente de significatividad
+sean comunes a todas las instancias [EN:instances];
+                                                                [EN:significance] a las interacciones con el ambien-
+tratamos con un aglomerado [EN:cluster ] de carac-
+                                                                te propias de las partes constitutivas.
+terı́sticas superpuestas. También podemos hablar
+                                                                   La idea clave es, entonces, que el organismo ha-
+de este aglomerado [EN:cluster ] de caracterı́sticas
+                                                                ce aparecer [EN:brings forth] y especifica su pro-
+comunes como de una dialéctica compartida, ya que
+                                                                pio dominio de problemas y acciones que deben
+estamos tratando aquı́ con un proceso de dos caras,
+                                                                ser “solucionados”; este dominio cognitivo no existe
+en el que la co-definición está en el núcleo del asun-
+                                                                “ahı́ fuera” en un entorno que actúa como campo de
+to. De hecho, propongo que la dialéctica organı́smi-
+                                                                aterrizaje para un organismo que de alguna manera
+ca del yo es un acontecimiento de dos niveles: Te-
+                                                                salta o es lanzado en paracaı́das en el mundo. En
+nemos por un lado la dialéctica de identidad del
+                                                                su lugar, los seres vivos y sus mundos de significado
+yo; por otra lado la dialéctica por la que esta iden-
+                                                                se encuentran en relación de especificación mútua o
+tidad, una vez establecida, hace surgir [EN:brings
+                                                                co-determinación. Por tanto lo que describimos co-
+forth] un mundo de un entorno. La identidad y el
+                                                                mo regularidades significativas del entorno no son
+conocimiento se encuentran en relación mútua al
+                                                                caracterı́sticas [EN:features] externas que han sido
+modo de las dos caras de un mismo proceso: esto
+                                                                internalizadas, tal como asume la tradición repre-
+forma el núcleo de la dialéctica de todos los yoes.
+                                                                sentacionalista dominante en ciencias cognitiva —y
+   En primer lugar una dialéctica de la identidad
+                                                                la adaptacionista en biologı́a evolutiva. Las regula-
+establece una agente autónomo, un para-sı́ (pour
+                                                                ridades del entorno son el resultado de una histo-
+soi ). Esta identidad se establece a través de un en-
+                                                                ria conjunta [EN:conjoin], una congruencia que se
+trelazamiento [EN:bootstraping] de dos términos:
+                                                                despliega [EN:unfolds] desde una larga historia de
+  24 No viene en el diccionario pero quizás hubiera que tra-   co-determinación. En palabras de Lewontin (1983),
+ducir por composicionables                                      el organismo es tanto el sujeto como el objeto de la
+
+                                                            14
+Biologı́a de la Intencionalidad                                                              Francisco J. Varela
+
+
+evolución.                                                  Referencias
+  Éste segundo nivel de la dialéctica del organismo
+                                                             Abeles, M. (1984). Local Cortical Circuits. Springer
+es ası́ también establecido a través del entrelaza-
+                                                              Verlag, Berlin.
+miento [EN:bootstraping] de dos términos:
+                                                        Agree, P. (1988). The dynamic structures of every-
+ (i) un término de significatividad que se refie-        day life. Report Number AI-TR 1085, MIT Ar-
+     re a la emergencia necesaria de un excedente         tificial Intelligence Lab., Cambridge.
+     de significado propio de la perspectiva del yo
+                                                        Allman, J., Meizen, F., and McGuiness, E. (1985).
+     constitutivo: semántica celular, percepción y
+                                                          Non-classical receptive field properties. Annual
+     acción conductual, yo/no-yo como afirmación
+                                                          Review of Neuroscience, 8:407–430.
+     [EN:assertion] somática, identidad personal.
+                                                        Baeza, I., Ibañez, M., Lazcano, A., Santiago, C.,
+                                                          Arguello, C., Wong, C., and Oró, J. (1987). Li-
+(ii) un término de acoplamiento que se refiere a
+                                                          posomes with polyribonucleotides as models of
+     la dependencia e imbricación necesaria y per-
+                                                          precelullar systems. Origins of Life, (17):187–
+     manente del yo sobre su entorno, ya que sólo
+                                                          199.
+     a través de ese acoplamiento puede surgir su
+     mundo [EN:can its world be brought forth]: le- Bonner, J. T. (1988). The Evolution of Complexity.
+     yes fı́sico-quı́micas para el mundo celular, pro-    Princeton University Press, Princeton.
+     piedades fı́sicas macroscópicas para la conduc-
+     ta cognitiva, interacción molecular para el yo Brooks, R. (1991). Intelligence without representa-
+     inmunológico [EN:inmune self ], intercambios        tion. Artificial Intelligence, (47):139–161.
+     socio-lingüı́sticos para nuestros yoes subjetivos Brooks, R. A. (1986). Achieving artificial intelli-
+     [EN:subjective selves].                              gence through building robots. A.I. Memo 899,
+                                                               Massachusetts Institute of Technology, Artificial
+   Doble dialéctica: la naturaleza de una identidad y         Intelligence Laboratory.
+la naturaleza de una relación con un mundo. Doble
+                                                             Brooks, R. A. (1987). Intelligence without repre-
+paralogismo [EN:paradoxicality]: Auto-producción
+                                                               sentation. Mit artificial intelligence report, Cam-
+por contención dependiente [EN:dependent con-
+                                                               bridge, MA.
+tainment]; autonomı́a de conocimiento por acopla-
+miento con el entorno. Ambas dialécticas dan lugar          Buss, L. (1987). The Evolution of Individuality.
+a la alternante naturaleza del organismo, ineluc-              Princeton University Press, Princeton.
+tablemente formándose a sı́ mismo e in-formando
+donde está, e igualmente ineluctablemente impli-            Castoriadis, C. (1987). L’état du sujet aujourd’hui.
+cado en el paisaje [EN:background ] del que bro-               Topique, 38:7–39.
+ta [EN:springs forth]. Organismos, esas fascinantes
+                                                             Deamer, D. (1986). Role of amphillic compounds
+mezclas de yoes sin centro [EN:selfless selves], ni
+                                                               in the evolution of membrane structure on the
+más ni menos que existencias circulares multinivel,
+                                                               early earth. Origins of Life, (17):3–25.
+abiertas al cambio [EN:open-ended ], siempre con-
+ducidas por la falta de significatividad que generan      Deamer, D. and Barchfled, G. (1982). Encapsu-
+al afirmar su presencia.                                    lation of macromolecules by lipid vesicles under
+                                                            simulated prebiotic conditions. Journal of Mo-
+                                                            lecular Evolution, (18):203–206.
+
+Agradecimientos                                           Dennett, D. C. (1987). The Intentional Stance. The
+                                                            MIT Press, Cambridge, Massachusetts.
+   Reconozco agradecidamente el apoyo económico          Farmer, J., Lapedes, A., Packard, N., and Wen-
+de la CNRS, la Fondation de France (Chaire Scien-           droff, B., editors (1986). Evolution, Games and
+tifique), y el Prince Trust Fund.                           Learning. North-Holland, Amsterdam.
+
+                                                        15
+Biologı́a de la Intencionalidad                                                      Francisco J. Varela
+
+
+Fleischaker, G. (1988). Autopoiesis: System logic Searle, J. (1990). Is the brain a digital computer?
+  and the origin of life. PhD thesis, Boston Uni-   Proceedings of the American Philosophical Asso-
+  versity, Boston, MA.                              ciation, 64:21–37.
+
+Harnad, S. (1991). The symbol grounding pro- Thompson, E., Palacios, A., and Varela, F. (1992).
+  blem. In Forrest, S., editor, Emergent Compu-        Ways of coloring: Comparative color vision as a
+  tation. MIT Press.                                   case study in cognitive science. Behavioral and
+                                                       Brain Sciences, 15:1–75.
+John, E., Tang, Y., Brill, A., Young, R., and Ono,
+  K. (1986). Double-labeled metabolic maps of me- Varela, F. (1991). Organism: A meshwork of sel-
+  mory. Science, 233:1167–1175.                        fless selves. In Tauber, editor, Organism and the
+                                                       Origin of Self, pages 79–107. Kluwer Assoc., Dor-
+Langton, C. (1989a). Artificial life. In Langton,      drecht.
+  C., editor, Artificial Life, volume VI of Santa Fe
+  Institute Studies in the Sciences of Complexity, Varela, F. and Bourgine, P., editors (1992). To-
+  pages 1–47, Redwood City, California. Addison-       wards a Practice of Autonomous Systems: Pro-
+  Wesley Publishing Company, Inc.                      ceedings of the First European conference on Ar-
+                                                       tificial Life. MIT Press.
+Langton, C. G., editor (1989b). Artifical Life, vo-
+  lume VI of Series: Sante Fe Institute Studies in Varela, F., Maturana, H., and Uribe, R. (1974).
+  the Sciences of Complexity. Addison-Wesley Pu-       Autopoiesis: The organization of living systems,
+  blishing Company, Inc., Redwood City, Califor-       its characterization and a model. BioSystems,
+  nia. Proceedings of an interdisciplinary workshop    (5):187–196.
+  on the synthesis and simulation of living systems
+                                                     Varela, F. J. (1979). Principles of Biological Auto-
+  held September, 1987, in Los Alamos, New Me-
+                                                       nomy. North-Holland, New York.
+  xico.
+                                                     Varela, F. J. and Coutinho, A. (1991). Second ge-
+Lazcano, A. (1986). Prebiotic evolution and the        neration immune networks. Immunology Today,
+  origin of cells. Treballs Societat Catal. Biol.,     12:159–167.
+  (47):185–250.
+                                                     Varela, F. J., Dupire, B., and Coutinho, A. (1988).
+Lewontin, R. (1983). The organism as the subject       Cognitive networks: Immune, neural and other-
+  and object of evolution. Scientia, 118:63–82.        wise. In Perelson, A., editor, Theoretical Immu-
+                                                       nology, volume 2 of SFI Series on Complexity,
+Luisi, L. and Varela, F. (1989). Self replicating
+                                                       pages 359–375. Addison Wesley, New Jersey.
+  micelles: A minimal version of a chemical auto-
+  poietic system. Origins of Life, (19).             Zecevic, D., Wu, J., Cohen, L., London, J., Höpp,
+                                                       H., and Falk, C. (1989). Hundreds of neurons in
+Margulis, L. (1981). Symbiosis in Cell Evolution.
+                                                       the aplysia abdominal ganglion are active during
+  W.H. Freeman, San Francisco.
+                                                       the gill-withdrawal reflex. Journal of Neuroscien-
+Margulis, L. and Schwartz, K. (1988). Five King-       ce, 9:3681–3689.
+  doms: An Illustrated Guide to the Phyla of Life
+  on Earth. W. H. Freeman, New York.
+
+Maturana, H. and Varela, F. (1980). Autopoiesis
+ and Cognition: The Realization of the Living, vo-
+ lume 42 of Boston Studies in the Philosophy of
+ Science. D. Reidel Publishing Compnay, Dor-
+ drecht, Holland.
+
+Minsky, M. (1987). The Society of Mind. Simon
+ and Schuster, New York.
+
+                                                   16
+

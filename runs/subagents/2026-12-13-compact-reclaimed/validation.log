@@ -1,0 +1,11 @@
+== the invariant, live ==
+compact-dir! -> :compacted? true :reclaimed 0 :matches (- bytes-before bytes-after) 0
+
+== and on a fresh tiny store (probed before) ==
+81920 -> 86016, :reclaimed -4096  (negative, and documented now)
+
+== validation ==
+bb test kimun.ops.doctor-test: 12 tests, 57 assertions, 0 failures
+bb lint: rings and docstrings ok: 166 files, 27 packages
+bb test (full): 828 tests, 7872 assertions, 0 failures, 0 errors, 140 namespaces
+bb oracle: 14 rows, 0 mismatches

@@ -1,0 +1,14 @@
+== live MCP session (bin/kimun mcp, stdio JSON-RPC) ==
+responses: 4
+initialize -> {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "kimun", "version": "2.0.0-alpha.2"}}
+tools/list -> 29 tools
+tools/call kimun_declare_read -> {   "ok" : true,   "command" : "declare read",   "store" : n
+tools/call kimun_graph_data   -> {   "ok" : true,   "command" : "graph data",   "store" : nul
+
+doc table vs live: 29 vs 29
+identical
+
+== validation ==
+  "warnings" : [ ]
+No missing graph references found.
+versions ok: every manifest matches versions.edn

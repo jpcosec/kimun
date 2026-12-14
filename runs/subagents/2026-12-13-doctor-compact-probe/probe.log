@@ -1,0 +1,18 @@
+== without an engine dir ==
+compact: {"compacted?": false, "reason": "missing-dir", "dir": "/tmp/gprobe/.kimun/datalevin"}
+
+== after eval --datalevin (creates the dir) ==
+compact: {"compacted?": true, "dir": "/tmp/gprobe/.kimun/datalevin", "bytes-before": 81920, "bytes-after": 86016, "reclaimed": -4096}
+
+== what the suite already pins ==
+    (let [cli-res (:envelope (main/run ["doctor" "--compact"] {"USER" "tester"} dir))
+          rep (:data cli-res)]
+      (is (true? (:ok cli-res)) (pr-str cli-res))
+      (is (= "ok" (:verdict rep)))
+      (is (true? (get-in rep [:compact :compacted?])))
+      (is (pos? (get-in rep [:compact :bytes-before])))
+      (is (pos? (get-in rep [:compact :bytes-after]))))))
+
+== repo checks ==
+  "warnings" : [ ]
+versions ok: every manifest matches versions.edn

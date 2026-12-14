@@ -1,0 +1,31 @@
+== before (3 errors, 2 alerts) ==
+- Model cannot read … task-compiladores (TaskCodeDoc: validation)
+- Model cannot read … task-remates (TaskCodeDoc: validation)
+- Model cannot read … task-ulid (TaskDoc: done_when)
+
+== after ==
+Alerts (the store moved under an expected change; nothing is broken):
+- TaskCodeDoc:task-remates-residente-disco-v3-y-clases-edn: 1 block(s) its model does not read would be lost on a rewrite (desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md)
+- TaskCodeDoc:task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur: 1 block(s) its model does not read would be lost on a rewrite (desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md)
+  register edits, moves and new documents with: deskops desk update --apply
+
+Desk is healthy, with 2 alert(s).
+exit=0
+
+== deskops list tasks ==
+exit=0
+== deskops graph missing ==
+No missing graph references found.
+exit=0
+
+== bin/kimun include check ==
+  },
+  "warnings" : [ ]
+}
+
+== git diff --stat desk/ ==
+ desk/drawer/tasks/task-ulid-descartado-retirar-puerto.md     |  4 ++++
+ desk/tasks/Board.md                                          |  4 +++-
+ ...k-compiladores-neutros-anillo-1-y-renderizado-subgrafo.md | 12 ++++++++++++
+ desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md   | 12 ++++++++++++
+ 4 files changed, 31 insertions(+), 1 deletion(-)

@@ -1,0 +1,388 @@
+                      AUI’OPOIESIS: THE ORGANIZATION OF LIVING
+                    SYSTEMS, ITS CHARACTERIZATION AND A P4OODEL
+
+
+
+
+1. Introduction                                     cannot be accounted for only through ac-
+                                                    counting for the properties of its components.
+   Notwithstanding    their diversity, all living   In contrast, we claim ihat the living organiza-
+systems must share a common organization            tion can only be characterized unambiguously
+which we implicitly recognize by calling them       by specifying the network of interactions of
+“livi$.   At present there ir no formulation of     components which constitute a living syst:m
+this organization, mainly because the great de-     IIS a whole, that is, as a “unity”. We also claim
+velopments of molecular, genetic and evolu-         that all biological phenomenology, including
+tionary notions in contemporary biology have        reproduction and evolution, is secondary to
+led to the overemphasis of isolated compo-          the establishment of this unitary organization.
+nents, e.g. to consider reproduction as a nec-      Thus, instead of asking “What are the neces-
+essary feature of the living organization and,      sary properties of the components that make
+hence. not to ask about the organization            a living system possible?” we ask “What is the
+which makes a Living system a whole, autonc-        necessary and sufficient organization for a
+mous unity that is alive regardless of whether      given system to be a living unity?” In other
+it reproduces or not. As a result, processes        words, instead of asking what makes a living
+that are history depondenl (evolution, onto-         system reproduce, we ask what is the orgat;r
+genesis) and histow independent (individual         zation reproduced when a tiving system       gives
+organization) have been confused in the at-         origin to snother living unity? In what follow;
+tempt to provide a single mmzchanistic explana-     we shall specify this organization.
+tion for phenomena which, although related,
+are fundamentally distinct.
+    We assert that reproduction and evolution       2. Organization
+are not constitutive features of the living oI-
+ganization and that the properties of a unity          Every unity can he treated either as an un-
+analyzable whole endowed with constitutiue          unity by a network of productions of comps-
+properties which define it as a unity, or else as   nents which (i) participate recursvely in the
+a complex system that is realized as a unity        same network of productions of components
+through its components and their mutual rela-       which produced these components, and (ii)
+tions. If the latter is the case, a complex sys-    realize the network of productions as a unity
+tem is defined as a unity by the relations te-      in the space in which the components exist.
+tween its components         which realize the      Consider for example the case of a cell: it is a
+system as a whole, and its properties as a uni-     network of chemical reactions which produce
+ty are detertubed by the way this unity is          molecules such that (i) through their interac-
+defined, and not by particular properties of        tions generate and participate recursively in
+ its components. It is these relations which de-    the same network of reactions which pro
+fiie a complex system as a unity and consti-        duced them, and (ii) realize the cell as a mate-
+tute its organization. Accordingly, the same        rial unity. Thus the cell as a physical unity,
+organization    may be realized in different        topographically      and operationally separable
+systems with different kinds of components          from the background, remains as such only
+as long as these components have the proper-        insofar as this organization is continuously
+ties vhich realize the required relations. It is    realized under permanent turnover of matter,
+obvious that with respect to their organiza-        regardless of its changes in form and specitici-
+tion such systems are members of the same           ty of its constitutive chemical reactions.
+clas,, even though with respect to the nature
+of 1heir components they may be distinct.
+                                                    4. Autopoiesis and Allopoiesia
+
+3. Autopoietic Organization                             The class of systems that exhibit the auto-
+                                                    poietic organizatioc, we shall call autopoietic
+    It is apparent that we may define classes of    systems.
+systems (classes of unities) whose organiza-            Autonomy is the disttnctive phenomenolo-
+tiln is specifiable in terms of spatial relations   gy resulting from an autopoietic organization:
+bt tween components. This is the case of            the realization of the autopoietic organization
+crystals, different kinds of which are defined      is the product of its operation. As long as an
+0.11~ by different matrices of spatial relations.   autopoietic system exists, its organization is
+I. is also apparent that one may define other       invariant; if the network of productions of
+c.iasses of systems whose organization is speci-    components which define the organization is
+liable only in terms of relations between proc-     disrupted, the unity disintegrates. Thus an
+ esses generatee by the interactions of compo-      autopoietic system has a domain in which it
+nents, and not by spatial relations between         can compensate for perturbations through the
+these components. Such is the case of mecha-        realization of its autopoiesis, and in this do-
+niitic systems in general, different kinds of       main it remains a unity.
+i;;Lcb are defiied by different concatenations          In contradistinction,  mechanistic systems
+(relations) of processes. In particular this is     whose organization is such that they do not
+ the case of living systems whose organization      produce the components and processes which
+ as a subclass of mechanistic systems we wish       realize them as unities and, hence, mechanis-
+ to specify.                                         tic systems in which the product of their
+    ihe autoi;oietic organization is defined as a   operation is different from themselves, we call
+allopoietic. The actual realization of these       production of components that defined the
+systems, therefore, is determined by processes     original unity. Yet, although self-reproduction
+which do not enter in their organization. For      is not a requisite feature of the tiving organi-
+example, although the ribosome itself is par-      zation, its occurrence :I? living systems as we
+tially composed or components produced by          know them is a necessary condition for the
+ribosomes, as a unity it is produced by proc-      generation of a historical network of succes-
+esses other than those which constitute its        sively generated, not necessarily identical,
+operation. Allopoietic systems are by consti-      autopoietic unities, that is, for evolution.
+ tution non-autonomous insofar as their real-
+ ization and permanence as unities is not
+ related to their operation.                       6. A Minimsl Case: The Model
+
+                                                       We wish to present a simple embodiment of
+5. Autopoiesis:   The Living Orga~raization        the autopoietic organization. This model is
+                                                   significant m two respects: on the one hand,
+    The biological evident? available today        it permits the observation of the autopoietic
+clearly shows that living syslemr belong to the    organization at work in a system simpler than
+class of autopoietic systems. To prove that         any known living system, as well as its sponta-
+the autopoietic organization is the living or-     neous generation from components; on the
+ganization, it is then sufficient to show, on      other hand, it may permit the development of
+the other hand, that an nutopoietic system is       formal tools for the analysis and synthesis of
+a living system. This has been done by show-       rutopoietic systems.
+ing that for a system to have the phenome-             The model consists of a two-dimensional
+nology of a living system it suffices that its     universe where numerous 0 elements (“sub-
+organization be autopoiebc (Maturana and            strate”), and a few * (“catalysts”) move ran-
+Varela, 1973).                                      domly in the spaces of a quadratic grid. These
+    Presently, however, it should be noticed        clemects are endowed with specific properties
+that in this charactetiatlon,      reproduction     which determine interactions that may result
+does not enter as a requisite feature of the        in the production      of other elements 0
+living organization. In fact for reproduction       (“links”) with properties of their own and
+to take place there must be a unity to be           also capable of interactions (“bonding”). Let
+reproduced: the establishment of the unity is       the interactions and transformations be as fol-
+logically and operationally antecedent to its       lows:
+reproduction. In living systems the organiza-
+tion reproduced is the autopoietic organiza-
+ Con, and reproduction tcakes place in the
+process of autopoiesis; that is, the new unity
+ arises in the realization of the autopoiesis of
+the old one. Reproduction in a living system
+ is a process of division which consists, in pr&
+ ciple, of a process of fragmentation of an
+autopoietic unity with distributed autopoiesis
+ such that the cleavage separates fragments
+ that carry the same autopoietic network of           1nterar:ion   t 11 between the catalyst * and
+                                                  00000            ooco
+                                                                    8%
+                                                                    %%
+                                                              000
+                        ooooooElooo               ooooooElooo
+                        0000000000                0000000000
+                        0000000000                0000000000
+                        0000000000                00   0000000
+                               7-s                        I.   ‘
+
+
+
+
+two substrate elements 2 0 is responsible for      teraction [3]) is assumed lo be independent
+the composition    of an unbended link LX.         of the state of links [%,i.e., whether they are
+These links may be bonded through Interac-         free or bound, and can be viewed either as a
+tion [2] which concatenates these bonded           spontaneous decay or as a result of a collision
+links to unbranched chains ofo. A chain so         with a substrate element 0.
+prodlxad may close upon itself, forming an             In order to visualize the dynamics of the
+encloswe which we assume to be penetrable           system, we show two sequences (Figures 1
+ by tbe O’s, but not f@r *. Disintegration (In-     and 2) of successive stages of transformation
+as they were obtained from the print-out of a       can generate other, allopoietic organizations;
+computer simulation of this system.”                for example, a chain which is defined as a
+    If an t%chain closes on i self enclosing an     sequence of O’s, is clearly allopoietic since
+element * (Fig. I), the D’s produced within         the production of the components that realize
+the enclosur: by Interaction [ I I canreplace       it as P unity do not enter into its definition as
+in the chain, via [21, the ekments q that           a unity. Thus, the autopoietic organization is
+decay as a result of I31 (‘Fig. 7-j. In this man-   neither represented nor embodied in Schema
+ner, a unity is produced which constitutes a        1, as in general no organization is represented
+network of productions of components that           or embodied in the prcp?rtles ‘that realize ii.
+generate and participate in the network of
+productions that pmduced these components           7. Tessellation and Molecules
+by effectively realizing the network as a dis-
+tinguishable entity in the universe where the            In the case described, as in a broad spec-
+elements exist. Within this universe these          trum of other studies that can generically be
+systems satisfy the autopoietic organization.       calk:d tessellation automata (von Neumann,
+In fact, element * and elements 0 produce            1966; Gardner, 1971), the starting point is a
+ element q in an enclost,r~: for ned by a bidi-     generalization of the physical situation. In
+ mensional chain of D’s; as a result the 01’s       fact, one defines a spree where spatially dis-
+ produced in the enclosure replace the decny-       tinguishable components interact, thus em-
+ ing D’s of the boundary, so that the enclosure     bodying the concatenation of processes which
+ remains closed for * unds:r continuous tun-        lead to events among the components. This is
+ over of elements, and under recursive genera-      of course what happens to the molecular
+ tion of the network of productions which           domain, where autopoiesis as we know it
+ thus remains invariant (Figs. I and 2). This        takes place. For the purpose of explaining and
+ unity cannot be described in geometric terms        studying the notion of autopoiesis, however,
+ because it is not defined by the spatial rela-      one may take a more general view as we have
+ tions of its components. If one stops all the       done here, and revert to the tessellation do-
+ processes of the system at a moment in which        main where physical space is replaced b.r any
+ * is enclosed by the i%chain, so that spatial       space (a twodimensional      one in the model),
+ relations between the components become             and molecules by entities endowed with some
+ fixed, one Indeed has a system definable in         properties. The phenomenology is unchanged
+ terms of spatial relations, that is, .a crystal,    in all cases: the autonomous self-maintenance
+ bul not an autopoietic unity.                       of a unity while its organization remains in-
+     It should be apparent from this model that      variant in time.
+  the pnmesses generated by the properties of             It i? apparent that .n order to have auto-
+  the components (Schema I) can br: concate-         poietic systems, the components cannot be
+  nated in a number of ways. The autopoietic          simple in their properties. In the present case
+  organization is but one of them, yet it is the      we required that the components have speci-
+  one that by definition implies the realization      ticity of interactions, forms of linkage, mo-
+  of a dynamic unity. The same components            bility and decay. None of these properties are
+                                                      dispensable for the formation of this auto-
+                                                      p&tic system. The necessary feature is the
+                                                      presence of a boundary which is produced by
+                                                      a dynamics such that the boundary creates
+the conditions Squired for this dynamics.           productions which manifests itself as a unity
+These properties should provide clues to the        in the ipace of its elements.
+kinq of molecules we should look for in order           D. The properties of the components of an
+to produce an autopoietic system in the mo-         autopoietic system do nol determine its f$op-
+lecular domain. We believe that the synthesis       et-ties as a unity. The properties of an auto-
+of molecular autopoiesis can be attempted at        poietic system (as is the case for every sys-
+present, as suggested by studies like those on      tem) are determined by the constitution of
+microspheres     and liposomes (Fox, 1965;          this unity, and are, in fact, the properties of
+Bangham, 1968) when analyzed in the present         the network created by, and creating, its com-
+framework. For example: a Iiposome whose            ponents. Therefore, to ascribe a determinant
+membrane lipidic components are produced            value to any component, or to any of its
+and/or tnodified by reactions that take place       properties, because they seem to be “es?en-
+between its components, only under the con.         til”, is a semqtic artifice. In other words, all
+ditions of concentration produced within the        the components, and the components’ proper-
+liposome membrane, would constitute an               ties, as weI as the circum&ances which permit
+autopoietic   system. No experiments along           their productive interactions, are necessary
+these lines have teen carried out, elthough          when they participate in the realization of an’,
+ they are pot)ntial keys for thk origin of living    autopoietic network, and none is determinant
+ systems.                                            of the constitution of Le network or VI its
+                                                     properties as a unity.
+
+
+
+   We shall summarize the basic notions that        9. Key
+have been develtped in this paper:
+   A. There are mechanistic systems that are           The following is a six-point key for deter-
+defined as unities by a particular organization     mining whether or not a given unity is auto-
+which we call autopoietic. These systems are        poietic:
+different from any other mechanistic system            1. Determine, through interactions, if the
+in that the product of their operation as sys-      unity has identifiable     boundaries. If the
+tents thus defined is necessarily always the        boundaries can be determined, proceed to 2.
+system itself. If the network of processes that     If not, the entity is indescribable and we can
+constitutes   the autopoietic      system is diFr   say nothiig.
+rupteti, the system disintegrates.                     Z.Determine if there are constitutive ele-
+   B.The phenomdnology of an autopoietic            ments of the unity, that is, components of the
+system is the phenomenology of autonomy:            unity. If these components can be described,
+d changes of state (internal relations) in the      proceed to 3. If not, the unity is an unanatyz-
+system that take place without disintegration       able whole and therefore not an autopoietic
+are changes in autopoiesis which perpetuate         system.
+ autopoiesis.                                          3. Determine if the unity is a mechanistic
+    C. An autopoietic system arises sponta-         system, that is, the component properties are
+ neonsly from the interaction of otherwise in-      capable of satisfying certain relations that de
+ dependent elements when these interactions         termine in the unity the interactions and
+ constitute a spatially contiguous network at’      transformations of these Pcomponents. If this
+is the case, proceed to 4. If not, the unity is       Von Foxstcr, Paul E. Weston and Kenneth L.
+not an autopoietic system.                            Wilson, for their continuous encouragement,
+     4. Determine if the components that con-         discussions, and help in clarifying and sharp-
+stitute tlib bouncaries of the unity constitute       ening the presentation of our notions.
+these boundaries throuBh preferential neigh-
+borhood re1atior.s and interactions between
+themselves, as uetennined by their properties
+In the space of their interactions. If this is not
+ tbe,case, you do not have an autopoietic uni-
+ ty because you are det:!rmining its bounda-
+ries, not the unity itself. If 4 is the case, how-
+ eve?, proceed to 5.
+     5.Determine     if the components of the
+ boundaries of the unity are’ produced by the
+ interactions of the components of the unity,
+ either by transformatiorl of previously pro-
+ duced components, or hy transformations
+ and/or coupling of r~on-cemponent elements
+ that enter the unity through its boundaries. If
+ not, you do not have an autopoietic unity; if
+ yes, proceed to 6.
+     6. If all the other components of the unity      APPENDIX
+ are also produced by the inleractions of its
+  components as in 5, and if those which are          Conventions
+  not produced by the interactions of other
+  components participate as necessary perma-             We shall use the following alphanumeric
+  nent constitutive components in the produc-         symbols to designate the elements referred to
+  tion of other components, you have an auto-         earlier:
+poietic    unity   in the space in which its cumpo-
+nents     exist.
+             If this is not the case and there                   Substrata:      0 +s
+are components in the unity not produced                         Catalyst:       * +K
+by components of the Iunity as in 5, or if                       Link:           fB +L
+there are components of the unity which do                       Bonded link:   -&+BL
+not participate in the production of other
+components, you do uot have an autopoietic                The algorithm has two principal phases
+unity.                                                 concerned, respectively, with the motion of
+                                                       the components over the two dimensional ar-
+                                                       my of positions, ar,d with production and dia-
+ Acknowledgement                                       integration of the L components out of and
+                                                       back into the substrate s’s. The rules by
+   The authors wish to express their gralitude         which L components bond to form a bound-
+ to the members of the IBiological Computer            ary complete the algorithm.
+ Laboratory   of the University   of Illinois,            The “space” is a rectangular array of
+ Urbana, particularly to Richard Howe, Heinz           points, indhdually   addressable by their row
+                                                   L’s, forming bondlld link segments, are sob-
+                                                   iect to no motions at all.
+                                                       Regarding production. the initial state con-
+                                                   tains no bonded links at all; tI,.:se appear only
+                                                   as the result of formation from substrate S’s
+                                                   in the presence of the catalyst. This occurs
+                                                   whenever two adjacent neighboring positions
+                                                   of a catalyst are occupied by s’s (e.g., 2 and
+                                                   7, or 5 and 4 ln Figure 3). Only one L is
+                                                   formed per time step. per catalyst, with multi-
+                                                   ple possibilities being resolved by random
+                                                   choice. Since two s’s are combined to form
+                                                   one L, each such production leaves a new hole
+                                                   in the space, into which S’s may diffuse.
+,md column position9 ‘within the array. In its         The disintegration of L’s is applied as a uni-
+  nitial state this space cdntains one or more      form probability of disintegration per time
+r:atalyst moleculbs K with all remaining posi-      step for each L whether bonded or free, which
+ :ions contain& substrate S.                        results in a proportionality    between failure
+     In botb the motion and production phases,     rate and size of a chain structure. The sharply
+it is necessary to make random selections          limited rate of “repair”, which depends upon
+among certain sets of positions neighboring        random motion of S’s through the membrane,
+the particular point in the space at which the      random production of new L’s and random
+algodthm is being applied. The numbering            motion to the repair site, makes the disinte-
+scheme of Figure 3 is then applied, with loca-      gration a very powerful controller of the max-
+ tion 0 in the figure being identified with the     imum size for a viable boundary structure. A
+ point of application (oi course, near the array    disintegration probability of less than about
+ boundaries, not all of the neighbor locations      .Ol per time step is required in order to
+ identified    in the tigute wit1 actually be       achieve any viable structure at all (these must
+ found).                                            contain roughtly ten L units at least to form a
+      Regarding motion, the components are          closed structure with any space inside).
+ ranked by increasing “mass” as S, L, K. The
+ S’s may not displace any other species, and       Algorithm
+ thus are only able to move into “holes” or
+ empty spaces in the grid, though they can          1. Motion, fist step
+  pass th:rougb a single thickness of bonded Fnk       1.1. Form a list of (he coordinates of all
+ B I’s to do so. On the other hand the L and K         holes hP
+  rxdily displace S’s, pushing them into adja-         1.2. For each b. make a random selection,
+  cent holes, if these exist, or else exchanging       ni, in the range I through 4, specifying a
+  positions    with them, thus passing freely          neighboring location.
+  through the substrate S. The most massive, K,        1.3. For each hi in turn, where possible,
+  can similarly displace free L links. However,        move occupant of selected neighboring lo-
+  neither of these can pass through a bonded           cation in hi.
+  Iii    segment, and are thus effectively con-        1.31. If the neighbor is a hole or lies out-
+  tained by a closed membrane. Concatenated            side the space, take no action.
+  1.32. If the neighbor n,, contains a bonded           cording to the,rules of 2.3, ther. the L will
+  L, examine the location n I. If n 1contains           be moved, and the K moved into its place.
+  an S, move this S to hi.                              (Bond the moved L, if possible).
+  1.4. Bond any moved I., if possible (Rules,           3.33. If the location specified by ni con-
+  6).                                                   tains an S, then move the S by the rules of
+                                                        2.32.
+2. Motion, second ste?                                  3.34. If the location specified by ni con-
+   2. I. Form a list of the coordinates of free          tains a free L, not movable by rules 2.3,
+   L’s, mi.                                              exchange the positions of the K and the L.
+   2.2. For each q, r.lake a random selection,          (Bond L if possible).
+   ni, in the range I through 4, specifying a           3.35. If the location specified by q is a
+   neighboring locatiw.                                  hole, the K moves i&o it.
+   2.3. Where possible, move the L occupying
+   the location mi into the specified neighbor-       4. Production
+   ing location.                                         4. I. For each catalyst ci, form a list of the
+   2.31. If location specified by ni contains            neighboring positions nij. which are occu-
+   another I,, or a K, then take no action.              pied by S’s,
+   2.32. If location specificed by ni contains an        4. Il. Delete from the list of nij all posi-
+   S, the S will be displace~d.                          tions for which neither adjacent neighbor
+    2.321. If there is a hole adjacent to the S, it      position appears in thelist (i.e., “1” must
+   will move into it. If more than one such              be deleted from the list ofnij’s. if neither 5
+   hole, select randomly.                                nor 6 appears, and a “6” must be deleted if
+    2.322. If the S can be moved into a hole by           neither I nor2 appears).
+    passing through bonded links, as in step 1,          ,4.2. For each ci with a non-null list of njj,
+    then it will do so.                                  choose randomly one .of the nij, let Its
+    2.323. IT the S cannot be moved into a               value be pi, and at the corresponding loca-
+    hole, it will exchange locations with the             tion. replace the S by a free L.
+    moving I..                                           4.21; If the list of qj contains only one
+    2.33. If the location :specified by ni is a          which is adjacent lo pi, then remove the
+    hole, then L simply mores into it.                   corrspondinlg S.
+    2.4. Bond each moved I,, if possible.                4.22. If the list of “ij includes both loca-
+                                                          tions adjacent to pi, randomly select the 15to
+3. Motion, third step                                     be removed.
+   3.1. Form a list of tb: coordinates of all             4.3. Bond each produced L, if possible.
+   K’s, ci.
+   3.2. For each ci, make a rando,n selection         5. Disintegration
+   ni, in the range I through 4 qxxifying a              5. I. For each L, bonded or unbonded. se-
+   neighboring location.                                 lect a random real number, d, in the range
+   3.3. Where possible, move the K into the              (0.1).
+   selected neighboring location.                        5. I I. If d < Pd (Pd an adjustable parameter
+   3.31. If the location specified by ni con-            of the algorithm), then remove the corm-
+   tains a BL or another K, take no action.              spending L, attempt to r&bond (Rules, 7).
+   3.32. If the location r~pccified by ni con-           5.12. Otherwise proceed to next L.
+   tains a free L, which may be displaced ac-
+6. Bonding                                              6.42. If there are no ni, exit.
+   This step must be given the coordinates of a         6.43. Select one of the n,, form the bond,
+free L.                                                 and exit.
+   6.1. Form a list Iof the neiaboring     posi-        6.5. If there are no ni, exit.
+   tiocs n+ which contain free L’s, and the             6.6. Select one of the ni, fo;m the cor-re-
+   neighboring positions m,, which contain              sponding bond, and drop it from the list.
+   singly bonded L’s.                                   6.61. If the ni list is non-null, execute steps
+   6.2. Drop from the mi any which >vould               6.41 through 6.43.
+   result in a bond angle less than 90’. (Bond          6.62. Exit.
+   angle is determined as in Figure. 4).
+                                                   7 Rebond
+                                                   I.
+
+                      4 L                               7. I. Form a list of ;I neigbor positions mi
+                                                        occupied by singly bonded L’s,
+                  %                                     7.2. Form a second list, p.. of pairs of the
+                                                        mi which can be bonded. “’
+                                                        7.3. If there are any pij, choose a maximal
+   6.3. If there are two or more of the ml,             subset ar.d form the bonds. Remove the L’s
+   select two, form the corresponding bonds,            involved from the list mi.
+   and exit.                                            7.4. Add to the bond m, any neighbor !oca-
+   6.4. If there is exactly one mi, form the            tions occupied by free L’s.
+   corresponding bond.                                  7.5. Execute steps 7.1 through 7.3, then
+   6.41. Remove from the I\ any which would
+                                                        exit.
+   now result in a bond angle of less that 90”.
+

@@ -1,0 +1,9 @@
+{
+  "key": "task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "12789e28386448a7e882cd73fec2f9f7f99203b107796dc9beba4174101769fd",
+  "output_sha256": "a3261a3d4e2cf1b345c7091efc633ab8c3ef6598fff14cc61f241a8f48d0f7ed",
+  "start": "2026-12-14T08:00:26Z",
+  "end": "2026-12-14T08:00:34Z"
+}

@@ -1,0 +1,17 @@
+== full suite (KIMUN_POD set) ==
+see result-summary for counts
+
+== bb lint ==
+rings and docstrings ok: 165 files, 27 packages
+versions ok: every manifest matches versions.edn
+
+== bb oracle ==
+14 rows, 0 mismatches
+
+== bin/kimun include check ==
+  },
+  "warnings" : [ ]
+}
+
+== deskops graph missing ==
+No missing graph references found.

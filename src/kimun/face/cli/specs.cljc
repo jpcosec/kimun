@@ -19,6 +19,7 @@
    :datalevin   {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :dir         {:ref "DIR" :desc "Target directory (pkg new / pkg init)"}
+   :directed    {:desc "Follow the graph directed (graph path)" :coerce :boolean}
    :engine      {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}

@@ -1,0 +1,13 @@
+== before: 22 plugins, 16 with commands [] (7 of them retired groups) ==
+kimun docs -> cli/usage: missing subcommand for plugin `docs`; known:  (vacío)
+
+== after (fresh process) ==
+:plugins 15
+:docs-type eval/not-available :exit 6
+:docs-msg the evaluator surface (kimun docs) is not a known group or governed plugin; known groups: …
+
+== nothing else moved ==
+bb lint: rings and docstrings ok: 166 files, 27 packages
+bb test: 826 tests, 7833 assertions, 0 failures, 0 errors, 140 namespaces
+bb oracle: 14 rows, 0 mismatches
+MCP tools/list: 32 tools (unchanged: the registry prune is CLI-side)

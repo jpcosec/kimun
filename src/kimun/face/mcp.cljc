@@ -36,7 +36,7 @@
 (defn- files-of [a] (vec (get a "files")))
 
 (def tools
-  "The tools, as data. Only `kimun_declare_add` and `kimun_declare_generate` write."
+  "The tools, as data. Only `kimun_declare_add`, `kimun_declare_remove` and `kimun_declare_generate` write."
   [{:name "kimun_declare_read" :read-only true
     :description "Evaluate declaration files as one project and list the propositions they produce, plus the ones their (reading ...) readers read from the project files (each with its source); declared_only runs no reader."
     :inputSchema (obj {:files files-prop
@@ -122,6 +122,12 @@
     :argv (fn [a] (cond-> ["declare" "add" "--to" (get a "to") (get a "form") "--entry" "mcp"]
                     (get a "context") (into ["--context" (get a "context")])
                     (get a "by") (into ["--by" (get a "by")])))}
+   {:name "kimun_declare_remove" :read-only false
+    :description "WRITES: remove the top-level form matching FORM from a declaration file if the project still evaluates without it (signature metadata ^:by/^:at ignored); git keeps the history; with no match it answers removed=false."
+    :inputSchema (obj {:to {:type "string" :description "Declaration file (relative to the working directory)"}
+                       :form {:type "string" :description "The top-level Clojure form to remove, e.g. (isa x Y)"}}
+                      ["to" "form"])
+    :argv (fn [a] ["declare" "remove" "--to" (get a "to") (get a "form")])}
    {:name "kimun_eval" :read-only true :raw true
     :description "Evaluate read-only Clojure S-expressions, Datomic Datalog queries, and SDK read primitives (`sdk-catalog`, `graph-data`, `decompose-doc`, `anchors`, `check-types`, `compact-ast`) against the live kernel DB session (`--read-only`)."
     :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}
@@ -234,7 +240,35 @@
                        :limit {:type "integer" :description "At most this many paths (default 20)"}})
     :argv (fn [a] (cond-> ["graph" "cycles"]
                     (get a "relation") (into ["--relation" (get a "relation")])
-                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
+   {:name "kimun_graph_path" :read-only true
+    :description "Shortest path between two node IDs of the graph (undirected unless `directed`), optionally over one relation: {from, to, path, length}."
+    :inputSchema (obj {:from {:type "string" :description "Source node ID"}
+                       :to {:type "string" :description "Target node ID"}
+                       :relation {:type "string" :description "Only this relation"}
+                       :directed {:type "boolean" :description "Follow the relation directed"}} ["from" "to"])
+    :argv (fn [a] (cond-> ["graph" "path" (get a "from") (get a "to")]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (true? (get a "directed")) (conj "--directed")))}
+   {:name "kimun_graph_order" :read-only true
+    :description "Dependency layers of the graph (first the nodes pointing at nothing, then those pointing only at earlier layers); a cycle fails with graph/cycle."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation"}})
+    :argv (fn [a] (cond-> ["graph" "order"]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_graph_components" :read-only true
+    :description "Weakly connected components (largest first) and isolated nodes of the graph."
+    :inputSchema (obj {:relation {:type "string" :description "Only this relation"}})
+    :argv (fn [a] (cond-> ["graph" "components"]
+                    (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_graph_similar" :read-only true
+    :description "Nodes that share targets with `node` along the walked relations (default tagged_as), most shared first."
+    :inputSchema (obj {:node {:type "string" :description "The node ID"}
+                       :relation {:type "string" :description "Only this relation"}
+                       :limit {:type "integer" :description "At most this many nodes (default 10)"}} ["node"])
+    :argv (fn [a] (cond-> ["graph" "similar" (get a "node")]
+                    (get a "relation") (into ["--relation" (get a "relation")])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])))}
+])
 
 (defn- all-tools [ctx]
   (into tools (:extra-tools ctx)))

@@ -1,0 +1,22 @@
+== live probe (serve --port 8793, fixture /tmp/gprobe, since stopped) ==
+POST /db/query {"query":"(summary)"}  -> ok value={relations:2, propositions:4, ...}
+POST /api/eval {"code":"(count …)"}     -> ok value=4
+POST /save {"doc":"docs/n.md",payload} -> serve/path-outside-project (a name cannot contain separators)
+POST /save {"doc":"n",payload}          -> projection/unknown: no projection matches path `n`
+POST /save {"doc":…} sin payload      -> serve/bad-body
+
+== wrapper after the fix ==
+query('(summary)') -> ['backend','root','summary','value']
+eval_('(count …)') -> value 4
+save('docs/n.md', …) -> KimunError serve/path-outside-project
+save('n', …)          -> KimunError projection/unknown
+save('n')             -> ValueError (payload required, no request sent)
+
+== suite ==
+.                                                                        [100%]
+63 passed, 10 skipped in 6.91s
+.                                                                        [100%]
+73 passed in 19.01s
+
+== repo checks ==
+  "warnings" : [ ]

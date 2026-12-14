@@ -1,0 +1,9 @@
+{
+  "key": "task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "706a2171e41138ecf56ea02f5367676712e51e7f535fb4ce63c618027833f311",
+  "output_sha256": "1de0f082a3d354d8d26af48f58d637753425fe63f6b4af018f8fe614aa7ac523",
+  "start": "2026-12-14T14:00:31Z",
+  "end": "2026-12-14T14:00:37Z"
+}

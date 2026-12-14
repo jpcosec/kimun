@@ -1,0 +1,43 @@
+[
+  {
+    "file": "sources/varela-maturana-uribe-1974.pdf",
+    "url": "https://users.sussex.ac.uk/~inmanh/adsys10/Readings/Varela_etal_-_1974_-_Autopoiesis_the_organization_of_the_living_characterization_n_model_-_Biosystems.pdf",
+    "resolved_url": "https://users.sussex.ac.uk/~inmanh/adsys10/Readings/Varela_etal_-_1974_-_Autopoiesis_the_organization_of_the_living_characterization_n_model_-_Biosystems.pdf",
+    "retrieved_at": "2026-10-10T21:07:16.123174+00:00",
+    "bytes": 568779,
+    "sha256": "6577272c541d1f20c2502e6dbe8ab74d5500f6e396cf67a777644203983189da",
+    "content_type": "application/pdf"
+  },
+  {
+    "file": "sources/maturana-1975-reprint-1999.pdf",
+    "url": "https://reflexus.org/wp-content/uploads/maturana1975organizationlivingtheorylivingorganization.pdf",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "file": "sources/wikipedia-autopoiesis-es.html",
+    "url": "https://es.wikipedia.org/wiki/Autopoiesis",
+    "resolved_url": "https://es.wikipedia.org/wiki/Autopoiesis",
+    "retrieved_at": "2026-10-10T21:07:17.788187+00:00",
+    "bytes": 104384,
+    "sha256": "b148dc408f1a3408a3473109759dd055aaae58b7ea2ff08b5bb76de0809afd3a",
+    "content_type": "text/html; charset=UTF-8"
+  },
+  {
+    "file": "sources/maturana-1975-reprint-1999.pdf",
+    "url": "https://biologyofcognition.wordpress.com/wp-content/uploads/2008/06/maturana1975organizationlivingtheorylivingorganization.pdf",
+    "resolved_url": "https://biologyofcognition.wordpress.com/wp-content/uploads/2008/06/maturana1975organizationlivingtheorylivingorganization.pdf",
+    "retrieved_at": "2026-10-10T21:07:38.060490+00:00",
+    "bytes": 133178,
+    "sha256": "c16781be4786340f6d1026b71b0316f7c6f32bff137b52f0eab5d55f01a08c23",
+    "content_type": "application/pdf"
+  },
+  {
+    "file": "sources/varela-intencionalidad-traduccion-2003.pdf",
+    "url": "https://www.sindominio.net/~xabier/textos/traduccion/varela.pdf",
+    "resolved_url": "https://sindominio.net/xabier/textos/traduccion/varela.pdf",
+    "retrieved_at": "2026-10-10T21:07:44.080110+00:00",
+    "bytes": 203771,
+    "sha256": "d48e42e32bf618dfdbd3ff227a7b29d844f8e70219a6685c59cedafd6b06a4fe",
+    "content_type": "application/pdf"
+  }
+]

@@ -1,0 +1,18 @@
+== claims of §6, each probed ==
+eval (+ 1 2)       exit=0 eval | {"root": "/tmp/gprobe", "backend": "data
+next               exit=6 eval/not-available
+check              exit=6 eval/not-available
+rel                exit=6 eval/not-available
+anchors            exit=6 eval/not-available
+derive             exit=6 eval/not-available
+anchor add         exit=6 eval/not-available
+
+== python tree ==
+8
+== bb wheel ==
+0
+
+== repo checks ==
+  "warnings" : [ ]
+No missing graph references found.
+versions ok: every manifest matches versions.edn

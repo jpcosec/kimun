@@ -49,3 +49,30 @@ assertion prints the envelope and exits 1. `TOUR OK` is the last line.
 Both covered every step above; **no step was dropped and there is no surface divergence**
 between alpha.2 and HEAD: filtering paths, commit hashes and timestamps out of the two runs
 leaves an empty diff. Nothing in `src/` was touched.
+
+---
+
+# Re-check (2026-12-13, after the in-flight `client.cljc`/resident edits) and README pointer
+
+The tree gained uncommitted work on `src/kimun/face/cli/client.cljc` and its framing/resident
+tests while this tour existed, so the tour was re-run against both binaries:
+
+| binary | exit | assertions | `TOUR OK` |
+|---|---|---|---|
+| this checkout's `bin/kimun` (resident-backed) | **0** | 9/9 | yes |
+| published `kimun-2.0.0-alpha.2-linux-amd64` | **0** | 9/9 | yes |
+
+No divergence, nothing dropped. Raw: `recheck-head.txt`, `recheck-alpha2.txt`,
+`recheck.log`.
+
+`README.md` (Five-minute tour) now points at the script instead of only a transcript: it says
+`scripts/tour_mutation.sh` runs the tour end to end on a fresh temporary project, stops at the
+first failing step, takes `KIMUN_BIN`/`KEEP`, is green on the published bundle and on this
+checkout's `bin/kimun`, and that the session lives in `runs/subagents/2026-12-13-tour/transcript.txt`
+(the file it replaces, `2026-11-16-docs-al-dia-2/tour.txt`, still exists and is still named).
+This is the "living demo" the plan asks the script to be (`plan-producto.md:139`): the README
+and the script cannot drift, because the README says where the run is.
+
+Other checks at the same moment: `bin/kimun include check` → `"warnings": []`; `deskops
+doctor` → `Desk is healthy, with 2 alert(s)`; `deskops graph missing` → `No missing graph
+references found`; `python3 -m pytest python/tests` with `KIMUN_BIN` → **49 passed**.

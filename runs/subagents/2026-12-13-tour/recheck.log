@@ -1,0 +1,15 @@
+== re-run after client.cljc/resident in-flight edits ==
+HEAD bin/kimun: exit=0, checks=9, TOUR OK=1
+alpha.2 bundle:  exit=0, checks=9, TOUR OK=1
+
+== python suite, real mode ==
+49 passed (see below)
+
+== bin/kimun include check ==
+  },
+  "warnings" : [ ]
+}
+== deskops doctor ==
+Desk is healthy, with 2 alert(s).
+== deskops graph missing ==
+No missing graph references found.

@@ -35,6 +35,17 @@ def add(form: str, to: Optional[str] = None, *, project: Optional[str] = None,
     return _data(argv, project=project, binary=binary, timeout=timeout)
 
 
+def remove(form: str, to: Optional[str] = None, *, project: Optional[str] = None,
+           binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun declare remove --to FILE FORM`: takes the matching top-level form out.
+
+    The CLI refuses to write when the project no longer evaluates without that form, so a
+    failed removal surfaces as `KimunError` and the file keeps its previous text.
+    """
+    argv = ["declare", "remove", "--to", str(to), str(form)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
 def anchors(project: Optional[str] = None, files: Optional[Sequence[str]] = None, *,
             binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
     """`kimun declare anchors [FILE…]`: the anchor of every declaration and its status."""

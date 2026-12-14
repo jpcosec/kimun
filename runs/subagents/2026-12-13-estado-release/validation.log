@@ -1,0 +1,19 @@
+== the state doc claimed no release; two exist ==
+v2.0.0-alpha.2	Latest	v2.0.0-alpha.2	2026-12-13T06:46:07Z
+v2.0.0-alpha.1		v2.0.0-alpha.1	2026-12-12T22:57:06Z
+
+== alpha.2 published ==
+v2.0.0-alpha.2 published=2026-12-13T06:46:07Z prerelease=false assets=6
+
+== the wrapper step is NEWER than both releases ==
+e9a73e9d feat(pkg): add declarative :governance checks (lint + Lean 4) and pkg init repo scaffold
+(ci.yml carries the wrapper step from today; alpha.2 shipped 2026-12-13T06:46Z)
+.github/workflows/ci.yml:31:      - name: Python wrapper tests (kimun.cli / kimun.serve contract)
+.github/workflows/release.yml:134:      - name: Python wrapper tests (kimun.cli / kimun.serve contract)
+
+== validation ==
+  },
+  "warnings" : [ ]
+}
+No missing graph references found.
+Desk is healthy, with 2 alert(s).

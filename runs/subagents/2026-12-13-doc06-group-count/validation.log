@@ -1,0 +1,20 @@
+== groups in main.cljc (the file the note points at) ==
+21 (code declare doctor eval extract fields graph include mcp pkg plugins render repl resident serve sparql stores types validate view vocab)
+
+== --help lists graph (and its subcommands) ==
+17:  graph data [--relation R] [--kind K] [--limit N] | cycles [--relation R] [--limit N]   the propositions as a node/l
+18:  graph node ID | edges-from NODE | edges-to NODE | neighbors NODE [--relation R] | descendants NODE --relation R   o
+19:  graph parent NODE --relation R | roots --relation R   the nodes that reach NODE in one step over R, or the tops of 
+20:  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first
+
+== graph.cljc commands today ==
+"data" "cycles" "edges-from" "edges-to" "node" "neighbors" "descendants" "find" "parent" "roots" 
+
+== retired groups still exit 6 ==
+docs=6 models=6 find=6 edges=6 semantic=6 corpus=6 sections=6 predicates=6 rebuild-indexes=6 include-build=6
+
+== validation ==
+  },
+  "warnings" : [ ]
+}
+No missing graph references found.
