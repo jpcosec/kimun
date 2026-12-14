@@ -192,11 +192,12 @@
     (.start pb)))
 
 (def stale-answer
-  "The failure the CLI reports when the resident answered a usage error and did not know the
-   command: a resident started before the command existed still serves its own older code
-   (`kimun graph cycles` answered `unknown subcommand` until the resident was restarted,
-   2026-12-13). The command then runs locally, which is where the answer is right."
-  "the resident is running older code and does not know this command")
+  "The failure the CLI reports when the resident's answer cannot be trusted: it did not know the
+   command (a resident started before the command existed still serves its own older code;
+   `kimun graph cycles` answered `unknown subcommand` until the resident was restarted,
+   2026-12-13), or the answer is its own project load failing rather than a verdict on `argv`.
+   The command then runs locally, which is where the answer is right."
+  "the resident is running older code and does not know this command, or it is answering with its own project load")
 
 (defn stale-usage-answer?
   "True when resident response `resp` is a usage failure that says the command is unknown: the
@@ -208,6 +209,29 @@
    (and (= 6 (:exit resp))
         (string? (:output resp))
         (str/includes? (str (:output resp)) "unknown subcommand"))))
+
+(def load-failure-types
+  "Error types that come from the resident loading (or reloading) the project, never from
+   `argv`: an R/A/B violation of the declarations under `kimun/`. A resident whose session state
+   is stale or half-reloaded answers an unrelated command with one of these (2026-12-14:
+   `models check` exited 3 `graph/bad-object-kind` through a descheduled resident and 0 with
+   `KIMUN_NO_RESIDENT=1`). Running the same `argv` locally is again at least as right."
+  #{"graph/bad-object-kind" "graph/undeclared-relation"})
+
+(defn stale-load-answer?
+  "True when resident response `resp` is a rejected answer (exit 3) whose rendered output carries
+   one of `load-failure-types`: the resident is reporting its own project load, not this command."
+  [resp]
+  (boolean
+   (and (= 3 (:exit resp))
+        (string? (:output resp))
+        (some #(str/includes? (str (:output resp)) %) load-failure-types))))
+
+(defn stale-answer?
+  "True when the resident's answer must not be trusted: it does not know the command
+   (`stale-usage-answer?`) or it is reporting its own project load (`stale-load-answer?`)."
+  [resp]
+  (or (stale-usage-answer? resp) (stale-load-answer? resp)))
 
 (defn ensure-resident!
   "Ensures a resident process is listening at `(:socket paths)` for `root`,
@@ -247,7 +271,7 @@
                                        :cwd (str cwd)})]
             (cond
               (not (contains? resp :exit)) {:forwarded false}
-              (stale-usage-answer? resp) (throw (ex-info stale-answer {:resp resp}))
+              (stale-answer? resp) (throw (ex-info stale-answer {:resp resp}))
               :else {:forwarded true
                      :output (:output resp)
                      :err (:err resp)
