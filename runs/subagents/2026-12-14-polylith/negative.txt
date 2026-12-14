@@ -1,0 +1,4 @@
+POLYLITH: brick a/x (Ring 1) requires b/y (Ring 4): ring violation
+POLYLITH: brick b/y requires base kimun-cli: a brick cannot depend on a base
+POLYLITH: base kimun-cli: assembly file missing: "missing.clj"
+3 violation(s) in 2 bricks and 1 bases

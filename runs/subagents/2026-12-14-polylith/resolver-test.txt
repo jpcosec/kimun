@@ -1,0 +1,12 @@
+rings and docstrings ok: 166 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.lib.pkg.resolver-test
+
+Ran 9 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Ran 1 namespaces in 0 s
+      358 ms  kimun.lib.pkg.resolver-test
+{:test 9, :pass 53, :fail 0, :error 0, :namespaces 1}
