@@ -83,7 +83,7 @@
           :else (recur (inc i) depth false))))))
 
 (defn- fields-map
-  "`{:end :indent}` of the `:fields {…}` map of the form that starts at `line` of `text`, or nil
+  "`{:start :end :indent}` of the `:fields {…}` map of the form that starts at `line` of `text`, or nil
    when that form has none: where a field entry goes and how it is indented."
   [text line]
   (let [lines (vec (str/split-lines text))
@@ -94,7 +94,8 @@
     (when (and open end)
       (let [line-start (or (str/last-index-of text "\n" open) -1)
             before (subs text (inc line-start) open)]
-        {:end end
+        {:start open
+         :end end
          :indent (if (re-matches #"\s*" before) (str before "  ") "  ")}))))
 
 (def ^:private placements
@@ -171,6 +172,90 @@
                                   :placement (name placement) :key k :title title
                                   :added true}}))))))))))
 
+(defn- entry-range
+  "`{:start :end}` of the `:fields` entry of `term` inside the map `{:start :end}` in
+   `text`, or nil when the map does not list it: from the beginning of its line to the closing
+   brace of its value, so taking it out leaves the rest of the map as it was."
+  [text {:keys [start end]} term]
+  (let [i (str/index-of text term start)]
+    (when (and i (< i end)
+               (some? (re-find #"^[ \t]*\{" (subs text (+ i (count term))
+                                                   (min (count text) (+ i (count term) 8))))))
+      (let [open (str/index-of text "{" i)
+            close (when (and open (> open i) (< open end)) (map-end text open))]
+        (when close
+          {:start (inc (or (str/last-index-of text "\n" i) -1))
+           :end (inc close)})))))
+
+(defn- shape-names
+  "How many shape violations the reader reports over `prefix` documents, or 0 when the shapes
+   cannot be checked (no python engine): the comparison that tells whether removing a field left
+   a shape with nothing to read it."
+  [cwd prefix]
+  (try (count (:value (ops-stores/eval-ro
+                       cwd
+                       (list '-> (list 'validate-shapes) :results
+                             (list 'filter (list 'fn '[(quote r)]
+                                                 (list 'clojure.string/includes?
+                                                       (list 'str (list 'get 'r :focus)) prefix)))
+                             (list 'count)))))
+       (catch Throwable _ 0)))
+
+(defn remove-field-cmd
+  "`models remove-field NAME TERM`: stops the projection NAME from reading the field TERM, taking
+   its entry out of the `:fields` map. The shape keeps the property — what changes is what the
+   model reads —, and the write is rolled back, with the reason, when the project stops reading or
+   when a shape is left with nothing to read that field (its `minCount` can no longer be met). A
+   model that does not read TERM is `cli/usage`."
+  [args opts {:keys [cwd]}]
+  (let [[model term & more] args
+        _ (when (or more (nil? model) (nil? term))
+            (cli-args/usage! "models" "remove-field"
+                             "`models remove-field NAME TERM` needs a model and a field term"
+                             {:args (vec args)}))
+        model (str/trim (str model))
+        term (str/trim (str term))
+        [ps] (ops-stores/eval-ro cwd '(vec (projections)))
+        found (first (filter #(= model (str (:name %))) ps))]
+    (if-not found
+      (out/failure :models/unknown
+                   (str "the project declares no projection named " (pr-str model))
+                   {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
+      (let [[rules] (ops-stores/eval-ro cwd (list 'projection-rules model))]
+        (if-not (some #(= term (str (:path %))) (:rules rules))
+          (cli-args/usage! "models" "remove-field"
+                           (str "the model `" model "` does not read `" term "`")
+                           {:model model :field term})
+          (let [file (str (get-in found [:at :file]))
+                abs (fs/path cwd file)
+                text (slurp (str abs))
+                fm (fields-map text (get-in found [:at :line]))
+                range (when fm (entry-range text fm term))]
+            (if-not range
+              (cli-args/usage! "models" "remove-field"
+                               (str "`" term "` is read but not written as an entry of the `:fields` map")
+                               {:model model :field term})
+              (let [prefix (str (get-in found [:spec :class]))
+                    before (shape-names cwd prefix)
+                    edited (str (subs text 0 (:start range)) (subs text (:end range)))
+                    _ (spit (str abs) edited)
+                    check (try (ops-stores/eval-ro cwd '(vec (projections)))
+                               (catch clojure.lang.ExceptionInfo e e))
+                    after (when-not (instance? Throwable check) (shape-names cwd prefix))]
+                (if (or (instance? Throwable check) (> (or after 0) before))
+                  (do (spit (str abs) text)
+                      (out/failure (if (instance? Throwable check)
+                                     (or (:type (ex-data check)) "models/invalid")
+                                     :models/shape)
+                                   (str "the field was not removed, the model stays as it was: "
+                                        (if (instance? Throwable check)
+                                          (or (ex-message check) "the project stopped reading")
+                                          "a shape needs it and no other projection reads it"))
+                                   {:model model :field term :file file} 3))
+                  (out/ok "models remove-field"
+                          {:data {:root (str cwd) :file file :model model :field term
+                                  :removed true}}))))))))))
+
 (defn check-cmd
   "`models check [NAME]`: reads the documents the declared models link and says whether each one
    round-trips (`projection-report`). A document whose extraction or render loses something is
@@ -229,9 +314,10 @@
     "list" (list-cmd (vec args) opts ctx)
     "show" (show-cmd (vec args) opts ctx)
     "add-field" (add-field-cmd (vec args) opts ctx)
+    "remove-field" (remove-field-cmd (vec args) opts ctx)
     "check" (check-cmd (vec args) opts ctx)
     (out/failure :cli/usage
                  (str (if sub (str "unknown subcommand `models " sub "`") "missing subcommand for `models`")
-                      "; expected one of: add-field, check, list, show")
-                 {:group "models" :subcommand sub :known ["add-field" "check" "list" "show"]}
+                      "; expected one of: add-field, check, list, remove-field, show")
+                 {:group "models" :subcommand sub :known ["add-field" "check" "list" "remove-field" "show"]}
                  6)))

@@ -14,6 +14,12 @@
     (fs/copy-tree "test/fixtures/projection" tmp {:replace-existing true})
     (str tmp)))
 
+(defn- md5
+  "A digest of `text`, to say whether a file changed at all."
+  [text]
+  (let [d (java.security.MessageDigest/getInstance "SHA-256")]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) (.digest d (.getBytes (str text) "UTF-8"))))))
+
 (defn- run-cli [cwd & argv]
   (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))
 
@@ -54,7 +60,7 @@
         (is (= 6 (:exit e))))
       (let [e (run-cli dir "models" "nope" "--format" "json")]
         (is (= "cli/usage" (get-in e [:error :type])))
-        (is (= ["add-field" "check" "list" "show"] (get-in e [:error :data :known])))))))
+        (is (= ["add-field" "check" "list" "remove-field" "show"] (get-in e [:error :data :known])))))))
 
 (deftest models-check-says-whether-the-documents-round-trip
   ;; The documents of the declared models: unreadable ones fail (exit 3), and a loss the model
@@ -139,3 +145,35 @@
         (is (= "models/unknown" (get-in e [:error :type])))
         (is (= 1 (:exit e)))))
     (is (= before-hash (str (fs/file-name note) (count original))) "sanity: the fixture was not used in place")))
+
+(deftest remove-field-stops-the-projection-from-reading-a-field
+  ;; The pair of `add-field` (docs/v2/18, `remove_model_field`). The shape keeps the property; what
+  ;; goes is what the model reads. Taking out a field a shape requires is refused and rolled back.
+  (let [dir (fixture-project)
+        note (fs/path dir "kimun" "note.clj")
+        run (fn [& argv] (apply run-cli dir (into (vec argv) ["--format" "json"])))]
+    (testing "an optional field goes, and the model stops listing it"
+      (let [original (slurp (str note))
+            e (run "models" "remove-field" "NoteDoc" "note.model/tags")
+            shown (run "models" "show" "NoteDoc")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "kimun/note.clj" (get-in e [:data :file])))
+        (is (true? (get-in e [:data :removed])))
+        (is (not-any? #(= "note.model/tags" (:path %)) (get-in shown [:data :rules])))
+        (is (re-find #":fields" (slurp (str note))) "the map and its other entries stay")
+        (is (not= original (slurp (str note))))))
+    (testing "a field a shape requires is refused, and the file is rolled back exactly"
+      (let [before (md5 (slurp (str note)))
+            e (run "models" "remove-field" "NoteDoc" "note.model/body")]
+        (is (false? (:ok e)) (pr-str e))
+        (is (= 3 (:exit e)))
+        (is (re-find #"NoteShape" (get-in e [:error :message])) (get-in e [:error :message]))
+        (is (= before (md5 (slurp (str note)))))))
+    (testing "a field the model does not read is a usage error"
+      (let [e (run "models" "remove-field" "NoteDoc" "note.model/notes-nonexistent")]
+        (is (= "cli/usage" (get-in e [:error :type])))
+        (is (re-find #"does not read" (get-in e [:error :message])))))
+    (testing "an unknown model is models/unknown with exit 1"
+      (let [e (run "models" "remove-field" "Nope" "note.model/tags")]
+        (is (= "models/unknown" (get-in e [:error :type])))
+        (is (= 1 (:exit e)))))))

@@ -19,12 +19,36 @@
 > Hoy sólo la §1 (envelope, opciones
 > globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
 > `src/kimun/face/errors.cljc`) sigue siendo cierta tal cual. Los **grupos vivos** son los de
-> `src/kimun/face/cli/main.cljc:26-49`, y `bin/kimun --help` los lista: `eval` (y la forma
-> suelta `'(...)'`), `repl`, `plugins`, `types`, `pkg`, `doctor`, `vocab`, `sparql`, `view`,
-> `stores`, `include`, `extract`, `render`, `validate`, `fields`, `declare`, `code`, `serve`,
-> `mcp`, `resident` y `graph` (con sus subcomandos `data`, `cycles`, `node`, `edges-from`,
-> `edges-to`, `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`). No cuento los
-> grupos a propósito: caduca a la semana siguiente. Para el contrato de superficie del consumidor manda
+> `src/kimun/face/cli/main.cljc:26-50` y `bin/kimun --help` los lista así, con su propósito en una
+> línea (comprobado el 2026-12-13):
+>
+> - `'(...)'` / `eval` — evalúa S-expressions Clojure/Datalog/SDK sobre la DB del kernel.
+> - `repl` — REPL de S-expressions por stdin/stdout.
+> - `plugins` — `list`/`show` de los plugins base y del proyecto.
+> - `types` — tipado universal y compactación de AST (`list`, `check`, `compact`).
+> - `pkg` — manifiestos `pkg.edn` por anillo y scaffold (`check`, `list`, `new`, `init`).
+> - `doctor` — diagnóstico del proyecto (`--strict`, `--only`) y `--compact`, que reconstruye el store.
+> - `vocab` — compila y verifica vocabularios Turtle/RDF-XML.
+> - `sparql` — consulta SPARQL de sólo lectura sobre la proyección TriG.
+> - `view` — `export` de una vista a specIR YAML.
+> - `graph` — grafo de proposiciones: `data`, `cycles`, `node`, `edges-from`, `edges-to`,
+>   `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`.
+> - `models` — modelos `def-projection`: `list`, `show`, `check`, `add-field` (ver arriba el registro).
+> - `stores` — `health`, `sense`, `changed`, `seen`, `heartbeat`, `ingest`.
+> - `include` — qué versiona git según `kimun.include.edn` (`check`, `gitignore`, `hook`).
+> - `extract` — payload tipado de un documento, sin store.
+> - `render` — Markdown de un payload.
+> - `validate` — validez de render o round-trip estricto.
+> - `fields` — lee o escribe un campo de un documento ligado a una proyección.
+> - `declare` — evalúa las declaraciones y las opera (`read`, `add`, `remove`, `anchors`, `terms`,
+>   `about`, `members`, `generate`, `preview`).
+> - `code` — SDK Clojure de sólo lectura para Code Mode (`catalog`, `eval`).
+> - `serve` — API HTTP sobre los comandos.
+> - `mcp` — servidor MCP por stdio con los comandos de lectura de `declare` y `stores`.
+> - `resident` — sesión residente por proyecto (`status`, `stop`, `start`).
+>
+> Ninguno de los grupos retirados tiene subcomando vivo. No cuento los grupos a propósito:
+> caduca a la semana siguiente. Para el contrato de superficie del consumidor manda
 > `18-superficie-para-consumidores.md`; aquí queda la historia, útil para leer lo que se retiró
 > y por qué.
 
@@ -595,6 +619,7 @@ Las herramientas son una tabla de datos (`kimun.surface.mcp/tools`, como las rut
 | `kimun_declare_add` | `to`, `form`, `context?` | `declare add --to FILE FORM [--context N]` (escribe en un archivo de declaración) |
 | `kimun_models_list` | — | `models list` (nombre, clase, forma, campos y cuántos documentos liga y lee) |
 | `kimun_models_add_field` | `name`, `term`, `key`, `placement`, `title?` | `models add-field NAME TERM --key K --placement P [--title T]` |
+| `kimun_models_remove_field` | `name`, `term` | `models remove-field NAME TERM` |
 | `kimun_models_show` | `name` | `models show NAME` |
 | `kimun_models_check` | `name?` | `models check [NAME]` |
 | `kimun_graph_data` | `relation?`, `kind?`, `limit?` (número) | `graph data [--relation R] [--kind K] [--limit N]` |
