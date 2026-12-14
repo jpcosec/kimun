@@ -1,0 +1,3 @@
+vigentes comprobados: 17
+retirados comprobados: 11
+fallos: []

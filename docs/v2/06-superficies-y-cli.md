@@ -1,18 +1,33 @@
 # kimun — Superficies y CLI
 
-> Inventario real de la CLI de `kimun`: grupos, subcomandos, opciones, forma de `:data` y
-> códigos de salida. Cada afirmación de aquí corresponde a `src/kimun/cli/**`
-> (`main.cljc`, `args.cljc`, `out.cljc`, `errors.cljc`, `store.cljc`, `commands/*`).
+> Inventario de la CLI de `kimun`: grupos, subcomandos, opciones, forma de `:data` y
+> códigos de salida (ver la nota de vigencia de abajo: una parte describe la superficie
+> retirada). Lo vigente corresponde a `src/kimun/face/cli/**` (`main.cljc`, `args.cljc`,
+> `out.cljc`, `errors.cljc`, `commands/*`).
 > Autoridad según `docs/v2/README.md`. El kernel es `docs/v2/02`; los modelos, `07`; la
 > distribución, `08`; los formatos del store y la escala, `10`; la inclusión en
 > git, `13`. Los anillos y reglas de dependencia son `03`.
 
+> **Nota 2026-12-14 — qué parte de este documento está vigente.** El inventario se escribió el
+> 2026-10-09 sobre el store anterior; el 2026-12-02 se retiraron el store `.kimun/objects` y los
+> comandos que lo usaban (decisión del dueño, `05-estado.md`). Quedan como **historia**, no como
+> superficie, §2 y las secciones de §3 que nombran esos comandos: `stores init|check|verify|show|
+> update|reconcile|link|unlink|links`, `docs *`, `models *`, `edges *`, `graph *`, `predicates *`,
+> `corpus *`, `sections *`, `semantic *`, `find *` e `include build`. La superficie vigente es la
+> de `kimun --help` (2026-12-14): `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
+> `pkg check|list|new`, `sparql`, `view export`, `stores health|sense|changed|seen|heartbeat`,
+> `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
+> read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
+> módulos viven en `src/kimun/face/cli/**` (no `src/kimun/cli/**`), y los del kernel y las
+> librerías, en `src/kimun/{kernel,lib}/**`. Los comandos nuevos que sí están documentados en §3
+> (`declare`, `serve`, `mcp`, `stores health/sense/changed/seen/heartbeat`) siguen valiendo.
+
 ## 1. Envelope, opciones globales y códigos de salida
 
-Todo comando escribe **un** valor en stdout, construido por `kimun.cli.out`:
+Todo comando escribe **un** valor en stdout, construido por `kimun.face.cli.out`:
 
 ```clojure
-{:ok true  :command "stores check" :store {:name "kimun" :path ".kimun"}
+{:ok true  :command "stores health" :store {:name "kimun" :path ".kimun"}
  :revision "<rev-id>|nil" :data {…} :warnings [{:type … :message …}]}
 {:ok false :error {:type "store/corrupt" :message "…" :data {…}} :exit 5}
 ```
@@ -22,7 +37,7 @@ Todo comando escribe **un** valor en stdout, construido por `kimun.cli.out`:
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
 - **Excepción explícita: `stores heartbeat`.** Es el único comando que escribe una secuencia en stdout (NDJSON, un registro JSON compacto por línea) en vez de un envelope; su contrato está en §3, «El latido». Un fallo anterior al primer registro (opción inválida, sin store) sí es el envelope de fallo habitual.
 
-Opciones globales (`kimun.cli.args`):
+Opciones globales (`kimun.face.cli.args`):
 
 | opción | significado |
 |---|---|
@@ -35,7 +50,7 @@ Opciones globales (`kimun.cli.args`):
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador anclado no existe todavía (ver §6).
 
-Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 store/serve (runtime), 6 uso, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.face.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 store/serve (runtime), 6 uso, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|
@@ -97,7 +112,7 @@ Layout de un store formato 4 (`kimun.kernel.store`; detalle en `10`):
 
 Contrato del daemon de heartbeat que el dueño propuso el 2026-11-14 (cabecera de `14`): su **única
 función es sensar**. Código: `kimun.surface.heartbeat` (el bucle, sin proceso ni reloj propios) y
-`kimun.cli.commands.stores/heartbeat`.
+`kimun.face.cli.commands.stores/heartbeat`.
 
 **Qué hace y qué no.** Cada latido abre el store desde cero y recalcula la misma observación que
 `stores sense` (mismo código): las señales de `kimun.surface.signals` sobre el diagnóstico existente.
