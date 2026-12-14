@@ -488,6 +488,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | método | ruta | qué hace |
 |---|---|---|
 | GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
+| GET | `/doctor` | `doctor` (con `?only=` para una sección): salud del proyecto y de sus declaraciones |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
 | GET | `/detector/status` | foto del detector residente de mutaciones |
@@ -502,6 +503,8 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/catalog` | `eval --read-only "(sdk-catalog)"` |
 | POST | `/api/eval` | evalúa una S-expression (escribe) |
 | GET | `/api/graph`, `/api/types`, `/api/plugins` | grafo, informe de tipos y plugins |
+| GET | `/api/graph/node`, `/api/graph/edges-from`, `/api/graph/edges-to`, `/api/graph/neighbors`, `/api/graph/descendants`, `/api/graph/parent`, `/api/graph/roots`, `/api/graph/cycles`, `/api/graph/export`, `/api/graph/find`, `/api/graph/path`, `/api/graph/order`, `/api/graph/components`, `/api/graph/similar` | cada uno el envelope de su subcomando `kimun graph` (ver la lista de parámetros abajo) |
+| GET | `/api/models`, `/api/models/show`, `/api/models/check` | `models list`, `models show` (`?name=`) y `models check` (`?name=`) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 
@@ -510,8 +513,8 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 retirado por la decisión `SERVE-4` y la ruta ya no existe (404 de ruta desconocida); la CLI
 local conserva `docs ingest FILE`.
 
-**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (35 rutas en la tabla del código en ese
-corte; la tabla vigente es la de arriba, 2026-12-14):
+**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (43 rutas en la tabla del código al
+2026-12-14; la tabla vigente es la de arriba):
 
 - lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/lint`, `/ast`, `/fields`,
   `/extract`, `/render`, `/stores/sense`, `/stores/health`, `/plugins`, `/types/check`,
