@@ -1,0 +1,14 @@
+Quitando :propositions de ask-for (mutación temporal de src/kimun/lib/declare/generate.cljc, restaurada con diff):
+FAIL in (recipes-are-isolated-to-ask) (/mnt/ssd/proyectos/kimun/test/kimun/lib/declare/generate_test.cljc:151)
+a recipe only sees `ask`: the host functions it gets are the ones in the map
+expected: (= #{:propositions :terms :members :about-path :about :text} (set (keys (generate/ask-for host/host {:propositions [], :paths [], :read-now (constantly nil)}))))
+  actual: (not (= #{:propositions :terms :members :about-path :about :text} #{:terms :members :about-path :about :text}))
+
+ERROR in (ask-answers-with-each-function) (/mnt/ssd/proyectos/kimun/test/kimun/lib/declare/generate_test.cljc:84)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: clojure.lang.ExceptionInfo: k/a.clj:8: the recipe of `o.md` failed: class java.lang.NullPointerException
+...
+
+Ran 16 tests containing 145 assertions.
+1 failures, 1 errors.

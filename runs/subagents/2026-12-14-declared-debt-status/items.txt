@@ -1,0 +1,27 @@
+## 1) hilo abandonado tras timeout
+  "Calls `f` on a daemon thread and waits at most `timeout-ms` for it; returns its value,
+   rethrows what it threw, or raises `declare/timeout` for `file`. The JVM (and Babashka's
+   native image) cannot stop a thread that does not cooperate: after a timeout the thread is
+   interrupted and ABANDONED, so a loop like `(loop [] (recur))` keeps a core busy until the
+   process ends. It is a daemon (it never keeps the process alive) of minimum priority."
+
+## 2) MCP contra cliente real (declarado)
+152:| 5. Generar | diseño borrador `diseno-generar.md` (`9b7243f8`); `kimun mcp` con nueve herramientas sobre los mismos envelopes (`e7433d94`) | **`declare generate` está en curso (otro ejecutor), no en `main`**; los documentos que generaba SLDB como materializaciones; HTTP sobre proposiciones | MCP no se probó contra un cliente real y sus supuestos del protocolo no se contrastaron con la especificación (sin red); atiende en serie, sin cancelación; un valor que empiece por `-` se rechaza |
+
+## 3) face/lib/ops pidiendo face.cli (solo menciones en docstrings)
+src/kimun/lib/declare/include.cljc:7:   in kimun.face.cli.commands.include."
+
+## pending-crossings
+(def pending-crossings
+  "namespace → kimun namespaces it still requires against a module rule: the debt
+   written down so that it can only shrink. Empty now that all module crossings
+   are resolved."
+  {})
+
+
+## 5) routes-shared
+sin coincidencias
+
+## 6) medidas de declare en proyectos grandes
+3:- kimun `declare read` sobre el desk: `{'files': 2, 'relations': 195, 'propositions': 1748, 'readings': 21, 'read-propositions': 25143, 'reading-errors': 0}`
+6:real	0m21.498s

@@ -1,0 +1,8 @@
+2026-12-14-mcp-tools-doc/check_mcp_tools.py -> 0
+2026-12-14-declare-cli-doc/check_declare_docs.py -> 0
+2026-12-14-serve-routes-doc/check_serve_routes.py -> 0
+2026-12-14-fields-doc/check_fields_docs.py -> 0
+2026-12-14-include-stores-doc/check_include_docs.py -> 0
+2026-12-14-include-stores-doc/check_stores_docs.py -> 0
+2026-12-14-kernel-cli-doc/check_kernel_docs.py -> 0
+2026-12-14-cli-archive/check_vigencia.py -> 0

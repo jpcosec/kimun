@@ -1,5 +1,11 @@
 # Ecosistema y pendientes — inventario (2026-10-09)
 
+> **Nota 2026-12-14.** El store `.kimun/objects` se retiró el 2026-12-02 (`05-estado.md`): las
+> filas de §1 que lo describen (`K1`, `K2a`, `K2b`, `K3`, `K5`, `M1`, `M2`, `RS1`, `RS2`, `C2`)
+> se leen como historia, y lo que falta hoy está en `05-estado.md §1` («No implementado»),
+> `06-superficies-y-cli.md §6` y el drawer de `desk/`. Esta tabla sigue siendo el mapa de
+> dependencias, no la lista de tareas vivas.
+
 > **Nota 2026-11-16 (orden de trabajo):** el orden de trabajo vigente es el de
 > `docs/v2/drafts/plan-producto.md` (aprobado por el dueño el 2026-11-16; etapas 0 a 6). Las filas de §1
 > se leen a través de él: lo que rehace git a nivel de archivo está diferido (nota «Rehacer git» de §1), la

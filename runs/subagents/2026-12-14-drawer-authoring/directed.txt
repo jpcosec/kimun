@@ -1,0 +1,5 @@
+
+Testing kimun.lib.declare.authoring-structural-test
+
+Ran 4 tests containing 43 assertions.
+0 failures, 0 errors.

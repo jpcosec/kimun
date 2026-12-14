@@ -1,0 +1,12 @@
+## deskops doctor
+Alerts (the store moved under an expected change; nothing is broken):
+- .gitignore: `.sldb/core/` is not ignored by git: it holds the SQLite index, derived from `store.yaml` and the Markdown
+  register edits, moves and new documents with: deskops desk update --apply
+
+Desk is healthy, with 1 alert(s).
+
+## deskops desk update --only lifecycle (dry run)
+Lifecycle seeds are written with: deskops desk update --apply --only lifecycle --root /mnt/ssd/proyectos/kimun
+
+## deskops list tasks
+(fin)

@@ -1,0 +1,2 @@
+código: ['create', 'get', 'set', 'show', 'update'] · en el doc: ['create', 'get', 'set', 'show', 'update']
+faltan en doc: []

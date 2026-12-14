@@ -1504,9 +1504,9 @@
    project: a file may `(:require [other :refer [relation …]])` or
    `[other :as o]` (`o/relation`) contexts defined by other files of the SAME
    set or compiled `vocab.*` contexts on the classpath; user contexts are
-   evaluated in dependency order, each once. Only RELATIONS are imported (never
-   the `def`s of another context), and a use of an imported relation stores `:r`
-   as `\"defining-context/name\"`. Returns, in input order,
+   evaluated in dependency order, each once. RELATIONS and public `fn?` helpers
+   (a `defn` or a `fn`) are imported; other `def`s are not. A use of an imported
+   relation stores `:r` as `\"defining-context/name\"`. Returns, in input order,
    `[{:file :context :relations :propositions}]`. Declared errors (all with
    `:file` and `:line`): those of `read-declarations` and
    `declare/duplicate-context`, `declare/unknown-context`,

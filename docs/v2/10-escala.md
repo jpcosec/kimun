@@ -12,6 +12,12 @@
 > para el formato 2, en `runs/bench/format3-store-size.txt` (S1) y `runs/research/2026-10-08/S1b-report.md`
 > para el 3, y en `runs/subagents/S1c-2026-10-09/store-size-*.txt` para el 4.
 >
+> **Nota 2026-12-14 — documento histórico.** El store que este documento describe (formatos 2,
+> 3 y 4, árboles Merkle, revisiones y su caché) se retiró el 2026-12-02 (`05-estado.md`): kimun
+> ya no abre ni escribe `.kimun/`. Lo vigente para el nivel de archivo es git (`stores
+> changed|sense|health`, `06 §3`) y para los datos, las proposiciones y sus proyecciones
+> (`00-nucleo.md`, `17-estandares.md`). El texto de abajo se conserva como historia del store.
+
 > **Unidades:** 1 MB = 1.024.000 B en las tablas de tamaño del store (la convención de
 > `bb store-size`, que imprime KB de 1024); las cifras de `du -sb` se citan en bytes.
 

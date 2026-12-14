@@ -33,6 +33,9 @@
   budget {:doc "Work budget over this repo's desk (scripts/bench/desk_budget.py): cold, resident and post-edit read/query times; exits 1 over budget."
           :task (let [p (apply shell {:continue true} "python3" "scripts/bench/desk_budget.py" *command-line-args*)]
                   (System/exit (:exit p)))}
+  test-python {:doc "Run the Python tests under tests/ (unittest), e.g. scripts/deskops_compare.py: tests/test_deskops_compare.py."
+               :task (let [p (shell {:continue true} "python3" "-m" "unittest" "discover" "-s" "tests" "-p" "test_*.py")]
+                       (System/exit (:exit p)))}
   oracle {:doc "Independent Python re-implementation of canonical-bytes checks the frozen node ids (docs/v2/tests/promises.md)."
           :task (shell "python3" "scripts/canon_oracle.py")}
   lean {:doc "Verify formal Lean 4 proofs for Kimun invariants (formal/lean, zero sorrys)."

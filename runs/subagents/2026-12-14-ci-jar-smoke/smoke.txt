@@ -1,0 +1,19 @@
+## sin -- (lo que hacía ci.yml)
+babashka v1.13.219
+
+## con -- y grep (lo corregido)
+grep_exit=0
+
+## salida real de kimun --version
+{
+  "ok" : true,
+  "command" : "version",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "version" : "2.0.0-alpha.1",
+    "kernel" : "sldb-v2",
+    "bb" : "1.13.219",
+    "git" : "b063ab3e"
+  },
+  "warnings" : [ ]

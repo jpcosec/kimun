@@ -1,0 +1,41 @@
+# Comandos (2026-12-14)
+
+Sobre la copia `/tmp/deskops-cmp` (hecha en el corte de la comparación: `stores update
+--prune-missing`, `edges check` OK). El repo `SLDB_1/deskops` no se escribe.
+
+## La receta
+
+```
+cp board_view.clj /tmp/deskops-cmp/kimun/board_view.clj
+mkdir -p /tmp/deskops-cmp/desk/views
+```
+
+## Generar dos veces y comprobar
+
+```
+cd /tmp/deskops-cmp
+export KIMUN_POD=/mnt/ssd/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter
+K=/mnt/ssd/proyectos/kimun/bin/kimun
+$K --format text declare generate          # run 1, sha256 de desk/views/board-kimun.md
+sha256sum desk/views/board-kimun.md
+$K --format text declare generate          # run 2, el mismo sha256
+sha256sum desk/views/board-kimun.md
+$K --format text declare generate --check  # :status :same, exit 0
+```
+
+## La vista de deskops y la comparación
+
+```
+cd /tmp/deskops-cmp
+deskops view board --root . --format json > /tmp/board-copy.json
+python3 compare_board.py --generated desk/views/board-kimun.md \
+    --view-json /tmp/board-copy.json --errors-json /tmp/board-copy.json
+```
+
+## Invariantes de kimun
+
+```
+cd /mnt/ssd/proyectos/kimun
+bin/kimun include check
+bb lint
+```

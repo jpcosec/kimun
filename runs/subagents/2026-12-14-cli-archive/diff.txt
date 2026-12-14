@@ -1,0 +1,2 @@
+retirados: 10 · vigentes: 8
+fallos: []

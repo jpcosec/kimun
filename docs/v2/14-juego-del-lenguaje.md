@@ -1,5 +1,11 @@
 # kimun — El grafo como juego del lenguaje: principios, autoridad y store
 
+> **Nota 2026-12-14 — vigencia.** El store `.kimun/objects`, sus revisiones y su árbol Merkle
+> se retiraron el 2026-12-02 (`05-estado.md`): las partes de este documento que describen ese
+> store (revisiones encadenadas, formato 4, árboles por ruta) son historia. Lo que sigue
+> valiendo sobre identidad, unidades y anclaje está en §21 y en `17-estandares.md`; el estado de
+> hoy está en `05-estado.md §1`. La capa `G` sigue esperando `D-G`.
+
 > **Corrección del dueño, 2026-11-14 — dirección vigente para la frontera S–M.**
 > Kimun cumple una función de sistema nervioso en un sistema autopoiético de conocimiento:
 > sensoriza documentos y código, detecta mutaciones de topología y, eventualmente, acciones,

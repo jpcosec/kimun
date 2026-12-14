@@ -1,0 +1,44 @@
+== task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-ker
+Removed drawer entry desk/drawer/tasks/task-arboles-y-anclaje-genericos-lo-especifico-de-cada-lenguaje-sale-del-ker.md
+Reason: implemented: Trees and Anchoring generic; languages moved out of the kernel
+Refs: 93702a36
+== task-cache-of-readings-by-git-blob-hash
+Removed drawer entry desk/drawer/tasks/task-cache-of-readings-by-git-blob-hash.md
+Reason: implemented: git blob-hash reading cache with before/after numbers
+Refs: a463c86a
+== task-compare-declare-about-with-the-sldb-edge-index-on-the-desk
+Removed drawer entry desk/drawer/tasks/task-compare-declare-about-with-the-sldb-edge-index-on-the-desk.md
+Reason: done: comparison evidence, 2417 common docs and differences explained
+Refs: fe230f82
+== task-declared-debt-of-the-new-path
+Removed drawer entry desk/drawer/tasks/task-declared-debt-of-the-new-path.md
+Reason: done: 6/6 items closed or kept with evidence
+Refs: 75c663e6
+== task-deskops-views-as-declare-generate-recipes
+Removed drawer entry desk/drawer/tasks/task-deskops-views-as-declare-generate-recipes.md
+Reason: done: Board generated from propositions, 41/41 match, same bytes
+Refs: 74ed6abd
+== task-fichas-and-graph-queries-over-propositions
+Removed drawer entry desk/drawer/tasks/task-fichas-and-graph-queries-over-propositions.md
+Reason: done: ficha related to an anchored region found through the relation
+Refs: 0b90ada1
+== task-frontmatter-with-a-blank-line-inside-is-taken-as-no-frontmatter
+Removed drawer entry desk/drawer/tasks/task-frontmatter-with-a-blank-line-inside-is-taken-as-no-frontmatter.md
+Reason: fixed: multiline frontmatter read as frontmatter
+Refs: 53dbb1e5
+== task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co
+Removed drawer entry desk/drawer/tasks/task-modulo-accion-del-kernel-kimun-kernel-action-hooks-y-un-lugar-para-co.md
+Reason: done: Action hooks first and second cuts
+Refs: bdc8e0c8
+== task-readers-for-every-class-of-the-deskops-desk
+Removed drawer entry desk/drawer/tasks/task-readers-for-every-class-of-the-deskops-desk.md
+Reason: done: deskops kimun packages carry the readers for every class
+Refs: a6323f10
+== task-retire-the-previous-store-once-declarations-replace-it
+Removed drawer entry desk/drawer/tasks/task-retire-the-previous-store-once-declarations-replace-it.md
+Reason: done: kimun.legacy and the old store retired on 2026-12-02
+Refs: 1f0d98c5
+== task-sacar-del-kernel-lo-que-no-es-kernel-jp-lo-aprobo-para-registrar-2026
+Removed drawer entry desk/drawer/tasks/task-sacar-del-kernel-lo-que-no-es-kernel-jp-lo-aprobo-para-registrar-2026.md
+Reason: done: kernel cleanup cut
+Refs: b9949e31

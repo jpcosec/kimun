@@ -1,0 +1,10 @@
+
+Testing kimun.lib.rdf.turtle-test
+
+ERROR in (code-anchors-are-web-annotation-specific-resources) (/mnt/ssd/proyectos/kimun/test/kimun/lib/rdf/turtle_test.cljc:323)
+Uncaught exception, not in assertion.
+expected: nil
+...
+
+Ran 12 tests containing 112 assertions.
+0 failures, 1 errors.

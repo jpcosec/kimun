@@ -1,0 +1,36 @@
+## release 1 (bb release --local-bb --platforms linux-amd64 --out /tmp/dist-kimun)
+{:version "2.0.0-alpha.1", :out "/tmp/dist-kimun", :local-bb true, :bundles [{:platform "linux-amd64", :dir "/tmp/dist-kimun/kimun-2.0.0-alpha.1-linux-amd64", :archive "/tmp/dist-kimun/kimun-2.0.0-alpha.1-linux-amd64.tar.gz", :sha256 "72415d96439c37b6463b7d2a376fc723735d8d2f997bf9dc45af71295365b3b5"}]}
+
+## MANIFEST.edn (pod)
+ :pod {:bin "pod-kimun-treesitter" :sha256 "65ec9f2e848e630471c70e4969c73ccf99453eb5fc8d7a6725111839417630da" :origin :local-build :pinned false :smoked true}}
+
+## launcher sin bb en PATH: --version
+{
+  "ok" : true,
+  "command" : "version",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "version" : "2.0.0-alpha.1",
+    "kernel" : "sldb-v2",
+    "bb" : "1.13.219",
+    "git" : "f377f199"
+  },
+  "warnings" : [ ]
+
+## ancla Markdown con el pod del bundle
+proyecto temporal: declare anchors -> :resolved (1 ancla, :opened 1)
+
+## dos builds: mismo sha256
+72415d96439c37b6463b7d2a376fc723735d8d2f997bf9dc45af71295365b3b5  /tmp/dist-kimun/kimun-2.0.0-alpha.1-linux-amd64.tar.gz
+72415d96439c37b6463b7d2a376fc723735d8d2f997bf9dc45af71295365b3b5  /tmp/dist-kimun-b/kimun-2.0.0-alpha.1-linux-amd64.tar.gz
+72415d96439c37b6463b7d2a376fc723735d8d2f997bf9dc45af71295365b3b5  kimun-2.0.0-alpha.1-linux-amd64.tar.gz
+
+## bundle --without-pod
+release: --without-pod: bundle for linux-amd64 has no tree-sitter pod (MANIFEST.edn :pod nil)
+MANIFEST: :pod nil
+lib/: bb kimun.jar
+declare anchors en proyecto con Markdown: exit 5, markdown/parser-unavailable
+✗ markdown/parser-unavailable: Markdown is read only with the tree-sitter pod, and it is not available (looked for KIMUN_POD, <dir of bb>/../lib/pod-kimun-treesitter and pods/treesitter/target/release/pod-kimun-treesitter): run `bb pod` or point KIMUN_POD at the pod executable
+  hint: run `bb pod` or set KIMUN_POD
+  pod: nil

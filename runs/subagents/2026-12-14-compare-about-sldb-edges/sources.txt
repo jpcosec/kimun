@@ -1,0 +1,55 @@
+# Comandos de la comparación (2026-12-14)
+
+Todo sobre el checkout de deskops `SLDB_1/deskops` (commit `543585596`) y el de kimun
+`/mnt/ssd/proyectos/kimun` (commit `e77f39a1`). El store real no se escribe: se copia y se
+actualiza la copia.
+
+## Estado de partida del store (sólo lectura)
+
+```
+cd /mnt/ssd/proyectos/SLDB_1/deskops
+sldb edges check --local            # 0 error(s), 2417 stale
+sldb graph snapshot save --local --output /tmp/deskops-sldb-graph-local.json
+```
+
+## Copia y puesta al día
+
+```
+mkdir -p /tmp/deskops-cmp
+cd /mnt/ssd/proyectos/SLDB_1/deskops
+cp -a .sldb .sldb_cache desk kimun deskops pyproject.toml /tmp/deskops-cmp/
+rsync -a --exclude .git --exclude .sldb --exclude .sldb_cache ./ /tmp/deskops-cmp/
+
+cd /tmp/deskops-cmp
+~/bin/memcap 3 sldb stores update --store .sldb --pythonpath . --prune-missing   # exit 0, 20 documentos dados de baja
+~/bin/memcap 3 sldb edges rebuild --store .sldb                                  # 0 shards escritos
+sldb edges check --store .sldb --local                                           # Edges OK
+```
+
+## Lado kimun
+
+```
+cd /tmp/deskops-cmp
+KIMUN_POD=/mnt/ssd/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter \
+  timeout 300 /mnt/ssd/proyectos/kimun/bin/kimun --format json declare read \
+  > /tmp/deskops-kimun.json
+# summary: files 2, relations 195, propositions 1748, readings 21,
+#          read-propositions 25143, reading-errors 0
+```
+
+## Comparación
+
+```
+cd /mnt/ssd/proyectos/kimun/runs/subagents/2026-12-14-compare-about-sldb-edges
+python3 compare_sldb_edges.py --store /tmp/deskops-cmp/.sldb \
+    --kimun-json /tmp/deskops-kimun.json --out .
+```
+
+## Invariantes de kimun (sin cambios de código)
+
+```
+cd /mnt/ssd/proyectos/kimun
+bin/kimun include check
+bb lint
+bb oracle
+```

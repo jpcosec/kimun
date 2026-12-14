@@ -36,26 +36,12 @@ target/
 resources/git-sha
 .herdr-coordination.md
 # >>> kimun include (managed) >>>
-.kimun/
-.kimun/cache/
-!desk/models/*.edn
-!desk/atoms/**/*.md
-!desk/contexts/**/*.md
-!desk/inbox/**/*.md
-!desk/primitives/checklists/**/*.md
-!desk/primitives/conditions/**/*.md
-!desk/primitives/edges/**/*.md
-!desk/primitives/operators/**/*.md
-!desk/registry/**/*.md
-!desk/rituals/**/*.md
-!desk/routines/**/*.md
-!desk/tasks/**/*.md
 # <<< kimun include <<<
 
 # tidy(root): editor/config and workflow log are never part of the repo
 .deskops.log
 .obsidian/
-# kimun include build --rebuild moves the previous store aside; never committed
+# backups of the old store (include build, retired), never committed
 .kimun.bak-*/
 .sldb_cache/
 # a store of the archived spec2viz material, never part of the repo

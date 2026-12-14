@@ -1,0 +1,45 @@
+### declare read --format text
+readings: []
+root: /tmp/readme-tour2-ZVIPWM
+summary: {:files 2, :relations 3, :propositions 3}
+exit=0
+### declare anchors --since HEAD --format text
+root: /tmp/readme-tour2-ZVIPWM
+since: 2f5205a0ad1866b6cb32b00b55722d0a986c3d07
+summary: {:files 2, :anchors 1, :opened 0, :by-status {:anchored 1}}
+exit=0
+### declare anchors --since HEAD --format text
+root: /tmp/readme-tour2-ZVIPWM
+since: 2f5205a0ad1866b6cb32b00b55722d0a986c3d07
+summary: {:files 2, :anchors 1, :opened 1, :by-status {:mutated 1}}
+exit=0
+### declare about Cache --format text
+root: /tmp/readme-tour2-ZVIPWM
+summary: {:results 1}
+term: Cache
+exit=0
+### declare add --to kimun/decisiones.clj (decides cache-decision Spec.format) --format text
+propositions: [{:r "base/decides", :a {:term "cache-decision"}, :b {:term "Spec.format"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 5}, :id "9bb30828675428c2e147dd80fde14cff3b2a496ce3946830e82454953538c20a", :how :declared, :by "robocop server"}]
+relations: []
+root: /tmp/readme-tour2-ZVIPWM
+exit=0
+### stores seen --set HEAD
+  },
+  "warnings" : [ ]
+}
+exit=0
+### stores changed
+  },
+  "warnings" : [ ]
+}
+exit=0
+### stores sense --once --format text
+consequences: [{:from "cache-decision", :state :loose, :reaches ["Cache" "Spec.format"]}]
+mode: once
+observed-at: 2026-12-14T08:01:15Z
+exit=0
+### stores health --format text
+moved: []
+status: degraded
+verdict: degraded
+exit=0
