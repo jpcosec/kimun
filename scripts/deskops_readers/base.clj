@@ -83,6 +83,12 @@
 (relation task-hands-to-closeout "El ritual A entrega la tarea al cierre en el ritual B.")
 (relation task-returns-to-execution "El ritual A devuelve la tarea a ejecucion en el ritual B.")
 (relation supersedes "La decision A reemplaza (entera o una seccion) a la decision B.")
+;; Ciclo de vida del paquete deskops (2026-12-14): el ritual se entrega a testing y los tres
+;; cierres manuales por ritual (superseded, resolved-by, legacy-resolved).
+(relation task-hands-to-testing "El ritual A entrega la tarea a testing en el ritual B.")
+(relation superseded "El sujeto A queda superseded por B.")
+(relation resolved-by "El sujeto A queda resuelto por B.")
+(relation legacy-resolved "El sujeto A queda resuelto a la manera vieja por B.")
 
 ;; Referencias: doc:Model:id@sha256:HASH, doc:Model:id y Model:id pasan a id.
 ;; Todo lo demas queda igual.

@@ -112,6 +112,29 @@ def export_deskops_code(deskops_repo: Path, dest: Path) -> str:
     return head
 
 
+RELATION_TYPES_DIR = Path("sldb") / "relation_types"
+
+
+def declare_builtin_relation_types(root: Path) -> None:
+    """Declare in `.sldb/store.yaml` the relation type documents sldb writes under `sldb/relation_types/`.
+
+    `init_relations` writes one `reltype-<relation>` document per builtin relation type, but a store
+    is declared in `store.yaml`: an undeclared file is a `stores build` failure. A real desk gets
+    these entries from `sldb stores declare --write`; here only these paths are added, so the
+    files the corpus leaves outside `store.yaml` on purpose stay outside.
+    """
+    store_yaml = root / ".sldb" / "store.yaml"
+    text = store_yaml.read_text(encoding="utf-8")
+    docs = sorted((root / RELATION_TYPES_DIR).glob("*.md"))
+    if not docs:
+        return
+    block = "- model: RelationTypeDoc\n"
+    start = text.index(block)
+    paths_at = text.index("  paths:\n", start) + len("  paths:\n")
+    entries = "".join(f"  - path: {RELATION_TYPES_DIR.as_posix()}/{doc.name}\n    name: reltype-{doc.stem}\n" for doc in docs)
+    store_yaml.write_text(text[:paths_at] + entries + text[paths_at:], encoding="utf-8")
+
+
 class _Runner:
     def __init__(self, root: Path, code: Path, python: Path, home: Path, payloads: Path) -> None:
         self.root, self.code, self.python, self.payloads = root, code, python, payloads
@@ -253,6 +276,8 @@ def generate(
     (root / "runs" / "subagents" / "run-synth-untracked").mkdir(parents=True, exist_ok=True)
     r.sldb("render", "deskops.models:RunDoc", r.payload("run-untracked.yaml", RUN_UNTRACKED),
            "runs/subagents/run-synth-untracked/run.md", "--pythonpath", str(code))
+
+    declare_builtin_relation_types(root)
 
     r.git("add", "-A")
     r.git("commit", "-q", "-m", "synthetic desk")

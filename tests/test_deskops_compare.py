@@ -579,11 +579,12 @@ _NEEDS = (dc.DEFAULT_SLDB_PYTHON, dc.DEFAULT_KIMUN_BIN, dc.DEFAULT_POD_PATH, dc.
 EXPECTED_CLASSES = {
     "AtomAdrDoc": (3, 3, 3), "AtomDoc": (2, 2, 2), "BoardDoc": (1, 1, 1), "CrossroadDoc": (2, 2, 2),
     "InboxNoteDoc": (2, 2, 2), "MaterializationContractDoc": (1, 1, 1), "PillDoc": (1, 2, 1),
-    "RelationDoc": (6, 6, 6), "RelationTypeDoc": (20, 20, 20), "RepositoryDoc": (1, 1, 1),
-    "ReviewDoc": (2, 2, 2), "RitualDoc": (4, 4, 4), "RoleDoc": (1, 1, 1), "RuleDoc": (18, 18, 18),
+    "RelationDoc": (15, 15, 15), "RelationTypeDoc": (23, 23, 23), "RepositoryDoc": (1, 1, 1),
+    "ReviewDoc": (2, 2, 2), "RitualDoc": (4, 4, 4), "RoleDoc": (1, 1, 1), "RuleDoc": (19, 19, 19),
     "RunDoc": (2, 3, 2), "RuntimeProfileDoc": (1, 2, 1), "TaskAggregateDoc": (1, 1, 1),
     "TaskCodeDoc": (3, 3, 3), "TaskDebugDoc": (1, 1, 1), "TaskDecisionDoc": (1, 1, 1),
-    "TaskDocsDoc": (1, 1, 1), "TaskExternalDoc": (1, 1, 1), "TaskRefactorDoc": (1, 1, 1), "ViewDoc": (1, 1, 1),
+    "TaskDocsDoc": (1, 1, 1), "TaskExternalDoc": (1, 1, 1), "TaskRefactorDoc": (1, 1, 1),
+    "ViewDoc": (5, 5, 5),
 }
 
 UNTRACKED = {
@@ -594,10 +595,11 @@ UNTRACKED = {
 
 # (relation, source model, field) -> (sldb, kimun, matches, differences)
 EXPECTED_EDGES = {
-    ("composes", "BoardDoc", "task_summaries"): (9, 9, 9, 0),
-    ("contains", "BoardDoc", "tasks"): (9, 9, 9, 0),
     ("contains", "BoardDoc", "rituals"): (4, 4, 0, 4),
     ("contains", "BoardDoc", "pills"): (0, 1, 0, 1),
+    ("field", "BoardDoc", "pills"): (1, 1, 1, 0),
+    ("field", "BoardDoc", "rituals"): (4, 4, 4, 0),
+    ("field", "BoardDoc", "tasks"): (0, 0, 0, 0),
     ("references", "TaskCodeDoc", "depends_on"): (2, 3, 2, 1),
     ("references", "TaskCodeDoc", "current_node"): (3, 3, 3, 0),
     ("references", "TaskCodeDoc", "atoms"): (1, 1, 1, 0),
@@ -608,17 +610,21 @@ EXPECTED_EDGES = {
     ("references", "RunDoc", "task_id"): (0, 2, 0, 2),
     ("references", "RunDoc", "role_id"): (0, 2, 0, 2),
     ("supersedes", "AtomAdrDoc", ""): (2, 2, 2, 0),
-    ("task_activates", "RitualDoc", ""): (1, 1, 1, 0),
     ("task_completes", "RitualDoc", ""): (1, 1, 1, 0),
     ("task_hands_to_closeout", "RitualDoc", ""): (1, 1, 1, 0),
+    ("task_hands_to_testing", "RitualDoc", ""): (1, 1, 1, 0),
     ("task_returns_to_execution", "RitualDoc", ""): (1, 1, 1, 0),
-    ("relation_type node", "RelationTypeDoc", ""): (20, 20, 20, 0),
+    ("superseded", "RitualDoc", ""): (3, 3, 3, 0),
+    ("resolved-by", "RitualDoc", ""): (3, 3, 3, 0),
+    ("legacy-resolved", "RitualDoc", ""): (3, 3, 3, 0),
+    ("relation_type node", "RelationTypeDoc", ""): (23, 23, 23, 0),
     ("tagged_as", "ReviewDoc", "tags"): (1, 2, 1, 1),
     ("tagged_as", "TaskCodeDoc", "tags"): (1, 1, 1, 0),
     ("tagged_as", "AtomAdrDoc", "tags"): (3, 3, 3, 0),
     ("tagged_as", "RunDoc", "tags"): (1, 1, 1, 0),
     ("has_section", "ReviewDoc", ""): (6, 6, 6, 0),
     ("has_section", "TaskCodeDoc", ""): (21, 21, 21, 0),
+    ("has_section", "ViewDoc", ""): (10, 10, 10, 0),
 }
 
 # every difference the synthetic desk produces, by kind: each one has a category other than
