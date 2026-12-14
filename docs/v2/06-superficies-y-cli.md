@@ -61,13 +61,13 @@ Códigos de salida (`kimun.face.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambi
 | exit | cuándo |
 |---|---|
 | 0 | ok |
-| 1 | `*/missing` o `*/empty` por nombre (`find/empty`, `graph/empty`, `links/missing`, `docs/missing`, `models/no-file`, `eval/missing`) |
-| 2 | `*/ambiguous` |
-| 3 | namespaces `query` `models` `validate` `docs` `fields` `sections` `find` `graph` `edges` `semantic` `include` `links` `declare`; `:plan/rejected` salvo chequeo de capability |
-| 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy` |
-| 5 | namespaces `store` `route` `markdown` `index` `serve`; `cli/no-store`, `cli/store-exists` |
-| 6 | `cli/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | `plan/rejected` con `{:check :capability}` |
+| 1 | `*/missing` o `*/empty` en cualquier namespace, o `:eval/missing`, `:docs/no-file`, `:models/no-file`, `:cli/unknown-model`, `:file/not-found`, `:ref/unknown`, `:view/unknown`, `:notation/unknown` |
+| 2 | `*/ambiguous` (`:eval/ambiguous`) |
+| 3 | namespaces `author` `code-mode` `declare` `docs` `edges` `export` `fields` `find` `git` `graph` `include` `links` `models` `notation` `plugins` `projection` `query` `ref` `sections` `semantic` `session` `types` `validate` `view`; `:validate/missing`, `:eval/read-only`; `:plan/rejected` salvo chequeo de capability |
+| 4 | `*/conflict` o `*/stale` en cualquier namespace; `:plan/conflict`, `:store/stale`, `:store/busy` |
+| 5 | namespaces `index` `markdown` `route` `serve` `store`; `:cli/no-store`, `:cli/store-exists` |
+| 6 | `:cli/usage`, `:org.babashka/cli`, `:eval/not-available` |
+| 7 | `:plan/rejected` con `{:check :capability}`, `:path/forbidden` |
 | 70 | cualquier otra cosa |
 
 ## 2. El store `.kimun/` (retirado el 2026-12-02)
