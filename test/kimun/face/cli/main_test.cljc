@@ -24,6 +24,14 @@
     (is (string? (get-in envelope [:data :git])))
     (is (= envelope (:envelope (run "version"))) "the bare token is an alias of --version")))
 
+(deftest usage-lists-every-group-and-option
+  ;; --help is the surface list (README): every dispatched group and every
+  ;; option a group spec accepts must appear there
+  (doseq [g (sort (keys main/groups))]
+    (is (str/includes? main/usage (str g " ")) (str "group " g " missing from --help")))
+  (doseq [k (sort (keys main/group-specs))]
+    (is (str/includes? main/usage (str "--" (name k))) (str "option --" (name k) " missing from --help"))))
+
 (deftest unknown-first-token-is-the-evaluator-stub
   (let [{:keys [envelope]} (run "next" "task")]
     (is (false? (:ok envelope)))
