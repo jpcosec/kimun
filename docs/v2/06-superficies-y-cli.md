@@ -33,9 +33,9 @@ que transmiten en flujo (`stores heartbeat`: NDJSON; `mcp`: una línea JSON-RPC 
 §3):
 
 ```clojure
-{:ok true  :command "stores health" :store {:name "kimun" :path ".kimun"}
- :revision "<rev-id>|nil" :data {…} :warnings [{:type … :message …}]}
-{:ok false :error {:type "store/corrupt" :message "…" :data {…}} :exit 5}
+{:ok true  :command "declare read" :store nil :revision nil
+ :data {…} :warnings [{:type … :message …}]}
+{:ok false :error {:type "declare/missing" :message "…" :data {…}} :exit 1}
 ```
 
 - `:type` es el keyword del error (`03 §2`) impreso como `"ns/name"`; el stacktrace solo con `--debug` (a stderr).
