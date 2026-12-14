@@ -1,0 +1,3 @@
+rutas en el código: 43 · en la tabla: 43
+faltan en la tabla: []
+sobran en la tabla: []

@@ -323,7 +323,10 @@ desde 2026-12-04); html no.
 2. **Por modelo: el índice como grafo.** El `doc` que ve un lector
    (`lib/declare/reading.cljc`) trae `:front` (el frontmatter) y `:tables` (cada tabla
    de pipes del cuerpo con su ruta de secciones, su línea, la cabecera y las filas como
-   vectores de celdas). Un lector que quiere una proposición por fila o por celda la
+   vectores de celdas); con `(reading (files PATRÓN) LECTOR :ids)` trae además `:ids`,
+   `{ruta id}` de los documentos del proyecto que declaran `id`, para que un campo que
+   nombra otro documento por su ruta (`desk/rituals/phase.md`) llegue a su nodo
+   (`ritual-phase`) y no al nombre del archivo. Un lector que quiere una proposición por fila o por celda la
    emite desde ahí; nada se indexa si ningún lector lo declara.
 
 Las inyecciones de `tree-sitter-md` (`injections.scm`) no se consultan: dicen qué

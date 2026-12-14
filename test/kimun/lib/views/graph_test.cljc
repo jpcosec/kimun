@@ -31,6 +31,24 @@
     (is (= ["Service"] (get-in (get-in g [:nodes "svc.web"]) [:facets :types])))
     (is (= "docs/api.md" (get-in (get-in g [:nodes "at:docs/api.md#[[\"Auth\"]]"]) [:semantics :path])))))
 
+(deftest a-proposition-named-as-a-term-is-a-node-that-reifies-its-triple
+  ;; docs/v2/05-estado.md: a proposition named `prop:<id>` is a node of the graph (`:proposition`)
+  ;; and, as in the RDF projection, it says what triple it reifies: subject, predicate, object
+  (let [rdefs [{:op :def-relation :relation "depends-on" :doc "A depends on B"}
+               {:op :def-relation :relation "about-prop" :doc "A is about B"}]
+        d (db/transact (db/empty-db) host/host
+                       (conj rdefs {:op :assert :r "depends-on" :a 'svc.web :b 'svc.api}))
+        pid (:id (first (db/q d {:r "depends-on"})))
+        d2 (db/transact d host/host [{:op :assert :r "about-prop" :a {:proposition pid} :b 'Architecture}])
+        g (graph-db/db->graph d2)
+        pnode (str "prop:" pid)
+        out (into #{} (keep (fn [e] (when (= pnode (:from e)) [(:type e) (:to e)])) (:edges g)))]
+    (is (= "proposition" (get-in g [:nodes pnode :type])))
+    (is (= #{{:term "svc.web"} {:term "svc.api"}} (into #{} (keep (fn [[rel to]] (when (#{"vocab.rdf/subject" "vocab.rdf/object"} rel) {:term to}))) out)))
+    (is (contains? out ["vocab.rdf/predicate" "depends-on"])
+        "the predicate node is the relation term, as the projection names it")
+    (is (contains? out ["about-prop" "Architecture"]) "and what is said about the proposition stays too")))
+
 (deftest cli-graph-runs-over-governed-declarations-and-repo-architecture
   (testing "storeless project with kimun/*.clj evaluates graph-data without cycles"
     (let [dir (ktu/temp-dir "kimun-graph-decl-")]

@@ -235,3 +235,27 @@
     (is (= [:source] (map :via rows)))
     (is (= "x" (get-in (first rows) [:proposition :a :term])))
     (is (= [] (:results (props/about-path ps "d/zzz.md"))))))
+
+(deftest a-reader-that-asks-for-ids-resolves-a-path-to-the-id-its-file-declares
+  (let [rs (project "kimun/c.clj"
+                    "(ns c) (relation has-ritual \"d\")
+(reading (files \"desk/tasks/Board.md\")
+  (fn [doc]
+    (let [board (symbol (get-in doc [:front \"id\"]))]
+      (doseq [p (get-in doc [:front \"rituals\"])]
+        (when-let [rid (get (:ids doc) p)]
+          (has-ritual board (symbol rid))))))
+  :ids)")
+        fs {"desk/tasks/Board.md" "---\nid: board-001\nrituals:\n- desk/rituals/phase.md\n- desk/rituals/missing.md\n---\n"
+            "desk/rituals/phase.md" "---\nid: ritual-phase\n---\n# Phase\n"
+            "desk/notes.md" "# Sin frontmatter\n"}
+        out (run-readers rs fs)]
+    (is (= [] (:errors out)))
+    (is (= [{:r "c/has-ritual" :a {:term "board-001"} :b {:term "ritual-phase"}}]
+           (map #(select-keys % [:r :a :b]) (:emitted out))))
+    (is (= "desk/tasks/Board.md" (get-in (:emitted out) [0 :source :path]))))
+  (testing "a reader that does not ask for :ids does not see them"
+    (let [rs (project "kimun/c.clj" "(ns c) (relation seen \"d\")
+(reading (files \"a.md\") (fn [doc] (seen a (pr-str (contains? doc :ids)))))")
+          out (run-readers rs {"a.md" "---\nid: a\n---\n" "b.md" "---\nid: b\n---\n"})]
+      (is (= ["false"] (mapv :b (:emitted out)))))))

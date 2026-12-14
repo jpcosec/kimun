@@ -12,4 +12,5 @@
 (reading (files "desk/**/*.md") read-sections)
 (reading (files "runs/subagents/**/run.md") read-sections)
 (reading (files "deskops/data/views/*.md") read-sections)
+(reading (files "views/*.md") read-sections)
 (reading (files "sldb/relation_types/*.md") read-sections)

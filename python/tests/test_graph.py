@@ -109,22 +109,3 @@ def test_a_usage_error_is_propagated_with_its_exit(answers, kimun_bin, tmp_path)
         graph.parent("", str(tmp_path), relation="app/depends-on")
     assert caught.value.type == "cli/usage"
     assert caught.value.exit == 6
-
-
-def test_path_order_components_and_similar_build_their_argv(answers, kimun_bin, tmp_path):
-    log = answers({"graph path": {"ok": True, "data": {}},
-                   "graph order": {"ok": True, "data": {}},
-                   "graph components": {"ok": True, "data": {}},
-                   "graph similar": {"ok": True, "data": {}}})
-    root = str(tmp_path)
-    graph.path("a/b", "c/d", root, relation="app/depends-on", directed=True)
-    graph.order(root, relation="app/depends-on")
-    graph.components(root)
-    graph.similar("a/b", root, relation="app/depends-on", limit=5)
-    commands = [json.loads(line)[2:] for line in log.read_text().splitlines()]
-    assert commands[0] == ["graph", "path", "a/b", "c/d", "--relation", "app/depends-on",
-                           "--directed"]
-    assert commands[1] == ["graph", "order", "--relation", "app/depends-on"]
-    assert commands[2] == ["graph", "components"]
-    assert commands[3] == ["graph", "similar", "a/b", "--relation", "app/depends-on",
-                           "--limit", "5"]

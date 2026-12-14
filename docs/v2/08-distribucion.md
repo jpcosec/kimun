@@ -51,8 +51,11 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 |---|---|
 | `bb lint` | anillos + docstrings + regla "sin `def` mutable en anillo 0" (`scripts/check_rings.clj`) |
 | `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
+| `bb versions check\|sync\|outdated` | versiones directas declaradas una vez en `versions.edn` (`scripts/versions.clj`); `check` (el que corre `bb lint`) falla si un manifiesto se separa de `versions.edn` |
+| `bb budget [args…]` | presupuesto de trabajo sobre `desk/` (`scripts/bench/desk_budget.py`): tiempos de lectura/consulta en frío, con residente y tras editar; sale 1 por encima del presupuesto |
+| `bb coverage [args…]` | cobertura de namespaces y vars por anillo sobre `src/kimun/**/*.cljc` (`scripts/check_coverage.clj`) |
 | `bb oracle` | oráculo independiente en Python (`scripts/canon_oracle.py`) |
-| `bb test-python` | pruebas Python bajo `tests/` (`unittest`, p. ej. `scripts/deskops_compare.py`); no forma parte de `bb test` |
+| `bb test-python` | pruebas Python bajo `tests/` (`unittest`: `scripts/deskops_compare.py` y que esta tabla liste exactamente las tareas de `bb.edn`); no forma parte de `bb test` |
 | `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.face.cli.main/-main` desde `src/` (desarrollo; `bin/kimun` es su envoltorio) |

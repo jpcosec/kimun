@@ -1,4 +1,4 @@
-(ns desk.lifecycle (:require [desk.base :refer [isa tagged has-subject has-severity has-moment relation-source relation-target relation-type has-name has-direction has-cardinality has-axis has-source-types has-target-types task-activates task-completes task-hands-to-closeout task-returns-to-execution supersedes ref-id basename vals-of term]]))
+(ns desk.lifecycle (:require [desk.base :refer [isa tagged has-subject has-severity has-moment relation-source relation-target relation-type has-name has-direction has-cardinality has-axis has-source-types has-target-types task-activates task-completes task-hands-to-closeout task-returns-to-execution task-hands-to-testing superseded resolved-by legacy-resolved supersedes ref-id basename vals-of term]]))
 
 (defmacro each [rel id f k]
   `(doseq [v# (~'vals-of ~f ~k)] (~rel ~id (~'term v#))))
@@ -15,6 +15,10 @@
     "task_completes" (task-completes a b)
     "task_hands_to_closeout" (task-hands-to-closeout a b)
     "task_returns_to_execution" (task-returns-to-execution a b)
+    "task_hands_to_testing" (task-hands-to-testing a b)
+    "superseded" (superseded a b)
+    "resolved-by" (resolved-by a b)
+    "legacy-resolved" (legacy-resolved a b)
     "supersedes" (supersedes a b)
     nil))
 
