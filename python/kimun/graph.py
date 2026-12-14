@@ -100,6 +100,45 @@ def find(text: str, project: Optional[str] = None, *, kind: Optional[str] = None
     return _data(argv, project=project, binary=binary, timeout=timeout)
 
 
+def path(from_: str, to: str, project: Optional[str] = None, *,
+         relation: Optional[str] = None, directed: bool = False,
+         binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph path FROM TO [--relation R] [--directed]`: the shortest path between them.
+
+    `path` is nil when there is none; `length` is the number of hops (nil too).
+    """
+    argv = ["graph", "path", str(from_), str(to), *_flag("--relation", relation),
+            *(["--directed"] if directed else [])]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def order(project: Optional[str] = None, *, relation: Optional[str] = None,
+          binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph order [--relation R]`: dependency layers (`layers`, `order`).
+
+    A cycle is not an answer: the CLI fails with `graph/cycle` (exit 3), raised here as
+    `KimunError`.
+    """
+    argv = ["graph", "order", *_flag("--relation", relation)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def components(project: Optional[str] = None, *, relation: Optional[str] = None,
+               binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph components [--relation R]`: weakly connected components and isolated nodes."""
+    argv = ["graph", "components", *_flag("--relation", relation)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def similar(node_id: str, project: Optional[str] = None, *, relation: Optional[str] = None,
+            limit: Optional[int] = None, binary: Optional[str] = None,
+            timeout: float = 600.0) -> Mapping[str, Any]:
+    """`kimun graph similar ID [--relation R] [--limit N]`: nodes that share targets with ID."""
+    argv = ["graph", "similar", str(node_id), *_flag("--relation", relation),
+            *_flag("--limit", limit)]
+    return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
 def export(project: Optional[str] = None, *, relation: Optional[str] = None,
            output: Optional[str] = None, binary: Optional[str] = None,
            timeout: float = 600.0) -> Mapping[str, Any]:

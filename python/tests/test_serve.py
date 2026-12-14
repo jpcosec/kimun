@@ -188,6 +188,31 @@ def test_save_batch_sends_changes_and_rejects_a_bad_action(server):
         client.apply_changes([{"id": "note", "action": "delete"}])
 
 
+def test_the_graph_analysis_routes_use_their_query(server):
+    for path in ("/api/graph/path", "/api/graph/order", "/api/graph/components",
+                 "/api/graph/similar"):
+        _Handler.answers[f"GET {path}"] = (200, {"ok": True, "data": {"route": path}})
+    client = serve.client(server)
+    assert client.graph_path("a/b", "c/d")["route"] == "/api/graph/path"
+    client.graph_path("a/b", "c/d", relation="app/depends-on", directed=True)
+    assert client.graph_order()["route"] == "/api/graph/order"
+    client.graph_order(relation="app/depends-on")
+    assert client.graph_components()["route"] == "/api/graph/components"
+    client.graph_components(relation="app/depends-on")
+    assert client.graph_similar("a/b")["route"] == "/api/graph/similar"
+    client.graph_similar("a/b", relation="app/depends-on", limit=4)
+    assert [path for _, path, _, _ in _Handler.seen] == [
+        "/api/graph/path?from=a%2Fb&to=c%2Fd",
+        "/api/graph/path?from=a%2Fb&to=c%2Fd&relation=app%2Fdepends-on&directed=true",
+        "/api/graph/order",
+        "/api/graph/order?relation=app%2Fdepends-on",
+        "/api/graph/components",
+        "/api/graph/components?relation=app%2Fdepends-on",
+        "/api/graph/similar?node=a%2Fb",
+        "/api/graph/similar?node=a%2Fb&relation=app%2Fdepends-on&limit=4",
+    ]
+
+
 def test_catalog_plugins_models_doctor_lint_and_detector_use_their_routes(server):
     for path in ("/api/catalog", "/db/summary", "/api/plugins", "/api/models",
                  "/api/models/show", "/api/models/check", "/doctor", "/lint",

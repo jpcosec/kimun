@@ -255,6 +255,27 @@ class Client:
         """`GET /detector/status`: the resident mutation detector's snapshot."""
         return self.data("GET", "/detector/status")
 
+    def graph_path(self, from_: str, to: str, relation: Optional[str] = None,
+                   directed: bool = False) -> Mapping[str, Any]:
+        """`GET /api/graph/path?from=A&to=B[&relation=R&directed=true]`: shortest path."""
+        return self.data("GET", "/api/graph/path",
+                         query={"from": from_, "to": to, "relation": relation,
+                                "directed": "true" if directed else None})
+
+    def graph_order(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/order[?relation=R]`: dependency layers of the graph."""
+        return self.data("GET", "/api/graph/order", query={"relation": relation})
+
+    def graph_components(self, relation: Optional[str] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/components[?relation=R]`: connected components and isolated nodes."""
+        return self.data("GET", "/api/graph/components", query={"relation": relation})
+
+    def graph_similar(self, node: str, relation: Optional[str] = None,
+                      limit: Optional[int] = None) -> Mapping[str, Any]:
+        """`GET /api/graph/similar?node=ID[&relation=R&limit=N]`: nodes sharing targets."""
+        return self.data("GET", "/api/graph/similar",
+                         query={"node": node, "relation": relation, "limit": limit})
+
     def documents(self) -> Mapping[str, Any]:
         """`GET /graph`: `{documents, unavailable}`, the store-era document list.
 
