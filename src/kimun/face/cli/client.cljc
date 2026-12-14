@@ -197,7 +197,7 @@
    `kimun graph cycles` answered `unknown subcommand` until the resident was restarted,
    2026-12-13), or the answer is its own project load failing rather than a verdict on `argv`.
    The command then runs locally, which is where the answer is right."
-  "the resident is running older code and does not know this command, or it is answering with its own project load")
+  "the resident is running older code and does not know this command, or it is answering with its own project load; `kimun resident stop` clears it")
 
 (defn stale-usage-answer?
   "True when resident response `resp` is a usage failure that says the command is unknown: the

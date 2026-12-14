@@ -39,8 +39,9 @@
     (is (not (client/stale-usage-answer? {:exit 0 :output "unknown subcommand"})))
     (is (not (client/stale-usage-answer? {:exit 3 :output "unknown subcommand"})))
     (is (not (client/stale-usage-answer? {:exit 6}))))
-  (testing "the message the CLI prints says what happened"
-    (is (re-find #"older code" client/stale-answer))))
+  (testing "the message the CLI prints says what happened and how to clear it"
+    (is (re-find #"older code" client/stale-answer))
+    (is (re-find #"kimun resident stop" client/stale-answer))))
 
 (deftest a-residents-own-project-load-is-not-answered-by-it
   ;; 2026-12-14: with a live resident whose session state was stale, `kimun models check`,
