@@ -118,11 +118,11 @@ declaraciones de `kimun/` y una sesión en memoria o Datalevin.
 | `stores check` | — | `{:name :path :hash-alg :revisions :trees :objects :head :links}` + `:routes-root :route-count :routes-complete? :routes-missing :routes-outside` si hay documentos registrados con archivo (abajo, «Rutas») + `:documents` si hay findings; abre por replay; store inválido ⇒ `store/invalid` (5) |
 | `stores verify` | — | `{:checked :bad}`; verify-full (replay + hash); corrupción ⇒ `store/corrupt` (5) |
 | `stores show` | — | `{:name :path :hash-alg :links :head :capabilities}`; sin replay |
-| `stores health` | `[--full]` | `{:status :summary :findings :actions :next :scope}`; `ok \| degraded \| needs-human`. Igual que `sense`, abre solo los documentos que git reporta cambiados desde el puntero (ver `stores sense`); `--full` abre todos |
-| `stores sense` | `[--once] [--full]` | una observación read-only: `{:mode :once :observed-at :tracked :valid :signals :counts :summary :scope}`; con repositorio git con commits **y** puntero (`stores seen`) pregunta a git qué rutas cambiaron entre el puntero y el árbol de trabajo (lo no commiteado y lo no seguido incluidos; un renombre cuenta en la ruta vieja y en la nueva) y **solo abre y hashea esos documentos**: uno cuya ruta git no reporta cuenta como válido a nivel de archivo, y solo se le hacen las comprobaciones que salen del store (huérfano, contrato movido/inconsistente, parser no disponible); `unextractable`, `rebuild-mismatch` y `noise` necesitan el texto y solo se detectan en los documentos que se abren. Sin git, sin commits o sin puntero, o con `--full`, abre todos como antes; un puntero dañado es `git/bad-pointer`. `:scope` `{:mode :git\|:full :since :head :changed :opened}` dice qué camino se usó (`:opened` = archivos leídos). **Nadie mueve el puntero aquí**: si alguien lo movió con el store desfasado, el camino por git no ve ese desfase (`--full` sí); y un documento en un archivo ignorado por git no se ve cambiar. La verificación de hashes de los objetos del store (`verify`) se hace igual en ambos caminos; reusa `kimun.surface.diagnostics`, no escribe ni en el store ni en `<store>/cache/` y no inicia daemon. `:observed-at` es la hora de esta respuesta, no un evento persistido; las señales cubren las categorías del diagnóstico, no todo cambio topológico. Distingue fuente, contrato y recálculo (`10 §11.1`, K6): `source/*` frente a `contract/changed`, `contract/parser-unavailable`, `contract/inconsistent` y `contract/rebuild-mismatch`; el `:detail` lleva `content-ok`, `contract-ok`, `contract {:status :changed}` y `:registered-root`/`:rebuilt-root` |
-| `stores changed` | `[--since COMMIT]` | solo lectura: pregunta a git qué archivos cambiaron entre COMMIT y el árbol de trabajo (incluye lo sin commitear y lo nuevo sin seguimiento no ignorado; sin hashear nada por cuenta propia) y, solo de los cambiados con alguna marca (`docs mark`), el estado de cada marca (`anchored \| mutated \| ambiguous \| missing`, o `unknown` con `:reason` si COMMIT no dice qué había) comparando el texto de COMMIT (`git show`) con el de ahora. `{:since :head :dirty :changed :marks :summary}`. Sin `--since` usa el puntero de `stores seen` (si no hay, error de uso que dice cómo crearlo); `:data` añade `:pointer`. No mueve el puntero ni toca el store; fuera de un repositorio git: `git/not-a-repository`. Al lado de `stores sense`, que no cambia |
-| `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit», en `<store>/seen.edn` (`{:commit sha}`, escritura atómica, fuera del log). Sin `--set` solo lee: `{:commit :head :behind}`; con `--set` (COMMIT; `HEAD` es uno) lo mueve —lo único que escribe— y responde `{:previous :commit :head :behind}`. `include build` lo deja en HEAD si el proyecto es un repositorio git con commits. Ilegible o con un sha desconocido: `git/bad-pointer` |
-| `stores heartbeat` | `[--interval SECONDS] [--beats N] [--full]` | daemon: repite la observación de `stores sense` (cada latido pregunta a git; `--full`: abre todos los documentos; la `observation` lleva `:scope`) cada intervalo y la escribe como NDJSON (`started`, `beat`/`error`, `stopped`); no escribe en el store. Contrato abajo, «El latido» |
+| `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose`, si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
+| `stores sense` | `[--once] [--full]` | `{:mode :once :observed-at :certainty :consequences}` y, dentro de un repo git, `:changed` (`{:since :head :dirty :files}` + `:pointer` si hay); solo lectura: `(certainty)` y `(consequences)` del proyecto y git/anclas desde el puntero (`seen.edn`) o HEAD; no abre store ni escribe |
+| `stores changed` | `[--since COMMIT]` | solo lectura: git entre COMMIT (o el puntero) y el árbol (`:since :head :dirty :files [{:path :anchors}]`, +`:pointer`); sin `--since` ni puntero es `cli/usage`; no mueve el puntero, fuera de git `git/not-a-repository` |
+| `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit» en `<store>/seen.edn` (`{:commit sha}`, escritura atómica): sin `--set` solo lee `{:head :behind}`; con `--set` (COMMIT; `HEAD` vale) lo mueve y responde `{:commit :head :behind}`; ilegible o sha desconocido: `git/bad-pointer` |
+| `stores heartbeat` | `[--interval SECONDS] [--beats N] [--full]` | daemon NDJSON: un detector residente en memoria (`tick!`) da la observación de `stores sense` en cada latido; `started`/`beat`/`error`/`stopped` abajo |
 | `stores update` | — | `{:updated [name] :skipped [{:document :category :action}] :status}`; todos los reparados van en UNA revisión |
 | `stores reconcile` | `[ROOT] [--apply]` | `{:root :discovered :missing :stale :applied}`; sin `--apply` no escribe |
 | `stores link` | `NAME PATH` | `{:link {:name :path} :resolved}` |
@@ -131,63 +131,33 @@ declaraciones de `kimun/` y una sesión en memoria o Datalevin.
 
 #### El latido (`stores heartbeat`)
 
-Contrato del daemon de heartbeat que el dueño propuso el 2026-11-14 (cabecera de `14`): su **única
-función es sensar**. Código: `kimun.face.cli.commands.stores/heartbeat` (el bucle, sin proceso ni reloj propios).
+Contrato del daemon de heartbeat (dueño, 2026-11-14): su **única función es sensar**. Código:
+`kimun.face.cli.commands.stores/heartbeat`.
 
-**Qué hace y qué no.** Cada latido abre el store desde cero y recalcula la misma observación que
-`stores sense` (mismo código): las señales de `kimun.surface.signals` sobre el diagnóstico existente.
-No despacha acciones, no llama LLMs, no calcula embeddings, no repara, y no escribe en el store, el
-log, las cabeceras, la caché ni ningún otro archivo. No cambia la identidad ni amplía qué topologías
-se observan: cubre las categorías del diagnóstico, igual que `sense`. No guarda nada entre latidos
-salvo, en memoria, la huella de la última observación exitosa (para `changed`).
+**Qué hace.** Abre un **detector residente en memoria** (`ops.detector/open-detector` con
+`:tolerant? true :memory? true`, sin store). Cada latido corre `detector/tick!` (que relee lo que
+git dice cambiado y recalcula certeza y consecuencias) y, si el proyecto está en git, añade
+`changed` (`changed-data`); el `:data` de cada `beat` es el mismo que el de `stores sense`. No
+declara reglas cerradas, así que el detector no ejecuta acciones; no escribe en disco ni guarda
+estado entre latidos (la sesión es en memoria). No llama LLMs, no calcula embeddings y no
+repara nada.
 
-**Salida.** NDJSON en stdout, con flush por línea; `--format` no aplica al flujo. Registros, en orden:
+**Salida.** NDJSON en stdout, con flush por línea; `--format` no aplica al flujo. Cada registro
+lleva `event`, en orden:
 
-| `kind` | cuándo | campos |
+| `event` | cuándo | campos |
 |---|---|---|
-| `started` | una vez, al inicio | `schema` (`"kimun.heartbeat/1"`), `at`, `store {name path}`, `interval-ms`, `beats` (`null` = sin límite) |
-| `beat` | observación lograda | `seq`, `store`, `revision` (cabecera observada), `changed`, `elapsed-ms`, `observation` = el `:data` de `stores sense` sin `:mode` (`observed-at tracked valid signals counts summary scope`) |
-| `error` | observación fallida | `seq`, `at`, `error {type message data}` (la forma del envelope de fallo), `consecutive-errors`, `elapsed-ms` |
-| `stopped` | una vez, al terminar en orden | `at`, `reason` (`beats` · `cancelled` · `fatal`), `beats` (intentos), `errors` (fallidos); siempre esos cuatro. Con `fatal` se añade `error {type message}` |
+| `started` | una vez, al inicio | `started-at`, `interval-ms`, `beats` (`null` = sin límite) |
+| `beat` | observación lograda | `beat` (intento, 1-based), `at`, `data` = los datos de `stores sense`, `detector {mode ticks events actions}` |
+| `error` | observación fallida | `beat`, `at`, `error {type message data}` (la forma del error del envelope) |
+| `stopped` | una vez, al terminar | `stopped-at`, `beats` (intentos), `errors` (fallidos), `reason: "completed"` |
 
-**Semántica de la observación.**
-
-- Un `beat` es el **estado completo** recalculado, no un delta: quien llega tarde o pierde una línea
-  no pierde información; el siguiente latido la repite. Dos latidos sin cambios dan las mismas señales.
-- `changed` compara cabecera, `tracked`, `valid` y señales con la última observación lograda **de este
-  proceso** (el primer latido es `true`; la hora no cuenta). Es una ayuda para el consumidor, no un
-  evento: no se persiste y no sobrevive al proceso.
-- Una señal no es una acción ni un hecho registrado: quién responde, y cómo, queda fuera del daemon.
-- `seq` cuenta intentos desde 1, logrados o no.
-
-**Intervalo.** `--interval SECONDS`, con decimales; por defecto 30, mínimo 0.1, máximo 86400. Es un
-retardo fijo contado **desde el final** de una observación: las observaciones nunca se solapan ni se
-acumulan si una tarda más que el intervalo. `--beats N` termina tras N intentos (para scripts y pruebas).
-
-**Error transitorio.** Toda observación fallida se trata como transitoria: se emite `error`, el bucle
-sigue y el latido siguiente vuelve a abrir el store desde cero (por ejemplo, un store que desaparece
-y vuelve: `cli/no-store` y luego `beat`). No hay reintento inmediato ni espera creciente, y el daemon
-no decide rendirse: `consecutive-errors` deja esa decisión al consumidor.
-
-**Cancelación.** SIGINT o SIGTERM se atienden entre observaciones y durante la espera, nunca a mitad
-de una: se emite `stopped` con `reason: "cancelled"` y el proceso termina con el estado de la señal
-(130 o 143). El proceso espera ese registro hasta 2 s; si la observación en curso tarda más, termina
-sin `stopped`. Con `--beats`, `reason: "beats"` y exit 0.
-
-**Consumidor ausente.** Si el consumidor cierra stdout, el bucle termina sin escribir más (exit 0).
-No hay registro `stopped` para ese caso: `stdout-closed` es un resultado interno del bucle
-(`kimun.surface.heartbeat/outcomes`), no un `reason`. Un fin de flujo sin `stopped` debe leerse como
-final abrupto. El cierre se detecta sobre el stdout del proceso (`System/out`): es el único destino
-soportado; si se invoca el comando en proceso con `*out*` reasignado, las líneas van a ese writer y
-el cierre del consumidor no se detecta.
-
-**Fallo fatal.** Si falla el propio bucle (no una observación), el flujo termina con `stopped`,
-`reason: "fatal"`, los mismos `beats`/`errors` y `error {type message}` (tipo `heartbeat/fatal`), y el
-proceso sale con 70. Ese registro se escribe si stdout aún lo admite.
-
-**Límites conocidos.** Cada latido incluye la verificación de hashes del store (`stores check`), así
-que su costo crece con el store; el intervalo lo elige quien lo lanza (bajo `memcap` si el store es
-grande, `AGENTS.md`). No hay activación por eventos: el daemon solo da el pulso.
+Al terminar, el comando devuelve además su envelope `{:beats :errors}` (marcado `:streamed`: no se
+imprime). `--interval SECONDS`, con decimales, por defecto 30, mínimo 0.1 y máximo 86400; es una
+espera entre el final de un latido y el siguiente (`--beats N`, entero positivo, corta tras N
+intentos). Un `--interval` o `--beats` inválidos son `cli/usage`; `--beats` ausente late hasta
+SIGINT/SIGTERM, que se atienden entre latidos y terminan emitiendo `stopped` con
+`reason: "completed"`. Un fallo de una observación se emite como `error` y el bucle sigue.
 
 ### include
 
