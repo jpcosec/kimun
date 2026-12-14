@@ -28,7 +28,9 @@
 
 ## 1. Envelope, opciones globales y códigos de salida
 
-Todo comando escribe **un** valor en stdout, construido por `kimun.face.cli.out`:
+Todo comando escribe **un** valor en stdout, construido por `kimun.face.cli.out`, salvo los dos
+que transmiten en flujo (`stores heartbeat`: NDJSON; `mcp`: una línea JSON-RPC por respuesta, ver
+§3):
 
 ```clojure
 {:ok true  :command "stores health" :store {:name "kimun" :path ".kimun"}
@@ -39,7 +41,7 @@ Todo comando escribe **un** valor en stdout, construido por `kimun.face.cli.out`
 - `:type` es el keyword del error (`03 §2`) impreso como `"ns/name"`; el stacktrace solo con `--debug` (a stderr).
 - Un comando con `:warnings` sigue en `:ok true`.
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
-- **Excepción explícita: `stores heartbeat`.** Es el único comando que escribe una secuencia en stdout (NDJSON, un registro JSON compacto por línea) en vez de un envelope; su contrato está en §3, «El latido». Un fallo anterior al primer registro (opción inválida, sin store) sí es el envelope de fallo habitual.
+- **Excepciones explícitas: `stores heartbeat` y `mcp`.** `stores heartbeat` escribe una secuencia en stdout (NDJSON, un registro JSON compacto por línea) en vez de un envelope; su contrato está en §3, «El latido» (`mcp` escribe una línea JSON-RPC por respuesta, §3 `mcp`). Un fallo anterior al primer registro (opción inválida, sin store) sí es el envelope de fallo habitual.
 
 Opciones globales (`kimun.face.cli.args`):
 
