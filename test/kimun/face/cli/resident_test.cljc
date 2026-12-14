@@ -30,6 +30,14 @@
                    kimun-bin argv)]
     (assoc res :json (try (json/parse-string (:out res) true) (catch Throwable _ nil)))))
 
+(defn- cli-stderr
+  "The subprocess stderr without babashka's own min-version warning, which is emitted when the
+  local bb is older than `bb.edn`'s `:min-bb-version` and is not kimun output."
+  [res]
+  (->> (str/split-lines (str (:err res)))
+       (remove #(str/starts-with? % "WARNING: this project requires babashka "))
+       (str/join "\n")))
+
 (defn- setup-project!
   "Creates a minimal storeless project with one declaration and one Markdown doc."
   []
@@ -270,7 +278,7 @@
     (fn [{:keys [root env]}]
       (let [res (run-cli root env "graph" "cycles")]
         (is (= 0 (:exit res)) (pr-str res))
-        (is (= "" (str (:err res))) (pr-str (:err res)))
+        (is (= "" (cli-stderr res)) (pr-str (:err res)))
         (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))
     {:ok true :pid 424242 :groups ["declare" "eval"]}))
 
@@ -292,7 +300,7 @@
       (spit (str decl) "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
       (let [ok (run-cli root env "declare" "read")]
         (is (= 0 (:exit ok)) (pr-str ok))
-        (is (= "" (str (:err ok))) (pr-str (:err ok)))
+        (is (= "" (cli-stderr ok)) (pr-str (:err ok)))
         (is (true? (get-in ok [:json :ok])) (pr-str ok)))
       (finally
         (run-cli root env "resident" "stop")
