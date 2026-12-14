@@ -110,7 +110,11 @@
                   ["types" "list" "extra"]
                   ["plugins" "list" "extra"]
                   ["include" "check" "extra"]
-                  ["code" "catalog" "extra"]]]
+                  ["code" "catalog" "extra"]
+                  ["resident" "status" "extra"]
+                  ["extract" "TaskDoc" "extra"]
+                  ["render" "TaskDoc" "extra"]
+                  ["validate" "TaskDoc" "extra"]]]
       (let [e (:envelope (main/run (conj argv "--format" "json") {"USER" "tester"} (str dir)))]
         (is (= "cli/usage" (get-in e [:error :type])) (str argv " " (pr-str e)))
         (is (= 6 (:exit e)) (str argv))))))

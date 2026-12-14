@@ -333,10 +333,14 @@
 
 (defn dispatch
   "Dispatches `kimun resident [status|stop|start]`."
-  [sub _args opts ctx]
+  [sub args opts ctx]
   (let [action (or sub "status")
         {:keys [root socket lock meta]} (resolve-paths opts ctx)]
-    (case action
+    (if (seq args)
+      (out/failure :cli/usage
+                   (str "`resident " action "` takes no positional arguments, got " (pr-str (vec args)))
+                   {:group "resident" :subcommand action :args (vec args)} 6)
+      (case action
       "status"
       (let [resp (try (client/send-request socket {:op "status"}) (catch Throwable _ nil))]
         (out/ok "resident status"
@@ -363,10 +367,10 @@
                        {:root root :socket socket :lock lock}
                        4)))
 
-      (out/failure :cli/usage
-                   (str "unknown subcommand `resident " action "`; expected: status, stop, start")
-                   {:group "resident" :subcommand action :known ["status" "stop" "start"]}
-                   6))))
+        (out/failure :cli/usage
+                     (str "unknown subcommand `resident " action "`; expected: status, stop, start")
+                     {:group "resident" :subcommand action :known ["status" "stop" "start"]}
+                     6)))))
 
 (defn -main
   "CLI entry point when spawned as `bb -m kimun.face.cli.resident`."

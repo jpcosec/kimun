@@ -9,6 +9,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.walk :as walk]
+            [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.kernel.base.err :as err]
             [kimun.ops.plugins :as plugins]))
@@ -148,7 +149,16 @@
                    3))))
 
 (defn dispatcher
-  "Group dispatcher for `extract`, `render`, and `validate`."
+  "Group dispatcher for `extract`, `render`, and `validate`. The group takes the model as its
+   first positional argument and nothing else: an extra one is a mistake, not something to
+   ignore (`extract TaskDoc --input doc.md extra` used to answer ok, 2026-12-13)."
   [command]
   (let [f ({"extract" extract-cmd "render" render-cmd "validate" validate-cmd} command)]
-    (fn [sub _args opts ctx] (f sub opts ctx))))
+    (fn [sub args opts ctx]
+      ;; The model arrives as `sub` (`kimun extract TaskDoc …`); any positional after it is extra.
+      (when (seq args)
+        (cli-args/usage! command sub
+                         (str "`" command "` takes at most one MODEL, got "
+                              (pr-str (vec (cons sub args))))
+                         {:args (vec (cons sub args))}))
+      (f sub opts ctx))))
