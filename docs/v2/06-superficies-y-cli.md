@@ -67,6 +67,11 @@ Todo comando escribe **un** valor en stdout, construido por `kimun.cli.out`:
 En un proyecto sin store (declaraciones en `kimun/`, sin `.kimun/`), `:store` y `:revision` salen
 `null` (comprobado el 2026-12-14 con `declare read` y `eval`).
 
+**`--` corta las opciones** (`src/kimun/face/cli/args.cljc`): lo que va detrás es posicional tal cual,
+incluso `--format`; una opción tiene que ir antes. `kimun graph find -- -x` busca el texto `-x`.
+Un valor que empieza por `:` es un valor, no una opción: `models remove-field NoteDoc :note.model/tags`
+y `models remove-field NoteDoc note.model/tags` son lo mismo (2026-12-14).
+
 - `:type` es el keyword del error (`03 §2`) impreso como `"ns/name"`; el stacktrace solo con `--debug` (a stderr).
 - Un comando con `:warnings` sigue en `:ok true`.
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
@@ -85,19 +90,19 @@ Opciones globales (`kimun.cli.args`):
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
-Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 store/serve (runtime), 6 uso, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, ingest, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|
 | 0 | ok |
-| 1 | `*/missing` o `*/empty` por nombre (`find/empty`, `graph/empty`, `links/missing`, `docs/missing`, `models/no-file`, `eval/missing`) |
+| 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model` (los `*/ambiguous` van a 2) |
 | 2 | `*/ambiguous` |
-| 3 | namespaces `query` `models` `validate` `docs` `fields` `sections` `find` `graph` `edges` `semantic` `include` `links` `declare`; `:plan/rejected` salvo chequeo de capability |
-| 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy` |
-| 5 | namespaces `store` `route` `markdown` `index` `serve`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc:17-18` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
+| 3 | rechazo de entrada: namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
+| 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
+| 5 | namespaces `markdown` `serve` `ingest`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | `plan/rejected` con `{:check :capability}` |
-| 70 | cualquier otra cosa |
+| 7 | capability que la operación no tiene: `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
+| 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `datalevin/missing-fn`, `detector/closed` |
 
 ## 2. El store `.kimun/` (formato 4; 2/3 legados)
 

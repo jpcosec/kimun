@@ -179,3 +179,21 @@
       (let [e (run "graph" "data" "--limit" "2")]
         (is (true? (:ok e)) (pr-str e))
         (is (= 1 (get-in e [:data :stats :returned-edges])) (str "one proposition, one edge: " (pr-str e)))))))
+
+(deftest the-double-dash-ends-the-options
+  ;; `--` makes what follows positional, verbatim, `--format` included. A value with a leading dash
+  ;; is only writable behind it; a value with a leading colon needs no help (2026-12-14).
+  (let [dir (ktu/temp-dir "kimun-dashdash-")
+        _ (fs/create-dirs (fs/path dir "kimun"))
+        _ (spit (str (fs/path dir "kimun" "p.clj")) "(ns p)\n(relation isa \"d\")\n(isa a b)\n")
+        run (fn [& argv] (:envelope (main/run (vec argv) {"USER" "tester"} (str dir))))]
+    (testing "a text that starts with a dash is reachable behind it"
+      (let [e (run "graph" "find" "--" "-x")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "-x" (get-in e [:data :query])))))
+    (testing "an option after it is a positional, so the command sees an extra argument"
+      (let [e (run "graph" "find" "--" "a" "--format" "json")]
+        (is (= "cli/usage" (get-in e [:error :type])) (pr-str e)))
+      (testing "and with the option before it, the same command answers"
+        (let [e (run "graph" "find" "--format" "json" "--" "-x")]
+          (is (true? (:ok e)) (pr-str e)))))))
