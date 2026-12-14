@@ -56,7 +56,7 @@ Evaluar las declaraciones no corre ninguna receta: solo las registra.
 
 - El docstring tipado como materialización de una clase.
 - Generar hacia algo que no es un archivo (una respuesta de la API, una vista).
-- Qué hacer con un archivo generado cuya declaración desapareció (hoy: nada; nada se borra solo).
+- Qué hacer con un archivo generado cuya declaración desapareció: **resuelto** (`generate_orphans_test`): se detecta por el manifiesto `.kimun/generated-manifest.edn` o por las declaraciones de `git HEAD`, sale como `:orphan` y con `--check` hace fallar el comando; nunca se borra solo.
 - El porqué, quién y cuándo, igual que en `diseno-evaluar.md §6`.
 
 ## 5. Decidido al implementar
@@ -71,4 +71,4 @@ Evaluar las declaraciones no corre ninguna receta: solo las registra.
 - **El comando** trabaja sobre el proyecto (`kimun/`), no acepta FILE (`cli/usage`). Orden: evaluar, validar **todas** las rutas, correr **todas** las recetas, y solo entonces escribir; un fallo en cualquiera de las tres primeras deja el árbol igual. Una ruta se rechaza (`declare/bad-generated`, exit 3) si está bajo `kimun/`, `.git/` o `.kimun/`, si es un directorio, si sale de la raíz por un enlace simbólico (también uno colgante) o si un enlace que queda dentro de la raíz entra en `kimun/`, `.git/` o `.kimun/`. La comparación es de texto UTF-8; `:bytes` es el largo en bytes del texto que da la receta.
 - **`--check` y el código de salida.** Con `--check` el estado es `:missing|:differs|:same` y, si algún archivo no es `:same`, la respuesta es el fallo `declare/generated-differs` con exit **3** y los mismos datos que la respuesta de éxito: es el mismo convenio de `include check` (`include/drift`, 3: «lo declarado y lo que hay discrepan»). `stores health` no sirve de modelo: su veredicto va en `:status` de una respuesta `ok`. No se añadió ningún código.
 - `declare about --path RUTA` de un archivo generado trae una fila `{:via :generated :proposition p :side :other}`. `declare anchors` no cambió: solo mira los nodos `{:anchor …}`, así que ignora los `{:generated …}`.
-- Sigue sin hacerse lo que §4 deja fuera. En particular: un archivo generado cuya declaración desapareció no se detecta ni se borra.
+- **Huérfanos.** Un archivo generado cuya `(generated …)` desapareció se informa como `:orphan` (en `:files` y en `:orphans`) y hace fallar `--check` con exit 3; no se borra nunca solo (decisión del dueño, `docs/v2/05-estado.md` decisión 55). Se detecta por el manifiesto `.kimun/generated-manifest.edn` que escribe cada corrida con store, y sin store por las declaraciones de `git HEAD`; cubierto en `test/kimun/face/cli/generate_orphans_test.cljc`.
