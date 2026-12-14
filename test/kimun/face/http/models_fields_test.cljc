@@ -4,6 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.face.http.routes :as routes]
             [kimun.face.http.support :refer [req run with-server]]))
 
 (def ^:private decls
@@ -129,3 +130,21 @@
         (let [[st body] (get-json base path)]
           (is (= 404 st) path)
           (is (false? (:ok body)) path))))))
+
+(deftest every-route-is-in-the-docs
+  ;; `docs/v2/06 §4` is the only map of `serve`. It names routes literally or by a brace family
+  ;; (`/api/graph/{node,edges-from,…}`); both count as naming the route. A route the doc never
+  ;; names is a surface nobody can find.
+  (let [doc (slurp "docs/v2/06-superficies-y-cli.md")
+        paths (sort (distinct (map :path routes/routes)))
+        covered? (fn [p]
+                   (or (str/includes? doc p)
+                       (let [i (str/last-index-of p "/")
+                             prefix (subs p 0 (inc i))
+                             last-seg (subs p (inc i))
+                             re (re-pattern (str (java.util.regex.Pattern/quote prefix) "\\{([^}]*)\\}"))]
+                         (boolean (some (fn [[_ g]] (some #{last-seg} (map str/trim (str/split g #","))))
+                                        (re-seq re doc))))))]
+    (is (seq paths))
+    (is (= [] (vec (sort (remove covered? paths))))
+        "routes `docs/v2/06 §4` does not name")))
