@@ -484,18 +484,14 @@ Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del stor
 
 ### fields
 
-Campos de documentos tipados. `DOC` es nombre, tree-id o `Model:doc`; un campo de modelo se direcciona `models/Model[/field]`.
+Campos de un documento que tiene una `(def-projection …)` en el proyecto (`DOC` es su ruta
+relativa a la raíz, p. ej. `docs/a.md`); sin store, la sesión se abre en memoria y de solo
+lectura para `get`.
 
 | subcomando | opciones | notas |
 |---|---|---|
-| `fields get DOC PATH` | — | valor con su sección (alias `show`) |
-| `fields schema MODEL [FIELD]` | — | esquema del campo |
-| `fields query FIELD` | `--where EXPR`, `--model M` | un campo a través de los documentos |
-| `fields set DOC PATH VALUE` | — | crea si falta (alias `create`; `update` exige existir) |
-| `fields unset DOC PATH` | — | elimina campo o elemento de lista (alias `remove`) |
-| `fields append DOC PATH VALUE` | — | añade a una lista |
-| `fields clean DOC PATH` | `--dedupe`, `--drop-empty` | limpia una lista |
-| `fields clear DOC PATH` | — | vacía una lista |
+| `fields get DOC CAMPO` | — | lee el campo con su proyección; data `{:doc :projection :model :field :path :value}` (alias `show`); un documento sin proyección o un campo ausente son `docs/missing` / `fields/missing` |
+| `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)` (JSON o YAML si el texto lo es); `create` y `update` son alias del mismo comando |
 
 ### sections
 
