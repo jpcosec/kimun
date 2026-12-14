@@ -432,9 +432,8 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_types_check` | — | `types check` |
 | `kimun_types_compact` | `paths?` | `types compact [PATH…]` |
 
-La tabla es una muestra y `tools/list` es la autoridad: el 2026-12-13 el servidor anunciaba
-**29** herramientas (las 19 de arriba más estas diez), y la familia `graph_*` ya está expuesta
-por el grupo `graph` del árbol. El protocolo contesta `initialize` con
+La tabla nombra las **39** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
+39; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 

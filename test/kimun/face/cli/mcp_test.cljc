@@ -275,4 +275,7 @@
     (is (= [] (vec (sort (remove tools in-doc))))
         "a tool the doc names and the code does not have")
     (is (= [] (vec (sort (remove in-doc tools))))
-        "a tool the code has and the doc does not name")))
+        "a tool the code has and the doc does not name")
+    (let [stated (some-> (re-find #"\*\*(\d+)\*\* herramientas" doc) second parse-long)]
+      (is (= (count mcp/tools) stated)
+          "the count `06 §mcp` states is the size of the tool table"))))

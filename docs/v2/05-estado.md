@@ -80,15 +80,15 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   `kimun/` con `sci` aislado; los contextos comparten relaciones y funciones públicas (`defn`/`fn`);
   los lectores por clase y las recetas de `generated` corren sobre esas proposiciones.
 - **Grafo, RDF y estándares** — `lib.rdf.{turtle,sparql,shapes,reason,iri}`: Turtle/TriG
-  determinista, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; 21 vocabularios
-  compilados en `resources/kimun/vocab/`; `lib.pkg` con `pkg.edn`, anillos y resolución
+  determinista, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; 20 vocabularios
+  compilados en `resources/kimun/vocab/` (más `scxml`, declarado a mano); `lib.pkg` con `pkg.edn`, anillos y resolución
   (bundled, `kimun/packages/*`, `kimun.lock.edn`).
 - **Acción y vida** — `kernel.action.{hooks,rules}`, `lib.scxml.machine` y `ops.detector`:
   hooks antes de una escritura y tras un cambio detectado, reglas cerradas
   mutación × clase → acción con sellos de idempotencia, detector residente y máquinas de estado
   (SCXML) para el ciclo de vida de un nodo.
 - **Caras** — `face.cli` (`eval`, `repl`, `declare`, `stores`, `types`, `pkg`, …),
-  `face.http` (`serve` seguro por defecto), `face.mcp` (21 herramientas sobre stdio) y
+  `face.http` (`serve` seguro por defecto), `face.mcp` (39 herramientas sobre stdio) y
   `face.code_mode` (SDK de solo lectura en un subproceso).
 - **Monitoreo con git** — `stores seen|changed|sense|health|heartbeat` y el puntero opcional
   `.kimun/seen.edn`: git dice qué archivo cambió; dentro de un archivo solo importa lo anclado.
