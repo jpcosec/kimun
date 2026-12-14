@@ -1,5 +1,5 @@
 ---
-name: task_activates
+name: task_hands_to_testing
 direction: directed
 cardinality: many_to_many
 axis: HOW
@@ -10,8 +10,8 @@ target_types:
 condition: ''
 ---
 
-# Task activates
+# Task hands to testing
 
 ## Description
 
-The task passes its execution gate and enters active work, under the testing ritual.
+The task passes its execution gate with active work under way and moves to the testing ritual.

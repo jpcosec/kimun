@@ -1,7 +1,7 @@
 ---
 source_id: RitualDoc:ritual-execution
 target_id: RitualDoc:ritual-testing
-relation_type: task_activates
+relation_type: task_hands_to_testing
 condition: ''
 attributes:
   sets:
@@ -9,8 +9,8 @@ attributes:
   terminal: false
 ---
 
-# Task activates
+# Task hands to testing
 
 ## Notes
 
-The task passes its execution gate and enters active work, under the testing ritual.
+The task passes its execution gate with active work under way and moves to the testing ritual.

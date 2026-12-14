@@ -165,15 +165,27 @@ include:
 - model: RelationDoc
   paths:
   - desk/lifecycle/closeout-task_completes.md
-  - desk/lifecycle/execution-task_activates.md
   - desk/lifecycle/testing-task_hands_to_closeout.md
   - desk/lifecycle/testing-task_returns_to_execution.md
+  - desk/lifecycle/execution-task_hands_to_testing.md
+  - desk/lifecycle/execution-superseded.md
+  - desk/lifecycle/execution-resolved-by.md
+  - desk/lifecycle/execution-legacy-resolved.md
+  - desk/lifecycle/testing-superseded.md
+  - desk/lifecycle/testing-resolved-by.md
+  - desk/lifecycle/testing-legacy-resolved.md
+  - desk/lifecycle/closeout-superseded.md
+  - desk/lifecycle/closeout-resolved-by.md
+  - desk/lifecycle/closeout-legacy-resolved.md
 - model: RelationTypeDoc
   paths:
-  - desk/lifecycle/type-task_activates.md
   - desk/lifecycle/type-task_completes.md
   - desk/lifecycle/type-task_hands_to_closeout.md
   - desk/lifecycle/type-task_returns_to_execution.md
+  - desk/lifecycle/type-legacy-resolved.md
+  - desk/lifecycle/type-resolved-by.md
+  - desk/lifecycle/type-superseded.md
+  - desk/lifecycle/type-task_hands_to_testing.md
 - model: RelationTypeDoc
   paths:
   - path: sldb/relation_types/applies_to_source.md
@@ -218,24 +230,9 @@ include:
     name: ritual-testing
 - model: RuleDoc
   paths:
-  - desk/lifecycle/rule-activation-task-aggregate.md
-  - desk/lifecycle/rule-activation-task-code.md
-  - desk/lifecycle/rule-activation-task-debug.md
-  - desk/lifecycle/rule-activation-task-decision.md
-  - desk/lifecycle/rule-activation-task-docs.md
-  - desk/lifecycle/rule-activation-task-external.md
-  - desk/lifecycle/rule-activation-task-refactor.md
-  - desk/lifecycle/rule-closeout-alert-implicit-code.md
-  - desk/lifecycle/rule-closeout-alert-pill-graduation.md
-  - desk/lifecycle/rule-closeout-task-aggregate.md
-  - desk/lifecycle/rule-closeout-task-code.md
-  - desk/lifecycle/rule-closeout-task-debug.md
-  - desk/lifecycle/rule-closeout-task-decision.md
-  - desk/lifecycle/rule-closeout-task-docs.md
-  - desk/lifecycle/rule-closeout-task-external.md
-  - desk/lifecycle/rule-closeout-task-refactor.md
   - desk/lifecycle/rule-adr-owner-receipt.md
   - desk/lifecycle/rule-adr-supersedes.md
+  - desk/lifecycle/rule-closeout-implicit-code.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-toolchain-on-robocop2-and-suite-reproduced/bundle-1.md
@@ -737,6 +734,9 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
+- model: TaskDoc
+  glob: desk/drawer/tasks/task-*.md
+  name_prefix: drawer-
 graph_backend: networkx
 policy: {}
 tag_models:
