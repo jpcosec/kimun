@@ -1,0 +1,23 @@
+[
+  {
+    "file": "sources/varela-maturana-uribe-1974.txt",
+    "derived_from": "sources/varela-maturana-uribe-1974.pdf",
+    "command": "pdftotext -layout",
+    "bytes": 32241,
+    "sha256": "7d8fb6946b0b45ec52b34a07719ffad76f5cb67dfcf076f4e3e74fe600791fab"
+  },
+  {
+    "file": "sources/maturana-1975-reprint-1999.txt",
+    "derived_from": "sources/maturana-1975-reprint-1999.pdf",
+    "command": "pdftotext -layout",
+    "bytes": 59750,
+    "sha256": "f32e64ffa67ead46daa543c2907550da99974c4204055f7e286566f9a23865e2"
+  },
+  {
+    "file": "sources/varela-intencionalidad-traduccion-2003.txt",
+    "derived_from": "sources/varela-intencionalidad-traduccion-2003.pdf",
+    "command": "pdftotext -layout",
+    "bytes": 93238,
+    "sha256": "b023bfdacf7d933ba343620403efd471b42d9f0eb3808ea94667b0704700fa50"
+  }
+]

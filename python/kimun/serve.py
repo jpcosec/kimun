@@ -14,7 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from .cli import KimunError, envelope_to_exit
 
@@ -101,11 +101,41 @@ class Client:
         return self.data("GET", "/stores/sense")
 
     def schema(self) -> Mapping[str, Any]:
-        """`GET /schema`: the project's declared types and their shapes."""
+        """`GET /schema`: `{models, unavailable}` — the store-era model list.
+
+        On a project without a store it is empty (probed 2026-12-13). The live answer to "what
+        types does this project declare" is `types()`.
+        """
         return self.data("GET", "/schema")
 
+    def types(self) -> Mapping[str, Any]:
+        """`GET /api/types`: `{types, bindings, validation}` — what the project declares today.
+
+        A command route over `eval`, so the answer arrives under `value`; it is unwrapped here
+        for the same reason `graph()` unwraps it.
+        """
+        data = self.data("GET", "/api/types")
+        return data.get("value") or data
+
     def graph(self) -> Mapping[str, Any]:
-        """`GET /graph`: the declared graph of the project."""
+        """`GET /api/graph`: the project's propositions as a node/link graph.
+
+        `{nodes, edges, stats}` — the same shape `kimun graph data` prints and the graphui
+        plugin's contract mirrors (docs/v2/18). It is **not** `GET /graph`, which answers
+        `{documents, unavailable}`: that is the store-era view list, empty on a project without
+        a store (`src/kimun/face/http/routes.cljc:275` vs `:285`, `views.cljc`).
+        """
+        data = self.data("GET", "/api/graph")
+        # The route is a command route over `eval`, so the graph arrives under `value`: a
+        # caller asking for the graph should not have to know that.
+        return data.get("value") or data
+
+    def documents(self) -> Mapping[str, Any]:
+        """`GET /graph`: `{documents, unavailable}`, the store-era document list.
+
+        Kept because the route exists; on a project without a store it is empty, which is why
+        `graph()` is not this.
+        """
         return self.data("GET", "/graph")
 
     def ast(self, doc: str) -> Mapping[str, Any]:
@@ -113,7 +143,12 @@ class Client:
         return self.data("GET", "/ast", query={"doc": doc})
 
     def extract(self, doc: str, model: Optional[str] = None) -> Mapping[str, Any]:
-        """`GET /extract?doc=PATH[&model=]`: the typed payload of one document."""
+        """`GET /extract?doc=PATH[&model=]`: the typed payload of one document.
+
+        Without `model` the server falls back to the document's *linked projection*, which is a
+        store-era link: on a project without a store it answers `docs/missing` (probed
+        2026-12-13). Pass the model to make the answer independent of that link.
+        """
         return self.data("GET", "/extract", query={"doc": doc, "model": model})
 
     def render(self, *, doc: Optional[str] = None, model: Optional[str] = None,
@@ -129,9 +164,30 @@ class Client:
         """`POST /db/query {query}`: read-only S-expression/Datalog evaluation."""
         return self.data("POST", "/db/query", body={"query": query})
 
-    def save(self, doc: str) -> Mapping[str, Any]:
-        """`POST /save {doc}`: write one document through the server."""
-        return self.data("POST", "/save", body={"doc": doc})
+    def save(self, doc: str, payload: Optional[Mapping[str, Any]] = None) -> Mapping[str, Any]:
+        """`POST /save {doc, payload}`: write one projection-backed document.
+
+        `doc` is a document **name**, not a path: the server rejects any name with a path
+        separator (`serve/path-outside-project`) and then looks the name up in the declared
+        projections (`projection/unknown` when nothing matches). The payload is required — the
+        route's contract is `{changes: [{id, action, model?, payload, expected?}]}` or
+        `{doc, payload}`, and `{doc}` alone is `serve/bad-body` (all probed 2026-12-13).
+        """
+        if not isinstance(payload, Mapping):
+            raise ValueError("save needs a payload mapping: the route rejects a bare {doc}")
+        return self.data("POST", "/save", body={"doc": doc, "payload": dict(payload)})
+
+    def apply_changes(self, changes: Sequence[Mapping[str, Any]]) -> Mapping[str, Any]:
+        """`POST /save {changes: [{id, action, model?, payload, expected?}]}`: the batch form.
+
+        Each `action` is `create` or `update`; the server writes them atomically through
+        `(write-projection! …)`. Same name rules as `save`.
+        """
+        batch = [dict(change) for change in changes]
+        for change in batch:
+            if change.get("action") not in ("create", "update"):
+                raise ValueError(f"action must be create or update, got {change.get('action')!r}")
+        return self.data("POST", "/save", body={"changes": batch})
 
 
 def _parse(payload: str) -> Optional[Mapping[str, Any]]:

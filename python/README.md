@@ -17,8 +17,19 @@ health = serve.client("http://127.0.0.1:8787").health()  # GET /health
 
 ## Binary resolution
 
-`run(argv, binary=…)` → `$KIMUN_BIN` → `kimun` on `PATH` → this checkout's `bin/kimun`
-(development convenience: `python/` lives inside the kimun repository).
+`run(argv, binary=…)` → `$KIMUN_BIN` → **this checkout's `bin/kimun` when the package lives in
+one** → `kimun` on `PATH` → this checkout's `bin/kimun`.
+
+The order flips because the two situations are different:
+
+- **developing** (the package sits in a kimun checkout): the wrapper must talk to the code you
+  are editing, so the checkout's `bin/kimun` wins and a stale installed bundle cannot shadow
+  it. `2.0.0-alpha.1`'s `include check` prints nothing and exits 0, which used to surface as a
+  cryptic `no JSON envelope`; the wrapper now names the binary and sets `:empty-stdout` when a
+  run says nothing at all.
+- **installed** (site-packages, no `bin/kimun` next to it): `PATH` is the deployment's answer.
+
+Pin `KIMUN_BIN` whenever the version has to be explicit.
 
 ## Tests
 

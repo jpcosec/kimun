@@ -644,7 +644,14 @@
 (defn compact-dir!
   "Rebuilds durable Datalevin LMDB store `dir` atomically into a fresh compact v3
    layout, dropping legacy DBIs and reclaiming LMDB free pages. Accepts `dir` path
-   or `{:dir path :host host}`."
+   or `{:dir dir :host host}`.
+
+   The answer is `{:compacted? false :reason :missing-dir|:uninitialized}` when there is
+   nothing to rebuild, or `{:compacted? true :bytes-before :bytes-after :reclaimed}`. Note
+   that `:reclaimed` is `(- bytes-before bytes-after)` and **can be negative**: the rebuild
+   writes a fresh v3 layout, which on a tiny store is larger than what it replaces (probed
+   2026-12-13: 81920 → 86016, `:reclaimed -4096`). A caller that wants to know whether to
+   bother should read the number, not `:compacted?`."
   [dir-or-opts]
   (let [opts (if (map? dir-or-opts) dir-or-opts {:dir dir-or-opts})
         h (or (:host opts) default-host/host)

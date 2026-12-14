@@ -91,7 +91,11 @@ kimun declare add --to kimun/decisiones.clj '(decides cache-decision Spec.format
 ```
 
 Also `declare terms`, `declare about --path docs/spec.md` and `declare members 'docs/**/*.md'`.
-A real session of this tour is in `runs/subagents/2026-11-16-docs-al-dia-2/tour.txt`. Every
+That tour is a script: `scripts/tour_mutation.sh` runs it end to end on a fresh temporary
+project and stops at the first step that fails (`KIMUN_BIN=/path/to/kimun` to try another
+binary, `KEEP=1` to keep the project). It is green on the published bundle and on this
+checkout's `bin/kimun`; the session is in `runs/subagents/2026-12-13-tour/transcript.txt`,
+and the earlier one it replaces in `runs/subagents/2026-11-16-docs-al-dia-2/tour.txt`. Every
 command prints one envelope (`--format json|edn|text`) and exits with a documented code;
 `bin/kimun --help` lists every group.
 

@@ -1,0 +1,9 @@
+{
+  "key": "task-doc-truth-pass-06-nota-de-correccion-de-grupos-retirados-vs-cli-vivo/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "d39ffdf34e0bb25f12981354a0ea5110e801666814cffa30ef30ed9ce5fdd19a",
+  "output_sha256": "5f6f9c31604d3acefa9c9cafe89245430e1448d3c12c07f5f248b5c60562debb",
+  "start": "2026-12-14T08:00:15Z",
+  "end": "2026-12-14T08:00:23Z"
+}

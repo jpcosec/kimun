@@ -1,0 +1,15 @@
+== before: a v1 store that cannot be opened was 'unexpected' ==
+stores ingest --from-v1 /nonexistent -> exit 70, error type ingest/unreadable-store
+
+== after (fresh process; the resident still serves the old code) ==
+:type ingest/unreadable-store :exit 5
+
+== the contract table now says so ==
+39:   "ingest" 5})
+
+== validation ==
+{:test 2, :pass 11, :fail 0, :error 0, :namespaces 1}
+rings and docstrings ok: 166 files, 27 packages
+versions ok: every manifest matches versions.edn
+{:test 825, :pass 7828, :fail 0, :error 0, :namespaces 140}
+14 rows, 0 mismatches

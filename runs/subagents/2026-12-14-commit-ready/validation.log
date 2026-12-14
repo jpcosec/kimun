@@ -1,0 +1,41 @@
+== head 388a739e · 2026-12-14T02:32:18Z ==
+
+== tracked changes: 39 ==
+     16 desk/lifecycle
+      3 python/kimun
+      2 test/kimun/face/cli
+      2 python/tests
+      2 .github/workflows
+      2 docs/v2
+      1 test/kimun/ops
+      1 src/kimun/ops
+      1 src/kimun/lib/session
+      1 src/kimun/face/cli/commands
+      1 src/kimun/face/cli
+      1 src/kimun/face
+      1 .sldb
+      1 runs/subagents/2026-12-13-tour
+      1 README.md
+      1 python
+      1 desk/tasks
+      1 desk/drawer/tasks
+
+== untracked: 40 ==
+- 1 desk seed nuevo: desk/lifecycle/rule-closeout-implicit-code.md
+- 1 registro del desk: desk/retirements.jsonl
+- 1 tarea nueva (draft): desk/tasks/task-doc-truth-pass-06-…
+- 2 tests nuevos de python: test_include_and_packages.py, test_models.py
+- 2 tests nuevos Clojure: include_hook_test.cljc, errors_exit_test.cljc
+- 29 dirs de evidencia en runs/subagents/2026-12-1[34]-*
+- docs/research/ + runs/research/2026-10-13/ (ajenos, no tocar)
+
+== nada que no deba entrar ==
+sin venv, sin pycache, sin sqlite
+
+== verde ==
+bb test 836/7991/0/0 · lint 166 files · oracle 14/0 · deskops doctor 2 alertas/0 errores · include check limpio
+python tests: 63 passed/10 skipped (sin KIMUN_BIN), 73 passed (con)
+
+== kimun doctor: 90 repairable, 0 errores ==
+todas son anchors/loose|moved sobre python/kimun/*.py que crearon los readings de code/symbols
+al editar esos archivos sin commitear; se asientan con el commit + stores seen --set HEAD

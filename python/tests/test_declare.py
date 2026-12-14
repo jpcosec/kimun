@@ -32,6 +32,26 @@ def test_add_sends_the_form_and_the_target_file(answers, kimun_bin, tmp_path):
     assert argv == ["--format", "json", "declare", "add", "--to", "kimun/app.clj", "(isa a b)"]
 
 
+def test_remove_sends_the_form_and_the_target_file(answers, kimun_bin, tmp_path):
+    log = answers({"declare remove": {"ok": True, "command": "declare remove",
+                                     "data": {"removed": True, "propositions": []}}})
+    data = declare.remove("(isa a b)", to="kimun/app.clj", project=str(tmp_path))
+    assert data["removed"] is True
+    argv = json.loads(log.read_text().splitlines()[0])
+    assert argv == ["--format", "json", "declare", "remove", "--to", "kimun/app.clj",
+                    "(isa a b)"]
+
+
+def test_remove_propagates_the_declare_usage_error(answers, kimun_bin, tmp_path):
+    answers({"declare remove": {"ok": False, "error": {"type": "cli/usage",
+                                                       "message": "declare remove needs --to"},
+                                 "exit": 6}})
+    with pytest.raises(KimunError) as caught:
+        declare.remove("(isa a b)", project=str(tmp_path))
+    assert caught.value.exit == 6
+    assert caught.value.type == "cli/usage"
+
+
 def test_anchors_terms_about_and_members_name_their_subcommand(answers, kimun_bin, tmp_path):
     log = answers({"declare anchors": {"ok": True, "data": {}},
                    "declare terms": {"ok": True, "data": {}},

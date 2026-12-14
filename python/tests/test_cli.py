@@ -21,6 +21,39 @@ def test_kimun_bin_env_is_used_when_no_argument(monkeypatch, fake_binary):
     assert cli.resolve_binary() == str(fake_binary)
 
 
+def test_inside_a_checkout_the_checkouts_binary_beats_path(monkeypatch, tmp_path):
+    """The wrapper you develop must talk to the code you develop, not a stale install."""
+    checkout = tmp_path / "bin" / "kimun"
+    checkout.parent.mkdir()
+    checkout.write_text("#!/bin/sh\n", encoding="utf-8")
+    checkout.chmod(0o755)
+    elsewhere = tmp_path / "path" / "kimun"
+    elsewhere.parent.mkdir()
+    elsewhere.write_text("#!/bin/sh\n", encoding="utf-8")
+    elsewhere.chmod(0o755)
+    monkeypatch.delenv(cli.BIN_ENV, raising=False)
+    monkeypatch.setattr(cli, "_DEV_BIN", checkout)
+    monkeypatch.setattr(cli.shutil, "which", lambda name: str(elsewhere))
+    assert cli.resolve_binary() == str(checkout)
+
+
+def test_an_installed_package_takes_path(monkeypatch, tmp_path):
+    """A real installation has no checkout next to it, so `PATH` is the deployment's answer."""
+    deployed = tmp_path / "usr" / "bin" / "kimun"
+    deployed.parent.mkdir(parents=True)
+    deployed.write_text("#!/bin/sh\n", encoding="utf-8")
+    deployed.chmod(0o755)
+    monkeypatch.delenv(cli.BIN_ENV, raising=False)
+    monkeypatch.setattr(cli, "_DEV_BIN", tmp_path / "no-checkout" / "bin" / "kimun")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: str(deployed))
+    assert cli.resolve_binary() == str(deployed)
+
+
+def test_the_argument_still_wins_inside_a_checkout(monkeypatch, tmp_path, fake_binary):
+    monkeypatch.setattr(cli, "_DEV_BIN", tmp_path / "bin" / "kimun")
+    assert cli.resolve_binary(str(fake_binary)) == str(fake_binary)
+
+
 def test_missing_binary_says_how_to_point_at_it(monkeypatch):
     monkeypatch.delenv(cli.BIN_ENV, raising=False)
     monkeypatch.setattr(cli.shutil, "which", lambda name: None)
@@ -105,3 +138,17 @@ def test_stdout_without_an_envelope_is_cli_unexpected(monkeypatch, kimun_bin):
     assert caught.value.type == "cli/unexpected"
     assert caught.value.exit == 70
     assert caught.value.stdout.startswith("boom")
+
+
+def test_a_binary_that_writes_nothing_is_named_as_such(monkeypatch, kimun_bin):
+    """The stub only records argv; an older kimun can exit 0 with an empty stdout."""
+    monkeypatch.setenv("FAKE_KIMUN_RAW", "")
+    monkeypatch.setenv("FAKE_KIMUN_RAW_EXIT", "0")
+    with pytest.raises(cli.KimunError) as caught:
+        cli.run(["include", "check"])
+    error = caught.value
+    assert error.type == "cli/unexpected"
+    assert error.data["empty-stdout"] is True
+    assert "wrote nothing on stdout" in error.message
+    assert "KIMUN_BIN" in error.message
+    assert error.data["binary"].endswith("kimun-fake")

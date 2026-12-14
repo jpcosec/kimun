@@ -95,22 +95,35 @@ def envelope_to_exit(envelope: Mapping[str, Any]) -> int:
     return 70 if exit_code is None else int(exit_code)
 
 
+def _installed() -> bool:
+    """Whether `kimun` on `PATH` would be the binary of *this* checkout.
+
+    True when the package is a real installation (site-packages, no `bin/kimun` next to it),
+    which is when `PATH` is the deployment's answer.
+    """
+    return not (_DEV_BIN.is_file() and os.access(_DEV_BIN, os.X_OK))
+
+
 def resolve_binary(binary: Optional[str] = None) -> str:
     """The binary to run, in the documented order.
 
     1. the `binary` argument;
     2. `$KIMUN_BIN`;
-    3. `kimun` on `PATH`;
-    4. this repository's `bin/kimun` (development convenience: `python/` lives in the
-       kimun checkout, so the wrapper works without installing anything).
+    3. `kimun` on `PATH` **when this package is installed** — that is the deployment's
+       binary;
+    4. this checkout's `bin/kimun`, which comes *before* `PATH` when the package lives in a
+       kimun checkout: the wrapper you are developing must talk to the code you are
+       developing, not to a stale bundle somebody installed earlier (alpha.1's silent
+       `include check` is the case that proved it).
 
     Raises `FileNotFoundError` when none of them is an executable file.
     """
+    checkout = str(_DEV_BIN) if not _installed() else None
     candidates: list[Optional[str]] = [
         binary,
         os.environ.get(BIN_ENV),
-        shutil.which("kimun"),
-        str(_DEV_BIN),
+        None if checkout else shutil.which("kimun"),
+        checkout or str(_DEV_BIN),
     ]
     for candidate in candidates:
         if not candidate:
@@ -190,10 +203,19 @@ def run(argv: Sequence[str], project: Optional[str] = None, binary: Optional[str
     )
     envelope = parse_envelope(completed.stdout)
     if envelope is None:
+        # A binary that says nothing at all is not the same failure as one that says
+        # something unparseable: the first is usually a different (older) kimun than the
+        # one meant, so name it instead of blaming the JSON. `include check` of the
+        # 2.0.0-alpha.1 bundle exits 0 with an empty stdout for exactly this reason.
+        empty = not (completed.stdout or "").strip()
         raise KimunError(
             "cli/unexpected",
+            (f"{executable} wrote nothing on stdout (exit {completed.returncode}): this is"
+             " not a kimun that answers envelopes, so pin KIMUN_BIN to the binary meant")
+            if empty else
             f"no JSON envelope on stdout (exit {completed.returncode})",
-            {"argv": full[1:], "stderr": completed.stderr.strip()[:2000]},
+            {"argv": full[1:], "binary": executable, "empty-stdout": empty,
+             "stderr": completed.stderr.strip()[:2000]},
             completed.returncode or 70,
             completed.stdout,
             completed.stderr,

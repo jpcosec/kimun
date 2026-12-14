@@ -51,6 +51,13 @@ def test_declare_read_returns_the_project_propositions(project):
     assert "depends-on" in relations
 
 
+def test_declare_remove_takes_the_form_back_out(project):
+    data = declare.remove("(depends-on a/b c/d)", to="kimun/app.clj", project=str(project))
+    assert data["removed"] is True
+    assert "(depends-on a/b c/d)" not in (project / "kimun" / "app.clj").read_text(
+        encoding="utf-8")
+
+
 def test_a_usage_error_is_the_typed_error_with_its_exit(project):
     with pytest.raises(KimunError) as caught:
         cli.run(["include", "build"], project=str(project))

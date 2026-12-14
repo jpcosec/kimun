@@ -1,0 +1,45 @@
+== date: 2026-12-14T00:30:20Z  head: cc9c1fd8 ==
+== git status (tracked, uncommitted work of this session) ==
+ M .github/workflows/ci.yml
+ M .github/workflows/release.yml
+ M .sldb/store.yaml
+ M README.md
+ M desk/drawer/tasks/task-ulid-descartado-retirar-puerto.md
+ M desk/tasks/Board.md
+ M docs/v2/05-estado.md
+ M docs/v2/06-superficies-y-cli.md
+ M docs/v2/12-ecosistema-y-pendientes.md
+ M docs/v2/18-superficie-para-consumidores.md
+ M python/README.md
+ M python/kimun/cli.py
+ M python/kimun/include.py
+ M python/kimun/serve.py
+ M python/tests/test_cli.py
+ M python/tests/test_serve.py
+ M runs/subagents/2026-12-13-tour/result-summary.md
+ M src/kimun/face/cli/commands/include.cljc
+ M src/kimun/face/errors.cljc
+ M src/kimun/lib/session/engine.cljc
+
+== bb lint ==
+rings and docstrings ok: 166 files, 27 packages
+versions ok: every manifest matches versions.edn
+== bb test (full) ==
+{:test 833, :pass 7913, :fail 1, :error 0, :namespaces 141}
+== bb oracle ==
+14 rows, 0 mismatches
+== bin/kimun include check ==
+  "warnings" : [ ]
+== deskops doctor ==
+Desk is healthy, with 18 alert(s).
+== deskops list tasks ==
+4
+== deskops graph missing ==
+No missing graph references found.
+== python suite (no KIMUN_BIN) ==
+63 passed, 10 skipped in 6.55s
+== python suite (KIMUN_BIN=bin/kimun) ==
+73 passed in 15.84s
+== tour (both binaries) ==
+HEAD exit=0 1 TOUR OK
+alpha.2 exit=0 1 TOUR OK

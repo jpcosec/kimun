@@ -1,0 +1,13 @@
+== new file: tests/test_models.py (5 tests) ==
+extract argv, extract-needs-model, render argv, render-without-model, validate default mode
+
+== mode A: no KIMUN_BIN ==
+....................sss......................sssssss...............      [100%]
+57 passed, 10 skipped in 5.58s
+
+== mode B: KIMUN_BIN=bin/kimun + KIMUN_POD ==
+...................................................................      [100%]
+67 passed in 19.55s
+
+== public names with no test (constructors used indirectly) ==
+['cli.KimunError', 'cli.KimunResult', 'ingest.Document', 'ingest.Lost', 'ingest.Ingest', 'packages.Package', 'packages.list_packages']

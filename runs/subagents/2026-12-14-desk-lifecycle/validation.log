@@ -1,0 +1,20 @@
+== before: 18 alerts (8 'model contract changed' + 10 model reindex) ==
+
+== deskops desk update --apply --root . (once) ==
+Lifecycle graph: retired …/rule-activation-*.md (7) and rule-closeout-{alert,task}-*.md (9), 16 files
+Lifecycle graph: tracked desk/lifecycle/rule-closeout-implicit-code.md
+
+== after ==
+
+Desk is healthy, with 2 alert(s).
+alerts: 2
+- TaskCodeDoc:task-remates-residente-disco-v3-y-clases-edn: 1 block(s) its model does not read would
+- TaskCodeDoc:task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-
+
+list exit=0
+No missing graph references found.
+
+== scope of the change ==
+     16 D
+     29 M
+desk/lifecycle now: 23 seeds

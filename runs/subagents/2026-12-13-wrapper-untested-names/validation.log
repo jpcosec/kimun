@@ -1,0 +1,17 @@
+== the five §6 names with no test now have one ==
+include.plan, packages.locked, packages.mount, models.validate, declare.preview
+
+== mode A: no KIMUN_BIN ==
+....................sss.................sssssss...............           [100%]
+52 passed, 10 skipped in 4.98s
+
+== mode B: KIMUN_BIN=bin/kimun + KIMUN_POD ==
+..............................................................           [100%]
+62 passed in 14.50s
+
+== PATH kimun (alpha.1) is now named, not cryptic ==
+cli/unexpected | /home/jp/.local/bin/kimun wrote nothing on stdout (exit 0): this is not a kimun that answers envelopes, so pin KIMUN_BIN to the binary meant
+
+== real include check with the checkout binary ==
+{'asked': ['kimun/AGENTS.md', 'docs/v2/06-superficies-y-cli.md'], 'ok': True, 'staged': False, 'drift': 0}
+{'declared-missing': 0, 'declared-not-in-store': 0, 'declared-not-tracked': 0, 'store-tracked': 0, 'store-undeclared': 0, 'tracked-undeclared': 0}

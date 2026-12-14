@@ -1,0 +1,30 @@
+== the defect, reproduced twice ==
+1) root="\$(ops-include/git rev-parse --show-toplevel)" -> sh: ops-include/git: not found (exit 127)
+2) "\$root/bin/kimun"                          -> sh: /tmp/gprobe/bin/kimun: not found (exit 127)
+   (con set -e, el hook BLOQUEA todo commit del proyecto)
+
+== after ==
+the installed hook:
+#!/bin/sh
+# kimun include hook (managed)
+# Managed by `kimun include hook`: rejects staged changes that drift from kimun.include.edn.
+set -e
+root="$(git rev-parse --show-toplevel)"
+# The checkout keeps `bin/kimun`; any other project has `kimun` on PATH or KIMUN_BIN.
+if [ -x "$root/bin/kimun" ]; then bin="$root/bin/kimun"; else
+  bin="${KIMUN_BIN:-$(command -v kimun || true)}"
+fi
+if [ -z "$bin" ]; then echo "kimun include hook: no kimun on PATH and KIMUN_BIN is unset" >&2; exit 1; fi
+"$bin" include check --staged
+prev="$(git rev-parse --git-path hooks/pre-commit.kimun-prev)"
+if [ -x "$prev" ]; then exec "$prev" "$@"; fi
+
+sh .git/hooks/pre-commit -> exit 0
+KIMUN_BIN=/tmp/kimun-stub sh .git/hooks/pre-commit -> "stub called: include check --staged", exit 0
+
+== validation ==
+{:test 3, :pass 15, :fail 0, :error 0, :namespaces 1}
+rings and docstrings ok: 166 files, 27 packages
+versions ok: every manifest matches versions.edn
+{:test 833, :pass 7914, :fail 0, :error 0, :namespaces 141}
+14 rows, 0 mismatches

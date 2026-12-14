@@ -1,0 +1,15 @@
+== live: the routes §4 now lists ==
+24 probed GET routes, all 200 (see below)
+== retired ones, live 404 ==
+/stores/check 404 | /stores/links 404 | /docs 404 | /document 404 | /similar 404 | /graph/components 404
+
+== routes in src/kimun/face/http/routes.cljc ==
+35
+== old module name gone from the doc? ==
+src/kimun/face/http/routes.cljc:0
+docs/v2/06-superficies-y-cli.md:2
+
+== validation ==
+  "warnings" : [ ]
+No missing graph references found.
+versions ok: every manifest matches versions.edn

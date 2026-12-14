@@ -66,12 +66,19 @@ def test_health_reads_the_envelope_data(server):
 
 
 def test_every_read_route_uses_get_and_its_query(server):
-    for path in ("/stores/sense", "/schema", "/graph", "/ast", "/extract", "/render"):
+    for path in ("/stores/sense", "/schema", "/api/types", "/graph", "/api/graph", "/ast",
+                 "/extract", "/render"):
         _Handler.answers[f"GET {path}"] = (200, {"ok": True, "data": {"path": path}})
     client = serve.client(server)
     assert client.sense()["path"] == "/stores/sense"
     assert client.schema()["path"] == "/schema"
-    assert client.graph()["path"] == "/graph"
+    assert client.types()["path"] == "/api/types"
+    assert client.graph()["path"] == "/api/graph", "the node/link graph, not the view list"
+    _Handler.answers["GET /api/graph"] = (200, {"ok": True, "data": {"value": {"nodes": [],
+                                                                              "edges": [],
+                                                                              "stats": {}}}})
+    assert client.graph() == {"nodes": [], "edges": [], "stats": {}}, "unwrapped from the eval envelope"
+    assert client.documents()["path"] == "/graph"
     assert client.ast("docs/x.md")["path"] == "/ast"
     assert client.extract("docs/x.md", model="X")["path"] == "/extract"
     assert client.render(doc="docs/x.md")["path"] == "/render"
@@ -99,9 +106,33 @@ def test_query_and_save_post_their_body(server):
     _Handler.answers["POST /save"] = (200, {"ok": True, "data": {"saved": True}})
     client = serve.client(server)
     assert client.query("(q)")  == {"rows": []}
-    assert client.save("docs/x.md") == {"saved": True}
+    assert client.save("note", {"title": "T"}) == {"saved": True}
     assert json.loads(_Handler.seen[-2][3]) == {"query": "(q)"}
-    assert json.loads(_Handler.seen[-1][3]) == {"doc": "docs/x.md"}
+    assert json.loads(_Handler.seen[-1][3]) == {"doc": "note", "payload": {"title": "T"}}
+
+
+def test_types_unwraps_the_eval_envelope(server):
+    _Handler.answers["GET /api/types"] = (200, {"ok": True, "data": {"value": {"types": {"Task": {}},
+                                                                            "bindings": [],
+                                                                            "validation": {"ok?": True}}}})
+    assert serve.client(server).types() == {"types": {"Task": {}}, "bindings": [],
+                                            "validation": {"ok?": True}}
+
+
+def test_save_needs_a_payload(server):
+    with pytest.raises(ValueError, match="payload"):
+        serve.client(server).save("note")
+
+
+def test_save_batch_sends_changes_and_rejects_a_bad_action(server):
+    _Handler.answers["POST /save"] = (200, {"ok": True, "data": {"saved": ["note"]}})
+    client = serve.client(server)
+    assert client.apply_changes([{"id": "note", "action": "update",
+                                  "payload": {"title": "T"}}]) == {"saved": ["note"]}
+    assert json.loads(_Handler.seen[-1][3]) == {
+        "changes": [{"id": "note", "action": "update", "payload": {"title": "T"}}]}
+    with pytest.raises(ValueError, match="create or update"):
+        client.apply_changes([{"id": "note", "action": "delete"}])
 
 
 def test_the_token_goes_as_a_bearer_header(server):

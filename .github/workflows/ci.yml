@@ -24,6 +24,12 @@ jobs:
         run: bb semantic-env
       - name: Semantic adapter tests (pytest)
         run: adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
+      # The Python wrapper of docs/v2/18 §6: standard library only, so it needs no extra
+      # install — but it does need to be run somewhere, and this is the only place the
+      # `python/tests` suite gets a gate. The real-binary tests inside it skip without
+      # KIMUN_BIN, which is the point: the contract is checked without a kimun installed.
+      - name: Python wrapper tests (kimun.cli / kimun.serve contract)
+        run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint
       - run: bb test
       - run: bb oracle

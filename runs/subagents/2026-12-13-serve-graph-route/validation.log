@@ -1,0 +1,17 @@
+== live probe: two routes, two shapes (bin/kimun serve --port 8791 on a fixture) ==
+GET /graph      -> {"data":{"documents":[],"unavailable":[]}}       (store-era view list)
+GET /api/graph  -> {"data":{"root":...,"value":{"nodes":[…],"edges":[…],"stats":{}}}}  (node/link graph)
+
+== after the fix, through the wrapper ==
+graph()     -> ['edges','nodes','stats']  nodes=4 edges=4   (unwrapped from the eval envelope)
+documents() -> ['documents','unavailable'] documents=0
+
+== suite ==
+.......................sss......................sssssss...............   [100%]
+60 passed, 10 skipped in 5.29s
+......................................................................   [100%]
+70 passed in 14.54s
+
+== repo checks ==
+  "warnings" : [ ]
+versions ok: every manifest matches versions.edn

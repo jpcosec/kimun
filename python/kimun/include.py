@@ -22,21 +22,23 @@ def check(project: Optional[str] = None, *, staged: bool = False,
 
 def plan(paths: Sequence[str], project: Optional[str] = None, *,
          binary: Optional[str] = None, timeout: float = 600.0) -> Mapping[str, Any]:
-    """Which of `paths` the declaration and git disagree about, from `include check`.
+    """The drift `include check` reports, next to the paths the caller asked about.
 
-    The answer keeps the command's four buckets and adds `asked`, the paths the caller
-    named; a path that appears in no bucket is, by the command's own accounting, both
-    declared and tracked. Read-only: `include check` writes nothing.
+    The command answers **counts by bucket**, not paths: its `:data` is
+    `{:ok :staged? :findings {bucket -> count}}` (probed on this repo, 2026-12-13:
+    `declared-missing`, `declared-not-in-store`, `declared-not-tracked`, `store-tracked`,
+    `store-undeclared`, `tracked-undeclared`). So this answers what the surface can answer —
+    whether the repo drifts at all, and how much per bucket — and echoes `asked` so the
+    caller can log what it would have checked. It does **not** claim which of those paths
+    disagree: that needs a per-path report the command does not produce today.
+
+    Read-only: `include check` writes nothing.
     """
     data = check(project, binary=binary, timeout=timeout)
-    buckets = data.get("buckets") or data.get("drift") or {}
-    asked = [str(p) for p in paths]
-    flags = {}
-    for path in asked:
-        where = [name for name, items in buckets.items()
-                 if isinstance(items, (list, tuple, set)) and path in items]
-        if where:
-            flags[path] = where
-    return {"asked": asked, "flags": flags, "summary": data.get("summary") or {},
-            "counts": {name: (len(items) if isinstance(items, (list, tuple, set)) else items)
-                       for name, items in buckets.items()}}
+    findings = data.get("findings") or {}
+    counts = {str(k): v for k, v in findings.items()} if isinstance(findings, dict) else {}
+    return {"asked": [str(p) for p in paths],
+            "ok": bool(data.get("ok")),
+            "staged": bool(data.get("staged?")),
+            "counts": counts,
+            "drift": sum(v for v in counts.values() if isinstance(v, int))}

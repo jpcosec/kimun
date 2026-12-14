@@ -1,0 +1,19 @@
+== head: 388a739e — graph landed (b87de4d0) ==
+
+== the whole tree, fresh ==
+bb test: 836 tests, 7991 assertions, 0 failures, 0 errors, 141 namespaces
+bb lint: rings and docstrings ok: 166 files, 27 packages
+bb oracle: 14 rows, 0 mismatches
+deskops doctor: Desk is healthy, with 2 alert(s)
+include check: warnings []
+
+== graph surface, committed ==
+graph data|node|edges-from|edges-to|neighbors|descendants|parent|roots|find|cycles|export -> all exit 0
+graph export -> {nodes 4, links 4}; -o writes the file
+
+== HTTP: /api/graph/* ==
+11 routes probed -> 11x 200 (graph data/node/edges-from/edges-to/neighbors/descendants/parent/roots/find/cycles/export)
+routes.cljc: 39 paths; doc §4 lists the 10 graph subroutes + /api/graph (incl. export)
+
+== 06 §3 MCP table vs tools/list ==
+29 = 29 (verified earlier today; unchanged by the graph commit)

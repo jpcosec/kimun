@@ -106,7 +106,7 @@ derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor ha
 | `kimun.cli` | `run(argv) -> envelope`, `envelope_to_exit(envelope)`, `Envelope`, `KimunError`, `KimunResult` | `kimun …` por subprocess + el contrato de §5 |
 | `kimun.ingest` | `ingest_v1(path) -> {documents, lost, summary}`, `Document`, `Lost` | `stores ingest --from-v1` |
 | `kimun.models` | `extract(model, text)`, `render(model, payload)`, `validate(model, text)` | `kimun extract|render|validate` |
-| `kimun.declare` | `read(project)`, `add(project, form)`, `anchors(project)`, `terms(project)`, `about(project, term)`, `generate(project, check=False)` | grupo `declare` |
+| `kimun.declare` | `read(project)`, `add(form, to=…)`, `remove(form, to=…)`, `anchors(project)`, `terms(project)`, `about(project, term)`, `members(pattern)`, `generate(project, check=False)`, `preview(project)` | grupo `declare` |
 | `kimun.packages` | `check(project)`, `list(project, ring=None)`, `mount(lock_path)` | `pkg check`, `pkg list`, montaje por `kimun.lock.edn` |
 | `kimun.include` | `check(project)`, `plan(project)` | `include check` |
 | `kimun.serve` | `client(base_url)` con `health()`, `sense()`, `schema()`, `graph()`, `ast(doc)`, `extract(doc)`, `render(doc, data)`, `eval_(sexpr)` | `serve` HTTP (`routes.cljc:268-289`) |

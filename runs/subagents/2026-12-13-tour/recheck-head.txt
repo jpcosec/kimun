@@ -1,0 +1,139 @@
+
+== project /tmp/kimun-tour-dleOFr
+== binary /home/jp/proyectos/kimun/bin/kimun
+== KIMUN_POD /home/jp/proyectos/kimun/pods/treesitter/target/release/pod-kimun-treesitter
+
+== declarations: two files, no store
+
+== declare read: the project's propositions, each with its file and line
+$ kimun declare read --format text
+files: [{:context "base", :relations {"isa" {:doc "A is an instance of the class B.", :kind :property, :how :declared, :by nil}, "anchors" {:doc "A is the text that B stands on.", :kind :property, :how :declared, :by nil}, "decides" {:doc "A is a decision about B.", :kind :property, :how :declared, :by nil}}, :propositions [], :generated [], :readings [], :file "kimun/base.clj"} {:context "decisiones", :relations {}, :propositions [{:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil} {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil}], :generated [], :readings [], :file "kimun/decisiones.clj"}]
+read-propositions: []
+reading-errors: []
+readings: []
+root: /tmp/kimun-tour-dleOFr
+summary: {:files 2, :relations 3, :propositions 3}
+
+== declare anchors --since HEAD: the anchor is :anchored, and no file is opened
+$ kimun declare anchors --since HEAD --format text
+anchors: [{:role :b, :r "base/anchors", :proposition "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :ref "at:docs/spec.md#[[\"Spec\" \"Cache\"]]", :candidates [], :other {:term "cache-decision"}, :other-ref "cache-decision", :opened false, :declared-at {:file "kimun/decisiones.clj", :line 3}, :status :anchored, :kind :section, :by nil, :how :declared, :anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}]
+files: [{:file "kimun/base.clj", :context "base", :propositions []} {:file "kimun/decisiones.clj", :context "decisiones", :propositions [{:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil} {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil}]}]
+head: 9af0d0f325f9b0a75649b5c656b9a800dde4d6cf
+pointer: nil
+root: /tmp/kimun-tour-dleOFr
+since: 9af0d0f325f9b0a75649b5c656b9a800dde4d6cf
+summary: {:files 2, :anchors 1, :opened 0, :by-status {:anchored 1}}
+   [ok] declare anchors --since HEAD -> "status" : "anchored"
+   [ok] declare anchors --since HEAD -> "opened" : false
+
+== edit the anchored text: git says the file changed
+
+== declare anchors --since HEAD again: now :mutated, kimun opened it
+$ kimun declare anchors --since HEAD --format text
+anchors: [{:role :b, :r "base/anchors", :proposition "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :hash "6198801d781070e49b2ae0f8fca454c518b0b475745c64ef031ec7e34032abc9", :ref "at:docs/spec.md#[[\"Spec\" \"Cache\"]]", :candidates [], :other {:term "cache-decision"}, :other-ref "cache-decision", :lines [2 5], :opened true, :declared-at {:file "kimun/decisiones.clj", :line 3}, :status :mutated, :kind :section, :by nil, :how :declared, :anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}, :before "a46b4748c124769e46bc5ad8f04c510aaeff7da8507df3457516f791db3c9492"}]
+files: [{:file "kimun/base.clj", :context "base", :propositions []} {:file "kimun/decisiones.clj", :context "decisiones", :propositions [{:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil} {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil}]}]
+head: 9af0d0f325f9b0a75649b5c656b9a800dde4d6cf
+pointer: nil
+root: /tmp/kimun-tour-dleOFr
+since: 9af0d0f325f9b0a75649b5c656b9a800dde4d6cf
+summary: {:files 2, :anchors 1, :opened 1, :by-status {:mutated 1}}
+   [ok] declare anchors --since HEAD -> "status" : "mutated"
+   [ok] declare anchors --since HEAD -> "opened" : true
+   [ok] declare anchors --since HEAD -> "mutated" : 1
+
+== stores seen --set HEAD: the pointer to what has been looked up
+$ kimun stores seen --set HEAD --format text
+behind: false
+commit: 904464f692e1f5a335f743763cfab4b911e2f3a4
+head: 904464f692e1f5a335f743763cfab4b911e2f3a4
+
+== stores changed: git diff since the pointer, with the anchors on those paths
+$ kimun stores changed --format text
+dirty: false
+files: []
+head: 904464f692e1f5a335f743763cfab4b911e2f3a4
+pointer: 904464f692e1f5a335f743763cfab4b911e2f3a4
+since: 904464f692e1f5a335f743763cfab4b911e2f3a4
+   [ok] stores changed -> "files" : [ ]
+
+== stores sense --once: certainty, consequences and the git changes
+$ kimun stores sense --once --format text
+certainty: {"cache-decision" :firm}
+changed: {:since "904464f692e1f5a335f743763cfab4b911e2f3a4", :head "904464f692e1f5a335f743763cfab4b911e2f3a4", :dirty false, :files [], :pointer "904464f692e1f5a335f743763cfab4b911e2f3a4"}
+consequences: []
+mode: once
+observed-at: 2026-12-13T14:00:23Z
+
+== stores health: one verdict
+$ kimun stores health --format text
+loose: []
+missing: []
+moved: []
+status: ok
+verdict: ok
+   [ok] stores health -> "verdict" : "ok"
+
+== declare about Cache: what the declarations say about a term
+$ kimun declare about Cache --format text
+exact: false
+files: []
+levels: 1
+results: [{:via :term, :proposition {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil}, :side :b, :matched "Cache", :other {:term "cache-decision"}}]
+root: /tmp/kimun-tour-dleOFr
+summary: {:results 1}
+term: Cache
+
+== declare about --path: the same question from a file's side
+$ kimun declare about --path docs/spec.md --format text
+files: []
+path: docs/spec.md
+results: [{:via :files, :pattern "docs/**/*.md", :proposition {:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil}, :side :a, :other {:term "Doc.spec"}} {:via :anchor, :proposition {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil}, :side :b, :locator [["Spec" "Cache"]], :other {:term "cache-decision"}}]
+root: /tmp/kimun-tour-dleOFr
+summary: {:results 2}
+
+== declare terms and members: the vocabulary the project uses
+$ kimun declare terms --format text
+files: []
+root: /tmp/kimun-tour-dleOFr
+summary: {:terms 4, :implicit 1}
+terms: [{:term "Cache", :count 1, :ancestors [], :implicit false} {:term "Doc", :count 0, :ancestors [], :implicit true} {:term "Doc.spec", :count 1, :ancestors ["Doc"], :implicit false} {:term "cache-decision", :count 2, :ancestors [], :implicit false}]
+$ kimun declare members docs/**/*.md --format text
+files-from: git
+members: ["docs/spec.md"]
+pattern: docs/**/*.md
+root: /tmp/kimun-tour-dleOFr
+summary: {:members 1}
+
+== declare add: one more decision, signed, into the declaration file
+$ kimun declare add --to kimun/decisiones.clj (decides cache-decision Spec.format) --format text
+added: true
+by: kimun tour
+declarations: []
+file: kimun/decisiones.clj
+propositions: [{:r "base/decides", :a {:term "cache-decision"}, :b {:term "Spec.format"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 5}, :id "9bb30828675428c2e147dd80fde14cff3b2a496ce3946830e82454953538c20a", :how :declared, :by "kimun tour"}]
+relations: []
+root: /tmp/kimun-tour-dleOFr
+   [ok] declare add --to kimun/decisiones.clj (decides cache-decision Spec.format) -> "added" : false
+
+== declare read again: the new proposition is in the project
+$ kimun declare read --format text
+files: [{:context "base", :relations {"isa" {:doc "A is an instance of the class B.", :kind :property, :how :declared, :by nil}, "anchors" {:doc "A is the text that B stands on.", :kind :property, :how :declared, :by nil}, "decides" {:doc "A is a decision about B.", :kind :property, :how :declared, :by nil}}, :propositions [], :generated [], :readings [], :file "kimun/base.clj"} {:context "decisiones", :relations {}, :propositions [{:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil} {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Spec.format"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 5}, :id "9bb30828675428c2e147dd80fde14cff3b2a496ce3946830e82454953538c20a", :how :declared, :by "kimun tour"}], :generated [], :readings [], :file "kimun/decisiones.clj"}]
+read-propositions: []
+reading-errors: []
+readings: []
+root: /tmp/kimun-tour-dleOFr
+summary: {:files 2, :relations 3, :propositions 4}
+   [ok] declare read -> "propositions" : 4
+
+== declare anchors after the write: the new decision is anchored by file and line
+$ kimun declare anchors --format text
+anchors: [{:role :b, :r "base/anchors", :proposition "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :ref "at:docs/spec.md#[[\"Spec\" \"Cache\"]]", :candidates [], :other {:term "cache-decision"}, :other-ref "cache-decision", :opened false, :declared-at {:file "kimun/decisiones.clj", :line 3}, :status :anchored, :kind :section, :by nil, :how :declared, :anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}]
+files: [{:file "kimun/base.clj", :context "base", :propositions []} {:file "kimun/decisiones.clj", :context "decisiones", :propositions [{:r "base/isa", :a {:files "docs/**/*.md"}, :b {:term "Doc.spec"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 2}, :id "0ca002a89105597fc73bd270d2488baf3a4f8d35f8a7f505ebb69a998621ad4c", :how :declared, :by nil} {:r "base/anchors", :a {:term "cache-decision"}, :b {:anchor {:path "docs/spec.md", :locator [["Spec" "Cache"]]}}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 3}, :id "f8c16cb51ac40ba94ef8ce549ed5b9dde6875417af4595b8ae91236f8259f44b", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Cache"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 4}, :id "e0d9407003784f088e6ca61e634bfa31a1e6b2b979dd99725dee10974eebdbf8", :how :declared, :by nil} {:r "base/decides", :a {:term "cache-decision"}, :b {:term "Spec.format"}, :context "decisiones", :at {:file "kimun/decisiones.clj", :line 5}, :id "9bb30828675428c2e147dd80fde14cff3b2a496ce3946830e82454953538c20a", :how :declared, :by "kimun tour"}]}]
+head: 904464f692e1f5a335f743763cfab4b911e2f3a4
+pointer: 904464f692e1f5a335f743763cfab4b911e2f3a4
+root: /tmp/kimun-tour-dleOFr
+since: 904464f692e1f5a335f743763cfab4b911e2f3a4
+summary: {:files 2, :anchors 1, :opened 0, :by-status {:anchored 1}}
+
+== done: every surface of the tour answered
+TOUR OK

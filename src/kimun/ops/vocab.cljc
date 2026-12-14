@@ -289,17 +289,29 @@
         _ (when-let [p (get args 0)]
             (when (declared? p)
               (err/raise :vocab/declared (str "vocabulary `" p "` is declared by hand (sources.edn :declared), not compiled: there is no source to check") {:prefix p})))
+        compiled (when (fs/directory? vocab-dir)
+                   (->> (fs/glob vocab-dir "*.clj")
+                        (map #(first (fs/split-ext (fs/file-name %))))
+                        sort
+                        vec))
         prefixes (if-let [p (get args 0)]
                    [p]
-                   (when (fs/directory? vocab-dir)
-                     (->> (fs/glob vocab-dir "*.clj")
-                          (map #(first (fs/split-ext (fs/file-name %))))
-                          (filter #(contains? manifest (keyword %)))
-                          (remove declared?)
-                          sort
-                          vec)))
+                   (->> compiled
+                        (filter #(contains? manifest (keyword %)))
+                        (remove declared?)
+                        vec))
         _ (when (empty? prefixes)
-            (err/raise :vocab/missing "no compiled vocabularies found in resources/kimun/vocab/" {}))
+            ;; A file that exists but is not in the manifest is a different gap from an empty
+            ;; directory, and saying "no compiled vocabularies" for it sends the reader to the
+            ;; wrong place: `vocab compile` writes the `.clj` and does not register the prefix
+            ;; in `sources.edn`, so the manifest entry is what is missing (probed 2026-12-13).
+            (err/raise :vocab/missing
+                       (if (seq compiled)
+                         (str "no compiled vocabulary is declared in resources/kimun/vocab/sources.edn"
+                              " (compiled and not registered: " (str/join ", " compiled)
+                              "); add them to the manifest or run `vocab check PREFIX`")
+                         "no compiled vocabularies found in resources/kimun/vocab/")
+                       {:compiled (vec compiled)}))
         en (process/engine)
         known (scan-compiled-dir vocab-dir manifest nil)
         results (mapv #(check-one cwd vocab-dir manifest en known %) prefixes)

@@ -1,0 +1,20 @@
+== live probe, store-free project (serve --port 8792 on /tmp/gprobe) ==
+GET /schema      -> {"data":{"models":[],"unavailable":[]}}                      (store-era, empty)
+GET /api/types   -> {"data":{"value":{"types":{},"bindings":[],"validation":{...}}}} (live)
+GET /ast?doc=…   -> {"data":{"name","model","payload","sections"}}                 (works without a store)
+GET /fields|extract|render?doc=… -> docs/missing: no projection linked to document
+
+== through the wrapper after the change ==
+types()     -> ['bindings','types','validation']  validation.ok? = True
+schema()    -> {'models': [], 'unavailable': []}   (kept, documented as store-era)
+ast(doc)    -> ['model','name','payload','sections']
+
+== suite ==
+.......................sss......................sssssss................  [100%]
+61 passed, 10 skipped in 5.20s
+.......................................................................  [100%]
+71 passed in 14.88s
+
+== repo checks ==
+  "warnings" : [ ]
+No missing graph references found.

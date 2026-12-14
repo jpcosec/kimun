@@ -1,0 +1,140 @@
+== fixture (/tmp/gprobe/kimun/app.clj): calls api->worker->db->cache, owns api->db ==
+(ns app)
+(relation calls "A calls B.")
+(relation owns "A owns B.")
+(calls api worker)
+(calls worker db)
+(calls db cache)
+(owns api db)
+
+--- kimun graph data --limit 5
+{
+  "ok" : true,
+  "command" : "graph data",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "nodes" : [ {
+      "id" : "api",
+      "label" : "api",
+      "kind" : "term",
+      "semantics" : {
+        "term" : "api",
+        "ancestors" : [ ]
+      },
+      "types" : [ ]
+    }, {
+      "id" : "cache",
+      "label" : "cache",
+      "kind" : "term",
+--- kimun graph neighbors api --relation app/calls
+{
+  "ok" : true,
+  "command" : "graph neighbors",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "node" : "api",
+    "relation" : "app/calls",
+    "count" : 1,
+    "neighbors" : [ {
+      "node" : "worker",
+      "relation" : "app/calls",
+      "direction" : "out"
+    } ]
+  },
+  "warnings" : [ ]
+}
+
+--- kimun graph descendants api --relation app/calls
+{
+  "ok" : true,
+  "command" : "graph descendants",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "node" : "api",
+    "relation" : "app/calls",
+    "count" : 3,
+    "descendants" : [ "worker", "db", "cache" ]
+  },
+  "warnings" : [ ]
+}
+
+--- kimun graph edges-from api
+{
+  "ok" : true,
+  "command" : "graph edges-from",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "node" : "api",
+    "count" : 2,
+    "edges" : [ {
+      "node" : "worker",
+      "relation" : "app/calls",
+      "context" : "app",
+      "at" : {
+        "file" : "kimun/app.clj",
+        "line" : 4
+      },
+      "proposition" : "cecfb6501fd9ef1410e4
+--- kimun graph parent db --relation app/calls
+{
+  "ok" : true,
+  "command" : "graph parent",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "node" : "db",
+    "relation" : "app/calls",
+    "count" : 1,
+    "parents" : [ {
+      "node" : "worker",
+      "relation" : "app/calls",
+      "context" : "app",
+      "at" : {
+        "file" : "kimun/app.clj",
+        "line" : 5
+      },
+      "propositi
+--- kimun graph roots --relation app/calls
+{
+  "ok" : true,
+  "command" : "graph roots",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "relation" : "app/calls",
+    "count" : 1,
+    "roots" : [ "api" ]
+  },
+  "warnings" : [ ]
+}
+
+--- kimun graph find api
+{
+  "ok" : true,
+  "command" : "graph find",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "query" : "api",
+    "kind" : null,
+    "count" : 1,
+    "nodes" : [ {
+      "id" : "api",
+      "label" : "api",
+      "kind" : "term",
+      "semantics" : {
+        "term" : "api",
+        "ancestors" : [ ]
+      },
+      "types" : [ ]
+    } ]
+  },
+  "warni
+== unknown node id ==
+api            ok True count 1
+term:app/api   ok True count 0
+nosuch         ok True count 0

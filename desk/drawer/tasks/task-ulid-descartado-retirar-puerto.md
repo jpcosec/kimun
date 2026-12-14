@@ -34,6 +34,10 @@ Registrar la decisión para que no siga apareciendo como pendiente activo en el 
 
 Solo registro documental en `desk/drawer/tasks/`. Si más adelante se decide retirar `src/kimun/kernel/ports/ulid.cljc`, abrir una tarea específica.
 
+## Implementation Path
+
+Ninguna: la nota no toca código. `src/kimun/kernel/ports/ulid.cljc` queda como está hasta que el dueño decida retirarlo.
+
 ## Done When
 
 La decisión queda registrada en `desk/drawer/tasks/` y `Board.md` deja la nota marcada como `superseded`.
