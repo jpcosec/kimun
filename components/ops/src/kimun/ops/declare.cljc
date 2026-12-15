@@ -569,15 +569,46 @@
 
 (defn- byte-count [text] (alength (.getBytes (str text) "UTF-8")))
 
+(defn- expand-generated-sets
+  "Expands the `(generated (files patrón) path-fn recipe)` sets of `results` against
+   `files` (after the readings): one recipe entry per member, its target computed by
+   the set's path function and its recipe called with the ask map plus `:member`.
+   First declaration of a path wins, as with literal `generated`; a path function
+   that fails or does not answer a string is `declare/bad-generated`."
+  [results files recipes]
+  (:out (reduce (fn [acc s]
+            (reduce (fn [acc member]
+                      (let [target (try ((:path-fn s) member)
+                                        (catch Exception e
+                                          (err/raise :declare/bad-generated
+                                                   (str "the path function of `generated` by members failed for `" member "` (pattern `" (:pattern s) "`): " (ex-message e))
+                                                   {:path (pr-str member) :pattern (:pattern s)})))]
+                        (when-not (string? target)
+                          (err/raise :declare/bad-generated
+                                     (str "the path function of `generated` by members must answer a path string for `" member "`, got " (pr-str target))
+                                     {:path (pr-str member) :pattern (:pattern s)}))
+                        (if (contains? (:seen acc) target)
+                          acc
+                          (-> acc
+                              (update :seen conj target)
+                              (update :out conj (cond-> {:path target :at (:at s) :context (:context s)
+                                                         :fn (fn [ask] ((:recipe s) (assoc ask :member member)))}
+                                                  (:name s) (assoc :name (:name s))))))))
+                    acc (props/members (:pattern s) files)))
+          {:seen (set (map :path recipes)) :out []}
+          (declare/generated-sets results))))
+
 (defn- generation-context
   "Gathers the project declarations, recipes, reading errors, and `ask-for` context (`{:root
    :recipes :ask-ctx :reading-errors}`) for `generate` and `preview`, excluding declared
-   generated paths from `:ask-ctx` `:paths` so sources and generated views never mix."
+   generated paths from `:ask-ctx` `:paths` so sources and generated views never mix.
+   Generation-by-members sets expand here, against the same file list the readings use."
   [rt ctx]
   (let [root (:root rt)
         all-paths (:files (repo-files root))
         {:keys [results propositions reading-errors]} (gather rt [] ctx {:paths all-paths})
-        rs (declare/recipes results)
+        rs (into (declare/recipes results)
+                 (expand-generated-sets results all-paths (declare/recipes results)))
         gen-paths (into #{} (map :path) rs)]
     {:root root
      :recipes rs

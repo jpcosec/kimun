@@ -389,17 +389,55 @@
                                      recipe-name (assoc :name recipe-name)))
     (with-meta {:generated {:path p}} {::node true})))
 
+(defn- generated-set!
+  "Registers a generation by members of a read class: `pattern` (a glob), `path-fn`
+   (member path → generated path) and `recipe` (called with the ask map plus
+   `:member`). Expansion happens after the readings, in ops (`generate`);
+   here it only registers. Returns the node `{:generated {:path-pattern p}}`."
+  [st pattern path-fn recipe line recipe-name]
+  (let [file (:file @st)]
+    (when-not (and (string? pattern) (not (str/blank? pattern)))
+      (fail :declare/bad-generated
+            (str file ":" line ": `generated` by members needs a file pattern as a non-empty string: (generated (files \"docs/*.md\") path-fn recipe)")
+            line {:file file :path (pr-str pattern)}))
+    (when-not (fn? path-fn)
+      (fail :declare/bad-generated
+            (str file ":" line ": the path function of a `generated` by members must be a function (a `fn` or a `defn` of this file), got " (pr-str path-fn))
+            line {:file file :path (pr-str pattern)}))
+    (when-not (fn? recipe)
+      (fail :declare/bad-generated
+            (str file ":" line ": the recipe of a `generated` by members must be a function (a `fn` or a `defn` of this file), got " (pr-str recipe))
+            line {:file file :path (pr-str pattern)}))
+    (swap! st update :generated-sets conj (cond-> {:pattern pattern :path-fn path-fn :recipe recipe
+                                                     :at {:file file :line line} :context (str (:context @st))}
+                                            recipe-name (assoc :name recipe-name)))
+    (with-meta {:generated {:path-pattern pattern}} {::node true})))
+
 (defn- generated-macro
-  "The sci macro `generated`: `(generated path recipe)`; a macro only to know its line."
+  "The sci macro `generated`: `(generated path recipe)` for one file, or
+   `(generated (files patrón) path-fn recipe)` by members of a read class
+   (three args, the first a `(files …)` form — detected syntactically so the
+   pattern is never evaluated as a `files` node); a macro only to know its line."
   [st]
   (with-meta
     (fn [form _env & args]
-      (let [line (or (:line (meta form)) 0)]
-        (when (not= 2 (count args))
-          (fail :declare/bad-generated (str (:file @st) ":" line ": `generated` takes a path and a recipe: (generated \"docs/x.md\" recipe)")
-                line {:file (:file @st) :arity (count args)}))
-        (list 'kimun.declare.impl/generated st (first args) (second args) line
-              (when (symbol? (second args)) (str (second args))))))
+      (let [line (or (:line (meta form)) 0)
+            first-form (first args)
+            files-form? (and (seq? first-form) (symbol? (first first-form))
+                             (= "files" (name (first first-form))))]
+        (cond
+          files-form?
+          (do (when (not= 3 (count args))
+                (fail :declare/bad-generated (str (:file @st) ":" line ": `generated` by members takes a pattern, a path function and a recipe: (generated (files \"docs/*.md\") path-fn recipe)")
+                      line {:file (:file @st) :arity (count args)}))
+              (list 'kimun.declare.impl/generated-set st (second first-form) (second args) (nth args 2) line
+                    (when (symbol? (nth args 2)) (str (nth args 2)))))
+          :else
+          (do (when (not= 2 (count args))
+                (fail :declare/bad-generated (str (:file @st) ":" line ": `generated` takes a path and a recipe: (generated \"docs/x.md\" recipe)")
+                      line {:file (:file @st) :arity (count args)}))
+              (list 'kimun.declare.impl/generated st (first args) (second args) line
+                    (when (symbol? (second args)) (str (second args))))))))
     {:sci/macro true}))
 
 (defn- reading!
@@ -871,6 +909,7 @@
                           'kimun.declare.impl {'emit                   (fn [r line args st' by note] (emit! st' r line (first args) (second args) by note))
                                                'define                 (fn [r doc line st' by opts] (define! st' r doc line by opts))
                                                'generated              (fn [st' path recipe line recipe-name] (generate! st' path recipe line recipe-name))
+                                               'generated-set          (fn [st' pattern path-fn recipe line recipe-name] (generated-set! st' pattern path-fn recipe line recipe-name))
                                                'reading                (fn [st' conjunto f line ids?] (reading! st' conjunto f line ids?))
                                                'def-type               (fn [st' nm spec line by] (def-type! st' nm spec line by))
                                                'type-of                (fn [st' target type-nm line by] (type-of! st' target type-nm line by))
@@ -1179,7 +1218,7 @@
                                         [r-name k] rk]
                                     [(str c "/" r-name) k])))
          st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
-                   :generated [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
+                   :generated [] :generated-sets [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
                    :commands {} :command-handlers {} :referred referred :referred-helpers referred-helpers
                    :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
                    :active-canon active-canon :scope scope
@@ -1222,7 +1261,7 @@
                                             [sym @v])))
                                   pubs))))
            (catch Throwable e (rethrow e file 1)))]
-     (let [{:keys [relations props generated readings types type-bindings plugins commands command-handlers views projections hooks store-namespace store-links]} @st
+     (let [{:keys [relations props generated generated-sets readings types type-bindings plugins commands command-handlers views projections hooks store-namespace store-links]} @st
            recipes (reduce (fn [acc e] (if (some #(and (= (:path e) (:path %)) (identical? (:fn e) (:fn %))) acc) acc (conj acc e)))
                            [] generated)
            warnings (mapv (fn [nm] {:code :canon/shadowed :name nm :file file}) (:shadowed canon-info))]
@@ -1232,6 +1271,7 @@
                   :relations relations
                   :propositions (mapv #(vary-meta % dissoc ::proposition) props)
                   :generated (mapv #(dissoc % :fn :name) recipes)
+                  :generated-sets (mapv #(dissoc % :path-fn :recipe :name) generated-sets)
                   :readings (mapv #(select-keys % [:pattern :at :context]) readings)}
            (seq types)           (assoc :types types)
            (seq type-bindings)   (assoc :type-bindings type-bindings)
@@ -1244,6 +1284,7 @@
            (seq store-links)     (assoc :store-links store-links)
            (seq warnings)        (assoc :warnings warnings))
          {::recipes recipes
+          ::generated-sets generated-sets
           ::readers readings
           ::helpers helpers
           ::command-handlers command-handlers
@@ -1271,6 +1312,15 @@
   (:out (reduce (fn [{:keys [seen] :as acc} e]
                   (if (contains? seen (:path e)) acc (-> acc (update :seen conj (:path e)) (update :out conj e))))
                 {:seen #{} :out []} (mapcat #(::recipes (meta %)) results))))
+
+(defn generated-sets
+  "The generation-by-members sets of the file results `results`: `[{:pattern :at
+   :context :path-fn :recipe :name?}]`, in order, functions included (they travel
+   in metadata like the recipes'). Expansion against the project files is the
+   caller's (ops `generate`), after the readings."
+  [results]
+  (vec (for [e (mapcat #(::generated-sets (meta %)) results)]
+         (select-keys e [:pattern :at :context :path-fn :recipe :name]))))
 
 (defn readers
   "The readers of the file results `results` (as `read-project` returns them), in order:

@@ -24,6 +24,8 @@
 
 (defn recipes "Delegates to `kimun.declare.declare/recipes`; see the component interface." [& args] (apply impl/recipes args))
 
+(defn generated-sets "Delegates to `kimun.declare.declare/generated-sets`; see the component interface." [& args] (apply impl/generated-sets args))
+
 (defn strip-matching-form "Delegates to `kimun.declare.declare/strip-matching-form`; see the component interface." [& args] (apply impl/strip-matching-form args))
 
 (defn validate-file-in-graph "Delegates to `kimun.declare.declare/validate-file-in-graph`; see the component interface." [& args] (apply impl/validate-file-in-graph args))

@@ -41,6 +41,11 @@ de Clojure, escrita en el mismo archivo de declaración, que pregunta y devuelve
   plantillas con marcadores de SLDB se pueden ofrecer después como una función más.
 - **Muchos documentos de una clase** se declaran con código: un `doseq` que emite un `(generated …)`
   por miembro. La clase comprime también lo que se genera.
+  **Enmendado 2026-12-15** (pedido de tutor_apoe, spike apos: 315 literales porque `(files …)` no se
+  expande al evaluar): `(generated (files patrón) ruta-fn receta)` declara la generación por
+  miembros una sola vez; la expansión se resuelve tras las readings, en `generate`, y la receta
+  recibe el ask con `:member` = la ruta del miembro. Un miembro nuevo se genera y lo detecta
+  `--check` sin editar la declaración.
 
 Evaluar las declaraciones no corre ninguna receta: solo las registra.
 
