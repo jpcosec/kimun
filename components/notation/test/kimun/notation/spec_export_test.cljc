@@ -1,9 +1,9 @@
-(ns kimun.lib.notation.spec-export-test
-  "Tests for `kimun.lib.notation.spec-export`: spec and node ids, the state,
+(ns kimun.notation.spec-export-test
+  "Tests for `kimun.notation.spec-export`: spec and node ids, the state,
    component, class and activity specs of drawn views (each YAML checked by
    `sldb notations validate` when sldb is on PATH), `export/unsupported`,
    the way back (`export-check`: the YAML read again by
-   `kimun.lib.notation.spec-read` and compared with the view), and `export-spec`
+   `kimun.notation.spec-read` and compared with the view), and `export-spec`
    / `export-check` / `kimun view export` in a temporary project."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
@@ -14,10 +14,10 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.session.repl :as repl]
-            [kimun.lib.notation.notation :as n]
-            [kimun.lib.notation.spec-export :as se]
+            [kimun.notation.interface :as n]
+            [kimun.notation.interface :as se]
             [kimun.lib.views.views :as views]
-            [kimun.lib.notation.spec-read :as spec-read]))
+            [kimun.notation.interface :as spec-read]))
 
 (def ^:private fixture
   "A state machine `Machine` (a term) with two substates, a component

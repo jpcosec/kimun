@@ -4,7 +4,7 @@
   (:require [kimun.kernel.base.ref :as ref]
             [kimun.lib.session.repl :as repl]
             [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.notation.notation :as notation]
+            [kimun.notation.interface :as notation]
             [kimun.kernel.support.support :as support]
             [kimun.lib.declare.declare :as declare]))
 

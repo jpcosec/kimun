@@ -1,5 +1,5 @@
-(ns kimun.lib.notation.notation-test
-  "Tests for `kimun.lib.notation.notation`: the `where` grammar, glyph order and
+(ns kimun.notation.notation-test
+  "Tests for `kimun.notation.notation`: the `where` grammar, glyph order and
    the default glyph, link matching (exact, dotted ancestor, wildcard), nest
    as containment, `skipped`, the §11 keys of the ten builtin notations, a
    small statechart, the projection a drawing declares (rules and skipped
@@ -12,7 +12,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.session.repl :as repl]
-            [kimun.lib.notation.notation :as n]
+            [kimun.notation.interface :as n]
             [kimun.lib.views.views :as views]))
 
 (def ^:private fixture

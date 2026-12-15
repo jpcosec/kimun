@@ -1,4 +1,4 @@
-(ns kimun.lib.notation.notation
+(ns kimun.notation.notation
   "Notations over views (docs/v2/drafts/diseno-vistas-y-grafo.md §3.3): the
    resolver of spec2viz's notation contract
    (`spec2viz/docs/notation-contract.md` §4-§7, §11, §13) applied to the

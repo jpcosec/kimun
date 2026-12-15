@@ -1,10 +1,10 @@
-(ns kimun.lib.notation.spec-export
+(ns kimun.notation.spec-export
   "Export of a drawn view to a specIR spec YAML
    (docs/v2/drafts/diseno-vistas-y-grafo.md §3.4): kimun does not reimplement
    the PlantUML, Mermaid, BPMN or D2 renderers, it writes the spec that
    specIR and sldb render, valid for `sldb notations validate`.
 
-   The input is the output of `kimun.lib.notation.notation/resolve-view` (the
+   The input is the output of `kimun.notation.notation/resolve-view` (the
    contract's §11). Four notations map to a spec type: `statechart` ->
    `state`, `uml-class` -> `class`, `component` -> `component` and
    `activity` -> `activity`; any other is `:export/unsupported`. The shapes
@@ -271,7 +271,7 @@
 
 (defn view->spec
   "The specIR spec (a map with string keys) of `r`, a view drawn by
-   `kimun.lib.notation.notation/resolve-view`. `opts`: `:view` the declared view
+   `kimun.notation.notation/resolve-view`. `opts`: `:view` the declared view
    name (default: `(:spec r)` when it is a string), `:doc` its docstring and
    `:focus` the focus ref (default: the `:focus` of `(:spec r)`). The id is
    `(spec-id view)`; the title is the doc, else the label of the focus node,
@@ -320,7 +320,7 @@
 (defn lost
   "What drawn view `r` has that the spec read back as `back` (`{:nodes
    #{spec-id} :edges #{[from relation to]}}`, as
-   `kimun.lib.notation.spec-read/read-spec` answers) does not: `{:nodes [view-id
+   `kimun.notation.spec-read/read-spec` answers) does not: `{:nodes [view-id
    …] :edges [[source relation target] …]}` in view order. Nodes match by the
    spec id `node-ids` gives them; a link (nest links included, as
    `contains`) matches a pair with the spec ids of its two ends and its
@@ -338,7 +338,7 @@
 
 (defn export-check
   "Exports drawn view `r` (`view->yaml` with `opts`), reads the YAML back
-   with `read-spec` (`kimun.lib.notation.spec-read/read-spec`, injected: this
+   with `read-spec` (`kimun.notation.spec-read/read-spec`, injected: this
    ring does not read YAML) and answers `{:yaml :projection {:rules
    :conserves :check :roundtrip :lost {:nodes :edges}}}` plus the uniform
    Ring 3 keys `:data`, `:lost`, `:looked`, and `:empty-reason`.
@@ -385,7 +385,7 @@
          :empty-reason empty-reason}))))
 
 (def projection-descriptor
-  "Ring 3 executable projection descriptor for `kimun.lib.notation.spec-export`."
+  "Ring 3 executable projection descriptor for `kimun.notation.spec-export`."
   {:id 'kimun/spec-export
    :requires-ontologies []
    :rules "SpecIR YAML export from drawn notation view (`statechart`, `uml-class`, `component`, `activity`)"
