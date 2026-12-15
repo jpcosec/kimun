@@ -174,6 +174,21 @@
             rendered-2 (projection/render db "NoteDoc" extracted)]
         (is (= rendered-1 rendered-2))))))
 
+(deftest roundtrip-reports-semantic-equality-separately-from-bytes
+  ;; tutor_apoe finding (4): render canonicalizes YAML, so byte equality
+  ;; almost never holds; semantic equality (re-read payload == payload) is
+  ;; reported on its own and byte-only diffs stop being blanket losses.
+  (with-temp-session
+    (fn [root session]
+      (let [db (:db (session/snapshot session))
+            proj (get-in db [:projections "NoteDoc"])
+            text (slurp (str (fs/path root "notes/note-alpha.md")))
+            payload (:payload (projection/read-document db proj "notes/note-alpha.md" text))
+            rt (projection/compare-roundtrip db proj "notes/note-alpha.md" text payload)]
+        (is (true? (or (:exact? rt) (:semantic? rt))) (pr-str rt))
+        (is (empty? (:losses rt))
+            "a normalization-only diff is not reported as a loss")))))
+
 (deftest write-projection-validates-merges-and-respects-guards
   (testing "updates field on disk and reloads live session graph"
     (with-temp-session

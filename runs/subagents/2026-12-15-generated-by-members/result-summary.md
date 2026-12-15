@@ -28,3 +28,10 @@ Commit: 97334dc0 feat(declare): generation by members of a read class
 - path-fn de dos args recibe (member member-props); el de un arg sigue valiendo (fallback por aridad).
 - Respuesta nil = miembro saltado sin error.
 - Tests: generate-sets + generate + orphans: 19 tests / 232 pass (incluye caso frontmatter parent).
+
+## Hallazgos (3) y (4) de la nota original
+- (3) ask memoizado por corrida (:about/:about-path/:members/:terms); el timeout de una
+  receta por miembros nombra :member. Test: kimun.declare.generate-test.
+- (4) compare-roundtrip reporta :semantic? (re-lectura del texto renderizado == payload);
+  un diff solo de normalización ya no es una pérdida :yaml-or-section-normalization.
+  Test: kimun.models.projection-test roundtrip-reports-semantic-equality-separately-from-bytes.

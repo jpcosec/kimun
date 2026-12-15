@@ -674,37 +674,50 @@
 
 (defn compare-roundtrip
   "Renders extracted `payload` cleanly back under `proj` in `db` and reports
-   `{:path :exact? :losses}` against `orig-text`."
+   `{:path :exact? :semantic? :losses}` against `orig-text`. `:exact?` is byte
+   equality (the renderer canonicalizes YAML/sections, so it rarely holds);
+   `:semantic?` re-reads the rendered text and compares payloads — when they
+   match, the byte diff is normalization only and `:losses` is empty instead
+   of a blanket `:yaml-or-section-normalization` (tutor_apoe finding (4))."
   ([db proj rel-path orig-text payload]
    (compare-roundtrip db proj rel-path orig-text payload nil))
   ([db proj rel-path orig-text payload precomputed-specs]
    (let [specs (or precomputed-specs (field-specs db proj))
-         clean-in (into {}
-                        (for [f specs
-                              :let [k (:key f)
-                                    v (get payload k)]
-                              :when (some? v)
-                              :when (if (:single? f)
-                                      (not (and (not (:required? f))
-                                                (= "" v)
-                                                (not= "xsd:string" (:datatype f))))
-                                      (sequential? v))]
-                          [k (if (seq (:in f))
-                               (let [m (some #(when (or (= (scalar-str v) (:label %))
-                                                        (= (scalar-str v) (:term %)))
-                                                %)
-                                             (:in f))]
-                                 (if m (:label m) v))
-                               v)]))
+         clean (fn [pl]
+                 (into {}
+                       (for [f specs
+                             :let [k (:key f)
+                                   v (get pl k)]
+                             :when (some? v)
+                             :when (if (:single? f)
+                                     (not (and (not (:required? f))
+                                               (= "" v)
+                                               (not= "xsd:string" (:datatype f))))
+                                     (sequential? v))]
+                         [k (if (seq (:in f))
+                              (let [m (some #(when (or (= (scalar-str v) (:label %))
+                                                       (= (scalar-str v) (:term %)))
+                                               %)
+                                            (:in f))]
+                                (if m (:label m) v))
+                              v)])))
+         clean-in (clean payload)
          rendered (try
                     (render-with-specs proj specs clean-in)
                     (catch Exception e
                       {:error (ex-message e)}))]
      (if (map? rendered)
-       {:path rel-path :exact? false :losses [:validation-failure] :error (:error rendered)}
-       {:path rel-path
-        :exact? (= orig-text rendered)
-        :losses (classify-roundtrip-diff orig-text rendered)}))))
+       {:path rel-path :exact? false :semantic? false :losses [:validation-failure] :error (:error rendered)}
+       (let [exact? (= orig-text rendered)
+             semantic? (boolean
+                        (and (not exact?)
+                             (try (= clean-in
+                                     (clean (:payload (read-document db proj rel-path rendered {:specs specs}))))
+                                  (catch Exception _ false))))]
+         {:path rel-path
+          :exact? exact?
+          :semantic? semantic?
+          :losses (if semantic? [] (classify-roundtrip-diff orig-text rendered))})))))
 
 (defn- projection-cache-key
   "Builds a deterministic cache key map for projection `proj` + `extra` tag."
