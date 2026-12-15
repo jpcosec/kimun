@@ -900,7 +900,8 @@
     (sci/init
      {:readers literal/tag-reader
       :namespaces (merge extra-namespaces
-                         {context (merge ro-query-fns
+                         {'clojure.core {'parse-long parse-long}
+                          context (merge ro-query-fns
                                          {'relation  (relation-macro st)
                                           'at        at-fn
                                           'files     files-fn
@@ -949,6 +950,7 @@
                                                                                {:prefix prefix :symbol sym-str :context (str (:context @st)) :candidates cands}))
                                                'node-shape             (fn [st' line s kvs by] (node-shape! st' line s kvs by))
                                                'expand-node-shape      (fn [form env args resolver] (expand-node-shape st form env args resolver))}})
+      :classes #?(:clj {'Long Long 'java.lang.Long Long} :cljs {})
       :deny gate/denied-symbols})))
 
 (defn- declared-in
@@ -1048,7 +1050,11 @@
        :iri (:iri attrs)
        :vocab v
        :default-prefix (:default-prefix attrs)
-       :requires reqs})))
+       ;; Stdlib requires ([clojure.string :as str], [sci.core …]) are namespace
+       ;; imports, not context requires: sci resolves them from the ns form itself
+       ;; against its default namespaces. Treating them as contexts made every
+       ;; such require a spurious declare/unknown-context (tutor_apoe, 2026-12-15).
+       :requires (vec (remove #(reserved-context? (:context %)) reqs))})))
 
 (defn- syntax-error
   "Raises the error of a text of `file` that does not read (`e`, from the reader):

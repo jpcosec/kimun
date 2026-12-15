@@ -151,7 +151,12 @@
     (is (= :declare/ns-clauses (:type (failure "(ns t (:import java.io.File))"))))
     (is (= :declare/ns-clauses (:type (failure "(ns t (:use a))")))))
   (testing "a file that requires another context needs the set that defines it"
-    (is (= [:declare/unknown-context 1] ((juxt :type :line) (failure "(ns t (:require [clojure.string :as s]))")))))
+    (is (= [:declare/unknown-context 1] ((juxt :type :line) (failure "(ns t (:require [nope.context :as n]))")))))
+  (testing "a stdlib require is a namespace import, not a context require (2026-12-15: tutor_apoe)"
+    (is (nil? (failure "(ns t (:require [clojure.string :as s]))\n(def y (s/upper-case \"a\"))"))
+        "[clojure.string :as s] resolves against sci's defaults, alias included")
+    (is (nil? (failure "(ns t)\n(def y (parse-long \"42\"))")))
+    (is (nil? (failure "(ns t)\n(def y (Long/parseLong \"42\"))"))))
   (testing "a syntax error"
     (let [f (failure "(ns t)\n(relation r \"d\")\n(r a")]
       (is (= [:declare/syntax "d.clj"] ((juxt :type :file) f)))

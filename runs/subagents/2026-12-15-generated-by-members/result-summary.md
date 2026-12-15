@@ -17,3 +17,9 @@ Commit: 97334dc0 feat(declare): generation by members of a read class
 - Fuera de alcance (quedan en la nota de tutor_apoe): [clojure.string :as str] en el sci
   de declaraciones, parse-long/Long.parseLong, timeout opaco de recetas con ask completo,
   roundtrip de models no byte a byte.
+
+## Hallazgos secundarios corregidos en el mismo corte
+- [clojure.string :as str] ya no es unknown-context: los requires stdlib no son context-requires.
+- parse-long y Long/parseLong resuelven en el sci de declaraciones.
+- Tests: kimun.declare.declare-test + declare-project-test + generate-sets: 25 tests / 173 pass.
+- Quedan: timeout opaco de recetas con ask completo; roundtrip de models no byte a byte.
