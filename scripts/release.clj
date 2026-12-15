@@ -171,7 +171,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
    (`pod-version`) so it is written in one place."
   []
   (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
-                   (slurp (str (fs/path root "src" "kimun" "kernel" "ports" "datalevin.cljc"))))))
+                   (slurp (str (fs/path root "components" "ports" "src" "kimun" "ports" "datalevin.cljc"))))))
 
 (defn- dtlv-source
   "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`

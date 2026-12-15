@@ -1,0 +1,388 @@
+rings and docstrings ok: 193 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.bundle-repl-test
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes direct S-expr and Datomic Datalog queries
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit r1))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes direct S-expr and Datomic Datalog queries
+expected: (true? (:ok j1))
+  actual: (not (true? nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes direct S-expr and Datomic Datalog queries
+expected: (= 4 (get-in j1 [:data :value :propositions]))
+  actual: (not (= 4 nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes direct S-expr and Datomic Datalog queries
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit r2))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes direct S-expr and Datomic Datalog queries
+expected: (= #{["auth" "cache"] ["gateway" "auth"]} (set (get-in j2 [:data :value])))
+  actual: (not (= #{["auth" "cache"] ["gateway" "auth"]} #{}))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes stateful piped REPL
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit r))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes stateful piped REPL
+expected: (= 3 (count lines))
+  actual: (not (= 3 0))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle executes stateful piped REPL
+expected: (= 1 (count (get-in (last lines) [:data :value])))
+  actual: (not (= 1 0))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle lists and runs governed CLI plugins
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit lst))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle lists and runs governed CLI plugins
+expected: (some (fn* [%1#] (= "hello" (:name %1#))) (get-in j-lst [:data :plugins]))
+  actual: (not (some #object[sci.impl.fns$fun$arity_1__1681 0x2dca5eed "sci.impl.fns$fun$arity_1__1681@2dca5eed"] nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle lists and runs governed CLI plugins
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit cmd))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle lists and runs governed CLI plugins
+expected: (= {:pong true, :who "world", :total 4} (:data j-cmd))
+  actual: (not (= {:pong true, :who "world", :total 4} nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle runs universal typing check with bundled tree-sitter pod
+
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+Location: kimun/face/cli/args.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns kimun.face.cli.args
+2:   "Command-line parsing of the `kimun` CLI over babashka.cli (docs/v2/06
+3:    §B): global options, positional tokens, and rejection of unknown options as
+4:    usage errors."
+5:   (:require [babashka.cli :as cli]
+     ^--- Could not locate kimun/base/interface/err.bb, kimun/base/interface/err.clj or kimun/base/interface/err.cljc on classpath.
+6:             [clojure.string :as str]
+7:             [kimun.base.interface.err :as err]))
+8: 
+9: (def formats
+10:   "Accepted values of `--format`."
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+kimun.face.cli.args                         - kimun/face/cli/args.cljc:5:3
+kimun.face.cli.main                         - kimun/face/cli/main.cljc:6:3
+user                                        - NO_SOURCE_PATH:1:10
+
+
+expected: (zero? (:exit chk))
+  actual: (not (zero? 1))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle runs universal typing check with bundled tree-sitter pod
+expected: (true? (:ok j-chk))
+  actual: (not (true? nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+standalone bundle runs universal typing check with bundled tree-sitter pod
+expected: (= 2 (get-in j-chk [:data :valid]))
+  actual: (not (= 2 nil))
+
+FAIL in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+--with-datalevin bundle runs real Datalevin pod completely offline with empty HOME
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  /mnt/ssd/wt/kimun-poly/src/kimun/kernel/ports/datalevin.cljc (No such file or directory)
+Location: /mnt/ssd/wt/kimun-poly/scripts/release.clj:174:20
+
+----- Context ------------------------------------------------------------------
+170:   "The Datalevin pod version kimun pins, read from `kimun.kernel.ports.datalevin`
+171:    (`pod-version`) so it is written in one place."
+172:   []
+173:   (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
+174:                    (slurp (str (fs/path root "src" "kimun" "kernel" "ports" "datalevin.cljc"))))))
+                        ^--- /mnt/ssd/wt/kimun-poly/src/kimun/kernel/ports/datalevin.cljc (No such file or directory)
+175: 
+176: (defn- dtlv-source
+177:   "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`
+178:    is requested for `platform`, or nil."
+179:   [platform]
+
+----- Stack trace --------------------------------------------------------------
+clojure.java.io/fn--11657                 - <built-in>
+clojure.java.io/fn--11609/G--11563--11616 - <built-in>
+clojure.java.io/fn--11669                 - <built-in>
+clojure.java.io/fn--11609/G--11563--11616 - <built-in>
+clojure.java.io/fn--11631                 - <built-in>
+... (run with --debug to see elided elements)
+release                                   - /mnt/ssd/wt/kimun-poly/scripts/release.clj:407:26
+clojure.core/mapv                         - clojure/core.clj:7073:1
+release                                   - /mnt/ssd/wt/kimun-poly/scripts/release.clj:407:19
+clojure.core/apply                        - clojure/core.clj:662:1
+release                                   - /mnt/ssd/wt/kimun-poly/scripts/release.clj:416:1
+
+
+expected: (zero? (:exit rel2))
+  actual: (not (zero? 1))
+
+ERROR in (compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin) (/mnt/ssd/wt/kimun-poly/test/kimun/face/cli/bundle_repl_test.cljc:28)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: java.lang.NullPointerException: null
+ at babashka.fs$file_name.invokeStatic (fs.cljc:369)
+    babashka.fs$file_name.invoke (fs.cljc:365)
+    sci.lang.Var.invoke (lang.cljc:217)
+    sci.impl.analyzer$return_call$reify__6063.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:812)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.analyzer$return_if$reify__5787.eval (analyzer.cljc:1032)
+    sci.impl.analyzer$return_do$reify__5227.eval (analyzer.cljc:136)
+    sci.impl.analyzer$return_do$reify__5207.eval (analyzer.cljc:98)
+    sci.impl.analyzer$return_do$reify__5207.eval (analyzer.cljc:98)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:122)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:801)
+    sci.impl.fns$fun$arity_0__1676.invoke (fns.cljc:129)
+    babashka.impl.clojure.test$test_var_impl$fn__33183.invoke (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invokeStatic (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invoke (test.clj:728)
+    sci.lang.Var.invoke (lang.cljc:217)
+    babashka.impl.clojure.test$test_vars$fn__33210$fn__33215.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars$fn__33210.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars.invokeStatic (test.clj:754)
+    babashka.impl.clojure.test$test_all_vars.invokeStatic (test.clj:761)
+    babashka.impl.clojure.test$test_ns.invokeStatic (test.clj:783)
+    babashka.impl.clojure.test$run_tests$fn__33230.invoke (test.clj:800)
+    clojure.core$map$fn__5956.invoke (core.clj:2776)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:87)
+    clojure.lang.LazySeq.seq (LazySeq.java:104)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1813)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.clojure.test$run_tests.invokeStatic (test.clj:793)
+    babashka.impl.clojure.test$run_tests.doInvoke (test.clj:793)
+    clojure.lang.RestFn.applyTo (RestFn.java:142)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.test$contextualize$fn__33246.doInvoke (test.clj:7)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    sci.lang.Var.invoke (lang.cljc:217)
+    sci.impl.analyzer$return_call$reify__6061.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:128)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.fns$fun$arity_1__1681.invoke (fns.cljc:130)
+    clojure.core$mapv$fn__8567.invoke (core.clj:7082)
+    clojure.lang.PersistentVector.reduce (PersistentVector.java:418)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    clojure.core$mapv.invokeStatic (core.clj:7073)
+    clojure.core$mapv.invoke (core.clj:7073)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:848)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:122)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1043)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.evaluator$eval_def.invokeStatic (evaluator.cljc:27)
+    sci.impl.analyzer$analyze_def$reify__5774.eval (analyzer.cljc:940)
+    sci.impl.interpreter$eval_form_STAR_.invokeStatic (interpreter.cljc:60)
+    sci.impl.interpreter$eval_form.invokeStatic (interpreter.cljc:80)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:105)
+    sci.impl.interpreter$eval_string_STAR_.invoke (interpreter.cljc:89)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:91)
+    sci.core$eval_string_STAR_.invokeStatic (core.cljc:325)
+    babashka.main$exec$fn__33867$fn__33910$fn__33911.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867$fn__33910.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867.invoke (main.clj:1217)
+    clojure.lang.AFn.applyToHelper (AFn.java:152)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$with_bindings_STAR_.invokeStatic (core.clj:1994)
+    clojure.core$with_bindings_STAR_.doInvoke (core.clj:1994)
+    clojure.lang.RestFn.invoke (RestFn.java:428)
+    babashka.main$exec.invokeStatic (main.clj:996)
+    babashka.main$main.invokeStatic (main.clj:1490)
+    babashka.main$main.doInvoke (main.clj:1404)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    babashka.main$_main.invokeStatic (main.clj:1516)
+    babashka.main$_main.doInvoke (main.clj:1507)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    babashka.main.main (:-1)
+    java.lang.invoke.LambdaForm$DMH/sa346b79c.invokeStaticInit (LambdaForm$DMH:-1)
+
+Ran 1 tests containing 20 assertions.
+16 failures, 1 errors.
+
+Testing kimun.face.cli.release-test
+release_test: bundle --version in 62 ms
+
+Ran 5 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 136 s
+   116928 ms  kimun.face.cli.release-test
+    19768 ms  kimun.face.cli.bundle-repl-test
+{:test 6, :pass 76, :fail 16, :error 1, :namespaces 2}

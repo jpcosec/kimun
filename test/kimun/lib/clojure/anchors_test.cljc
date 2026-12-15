@@ -181,7 +181,7 @@
        "  (:require clojure.set\n"
        "            [clojure.string :as str]\n"
        "            (kimun.kernel canon [db :as kdb])\n"
-       "            #?(:clj [kimun.ports.interface.treesitter :as ts])))\n"
+       "            #?(:clj [kimun.kernel.ports.treesitter :as ts])))\n"
        "(def plain-str \"just a value\")\n"
        "(def doc-val \"Value docstring.\" 42)\n"
        "(defonce state-v 0)\n"

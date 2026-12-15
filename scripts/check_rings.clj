@@ -380,7 +380,11 @@
                         :let [t (module-of req)]
                         :when (and (= :lib (first t)) (not= (second t) (second m)))]
                     [(second m) (second t)]))]
-    (when (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+    (when (and (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+               ;; a scan of src/ alone cannot judge edges used only by a
+               ;; component under components/ (e.g. yaml -> code)
+               (or (some #(str/includes? % "/components/") (map str (map fs/absolutize files)))
+                   (not (fs/exists? "components"))))
       (for [[from tos] (sort lib-deps) to (sort tos)
             :when (not (used [from to]))]
         (str "lib-deps " from " -> " to " is no longer used, remove it from the lint")))))

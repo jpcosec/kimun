@@ -324,10 +324,10 @@
         (fs/delete-tree dir)))))
 
 (deftest resolve-ref-over-the-repo-and-a-sample-project
-  (testing "this repository: a term, an anchor of src/kimun/kernel/graph/db.cljc and a doc"
+  (testing "this repository: a term, an anchor of components/graph/src/kimun/graph/db.cljc and a doc"
     (let [env (:envelope (main/run ["eval" "--read-only" "--"
                                     (str "[(resolve-ref \"RingZeroNamespace\")"
-                                         " (resolve-ref \"at:src/kimun/kernel/graph/db.cljc#[{:ns \\\"kimun.kernel.graph.db\\\"}]\")"
+                                         " (resolve-ref \"at:components/graph/src/kimun/graph/db.cljc#[{:ns \\\"kimun.graph.db\\\"}]\")"
                                          " (resolve-ref \"doc:README.md\")"
                                          " (resolve-ref \"rel:requires-ns\")]")]
                                    {} "."))
