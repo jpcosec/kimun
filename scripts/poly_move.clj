@@ -103,7 +103,7 @@
               (coll? node) (reduce (fn [a n] (walk n a)) acc node)
               (symbol? node) (update acc :plain conj node)
               :else acc))]
-    (reduce walk {:plain #{} :quoted #{}} forms)))
+    (reduce (fn [a n] (walk n a)) {:plain #{} :quoted #{}} forms)))
 
 (defn- path->ns [rel]
   (-> rel
