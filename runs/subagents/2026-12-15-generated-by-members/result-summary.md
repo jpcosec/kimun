@@ -1,0 +1,19 @@
+# Generación por miembros de una clase leída — evidencia
+
+Commit: 97334dc0 feat(declare): generation by members of a read class
+
+## Validación ejecutada (local, flock + memcap 3)
+- `bb lint` — rings and docstrings ok: 294 files, 27 packages; versions ok.
+- `bb test kimun.cli.generate-sets-test kimun.cli.generate-test kimun.cli.generate-orphans-test kimun.cli.golden-test`
+  — {:test 20, :pass 234, :fail 0, :error 0, :namespaces 4}
+- Prueba manual por CLI: proyecto temporal con (generated (files "docs/*.md") ruta ficha);
+  generate creó out/docs/a.md.gen.md; al agregar docs/c.md sin tocar la declaración,
+  --check lo reportó :missing (exit 3).
+
+## Alcance
+- Macro `generated` con forma (files patrón): registra generated-set en metadata.
+- Expansión en ops generation-context tras las readings; receta recibe ask + :member.
+- Path-fn que falla o no devuelve string: declare/bad-generated.
+- Fuera de alcance (quedan en la nota de tutor_apoe): [clojure.string :as str] en el sci
+  de declaraciones, parse-long/Long.parseLong, timeout opaco de recetas con ask completo,
+  roundtrip de models no byte a byte.
