@@ -2,7 +2,7 @@
   "Direct tests of the `typing` component interface: membership closure and the
    validation envelope on an empty db."
   (:require [clojure.test :refer [deftest is]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.typing.interface :as typing]))
 
 (deftest isa-relations-and-empty-db-answers
