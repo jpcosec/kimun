@@ -26,6 +26,9 @@
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
    :from-v1     {:ref "PATH" :desc "SLDB v1 store (a .sldb directory) to read (stores ingest)"}
    :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
+   :glob        {:ref "GLOB" :desc "grep: only search files matching this glob (repeatable; kimun glob syntax)" :coerce [:string]}
+   :ignore-case {:desc "grep: match case-insensitively" :coerce :boolean}
+   :literal     {:desc "grep: treat PATTERN as a fixed string, not a regex" :coerce :boolean}
    :host        {:ref "HOST" :desc "Address to bind (default 127.0.0.1; a non-loopback host needs a token)"}
    :idle-ms     {:ref "MS" :desc "Resident idle shutdown timeout in milliseconds (resident start)"}
    :input       {:alias :i :ref "FILE" :desc "Markdown file to extract or validate"}

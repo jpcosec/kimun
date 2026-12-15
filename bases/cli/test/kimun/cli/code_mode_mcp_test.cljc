@@ -81,7 +81,7 @@
     (let [cat (run-in dir "code" "catalog")]
       (is (true? (:ok cat)))
       (is (= "code catalog" (:command cat)))
-      (is (= 10 (count (get-in cat [:data :functions])))))
+      (is (= 11 (count (get-in cat [:data :functions])))))
     (let [ev (run-in dir "code" "eval" "--" "(->> [1 2 3] (map inc))")]
       (is (true? (:ok ev)) (pr-str ev))
       (is (= [2 3 4] (get-in ev [:data :result])))
@@ -119,7 +119,7 @@
     (is (= 0 (:exit resp)))
     (let [{:keys [isError envelope]} (parse-env 1)]
       (is (false? isError))
-      (is (= 10 (count (get-in envelope ["data" "functions"])))))
+      (is (= 11 (count (get-in envelope ["data" "functions"])))))
     (let [{:keys [isError envelope]} (parse-env 2)]
       (is (false? isError) (pr-str envelope))
       (is (= {"docs/spec.md" 1 "docs/notes.md" 1}

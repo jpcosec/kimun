@@ -16,7 +16,7 @@
        :message (ex-message e)
        :data (ex-data e)})))
 
-(deftest catalog-lists-only-the-ten-read-only-functions
+(deftest catalog-lists-only-the-eleven-read-only-functions
   (is (= 65536 code-mode/max-output-bytes))
   (is (= 5000 code-mode/default-timeout-ms))
   (is (= "sdk" (:namespace code-mode/catalog)))
@@ -25,7 +25,7 @@
   (let [names (mapv :name (:functions code-mode/catalog))]
     (is (= ["sdk/catalog" "sdk/read" "sdk/anchors" "sdk/terms"
             "sdk/about" "sdk/about-path" "sdk/members"
-            "sdk/changed" "sdk/seen" "sdk/health"]
+            "sdk/changed" "sdk/seen" "sdk/health" "sdk/grep"]
            names))
     (is (not-any? #(or (str/includes? % "add") (str/includes? % "generate")) names))
     (doseq [f (:functions code-mode/catalog)]
@@ -34,7 +34,7 @@
       (is (string? (:example f)))))
   (let [res (code-mode/eval-code {:code "(mapv :name (:functions (sdk/catalog)))"})]
     (is (= "kimun.code" (:ns res)))
-    (is (= 10 (count (:result res))))))
+    (is (= 11 (count (:result res))))))
 
 (deftest namespace-is-pinned-to-kimun-code-across-calls-and-callers
   (let [before-ns *ns*
@@ -68,6 +68,8 @@
                  :changed (fn ([] {:changed []})
                             ([opts] (swap! recorded conj [:changed opts]) {:changed [opts]}))
                  :seen (fn [] {:commit "abc123"})
+                 :grep (fn ([p] (swap! recorded conj [:grep p nil]) {:matches []})
+                         ([p opts] (swap! recorded conj [:grep p opts]) {:matches []}))
                  :health (fn ([] {:status :ok})
                            ([opts] (swap! recorded conj [:health opts]) {:status :ok}))}]
     (testing "group :mutated anchors by :path"
@@ -93,9 +95,10 @@
                           (sdk/members \"src/**/*.clj\")
                           (sdk/changed {:since \"HEAD\"})
                           (sdk/seen)
-                          (sdk/health {:full true})]"
+                          (sdk/health {:full true})
+                          (sdk/grep \"needle\" {:glob \"src/**\" :limit 3})]"
                   :sdk-fns sdk-fns})]
-        (is (= 12 (count (:result res))))
+        (is (= 13 (count (:result res))))
         (is (= [[:read nil]
                 [:read {:declared-only true}]
                 [:anchors {:since "HEAD~1"}]
@@ -106,7 +109,8 @@
                 [:about-path "src/x.clj" {:files ["a.clj"]}]
                 [:members "src/**/*.clj"]
                 [:changed {:since "HEAD"}]
-                [:health {:full true}]]
+                [:health {:full true}]
+                [:grep "needle" {:glob "src/**" :limit 3}]]
                @recorded))))))
 
 (deftest sandbox-rejects-writes-interop-eval-and-mutating-sdk-names

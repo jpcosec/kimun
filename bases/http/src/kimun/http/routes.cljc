@@ -155,6 +155,30 @@
                lim (assoc :limit lim))]
     (run-command ctx ["eval" "--read-only" "--" (str "(graph-data " (pr-str opts) ")")])))
 
+(defn- grep-route
+  "`GET /api/grep?pattern=[&glob=…]&[literal=1]&[ignore-case=1]&[context=N]&[limit=N]`: content search over the project files (`kimun grep PATTERN …`, the SDK `grep`). `glob` may repeat (the query parser keeps the last value of a key, so repeats are read from the raw query string); `pattern` is a regex unless `literal` is `1`/`true`."
+  [request ctx]
+  (let [pattern (or (param request :pattern) (param request :q))]
+    (if-not (and (string? pattern) (not (str/blank? pattern)))
+      (v/missing-parameter :pattern)
+      (let [decode #(try (java.net.URLDecoder/decode % "UTF-8") (catch Exception _ %))
+            globs (let [from-qs (if-let [qs (:query-string request)]
+                                  (vec (keep (fn [pair]
+                                                 (let [[k v] (str/split pair #"=" 2)]
+                                                   (when (= "glob" (decode (or k ""))) (decode (or v "")))))
+                                               (str/split qs #"&")))
+                                  [])]
+                    (if (seq from-qs) from-qs (some-> (param request :glob) vector)))
+            flag (fn [k] (contains? #{"1" "true"} (param request k)))
+            argv (cond-> ["grep"]
+                   true (into (mapcat (fn [g] ["--glob" g]) globs))
+                   (flag :literal) (conj "--literal")
+                   (or (flag :ignore-case) (flag :ignore_case)) (conj "--ignore-case")
+                   (param request :context) (into ["--context" (param request :context)])
+                   (param request :limit) (into ["--limit" (param request :limit)])
+                   true (into ["--" pattern]))]
+        (run-command ctx argv)))))
+
 (defn- author-document
   "`GET /api/author/document?path=`: decomposed blocks, locators, AST outline, and types."
   [request ctx]
@@ -288,6 +312,7 @@
    {:method :get :path "/api/catalog" :handler (command-route ["eval" "--read-only" "--" "(sdk-catalog)"])}
    {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
    {:method :get :path "/api/graph" :handler api-graph}
+   {:method :get :path "/api/grep" :handler grep-route}
    ;; the graph traversals of `kimun graph` (2026-12-13): the same argv, the same envelope
    {:method :get :path "/api/graph/node" :paths [:node]
     :handler (command-route ["graph" "node"] :positional [:node] :required [:node])}

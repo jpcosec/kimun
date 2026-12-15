@@ -1,7 +1,7 @@
 (ns kimun.cli.code-mode-worker
   "Subprocess worker entry point for `kimun code eval` (`bb -cp ... -m
    kimun.cli.code-mode-worker`): reads one EDN request `{:code :cwd :env}` from
-   stdin, wires the 10 read-only `sdk/*` adapters over `kimun.cli.main/run`,
+   stdin, wires the 11 read-only `sdk/*` adapters over `kimun.cli.main/run`,
    evaluates via `kimun.face.code-mode/eval-code`, and prints one EDN
    result envelope to stdout."
   (:require [clojure.edn :as edn]
@@ -109,7 +109,7 @@
                    {:sdk-error {:type type :message message :data data :exit (:exit envelope)}})))))
 
 (defn sdk-fns-for
-  "Builds the map of the 10 read-only `sdk/*` adapter functions bound to `env` and `cwd`."
+  "Builds the map of the 11 read-only `sdk/*` adapter functions bound to `env` and `cwd`."
   [env cwd]
   (let [about-impl
         (fn [term opts]
@@ -175,6 +175,35 @@
                               since (into ["--since" since]))]
                    (call-cli! env cwd argv))))
      :seen (fn [] (call-cli! env cwd ["stores" "seen"]))
+     :grep (fn
+              ([pattern] (let [p (req-string "sdk/grep" "pattern" pattern false)]
+                           (call-cli! env cwd ["grep" "--" p])))
+              ([pattern opts]
+               (check-map-opts! "sdk/grep" opts)
+               (let [p (req-string "sdk/grep" "pattern" pattern false)
+                     literal? (parse-bool "sdk/grep" opts :literal)
+                     ignore-case? (parse-bool "sdk/grep" opts :ignore-case)
+                     context (opt-val opts :context)
+                     limit (opt-val opts :limit)
+                     raw-glob (opt-val opts :glob)
+                     globs (cond
+                             (nil? raw-glob) []
+                             (string? raw-glob) [raw-glob]
+                             (and (sequential? raw-glob) (every? string? raw-glob)) (vec raw-glob)
+                             :else (err/raise :code-mode/eval
+                                              "sdk/grep :glob must be a string or a sequence of strings"
+                                              {:fn "sdk/grep" :glob raw-glob}))]
+                 (when (and (some? context) (not (integer? context)))
+                   (err/raise :code-mode/eval "sdk/grep :context must be an integer" {:fn "sdk/grep" :context context}))
+                 (when (and (some? limit) (not (integer? limit)))
+                   (err/raise :code-mode/eval "sdk/grep :limit must be an integer" {:fn "sdk/grep" :limit limit}))
+                 (call-cli! env cwd (cond-> ["grep"]
+                                      true (into (mapcat (fn [g] ["--glob" g]) globs))
+                                      literal? (conj "--literal")
+                                      ignore-case? (conj "--ignore-case")
+                                      (some? context) (into ["--context" (str context)])
+                                      (some? limit) (into ["--limit" (str limit)])
+                                      true (into ["--" p]))))))
      :health (fn
                ([] (call-cli! env cwd ["stores" "health"]))
                ([opts]
