@@ -2,6 +2,8 @@
   "Public interface of the `rdf` component sub-namespace `engine`: delegating wrappers over `kimun.rdf.engine` for the vars used outside the component; callers require only this namespace."
   (:require [kimun.rdf.engine :as impl]))
 
+(defn close "Delegates to `kimun.rdf.engine/close`: stops the semantic engine (the Python adapter process); see the component interface." [& args] (apply impl/close args))
+
 (defn health "Delegates to `kimun.rdf.engine/health`; see the component interface." [& args] (apply impl/health args))
 
 (defn isomorphic "Delegates to `kimun.rdf.engine/isomorphic`; see the component interface." [& args] (apply impl/isomorphic args))

@@ -16,6 +16,8 @@
 
 (defn plugins-dispatch "Delegates to `kimun.ops.plugins/plugins-dispatch`; see the component interface." [& args] (apply impl/plugins-dispatch args))
 
+(defn project-sources "Delegates to `kimun.ops.plugins/project-sources`; see the component interface." [& args] (apply impl/project-sources args))
+
 (defn project-reader "Delegates to `kimun.ops.plugins/project-reader`; see the component interface." [& args] (apply impl/project-reader args))
 
 (defn project-root "Delegates to `kimun.ops.plugins/project-root`; see the component interface." [& args] (apply impl/project-root args))
