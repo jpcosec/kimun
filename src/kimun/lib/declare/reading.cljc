@@ -35,7 +35,7 @@
      reaches the node of that document (`ritual-phase`). Only those readers pay for reading the
      frontmatter of the files the pattern does not reach.
    - A source file also has `:code` when the tree-sitter pod is there: for Clojure
-     (`.clj`/`.cljc`) `kimun.lib.clojure.anchors/code-outline`; for a code language of
+     (`.clj`/`.cljc`) `kimun.clojure.interface/code-outline`; for a code language of
      `kimun.lib.code.grammars` (Python, JavaScript, TypeScript, TSX, SQL)
      `kimun.lib.code.anchors/code-outline` (`{:language :docstring :imports :symbols}`), and
      for Python also `:commands`, the command-line commands `kimun.lib.code.cli/commands`

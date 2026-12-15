@@ -64,6 +64,8 @@
 
 (def kernel-components #{"action" "support" "projection" "anchoring" "trees" "query" "graph" "ports" "base"})
 
+(def lib-components #{"yaml" "scxml" "clojure"})
+
 (defn- ring-of
   "Maps `ns-name` to its architectural ring key (`kernel.<mod>`, `lib.<mod>`, `ops`, `face`)."
   [ns-name]
@@ -76,7 +78,7 @@
         top
         (if-let [[_ component] (re-find #"^kimun\.([a-z0-9\-]+)\." ns-name)]
           (cond (contains? kernel-components component) (str "kernel." component)
-                (= component "yaml") (str "lib." component)
+                (contains? lib-components component) (str "lib." component)
                 :else "other")
           "other")))))
 

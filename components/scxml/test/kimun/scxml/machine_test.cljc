@@ -1,6 +1,6 @@
-(ns kimun.lib.scxml.machine-test
+(ns kimun.scxml.machine-test
   "Tests for `vocab.scxml` (SCXML terms as a declared Ring 1 vocabulary) and
-   `kimun.lib.scxml.machine`: reading a machine from propositions, its
+   `kimun.scxml.machine`: reading a machine from propositions, its
    structural check, the pure evaluator `transition` (sldb `sets` and
    `terminal`), `on_delete` (`on-retract`), undo by `:replaces` and the check
    of a change of state. A machine is the lifecycle of a node: it is bound to
@@ -12,14 +12,14 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.scxml.machine :as sm]
+            [kimun.scxml.interface :as sm]
             [kimun.lib.session.session :as session]))
 
 (defn- fixture-db
   "The db of the lifecycle fixture."
   []
   (let [s (session/open {:sources [{:file "kimun/lifecycle.clj"
-                                    :text (slurp (io/resource "kimun/lib/scxml/item_lifecycle.clj"))}]})]
+                                    :text (slurp (io/resource "kimun/scxml/item_lifecycle.clj"))}]})]
     (:db (session/snapshot s))))
 
 (def ^:private db0 (delay (fixture-db)))

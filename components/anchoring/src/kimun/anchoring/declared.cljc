@@ -26,7 +26,7 @@
                                    `.clj`/`.cljc` file the single-key selector
                                    `{:defn \"name\"}` (also `:def`, `:ns`,
                                    `:docstring`, `:ns-docstring`) of a top-level
-                                   element (`kimun.lib.clojure.anchors`); in a
+                                   element (`kimun.clojure.interface`); in a
                                    code file (`.py`, `.js`, `.ts`, `.tsx`, `.sql`)
                                    `{:symbol \"Class.method\"}` or `{:docstring …}`
                                    (`kimun.lib.code.anchors`); in a `.yaml`/`.yml`

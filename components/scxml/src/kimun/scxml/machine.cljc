@@ -1,4 +1,4 @@
-(ns kimun.lib.scxml.machine
+(ns kimun.scxml.machine
   "State machines of a class as SCXML data (docs/v2/17-estandares.md §4), read
    from the propositions of the graph, checked and evaluated purely.
 

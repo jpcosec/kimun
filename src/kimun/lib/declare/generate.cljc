@@ -29,7 +29,7 @@
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.lib.clojure.anchors :as clojure-anchors]
+            [kimun.clojure.interface :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]

@@ -1,4 +1,4 @@
-(ns kimun.lib.clojure.anchors-test
+(ns kimun.clojure.anchors-test
   "Structural Clojure anchors: selection from the tree-sitter CST, exact hashes
    and half-open lines, and the states a declaration sees when a definition
    moves, changes, disappears or is duplicated."
@@ -6,7 +6,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
-            [kimun.lib.clojure.anchors :as ca]
+            [kimun.clojure.interface :as ca]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as da]
             [kimun.lib.languages :as languages]

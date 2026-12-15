@@ -10,7 +10,7 @@
             [kimun.ports.interface.treesitter :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
-            [kimun.lib.clojure.anchors :as clojure-anchors]
+            [kimun.clojure.interface :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.projection.interface.write :as write-seen]
             [kimun.lib.markdown.cst-ast :as cst-ast]
