@@ -17,6 +17,10 @@
       (is (re-matches #"[0-9a-f]{64}" (:sha256 res)))
       (is (<= 3 (count texts)))
       (is (some #(str/includes? % "Kimun PDF Title") texts))
+      (when (= :pymupdf (:backend res))
+        (is (= :heading (:kind (first (filter #(str/includes? (:text %) "Kimun PDF Title")
+                                              (:blocks res)))))
+            "with PyMuPDF the 20pt title is a heading; pdftotext fallback reports paragraphs"))
       (is (some #(str/includes? % "provenance") texts))
       (is (some #(str/includes? % "Second page body text") texts))
       (testing "every block is anchored to its page with a numeric bbox"

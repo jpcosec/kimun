@@ -73,13 +73,25 @@
        (apply str (map #(format "%02x" %) (.digest digest))))))
 
 #?(:clj
+   (defn- python-for
+     "The interpreter for `script`: `$KIMUN_PDF_PYTHON`, else the semantic
+      adapter's venv python beside the script (`adapters/semantic/.venv`,
+      which carries PyMuPDF since 2026-12-15), else `python3` on PATH."
+     [script]
+     (or (not-empty (System/getenv "KIMUN_PDF_PYTHON"))
+         (let [adapters-dir (-> script io/file .getParentFile .getParentFile)
+               venv-python (io/file adapters-dir "semantic" ".venv" "bin" "python")]
+           (when (.exists venv-python) (str venv-python)))
+         "python3")))
+
+#?(:clj
    (defn- run-extractor
      "Runs `python3 <script> <path>`; returns the parsed JSON map. Raises
       `:pdf/extractor-missing`, `:pdf/extract-failed` (with stderr) or
       `:pdf/extract-timeout` as ex-info."
      [script path]
      (let [proc (process/process {:out :string :err :string}
-                                 "python3" script (str path))
+                                 (python-for script) script (str path))
            res (deref proc 120000 ::timeout)]
        (when (= ::timeout res)
          (try (process/destroy-tree proc) (catch Throwable _ nil))
@@ -109,6 +121,7 @@
                 {:path (str path)}))
        (let [parsed (run-extractor (extractor-path) path)]
          {:pdf (str path)
+          :backend (keyword (or (:backend parsed) "unknown"))
           :sha256 (sha256-hex path)
           :pages (long (or (:pages parsed) 0))
           :blocks (mapv (fn [b]

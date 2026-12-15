@@ -8,3 +8,5 @@ owlrl==7.6.2
 pyshacl==0.40.2
 pyoxigraph==0.5.14
 pytest==9.2.0
+# Also the PDF extractor pod's backend (adapters/pdf): block boxes with font sizes.
+PyMuPDF==2.2

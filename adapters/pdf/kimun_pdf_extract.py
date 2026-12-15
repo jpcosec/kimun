@@ -19,7 +19,10 @@ from collections import Counter
 
 
 def from_pymupdf(path):
-    import fitz  # noqa: F401  (ImportError means: try the next backend)
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz  # noqa: F401  (ImportError means: try the next backend)
 
     doc = fitz.open(path)
     sizes = Counter()
@@ -40,6 +43,7 @@ def from_pymupdf(path):
                 sizes.update(round(s) for s in block_sizes)
     body = sizes.most_common(1)[0][0] if sizes else 0
     return {
+        "backend": "pymupdf",
         "pages": doc.page_count,
         "blocks": [
             {
@@ -86,7 +90,7 @@ def from_pdftotext(path):
                     "text": " ".join(w.text for w in words),
                 }
             )
-    return {"pages": len(pages), "blocks": blocks}
+    return {"backend": "pdftotext", "pages": len(pages), "blocks": blocks}
 
 
 def main():

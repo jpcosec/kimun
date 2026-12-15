@@ -1,4 +1,5 @@
-# Optional backend of adapters/pdf/kimun_pdf_extract.py: with PyMuPDF installed the
-# extractor reports block-level boxes with font sizes (headings detected); without
-# it, the same script falls back to poppler's pdftotext (line boxes, paragraphs).
+# The pdf extractor pod's preferred backend. Since 2026-12-15 the canonical
+# install is the semantic adapter's venv (pinned PyMuPDF==2.2 in
+# adapters/semantic/requirements.txt, installed by `bb semantic-env`); this
+# file only documents the standalone alternative for a plain python3.
 PyMuPDF>=1.24
