@@ -10,10 +10,10 @@
             [kimun.graph.interface.types :as types]
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.markdown.interface.anchors :as anchors]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.render :as render]
+            [kimun.markdown.interface.ast :as ast]
+            [kimun.markdown.interface.render :as render]
             [kimun.languages.interface.doc :as doc]))
 
 (defn- memoize-fn

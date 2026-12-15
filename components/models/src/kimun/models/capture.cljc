@@ -22,8 +22,8 @@
   (:require [clojure.string :as str]
             [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
-            [kimun.lib.markdown.anchors :as anchors]
-            [kimun.lib.markdown.ast :as ast]
+            [kimun.markdown.interface.anchors :as anchors]
+            [kimun.markdown.interface.ast :as ast]
             [kimun.models.selector :as selector]))
 
 (defn- overlaps? [[ls le] {[bs be] :lines}]

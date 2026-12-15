@@ -8,8 +8,8 @@
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.code.interface.anchors :as code]
-            [kimun.lib.markdown.cst-ast :as cst-ast]
-            [kimun.lib.markdown.lines :as md-lines]))
+            [kimun.markdown.interface.cst-ast :as cst-ast]
+            [kimun.markdown.interface.lines :as md-lines]))
 
 (def ^:private re-yaml-key
   #"^([A-Za-z0-9_\"'][A-Za-z0-9_.\"'-]*)[ \t]*:(?:[ \t].*|$)")

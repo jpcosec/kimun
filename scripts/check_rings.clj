@@ -59,6 +59,7 @@
    "kimun.lib.views."         #{"clojure."}
    "kimun.views."         #{"clojure."}
    "kimun.lib.markdown."      #{"clojure."}
+   "kimun.markdown."      #{"clojure."}
    "kimun.clojure."           #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
    "kimun.code."          #{"clojure."}

@@ -1,0 +1,48 @@
+rings and docstrings ok: 241 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.anchors-test
+
+Ran 6 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.blocks-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.cst-ast-test
+
+Ran 6 tests containing 67 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.inline-test
+
+Ran 3 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.mark-states-test
+
+Ran 9 tests containing 96 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.roundtrip-test
+
+Ran 5 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Ran 7 namespaces in 7 s
+     4200 ms  kimun.face.cli.main-test
+     2996 ms  kimun.markdown.roundtrip-test
+      213 ms  kimun.markdown.anchors-test
+      167 ms  kimun.markdown.cst-ast-test
+       26 ms  kimun.markdown.mark-states-test
+        1 ms  kimun.markdown.blocks-test
+        1 ms  kimun.markdown.inline-test
+{:test 47, :pass 677, :fail 0, :error 0, :namespaces 7}

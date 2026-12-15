@@ -15,7 +15,7 @@
             [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.declare.declare :as declare]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.markdown.tables :as tables]
+            [kimun.markdown.interface.tables :as tables]
             [kimun.yaml.interface :as yaml]))
 
 (defmacro ^:private with-pod

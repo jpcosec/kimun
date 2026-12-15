@@ -4,9 +4,9 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.cst-ast :as cst-ast]
-            [kimun.lib.markdown.render :as render]
+            [kimun.markdown.interface.ast :as ast]
+            [kimun.markdown.interface.cst-ast :as cst-ast]
+            [kimun.markdown.interface.render :as render]
             [kimun.lib.declare.reading :as reading]))
 
 (def h host/host)

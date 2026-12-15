@@ -11,10 +11,10 @@
    (`kimun.yaml.interface`) reads `.yaml`/`.yml` files and the YAML of a
    frontmatter; `:table` (`kimun.lib.markdown.tables`) accepts no path and is
    reached only through `{:in :table}` after a table block."
-  (:require [kimun.lib.markdown.anchors :as markdown]
+  (:require [kimun.markdown.interface.anchors :as markdown]
             [kimun.clojure.interface :as clojure]
             [kimun.code.interface.anchors :as code]
-            [kimun.lib.markdown.tables :as tables]
+            [kimun.markdown.interface.tables :as tables]
             [kimun.yaml.interface :as yaml]))
 
 (def default

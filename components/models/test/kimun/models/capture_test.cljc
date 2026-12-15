@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.markdown.interface.anchors :as anchors]
             [kimun.models.capture :as capture]
             [kimun.models.recipe :as recipe]
             [kimun.models.selector :as selector]))

@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.cst-ast-test
+(ns kimun.markdown.cst-ast-test
   "Markdown is read only with the tree-sitter pod (`kimun.lib.markdown.cst-ast`,
    decision 13 of 2026-12-01). The segmentation and AST goldens here are what
    the retired in-process block parser and its comparison
@@ -15,8 +15,8 @@
             [clojure.edn :as edn]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.cst-ast :as cst-ast]))
+            [kimun.markdown.ast :as ast]
+            [kimun.markdown.cst-ast :as cst-ast]))
 
 (def ^:private h host/host)
 (defn- kinds [s] (mapv :kind (:blocks (cst-ast/segment s))))

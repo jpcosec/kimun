@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.anchors
+(ns kimun.markdown.anchors
   "Structural anchors of a Markdown document as EVIDENCE, with no identity (S2a of the
    parser plan, docs/v2/12 §1 S2, docs/v2/14 §13): a locator inside the
    document plus the reading contract it was computed under, and a hash of what
@@ -44,8 +44,8 @@
             [kimun.ports.interface.core :as ports]
             [kimun.trees.interface.language :as language]
             [kimun.anchoring.interface.marks :as mark-table]
-            [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.blocks :as blocks]))
+            [kimun.markdown.ast :as ast]
+            [kimun.markdown.blocks :as blocks]))
 
 (defn- heading? [b] (= :heading (:type b)))
 (defn- level-of [b] (or (get-in b [:attrs :level]) 0))

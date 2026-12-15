@@ -9,7 +9,7 @@
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.walk :as walk]
-            [kimun.lib.markdown.blocks :as blocks]
+            [kimun.markdown.interface.blocks :as blocks]
             [kimun.models.marker :as marker]
             [kimun.models.selector-cst :as cst]
             [kimun.base.interface.err :as err]))

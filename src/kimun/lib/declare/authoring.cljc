@@ -13,8 +13,8 @@
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.projection.interface.write :as write-seen]
-            [kimun.lib.markdown.cst-ast :as cst-ast]
-            [kimun.lib.markdown.lines :as md-lines]))
+            [kimun.markdown.interface.cst-ast :as cst-ast]
+            [kimun.markdown.interface.lines :as md-lines]))
 
 (def ^:private protected-dirs #{".git" ".kimun"})
 

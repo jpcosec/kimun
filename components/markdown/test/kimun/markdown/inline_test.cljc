@@ -1,7 +1,7 @@
-(ns kimun.lib.markdown.inline-test
+(ns kimun.markdown.inline-test
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.markdown.inline :as inline]))
+            [kimun.markdown.inline :as inline]))
 
 (def h host/host)
 (defn- p [s] (inline/parse h s))

@@ -32,7 +32,7 @@
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.markdown.interface.anchors :as anchors]
             [kimun.languages.interface.languages :as languages]
             [kimun.lib.declare.propositions :as props]))
 

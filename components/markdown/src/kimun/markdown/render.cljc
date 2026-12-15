@@ -1,10 +1,10 @@
-(ns kimun.lib.markdown.render
+(ns kimun.markdown.render
   "Canonical Markdown renderer (docs/v2/04 §6): one spelling per construct, so
    that parse(render(A)) == A for every canonical A (invariant 9)."
   (:require [clojure.string :as str]
             [kimun.ports.interface.core :as ports]
-            [kimun.lib.markdown.lines :as md-lines]
-            [kimun.lib.markdown.inline :as inline]))
+            [kimun.markdown.lines :as md-lines]
+            [kimun.markdown.inline :as inline]))
 
 (def ^:private escapable #{"\\" "*" "_" "[" "]" "`" "<" "|"})
 (def ^:private escapable-heading (conj escapable "#"))

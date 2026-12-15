@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.roundtrip-test
+(ns kimun.markdown.roundtrip-test
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.test-util :refer [defspec]]
             [clojure.string :as str]
@@ -7,9 +7,9 @@
             [clojure.edn :as edn]
             [kimun.ports.interface.core :as ports]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.markdown.ast :as ast]
-            [kimun.lib.markdown.inline :as inline]
-            [kimun.lib.markdown.render :as render]
+            [kimun.markdown.ast :as ast]
+            [kimun.markdown.inline :as inline]
+            [kimun.markdown.render :as render]
             #?(:clj [clojure.java.io :as io])))
 
 (def h host/host)

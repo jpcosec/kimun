@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.cst-ast
+(ns kimun.markdown.cst-ast
   "SLDB-MD as a view over the tree-sitter CST (docs/v2/14 §13 etapa S.2,
    decision 29, and decision 13 of 2026-12-01: tree-sitter wherever it can).
    This is the only reader of Markdown blocks: the pod's **block** CST
@@ -29,8 +29,8 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.lib.markdown.lines :as md-lines]
-            [kimun.lib.markdown.profile :as profile]))
+            [kimun.markdown.lines :as md-lines]
+            [kimun.markdown.profile :as profile]))
 
 (declare pod-root)
 

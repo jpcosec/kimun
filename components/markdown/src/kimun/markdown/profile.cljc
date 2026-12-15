@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.profile
+(ns kimun.markdown.profile
   "Profile blocks → neutral structural AST of SLDB-MD (docs/v2/04 §3.2, §4,
    §7), and the profile's frontmatter rule (docs/v2/07 §5). Total: anything
    outside the profile becomes an :opaque block. The blocks come from the
@@ -6,8 +6,8 @@
    content of quotes and list items: `from-blocks` takes that segmenter as
    an argument, so these rules never read Markdown on their own."
   (:require [clojure.string :as str]
-            [kimun.lib.markdown.inline :as inline]
-            [kimun.lib.markdown.lines :as md-lines]))
+            [kimun.markdown.inline :as inline]
+            [kimun.markdown.lines :as md-lines]))
 
 (declare blocks)
 

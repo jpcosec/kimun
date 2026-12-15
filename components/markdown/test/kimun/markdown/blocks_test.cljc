@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.blocks-test
+(ns kimun.markdown.blocks-test
   "M3/decision 11: the block layer has one reader, the tree-sitter pod
    (`kimun.lib.markdown.blocks`, docs/v2/04 §11.1). These tests pin the two
    gaps that are this namespace's own contractual failure — no pod, and a pod
@@ -7,7 +7,7 @@
    own exceptions are not this layer's to translate."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.lib.markdown.blocks :as blocks]))
+            [kimun.markdown.blocks :as blocks]))
 
 (defn- raised
   "The ex-info `f` throws, or nil: the typed-error helpers are the assertion."

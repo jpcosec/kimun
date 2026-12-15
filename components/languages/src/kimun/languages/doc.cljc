@@ -10,9 +10,9 @@
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.code.interface.anchors :as code-anchors]
             [kimun.code.interface.cli :as code-cli]
-            [kimun.lib.markdown.cst-ast :as cst-ast]
-            [kimun.lib.markdown.tables :as tables]
-            [kimun.lib.markdown.lines :as md-lines]))
+            [kimun.markdown.interface.cst-ast :as cst-ast]
+            [kimun.markdown.interface.tables :as tables]
+            [kimun.markdown.interface.lines :as md-lines]))
 
 (defn- markdown? [path] (boolean (re-find #"(?i)\.(md|markdown)$" (str path))))
 (defn- clojure-source? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" (str path))))

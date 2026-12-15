@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.mark-states-test
+(ns kimun.markdown.mark-states-test
   "K1e, pure part: the state of a structural mark against the anchors of the
    text read now, and what a normal write does with it. A mark has identity of
    its own (minted when declared); its anchor (locator + contract) is evidence.
@@ -7,7 +7,7 @@
    rules are the team's inferences)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.markdown.anchors :as anchors]
+            [kimun.markdown.anchors :as anchors]
             [kimun.anchoring.interface.marks :as mark-table]))
 
 (def doc

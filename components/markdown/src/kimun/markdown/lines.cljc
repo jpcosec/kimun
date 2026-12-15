@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.lines
+(ns kimun.markdown.lines
   "Pure text utilities over the lines of a Markdown text, and the SLDB-MD
    profile's rules for what a *single line* looks like (docs/v2/04 §3.1).
    None of this segments a document: the tree-sitter pod does

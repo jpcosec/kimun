@@ -18,7 +18,7 @@
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
             [kimun.ports.interface.default :as default-host]
-            [kimun.lib.markdown.anchors :as md-anchors]
+            [kimun.markdown.interface.anchors :as md-anchors]
             [kimun.rdf.iri :as iri]))
 
 (def provenance-context

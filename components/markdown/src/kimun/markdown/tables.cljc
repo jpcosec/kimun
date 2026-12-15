@@ -1,4 +1,4 @@
-(ns kimun.lib.markdown.tables
+(ns kimun.markdown.tables
   "Markdown pipe tables read from the tree-sitter CST (`pipe_table` of the pod's
    block grammar, `kimun.kernel.ports.treesitter/parse-block`): no table syntax is
    parsed here. The profile keeps a table whole, as an `:opaque` block of format
