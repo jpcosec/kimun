@@ -578,7 +578,12 @@
                  (or (= member (get-in p [:a :anchor :path]))
                      (= member (get-in p [:b :anchor :path]))
                      (= member (get-in p [:a :term]))
-                     (= member (get-in p [:b :term]))))
+                     (= member (get-in p [:b :term]))
+                     ;; reading-emitted propositions carry provenance in :source/:sources,
+                     ;; not :anchor — and their subject is often an id, not the path
+                     ;; (tutor_apoe alert, 2026-12-15)
+                     (= member (get-in p [:source :path]))
+                     (boolean (some #(= member (:path %)) (:sources p)))))
                propositions)))
 
 (defn- call-path-fn

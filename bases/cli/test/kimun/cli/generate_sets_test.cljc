@@ -85,6 +85,28 @@
       (is (not (fs/exists? (fs/path p "out/docs/a.md.gen.md")))
           "members without a parent are skipped (path-fn answered nil)"))))
 
+(deftest path-fn-props-reach-readings-whose-subject-is-an-id-not-the-path
+  ;; tutor_apoe alert: a reading whose subject is the frontmatter id emits
+  ;; propositions with provenance in :source/:sources, not :anchor; the
+  ;; member's props must still reach the path function.
+  (let [p (project)]
+    (put! p "kimun/vistas.clj"
+          (str "(ns proy.vistas)\n"
+               "(relation parent-of \"d\")\n"
+               "(reading (files \"docs/*.md\")\n"
+               "  (fn [doc] (when-let [par (get (:front doc) \"parent\")]\n"
+               "              (parent-of (symbol (get (:front doc) \"id\")) (symbol par)))))\n"
+               "(generated (files \"docs/*.md\")\n"
+               "  (fn [member props] (when-let [pr (first (filter #(= \"proy.vistas/parent-of\" (:r %)) props))]\n"
+               "                     (str \"out/child-of--\" (name (:term (:a pr))) \"--\" (name (:term (:b pr))) \".md\")))\n"
+               "  (fn [ask] (str \"member=\" (:member ask) \"\\n\")))\n"))
+    (put! p "docs/hijo.md" "---\nid: atom-x\nparent: padre\n---\n# Hijo\n")
+    (git! p "add" "-A") (git! p "commit" "-qm" "hijo")
+    (let [e (run p "declare" "generate")]
+      (is (true? (:ok e)) (pr-str e))
+      (is (= "member=docs/hijo.md\n"
+             (slurp (str (fs/path p "out/child-of--atom-x--padre.md"))))))))
+
 (deftest generated-by-members-bad-path-fn-is-declare-bad-generated
   (let [p (project)]
     (put! p "kimun/vistas.clj"
