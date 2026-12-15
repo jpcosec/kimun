@@ -269,7 +269,6 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-residente-transparente-y-cache-por-archivo-la-cli-de-kimun-le-habla-a-una-sesion-viva-y-una-escritur.md
-  - desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
