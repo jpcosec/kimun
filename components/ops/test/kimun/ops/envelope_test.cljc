@@ -2,7 +2,7 @@
   "Pure result envelopes in Ring 0 (`kimun.ops.envelope`, docs/v2/06 §1)
    and delegation from `kimun.face.cli.out`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.out :as out]
+            [kimun.out.interface.out :as out]
             [kimun.ops.envelope :as env]))
 
 (deftest type-name-normalizes-keywords-and-strings

@@ -7,7 +7,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.session.interface.session :as session]
             [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))

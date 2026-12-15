@@ -4,7 +4,7 @@
    `session/open`, `plugins/open-project-session`, and strict opt-out checks."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.declare.declare :as declare]

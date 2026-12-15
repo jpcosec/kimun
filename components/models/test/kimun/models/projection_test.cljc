@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.ports.interface.default :as host]
             [kimun.declare.interface.declare :as declare]
             [kimun.models.extract :as extract]

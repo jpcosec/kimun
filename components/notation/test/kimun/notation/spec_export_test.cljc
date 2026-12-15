@@ -10,7 +10,7 @@
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]

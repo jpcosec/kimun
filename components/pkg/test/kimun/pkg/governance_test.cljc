@@ -4,7 +4,7 @@
    and the `kimun pkg init` plugin repository cookiecutter."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.pkg.manifest :as manifest]
             [kimun.pkg.resolver :as resolver]
             [kimun.test-util :as ktu]))

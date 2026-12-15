@@ -74,8 +74,8 @@
     :else
     (if-let [[_ top sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
       (str top "." sub)
-      (if-let [[_ top] (re-find #"^kimun\.(ops|face)\." ns-name)]
-        top
+      (if-let [[_ top] (re-find #"^kimun\.(ops|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
+        (if (#{"ops"} top) top "face")
         (if-let [[_ component] (re-find #"^kimun\.([a-z0-9\-]+)\." ns-name)]
           (cond (contains? kernel-components component) (str "kernel." component)
                 (contains? lib-components component) (str "lib." component)
@@ -101,13 +101,14 @@
                                         (map-indexed vector args))]
                      (when-let [raw (nth args (inc idx) nil)]
                        (Double/parseDouble raw)))
-        src-infos (->> (concat (fs/glob "src/kimun" "**/*.cljc")
-                               (fs/glob "components" "*/src/**/*.cljc"))
+        src-infos (->> (concat (fs/glob "components" "*/src/**/*.cljc")
+                               (fs/glob "bases" "*/src/**/*.cljc"))
                        (map parse-ns-info)
                        (filter :ns)
                        vec)
         test-infos (->> (concat (fs/glob "test" "**/*_test.cljc")
-                                (fs/glob "components" "*/test/**/*_test.cljc"))
+                                (fs/glob "components" "*/test/**/*_test.cljc")
+                                (fs/glob "bases" "*/test/**/*_test.cljc"))
                         (map parse-ns-info)
                         (filter :ns)
                         vec)

@@ -1,0 +1,331 @@
+rings and docstrings ok: 276 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.cli.bundle-repl-test
+
+Ran 1 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.changed-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.client-framing-test
+
+Ran 4 tests containing 26 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.code-mode-mcp-test
+
+Ran 3 tests containing 51 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.code-mode-worker-test
+
+Ran 2 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.code-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.declare-test
+
+Ran 3 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.direct-test
+
+Ran 3 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.doctor-test
+
+Ran 4 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.fields-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.graph-test
+
+Ran 4 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.models-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.pkg-test
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+check: ok envelope over the repo's packages, no findings
+expected: (true? (:ok e))
+  actual: (not (true? false))
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+check: ok envelope over the repo's packages, no findings
+expected: (= "pkg check" (:command e))
+  actual: (not (= "pkg check" nil))
+
+ERROR in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+check: ok envelope over the repo's packages, no findings
+expected: (pos? (get-in e [:data :checked]))
+  actual: java.lang.NullPointerException: 
+  clojure.core/apply - clojure/core.clj:662:1
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+check: ok envelope over the repo's packages, no findings
+expected: (= [] (get-in e [:data :findings]))
+  actual: (not (= [] nil))
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+list: ok envelope with the ring filter and the order
+expected: (true? (:ok e))
+  actual: (not (true? false))
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+list: ok envelope with the ring filter and the order
+expected: (= "pkg list" (:command e))
+  actual: (not (= "pkg list" nil))
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+list: ok envelope with the ring filter and the order
+expected: (= 1 (get-in e [:data :ring-filter]))
+  actual: (not (= 1 nil))
+
+ERROR in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+list: ok envelope with the ring filter and the order
+expected: (pos? (get-in e [:data :count]))
+  actual: java.lang.NullPointerException: 
+  clojure.core/apply - clojure/core.clj:662:1
+
+FAIL in (check-and-list-answer-the-packages-of-the-project) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/commands/pkg_test.cljc:29)
+list: ok envelope with the ring filter and the order
+expected: (vector? (get-in e [:data :order]))
+  actual: (not (vector? nil))
+
+Ran 4 tests containing 32 assertions.
+7 failures, 2 errors.
+
+Testing kimun.cli.commands.sparql-test
+
+Ran 4 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.stores-test
+
+Ran 5 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.vocab-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-anchors-test
+
+Ran 8 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-fixes-test
+
+Ran 6 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-root-test
+
+Ran 3 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.fields-test
+
+Ran 2 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-orphans-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-test
+
+Ran 14 tests containing 203 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.golden-test
+
+Ran 2 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.graph-test
+
+Ran 11 tests containing 148 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.heartbeat-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-commands-test
+
+Ran 4 tests containing 45 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-hook-test
+
+Ran 3 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-test
+
+Ran 5 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.models-test
+
+Ran 6 tests containing 75 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.pkg-test
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+{:ok false, :error {:type "pkg/check-failed", :message "2 package violation(s) found", :data {:findings [{:code :pkg/sha256-mismatch, :pkg sldb/cli, :entry "src/sldb/cli.cljc", :expected "bbb842cfbe64e6aa99113359f6646d769507f8814774e2eca657b424962c265f", :actual "33a5e38b7df3715f242fd7f61781fde70166e1f218e26d7ca724985ef27a6711", :message "package sldb/cli entry SHA-256 mismatch for src/sldb/cli.cljc"} {:code :pkg/sha256-mismatch, :pkg sldb/migrate, :entry "src/sldb/migrate.cljc", :expected "526c25c389e32f111067f0e09a4b7a70d65ae0f18580ee233bc61c495d1d5403", :actual "38cd460c4d7889c88bb55ebb55664b367f5c1b26a5f3649961866692105cb7f6", :message "package sldb/migrate entry SHA-256 mismatch for src/sldb/migrate.cljc"}], :mutual-ring1 [[vocab/dc vocab/dcterms vocab/foaf vocab/owl vocab/rdf vocab/rdfs vocab/skos]], :ring-filter nil, :by-ring {1 24, 2 0, 3 1, 4 2}, :governance {:lean-projects []}, :ok false, :checked 27, :by-origin {:bundled 21, :project 6, :locked 0}, :packages [{:ring 1, :manifest-path "resources/kimun/vocab/packages/dc/pkg.edn", :id vocab/dc, :iri "http://purl.org/dc/elements/1.1/", :entry "kimun/vocab/dc.clj", :sha256 "b064dc4a730a792e28ba78a04444239d92f5c912e889f327bef1687dddf5361a", :origin :bundled, :default-prefix "dc", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/dcterms/pkg.edn", :id vocab/dcterms, :iri "http://purl.org/dc/terms/", :entry "kimun/vocab/dcterms.clj", :sha256 "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33", :origin :bundled, :default-prefix "dcterms", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/foaf/pkg.edn", :id vocab/foaf, :iri "http://xmlns.com/foaf/0.1/", :entry "kimun/vocab/foaf.clj", :sha256 "2e03ab7e02772195f7c91753fea8ba06791ab67018ed141f263ee2d3b277d8b5", :origin :bundled, :default-prefix "foaf", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/owl/pkg.edn", :id vocab/owl, :iri "http://www.w3.org/2002/07/owl#", :entry "kimun/vocab/owl.clj", :sha256 "bdab82a1433671f0095a2038460cc9c708aa8885cbfa1f1064e89bf4fc692126", :origin :bundled, :default-prefix "owl", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/rdf/pkg.edn", :id vocab/rdf, :iri "http://www.w3.org/1999/02/22-rdf-syntax-ns#", :entry "kimun/vocab/rdf.clj", :sha256 "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877", :origin :bundled, :default-prefix "rdf", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/rdfs/pkg.edn", :id vocab/rdfs, :iri "http://www.w3.org/2000/01/rdf-schema#", :entry "kimun/vocab/rdfs.clj", :sha256 "b1967ec6837f2b3bac85895be9fe0afe0801793bbf6c7b2282c804c0c730df14", :origin :bundled, :default-prefix "rdfs", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/skos/pkg.edn", :id vocab/skos, :iri "http://www.w3.org/2004/02/skos/core#", :entry "kimun/vocab/skos.clj", :sha256 "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e", :origin :bundled, :default-prefix "skos", :version "1.0.0"} {:ring 1, :manifest-path "kimun/packages/code/symbols/pkg.edn", :id code/symbols, :iri "urn:kimun:pkg:code:symbols:", :entry "src/code/symbols.clj", :sha256 "4fbaeb5dd6afdcbc16fd28d130a5c16fabffc9946a9bcd119824740aa9699da3", :origin :project, :default-prefix "code", :version "0.1.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/geo/pkg.edn", :id vocab/geo, :iri "http://www.opengis.net/ont/geosparql#", :entry "kimun/vocab/geo.clj", :sha256 "b6bd12091af08971adff75431a3b6c01bcc7d17369c56a9228050876c686097c", :origin :bundled, :default-prefix "geo", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/prov/pkg.edn", :id vocab/prov, :iri "http://www.w3.org/ns/prov#", :entry "kimun/vocab/prov.clj", :sha256 "99742fe9356ccb1743aca7b20cd087941ae33ad43a7e1e77b596ee7c035ef7ef", :origin :bundled, :default-prefix "prov", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/oa/pkg.edn", :id vocab/oa, :iri "http://www.w3.org/ns/oa#", :entry "kimun/vocab/oa.clj", :sha256 "1dcb945711071092528ab68b5749e4a3e2a6d4d2606912cc1c06771e354dcc74", :origin :bundled, :default-prefix "oa", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/org/pkg.edn", :id vocab/org, :iri "http://www.w3.org/ns/org#", :entry "kimun/vocab/org.clj", :sha256 "2d18e87823d98a436c8fc137a72d621fe776111a366af85dd2e5e65e2431568d", :origin :bundled, :default-prefix "org", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/qudt/pkg.edn", :id vocab/qudt, :iri "http://qudt.org/schema/qudt/", :entry "kimun/vocab/qudt.clj", :sha256 "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922", :origin :bundled, :default-prefix "qudt", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/scxml/pkg.edn", :id vocab/scxml, :iri "http://www.w3.org/2005/07/scxml#", :entry "kimun/vocab/scxml.clj", :sha256 "32ebc43db3bd69e3378e5225c0ec72b13de3476e8f8f6902b0d61aa3b44e69ed", :origin :bundled, :default-prefix "scxml", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/sh/pkg.edn", :id vocab/sh, :iri "http://www.w3.org/ns/shacl#", :entry "kimun/vocab/sh.clj", :sha256 "9d0420f966ed6fd437290ce5f899f35c897363d1e7a2be23f67ee154458f3a45", :origin :bundled, :default-prefix "sh", :version "1.0.0"} {:ring 1, :manifest-path "kimun/packages/sldb/addresses/pkg.edn", :id sldb/addresses, :iri "urn:kimun:pkg:sldb:addresses:", :entry "src/sldb/addresses.clj", :sha256 "75ec62518b0ae4cf218f11ff7c90a8caea0e58e82e840d0c1999ca503be34ba3", :origin :project, :default-prefix "sldb-addr", :version "0.1.0"} {:ring 1, :manifest-path "kimun/packages/sldb/onto/pkg.edn", :id sldb/onto, :iri "urn:kimun:pkg:sldb:onto:", :entry "src/sldb/onto.clj", :sha256 "289323f2356ccf6c26af2c5c21e5fcc68c5324471c5be362baffb58e2cdf17ca", :origin :project, :default-prefix "sldb", :version "0.1.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/sioc/pkg.edn", :id vocab/sioc, :iri "http://rdfs.org/sioc/ns#", :entry "kimun/vocab/sioc.clj", :sha256 "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa", :origin :bundled, :default-prefix "sioc", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/time/pkg.edn", :id vocab/time, :iri "http://www.w3.org/2006/time#", :entry "kimun/vocab/time.clj", :sha256 "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15", :origin :bundled, :default-prefix "time", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/vann/pkg.edn", :id vocab/vann, :iri "http://purl.org/vocab/vann/", :entry "kimun/vocab/vann.clj", :sha256 "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4", :origin :bundled, :default-prefix "vann", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/vcard/pkg.edn", :id vocab/vcard, :iri "http://www.w3.org/2006/vcard/ns#", :entry "kimun/vocab/vcard.clj", :sha256 "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6", :origin :bundled, :default-prefix "vcard", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/dcat/pkg.edn", :id vocab/dcat, :iri "http://www.w3.org/ns/dcat#", :entry "kimun/vocab/dcat.clj", :sha256 "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497", :origin :bundled, :default-prefix "dcat", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/odrl/pkg.edn", :id vocab/odrl, :iri "http://www.w3.org/ns/odrl/2/", :entry "kimun/vocab/odrl.clj", :sha256 "938007e5bb99ba115adeec13061674d3e66622b07711c5de9b6e5e62f311c556", :origin :bundled, :default-prefix "odrl", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/schema/pkg.edn", :id vocab/schema, :iri "https://schema.org/", :entry "kimun/vocab/schema.clj", :sha256 "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87", :origin :bundled, :default-prefix "schema", :version "1.0.0"} {:id sldb/docs, :ring 3, :version "0.1.0", :origin :project, :manifest-path "kimun/packages/sldb/docs/pkg.edn", :entry "src/sldb/docs.cljc", :sha256 "bfb5355f917812ebd280c9d1238f153b80afcf519f0507a378c95a89c417a917"} {:id sldb/cli, :ring 4, :version "0.1.0", :origin :project, :manifest-path "kimun/packages/sldb/cli/pkg.edn", :entry "src/sldb/cli.cljc", :sha256 "bbb842cfbe64e6aa99113359f6646d769507f8814774e2eca657b424962c265f"} {:quarantine? true, :ring 4, :manifest-path "kimun/packages/sldb/migrate/pkg.edn", :id sldb/migrate, :entry "src/sldb/migrate.cljc", :sha256 "526c25c389e32f111067f0e09a4b7a70d65ae0f18580ee233bc61c495d1d5403", :origin :project, :version "0.1.0", :retire-when "Retire once SLDB_1 stops emitting sldb_kgdb_semantic_export v1/v2 JSON and KnowledgeNode snapshots and all workspaces run natively on Kimun."}], :order [vocab/dc vocab/dcterms vocab/foaf vocab/owl vocab/rdf vocab/rdfs vocab/skos code/symbols vocab/geo vocab/prov vocab/oa vocab/org vocab/qudt vocab/scxml vocab/sh sldb/addresses sldb/onto vocab/sioc vocab/time vocab/vann vocab/vcard vocab/dcat vocab/odrl vocab/schema sldb/docs sldb/cli sldb/migrate]}}, :exit 1}
+expected: (true? (:ok chk))
+  actual: (not (true? false))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+expected: (= 27 (get-in chk [:data :checked]))
+  actual: (not (= 27 nil))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+expected: (= [] (get-in chk [:data :findings]))
+  actual: (not (= [] nil))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+{:ok false, :error {:type "pkg/check-failed", :message "2 package violation(s) found", :data {:findings [{:code :pkg/sha256-mismatch, :pkg sldb/cli, :entry "src/sldb/cli.cljc", :expected "bbb842cfbe64e6aa99113359f6646d769507f8814774e2eca657b424962c265f", :actual "33a5e38b7df3715f242fd7f61781fde70166e1f218e26d7ca724985ef27a6711", :message "package sldb/cli entry SHA-256 mismatch for src/sldb/cli.cljc"} {:code :pkg/sha256-mismatch, :pkg sldb/migrate, :entry "src/sldb/migrate.cljc", :expected "526c25c389e32f111067f0e09a4b7a70d65ae0f18580ee233bc61c495d1d5403", :actual "38cd460c4d7889c88bb55ebb55664b367f5c1b26a5f3649961866692105cb7f6", :message "package sldb/migrate entry SHA-256 mismatch for src/sldb/migrate.cljc"}], :mutual-ring1 [[vocab/dc vocab/dcterms vocab/foaf vocab/owl vocab/rdf vocab/rdfs vocab/skos]], :ring-filter 1, :by-ring {1 24, 2 0, 3 1, 4 2}, :governance {:lean-projects []}, :ok false, :checked 27, :by-origin {:bundled 21, :project 6, :locked 0}, :packages [{:ring 1, :manifest-path "resources/kimun/vocab/packages/dc/pkg.edn", :id vocab/dc, :iri "http://purl.org/dc/elements/1.1/", :entry "kimun/vocab/dc.clj", :sha256 "b064dc4a730a792e28ba78a04444239d92f5c912e889f327bef1687dddf5361a", :origin :bundled, :default-prefix "dc", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/dcterms/pkg.edn", :id vocab/dcterms, :iri "http://purl.org/dc/terms/", :entry "kimun/vocab/dcterms.clj", :sha256 "881703ea413395c4b8ecbdd1a54205b0c6bd7260bbb728e59b0537170e6e3c33", :origin :bundled, :default-prefix "dcterms", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/foaf/pkg.edn", :id vocab/foaf, :iri "http://xmlns.com/foaf/0.1/", :entry "kimun/vocab/foaf.clj", :sha256 "2e03ab7e02772195f7c91753fea8ba06791ab67018ed141f263ee2d3b277d8b5", :origin :bundled, :default-prefix "foaf", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/owl/pkg.edn", :id vocab/owl, :iri "http://www.w3.org/2002/07/owl#", :entry "kimun/vocab/owl.clj", :sha256 "bdab82a1433671f0095a2038460cc9c708aa8885cbfa1f1064e89bf4fc692126", :origin :bundled, :default-prefix "owl", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/rdf/pkg.edn", :id vocab/rdf, :iri "http://www.w3.org/1999/02/22-rdf-syntax-ns#", :entry "kimun/vocab/rdf.clj", :sha256 "d7207037c56a95be4cddc9b7f247b883a0a0e37dca782cd8599592aa6ccd3877", :origin :bundled, :default-prefix "rdf", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/rdfs/pkg.edn", :id vocab/rdfs, :iri "http://www.w3.org/2000/01/rdf-schema#", :entry "kimun/vocab/rdfs.clj", :sha256 "b1967ec6837f2b3bac85895be9fe0afe0801793bbf6c7b2282c804c0c730df14", :origin :bundled, :default-prefix "rdfs", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/skos/pkg.edn", :id vocab/skos, :iri "http://www.w3.org/2004/02/skos/core#", :entry "kimun/vocab/skos.clj", :sha256 "1b991f28e9902970d14aad48094f81e285dd1b9dd776cb1c7e186fff65e6a58e", :origin :bundled, :default-prefix "skos", :version "1.0.0"} {:ring 1, :manifest-path "kimun/packages/code/symbols/pkg.edn", :id code/symbols, :iri "urn:kimun:pkg:code:symbols:", :entry "src/code/symbols.clj", :sha256 "4fbaeb5dd6afdcbc16fd28d130a5c16fabffc9946a9bcd119824740aa9699da3", :origin :project, :default-prefix "code", :version "0.1.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/geo/pkg.edn", :id vocab/geo, :iri "http://www.opengis.net/ont/geosparql#", :entry "kimun/vocab/geo.clj", :sha256 "b6bd12091af08971adff75431a3b6c01bcc7d17369c56a9228050876c686097c", :origin :bundled, :default-prefix "geo", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/prov/pkg.edn", :id vocab/prov, :iri "http://www.w3.org/ns/prov#", :entry "kimun/vocab/prov.clj", :sha256 "99742fe9356ccb1743aca7b20cd087941ae33ad43a7e1e77b596ee7c035ef7ef", :origin :bundled, :default-prefix "prov", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/oa/pkg.edn", :id vocab/oa, :iri "http://www.w3.org/ns/oa#", :entry "kimun/vocab/oa.clj", :sha256 "1dcb945711071092528ab68b5749e4a3e2a6d4d2606912cc1c06771e354dcc74", :origin :bundled, :default-prefix "oa", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/org/pkg.edn", :id vocab/org, :iri "http://www.w3.org/ns/org#", :entry "kimun/vocab/org.clj", :sha256 "2d18e87823d98a436c8fc137a72d621fe776111a366af85dd2e5e65e2431568d", :origin :bundled, :default-prefix "org", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/qudt/pkg.edn", :id vocab/qudt, :iri "http://qudt.org/schema/qudt/", :entry "kimun/vocab/qudt.clj", :sha256 "e301b3c3023c3d13fac58bebd25f8418e94e8b7fb3c37b1b545133b789945922", :origin :bundled, :default-prefix "qudt", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/scxml/pkg.edn", :id vocab/scxml, :iri "http://www.w3.org/2005/07/scxml#", :entry "kimun/vocab/scxml.clj", :sha256 "32ebc43db3bd69e3378e5225c0ec72b13de3476e8f8f6902b0d61aa3b44e69ed", :origin :bundled, :default-prefix "scxml", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/sh/pkg.edn", :id vocab/sh, :iri "http://www.w3.org/ns/shacl#", :entry "kimun/vocab/sh.clj", :sha256 "9d0420f966ed6fd437290ce5f899f35c897363d1e7a2be23f67ee154458f3a45", :origin :bundled, :default-prefix "sh", :version "1.0.0"} {:ring 1, :manifest-path "kimun/packages/sldb/addresses/pkg.edn", :id sldb/addresses, :iri "urn:kimun:pkg:sldb:addresses:", :entry "src/sldb/addresses.clj", :sha256 "75ec62518b0ae4cf218f11ff7c90a8caea0e58e82e840d0c1999ca503be34ba3", :origin :project, :default-prefix "sldb-addr", :version "0.1.0"} {:ring 1, :manifest-path "kimun/packages/sldb/onto/pkg.edn", :id sldb/onto, :iri "urn:kimun:pkg:sldb:onto:", :entry "src/sldb/onto.clj", :sha256 "289323f2356ccf6c26af2c5c21e5fcc68c5324471c5be362baffb58e2cdf17ca", :origin :project, :default-prefix "sldb", :version "0.1.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/sioc/pkg.edn", :id vocab/sioc, :iri "http://rdfs.org/sioc/ns#", :entry "kimun/vocab/sioc.clj", :sha256 "ef3c2526ea00585bb1e1eb0d10274c7448beccb23ddda57494d029606d1e51fa", :origin :bundled, :default-prefix "sioc", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/time/pkg.edn", :id vocab/time, :iri "http://www.w3.org/2006/time#", :entry "kimun/vocab/time.clj", :sha256 "9a232d47cfce197abb51d2355d9494e767f8d3e7428a8439264fb04b4e8ddd15", :origin :bundled, :default-prefix "time", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/vann/pkg.edn", :id vocab/vann, :iri "http://purl.org/vocab/vann/", :entry "kimun/vocab/vann.clj", :sha256 "9ae11b335c52d8cbe22e25dda9c3addfec1fa20d75b0eca6aa37d770395248b4", :origin :bundled, :default-prefix "vann", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/vcard/pkg.edn", :id vocab/vcard, :iri "http://www.w3.org/2006/vcard/ns#", :entry "kimun/vocab/vcard.clj", :sha256 "4c1d9971208d848a9e0b90b559988d10bf3ef5c7ef5017f90b35bf3049b0f3a6", :origin :bundled, :default-prefix "vcard", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/dcat/pkg.edn", :id vocab/dcat, :iri "http://www.w3.org/ns/dcat#", :entry "kimun/vocab/dcat.clj", :sha256 "a23978ade2dee9351e96be8782e75b0d3b98d9e6ba961e5b07377c0daabdc497", :origin :bundled, :default-prefix "dcat", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/odrl/pkg.edn", :id vocab/odrl, :iri "http://www.w3.org/ns/odrl/2/", :entry "kimun/vocab/odrl.clj", :sha256 "938007e5bb99ba115adeec13061674d3e66622b07711c5de9b6e5e62f311c556", :origin :bundled, :default-prefix "odrl", :version "1.0.0"} {:ring 1, :manifest-path "resources/kimun/vocab/packages/schema/pkg.edn", :id vocab/schema, :iri "https://schema.org/", :entry "kimun/vocab/schema.clj", :sha256 "329ede464f4329055388bf125d1554d2df65f06c92eb1aecaab1a2af99d60b87", :origin :bundled, :default-prefix "schema", :version "1.0.0"}], :order [vocab/dc vocab/dcterms vocab/foaf vocab/owl vocab/rdf vocab/rdfs vocab/skos code/symbols vocab/geo vocab/prov vocab/oa vocab/org vocab/qudt vocab/scxml vocab/sh sldb/addresses sldb/onto vocab/sioc vocab/time vocab/vann vocab/vcard vocab/dcat vocab/odrl vocab/schema]}}, :exit 1}
+expected: (true? (:ok lst))
+  actual: (not (true? false))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+expected: (= 24 (get-in lst [:data :count]))
+  actual: (not (= 24 nil))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+expected: (= 1 (get-in lst [:data :ring-filter]))
+  actual: (not (= 1 nil))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+{:ok false, :error {:type "pkg/check-failed", :message "2 package violation(s) found", :data {:findings [{:code :pkg/sha256-mismatch, :pkg sldb/cli, :entry "src/sldb/cli.cljc", :expected "bbb842cfbe64e6aa99113359f6646d769507f8814774e2eca657b424962c265f", :actual "33a5e38b7df3715f242fd7f61781fde70166e1f218e26d7ca724985ef27a6711", :message "package sldb/cli entry SHA-256 mismatch for src/sldb/cli.cljc"} {:code :pkg/sha256-mismatch, :pkg sldb/migrate, :entry "src/sldb/migrate.cljc", :expected "526c25c389e32f111067f0e09a4b7a70d65ae0f18580ee233bc61c495d1d5403", :actual "38cd460c4d7889c88bb55ebb55664b367f5c1b26a5f3649961866692105cb7f6", :message "package sldb/migrate entry SHA-256 mismatch for src/sldb/migrate.cljc"}], :mutual-ring1 [[vocab/dc vocab/dcterms vocab/foaf vocab/owl vocab/rdf vocab/rdfs vocab/skos]], :ring-filter 3, :by-ring {1 24, 2 0, 3 1, 4 2}, :governance {:lean-projects []}, :ok false, :checked 27, :by-origin {:bundled 21, :project 6, :locked 0}, :packages [{:id sldb/docs, :ring 3, :version "0.1.0", :origin :project, :manifest-path "kimun/packages/sldb/docs/pkg.edn", :entry "src/sldb/docs.cljc", :sha256 "bfb5355f917812ebd280c9d1238f153b80afcf519f0507a378c95a89c417a917"}], :order [sldb/docs]}}, :exit 1}
+expected: (true? (:ok one-r3))
+  actual: (not (true? false))
+
+FAIL in (cli-pkg-check-and-list-on-repo) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:14)
+expected: (= 1 (get-in one-r3 [:data :count]))
+  actual: (not (= 1 nil))
+
+FAIL in (sdk-pkg-check-eval) (/mnt/ssd/wt/kimun-poly/bases/cli/test/kimun/cli/pkg_test.cljc:54)
+`(pkg-check)` works in read-only eval
+expected: (true? (get-in res [:data :value :ok]))
+  actual: (not (true? false))
+
+Ran 5 tests containing 39 assertions.
+9 failures, 0 errors.
+
+Testing kimun.cli.reading-test
+
+Ran 9 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.release-test
+release_test: bundle --version in 142 ms
+
+Ran 5 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.repl-plugins-test
+
+Ran 5 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.repl-test
+
+Ran 1 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.resident-test
+
+Ran 8 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.resident-unit-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.seen-test
+
+Ran 5 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.sense-test
+
+Ran 3 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.vocab-commands-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.vocab-test
+
+Ran 4 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.errors.errors-exit-test
+
+Ran 4 tests containing 60 assertions.
+0 failures, 0 errors.
+
+Ran 45 namespaces in 449 s
+   178282 ms  kimun.cli.release-test
+   102393 ms  kimun.cli.bundle-repl-test
+    41866 ms  kimun.cli.resident-test
+    26460 ms  kimun.cli.repl-plugins-test
+    24795 ms  kimun.cli.pkg-test
+    22431 ms  kimun.cli.models-test
+     7483 ms  kimun.cli.code-mode-mcp-test
+     6858 ms  kimun.cli.main-test
+     6517 ms  kimun.cli.seen-test
+     5441 ms  kimun.cli.fields-test
+     4348 ms  kimun.cli.reading-test
+     4328 ms  kimun.cli.generate-test
+{:test 211, :pass 1982, :fail 16, :error 2, :namespaces 45}

@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.declare.interface.declare :as declare]
             [kimun.rdf.iri :as iri]

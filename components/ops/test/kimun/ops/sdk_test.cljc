@@ -6,15 +6,15 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.ports.interface.default :as host]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as core-plugins]
             [kimun.ops.sdk :as sdk]
-            [kimun.face.http.core :as http]
-            [kimun.face.mcp :as mcp]))
+            [kimun.http.core :as http]
+            [kimun.mcp.mcp :as mcp]))
 
 (defn- setup-sample-project []
   (let [dir (fs/create-temp-dir {:prefix "kimun-sexpr-sdk-"})]

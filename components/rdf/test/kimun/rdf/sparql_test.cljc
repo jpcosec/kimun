@@ -4,7 +4,7 @@
    :truncated, read-only rejection, and syntax errors)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.base.interface.err :as err]
             [kimun.rdf.engine :as engine]
             [kimun.rdf.process :as process]

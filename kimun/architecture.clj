@@ -29,11 +29,11 @@
     (symbol (str kind "." sub))
     (if-let [[_ comp] (re-find #"^kimun\.(base|ports|graph|query|trees|anchoring|projection|support|action)(?:\.|$)" ns-name)]
       (symbol (str "kernel." comp))
-      (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face)\." ns-name)]
-        (symbol kind)
+      (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
+        (symbol (if (#{"ops"} kind) kind "face"))
         'module.other))))
 
-(reading (files "src/kimun/**/*.cljc")
+(reading (files "bases/*/src/**/*.cljc")
   (fn [doc]
     (when-let [code (:code doc)]
       (when-let [ns-name (:ns code)]

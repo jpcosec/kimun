@@ -74,7 +74,13 @@
    "kimun.pkg."           #{"clojure." "babashka."}
    "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
-   "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
+   "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.http."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.mcp."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.errors."            #{"clojure."}
+   "kimun.out."               #{"clojure." "cheshire." "clj-yaml."}
+   "kimun.code-mode."         #{"clojure." "cheshire." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
@@ -162,12 +168,18 @@
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
    `[:ops]`, `[:face]` — or nil when it lives under no module prefix."
   [ns-name]
-  (let [[_ top second-seg] (re-find #"^kimun\.([a-z]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
+  (let [[_ top second-seg] (re-find #"^kimun\.([a-z0-9\-]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (case top
       "kernel" (when (contains? kernel-modules second-seg) [:kernel second-seg])
       "lib" (when (contains? libs second-seg) [:lib second-seg])
       "ops" [:ops]
       "face" [:face]
+      "cli" [:face "cli"]
+      "http" [:face "http"]
+      "mcp" [:face "mcp"]
+      "errors" [:face "errors"]
+      "out" [:face "out"]
+      "code-mode" [:face "code-mode"]
       (or (when (contains? libs top) [:lib top])
           (when (contains? kernel-component-prefixes top) [:kernel top])))))
 
@@ -178,7 +190,14 @@
     :kernel (or (get kernel-component-prefixes name) (str "kimun.kernel." name "."))
     :lib (or (get component-prefixes name) (str "kimun.lib." name "."))
     :ops "kimun.ops."
-    :face "kimun.face."))
+    :face (case name
+            "cli" "kimun.cli."
+            "http" "kimun.http."
+            "mcp" "kimun.mcp."
+            "errors" "kimun.errors."
+            "out" "kimun.out."
+            "code-mode" "kimun.code-mode."
+            "kimun.face.")))
 
 (defn- kimun-violation?
   "True when `module` may not require the kimun namespace `req`."
@@ -421,8 +440,7 @@
 
 (defn -main [& roots]
   (let [cljc-roots (if (seq roots) roots
-                       (concat ["src"]
-                               (map str (fs/glob "components" "*/src"))
+                       (concat (map str (fs/glob "components" "*/src"))
                                (map str (fs/glob "bases" "*/src"))))
         cljc-roots (vec (filter fs/exists? cljc-roots))
         pkg-roots (if (seq roots)

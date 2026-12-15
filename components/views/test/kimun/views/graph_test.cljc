@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.test :refer [deftest is testing]]
-            [kimun.face.cli.main :as main]
+            [kimun.cli.main :as main]
             [kimun.analysis.interface.analysis :as a]
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
