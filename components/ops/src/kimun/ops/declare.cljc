@@ -639,6 +639,17 @@
             :bytes (byte-count (slurp (str abs)))
             :declared-at nil}))))
 
+(defn- store-dir?
+  "True when `<root>/.kimun/` holds a store, i.e. anything besides the files a write
+   leaves there on its own: the activity log kept without git (`activities/`,
+   `activities.lock`, K1) and the write lock. A project without a store keeps
+   no generated manifest (decision kept from before K1)."
+  [root]
+  (let [d (fs/path root ".kimun")]
+    (and (fs/directory? d)
+         (boolean (some #(not (#{"activities" "activities.lock" "write.lock"} (str (fs/file-name %))))
+                        (fs/list-dir d))))))
+
 (defn generate!
   "`declare generate [--check]`: runs the recipes of every `(generated path recipe)` of the
    project's declarations (`kimun/`; no FILE) and writes each file; `--check` writes nothing.
@@ -669,7 +680,7 @@
         orphans (orphan-rows root (set (keys targets)) ctx)]
     (let [gen-activity (when-not check?
                          (let [changed (vec (filter #(#{:created :updated} (:status %)) rows))
-                               manifest (when (fs/directory? (fs/path root ".kimun"))
+                               manifest (when (store-dir? root)
                                           {:path ".kimun/generated-manifest.edn"
                                            :content (str (pr-str {:generated (vec (sort (keys targets)))}) "\n")})]
                            (:activity (activity/record-write!

@@ -46,12 +46,17 @@
     p))
 
 (defn- listing
-  "Path → text of every file under `p` but `.git` (a snapshot of the tree)."
+  "Path → text of every file under `p` but `.git` and the activity log a write
+   keeps without git (`.kimun/activities/`, `.kimun/activities.lock`, K1): a
+   snapshot of the tree. Any other file under `.kimun/` still counts."
   [p]
   (into (sorted-map)
         (for [f (fs/glob p "**" {:hidden true})
-              :when (and (fs/regular-file? f {:nofollow-links true}) (not (re-find #"(^|/)\.git/" (str (fs/relativize p f)))))]
-          [(str (fs/relativize p f)) (slurp (str f))])))
+              :let [rel (str (fs/relativize p f))]
+              :when (and (fs/regular-file? f {:nofollow-links true})
+                         (not (re-find #"(^|/)\.git/" rel))
+                         (not (re-find #"^\.kimun/activities(/|\.lock$)" rel)))]
+          [rel (slurp (str f))])))
 
 (defn- files [e] (into {} (map (juxt :path identity)) (get-in e [:data :files])))
 
