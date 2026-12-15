@@ -49,3 +49,6 @@ docs/archive/architecture/spec2viz/.sldb/
 
 # Lean 4 build cache
 formal/lean/.lake/
+
+# Clojure CLI classpath cache (deps.edn / poly), derived
+.cpcache/
