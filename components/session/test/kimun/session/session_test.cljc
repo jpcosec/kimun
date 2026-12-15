@@ -86,6 +86,19 @@
                      (session/load-sources! s [{:file "bad.clj" :text "(ns bad)\n(unresolved-fn 1)"}])))
         (is (contains? (db/relations (:db (session/snapshot s))) "keep-me"))))))
 
+(deftest load-sources-accepts-stdlib-require-and-generated-by-members
+  ;; tutor_apoe alert (2026-12-15): what declare accepts must load in session —
+  ;; [clojure.string :as str] is a namespace import, not a required context,
+  ;; and the (generated (files …) path-fn recipe) form has arity 3.
+  (let [dir (ktu/temp-dir "kimun-sess-stdlib-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun/app.clj"))
+          (str "(ns app (:require [clojure.string :as str]))\n"
+               "(def y (str/upper-case \"a\"))\n"
+               "(generated (files \"docs/*.md\") (fn [m] (str \"out/\" m)) (fn [ask] \"x\"))\n"))
+    (let [s (session/open {:root (str dir) :include-files ["kimun/app.clj"]})]
+      (is (some? s) "stdlib require and 3-arity generated load without source-error"))))
+
 (deftest sandbox-rejects-host-and-pins-namespace
   (let [s (session/open)]
     (doseq [bad ["(slurp \"/etc/hostname\")"

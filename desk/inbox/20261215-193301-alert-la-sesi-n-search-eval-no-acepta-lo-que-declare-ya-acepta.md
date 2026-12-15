@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-15T22:33:01Z'
+  at: '2026-12-15T23:01:14Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 # unclear | suggestion | alert
 kind: alert
 # e.g., other_repo
@@ -13,9 +13,11 @@ target_project: kimun
 # ISO 8601 timestamp
 created_at: '2026-12-15T19:33:01'
 # open | closed
-status: open
+status: closed
 # project identity that acknowledged the note
+acknowledged_by: kimun
 # ISO 8601 timestamp, set when acknowledged
+acknowledged_at: '2026-12-15T20:01:14'
 # why the note was acknowledged; empty when no reason was given
 ack_reason: ''
 # conversation thread/message the note came from, e.g. #hilo/1234

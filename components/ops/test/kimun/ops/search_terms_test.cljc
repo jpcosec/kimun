@@ -45,5 +45,17 @@
   (testing ":k caps the hits"
     (is (= 1 (count (corpus/search-terms-in-db db "store" {:k 1}))))))
 
+(deftest search-terms-title-through-the-id-path-link
+  ;; tutor_apoe alert: the hit's term is the file path, the declared title sits
+  ;; on the frontmatter id term; a proposition links them (isa/co-occurrence)
+  ;; or the reading provenance does (:source path).
+  (let [db2 {:propositions [{:r "p/isa" :a {:term "docs/atom-x.md"} :b {:term "atom-x"}
+                             :source {:path "docs/atom-x.md"}}
+                            {:r "vocab.dcterms/title" :a {:term "atom-x"}
+                             :b {:literal "Título X" :lang "es"} :source {:path "docs/atom-x.md"}}
+                            {:r "p/knows" :a {:term "docs/atom-x.md"} :b {:term "ui/view"}}]}
+        hits (corpus/search-terms-in-db db2 "atom" {})]
+    (is (= "Título X" (:title (first (filter #(= "docs/atom-x.md" (:id %)) hits)))))))
+
 (deftest search-terms-blank-query-answers-nothing
   (is (= [] (corpus/search-terms-in-db db "  " {}))))

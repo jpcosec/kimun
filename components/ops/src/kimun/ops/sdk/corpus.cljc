@@ -46,18 +46,52 @@
                 m)))
           {} props))
 
-(defn- declared-titles
-  "`{term title}` from `title`/`label` propositions (dcterms:title, rdfs:label
-   and their qualified spellings): the first declared wins."
+(defn- title-props
+  "The `title`/`label` propositions (dcterms:title, rdfs:label and qualified
+   spellings) with their text value, in order."
   [props]
+  (vec (for [p props
+             :when (contains? #{"title" "label"} (local-name (:r p)))
+             :let [b (:b p)
+                   v (or (:literal b) (when (and (map? b) (contains? b :term)) (:term b)))]
+             :when (string? v)]
+         (assoc p :_title v))))
+
+(defn- declared-titles
+  "`{term title}` from `title`/`label` propositions: the first declared wins."
+  [tprops]
   (reduce (fn [m p]
-            (let [a (get-in p [:a :term]) b (:b p)]
-              (if (and a (contains? #{"title" "label"} (local-name (:r p)))
-                       (not (contains? m a)))
-                (let [v (or (:literal b) (when (and (map? b) (contains? b :term)) (:term b)))]
-                  (if (string? v) (assoc m a v) m))
+            (let [a (get-in p [:a :term])]
+              (if (and a (not (contains? m a)))
+                (assoc m a (:_title p))
                 m)))
-          {} props))
+          {} tprops))
+
+(defn- prop-paths
+  "The file paths a proposition is provenance-linked to: its `:source`, its
+   `:sources`, and either side's anchor path."
+  [p]
+  (into #{}
+        (concat [(get-in p [:source :path]) (get-in p [:a :anchor :path]) (get-in p [:b :anchor :path])]
+                (map :path (:sources p)))))
+
+(defn- resolve-title
+  "The hit's title: its own declared title; else a title declared by a term
+   read from the same file (provenance paths); else the title of a term it
+   co-occurs with in a proposition (the id ↔ path link); else the id's last
+   segment. (A file-path term and its frontmatter id are different terms:
+   tutor_apoe alert, 2026-12-15.)"
+  [hit-id titles by-source by-term]
+  (or (get titles hit-id)
+      (some (fn [p] (some #(get by-source %) (prop-paths p)))
+            (get by-term hit-id))
+      (some (fn [p]
+              (let [other (if (= hit-id (get-in p [:a :term]))
+                            (get-in p [:b :term])
+                            (get-in p [:a :term]))]
+                (get titles other)))
+            (get by-term hit-id))
+      (term-title hit-id)))
 
 (defn search-terms-in-db
   "Ranked lexical search over the graph's terms (K6): every term of `db`
@@ -87,7 +121,15 @@
                                        (get types-of (:term t) #{})))))
         kept (filterv (fn [t] (or (nil? klass) (in-class? t))) all-terms)
         index (into {} (map (juxt :term identity)) kept)
-        titles (declared-titles props)
+        tprops (title-props props)
+        titles (declared-titles tprops)
+        by-source (reduce (fn [m p]
+                            (reduce (fn [m path]
+                                      (if (and path (not (contains? m path)))
+                                        (assoc m path (:_title p))
+                                        m))
+                                    m (prop-paths p)))
+                          {} tprops)
         docs (mapv (fn [t]
                      {:path (:term t)
                       :text (str/join " " (into [(:term t)]
@@ -97,7 +139,7 @@
     (mapv (fn [h]
             (let [t (get index (:path h))]
               {:id (:path h)
-               :title (get titles (:path h) (term-title (:path h)))
+               :title (resolve-title (:path h) titles by-source by-term)
                :score (:score h)
                :tags (vec (:ancestors t))}))
           (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))

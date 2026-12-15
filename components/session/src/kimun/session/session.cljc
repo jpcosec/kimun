@@ -745,7 +745,10 @@
                      (err/raise :session/invalid-arg "`files` needs a non-empty string pattern" {:pattern pattern}))
                    {:files pattern})
      'generated  (fn ([path] {:generated {:path (str path)}})
-                   ([path _recipe] {:generated {:path (str path)}}))
+                   ([path _recipe] {:generated {:path (str path)}})
+                   ;; generation by members (declare, 2026-12-15): the files node
+                   ;; arrives evaluated as {:files pattern}
+                   ([files-node _path-fn _recipe] {:generated {:path-pattern (str (:files files-node))}}))
      'reading    (fn [_conjunto _reader] nil)
      'd-schema   (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-schema eng) datalog/kimun-schema))
      'd-backend  (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-kind eng) :memory))
@@ -1108,6 +1111,14 @@
                         (err/raise :session/source-error
                                    (str file ": unsupported :require spec " (pr-str spec))
                                    {:file file}))))
+          ;; stdlib requires are namespace imports for sci, not required contexts
+          ;; (same partition as kimun.declare ns-info; tutor_apoe alert 2026-12-15)
+          reqs (vec (remove #(let [n (str (:context %))]
+                                (or (#{"clojure" "sci" "kimun.declare"} n)
+                                    (str/starts-with? n "clojure.")
+                                    (str/starts-with? n "sci.")
+                                    (str/starts-with? n "kimun.declare.")))
+                              reqs))
           reqs (if (and vocab (not (some #(= vocab (:context %)) reqs)))
                  (conj reqs {:context vocab :refer []})
                  reqs)]
