@@ -12,7 +12,7 @@
    `:lost` with its source triple so roundtrip checks verify zero silent loss."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]))
 

@@ -20,7 +20,7 @@
    `#lang/es \"creador\"`, and `#inst \"2026-11-30T10:00:00Z\"`, which is an
    `xsd:dateTime` keeping the text as written."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (def ^:private tz
   "XSD 1.1 timezone fragment."

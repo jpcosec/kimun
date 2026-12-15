@@ -7,7 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ports]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.markdown.blocks :as blocks]))

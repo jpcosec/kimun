@@ -35,7 +35,7 @@
    Everything here is derived: nothing reads or writes a store."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.ports.core :as ports]))
 
 (def version

@@ -4,7 +4,7 @@
    `components`, `central`, `isolated`, `order`, `similar`, `export`) operate
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.lib.views.model :as m]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))

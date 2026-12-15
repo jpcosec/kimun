@@ -1,10 +1,10 @@
-(ns kimun.kernel.base.canon-test
+(ns kimun.base.canon-test
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.test-util :as tu :refer [defspec]]
+            [kimun.base.test-util :as tu :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.base.canon :as canon]))
+            [kimun.base.canon :as canon]))
 
 (def h host/host)
 

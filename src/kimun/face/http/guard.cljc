@@ -9,7 +9,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.ops.envelope :as env]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 ;; ------------------------------------------------------------------ startup
 

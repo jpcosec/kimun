@@ -7,7 +7,7 @@
      :slots [{:key :status :rel \"desk.base/has-status\" :default {:term \"todo\"} :required? true}]}`."
   (:require [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (defn- resolve-order
   "Topologically resolves `:extends` lineage of `class-name` in `registry`,

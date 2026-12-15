@@ -4,7 +4,7 @@
    `write-json`. Also converts an sldb semantic export (contract
    `sldb_kgdb_semantic_export` v1) to a native snapshot and to a graph."
   (:require [cheshire.core :as json]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.views.graph :as graph-db]
             [kimun.lib.views.model :as m]))
 

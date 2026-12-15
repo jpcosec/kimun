@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.ops.plugins :as plugins]
             [kimun.ops.workspace :as ws]))
 

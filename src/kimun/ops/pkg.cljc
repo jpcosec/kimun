@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.pkg.manifest :as manifest]
             [kimun.lib.pkg.resolver :as resolver]

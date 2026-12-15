@@ -7,7 +7,7 @@
    in kimun.face.cli.commands.include."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (def finding-kinds
   "The kinds `diff` reports, always present (empty when clean)."

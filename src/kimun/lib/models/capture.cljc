@@ -21,7 +21,7 @@
    too. The `extract-selector` result is unchanged."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.models.selector :as selector]))

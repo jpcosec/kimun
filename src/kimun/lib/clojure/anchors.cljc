@@ -26,7 +26,7 @@
             [clojure.string :as str]
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.trees.language :as language]))
 
 (def ^:private defn-forms #{"defn" "defn-" "defmacro"})

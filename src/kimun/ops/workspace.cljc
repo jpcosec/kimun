@@ -8,8 +8,8 @@
    :reading-mem-cache}`); the CLI resident is its first face."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.base.merkle :as merkle]
+            [kimun.base.interface.canon :as canon]
+            [kimun.base.interface.merkle :as merkle]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]

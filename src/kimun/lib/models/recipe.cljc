@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.marker :as marker]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (defn- list-recipes [b]
   (for [item (:children b)

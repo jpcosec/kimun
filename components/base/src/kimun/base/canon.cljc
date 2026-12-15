@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.canon
+(ns kimun.base.canon
   "Canonical EDN serialization — the reference implementation of
    `canonical-bytes` (docs/v2/02 §2.1).
 
@@ -13,7 +13,7 @@
    lists, maps, sets. Anything else (floats, ratios, #inst, #uuid, chars,
    records, functions) raises :canon/invalid-value."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.err :as err]))
 
 (defprotocol CanonicalHost
   "Minimal host capabilities needed by canonical-bytes (`nfc` and `digest-str`)."

@@ -6,9 +6,9 @@
    `kimun.kernel.ports.datalevin`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.canon :as canon]
+            [kimun.base.interface.err :as err]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]))

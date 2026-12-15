@@ -13,7 +13,7 @@
             [kimun.lib.models.recipe :as recipe]
             [kimun.lib.models.render :as render]
             [kimun.lib.models.validate :as validate]
-            [kimun.kernel.base.test-util :refer [defspec]]))
+            [kimun.base.test-util :refer [defspec]]))
 
 (defn- err-type [f] (try (f) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
 

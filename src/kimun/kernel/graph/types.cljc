@@ -2,7 +2,7 @@
   "Pure node kind recognition and governed schema validation for the Ring 0
    kernel database."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (def node-kinds
   "Set of recognized node kind keywords in propositions and type bindings."

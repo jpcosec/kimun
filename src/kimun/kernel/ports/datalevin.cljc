@@ -5,7 +5,7 @@
    receives already translated, and executes transactions, Datalog queries, and `pull` lookups."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             #?(:clj [babashka.pods :as pods])))
 
 (def pod-version

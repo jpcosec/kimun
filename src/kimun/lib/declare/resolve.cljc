@@ -8,7 +8,7 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.literal :as literal]
             [kimun.lib.declare.gate :as gate]
             [sci.core :as sci]))

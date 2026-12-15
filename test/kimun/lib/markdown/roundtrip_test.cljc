@@ -1,6 +1,6 @@
 (ns kimun.lib.markdown.roundtrip-test
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.test-util :refer [defspec]]
+            [kimun.base.test-util :refer [defspec]]
             [clojure.string :as str]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]

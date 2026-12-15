@@ -6,7 +6,7 @@
    `broader`/`narrower`, transitively, and joins the ones `skos:exactMatch`
    names, in either direction; its members are the A of every `isa`/`rdf:type`
    proposition whose B is one of those concepts. Pure, no I/O."
-  (:require [kimun.kernel.base.ref :as ref]
+  (:require [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.hierarchy :as hierarchy]))
 
 (def isa-relations

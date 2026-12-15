@@ -2,7 +2,7 @@
   "The pointer `.kimun/seen.edn` (\"looked up to this commit\") and what git says changed since it, with the anchors of each changed path from a read-only session. Storeless."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]
             [kimun.lib.declare.authoring :as authoring]

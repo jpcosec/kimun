@@ -11,7 +11,7 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.ops.sdk :as sexpr-sdk]
             [kimun.ops.envelope :as envelope]

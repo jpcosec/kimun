@@ -4,7 +4,7 @@
    and minimal executable contract tests using `kimun.lib.pkg.contracts`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.pkg.manifest :as manifest]))
 
 (defn- normalize-pkg-id

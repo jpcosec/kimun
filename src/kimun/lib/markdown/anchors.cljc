@@ -40,7 +40,7 @@
    ones `kimun.kernel.anchoring.declared` documents."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.default :as host-default]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.ports.core :as ports]
             [kimun.kernel.trees.language :as language]
             [kimun.kernel.anchoring.marks :as mark-table]

@@ -27,6 +27,7 @@
   "module prefix → external library prefixes its namespaces may require: the ones the
    ring each namespace came from allowed, no wider than the code needs today."
   {"kimun.kernel.base."       #{"clojure."}
+   "kimun.base."       #{"clojure."}
    "kimun.kernel.ports."      #{"clojure." "babashka."}
    "kimun.kernel.graph."      #{"clojure."}
    "kimun.kernel.query."      #{"clojure."}
@@ -71,7 +72,7 @@
 (def face-kernel-allowed
   "Kernel namespaces a face may require besides `kimun.ops.*`: the error
    vocabulary every layer raises and reads (`err/raise`, `err/err?`)."
-  #{"kimun.kernel.base.err"})
+  #{"kimun.kernel.base.err" "kimun.base.interface.err"})
 
 (def lib-deps
   "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
@@ -124,6 +125,10 @@
    but for the ports (docs/v2/03 §1: \"Ningún def global mutable\")."
   '#{atom ref agent volatile!})
 
+(def kernel-component-prefixes
+  "kernel module name -> namespace prefix of its Polylith component"
+  {"base" "kimun.base."})
+
 (def component-prefixes
   "lib name → namespace prefix of its Polylith component. A lib moved to
    `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
@@ -140,13 +145,14 @@
       "lib" (when (contains? libs second-seg) [:lib second-seg])
       "ops" [:ops]
       "face" [:face]
-      (when (contains? libs top) [:lib top]))))
+      (or (when (contains? libs top) [:lib top])
+          (when (contains? kernel-component-prefixes top) [:kernel top])))))
 
 (defn- module-prefix
   "The `external-libs` key of `module` (the component prefix for moved libs)."
   [[kind name]]
   (case kind
-    :kernel (str "kimun.kernel." name ".")
+    :kernel (or (get kernel-component-prefixes name) (str "kimun.kernel." name "."))
     :lib (or (get component-prefixes name) (str "kimun.lib." name "."))
     :ops "kimun.ops."
     :face "kimun.face."))
@@ -274,7 +280,7 @@
         stale-crossings (sort (remove used pending))
         kernel? (= :kernel (first module))
         ports? (= module [:kernel "ports"])
-        cond-in-kernel (when (and kernel? (not ports?) (not= ns-name "kimun.kernel.base.err"))
+        cond-in-kernel (when (and kernel? (not ports?) (not (contains? #{"kimun.kernel.base.err" "kimun.base.err" "kimun.base.interface.err"} ns-name)))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
         mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))
         sync-calls (when (and (#{:ops :face} (first module)) (not= ns-name sync-owner))

@@ -2,7 +2,7 @@
   "Tests for `kimun.lib.rdf.iri`: percent-encoding, the IRI of every kind of
    thing, its inverse `iri->ref`, and the literal rules."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.ref :as ref]
             [kimun.lib.rdf.iri :as iri]))
 
 (def iris

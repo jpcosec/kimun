@@ -5,8 +5,8 @@
    and `kimun:kind`, and maps `sh:ValidationResult` reports back to Kimun refs."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.err :as err]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]
             [kimun.lib.rdf.engine :as engine]

@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.ops.author :as author]
             [kimun.ops.ingest :as ingest]
             [kimun.ops.detector :as detector]

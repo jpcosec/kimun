@@ -38,7 +38,7 @@
    (`check-policy!`)."
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]

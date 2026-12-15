@@ -6,7 +6,7 @@
    project file itself. Paths are relative to the project directory handed in."
   (:require [babashka.process :as process]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (defn- git
   "Runs `git args` in `dir`: `{:exit :out}`; `:exit` -1 when git cannot be started."

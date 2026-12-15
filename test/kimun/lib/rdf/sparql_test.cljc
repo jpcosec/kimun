@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.process :as process]
             [kimun.lib.rdf.sparql :as sparql]

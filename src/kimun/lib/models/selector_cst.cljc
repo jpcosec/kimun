@@ -12,7 +12,7 @@
    steps never reach this namespace."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (defn cst-step?
   "True when selector step `s` needs the CST: `:want :find` (C3), `:want :table`

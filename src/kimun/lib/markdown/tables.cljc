@@ -16,7 +16,7 @@
      `kimun.kernel.base.canon/digest` of that text. A header that occurs twice
      makes its cells ambiguous."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.trees.language :as language]
             [kimun.lib.code.anchors :as code]))

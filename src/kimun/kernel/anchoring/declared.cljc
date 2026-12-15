@@ -66,8 +66,8 @@
    A badly formed locator, or a path that is absolute or leaves the project, is
    `:declare/bad-locator` carrying the `:file` and `:line` of the declaration."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.canon :as canon]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.trees.language :as language]))
 
 (defn- bad

@@ -1,8 +1,8 @@
-(ns kimun.kernel.base.merkle
+(ns kimun.base.merkle
   "Pure Ring 0 hierarchical Merkle tree over normalized workspace paths for O(1)
    unchanged-tree short-circuiting and branch-pruned diffing."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]))
+            [kimun.base.canon :as canon]))
 
 (defn normalize-path
   "Normalizes relative path `p` to forward slashes without leading `./`."

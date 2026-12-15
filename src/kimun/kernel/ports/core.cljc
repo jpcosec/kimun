@@ -4,7 +4,7 @@
    `{:hasher Hasher :text TextNormalizer :ids IdMinter}`. The kernel never
    requires the adapters (`kimun.kernel.ports.*` besides this namespace); they implement
    these and `kimun.kernel.ports.default` composes the standard host."
-  (:require [kimun.kernel.base.canon :as canon]))
+  (:require [kimun.base.interface.canon :as canon]))
 
 (defprotocol Hasher
   "Content hashing (docs/v2/02 §2.1, §8.1)."

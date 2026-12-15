@@ -6,7 +6,7 @@
             [kimun.lib.analysis.io :as gio]
             [kimun.lib.views.model :as m]
             [kimun.lib.analysis.query :as q]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (def model "sldb://model/TaskDoc")
 (def doc "sldb://document/TaskDoc:001")

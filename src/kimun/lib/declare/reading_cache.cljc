@@ -12,7 +12,7 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.ports.default :as default-host]
             [kimun.kernel.ports.git :as git]
             [kimun.lib.declare.declare :as declare])

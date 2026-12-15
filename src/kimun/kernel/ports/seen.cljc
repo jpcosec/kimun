@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
             [kimun.kernel.ports.git :as git]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (defn- file [store-dir] (str (fs/path store-dir "seen.edn")))
 

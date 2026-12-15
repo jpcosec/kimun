@@ -10,7 +10,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.kernel.ports.hash :as hash]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.projection.merge :as merge])
   (:import [java.nio.channels FileChannel]
            [java.nio.file Files StandardOpenOption]))

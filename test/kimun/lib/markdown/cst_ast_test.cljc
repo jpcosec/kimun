@@ -9,7 +9,7 @@
    (`freeform-divergences-golden`)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.test-util :refer [defspec]]
+            [kimun.base.test-util :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [clojure.edn :as edn]

@@ -3,7 +3,7 @@
    relational (Postgres / W3C Direct Mapping + R2RML) and property-graph
    (Neo4j / W3C RDF-star -> LPG / neosemantics) storage layouts."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]))
 

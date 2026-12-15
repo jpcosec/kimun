@@ -3,10 +3,10 @@
    symbolic expressions to query or transact relations, propositions, types,
    type bindings, plugins, and commands without touching disk or global state."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.types :as types]))
 
 (def help-entries

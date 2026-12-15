@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [kimun.ops.models :as ops-models]
             [cheshire.core :as json]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.ops.envelope :as env]
             [kimun.ops.plugins :as plugins]
             [kimun.ops.sdk :as sdk]

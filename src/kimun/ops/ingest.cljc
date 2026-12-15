@@ -53,7 +53,7 @@
    or `store.yaml` is missing or not a YAML mapping."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.models.payload :as payload]))
 
 (def store-file

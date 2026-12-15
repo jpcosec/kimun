@@ -24,7 +24,7 @@
    the module docstring, the imports and every symbol with its kind, lines,
    signature and docstring. Pure over the CST but for the pod call."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.trees.language :as language]

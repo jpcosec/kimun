@@ -7,7 +7,7 @@
    - Ring 4: `ops.envelope` contract (`ok`/`failure`), optional quarantine `:quarantine? true` + `:retire-when`, and zero unguarded writes."
   (:refer-clojure :exclude [reset!])
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.query.datalog :as datalog]

@@ -27,8 +27,8 @@
    `:timeout-ms`), all with `:path`, `:file` and `:line` of its declaration."
   (:require [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.err :as err]
+            [kimun.base.interface.ref :as ref]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as declared-anchors]

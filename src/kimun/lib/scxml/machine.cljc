@@ -49,7 +49,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.kernel.action.hooks :as hooks]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.support.support :as support]))

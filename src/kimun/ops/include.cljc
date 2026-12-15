@@ -4,7 +4,7 @@
             [babashka.process :as process]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.declare.include :as inc]))
 
 (def ^:private managed-start "# >>> kimun include (managed) >>>")

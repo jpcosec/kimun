@@ -1,8 +1,8 @@
-(ns kimun.kernel.base.merkle-test
+(ns kimun.base.merkle-test
   "Tests for Ring 0 hierarchical Merkle tree construction, O(1) root equality,
    branch pruning, and leaf delta detection."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.merkle :as merkle]
+            [kimun.base.merkle :as merkle]
             [kimun.kernel.ports.default :as host]))
 
 (deftest build-and-diff-merkle-trees

@@ -7,7 +7,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.ops.include :as inc-ops]
             [kimun.test-util :as ktu]))
 

@@ -4,7 +4,7 @@
    declared errors with file and line, and the isolation of the sandbox."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.default :as host]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.lib.declare.declare :as declare]))
 
 (def example

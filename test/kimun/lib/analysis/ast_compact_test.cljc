@@ -5,7 +5,7 @@
             [kimun.lib.analysis.ast-compact :as compact]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.kernel.base.canon :as canon]))
+            [kimun.base.interface.canon :as canon]))
 
 (def h host/host)
 

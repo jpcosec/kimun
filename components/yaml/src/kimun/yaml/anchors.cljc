@@ -15,7 +15,7 @@
    that occurs twice (a repeated key, or the same path in two documents of the
    stream) is ambiguous and nothing is chosen."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.trees.language :as language]
             [kimun.lib.code.anchors :as code]))

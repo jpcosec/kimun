@@ -9,7 +9,7 @@
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.main :as main]
             [kimun.face.cli.out :as out]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.face.code-mode :as code-mode]))
 
 (defn- opt-val

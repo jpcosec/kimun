@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.err
+(ns kimun.base.err
   "Kernel error contract (docs/v2/03 §2): every kernel error is an `ex-info`
    whose data carries a namespaced `:type`. This is the single kernel namespace
    allowed to contain a reader conditional, because the class literal of a

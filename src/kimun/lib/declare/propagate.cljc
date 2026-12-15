@@ -4,7 +4,7 @@
    Computes anchor degradations and downstream Sostén consequences after an edit
    and formats reviewable `:proposed` correction forms without mutating history."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.support.support :as support]))
 
 (defn- clean-path

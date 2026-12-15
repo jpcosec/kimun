@@ -62,6 +62,8 @@
      :public-vars pub-vars
      :has-deftest? has-deftest?}))
 
+(def kernel-components #{"base"})
+
 (defn- ring-of
   "Maps `ns-name` to its architectural ring key (`kernel.<mod>`, `lib.<mod>`, `ops`, `face`)."
   [ns-name]
@@ -72,8 +74,10 @@
       (str top "." sub)
       (if-let [[_ top] (re-find #"^kimun\.(ops|face)\." ns-name)]
         top
-        (if-let [[_ component] (re-find #"^kimun\.yaml\." ns-name)]
-          (str "lib." component)
+        (if-let [[_ component] (re-find #"^kimun\.([a-z0-9\-]+)\." ns-name)]
+          (cond (contains? kernel-components component) (str "kernel." component)
+                (= component "yaml") (str "lib." component)
+                :else "other")
           "other")))))
 
 (defn- transitive-closure

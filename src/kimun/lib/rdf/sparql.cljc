@@ -4,8 +4,8 @@
    `kimun.kernel.graph.db` (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md`
    §5.7; Principio 8: every answer carries `:looked`)."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.err :as err]
+            [kimun.base.interface.ref :as ref]
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.process :as process]

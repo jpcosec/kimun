@@ -17,7 +17,7 @@
             [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.java.io :as io]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.rdf.engine :as engine]))
 
 (def default-timeout-ms

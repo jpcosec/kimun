@@ -8,7 +8,7 @@
    outgoing|incoming|both}`). `parse-query` validates and normalises it to
    keyword keys; `execute` returns node views sorted by id."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.views.model :as m]))
 
 (def operators

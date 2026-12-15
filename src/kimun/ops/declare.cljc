@@ -11,7 +11,7 @@
             [clojure.set :as set]
             [clojure.string :as str]
             [kimun.kernel.anchoring.declared :as declared-anchors]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.git :as git]
             [kimun.kernel.ports.seen :as seen]

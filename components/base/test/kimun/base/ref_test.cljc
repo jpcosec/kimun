@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.ref-test
+(ns kimun.base.ref-test
   "Tests for `kimun.kernel.base.ref`: parse, render and label of the eight
    reference kinds (docs/v2/drafts/diseno-vistas-y-grafo.md §3.1) and their
    round trip."
@@ -6,8 +6,8 @@
             [clojure.test :refer [deftest is testing]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
-            [kimun.kernel.base.ref :as ref]
-            [kimun.kernel.base.test-util :refer [defspec]]))
+            [kimun.base.ref :as ref]
+            [kimun.base.test-util :refer [defspec]]))
 
 (def table
   "Canonical string → parsed map, one row per kind (two for anchors)."

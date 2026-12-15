@@ -37,8 +37,8 @@
             [kimun.lib.views.model :as m]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.base.err :as err]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.err :as err]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.lib.views.graph :as graph-db]))
 

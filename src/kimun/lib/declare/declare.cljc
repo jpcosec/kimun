@@ -103,10 +103,10 @@
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.lib.languages :as languages]
             [kimun.kernel.ports.default :as host-default]
-            [kimun.kernel.base.canon :as canon]
+            [kimun.base.interface.canon :as canon]
             [kimun.kernel.graph.db :as kdb]
             [kimun.kernel.graph.literal :as literal]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.types :as types]
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]))

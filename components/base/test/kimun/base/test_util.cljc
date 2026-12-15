@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.test-util
+(ns kimun.base.test-util
   "Minimal `defspec` over test.check's quick-check, because Babashka bundles
    clojure.test.check.{generators,properties} but not clojure-test."
   (:require [clojure.walk]

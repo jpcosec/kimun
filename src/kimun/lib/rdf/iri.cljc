@@ -18,7 +18,7 @@
    term `{:lex s}` (an `xsd:string`), `{:lex s :datatype iri}` or `{:lex s :lang tag}`
    (`literal`). An IRI as an RDF term is `{:iri s}`."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.ref :as ref]
             [kimun.kernel.graph.literal :as literal]))
 
 (def namespaces

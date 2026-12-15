@@ -4,7 +4,7 @@
    `docs/v2/drafts/diseno-anillos-templates-y-paquetes.md` §3."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.interface.err :as err]))
 
 (def valid-rings
   "Set of package rings admitted in `pkg.edn` (Ring 0 kernel is closed)."

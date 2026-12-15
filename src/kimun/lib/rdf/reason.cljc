@@ -4,7 +4,7 @@
    `vocab.sh`). Recomputes `:calculated` facts from scratch on each `(reason)`
    call and skips any proposition explicitly marked by `(correct! ...)`."
   (:require [clojure.string :as str]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.types :as types]
             [kimun.lib.rdf.engine :as engine]

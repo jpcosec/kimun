@@ -1,4 +1,4 @@
-(ns kimun.kernel.base.ref
+(ns kimun.base.ref
   "Canonical references between views (docs/v2/drafts/diseno-vistas-y-grafo.md
    §3.1): one string names a thing of kimun's world. Pure Ring 0, no I/O:
    `parse` a string into `{:kind …}`, `render` it back, and `label` it.
@@ -20,7 +20,7 @@
    without prefix, unless its bare name would parse as another kind."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.base.err :as err]))
+            [kimun.base.err :as err]))
 
 (def prefixes
   "Prefix string of every kind that carries one (a term needs none)."

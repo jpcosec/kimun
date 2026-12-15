@@ -9,7 +9,7 @@
             [kimun.lib.analysis.ast-compact :as ast-compact]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.base.err :as err]
+            [kimun.base.interface.err :as err]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.projection.write :as write-seen]
