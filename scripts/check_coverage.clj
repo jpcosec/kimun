@@ -62,7 +62,7 @@
      :public-vars pub-vars
      :has-deftest? has-deftest?}))
 
-(def kernel-components #{"ports" "base"})
+(def kernel-components #{"graph" "ports" "base"})
 
 (defn- ring-of
   "Maps `ns-name` to its architectural ring key (`kernel.<mod>`, `lib.<mod>`, `ops`, `face`)."

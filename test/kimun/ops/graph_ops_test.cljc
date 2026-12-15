@@ -10,7 +10,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.typing.members :as members]
             [kimun.ops.sdk :as sdk]))

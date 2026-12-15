@@ -13,7 +13,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.merkle :as merkle]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.datalevin :as datalevin]
             [kimun.ports.interface.default :as default-host]
             [kimun.ports.interface.git :as git]

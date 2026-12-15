@@ -11,7 +11,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.merkle :as merkle]
             [kimun.ports.interface.git :as git]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]

@@ -9,7 +9,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.literal :as literal]
+            [kimun.graph.interface.literal :as literal]
             [kimun.lib.declare.gate :as gate]
             [sci.core :as sci]))
 

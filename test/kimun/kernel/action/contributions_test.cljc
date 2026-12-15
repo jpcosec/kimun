@@ -7,7 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.action.contributions :as contributions]
             [kimun.kernel.action.hooks :as hooks]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.contributor :as contributor]
             [kimun.ports.interface.default :as host]))
 

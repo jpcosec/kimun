@@ -3,7 +3,7 @@
    `test/fixtures/vocab/mini.ttl`."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.process :as process]
             [kimun.lib.rdf.turtle :as turtle]

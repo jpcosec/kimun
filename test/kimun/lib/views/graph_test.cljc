@@ -7,7 +7,7 @@
             [kimun.face.cli.main :as main]
             [kimun.lib.analysis.analysis :as a]
             [kimun.ports.interface.default :as host]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.lib.views.graph :as graph-db]
             [kimun.test-util :as ktu]))
 

@@ -9,9 +9,9 @@
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph.interface.types :as types]))
 
 (def kimun-schema
   "Canonical Datomic/Datalevin schema for Kimun governed knowledge graphs. A

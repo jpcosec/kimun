@@ -1,11 +1,11 @@
-(ns kimun.kernel.graph.db-test
+(ns kimun.graph.db-test
   "Unit tests for `kimun.kernel.graph.types` and `kimun.kernel.graph.db`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.db :as db]
+            [kimun.graph.hierarchy :as hierarchy]
+            [kimun.graph.types :as types]
             [kimun.lib.views.graph :as graph-db]))
 
 (def h host/host)

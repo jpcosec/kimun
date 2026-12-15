@@ -9,7 +9,7 @@
             [kimun.ports.datalevin :as datalevin]
             [kimun.ports.default :as host]
             [kimun.kernel.query.datalog :as datalog]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.test-util :as ktu]))
 
 (defmacro ^:private with-datalevin

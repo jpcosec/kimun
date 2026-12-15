@@ -5,7 +5,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.rdf.engine :as engine]
             [kimun.lib.rdf.process :as process]

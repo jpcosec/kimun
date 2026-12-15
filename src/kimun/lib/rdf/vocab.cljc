@@ -13,8 +13,8 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.literal :as literal]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.literal :as literal]
+            [kimun.graph.interface.types :as types]))
 
 (def compiler-version
   "Compiler signature written into compiled vocabulary `ns` metadata."

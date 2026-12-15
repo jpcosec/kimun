@@ -104,10 +104,10 @@
             [kimun.lib.languages :as languages]
             [kimun.ports.interface.default :as host-default]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.graph.db :as kdb]
-            [kimun.kernel.graph.literal :as literal]
+            [kimun.graph.interface.db :as kdb]
+            [kimun.graph.interface.literal :as literal]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.interface.types :as types]
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]))
 

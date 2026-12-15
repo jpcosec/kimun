@@ -7,7 +7,7 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.kernel.graph.literal :as literal])
+            [kimun.graph.interface.literal :as literal])
   (:import [java.text Normalizer Normalizer$Form]))
 
 (def ^:private equivalence-predicates

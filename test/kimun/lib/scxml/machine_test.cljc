@@ -10,7 +10,7 @@
    (`item_lifecycle.clj`, next to this file)."
   (:require [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.scxml.machine :as sm]
             [kimun.lib.session.session :as session]))

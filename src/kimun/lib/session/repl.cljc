@@ -5,9 +5,9 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.kernel.query.datalog :as datalog]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.types :as types]))
 
 (def help-entries
   "Catalog of supported S-expression forms in the Ring 0 kernel REPL."

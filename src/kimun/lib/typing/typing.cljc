@@ -5,9 +5,9 @@
    Clojure definitions/namespaces/docstrings, and symbolic nodes."
   (:require [clojure.string :as str]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph.interface.types :as types]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]

@@ -20,8 +20,8 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.types :as types]))
 
 (def contribution-keys
   "The keys of a contribution: `:r :a :b` the proposition, `:by` the model and

@@ -36,10 +36,10 @@
             [clojure.string :as str]
             [kimun.lib.views.model :as m]
             [kimun.kernel.query.datalog :as datalog]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
+            [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.lib.views.graph :as graph-db]))
 
 (def default-limit

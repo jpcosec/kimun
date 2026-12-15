@@ -1,4 +1,4 @@
-(ns kimun.kernel.graph.literal
+(ns kimun.graph.literal
   "Typed literals and language-tagged texts of the Grafo module
    (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md §4.1).
 

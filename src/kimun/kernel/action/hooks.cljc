@@ -39,9 +39,9 @@
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.literal :as literal]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.literal :as literal]
+            [kimun.graph.interface.types :as types]
             [kimun.ports.interface.default :as default-host]
             [kimun.ports.interface.exec :as exec]
             [kimun.kernel.query.datalog :as datalog]))

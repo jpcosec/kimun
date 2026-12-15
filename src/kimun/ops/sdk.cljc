@@ -15,7 +15,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.action.contributions :as contributions]
             [kimun.ports.interface.contributor :as contributor]

@@ -8,7 +8,7 @@
   (:refer-clojure :exclude [reset!])
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.lib.declare.declare :as declare]

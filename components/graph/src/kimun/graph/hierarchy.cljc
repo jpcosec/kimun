@@ -1,4 +1,4 @@
-(ns kimun.kernel.graph.hierarchy
+(ns kimun.graph.hierarchy
   "The class hierarchy of a session as `rdfs:subClassOf`
    (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md §5.5, owner's answer 10):
    the parents of a term are the B of every `(rdfs/subClassOf T B)` proposition

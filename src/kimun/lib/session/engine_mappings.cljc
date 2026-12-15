@@ -4,8 +4,8 @@
    (Neo4j / W3C RDF-star -> LPG / neosemantics) storage layouts."
   (:require [clojure.string :as str]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.types :as types]))
 
 (defn- node-record
   "Projects one canonical proposition endpoint `node` into a normalized

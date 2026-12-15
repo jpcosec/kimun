@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.lib.session.session :as session]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.test-util :as ktu]))
 
 (deftest live-eval-relations-defn-types-and-queries

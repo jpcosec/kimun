@@ -1,4 +1,4 @@
-(ns kimun.kernel.graph.types
+(ns kimun.graph.types
   "Pure node kind recognition and governed schema validation for the Ring 0
    kernel database."
   (:require [clojure.string :as str]

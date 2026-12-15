@@ -6,7 +6,7 @@
             [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
             [clojure.test :as t]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.pkg.contracts :as contracts]
             [kimun.lib.pkg.resolver :as resolver]

@@ -7,7 +7,7 @@
    names, in either direction; its members are the A of every `isa`/`rdf:type`
    proposition whose B is one of those concepts. Pure, no I/O."
   (:require [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.hierarchy :as hierarchy]))
+            [kimun.graph.interface.hierarchy :as hierarchy]))
 
 (def isa-relations
   "Relations that say `A` is a member of class (or concept) `B`."

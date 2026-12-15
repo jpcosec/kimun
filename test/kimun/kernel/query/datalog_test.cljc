@@ -5,7 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.kernel.query.datalog :as datalog]
-            [kimun.kernel.graph.db :as db]))
+            [kimun.graph.interface.db :as db]))
 
 (def h host/host)
 

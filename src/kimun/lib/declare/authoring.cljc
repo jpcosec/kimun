@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [kimun.lib.analysis.ast-compact :as ast-compact]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]

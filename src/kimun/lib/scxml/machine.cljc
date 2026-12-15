@@ -50,7 +50,7 @@
             [clojure.string :as str]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
+            [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.support.support :as support]))
 

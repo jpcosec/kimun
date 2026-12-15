@@ -5,9 +5,9 @@
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.lib.views.model :as m]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph.interface.types :as types]))
 
 (defn- canonical
   "Graph `g` with every node carrying `:type`, `:semantics` and `:facets`

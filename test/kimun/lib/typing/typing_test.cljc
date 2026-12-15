@@ -6,7 +6,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.lib.typing.typing :as typing]))
 
 (def h host/host)
@@ -32,7 +32,7 @@
 (def sample-clj
   (str "(ns demo.core\n"
        "  \"Core namespace docstring with enough detail.\"\n"
-       "  (:require [kimun.kernel.graph.db :as kdb]))\n"
+       "  (:require [kimun.graph.interface.db :as kdb]))\n"
        "(def version \"Semantic version string.\" \"1.0.0\")\n"
        "(defn compute \"Computes result from input.\" [x] (+ x 1))\n"
        "(defn undocumented [x] x)\n"))

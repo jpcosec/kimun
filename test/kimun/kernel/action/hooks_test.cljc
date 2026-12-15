@@ -10,7 +10,7 @@
    `proposal-form`)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.action.hooks :as hooks]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.exec :as exec]
             [kimun.kernel.query.datalog :as datalog]))

@@ -16,9 +16,9 @@
             [kimun.ports.interface.default :as host-default]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.action.hooks :as hooks]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.literal :as literal]
+            [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph.interface.literal :as literal]
             [kimun.base.interface.err :as err]
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
@@ -26,7 +26,7 @@
             [kimun.lib.scxml.machine :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.interface.types :as types]
             [sci.core :as sci])
   (:import [java.io BufferedInputStream BufferedOutputStream PushbackReader]
            [java.util.zip GZIPInputStream GZIPOutputStream]))

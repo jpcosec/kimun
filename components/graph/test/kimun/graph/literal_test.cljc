@@ -1,4 +1,4 @@
-(ns kimun.kernel.graph.literal-test
+(ns kimun.graph.literal-test
   "Tests for `kimun.kernel.graph.literal`: the lexical checks of every admitted
    XSD datatype, texts with a language, the tag readers, and how a typed literal
    enters `kimun.kernel.graph.db` (ids, `:graph/bad-literal`) and
@@ -6,9 +6,9 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.graph.literal :as literal]
-            [kimun.kernel.graph.types :as types]
+            [kimun.graph.db :as db]
+            [kimun.graph.literal :as literal]
+            [kimun.graph.types :as types]
             [kimun.ports.interface.default :as host]))
 
 (def h host/host)

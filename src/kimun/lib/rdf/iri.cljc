@@ -19,7 +19,7 @@
    (`literal`). An IRI as an RDF term is `{:iri s}`."
   (:require [clojure.string :as str]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.graph.literal :as literal]))
+            [kimun.graph.interface.literal :as literal]))
 
 (def namespaces
   "Prefix → namespace IRI of the vocabularies the projection writes."

@@ -10,7 +10,7 @@
             [kimun.lib.session.session :as session]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.ops.sdk :as sexpr-sdk]

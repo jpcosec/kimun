@@ -25,7 +25,7 @@
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.db :as db]
+            [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]

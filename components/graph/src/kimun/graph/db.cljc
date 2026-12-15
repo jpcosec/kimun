@@ -1,4 +1,4 @@
-(ns kimun.kernel.graph.db
+(ns kimun.graph.db
   "Pure immutable Ring 0 knowledge database: stores relations, content-addressed
    propositions (with deduplication into `:also-at`), universal type definitions
    and bindings, plugin descriptors, and command descriptors.
@@ -18,9 +18,9 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
-            [kimun.kernel.graph.literal :as literal]
-            [kimun.kernel.graph.types :as types]))
+            [kimun.graph.hierarchy :as hierarchy]
+            [kimun.graph.literal :as literal]
+            [kimun.graph.types :as types]))
 
 (defn empty-db
   "Returns an empty immutable kernel database value."

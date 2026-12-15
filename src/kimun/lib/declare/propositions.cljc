@@ -14,7 +14,7 @@
    `{:term s}`, `{:proposition id}`, `{:anchor {:path :locator}}`, `{:files
    pattern}`, `{:generated {:path p}}` or a scalar literal."
   (:require [clojure.string :as str]
-            [kimun.kernel.graph.hierarchy :as hierarchy]
+            [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.lib.declare.include :as include]))
 
 (defn ancestors-of
