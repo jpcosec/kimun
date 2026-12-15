@@ -1,0 +1,28 @@
+rings and docstrings ok: 255 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/lib/pkg/contracts.bb, kimun/lib/pkg/contracts.clj or kimun/lib/pkg/contracts.cljc on classpath.
+Location: /mnt/ssd/wt/kimun-poly/kimun/packages/code/symbols/test/code/symbols_test.cljc:3:3
+
+----- Context ------------------------------------------------------------------
+1: (ns code.symbols-test
+2:   "Ring 1 contract verification test for `code/symbols`."
+3:   (:require [babashka.fs :as fs]
+     ^--- Could not locate kimun/lib/pkg/contracts.bb, kimun/lib/pkg/contracts.clj or kimun/lib/pkg/contracts.cljc on classpath.
+4:             [clojure.edn :as edn]
+5:             [clojure.test :refer [deftest is]]
+6:             [kimun.lib.pkg.contracts :as contracts]))
+7: 
+8: (deftest ring-1-contract-test
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+code.symbols-test                           - /mnt/ssd/wt/kimun-poly/kimun/packages/code/symbols/test/code/symbols_test.cljc:3:3
+clojure.core/load-file                      - <built-in>
+kimun.code-packages-test                    - /mnt/ssd/wt/kimun-poly/test/kimun/code_packages_test.cljc:11:1
+clojure.core/require                        - clojure/core.clj:6070:1
+user-9550885d-ad6a-447f-b529-2a9c246796b2   - NO_SOURCE_PATH:44:1058
+user-9550885d-ad6a-447f-b529-2a9c246796b2   - NO_SOURCE_PATH:44:1042
+

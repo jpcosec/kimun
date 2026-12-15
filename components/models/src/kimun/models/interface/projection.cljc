@@ -19,3 +19,5 @@
 (defn ring3-descriptor "Delegates to `kimun.models.projection/ring3-descriptor`; see the component interface." [& args] (apply impl/ring3-descriptor args))
 
 (defn validate-projections! "Delegates to `kimun.models.projection/validate-projections!`; see the component interface." [& args] (apply impl/validate-projections! args))
+
+(defn project-document "Delegates to `kimun.models.projection/project-document`; see the component interface. Used by the sldb sample packages." [& args] (apply impl/project-document args))

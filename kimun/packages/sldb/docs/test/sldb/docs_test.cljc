@@ -3,8 +3,8 @@
   (:require [clojure.test :refer [deftest is]]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.pkg.contracts :as contracts]
-            [kimun.lib.session.session :as session]
+            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.session.interface.session :as session]
             [sldb.docs :as docs]))
 
 (deftest ring-3-contract-test
