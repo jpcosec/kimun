@@ -29,7 +29,7 @@
             [kimun.lib.declare.amend :as amend]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propagate :as propagate]
-            [kimun.kernel.support.support :as support]
+            [kimun.support.interface.support :as support]
             [kimun.lib.typing.typing :as typing]
             [kimun.lib.views.views :as views]
             [kimun.projection.interface.write :as write-seen]

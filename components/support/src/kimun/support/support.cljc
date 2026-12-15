@@ -1,4 +1,4 @@
-(ns kimun.kernel.support.support
+(ns kimun.support.support
   "Sostén, the minimum (docs/v2/principios.md, principle 7; SLDB_1
    sldb/docs/spec/mecanismos/cambio-y-certeza.md): how firmly each node stands on
    its anchors and where the consequence of a change goes. Everything is

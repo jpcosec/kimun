@@ -52,7 +52,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.kernel.support.support :as support]))
+            [kimun.support.interface.support :as support]))
 
 (def scxml-iri
   "The namespace of the SCXML terms, `vocab.scxml` (W3C SCXML 1.0, 2015-09-01)."

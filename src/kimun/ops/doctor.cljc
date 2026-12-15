@@ -11,7 +11,7 @@
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
-            [kimun.kernel.support.support :as support]
+            [kimun.support.interface.support :as support]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.generate :as generate]

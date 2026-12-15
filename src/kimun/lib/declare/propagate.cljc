@@ -5,7 +5,7 @@
    and formats reviewable `:proposed` correction forms without mutating history."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.support.support :as support]))
+            [kimun.support.interface.support :as support]))
 
 (defn- clean-path
   "Normalizes relative file path `p` by replacing backslashes and trimming `./`."

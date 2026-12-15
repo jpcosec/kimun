@@ -29,7 +29,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
-            [kimun.kernel.support.support :as support]
+            [kimun.support.interface.support :as support]
             [kimun.lib.languages :as languages]
             [kimun.lib.scxml.machine :as scxml]
             [kimun.lib.session.engine :as engine]

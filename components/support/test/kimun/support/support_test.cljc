@@ -1,4 +1,4 @@
-(ns kimun.kernel.support.support-test
+(ns kimun.support.support-test
   "Tests for `kimun.kernel.support.support` (Sostén, principle 7) over a temporary project
    driven through `eval`: the certainty of a node with two anchors as its file
    is edited on disk against the commit git keeps (firm, moved, loose, missing; a
@@ -10,7 +10,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.support.support :as support]))
+            [kimun.support.support :as support]))
 
 (def ^:private model
   (str "(ns demo.m)\n"
