@@ -30,7 +30,7 @@
                                    code file (`.py`, `.js`, `.ts`, `.tsx`, `.sql`)
                                    `{:symbol \"Class.method\"}` or `{:docstring …}`
                                    (`kimun.lib.code.anchors`); in a `.yaml`/`.yml`
-                                   file `{:key [K …]}` (`kimun.lib.yaml.anchors`);
+                                   file `{:key [K …]}` (`kimun.yaml.interface`);
    - `PART… {:in ID} INNER…`       a RECURSIVE anchor (Web Annotation `refinedBy`):
                                    the steps before `{:in ID}` select exactly one
                                    part, its inner text (the `:content` of its

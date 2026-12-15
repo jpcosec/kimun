@@ -16,7 +16,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.languages :as languages]
             [kimun.lib.markdown.tables :as tables]
-            [kimun.lib.yaml.anchors :as yaml]))
+            [kimun.yaml.interface :as yaml]))
 
 (defmacro ^:private with-pod
   "Runs `body` only when the pod parses Python and YAML; otherwise says it skipped."

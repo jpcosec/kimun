@@ -1,6 +1,7 @@
 #!/usr/bin/env bb
 ;; Audits namespace and public-var test coverage per architectural ring across
-;; `src/kimun/**/*.cljc` and `test/**/*_test.cljc` using `clojure.tools.reader`
+;; `src/kimun/**/*.cljc`, `components/*/src/**/*.cljc`, `test/**/*_test.cljc` and
+;; `components/*/test/**/*_test.cljc` using `clojure.tools.reader`
 ;; (reusing the same pure reader conventions as `scripts/check_rings.clj`).
 (ns check-coverage
   (:require [babashka.fs :as fs]
@@ -71,7 +72,9 @@
       (str top "." sub)
       (if-let [[_ top] (re-find #"^kimun\.(ops|face)\." ns-name)]
         top
-        "other"))))
+        (if-let [[_ component] (re-find #"^kimun\.yaml\." ns-name)]
+          (str "lib." component)
+          "other")))))
 
 (defn- transitive-closure
   "Computes transitive internal `kimun.*` closure from seed set `seeds` over `adj`."
@@ -92,11 +95,13 @@
                                         (map-indexed vector args))]
                      (when-let [raw (nth args (inc idx) nil)]
                        (Double/parseDouble raw)))
-        src-infos (->> (fs/glob "src/kimun" "**/*.cljc")
+        src-infos (->> (concat (fs/glob "src/kimun" "**/*.cljc")
+                               (fs/glob "components" "*/src/**/*.cljc"))
                        (map parse-ns-info)
                        (filter :ns)
                        vec)
-        test-infos (->> (fs/glob "test" "**/*_test.cljc")
+        test-infos (->> (concat (fs/glob "test" "**/*_test.cljc")
+                                (fs/glob "components" "*/test/**/*_test.cljc"))
                         (map parse-ns-info)
                         (filter :ns)
                         vec)

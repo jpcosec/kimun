@@ -1,4 +1,4 @@
-(ns kimun.lib.yaml.anchors
+(ns kimun.yaml.anchors
   "Structural anchors of YAML (`.yaml`, `.yml`, and the YAML of a Markdown
    frontmatter read through `{:in :yaml}`) as EVIDENCE, with no identity: a value
    selected by its path of mapping keys, its exact text and its half-open line

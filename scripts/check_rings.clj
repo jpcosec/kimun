@@ -46,7 +46,7 @@
    "kimun.lib.markdown."      #{"clojure."}
    "kimun.lib.clojure."       #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
-   "kimun.lib.yaml."          #{"clojure."}
+   "kimun.yaml."              #{"clojure."}
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
@@ -124,6 +124,12 @@
    but for the ports (docs/v2/03 §1: \"Ningún def global mutable\")."
   '#{atom ref agent volatile!})
 
+(def component-prefixes
+  "lib name → namespace prefix of its Polylith component. A lib moved to
+   `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
+   and its ring rules; the rest still live under `kimun.lib.<name>.`."
+  {"yaml" "kimun.yaml."})
+
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
    `[:ops]`, `[:face]` — or nil when it lives under no module prefix."
@@ -134,14 +140,14 @@
       "lib" (when (contains? libs second-seg) [:lib second-seg])
       "ops" [:ops]
       "face" [:face]
-      nil)))
+      (when (contains? libs top) [:lib top]))))
 
 (defn- module-prefix
-  "The `external-libs` key of `module`."
+  "The `external-libs` key of `module` (the component prefix for moved libs)."
   [[kind name]]
   (case kind
     :kernel (str "kimun.kernel." name ".")
-    :lib (str "kimun.lib." name ".")
+    :lib (or (get component-prefixes name) (str "kimun.lib." name "."))
     :ops "kimun.ops."
     :face "kimun.face."))
 
@@ -381,7 +387,11 @@
       (str "lib-deps " lib " reaches itself: the lib graph must be a DAG"))))
 
 (defn -main [& roots]
-  (let [cljc-roots (if (seq roots) roots ["src"])
+  (let [cljc-roots (if (seq roots) roots
+                       (concat ["src"]
+                               (map str (fs/glob "components" "*/src"))
+                               (map str (fs/glob "bases" "*/src"))))
+        cljc-roots (vec (filter fs/exists? cljc-roots))
         pkg-roots (if (seq roots)
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
