@@ -9,17 +9,15 @@
 > proyección es regenerable, con el sha256 de la fuente en su cabecera. El localizador de ancla
 > por página (`:pdf-page`, `02`) queda pendiente para el registro de lenguajes.
 
-> **Nota 2026-12-15 (Plannotator, respuestas del dueño):** (1) Capa G lleva además un valor
-> operacional TRUE/FALSE/UNKNOWN como **índice derivado** por (hecho, contexto), nunca escrito
-> por un actor, expresado con el vocabulario de las ontologías ya enviadas (SHACL/RDF/OWL);
-> implementación diferida a G1. (2) Decisiones 24/31/35 resueltas: no son el eje de verdad —
-> quedan como linaje/curación (`:status` de la afirmación, `:how :proposed` de un hook
-> `:propose` con la política de la fila 9, autoridad humana sobre formalizar/curar), como ya
-> los separaba spec15 (`:status`/`:curation`/`:tier`) y como sldb v1 los operó (change
-> proposals). (3) El tope de cuerpo de `serve` (SERVE-4) se difiere hasta presentar detalle.
-> (4) Extensiones de proceso en MCP **aceptadas**, como mecanismo de la base `mcp` de Polylith,
-> aparte de los paquetes. Detalle y citas: `drafts/preguntas-abiertas.md` («Cerradas el
-> 2026-12-15»).
+> **Nota 2026-12-15 (Plannotator, respuestas del dueño):** criterio común: usar las ontologías
+> estándar ya enviadas (`resources/kimun/vocab/`) en vez de vocabulario propio. (1) Capa G: el
+> valor TRUE/FALSE/UNKNOWN es un `sh:ValidationReport` calculado por contexto (TRUE =
+> `sh:conforms`, FALSE = `sh:Violation`, UNKNOWN = ninguna forma lo cubre); diferido a G1.
+> (2) Decisiones 24/31/35 reescritas: 24 → PROV-O (`wasAttributedTo`, `wasGeneratedBy`,
+> `wasInvalidatedBy`); 31 → `oa:Annotation` con `oa:motivatedBy`; 35 → `odrl:Policy`/`Permission`.
+> Ya aplicado: las propuestas de corrección de `propagate` son `oa:Annotation` + `oa:editing`.
+> (3) SERVE-4 diferido hasta presentar detalle. (4) Extensiones de proceso en MCP aceptadas, en
+> la base `mcp` de Polylith. Detalle: `drafts/preguntas-abiertas.md` («Cerradas el 2026-12-15»).
 >
 > **Nota 2026-12-14: Polylith real y lo que pidió legos.** (1) **Polylith** (aprobado por el dueño:
 > «podemos agregarlo»; JVM solo para estructurar): `src/` ya no existe. El código vive en

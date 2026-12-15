@@ -80,6 +80,11 @@
           form (propagate/correction-form prop)]
       (is (= :correction-proposal (:kind prop)))
       (is (= :proposed (:status prop)))
+      (testing "the proposal is a W3C Web Annotation (decision 31 rewritten, 2026-12-15)"
+        (is (= "vocab.oa/Annotation" (:rdf/type prop)))
+        (is (= "vocab.oa/editing" (:oa/motivatedBy prop)))
+        (is (= (:anchor prop) (:oa/hasTarget prop)))
+        (is (str/includes? form "vocab.oa/editing")))
       (is (= :resolved (:before prop)))
       (is (= :missing (:after prop)))
       (is (str/includes? form ":correction/proposal true"))

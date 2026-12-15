@@ -2,7 +2,15 @@
   "Pure edit-propagation analysis and correction-proposal builders
    (`task-propagar-ediciones-de-markdown-y-codigo-con-nodos-de-correccion`).
    Computes anchor degradations and downstream Sostén consequences after an edit
-   and formats reviewable `:proposed` correction forms without mutating history."
+   and formats reviewable `:proposed` correction forms without mutating history.
+
+   A correction proposal is a W3C Web Annotation (owner decision 2026-12-15,
+   decision 31 rewritten onto the shipped `vocab.oa`): `:rdf/type
+   vocab.oa/Annotation`, `:oa/motivatedBy vocab.oa/editing` (a request to change
+   the target), `:oa/hasTarget` the degraded anchor (else the node or path).
+   `:status :proposed` stays as kimun's internal index of that annotation, never a
+   truth value."
+  ;; see docs/v2/drafts/preguntas-abiertas.md «Cerradas el 2026-12-15»
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.support.interface.support :as support]))
@@ -46,6 +54,9 @@
                                 reaches (vec (get cons-by-node n []))]
                             {:kind :correction-proposal
                              :status :proposed
+                             :rdf/type "vocab.oa/Annotation"
+                             :oa/motivatedBy "vocab.oa/editing"
+                             :oa/hasTarget (or (:anchor d) n target)
                              :proposition (:proposition d)
                              :node n
                              :anchor (:anchor d)
@@ -69,7 +80,9 @@
   (when-not (and (string? reason) (not (str/blank? reason)))
     (err/raise :propagate/no-reason "correction-form requires a non-blank :reason" {}))
   (let [meta-part (pr-str (cond-> {:correction/proposal true
-                                   :status :proposed}
+                                   :status :proposed
+                                   :rdf/type "vocab.oa/Annotation"
+                                   :oa/motivatedBy "vocab.oa/editing"}
                             node (assoc :node node)
                             anchor (assoc :anchor anchor)
                             edited-path (assoc :path edited-path)
