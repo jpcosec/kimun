@@ -50,7 +50,7 @@
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
-   "kimun.lib.scxml."         #{"clojure."}
+   "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
 
@@ -128,7 +128,8 @@
   "lib name → namespace prefix of its Polylith component. A lib moved to
    `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
    and its ring rules; the rest still live under `kimun.lib.<name>.`."
-  {"yaml" "kimun.yaml."})
+  {"yaml" "kimun.yaml."
+   "scxml" "kimun.scxml."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,

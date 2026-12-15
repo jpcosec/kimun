@@ -23,7 +23,7 @@
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
             [kimun.lib.models.projection :as projection]
-            [kimun.lib.scxml.machine :as scxml]
+            [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]
             [kimun.kernel.graph.types :as types]

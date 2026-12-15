@@ -19,7 +19,7 @@
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.ports.default :as host]
             [kimun.lib.models.projection :as projection]
-            [kimun.lib.scxml.machine :as sm]
+            [kimun.scxml.interface :as sm]
             [kimun.lib.session.session :as session]
             [kimun.ops.detector :as detector]
             [kimun.ops.plugins :as plugins]
@@ -40,7 +40,7 @@
 
 (deftest same-context-undo-and-redo-preserve-replaces-history
   (let [s (session/open {:sources [{:file "kimun/lifecycle.clj"
-                                    :text (slurp (io/resource "kimun/lib/scxml/item_lifecycle.clj"))}]})
+                                    :text (slurp (io/resource "kimun/scxml/item_lifecycle.clj"))}]})
         d0 (:db (session/snapshot s))
         p-draft (first (filter #(and (= "lifecycle/state" (:r %)) (= {:term "lifecycle/item-d"} (:a %)))
                                (sm/standing d0)))
@@ -74,7 +74,7 @@
 
 (deftest bare-session-exposes-scxml-and-sdk-exposes-fields-remove
   (let [s (session/open {:sources [{:file "kimun/lifecycle.clj"
-                                    :text (slurp (io/resource "kimun/lib/scxml/item_lifecycle.clj"))}]})
+                                    :text (slurp (io/resource "kimun/scxml/item_lifecycle.clj"))}]})
         mids (mapv :id (:value (session/eval! s "(scxml-machines)")))
         cur (:value (session/eval! s "(scxml-current-state \"lifecycle/ItemLifecycle\" \"lifecycle/item-d\")"))
         tr (:value (session/eval! s "(scxml-transition \"lifecycle/ItemLifecycle\" \"lifecycle/item-d\" \"start\")"))
@@ -182,7 +182,7 @@
     (fs/create-dirs (fs/path dir "kimun"))
     (fs/create-dirs (fs/path dir "docs"))
     (spit (str (fs/path dir "kimun" "lifecycle.clj"))
-          (slurp (io/resource "kimun/lib/scxml/item_lifecycle.clj")))
+          (slurp (io/resource "kimun/scxml/item_lifecycle.clj")))
     (spit (str (fs/path dir "kimun" "project.clj"))
           "(ns s.proj
   {:iri \"urn:kimun:test:proj:\" :how :declared :by \"test\"}

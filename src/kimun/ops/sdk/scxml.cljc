@@ -1,6 +1,6 @@
 (ns kimun.ops.sdk.scxml
   "SCXML state machine operations of the Kernel SDK: machines, current state, transitions, retraction hooks, undo and change checks."
-  (:require [kimun.lib.scxml.machine :as scxml]))
+  (:require [kimun.scxml.interface :as scxml]))
 
 (defn fns
   "The `scxml` entries of the SDK map (`kimun.ops.sdk/make-sdk-fns`). `ctx` holds the

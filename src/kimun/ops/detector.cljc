@@ -31,7 +31,7 @@
             [kimun.kernel.ports.seen :as seen]
             [kimun.kernel.support.support :as support]
             [kimun.lib.languages :as languages]
-            [kimun.lib.scxml.machine :as scxml]
+            [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.ops.author :as author]

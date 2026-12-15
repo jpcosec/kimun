@@ -22,7 +22,7 @@
             [kimun.lib.links.recovery :as links-recovery]
             [kimun.lib.pkg.resolver :as resolver]
             [kimun.lib.rdf.shapes :as rdf-shapes]
-            [kimun.lib.scxml.machine :as scxml]
+            [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
             [kimun.lib.typing.typing :as typing]
