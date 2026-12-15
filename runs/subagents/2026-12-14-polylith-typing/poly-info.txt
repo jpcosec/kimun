@@ -1,0 +1,15 @@
+  stable since: b588d91             
+                                    
+  projects: 1   interfaces: 4       
+  bases:    0   components: 4       
+                                    
+  project        alias  status   dev
+  ----------------------------   ---
+  development *  dev     s--     s--
+                                    
+  interface  brick       dev        
+  --------------------   ---        
+  clojure    clojure *   st-        
+  scxml      scxml *     st-        
+  typing     typing *    st-        
+  yaml       yaml *      st-        

@@ -99,7 +99,7 @@
     :signature "(members-under concept)"
     :category "graph"
     :read-only true
-    :doc "The members of a concept or class and of every concept under it, sorted: the A of each isa/rdf:type proposition whose B falls under the concept by the dotted hierarchy, rdfs:subClassOf, skos:broader/narrower (transitively) or skos:exactMatch (kimun.lib.typing.members)."
+    :doc "The members of a concept or class and of every concept under it, sorted: the A of each isa/rdf:type proposition whose B falls under the concept by the dotted hierarchy, rdfs:subClassOf, skos:broader/narrower (transitively) or skos:exactMatch (kimun.typing.interface/members-under)."
     :example "(members-under \"UI.view\")"}
    {:name "graph-path"
     :signature "(graph-path from to) | (graph-path from to {:directed true :relations [r]})"

@@ -41,7 +41,7 @@
    "kimun.lib.links."         #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
-   "kimun.lib.typing."        #{"clojure."}
+   "kimun.typing."            #{"clojure."}
    "kimun.lib.views."         #{"clojure."}
    "kimun.lib.markdown."      #{"clojure."}
    "kimun.clojure."           #{"clojure."}
@@ -130,7 +130,8 @@
    and its ring rules; the rest still live under `kimun.lib.<name>.`."
   {"yaml" "kimun.yaml."
    "scxml" "kimun.scxml."
-   "clojure" "kimun.clojure."})
+   "clojure" "kimun.clojure."
+   "typing" "kimun.typing."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,

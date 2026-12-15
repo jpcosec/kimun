@@ -25,7 +25,7 @@
             [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]
-            [kimun.lib.typing.typing :as typing]
+            [kimun.typing.interface :as typing]
             [kimun.ops.plugins :as plugins]
             [kimun.ops.sdk :as sdk]
             [kimun.ops.grammar :as grammar]))
