@@ -6,7 +6,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.base.ref :as ref]
+            [kimun.base.interface.ref :as ref]
             [kimun.lib.pkg.contracts :as contracts]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]

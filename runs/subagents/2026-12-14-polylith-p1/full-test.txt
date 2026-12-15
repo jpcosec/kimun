@@ -1,0 +1,30 @@
+rings and docstrings ok: 193 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+----- Error --------------------------------------------------------------------
+Type:     java.io.FileNotFoundException
+Message:  Could not locate kimun/kernel/base/ref.bb, kimun/kernel/base/ref.clj or kimun/kernel/base/ref.cljc on classpath.
+Location: /mnt/ssd/wt/kimun-poly/kimun/packages/sldb/addresses/test/sldb/addresses_test.cljc:5:3
+
+----- Context ------------------------------------------------------------------
+1: (ns sldb.addresses-test
+2:   "Ring 1 contract of `sldb/addresses`, and its consistency check: SHACL
+3:    accepts well-formed sldb addresses and reports the malformed ones and the
+4:    ones that hang from nothing. kimun reads every address as a plain term."
+5:   (:require [babashka.fs :as fs]
+     ^--- Could not locate kimun/kernel/base/ref.bb, kimun/kernel/base/ref.clj or kimun/kernel/base/ref.cljc on classpath.
+6:             [clojure.edn :as edn]
+7:             [clojure.string :as str]
+8:             [clojure.test :refer [deftest is testing]]
+9:             [kimun.kernel.base.ref :as ref]
+10:             [kimun.lib.pkg.contracts :as contracts]
+
+----- Stack trace --------------------------------------------------------------
+babashka.main/exec/fn--33867/load-fn--33878 - <built-in>
+sldb.addresses-test                         - /mnt/ssd/wt/kimun-poly/kimun/packages/sldb/addresses/test/sldb/addresses_test.cljc:5:3
+clojure.core/load-file                      - <built-in>
+kimun.sldb-packages-test                    - /mnt/ssd/wt/kimun-poly/test/kimun/sldb_packages_test.cljc:22:1
+clojure.core/require                        - clojure/core.clj:6070:1
+user-aa77098e-e55d-454b-a9a5-6b281fbedfea   - NO_SOURCE_PATH:44:1058
+user-aa77098e-e55d-454b-a9a5-6b281fbedfea   - NO_SOURCE_PATH:44:1042
+

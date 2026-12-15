@@ -12,12 +12,12 @@
             [kimun.ops.sdk :as sdk]))
 
 (defn- open-architecture-session
-  "Evaluates `kimun/architecture.clj` against `src/kimun/**/*.cljc` in memory."
+  "Evaluates `kimun/architecture.clj` against `src/kimun/**/*.cljc` and `components/*/src/**/*.cljc` in memory."
   []
   (let [src {:file "kimun/architecture.clj" :text (slurp "kimun/architecture.clj")}
         decl-res (declare/read-project host/host [src])
         readers (declare/readers decl-res)
-        files (->> (fs/glob "src/kimun" "**/*.cljc") (map str) sort vec)
+        files (->> (concat (fs/glob "src/kimun" "**/*.cljc") (fs/glob "components" "*/src/**/*.cljc") (fs/glob "components" "*/src/*.cljc")) (map str) distinct sort vec)
         {:keys [emitted errors]} (reading/run readers files {:read-now #(slurp %)})
         ops (mapv #(assoc % :op :assert) emitted)
         box (atom nil)
@@ -52,13 +52,13 @@
             layers (ev "(graph-order {:relation \"kimun.architecture/requires-ns\"})")]
         (testing "all src/kimun namespaces carry an architectural ring"
           (is (= (count files) (count ns->ring)))
-          (is (= "kernel.base" (get ns->ring "kimun.kernel.base.err")))
+          (is (= "kernel.base" (get ns->ring "kimun.base.err")))
           (is (= "face" (get ns->ring "kimun.face.cli.main"))))
 
         (testing "requires-ns graph is acyclic with kernel.base strictly before face.cli.main"
           (is (vector? layers))
           (is (> (count layers) 5))
-          (let [base-idx (layer-index-of layers "kimun.kernel.base.err")
+          (let [base-idx (layer-index-of layers "kimun.base.err")
                 cli-idx (layer-index-of layers "kimun.face.cli.main")]
             (is (some? base-idx))
             (is (some? cli-idx))
