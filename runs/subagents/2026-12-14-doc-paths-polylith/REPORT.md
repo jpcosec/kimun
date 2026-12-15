@@ -21,3 +21,12 @@ Corte del 2026-12-14, sobre `a6056e35` (PolyLith ya en `main`). `docs/v2/05`,
 - `python3 runs/subagents/2026-12-14-doc-paths-polylith/check_paths.py` →
   `live docs paths: 56 missing: 0` (exit 0).
 - `git diff --check` limpio.
+
+## Nombres de namespace actualizados (misma tarea, 2026-12-14)
+
+Además de las rutas, `06`/`17`/`18` citaban namespaces desaparecidos
+(`kimun.face.*`, `kimun.lib.*`, `kimun.kernel.*`, tests viejos): pasaron a
+`kimun.cli.*`, `kimun.out.interface.out`, `kimun.mcp.mcp`,
+`kimun.ops.interface.ingest`, `kimun.languages.interface.languages`,
+`kimun.anchoring.interface.declared`, `kimun.markdown.interface.anchors`,
+`kimun.rdf.vocab` y `components/rdf/test/kimun/rdf/turtle_test.cljc`.
