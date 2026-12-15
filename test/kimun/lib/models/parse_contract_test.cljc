@@ -2,8 +2,8 @@
   "The parse contract and its digest (K6): the components that are recorded,
    and that a comparison names exactly the component that moved."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.default :as host]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.models.parse-contract :as pc]))
 
 (def h host/host)

@@ -10,8 +10,8 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.commands.mcp :as cmd-mcp]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.ports.datalevin :as datalevin]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.datalevin :as datalevin]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.face.http.core :as h]
             [kimun.face.mcp :as mcp]
             [kimun.test-util :as ktu]))

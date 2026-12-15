@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.contributor
+(ns kimun.ports.contributor
   "Port through which a model (a System One such as Jev, Clef or Clairic, or an
    LLM) is asked for contributions (docs/v2/drafts/decisiones-pendientes.md,
    «Respuestas con los principios del dueño», 9). The kernel never talks to a

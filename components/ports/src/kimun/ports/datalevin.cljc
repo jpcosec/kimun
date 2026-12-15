@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.datalevin
+(ns kimun.ports.datalevin
   "Ring 1 host adapter for the Datalevin Babashka pod (`huahaiy/datalevin`):
    discovers a bundled/cached `dtlv` executable offline (never spawning the pod
    at namespace load time), opens durable LMDB connections with a schema it

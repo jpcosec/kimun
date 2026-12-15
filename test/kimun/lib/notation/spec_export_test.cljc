@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.session.repl :as repl]
             [kimun.lib.notation.notation :as n]

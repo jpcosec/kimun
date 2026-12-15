@@ -13,8 +13,8 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.ports.default :as default-host]
-            [kimun.kernel.ports.git :as git]
+            [kimun.ports.interface.default :as default-host]
+            [kimun.ports.interface.git :as git]
             [kimun.lib.declare.declare :as declare])
   (:import [java.io BufferedInputStream BufferedOutputStream]
            [java.util.zip GZIPInputStream GZIPOutputStream]))

@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.contributor :as contributor]))
+            [kimun.ports.interface.contributor :as contributor]))
 
 (defn stub-contributor
   "A `Contributor` that answers fixed contributions read from the EDN file

@@ -3,8 +3,8 @@
    and half-open lines, and the states a declaration sees when a definition
    moves, changes, disappears or is duplicated."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.default :as host]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.lib.clojure.anchors :as ca]
             [kimun.lib.declare.declare :as declare]
@@ -181,7 +181,7 @@
        "  (:require clojure.set\n"
        "            [clojure.string :as str]\n"
        "            (kimun.kernel canon [db :as kdb])\n"
-       "            #?(:clj [kimun.kernel.ports.treesitter :as ts])))\n"
+       "            #?(:clj [kimun.ports.interface.treesitter :as ts])))\n"
        "(def plain-str \"just a value\")\n"
        "(def doc-val \"Value docstring.\" 42)\n"
        "(defonce state-v 0)\n"

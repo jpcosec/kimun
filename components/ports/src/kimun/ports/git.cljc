@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.git
+(ns kimun.ports.git
   "Host adapter that asks git what changed (docs/v2/drafts/diseno-declaraciones.md §3, level
    \"up to the file\"). Read-only: it runs only `rev-parse`, `diff`, `ls-files`, `show` and
    `config user.name`,

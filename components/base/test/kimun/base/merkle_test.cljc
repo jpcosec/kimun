@@ -3,7 +3,7 @@
    branch pruning, and leaf delta detection."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.merkle :as merkle]
-            [kimun.kernel.ports.default :as host]))
+            [kimun.ports.interface.default :as host]))
 
 (deftest build-and-diff-merkle-trees
   (let [files-a {"README.md" [100 10]

@@ -2,7 +2,7 @@
   "Typing and structure operations of the Kernel SDK: type checks and reports, compact ASTs, structure inference and clustering."
   (:require [babashka.fs :as fs]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.analysis.ast-compact :as ast-compact]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propositions :as props]

@@ -3,7 +3,7 @@
    the CST need the pod (`KIMUN_POD`); without it they print a `SKIPPED` line
    and test 4 (the typed error) still runs."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.models.selector :as sel]))
 
 (defmacro ^:private with-pod

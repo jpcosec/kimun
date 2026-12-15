@@ -3,7 +3,7 @@
    contexts, a relation named like an imported one, the line of each libspec, the time limit,
    the shape of `(at …)` checked when reading, and the form counter of `add`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]))
 
 (defn- failure

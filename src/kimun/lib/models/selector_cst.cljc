@@ -11,7 +11,7 @@
    `kimun.lib.models.selector`; the steps of a selector that are not CST
    steps never reach this namespace."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.err :as err]))
 
 (defn cst-step?

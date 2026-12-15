@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.treesitter
+(ns kimun.ports.treesitter
   "Host adapter for the tree-sitter pod (docs/v2/14 §11, decision 29): discovers,
    loads and calls the native parser of the M layer. Ring 1 — this is the only
    namespace that imports the pod, so the pod stays an implementation detail and

@@ -3,7 +3,7 @@
    for an entry carries an explicit author) and when: the author resolved from the environment
    and git, and the current instant as ISO-8601 text."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.git :as git]))
+            [kimun.ports.interface.git :as git]))
 
 (defn resolve-author
   "The author of a write: `by` when it is a non-blank string, else `KIMUN_AUTHOR` of the

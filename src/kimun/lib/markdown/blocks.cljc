@@ -14,7 +14,7 @@
    `:markdown/parser-unavailable` raises with the reason."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.treesitter :as ts]))
+            [kimun.ports.interface.treesitter :as ts]))
 
 (def ^:private heading-re #"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
 (def ^:private fence-re #"^ {0,3}(`{3,}|~{3,})(.*)$")

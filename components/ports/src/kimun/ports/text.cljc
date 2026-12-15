@@ -1,9 +1,9 @@
-(ns kimun.kernel.ports.text
+(ns kimun.ports.text
   "Host adapter implementing `kimun.kernel.ports.core/TextNormalizer` and
    `kimun.kernel.ports.core/TextSegmenter` (docs/v2/02 §2.1 step 1, §4, §8.1):
    Unicode NFC and the UAX #29 grapheme, word and sentence layers via
    java.text.BreakIterator on Babashka/JVM and Intl.Segmenter on ClojureScript."
-  (:require [kimun.kernel.ports.core :as ports])
+  (:require [kimun.ports.core :as ports])
   #?(:clj (:import [java.text Normalizer Normalizer$Form BreakIterator])))
 
 (defn nfc

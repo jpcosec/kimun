@@ -4,8 +4,8 @@
    file, its fields read raw or through the projection's descriptor, rendering,
    validation, the text's heading blocks and its digest. One place for the flow
    find-linked-projection → extract → render/validate that each face repeated."
-  (:require [kimun.kernel.ports.core :as ports]
-            [kimun.kernel.ports.default :as host]
+  (:require [kimun.ports.interface.core :as ports]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.markdown.blocks :as blocks]
             [kimun.lib.models.descriptor :as descriptor]

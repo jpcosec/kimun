@@ -34,9 +34,9 @@
 
    Everything here is derived: nothing reads or writes a store."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.core :as ports]))
+            [kimun.ports.interface.core :as ports]))
 
 (def version
   "Version of the shape of the contract map itself."

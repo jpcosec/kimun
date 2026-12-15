@@ -4,7 +4,7 @@
    `:as`, the relation belonging to the context that defines it, dependency
    order, and every declared error with file and line."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]))
 
 (def a-file {:file "kimun/a.clj" :text "(ns a)\n(relation isa \"A is of class B.\")\n(relation anchors \"A is in B.\")\n(def z 5)\n(isa own Thing)"})

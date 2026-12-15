@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.core
+(ns kimun.ports.core
   "Ports of the kernel (docs/v2/03 §1): the capabilities the kernel needs from
    its host, declared as protocols and received as a `host` value
    `{:hasher Hasher :text TextNormalizer :ids IdMinter}`. The kernel never

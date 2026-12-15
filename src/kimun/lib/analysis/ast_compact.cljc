@@ -4,8 +4,8 @@
    counts, and canonical digests, collapses homogeneous sibling runs, and infers
    structural signatures for clustering heterogeneous corpora."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.hash :as hash]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.hash :as hash]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.lib.code.anchors :as code]
             [kimun.lib.markdown.cst-ast :as cst-ast]

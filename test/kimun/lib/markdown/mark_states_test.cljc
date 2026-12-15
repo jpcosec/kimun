@@ -6,7 +6,7 @@
    computes a state and, at most, PROPOSES candidates (docs/v2/14 §20–§21;
    rules are the team's inferences)."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.kernel.anchoring.marks :as mark-table]))
 

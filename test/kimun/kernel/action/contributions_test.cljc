@@ -8,8 +8,8 @@
             [kimun.kernel.action.contributions :as contributions]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.contributor :as contributor]
-            [kimun.kernel.ports.default :as host]))
+            [kimun.ports.interface.contributor :as contributor]
+            [kimun.ports.interface.default :as host]))
 
 (defn- policy-op
   "A `:def-hook` op of a contribution policy named `n` with `spec` merged."

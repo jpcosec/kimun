@@ -9,7 +9,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.pkg.manifest :as manifest]

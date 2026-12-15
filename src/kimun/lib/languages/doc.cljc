@@ -6,7 +6,7 @@
    `kimun.lib.declare.reading` evaluates `(reading ...)` over it."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.code.anchors :as code-anchors]
             [kimun.lib.code.cli :as code-cli]

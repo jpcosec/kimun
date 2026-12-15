@@ -11,8 +11,8 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
-            [kimun.kernel.ports.exec :as exec]
+            [kimun.ports.interface.default :as host]
+            [kimun.ports.interface.exec :as exec]
             [kimun.kernel.query.datalog :as datalog]))
 
 (defn- hook-op

@@ -3,7 +3,7 @@
    the tree-sitter CST: paths, help, arguments, handlers, and what stays
    unresolved."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.code.cli :as cli]))
 
 (defmacro ^:private with-pod

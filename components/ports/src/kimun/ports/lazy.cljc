@@ -1,9 +1,9 @@
-(ns kimun.kernel.ports.lazy
+(ns kimun.ports.lazy
   "The LazyMaps port (kimun.kernel.ports.core) for Babashka/JVM: a persistent map
    whose values come from a loader on first use. Each map lineage (a map and
    everything derived from it through assoc/dissoc) memoises what its loader
    returned."
-  (:require [kimun.kernel.ports.core :as ports]))
+  (:require [kimun.ports.core :as ports]))
 
 #?(:clj
    (defn- lazy-map*

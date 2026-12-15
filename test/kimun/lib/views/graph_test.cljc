@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.lib.analysis.analysis :as a]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.kernel.graph.db :as db]
             [kimun.lib.views.graph :as graph-db]
             [kimun.test-util :as ktu]))

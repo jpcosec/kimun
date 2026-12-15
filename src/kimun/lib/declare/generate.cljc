@@ -26,7 +26,7 @@
    non-empty vector of blocks), `recipe` (it threw) and `timeout` (it took more than
    `:timeout-ms`), all with `:path`, `:file` and `:line` of its declaration."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
             [kimun.lib.clojure.anchors :as clojure-anchors]

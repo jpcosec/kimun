@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.models.descriptor :as descriptor]
             [kimun.lib.models.extract :as extract]
             [kimun.lib.models.recipe :as recipe]

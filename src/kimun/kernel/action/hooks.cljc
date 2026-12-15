@@ -42,8 +42,8 @@
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.literal :as literal]
             [kimun.kernel.graph.types :as types]
-            [kimun.kernel.ports.default :as default-host]
-            [kimun.kernel.ports.exec :as exec]
+            [kimun.ports.interface.default :as default-host]
+            [kimun.ports.interface.exec :as exec]
             [kimun.kernel.query.datalog :as datalog]))
 
 (defn event-type

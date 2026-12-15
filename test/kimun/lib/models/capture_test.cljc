@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [clojure.walk :as walk]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.models.capture :as capture]
             [kimun.lib.models.recipe :as recipe]

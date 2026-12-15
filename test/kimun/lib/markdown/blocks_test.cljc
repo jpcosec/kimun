@@ -6,7 +6,7 @@
    caller sees one failure shape for 'there is no Markdown reading. The pod's
    own exceptions are not this layer's to translate."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.markdown.blocks :as blocks]))
 
 (defn- raised

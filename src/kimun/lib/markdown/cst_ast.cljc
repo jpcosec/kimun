@@ -28,7 +28,7 @@
    pod there is no Markdown reading: `:markdown/parser-unavailable`."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.markdown.lines :as md-lines]
             [kimun.lib.markdown.profile :as profile]))
 

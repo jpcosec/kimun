@@ -3,8 +3,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.git :as git]
-            [kimun.kernel.ports.seen :as seen]
+            [kimun.ports.interface.git :as git]
+            [kimun.ports.interface.seen :as seen]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))

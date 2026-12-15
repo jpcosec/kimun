@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.datalevin-test
+(ns kimun.ports.datalevin-test
   "Integration tests for `kimun.kernel.ports.datalevin` and `kimun.lib.session.session`
    backed by the `huahaiy/datalevin` Babashka pod: LMDB persistence, Datalog
    queries with recursive rules and negation, `pull`, and result parity with
@@ -6,8 +6,8 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.lib.session.session :as session]
-            [kimun.kernel.ports.datalevin :as datalevin]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.datalevin :as datalevin]
+            [kimun.ports.default :as host]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.graph.db :as db]
             [kimun.test-util :as ktu]))

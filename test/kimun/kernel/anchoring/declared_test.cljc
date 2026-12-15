@@ -3,7 +3,7 @@
    injected: what each form of `(at …)` resolves to, every state with and without a commit
    to compare with, and that a file git does not report is never read."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as da]

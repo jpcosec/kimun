@@ -3,7 +3,7 @@
    tables as opaques with exact bytes: invariants 8 and 9 hold."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.render :as render]

@@ -3,8 +3,8 @@
    contract, and the facts its readers emit for a Python file (the content of
    sldb's `PythonSymbolDoc` and `CliCommandDoc`), a TypeScript file and a SQL file."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.default :as host]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.reading :as reading]))
 

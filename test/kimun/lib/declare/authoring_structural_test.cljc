@@ -7,7 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.declare.amend :as amend]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.declare :as declare]

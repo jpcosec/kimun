@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.ports.contributor :as contributor]
+            [kimun.ports.interface.contributor :as contributor]
             [kimun.ops.contrib :as contrib]))
 
 (def ^:private model

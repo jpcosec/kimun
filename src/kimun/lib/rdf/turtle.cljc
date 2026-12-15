@@ -17,7 +17,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.kernel.ports.default :as default-host]
+            [kimun.ports.interface.default :as default-host]
             [kimun.lib.markdown.anchors :as md-anchors]
             [kimun.lib.rdf.iri :as iri]))
 

@@ -6,7 +6,7 @@
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.analysis.io :as analysis-io]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.models.projection :as projection]

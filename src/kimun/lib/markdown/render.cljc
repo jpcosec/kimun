@@ -2,7 +2,7 @@
   "Canonical Markdown renderer (docs/v2/04 §6): one spelling per construct, so
    that parse(render(A)) == A for every canonical A (invariant 9)."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.core :as ports]
+            [kimun.ports.interface.core :as ports]
             [kimun.lib.markdown.lines :as md-lines]
             [kimun.lib.markdown.inline :as inline]))
 

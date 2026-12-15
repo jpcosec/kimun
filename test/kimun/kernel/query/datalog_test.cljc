@@ -3,7 +3,7 @@
    `db->tx-data` / `db->datoms` projections, Datalog queries (joins, `:in`,
    predicates, `not`, fixpoint recursive rules, all `:find` shapes), and `pull`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.kernel.query.datalog :as datalog]
             [kimun.kernel.graph.db :as db]))
 

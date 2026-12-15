@@ -39,9 +39,9 @@
    `kimun.lib.languages`: the forms of its inner locators (`read-locator`) are the
    ones `kimun.kernel.anchoring.declared` documents."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.default :as host-default]
+            [kimun.ports.interface.default :as host-default]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.ports.core :as ports]
+            [kimun.ports.interface.core :as ports]
             [kimun.kernel.trees.language :as language]
             [kimun.kernel.anchoring.marks :as mark-table]
             [kimun.lib.markdown.ast :as ast]

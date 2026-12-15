@@ -1,8 +1,8 @@
-(ns kimun.kernel.ports.ulid
+(ns kimun.ports.ulid
   "Host adapter implementing `kimun.kernel.ports.core/IdMinter` (docs/v2/02 §3.1):
    ULID = 48-bit millisecond time + 80-bit randomness, 26 Crockford-base32
    characters. Monotonicity within a millisecond is not guaranteed (drawer task)."
-  (:require [kimun.kernel.ports.core :as ports])
+  (:require [kimun.ports.core :as ports])
   #?(:clj (:import [java.security SecureRandom])))
 
 (def ^:private alphabet "0123456789ABCDEFGHJKMNPQRSTVWXYZ")

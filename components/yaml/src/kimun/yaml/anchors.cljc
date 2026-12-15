@@ -16,7 +16,7 @@
    stream) is ambiguous and nothing is chosen."
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.ports.treesitter :as ts]
+            [kimun.ports.interface.treesitter :as ts]
             [kimun.kernel.trees.language :as language]
             [kimun.lib.code.anchors :as code]))
 

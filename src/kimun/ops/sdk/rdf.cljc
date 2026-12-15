@@ -2,7 +2,7 @@
   "RDF operations of the Kernel SDK: SHACL shapes, RDF export and its check, semantic health, SPARQL, reasoning and vocabulary overlaps."
   (:require [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.languages :as languages]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.overlaps :as rdf-overlaps]

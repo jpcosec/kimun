@@ -1,4 +1,4 @@
-(ns kimun.kernel.ports.exec
+(ns kimun.ports.exec
   "Port through which the kernel runs what a hook carries
    (docs/v2/principios.md, Acción; SLDB spec abiertos/hooks.md, Definición:
    \"hace correr lo ejecutable por Puertos\"). The kernel never evaluates code

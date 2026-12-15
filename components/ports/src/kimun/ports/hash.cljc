@@ -1,8 +1,8 @@
-(ns kimun.kernel.ports.hash
+(ns kimun.ports.hash
   "Host adapter implementing `kimun.kernel.ports.core/Hasher` (docs/v2/02 §8.1):
    SHA-256 over the UTF-8 encoding of a string. Babashka/JVM uses
    MessageDigest; ClojureScript/Node uses `crypto`."
-  (:require [kimun.kernel.ports.core :as ports])
+  (:require [kimun.ports.core :as ports])
   #?(:clj (:import [java.security MessageDigest]
                    [java.nio.charset StandardCharsets])))
 

@@ -10,8 +10,8 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.datalevin :as datalevin]
-            [kimun.kernel.ports.treesitter :as ts]))
+            [kimun.ports.interface.datalevin :as datalevin]
+            [kimun.ports.interface.treesitter :as ts]))
 
 (def ^:private root (str (fs/absolutize ".")))
 (def ^:private clean-env {"PATH" "/usr/bin:/bin"})

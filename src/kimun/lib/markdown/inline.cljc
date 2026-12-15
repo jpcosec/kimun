@@ -3,7 +3,7 @@
    delimiter stack over a logical line, producing {:text Text :marks Marks}
    with grapheme offsets, or :unparsed when the line is outside the profile."
   (:require [clojure.string :as str]
-            [kimun.kernel.ports.core :as ports]))
+            [kimun.ports.interface.core :as ports]))
 
 (def ^:private ascii-punct "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 

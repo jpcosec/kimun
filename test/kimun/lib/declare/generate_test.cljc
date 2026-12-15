@@ -3,7 +3,7 @@
    recipe)` of the evaluator and the pure running of the recipes of `kimun.lib.declare.generate`."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.ports.default :as host]
+            [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.generate :as generate]))
 

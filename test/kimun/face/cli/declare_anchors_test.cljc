@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [kimun.face.cli.main :as main]
-            [kimun.kernel.ports.hash :as hash]
+            [kimun.ports.interface.hash :as hash]
             [kimun.test-util :as ktu]))
 
 (def ^:dynamic *p* nil)
