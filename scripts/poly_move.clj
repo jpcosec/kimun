@@ -494,6 +494,7 @@
                                       (files-under "bases" "cljc")
                                       (files-under "scripts" "clj")
                                       (files-under "test/fixtures" "clj")
+                                      (files-under "kimun/packages" "cljc")
                                       ["bb.edn"])))
             inside-paths [module-path test-module-path]
             external-use (reduce
@@ -536,6 +537,7 @@
                                              (files-under "bases" "cljc")
                                              (files-under "scripts" "clj")
                                       (files-under "test/fixtures" "clj")
+                                      (files-under "kimun/packages" "cljc")
                                              ["bb.edn"])))
               rewrite-stats (reduce
                              (fn [acc f]
