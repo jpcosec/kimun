@@ -310,7 +310,8 @@
     (fn [t]
       (let [new-prefix (str "kimun." comp ".")
             ;; external-libs entry copied from the old kernel entry
-            t (if (str/includes? t (str "\"" new-prefix "\" ")) t
+            t (if (or (str/includes? t (str "\n   \"" new-prefix "\""))
+                      (str/includes? t (str "{\"" new-prefix "\""))) t
                 (let [line (some (fn [l] (when (str/includes? l (str "\"" old-prefix "\"")) l))
                                  (str/split-lines t))]
                   (if line
