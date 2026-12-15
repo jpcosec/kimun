@@ -10,9 +10,9 @@
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.typing.interface.members :as members-of]
-            [kimun.lib.views.graph :as graph-db]
-            [kimun.lib.views.traversal :as traversal]
-            [kimun.lib.views.views :as views]))
+            [kimun.views.interface.graph :as graph-db]
+            [kimun.views.interface.traversal :as traversal]
+            [kimun.views.interface.views :as views]))
 
 (defn- node-label
   "Compact human-readable label for a `kimun.lib.views.model` node entry."

@@ -5,8 +5,8 @@
    `sldb_kgdb_semantic_export` v1) to a native snapshot and to a graph."
   (:require [cheshire.core :as json]
             [kimun.base.interface.err :as err]
-            [kimun.lib.views.graph :as graph-db]
-            [kimun.lib.views.model :as m]))
+            [kimun.views.interface.graph :as graph-db]
+            [kimun.views.interface.model :as m]))
 
 (defn to-node-link
   "The node-link map of `g`: `{\"directed\" true \"multigraph\" false \"graph\" {}

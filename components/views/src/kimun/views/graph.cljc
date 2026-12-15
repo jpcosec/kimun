@@ -1,9 +1,9 @@
-(ns kimun.lib.views.graph
+(ns kimun.views.graph
   "Ring 3 adapter projecting governed propositions and `kimun.kernel.graph.db` values
    onto `kimun.lib.views.model` so graph analyses (`cycles`, `path`, `neighborhood`,
    `components`, `central`, `isolated`, `order`, `similar`, `export`) operate
    directly on governed knowledge graphs without requiring a `.kimun` store."
-  (:require [kimun.lib.views.model :as m]
+  (:require [kimun.views.model :as m]
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]

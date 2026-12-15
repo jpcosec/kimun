@@ -31,7 +31,7 @@
             [kimun.lib.declare.propagate :as propagate]
             [kimun.support.interface.support :as support]
             [kimun.typing.interface.typing :as typing]
-            [kimun.lib.views.views :as views]
+            [kimun.views.interface.views :as views]
             [kimun.projection.interface.write :as write-seen]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]

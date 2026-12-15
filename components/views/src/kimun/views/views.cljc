@@ -1,4 +1,4 @@
-(ns kimun.lib.views.views
+(ns kimun.views.views
   "Views as queries over the graph of a `kimun.kernel.graph.db`
    (docs/v2/drafts/diseno-vistas-y-grafo.md §3.2-3.3). A view spec chooses
    its nodes with exactly one of:
@@ -34,13 +34,13 @@
    `:relation-ancestors` has `:ancestors-how \"calculated\"`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.lib.views.model :as m]
+            [kimun.views.model :as m]
             [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.hierarchy :as hierarchy]
-            [kimun.lib.views.graph :as graph-db]))
+            [kimun.views.graph :as graph-db]))
 
 (def default-limit
   "How many nodes a view returns when its spec has no `:limit`."

@@ -1,4 +1,4 @@
-(ns kimun.lib.views.graph-test
+(ns kimun.views.graph-test
   "Tests for `kimun.lib.views.graph` and storeless `kimun graph` commands
    running over governed propositions and Kimun's own `kimun/architecture.clj`."
   (:require [babashka.fs :as fs]
@@ -8,7 +8,7 @@
             [kimun.analysis.interface.analysis :as a]
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
-            [kimun.lib.views.graph :as graph-db]
+            [kimun.views.graph :as graph-db]
             [kimun.test-util :as ktu]))
 
 (def env {"USER" "tester"})

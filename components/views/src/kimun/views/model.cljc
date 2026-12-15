@@ -1,4 +1,4 @@
-(ns kimun.lib.views.model
+(ns kimun.views.model
   "The in-memory graph value: a directed, typed multi-graph on plain data.
 
    `{:nodes {id {:type \"Spec\" :semantics {...} :facets {...}}}

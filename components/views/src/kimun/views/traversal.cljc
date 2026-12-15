@@ -1,8 +1,8 @@
-(ns kimun.lib.views.traversal
+(ns kimun.views.traversal
   "Neighbourhood walks over the edge list within a depth, with the direction
    and relation-type filters v1 supports. All results are sorted or sets,
    never in edge-list order."
-  (:require [kimun.lib.views.model :as m]))
+  (:require [kimun.views.model :as m]))
 
 (defn- step
   [adj id direction types]

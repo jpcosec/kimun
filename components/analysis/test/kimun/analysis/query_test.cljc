@@ -4,7 +4,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.java.io :as io]
             [kimun.analysis.io :as gio]
-            [kimun.lib.views.model :as m]
+            [kimun.views.interface.model :as m]
             [kimun.analysis.query :as q]
             [kimun.base.interface.err :as err]))
 

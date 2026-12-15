@@ -26,7 +26,7 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.lib.views.views :as views]))
+            [kimun.views.interface.views :as views]))
 
 (def builtin-ids
   "Ids of the builtin notations, in catalog order (a resource directory

@@ -13,7 +13,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.lib.session.repl :as repl]
             [kimun.notation.notation :as n]
-            [kimun.lib.views.views :as views]))
+            [kimun.views.interface.views :as views]))
 
 (def ^:private fixture
   "A state machine `Machine` with two substates and transitions between

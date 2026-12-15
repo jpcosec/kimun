@@ -1,4 +1,4 @@
-(ns kimun.lib.views.views-test
+(ns kimun.views.views-test
   "Tests for `kimun.lib.views.views`: neighbourhoods by depth, direction and
    relation, Datalog and hierarchy views, the dotted `:parent` of every node,
    truncation, what every answer says it looked at (`:looked`, with the
@@ -10,7 +10,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
             [kimun.lib.session.repl :as repl]
-            [kimun.lib.views.views :as views]
+            [kimun.views.views :as views]
             [kimun.lib.declare.declare :as declare]))
 
 (def ^:private fixture

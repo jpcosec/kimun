@@ -15,7 +15,7 @@
             [kimun.lib.pkg.contracts :as contracts]
             [kimun.lib.rdf.process :as rdf-process]
             [kimun.lib.session.session :as session]
-            [kimun.lib.views.views :as views]
+            [kimun.views.interface.views :as views]
             [kimun.ops.envelope :as envelope]
             [kimun.ops.plugins :as plugins]))
 
