@@ -1277,8 +1277,8 @@
                   :relations relations
                   :propositions (mapv #(vary-meta % dissoc ::proposition) props)
                   :generated (mapv #(dissoc % :fn :name) recipes)
-                  :generated-sets (mapv #(dissoc % :path-fn :recipe :name) generated-sets)
                   :readings (mapv #(select-keys % [:pattern :at :context]) readings)}
+           (seq generated-sets)  (assoc :generated-sets (mapv #(dissoc % :path-fn :recipe :name) generated-sets))
            (seq types)           (assoc :types types)
            (seq type-bindings)   (assoc :type-bindings type-bindings)
            (seq plugins)         (assoc :plugins plugins)
