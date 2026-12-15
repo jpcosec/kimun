@@ -621,7 +621,7 @@
                           acc
                           (-> acc
                               (update :seen conj target)
-                              (update :out conj (cond-> {:path target :at (:at s) :context (:context s)
+                              (update :out conj (cond-> {:path target :at (:at s) :context (:context s) :member member
                                                          :fn (fn [ask] ((:recipe s) (assoc ask :member member)))}
                                                   (:name s) (assoc :name (:name s))))))))
                     acc (props/members (:pattern s) files)))

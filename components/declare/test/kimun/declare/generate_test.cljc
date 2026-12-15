@@ -148,6 +148,22 @@
         (is (= [:declare/timeout "o.md" 3 300] ((juxt :type :path :line :timeout-ms) e)))
         (is (< (/ (- (System/nanoTime) t0) 1e6) 5000))))))
 
+(deftest timeout-error-names-the-member-and-ask-queries-are-memoized
+  ;; tutor_apoe finding (3): hundreds of recipes re-scanning every proposition
+  ;; made the timeout opaque. :about/:terms answer from one memo per run, and
+  ;; a by-members entry's timeout names its member.
+  (let [ask (generate/ask-for host/host {:propositions [] :paths [] :read-now (constantly nil)})]
+    (is (identical? ((:about ask) 'x) ((:about ask) 'x)) "about is computed once per term")
+    (is (identical? ((:terms ask)) ((:terms ask))) "terms is computed once")
+    (let [e (try (generate/run-one {:path "out/x.md" :at {:file "kimun/v.clj" :line 3}
+                                    :member "docs/a.md"
+                                    :fn (fn [_] (loop [] (recur)))}
+                                   ask 100)
+                 nil
+                 (catch clojure.lang.ExceptionInfo ex (ex-data ex)))]
+      (is (= :declare/timeout (:type e)))
+      (is (= "docs/a.md" (:member e)) "the timeout names the member being generated"))))
+
 (deftest recipes-are-isolated-to-ask
   ;; sci resolves the symbols of a `fn` when the file is evaluated, so what the host has is
   ;; refused there (`unresolved`); either way nothing of the host is reached

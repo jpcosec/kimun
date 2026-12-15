@@ -102,17 +102,25 @@
                                   (clojure-anchors/elements host text))]
                           (swap! elem-memo assoc path v)
                           v)))]
-    (with-meta
-      {:about (fn ([term] (:results (props/about propositions term)))
-                ([term opts] (:results (props/about propositions term opts))))
-       :about-path (fn [path] (:results (props/about-path propositions path)))
-       :members (fn [pattern] (props/members pattern paths))
-       :terms (fn [] (props/terms propositions))
+    ;; :about builds a hierarchy index over every proposition on each call;
+    ;; with hundreds of recipes that made each recipe re-scan the whole
+    ;; project (tutor_apoe finding (3), 2026-12-15). Memoize the ask queries:
+    ;; propositions are fixed for the run, so answers cannot go stale.
+    (let [about* (memoize-fn (fn [[term opts]] (:results (props/about propositions term opts))))
+          about-path* (memoize-fn (fn [path] (:results (props/about-path propositions path))))
+          members* (memoize-fn (fn [pattern] (props/members pattern paths)))
+          terms* (memoize-fn (fn [_] (props/terms propositions)))]
+      (with-meta
+        {:about (fn ([term] (about* [term nil]))
+                  ([term opts] (about* [term opts])))
+         :about-path (fn [path] (about-path* path))
+         :members (fn [pattern] (members* pattern))
+         :terms (fn [] (terms* :all))
        :propositions (fn [] propositions)
-       :text (fn [node] (text-of read-cached anchors-of elements-of node))}
-      {::read-now read-cached
-       ::anchors-of anchors-of
-       ::elements-of elements-of})))
+         :text (fn [node] (text-of read-cached anchors-of elements-of node))}
+        {::read-now read-cached
+         ::anchors-of anchors-of
+         ::elements-of elements-of}))))
 
 (defn- fail-recipe
   "Raises the declared error `type` for the recipe `e` (`{:path :at}`) with `msg`."
@@ -239,10 +247,13 @@
   (let [r (try (declare/run-limited (:file (:at e)) timeout-ms (fn [] ((:fn e) ask)))
                (catch clojure.lang.ExceptionInfo ex
                  (if (= :declare/timeout (:type (ex-data ex)))
-                   (fail-recipe :declare/timeout e (str "took more than " timeout-ms " ms (an endless loop?); it was abandoned") {:timeout-ms timeout-ms})
-                   (fail-recipe :declare/recipe e (str "failed: " (ex-message ex)) {})))
+                   (fail-recipe :declare/timeout e (str "took more than " timeout-ms " ms (an endless loop?); it was abandoned")
+                                (cond-> {:timeout-ms timeout-ms} (:member e) (assoc :member (:member e))))
+                   (fail-recipe :declare/recipe e (str "failed: " (ex-message ex))
+                                (cond-> {} (:member e) (assoc :member (:member e))))))
                (catch Throwable ex
-                 (fail-recipe :declare/recipe e (str "failed: " (or (ex-message ex) (str (class ex)))) {})))]
+                 (fail-recipe :declare/recipe e (str "failed: " (or (ex-message ex) (str (class ex))))
+                              (cond-> {} (:member e) (assoc :member (:member e))))))]
     (cond
       (string? r)
       {:text r}
