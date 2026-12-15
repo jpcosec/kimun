@@ -7,7 +7,7 @@ en `runs/research/2026-11-15/reemplazo-sldb/superficie-consumidores.md` (527 sit
 deskops 330, pron 75, graph_ui 56, IR 37, spec2viz 29), no contra la API interna de sldb.
 
 Fila `RS2` de `12-ecosistema-y-pendientes.md`; `RS1` (leer el sldb de hoy, sin reemplazarlo) está
-en `kimun.ops.ingest` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
+en `kimun.ops.interface.ingest` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
 códigos de salida y el envelope son de `06 §1` y siguen valiendo tal cual.
 
 ## 0. Regla de anillo para el consumidor
@@ -20,8 +20,9 @@ Un consumidor **no** entra por sldb ni por el núcleo de kimun: entra por una su
 | Fuera de kimun (envoltorio Python, otro lenguaje) | CLI `kimun …` por subprocess, `serve` HTTP, MCP | el núcleo **nunca** depende del consumidor; nada de kimun importa `sldb`, `deskops`, `pron`, `spec2viz` ni `graph_ui` |
 
 Lo que esta regla prohíbe, explícitamente: un paquete de Anillo 1/2 no puede hacer I/O ni depender
-de una cara; un consumidor no puede importar módulos internos de kimun (`kimun.kernel.*`,
-`kimun.lib.*`) ni leer `.kimun/` a mano sin pasar por una superficie (ver §5).
+de una cara; un consumidor no puede importar la implementación interna de un brick
+(`components/<nombre>/src/kimun/<nombre>/**`, sin su `interface.*`) ni leer `.kimun/` a mano sin
+pasar por una superficie (ver §5).
 
 ## 1. deskops (330 sitios: 181 no-test, 149 test)
 
@@ -118,7 +119,7 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
 
 ## 7. Lo que este contrato NO garantiza
 
-- **Nombres internos.** Ni `kimun.kernel.*` ni `kimun.lib.*` ni `kimun.ops.*` son superficie:
+- **Nombres internos.** Ni la implementación de un componente ni `kimun.ops.*` sin interfaz son superficie:
   cambian sin aviso. Lo único estable son los nombres de grupo/subcomando, las rutas HTTP, las
   herramientas MCP y los nombres de §6.
 - **Forma exacta de `:data`.** Es estable por comando en lo que la tabla marca *estable*; en lo
