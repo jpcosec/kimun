@@ -60,7 +60,7 @@
   "Builds a fresh uberjar at `dest` (outside the worktree)."
   [dest]
   (let [r (p/shell {:dir root :out :string :err :string :continue true}
-                   "bb" "--classpath" "src:resources:components/action/src:components/anchoring/src:components/base/src:components/graph/src:components/ports/src:components/projection/src:components/query/src:components/support/src:components/trees/src:components/yaml/src" "uberjar" dest "-m" "kimun.face.cli.main")]
+                   "bb" "--classpath" "src:resources:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code/src:components/declare/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" "uberjar" dest "-m" "kimun.face.cli.main")]
     (is (zero? (:exit r)) (:err r))
     dest))
 
