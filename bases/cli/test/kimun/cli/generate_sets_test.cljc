@@ -63,6 +63,28 @@
           (is (true? (:ok e)) (pr-str e)))
         (is (= "member=docs/c.md\n" (slurp (str (fs/path p "out/docs/c.md.gen.md")))))))))
 
+(deftest path-fn-sees-what-was-read-from-the-member-and-nil-skips-it
+  ;; tutor_apoe follow-up (2026-12-15): the target of a child_of relation file
+  ;; depends on the parent in the frontmatter, not on the member's path. A
+  ;; two-arity path-fn receives the member's read propositions; nil skips.
+  (let [p (project)]
+    (put! p "kimun/vistas.clj"
+          (str "(ns proy.vistas)\n"
+               "(relation parent-of \"d\")\n"
+               "(reading (files \"docs/*.md\")\n"
+               "  (fn [doc] (when-let [par (get (:front doc) \"parent\")] (parent-of (symbol (:path doc)) (symbol par)))))\n"
+               "(generated (files \"docs/*.md\")\n"
+               "  (fn [member props] (when-let [pr (first (filter #(= \"proy.vistas/parent-of\" (:r %)) props))]\n"
+               "                     (str \"out/child-of--\" (name (:term (:b pr))) \".md\")))\n"
+               "  (fn [ask] (str \"member=\" (:member ask) \"\\n\")))\n"))
+    (put! p "docs/hijo.md" "---\nparent: padre\n---\n# Hijo\n")
+    (git! p "add" "-A") (git! p "commit" "-qm" "hijo")
+    (let [e (run p "declare" "generate")]
+      (is (true? (:ok e)) (pr-str e))
+      (is (= "member=docs/hijo.md\n" (slurp (str (fs/path p "out/child-of--padre.md")))))
+      (is (not (fs/exists? (fs/path p "out/docs/a.md.gen.md")))
+          "members without a parent are skipped (path-fn answered nil)"))))
+
 (deftest generated-by-members-bad-path-fn-is-declare-bad-generated
   (let [p (project)]
     (put! p "kimun/vistas.clj"

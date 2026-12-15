@@ -569,25 +569,50 @@
 
 (defn- byte-count [text] (alength (.getBytes (str text) "UTF-8")))
 
+(defn- member-props-of
+  "The propositions of `propositions` anchored at `member` (what the readings read
+   from that file): what a two-arity path function decides from — e.g. the parent
+   a frontmatter declares, which the member's path alone does not carry."
+  [propositions member]
+  (vec (filter (fn [p]
+                 (or (= member (get-in p [:a :anchor :path]))
+                     (= member (get-in p [:b :anchor :path]))
+                     (= member (get-in p [:a :term]))
+                     (= member (get-in p [:b :term]))))
+               propositions)))
+
+(defn- call-path-fn
+  "`(path-fn member member-props)`, falling back to the one-arity
+   `(path-fn member)` when the declared function takes only the member."
+  [path-fn member member-props]
+  (try (path-fn member member-props)
+       (catch Exception e
+         (if (str/includes? (str (ex-message e)) "Wrong number of args")
+           (path-fn member)
+           (throw e)))))
+
 (defn- expand-generated-sets
   "Expands the `(generated (files patrón) path-fn recipe)` sets of `results` against
    `files` (after the readings): one recipe entry per member, its target computed by
-   the set's path function and its recipe called with the ask map plus `:member`.
-   First declaration of a path wins, as with literal `generated`; a path function
-   that fails or does not answer a string is `declare/bad-generated`."
-  [results files recipes]
+   the set's path function — called as `(path-fn member member-props)`, or
+   `(path-fn member)` for one-arity functions; a nil answer skips the member —
+   and its recipe called with the ask map plus `:member`. First declaration of a
+   path wins, as with literal `generated`; a path function that fails or does not
+   answer a string (or nil) is `declare/bad-generated`."
+  [results files recipes propositions]
   (:out (reduce (fn [acc s]
             (reduce (fn [acc member]
-                      (let [target (try ((:path-fn s) member)
+                      (let [target (try (call-path-fn (:path-fn s) member
+                                                      (member-props-of propositions member))
                                         (catch Exception e
                                           (err/raise :declare/bad-generated
                                                    (str "the path function of `generated` by members failed for `" member "` (pattern `" (:pattern s) "`): " (ex-message e))
                                                    {:path (pr-str member) :pattern (:pattern s)})))]
-                        (when-not (string? target)
+                        (when-not (or (nil? target) (string? target))
                           (err/raise :declare/bad-generated
-                                     (str "the path function of `generated` by members must answer a path string for `" member "`, got " (pr-str target))
+                                     (str "the path function of `generated` by members must answer a path string (or nil to skip) for `" member "`, got " (pr-str target))
                                      {:path (pr-str member) :pattern (:pattern s)}))
-                        (if (contains? (:seen acc) target)
+                        (if (or (nil? target) (contains? (:seen acc) target))
                           acc
                           (-> acc
                               (update :seen conj target)
@@ -608,7 +633,7 @@
         all-paths (:files (repo-files root))
         {:keys [results propositions reading-errors]} (gather rt [] ctx {:paths all-paths})
         rs (into (declare/recipes results)
-                 (expand-generated-sets results all-paths (declare/recipes results)))
+                 (expand-generated-sets results all-paths (declare/recipes results) propositions))
         gen-paths (into #{} (map :path) rs)]
     {:root root
      :recipes rs

@@ -23,3 +23,8 @@ Commit: 97334dc0 feat(declare): generation by members of a read class
 - parse-long y Long/parseLong resuelven en el sci de declaraciones.
 - Tests: kimun.declare.declare-test + declare-project-test + generate-sets: 25 tests / 173 pass.
 - Quedan: timeout opaco de recetas con ask completo; roundtrip de models no byte a byte.
+
+## Follow-up tutor_apoe (path-fn con lo leído)
+- path-fn de dos args recibe (member member-props); el de un arg sigue valiendo (fallback por aridad).
+- Respuesta nil = miembro saltado sin error.
+- Tests: generate-sets + generate + orphans: 19 tests / 232 pass (incluye caso frontmatter parent).
