@@ -67,7 +67,7 @@
    ;; Families a user's input can break (3, rejection) or that need something the host does
    ;; not have (7); audited 2026-12-14, they were landing in 70 (unexpected).
    "action" 3 "amend" 3 "canon" 3 "datalog" 3 "db" 3 "pkg" 3 "propagate" 3 "reason" 3
-   "repl" 3 "sparql" 3 "support" 3 "trees" 3 "vocab" 3
+   "repl" 3 "sparql" 3 "support" 3 "trees" 3 "vocab" 3 "persist" 3
    "rdf" 7
    ;; two writers or two paths claiming one target: conflict, like `store/busy`.
    "write" 4})

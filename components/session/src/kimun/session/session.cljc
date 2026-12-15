@@ -202,6 +202,20 @@
                          (= (:context %) ctx))
                    (:propositions db)))))
 
+(defn- form-note
+  "The provenance note in the metadata of `form`: the present keys among
+   `:by :reason :replaces :probability` (`^{:by \"jp\" :reason \"why\"} (r a b)`),
+   so a declared proposition keeps its :reason/:replaces in the session as
+   written (K5). `:by`/`:reason`/`:replaces` must be strings when present;
+   anything else raises `:session/invalid-arg`."
+  [form]
+  (let [m (select-keys (meta form) [:by :reason :replaces :probability])]
+    (doseq [k [:by :reason :replaces]]
+      (when-not (or (nil? (get m k)) (string? (get m k)))
+        (err/raise :session/invalid-arg (str "the " k " of a declaration must be a string, got " (pr-str (get m k)))
+                   {k (pr-str (get m k)) :line (:line (meta form))})))
+    m))
+
 (defn- form-by
   "The author `:by` in the metadata of `form` (`^{:by \"jp\"} (r a b)`): a string or
    nil; anything else raises `:session/invalid-arg`."
@@ -257,9 +271,13 @@
                  a' (node-of a)
                  b' (node-of b)
                  prev-n (count (:propositions (:db @cur-st)))
+                 note (when (map? by) by)
                  db' (transact-one! cur-st host
-                                    {:op :assert :r r-str :a a' :b b'
-                                     :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by by)})
+                                    (cond-> {:op :assert :r r-str :a a' :b b'
+                                             :context ctx-str :at (at-now line) :how (ns-how) :by (ns-by (if note (:by note) by))}
+                                      (:reason note) (assoc :reason (:reason note))
+                                      (:replaces note) (assoc :replaces (:replaces note))
+                                      (some? (:probability note)) (assoc :probability (:probability note))))
                  p (last-prop-of db' prev-n r-str a' b' ctx-str)]
              (with-meta p {::proposition true})))
          def-rel-fn
@@ -387,7 +405,7 @@
                           (str "relation `" r "` takes 2 arguments, got " (count args))
                           {:relation (str r) :arity (count args) :line line}))
              (let [[a b] (map #(resolve/arg-form opts env resolver %) args)]
-               (list 'kimun.session.impl/assert line (list 'quote r) a b (form-by form)))))
+               (list 'kimun.session.impl/assert line (list 'quote r) a b (form-note form)))))
          expand-rel-as
          (fn [r form env args resolver]
            (let [ns-sym (symbol (or (ctx-now) "kimun.session"))]
@@ -439,7 +457,7 @@
                      r'
                      (resolve/arg-form opts env resolver a)
                      (resolve/arg-form opts env resolver b)
-                     (form-by form)))))
+                     (form-note form)))))
          expand-def-type
          (fn [ns-sym referred-helpers form env args resolver]
            (let [line (or (:line (meta form)) 0)
@@ -1017,7 +1035,7 @@
                            (#{"db" "repl" "session" "datalog" "datalevin"
                               "eval" "path" "file" "author" "authoring" "declare"
                               "cli" "types" "plugins" "ref" "view" "projection" "notation" "export" "support"
-                              "action" "graph" "semantic"})) x
+                              "action" "graph" "semantic" "persist"})) x
                    :else (recur (ex-cause x))))]
     (if domain
       (throw domain)

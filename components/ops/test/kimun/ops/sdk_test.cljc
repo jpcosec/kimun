@@ -323,6 +323,81 @@
       (finally
         (fs/delete-tree dir)))))
 
+(deftest assert-persists-across-reload-and-retract-removes-it
+  ;; K5: assert! persists a session assertion as a declaration through the
+  ;; K1 funnel (survives reload!, revertable); assert-prop stays scratch.
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))
+        value (fn [expr] (get-in (run-eval expr) [:data :value]))
+        explica-props (fn [] (value "(q {:r \"demo.model/explica\"})"))
+        por-a (fn [props t] (filterv #(= {:term t} (:a %)) props))]
+    (try
+      (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+      (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+      (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+      (let [rel (run-eval "(declare-add! \"kimun/model.clj\" \"(relation explica \\\"A explica B.\\\")\")")]
+        (is (true? (:ok rel)) (pr-str (:error rel))))
+      (testing "assert! writes the signed form and answers its activity"
+        (let [res (run-eval "(assert! {:r 'explica :a 'guia.intro :b 'demo.core} {:by \"alice\" :reason \"reviewed\" :group \"k5-test\"})")
+              v (:data res)]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (true? (get-in v [:value :persisted])) (pr-str v))
+          (is (string? (get-in v [:value :id])))
+          (is (= :assert! (get-in v [:value :activity :op])) (pr-str (get-in v [:value :activity])))
+          (is (= ["alice" "reviewed" "k5-test"]
+                 ((juxt :actor :reason :group) (get-in v [:value :activity]))))
+          (is (= ["declared" "alice" "reviewed"]
+                 ((juxt (comp name :how) :by :reason) (get-in v [:value :proposition]))))
+          (is (re-find #"\^\{:by \"alice\" :at \"[^\"]+\" :reason \"reviewed\"\} \(explica guia\.intro demo\.core\)"
+                       (slurp (str (fs/path dir "kimun" "model.clj")))))))
+      (testing "it survives reload! and a fresh session; git sees only the declaration file"
+        (let [env (run-eval "[(reload!) (q {:r \"demo.model/explica\" :a {:term \"guia.intro\"}})]")
+              props (second (get-in env [:data :value]))]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= 1 (count props)) (pr-str props)))
+        (let [status (:out (process/shell {:out :string :err :string :dir (str dir)} "git status --porcelain"))]
+          (is (every? #(str/ends-with? % "kimun/model.clj") (str/split-lines status))
+              (str "git status must show only the declaration file, got: " status))))
+      (testing "assert-prop scratch does not survive reload! and cannot be retracted"
+        (let [env (run-eval "(do (assert-prop demo.model/explica scratch.a scratch.b) (reload!) (q {:r \"demo.model/explica\" :a {:term \"scratch.a\"}}))")]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= [] (get-in env [:data :value])) (pr-str (get-in env [:data :value]))))
+        (let [env (run-eval "(do (assert-prop demo.model/explica scratch.a scratch.b) :done)")
+              _ (is (true? (:ok env)) (pr-str (:error env)))
+              ;; the scratch prop lives only in that eval's session, so retract!
+              ;; it inside the same expression:
+              env2 (run-eval "(let [p (assert-prop demo.model/explica scratch.a scratch.b)] (retract! (:id p)))")]
+          (is (= "persist/not-persisted" (get-in env2 [:error :type])) (pr-str env2))))
+      (testing "retract! removes the form, reload confirms, and the removal is an activity"
+        (let [id (first (filter #(= {:term "guia.intro"} (:a %)) (explica-props)))]
+          (is (some? id))
+          (let [res (run-eval (str "(retract! \"prop:" (:id id) "\" {:reason \"withdrawn\" :group \"k5-test\"})") )
+                v (get-in res [:data :value])]
+            (is (true? (:ok res)) (pr-str (:error res)))
+            (is (true? (:removed v)) (pr-str v))
+            (is (= :retract! (get-in v [:activity :op])))
+            (is (= "withdrawn" (get-in v [:activity :reason])))))
+        (is (= [] (por-a (explica-props) "guia.intro")))
+        (is (not (str/includes? (slurp (str (fs/path dir "kimun" "model.clj"))) "guia.intro demo.core"))))
+      (testing "revert! of the assert! activity removes the assertion again"
+        (let [res (run-eval "(assert! 'explica 'guia.intro 'demo.core {:by \"alice\"})")
+              act-id (get-in res [:data :value :activity :id])]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (string? act-id) (pr-str res))
+          (let [rev (run-eval (str "(revert! \"" act-id "\")"))]
+            (is (true? (:ok rev)) (pr-str (:error rev))))
+          (is (= [] (por-a (explica-props) "guia.intro")))))
+      (testing "a new :context creates its kimun/<path>.clj with (ns ctx \"…\")"
+        (let [res (run-eval "(assert! {:r 'explica :a 'extra.a :b 'extra.b} {:context \"demo.extra\" :by \"alice\"})")
+              f (fs/path dir "kimun" "demo" "extra.clj")]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= "kimun/demo/extra.clj" (get-in res [:data :value :file])))
+          (is (fs/regular-file? f))
+          (is (str/starts-with? (slurp (str f)) "(ns demo.extra \""))
+          (is (= 1 (count (por-a (value "(q {:r \"demo.model/explica\"})") "extra.a"))))))
+      (finally
+        (fs/delete-tree dir)))))
+
 (deftest resolve-ref-over-the-repo-and-a-sample-project
   (testing "this repository: a term, an anchor of components/graph/src/kimun/graph/db.cljc and a doc"
     (let [env (:envelope (main/run ["eval" "--read-only" "--"

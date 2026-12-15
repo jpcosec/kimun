@@ -34,6 +34,7 @@
             [kimun.views.interface.views :as views]
             [kimun.projection.interface.write :as write-seen]
             [kimun.declare.interface.declare :as declare]
+            [kimun.ops.declare :as ops-decl]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.languages.interface.languages :as languages]
             [kimun.declare.interface.generate :as generate]
@@ -468,7 +469,7 @@
    context can be used there. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
    on it."
-  [root session reload-fn to-file form {:keys [context expected-hash by reason replaces probability require-context]}]
+  [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
                              (not= (str expected-hash) (write-seen/file-hash abs))))
@@ -479,6 +480,7 @@
         bare (str/trim (if (string? form) form (pr-str form)))
         _ (when (str/blank? bare)
             (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+        by (or by actor)
         form-str (authored bare by (not-empty (into {} (filter (comp some? val)) {:reason reason :replaces replaces :probability probability})))
         n (declare/count-forms form-str "FORM")
         _ (when-not (= 1 n)
@@ -487,7 +489,10 @@
         ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
                      (when-not exists? (default-decl-context rel)))
         {:keys [graph stats]} (sdk-decl-graph! root)
-        current (cond-> (if exists? (slurp (str abs)) (str "(ns " ctx-name ")\n"))
+        current (cond-> (if exists? (slurp (str abs))
+                            (if (and (string? ns-docstring) (not (str/blank? ns-docstring)))
+                              (str "(ns " ctx-name " " (pr-str ns-docstring) ")\n")
+                              (str "(ns " ctx-name ")\n")))
                   require-context (with-require rel require-context))
         appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
         graph-res (declare/validate-file-in-graph host/host graph rel appended {:eval-cache declare/eval-cache*})
@@ -548,11 +553,11 @@
                                  (some? (:probability p)) (assoc :probability (:probability p))))
                              new-props)]
           (let [saved (guarded-save! session nil root rel {:content appended :declarations-checked true}
-                                     {:op :declare-add! :actor by :reason reason})]
+                                     {:op (or op :declare-add!) :actor by :reason reason :group group})]
             (session/transact! session (into rel-ops prop-ops))
             saved))
         (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
-                       {:op :declare-add! :actor by :reason reason})))
+                       {:op (or op :declare-add!) :actor by :reason reason :group group})))
       (let [new-st [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]]
         (swap! decl-graph-cache* assoc (str root)
                {:stats (assoc stats rel new-st)
@@ -1134,6 +1139,67 @@
                        (when (seq kept)
                          (session/transact! @session-box kept))
                        (assoc res :corrected id :by by :reason reason))))
+        ;; assert! (K5): a session assertion persisted as a declaration. Unlike
+        ;; assert-prop (session only, dropped by reload!), assert! writes the
+        ;; (r a b) form into the declaration file of the proposition's context
+        ;; through add-declaration! (the K1 activity funnel), so it survives
+        ;; reload!, is versioned by git and can be reverted with revert!.
+        ;; retract! removes that form again (ops.declare/remove-form!).
+        assert-impl! (fn [prop-map opts]
+                       (ensure-writable! "assert!")
+                       (let [db (current-db)
+                             checked (contributions/check-proposition db prop-map)
+                             by (author-of (or (:by opts) (:actor opts)))
+                             to (or (:to opts)
+                                    (let [ctx (or (:context opts) (get-in db [:relations (:r checked) :context]))]
+                                      (when-not (and ctx (seq (str ctx)) (not (str/starts-with? (str ctx) "vocab.")))
+                                        (err/raise :persist/no-context
+                                                   (str "assert! cannot tell where to declare " (pr-str (:r checked))
+                                                        ": its relation has no context; give {:context ctx} or {:to \"kimun/….clj\"}")
+                                                   {:r (:r checked)}))
+                                      (or (first (filter #(= (str ctx) (file-context % (read-now %))) (sdk-files/kimun-files root)))
+                                          (str "kimun/" (-> (str ctx) (str/replace "." "/") (str/replace "-" "_")) ".clj"))))
+                             tctx (target-context to)
+                             rctx (get-in db [:relations (:r checked) :context])
+                             p (assoc checked :context tctx)
+                             id (db/proposition-id host/host p)
+                             res (add-declaration! root @session-box reload-fn to
+                                                   (hooks/proposal-form p)
+                                                   (cond-> {:by by :reason (:reason opts) :group (:group opts)
+                                                            :op :assert!
+                                                            :ns-docstring (str "Propositions asserted from a session with assert! in context " tctx ".")}
+                                                     (and rctx (not= rctx tctx)) (assoc :require-context rctx)
+                                                     (:context opts) (assoc :context (str (:context opts)))
+                                                     (:expected-hash opts) (assoc :expected-hash (:expected-hash opts))))]
+                         (assoc res :persisted true :id id
+                                :proposition (first (filter #(= id (:id %)) (:propositions (current-db)))))))
+        retract-impl! (fn [prop-id opts]
+                        (ensure-writable! "retract!")
+                        (let [raw (str prop-id)
+                              id (if (str/starts-with? raw "prop:") (subs raw 5) raw)
+                              db (current-db)
+                              p (first (filter #(= id (:id %)) (:propositions db)))]
+                          (when-not p
+                            (err/raise :action/unknown-proposal (str "no proposition " (pr-str id)) {:id id}))
+                          (let [file (get-in p [:at :file])]
+                            (when-not file
+                              (err/raise :persist/not-persisted
+                                         (str "proposition " id " is not declared in any kimun/*.clj file: it lives only in this session (assert! persists a proposition; assert-prop is session-only)")
+                                         {:id id}))
+                            (let [tctx (target-context file)
+                                  form (hooks/proposal-form (assoc p :context tctx))
+                                  by (author-of (or (:by opts) (:actor opts)))
+                                  res (ops-decl/remove-form! [form]
+                                                             {:to file :by by :actor by :reason (:reason opts)
+                                                              :group (:group opts) :op :retract!}
+                                                             {:cwd (str root) :env (into {} (System/getenv))})
+                                  data (:data res)]
+                              (when-not (:removed data)
+                                (err/raise :persist/not-persisted
+                                           (str "the form declaring " id " was not found in " file)
+                                           {:id id :file file :form form}))
+                              (invoke-reload! reload-fn [file])
+                              (-> data (dissoc :root) (assoc :retracted id :removed true :proposition p))))))
         ask-contributor! (fn [nm request]
                            (ensure-writable! "ask-contributor!")
                            (let [c (contrib/lookup contributors nm)
@@ -1328,6 +1394,18 @@
        ([to-file form opts]
         (ensure-writable! "declare-add!")
         (add-declaration! root @session-box reload-fn to-file form (or opts {}))))
+
+     'assert!
+     (fn
+       ([prop] (assert-impl! prop {}))
+       ([prop opts] (assert-impl! prop (or opts {})))
+       ([r a b] (assert-impl! {:r r :a a :b b} {}))
+       ([r a b opts] (assert-impl! {:r r :a a :b b} (or opts {}))))
+
+     'retract!
+     (fn
+       ([prop-id] (retract-impl! prop-id {}))
+       ([prop-id opts] (retract-impl! prop-id (or opts {}))))
 
      'generate!
      (fn

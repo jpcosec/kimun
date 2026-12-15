@@ -158,7 +158,7 @@
                       ["code"])
     :argv (fn [a] ["eval" "--read-only" "--" (get a "code")])}
    {:name "kimun_eval_write" :read-only false :raw true
-    :description "WRITES: evaluate mutating Clojure S-expressions (`declare-add!`, `save-blocks!`, `write-file!`, `generate!`, `assert-prop`, `def-type`, `type-of`, `d-transact!`) against the live project session."
+    :description "WRITES: evaluate mutating Clojure S-expressions (`declare-add!`, `save-blocks!`, `write-file!`, `generate!`, `assert!`, `retract!`, `assert-prop`, `def-type`, `type-of`, `d-transact!`) against the live project session. `assert!` persists a proposition as a declaration (survives reload); `assert-prop` is session-only scratch."
     :inputSchema (obj {:code {:type "string" :description "Clojure / SDK S-expression(s) to evaluate with write access."}}
                       ["code"])
     :argv (fn [a] ["eval" "--" (get a "code")])}
