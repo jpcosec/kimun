@@ -324,7 +324,7 @@
             (str/replace t #":test \{:extra-paths \[([^\]]*)\]"
                          (fn [[_ inner]] (str ":test {:extra-paths [" inner " \"components/" comp "/test\"]"))))))))
 
-(defn update-check-rings [mod comp old-prefix]
+(defn update-check-rings [layer mod comp old-prefix]
   (edit-file "scripts/check_rings.clj"
     (fn [t]
       (let [new-prefix (str "kimun." comp ".")
@@ -338,15 +338,21 @@
                           suffix (subs line (+ idx (count (str "\"" old-prefix "\""))))]
                       (str/replace t line (str line "\n   \"" new-prefix "\"" suffix)))
                     t)))
+            ;; lib components register in component-prefixes; module-of
+            ;; fallback via the libs set already maps their top segment.
+            t (if (and (= layer "lib")
+                       (not (str/includes? t (str "\"" mod "\" \"" new-prefix "\""))))
+                (str/replace t "{\"yaml\"" (str "{\"" mod "\" \"" new-prefix "\" \"yaml\""))
+                t)
             ;; kernel-component-prefixes def
-            t (if (str/includes? t "(def kernel-component-prefixes")
+            t (if (or (= layer "lib") (str/includes? t "(def kernel-component-prefixes"))
                 t
                 (str/replace t "(def component-prefixes"
                              (str "(def kernel-component-prefixes\n"
                                   "  \"kernel module name -> namespace prefix of its Polylith component\"\n"
                                   "  {\"" mod "\" \"" new-prefix "\"})\n\n"
                                   "(def component-prefixes")))
-            t (if (and (str/includes? t "(def kernel-component-prefixes")
+            t (if (and (not= layer "lib") (str/includes? t "(def kernel-component-prefixes")
                        (not (str/includes? t (str "\"" mod "\" \"" new-prefix "\""))))
                 (str/replace t "(def kernel-component-prefixes\n  \"kernel module name -> namespace prefix of its Polylith component\"\n  {"
                              (str "(def kernel-component-prefixes\n  \"kernel module name -> namespace prefix of its Polylith component\"\n  {\"" mod "\" \"" new-prefix "\" "))
@@ -369,7 +375,7 @@
                 t)]
         t))))
 
-(defn update-check-coverage [mod comp]
+(defn update-check-coverage [layer mod comp]
   (edit-file "scripts/check_coverage.clj"
     (fn [t]
       (let [t (if (str/includes? t "kernel-components")
@@ -380,7 +386,12 @@
                                   "                (= component \"yaml\") (str \"lib.\" component)\n"
                                   "                :else \"other\")\n"
                                   "          \"other\"))")))
-            t (if (str/includes? t "(def kernel-components")
+            t (if (and (= layer "lib")
+                       (str/includes? t "(def lib-components")
+                       (not (str/includes? t (str "\"" mod "\""))))
+                (str/replace t "(def lib-components #{" (str "(def lib-components #{\"" mod "\" "))
+                t)
+            t (if (or (= layer "lib") (str/includes? t "(def kernel-components"))
                 (let [entry (str "\"" mod "\"")]
                   (if (str/includes? t entry) t
                       (str/replace t "(def kernel-components #{" (str "(def kernel-components #{" entry " "))))
@@ -390,10 +401,10 @@
           (println "WARNING check_coverage ring-of pattern not found"))
         t))))
 
-(defn update-versions-clj [mod comp]
+(defn update-versions-clj [layer mod comp]
   (edit-file "scripts/versions.clj"
     (fn [t]
-      (str/replace t (str "\"src/kimun/kernel/" mod "/")
+      (str/replace t (str "\"src/kimun/" layer "/" mod "/")
                    (str "\"components/" comp "/src/kimun/" comp "/")))))
 
 ;; ------------------------------------------------------------------- main
@@ -419,6 +430,16 @@
 
 (declare generate-interfaces rewrite-file-text)
 
+(defn module-rel
+  "Path of file f relative to its module dir; a sibling file
+   (<module>.cljc, e.g. kimun.lib.languages next to languages/) keeps
+   its basename, so its sub-ns is the module name itself."
+  [module-path f]
+  (let [f (str/replace (str f) "\\" "/")]
+    (if (str/starts-with? f (str module-path "/"))
+      (subs f (inc (count module-path)))
+      (str (last (str/split module-path #"/")) (subs f (count module-path))))))
+
 (defn -main [& args]
   (let [module-path (first args)
         _ (when-not module-path (println "usage: bb scripts/poly_move.clj <module-path> [component-name]") (System/exit 2))
@@ -435,23 +456,25 @@
                comp)
         old-prefix (str/join "." (map #(str/replace % "_" "-") segments))
         test-module-path (str/replace module-path #"^src/" "test/")
-        src-files (files-under module-path "cljc")
+        src-files (sort (distinct (concat (files-under module-path "cljc")
+                                          (filter fs/exists? [(str module-path ".cljc")]))))
         test-files (sort (filter fs/exists?
-                                 (concat (files-under test-module-path "cljc") (files-under test-module-path "clj"))))
+                                 (concat (files-under test-module-path "cljc") (files-under test-module-path "clj")
+                                         [(str test-module-path ".cljc") (str test-module-path ".clj")])))
         target-src (str "components/" comp "/src/kimun/" comp)
         target-test (str "components/" comp "/test/kimun/" comp)]
     (if (and (empty? src-files) (fs/exists? target-src))
       (do (println {:already-moved true :component comp :module module-path})
           ;; still run idempotent config updates
           (update-bb-edn comp) (update-deps-edn comp)
-          (update-check-rings (last segments) comp (str old-prefix "."))
-          (update-check-coverage (last segments) comp)
-          (update-versions-clj (last segments) comp))
+          (update-check-rings layer (last segments) comp (str old-prefix "."))
+          (update-check-coverage layer (last segments) comp)
+          (update-versions-clj layer (last segments) comp))
       (let [;; impl inventory: old-ns -> {:sub :kind :vars {var kind} :test? bool}
             inventory (into {}
                             (concat
                              (for [f src-files]
-                               (let [rel (subs (str/replace f "\\" "/") (inc (count module-path)))
+                               (let [rel (module-rel module-path f)
                                      sub (path->ns rel)
                                      forms (read-forms f)
                                      nsf (ns-form-of forms)]
@@ -459,7 +482,7 @@
                              (for [f test-files
                                    :let [forms (read-forms f) nsf (ns-form-of forms)]
                                    :when nsf
-                                   :let [rel (subs (str/replace f "\\" "/") (inc (count test-module-path)))
+                                   :let [rel (module-rel test-module-path f)
                                          sub (path->ns rel)]]
                                [(str (second nsf)) {:sub sub :vars (classify-vars forms) :test? true :file f}])))
             old-ns-set (set (keys inventory))
@@ -484,10 +507,10 @@
                           {} candidates)
             ;; ---- move files
             _ (doseq [f src-files]
-                (let [rel (subs (str/replace f "\\" "/") (inc (count module-path)))]
+                (let [rel (module-rel module-path f)]
                   (git-move! f (str target-src "/" rel))))
             _ (doseq [f test-files]
-                (let [rel (subs (str/replace f "\\" "/") (inc (count test-module-path)))]
+                (let [rel (module-rel test-module-path f)]
                   (git-move! f (str target-test "/" rel))))
             _ (do (fs/create-dirs (str "components/" comp "/resources"))
                   (let [keep (str "components/" comp "/resources/.keep")]
@@ -530,9 +553,9 @@
           ;; ---- config updates
           (update-bb-edn comp)
           (update-deps-edn comp)
-          (update-check-rings (last segments) comp (str old-prefix "."))
-          (update-check-coverage (last segments) comp)
-          (update-versions-clj (last segments) comp)
+          (update-check-rings layer (last segments) comp (str old-prefix "."))
+          (update-check-coverage layer (last segments) comp)
+          (update-versions-clj layer (last segments) comp)
           (println {:component comp
                     :module module-path
                     :moved-src (vec src-files)
