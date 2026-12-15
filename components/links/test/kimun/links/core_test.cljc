@@ -1,12 +1,9 @@
-(ns kimun.lib.links.core-test
+(ns kimun.links.core-test
   "Ports of sldb v1 `tests/test_links.py` (link-level assertions over an
    in-memory lookup), plus the behaviours of `sldb.links` the v1 suite leaves
    implicit: grammar edges, cycles, repeats and unresolved transclusions."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.lib.links.core :as links]
-            [kimun.lib.links.parser :as parser]
-            [kimun.lib.links.recovery :as recovery]
-            [kimun.lib.links.resolver :as resolver]))
+            [kimun.links.interface :as links]))
 
 (defn- dir [path] (subs path 0 (inc (.lastIndexOf ^String path "/"))))
 
@@ -96,7 +93,7 @@
   (testing "ports test_links.py::test_resolve_predicate_link (relative-path tier)"
     (let [w (world {"/t/docs/spec-001.md" "# Spec 001\n"})
           link (first (links/parse-links "[implements:: [[docs/spec-001.md]]]" {"implements" "HOW"}))
-          r (resolver/resolve-link (:lookup w) link "/t/current.md")]
+          r (links/resolve-link (:lookup w) link "/t/current.md")]
       (is (true? (:resolved r)))
       (is (= :predicate-link (:kind r)))
       (is (= "implements" (:predicate r)))
@@ -136,12 +133,12 @@
         (is (= [[:predicate-link 0 11] [:link 12 17] [:transclusion 18 24]]
                (mapv (juxt :kind :start :end) ls)))))
     (testing "matches finds repeated identical text at its own offsets"
-      (is (= [[0 5] [6 11]] (mapv (juxt :start :end) (parser/matches parser/link-pattern "[[a]] [[a]]")))))))
+      (is (= [[0 5] [6 11]] (mapv (juxt :start :end) (links/matches links/link-pattern "[[a]] [[a]]")))))))
 
 (deftest resolution-outcomes
   (testing "missing, ambiguous and tier precedence (lookup contract; v1 has no ambiguity)"
     (let [link (first (links/parse-links "[[t]]"))
-          res #(resolver/resolve-link (constantly %) link "/p/d.md")]
+          res #(links/resolve-link (constantly %) link "/p/d.md")]
       (is (= {:resolved false :reason :missing :candidates []}
              (select-keys (res []) [:resolved :reason :candidates])))
       (is (= [false :ambiguous ["/a" "/b"]]
@@ -187,24 +184,24 @@
     (is (= ["b.md" "c.md"] (mapv :target (:links (links/recover-links "/lk/a.md" cyc))))
         "depth 1 does not follow")
     (is (= [] (:links (links/recover-links "/lk/a.md" (assoc cyc :depth 0)))))
-    (is (= "c" (recovery/stem "/lk/c.md")))))
+    (is (= "c" (links/stem "/lk/c.md")))))
 
 (deftest a-link-inside-code-is-not-a-link
   ;; v1 parsed `[[x]]` inside code like any other (the parser's docstring said so); that made
   ;; every documented example a broken link of the project (145 findings on this repo,
   ;; 2026-12-13). A code span or a fenced block holds text, not links.
   (testing "an inline code span is skipped, the link beside it is not"
-    (let [ls (parser/parse-links "un `[[ejemplo]]` y [[real]]")]
+    (let [ls (links/parse-links "un `[[ejemplo]]` y [[real]]")]
       (is (= ["real"] (mapv :target ls)))))
   (testing "a fenced code block is skipped, whatever its fence"
     (doseq [text ["```\n[[a]]\n```\n[[out]]"
                   "~~~clj\n[[a]]\n~~~\n[[out]]"
                   "  ```\n[[a]]\n  ```\n[[out]]"]]
-      (is (= ["out"] (mapv :target (parser/parse-links text))) (pr-str text))))
+      (is (= ["out"] (mapv :target (links/parse-links text))) (pr-str text))))
   (testing "an unclosed fence hides what follows it, as in CommonMark"
-    (is (= [] (mapv :target (parser/parse-links "```\n[[a]]\n")))))
+    (is (= [] (mapv :target (links/parse-links "```\n[[a]]\n")))))
   (testing "a predicate link inside code is skipped too"
-    (is (= [] (mapv :target (parser/parse-links "`[sup:: [[a]]]`"))))
-    (is (= ["a"] (mapv :target (parser/parse-links "[sup:: [[a]]]")))))
+    (is (= [] (mapv :target (links/parse-links "`[sup:: [[a]]]`"))))
+    (is (= ["a"] (mapv :target (links/parse-links "[sup:: [[a]]]")))))
   (testing "backticks of a length that does not pair are not a code span"
-    (is (= ["a"] (mapv :target (parser/parse-links "`` ` [[a]]"))))))
+    (is (= ["a"] (mapv :target (links/parse-links "`` ` [[a]]"))))))

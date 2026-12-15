@@ -668,7 +668,7 @@
 
 ;; ------------------------------------------ graph analysis and text links
 ;; The FALTA operations of taxonomia-vs-kimun.md that kimun already had as
-;; libraries (`kimun.lib.analysis.analysis`, `kimun.lib.links`).
+;; libraries (`kimun.lib.analysis.analysis`, `kimun.links.interface`).
 
 (defn- node-has-anchor-on?
   "True when proposition node `node` (or any element inside a collection node)

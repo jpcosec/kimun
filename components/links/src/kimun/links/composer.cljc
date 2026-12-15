@@ -1,12 +1,12 @@
-(ns kimun.lib.links.composer
+(ns kimun.links.composer
   "Expands `![[transclusions]]` into composed Markdown (v1:
    `sldb.links.composer`). Cycles and repeats are not errors in v1: a document
    already visited anywhere in the walk is inlined raw, its own transclusions
    left unexpanded. An unresolved transclusion is left in place and reported."
   (:require [clojure.string :as str]
-            [kimun.lib.links.parser :as parser]
-            [kimun.lib.links.recovery :as recovery]
-            [kimun.lib.links.resolver :as resolver]))
+            [kimun.links.parser :as parser]
+            [kimun.links.recovery :as recovery]
+            [kimun.links.resolver :as resolver]))
 
 (defn- sorted-distinct [xs] (vec (sort (distinct xs))))
 

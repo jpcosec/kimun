@@ -38,7 +38,7 @@
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}
-   "kimun.lib.links."         #{"clojure."}
+   "kimun.links."             #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.typing."            #{"clojure."}
@@ -131,7 +131,8 @@
   {"yaml" "kimun.yaml."
    "scxml" "kimun.scxml."
    "clojure" "kimun.clojure."
-   "typing" "kimun.typing."})
+   "typing" "kimun.typing."
+   "links" "kimun.links."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,

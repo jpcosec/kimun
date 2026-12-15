@@ -5,12 +5,12 @@
             [kimun.lib.analysis.search :as text-search]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.links.core :as links]
-            [kimun.lib.links.recovery :as links-recovery]
+            [kimun.links.interface :as links]
+            [kimun.links.interface :as links-recovery]
             [kimun.ops.sdk.files :as sdk-files]))
 
 (defn- link-lookup
-  "The `kimun.lib.links.resolver` lookup over the project files `files`: a
+  "The `kimun.links.resolver` lookup over the project files `files`: a
    target (its `#Section` dropped) names the files whose name without
    extension it is (`:store`, the files kimun sees through git), else the
    file at that path next to the linking document or from the root (`:path`)."
@@ -28,7 +28,7 @@
                   {:path p :source :path}))))))
 
 (defn- recover-links
-  "`kimun.lib.links.core/recover-links` of project file `path` over `files`."
+  "`kimun.links.core/recover-links` of project file `path` over `files`."
   [root read-now files path {:keys [depth]}]
   (let [rel (authoring/normalize-rel-path (str path))]
     (authoring/safe-project-path root rel {:must-exist? true})

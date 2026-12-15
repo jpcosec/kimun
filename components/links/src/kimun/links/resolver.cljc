@@ -1,4 +1,4 @@
-(ns kimun.lib.links.resolver
+(ns kimun.links.resolver
   "Resolves a parsed link to a target through a caller-supplied lookup; the
    store is never read here (v1: `sldb.links.resolver`).")
 
