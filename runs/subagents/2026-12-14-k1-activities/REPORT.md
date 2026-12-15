@@ -95,3 +95,5 @@ Not run: full `bb test` (coordinator's gate per AGENTS.md).
   re-check, and one lock keeps it atomic.
 - History CLI/ops paths have no live session, so no prov mirror/hook there;
   the SDK path (eval/MCP-write/HTTP author routes) has both.
+
+Merged origin/main (039efc4e, docs namespace paths) after the first push; activity + MCP tests re-run green on the merge. Final tip is the merge commit on top of the K1 commit.
