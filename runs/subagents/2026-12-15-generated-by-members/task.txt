@@ -1,0 +1,8 @@
+Task: task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta
+Title: Generación por miembros de una clase leída: (generated (files patrón) ruta-fn receta)
+Status: draft
+Current node: ritual-execution
+Task type: task.code
+Lifecycle gates:
+- task_hands_to_testing -> ritual-testing: closed [(none)]
+  blocked by: error: [rules/rule-activation-task-code] TaskCodeDoc:task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta: Una tarea task.code se activa con recibos preflight y bundle aceptados, intactos y producidos por un motor (no humanos) y sus dependencias cerradas. | any(^subject: anchor_state = "intact" and verdict = "accepted" and kind = "preflight" and engine != "human") (seen: {})

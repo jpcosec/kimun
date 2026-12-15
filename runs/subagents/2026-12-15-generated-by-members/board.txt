@@ -1,0 +1,1 @@
+task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta | draft | ritual-execution | Generación por miembros de una clase leída: (generated (files patrón) ruta-fn receta) | host: - | depends_on: -

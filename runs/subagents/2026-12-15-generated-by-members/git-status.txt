@@ -1,0 +1,3 @@
+?? runs/subagents/2026-12-15-generated-by-members/board.txt
+?? runs/subagents/2026-12-15-generated-by-members/git-status.txt
+?? runs/subagents/2026-12-15-generated-by-members/task.txt
