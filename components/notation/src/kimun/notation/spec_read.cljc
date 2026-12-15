@@ -1,6 +1,6 @@
 (ns kimun.notation.spec-read
   "Reading back a specIR spec YAML (the way back of
-   `kimun.lib.notation.spec-export`, docs/v2/principios.md principle 2): what
+   `kimun.notation.spec-export`, docs/v2/principios.md principle 2): what
    nodes and which `[from relation to]` pairs the spec says, by the spec ids.
    Four spec types are read, the four kimun exports:
 

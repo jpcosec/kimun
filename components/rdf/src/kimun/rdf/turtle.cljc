@@ -471,7 +471,7 @@
   {:bnode (str "s" (sha256-hex16 tag))})
 
 (def ^:private unruled-type-keys
-  "`def-type` spec keys enforced by Clojure `kimun.lib.typing` rather than SHACL."
+  "`def-type` spec keys enforced by Clojure `kimun.typing.interface` rather than SHACL."
   [:sections :required-keys :must-include :has-docstring?])
 
 (defn type-shape-quads

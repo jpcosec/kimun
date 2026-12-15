@@ -10,16 +10,16 @@
             [kimun.links.recovery :as recovery]))
 
 (defn parse-links
-  "See `kimun.lib.links.parser/parse-links`."
+  "See `kimun.links.parser/parse-links`."
   ([markdown] (parser/parse-links markdown))
   ([markdown predicate-types] (parser/parse-links markdown predicate-types)))
 
 (defn recover-links
-  "See `kimun.lib.links.recovery/recover-links`."
+  "See `kimun.links.recovery/recover-links`."
   [path opts]
   (recovery/recover-links path opts))
 
 (defn compose-document
-  "See `kimun.lib.links.composer/compose-document`."
+  "See `kimun.links.composer/compose-document`."
   [path opts]
   (composer/compose-document path opts))
