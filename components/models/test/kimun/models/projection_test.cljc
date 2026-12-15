@@ -320,7 +320,9 @@
   ;; not a value: a document that leaves it out still extracts its section (2026-12-13). When
   ;; the section itself is gone, the failure names the section and the prompt.
   (let [tmp (ktu/temp-dir "kimun-prompt-")
-        real (slurp "desk/tasks/task-remates-residente-disco-v3-y-clases-edn.md")
+        ;; A fixture copy (git 67e033c2^), not the live desk file: finished desk tasks are
+        ;; deleted, and a test must not read whatever the desk happens to hold today.
+        real (slurp "components/models/test/fixtures/task-remates.md")
         prompt "_Name the observable condition that makes the task complete._\n\n"
         doc (fs/path tmp "task.md")
         run (fn [] (:envelope (main/run ["extract" "TaskDoc" "--input" (str doc)]

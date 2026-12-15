@@ -266,6 +266,7 @@ include:
   paths:
   - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
   - desk/inbox/20261209-214229-suggestion-medir-kimun-sobre-un-desk-real-de-unos-1-600-documentos-jp-2026-12-09.md
+  - desk/inbox/20261215-170114-unclear-generated-un-archivo-por-miembro-de-una-clase-le-da.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-

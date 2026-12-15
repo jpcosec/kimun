@@ -14,7 +14,11 @@
 
 (def root (str (fs/absolutize ".")))
 (def jar (str (fs/path root "target" "kimun.jar")))
-(def clean-env {"PATH" "/usr/bin:/bin"})
+;; HOME points at an empty temp dir: without it the bundle's pod lookup falls
+;; back to the passwd user.home and finds a pod a developer cached there
+;; (`kimun pod install`), so a --without-pod bundle stops being pod-less.
+(def clean-env {"PATH" "/usr/bin:/bin"
+                "HOME" (str (fs/create-temp-dir {:prefix "kimun-bundle-home-"}))})
 
 (def dev-pod
   "The development build of the tree-sitter pod (`bb pod`) — what a local linux-amd64
@@ -60,7 +64,7 @@
   "Builds a fresh uberjar at `dest` (outside the worktree)."
   [dest]
   (let [r (p/shell {:dir root :out :string :err :string :continue true}
-                   "bb" "--classpath" "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" "uberjar" dest "-m" "kimun.cli.main")]
+                   "bb" "--classpath" "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" "uberjar" dest "-m" "kimun.cli.main")]
     (is (zero? (:exit r)) (:err r))
     dest))
 
