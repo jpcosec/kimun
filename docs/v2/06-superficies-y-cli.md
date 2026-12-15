@@ -67,6 +67,7 @@
 > - `serve` — API HTTP sobre los comandos.
 > - `mcp` — servidor MCP por stdio con los comandos de lectura de `declare` y `stores`.
 > - `resident` — sesión residente por proyecto (`status`, `stop`, `start`).
+> - `pod` — el pod tree-sitter: `install [--version V]` (a la caché de usuario, verificado) y `path` (qué resuelve el lookup y por qué); grupo añadido el 2026-12-14, detalle en §3 «El grupo `pod`».
 >
 > Ninguno de los grupos retirados tiene subcomando vivo. No cuento los grupos a propósito:
 > caduca a la semana siguiente. Para el contrato de superficie del consumidor manda
@@ -118,11 +119,11 @@ Códigos de salida (`kimun.face.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambi
 | 0 | ok |
 | 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model` (los `*/ambiguous` van a 2) |
 | 2 | `*/ambiguous` |
-| 3 | rechazo de entrada: namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
+| 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
 | 5 | namespaces `markdown` `serve` `ingest`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
-| 6 | `cli/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | capability que la operación no tiene: `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
+| 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
+| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `datalevin/missing-fn`, `detector/closed` |
 
 ## 2. El store `.kimun/` (retirado el 2026-12-02)
@@ -160,6 +161,12 @@ declaraciones de `kimun/` y una sesión en memoria o Datalevin.
 | `view export --view NAME\|EDN --notation ID` | `--out FILE` | `{:root :notation :bytes :projection}` + `:out` si se escribió, o `:yaml` si no; la ruta queda bajo la raíz |
 | `code catalog` | — | el catálogo del SDK de solo lectura de Code Mode (`sdk/*`, límites y ejemplos) |
 | `code eval CODE` | — (usar `--` antes de CODE si empieza por `-`) | evalúa en un subproceso SCI aislado y de solo lectura (`$KIMUN_CODE_MODE_TIMEOUT_MS`, 5 s; 64 KiB); devuelve el envelope del worker (`{:ns :result :bytes}`) o `code-mode/timeout` / `code-mode/worker-failed` (3) |
+| `pod install` | `--version V` | instala el pod tree-sitter de la release `vV` (defecto: la versión de este kimun) en la caché de usuario `~/.kimun/pods/<versión>/<plataforma>/pod-kimun-treesitter`: baja el bundle de la plataforma (`gh` si está, si no `curl`), lo verifica contra el `SHA256SUMS` de la release y el pod contra el `MANIFEST.edn` del bundle, y extrae solo `lib/pod-kimun-treesitter`; `{:data :path :version :platform :sha256 :asset}`. Es la vía soportada para un proyecto que vendoriza kimun (`08 §4`, `18 §5`) |
+| `pod path` | — | qué pod resuelve el lookup y por qué: `{:data :path :source :found? :version :platform :candidates [{:source :path :exists?}] :hint}` (sin pod: `:path nil`, `:found? false` y el `:hint` de instalación; contesta ok igual, es una consulta) |
+
+#### El grupo `pod` (2026-12-14)
+
+Lookup determinista del pod, el mismo en todo lector (`kimun.ports.interface.treesitter/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de usuario `~/.kimun/pods/<versión-kimun>/<plataforma>/pod-kimun-treesitter` (donde instala `pod install`); **(c)** el build de desarrollo del checkout `pods/treesitter/target/release/…`; **(d)** el `lib/` del bundle junto al `bb` en ejecución (`<dir del bb>/../lib/…`; el launcher del bundle lo cubre además vía (a) exportando `KIMUN_POD`). Sin pod, leer Markdown sigue siendo `:markdown/parser-unavailable` (exit 5), ahora con `:looked` (cada candidato con su `:exists?`) y el `:hint` «run `kimun pod install`…» en el mensaje. Errores de `pod install`, tipados como el resto de la CLI (§1): uso ⇒ `:cli/usage` / `:pod/usage` (6); bundle o pod que no verifica ⇒ `:pod/verify-failed` (3); descarga fallida o plataforma sin pod publicado ⇒ `:pod/download-failed` / `:pod/unsupported-platform` (7). Dentro del grupo, `--version V` nombra la release a instalar (el parser lo reescribe a `--pod-version` antes de parsear; el `--version` pelado sigue siendo el de la CLI). El grupo no se reenvía al residente. Desde un `bb` propio (proyecto que vendoriza), la misma operación es `(kimun.ports.interface.treesitter/install-pod! {:version "…"})`.
 
 ### stores
 

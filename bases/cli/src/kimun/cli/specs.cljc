@@ -52,6 +52,7 @@
    :overwrite   {:desc "Overwrite existing generated files (pkg new / pkg init)" :coerce :boolean}
    :path        {:ref "PATH" :desc "declare about: project file path relative to working directory"}
    :placement   {:ref "P" :desc "Where a projection field is read from: frontmatter, title or section (models add-field)"}
+   :pod-version {:ref "V" :desc "Release version to install the tree-sitter pod from (pod install --version V; default: this kimun's version)"}
    :port        {:ref "N" :desc "TCP port (default 8787; 0 picks a free one)"}
    :prefix      {:ref "PREFIX" :desc "Prefix name for vocab.<prefix> (vocab compile)"}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}

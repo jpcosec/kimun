@@ -1,0 +1,7 @@
+candidates: [{:source "cache", :path "/tmp/k4home-JByXi7/.kimun/pods/2.0.0-alpha.2/linux-amd64/pod-kimun-treesitter", :exists? false} {:source "dev", :path "/mnt/ssd/wt/kimun-k4/pods/treesitter/target/release/pod-kimun-treesitter", :exists? false} {:source "bundle", :path "/home/robocop/lib/pod-kimun-treesitter", :exists? false}]
+found?: false
+hint: run `kimun pod install` or point KIMUN_POD at the pod executable (in a kimun checkout: `bb pod`)
+path: nil
+platform: linux-amd64
+source: nil
+version: 2.0.0-alpha.2

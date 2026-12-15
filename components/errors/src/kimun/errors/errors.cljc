@@ -44,6 +44,13 @@
    :pkg/engine-not-synced 7
    :pkg/exists 4
    :resident/already-running 4
+   ;; `kimun pod install` (docs/v2/06 pod group): usage is 6 like every CLI
+   ;; misuse, a bundle that does not verify is rejected input (3), and a
+   ;; download or platform the host cannot serve is a capability (7).
+   :pod/usage 6
+   :pod/verify-failed 3
+   :pod/download-failed 7
+   :pod/unsupported-platform 7
    :scxml/unknown-machine 1
    :sparql/read-only 7
    :store/corrupt 5})
@@ -52,7 +59,7 @@
   {"models" 3 "validate" 3 "docs" 3 "fields" 3 "graph" 3 "semantic" 3 "serve" 5
    "include" 3 "git" 3
    "declare" 3 "code-mode" 3 "session" 3 "author" 3 "types" 3 "plugins" 3 "ref" 3 "view" 3 "notation" 3 "export" 3 "projection" 3
-   "markdown" 5
+   "markdown" 5 "pod" 7
    ;; A v1 store that cannot be opened is a store error, not an unexpected one: the command
    ;; says so itself (`:ingest/unreadable-store`) and exit 70 hid it (docs/v2/06 §1: 5 =
    ;; store errors, 70 = anything else).
@@ -82,11 +89,13 @@
    4 conflict/stale, `:store/busy` (another process holds the write lock),
    `:pkg/exists`, `:resident/already-running` and `:write/*` (two paths claiming
    one target); 5 store errors, corruption, missing or duplicate store, markdown
-   and index errors, `:mcp/no-runner`; 6 usage; 7 a capability the operation
+   and index errors, `:mcp/no-runner`; 6 usage (`:cli/usage`, `:pod/usage`);
+   7 a capability the operation
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
    `:path/not-a-file`, `:sparql/read-only`, `:datalevin/unavailable`,
    `:engine/unsupported`, `:pkg/engine-not-synced`,
-   `:authoring/locked-sources-required`, `:rdf/*`); 70 anything else, including
+   `:authoring/locked-sources-required`, `:rdf/*`, `:pod/download-failed`,
+   `:pod/unsupported-platform` and the rest of the `pod` family); 70 anything else, including
    the internal ones listed in `exit-by-type`."
   ([type] (exit-for type nil))
   ([type data]

@@ -67,6 +67,14 @@ Windows launcher (`bin/kimun.cmd`) are built by the release workflow but have no
 here (only linux-amd64 is smoke-tested). `release.edn` still has `:pods … :sha256 nil`: the
 alpha.2 pods shipped as release assets, but their hashes were not pinned in `release.edn`.
 
+If your project **vendors** kimun's source (no bundle `lib/`, no dev build), Markdown still
+needs the pod: run `kimun pod install` once — it downloads the release bundle for your
+platform, verifies it against the release `SHA256SUMS` and the bundle `MANIFEST.edn`, and
+installs only the pod into `~/.kimun/pods/<version>/<platform>/` — or point `KIMUN_POD` at a
+pod yourself. `kimun pod path` prints which pod the lookup resolves (`KIMUN_POD` → user cache
+→ checkout dev build → bundle `lib/`) and why. From your own `bb` task the same install is
+`(kimun.ports.interface.treesitter/install-pod! {})`.
+
 ## Five-minute tour
 
 Declarations, no store. A minimal project with one commit (needs `bb` ≥ 1.13; `kimun` stands

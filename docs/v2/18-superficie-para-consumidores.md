@@ -93,6 +93,29 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 - Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
   y `:exit`.
 
+### El pod tree-sitter para quien vendoriza kimun (2026-12-14)
+
+Markdown se lee solo con el pod (decisión 13), y un proyecto que **vendoriza** el código de kimun
+(`bb vendor-update`) no trae ni el `lib/` de un bundle ni el build de desarrollo: sin pod, esas
+lecturas mueren en `:markdown/parser-unavailable`. La vía soportada, parte de este contrato:
+
+- **Un proyecto que vendoriza kimun ejecuta `kimun pod install` una vez (o fija `KIMUN_POD` a un pod
+  propio).** `pod install [--version V]` baja el bundle de la release para esta plataforma,
+  lo verifica contra el `SHA256SUMS` de la release y el pod contra el `MANIFEST.edn` del bundle, y
+  deja solo `lib/pod-kimun-treesitter` en `~/.kimun/pods/<versión>/<plataforma>/`; a partir de ahí
+  el lookup lo encuentra sin tocar el proyecto. Errores tipados: `:pod/usage` (6),
+  `:pod/verify-failed` (3), `:pod/download-failed` / `:pod/unsupported-platform` (7).
+- **`kimun pod path` dice qué pod se usaría y por qué**: `{:path :source :found? :version
+  :platform :candidates [{:source :path :exists?}]}` para el orden `$KIMUN_POD` → caché de
+  usuario → build de desarrollo del checkout → `lib/` del bundle (`08 §4`). Es la primera
+  comprobación cuando una lectura dice `:markdown/parser-unavailable`: su `:data` ya trae
+  `:looked` (cada lugar, con su `:exists?`) y el `:hint` de instalación.
+- **Desde el `bb` del proyecto consumidor**, la misma instalación es una llamada:
+  `(kimun.ports.interface.treesitter/install-pod! {:version "2.0.0-alpha.2"})` devuelve
+  `{:path :version :platform :sha256 :asset}` y falla con los mismos tipos tipados — no hace
+  falta que el proyecto reimplemente la descarga ni la verificación (ni, desde luego, un lector
+  Markdown propio).
+
 ## 6. Envoltorio Python: `python/kimun` (implementado el 2026-12-13)
 
 **Ya existe**: `python/kimun/` implementa esta tabla con la biblioteca estándar y sin importar

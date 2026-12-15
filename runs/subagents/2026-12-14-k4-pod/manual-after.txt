@@ -1,0 +1,11 @@
+candidates: [{:source "cache", :path "/tmp/k4home-JByXi7/.kimun/pods/2.0.0-alpha.2/linux-amd64/pod-kimun-treesitter", :exists? true} {:source "dev", :path "/mnt/ssd/wt/kimun-k4/pods/treesitter/target/release/pod-kimun-treesitter", :exists? false} {:source "bundle", :path "/home/robocop/lib/pod-kimun-treesitter", :exists? false}]
+found?: true
+hint: nil
+path: /tmp/k4home-JByXi7/.kimun/pods/2.0.0-alpha.2/linux-amd64/pod-kimun-treesitter
+platform: linux-amd64
+source: cache
+version: 2.0.0-alpha.2
+--- pod version through the installed cache pod (no KIMUN_POD) ---
+"/tmp/k4home-JByXi7/.kimun/pods/2.0.0-alpha.2/linux-amd64/pod-kimun-treesitter"
+{:languages ["markdown" "markdown-inline" "python" "clojure" "javascript" "typescript" "tsx" "sql" "yaml"], :pod "pod-kimun-treesitter", :tree_sitter "0.26", :version "0.1.0"}
+[{:end_byte 5, :end_point [1 0], :start_byte 0, :start_point [0 0], :type "atx_heading"} {:end_byte 11, :end_point [3 0], :start_byte 6, :start_point [2 0], :type "paragraph"}]

@@ -70,7 +70,7 @@
 
 (def ^:private non-forwardable-groups
   "First CLI tokens that must execute locally rather than through the resident."
-  #{"help" "version" "repl" "serve" "mcp" "resident"})
+  #{"help" "version" "repl" "serve" "mcp" "resident" "pod"})
 
 (defn forwardable?
   "True when CLI `argv` under `env` should be forwarded to a per-project

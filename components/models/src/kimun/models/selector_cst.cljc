@@ -142,8 +142,9 @@
       (err/raise :models/invalid (str "CST selector step without a string :key: " (pr-str s)) {:selector-step s})))
   (when-not (ts/available?)
     (err/raise :docs/parser-unavailable
-               "A CST selector step (:find, :table, :preserve-nesting) needs the tree-sitter pod; it is not available"
-               {:steps (mapv :key steps)}))
+               (str "A CST selector step (:find, :table, :preserve-nesting) needs the tree-sitter pod; it is not available: "
+                    (ts/missing-pod-message))
+               (assoc (ts/unavailable-data) :steps (mapv :key steps))))
   (let [text (ts/with-final-newline text)
         root (first (ts/parse-block text))
         lines (vec (str/split text #"\n" -1))]

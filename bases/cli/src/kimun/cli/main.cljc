@@ -43,6 +43,7 @@
    ;; `run` and the version are injected: the command cannot require this namespace
    "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.mcp.command/dispatch run (:version (version-data)) sub args opts ctx))
    "pkg"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.pkg/dispatch sub args opts ctx))
+   "pod"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.pod/dispatch sub args opts ctx))
    "include"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.include/dispatch sub args opts ctx))
    "doctor"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.doctor/dispatch sub args opts ctx))
    "extract"  (fn [sub args opts ctx] (((requiring-resolve 'kimun.cli.commands.direct/dispatcher) "extract") sub args opts ctx))
@@ -119,6 +120,8 @@
              "  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"
              "                              --token (or $KIMUN_SERVE_TOKEN) requires `Authorization: Bearer TOKEN`"
              "  mcp                         MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins, types, models, graph and sexpr commands as tools (docs/v2/06, section mcp)"
+             "  pod install [--version V]   install the tree-sitter pod of release V (default: this kimun's) into ~/.kimun/pods/<version>/<platform>/, verified against SHA256SUMS and MANIFEST.edn; a project that vendors kimun runs this (or sets KIMUN_POD); --version is rewritten to --pod-version inside this group"
+             "  pod path                    which pod the lookup resolves ($KIMUN_POD → user cache → checkout dev build → bundle lib/) and why"
              "  resident [status|stop|start]  inspect, stop, or start the per-project resident session server"
              "             --root PATH --socket FILE --lock FILE --idle-ms MS   where the project root and the resident socket, lock and idle timeout are"
              ""
@@ -171,12 +174,32 @@
                        {:tokens (vec args)}
                        6)))))
 
+(defn- rewrite-pod-version
+  "`--version` means this CLI's version everywhere except inside the `pod`
+   group, where `pod install --version V` names the release to install from
+   (docs/v2/06 pod group): rewrite it to `--pod-version` before parsing so
+   the global boolean `--version` does not swallow it. Tokens after `--`
+   are positional and pass through untouched."
+  [argv]
+  (if (not= "pod" (first argv))
+    argv
+    (loop [xs (seq argv) out [] sep? false]
+      (if-not xs
+        out
+        (let [t (first xs)]
+          (cond
+            sep? (recur (next xs) (conj out t) true)
+            (= "--" t) (recur (next xs) (conj out t) true)
+            (= "--version" t) (recur (next xs) (conj out "--pod-version") false)
+            (str/starts-with? t "--version=") (recur (next xs) (conj out (str "--pod-version=" (subs t 10))) false)
+            :else (recur (next xs) (conj out t) false)))))))
+
 (defn run
   "Runs `argv` with environment map `env` and working directory `cwd`; returns
    `{:envelope e :fmt fmt}` without printing or exiting. Every error becomes a
    failure envelope through `kimun.face.cli.errors/wrap`."
   [argv env cwd]
-  (let [argv (vec argv)
+  (let [argv (rewrite-pod-version (vec argv))
         parsed (errors/wrap #(args/parse argv env group-specs))]
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}

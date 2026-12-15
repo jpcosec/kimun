@@ -60,7 +60,8 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
 | `bb jar` | llama al `bb uberjar` **nativo** con el classpath del proyecto `projects/kimun` (`resources` + `bases/*/src` + `components/*/src`, main `kimun.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
-| `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); el pod se descubre en runtime (`KIMUN_POD`, `lib/`, dev) |
+| `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); en runtime lo resuelve el lookup de §4 (`KIMUN_POD` → caché de usuario → dev → `lib/` del bundle) |
+| `kimun pod install [--version V]` · `kimun pod path` | instala el pod de la release en la caché de usuario `~/.kimun/pods/<versión>/<plataforma>/` (verificado contra `SHA256SUMS` y `MANIFEST.edn`) o dice qué pod resuelve el lookup y por qué (§4); es la vía de un proyecto que vendoriza kimun |
 | `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
 
 El jar se construye desde el ensamblado del proyecto Polylith `projects/kimun` (las 3 bases y los 29 componentes que necesitan; `19-polylith.md`): `bb jar` usa ese mismo classpath y `scripts/release.clj` empaqueta ese jar sin cambios.
@@ -93,13 +94,34 @@ KIMUN_POD="$DIR/lib/pod-kimun-treesitter"; export KIMUN_POD
 exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
 ```
 
-- El pod se resuelve por `KIMUN_POD` (el launcher lo apunta a `lib/`). Un bundle lleva el pod
+- El pod se resuelve por un lookup determinista, el mismo en todo lector
+  (`kimun.ports.interface.treesitter/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de
+  usuario `~/.kimun/pods/<versión-kimun>/<plataforma>/pod-kimun-treesitter`; **(c)** el build de
+  desarrollo `pods/treesitter/target/release/…` de este checkout; **(d)** el `lib/` del bundle
+  junto al `bb` en ejecución (`<dir del bb>/../lib/…`). El launcher del bundle lo apunta vía (a)
+  (`KIMUN_POD="$DIR/lib/…"`), así que dentro de un bundle (a) y (d) son el mismo pod. Sin pod en
+  ningún sitio, leer Markdown sigue siendo `:markdown/parser-unavailable`, ahora nombrando en el
+  mensaje (y en `:looked`) cada lugar mirado y el comando de instalación.
+- **Vendorizar kimun (2026-12-14).** Un proyecto que vendoriza el código de kimun (`bb
+  vendor-update`) no tiene ni el build de desarrollo ni el `lib/` de un bundle, así que antes no
+  había forma soportada de conseguir el pod y Markdown no se podía leer (decisión 13). Ahora:
+  `kimun pod install [--version V]` baja el bundle de la release para esta plataforma de GitHub
+  (`gh` si está, si no `curl`), lo verifica contra el `SHA256SUMS` de la release, extrae solo
+  `lib/pod-kimun-treesitter` en un temporal, comprueba su sha256 contra el `:pod :sha256` del
+  `MANIFEST.edn` del bundle, y solo entonces lo instala en la caché (b) — nada se instala si una
+  verificación falla (`:pod/verify-failed` 3, `:pod/download-failed` 7, `:pod/usage` 6).
+  `kimun pod path` imprime qué pod resuelve el lookup y por qué (`:candidates` con el `:exists?`
+  de cada lugar). La alternativa manual sigue siendo fijar `KIMUN_POD`; desde un `bb` propio,
+  `(kimun.ports.interface.treesitter/install-pod! {:version "…"})` hace lo mismo sin pasar por
+  la CLI. Un bundle `--without-pod` tampoco lee Markdown tal cual, pero su `kimun pod install`
+  rellena la caché y a partir de ahí sí.
+- Un bundle lleva el pod
   compilado **para su plataforma** o el build falla (exit 2, dice qué falta): las únicas fuentes
   son `target/pods/<plataforma>/` (staging de CI) y, solo si la plataforma es la de esta máquina,
   el build de desarrollo; nunca el binario de otra plataforma. `--without-pod` construye un
   bundle sin pod a propósito: su `MANIFEST.edn` dice `:pod nil` y su launcher quita
   `KIMUN_POD`; **nota (2026-12-01, decisión 13):** Markdown se lee solo con el pod, así que ese
-  bundle no lee Markdown (`:markdown/parser-unavailable`); ya no hay `KIMUN_PARSER`. `MANIFEST.edn` registra siempre el sha256 de lo empaquetado;
+  bundle no lee Markdown (`:markdown/parser-unavailable`) hasta que `kimun pod install` rellene la caché; ya no hay `KIMUN_PARSER`. `MANIFEST.edn` registra siempre el sha256 de lo empaquetado;
   `release.edn` `:pods` `:sha256` se verifica solo si no es `nil` (hoy lo es, aunque
   `v2.0.0-alpha.2` ya publicó bundles con pod: sus hashes no se fijaron en `release.edn`). `bb release` hace smoke de `version` a través del pod empaquetado (solo en la
   plataforma de la máquina). `--local-bb` solo vale para la plataforma de la máquina.

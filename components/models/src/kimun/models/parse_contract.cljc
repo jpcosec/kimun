@@ -152,8 +152,9 @@
    (if-let [c (contract env class-id (with-selector-digest host rd))]
      (assoc c :digest (digest host c))
      (err/raise :docs/parser-unavailable
-                "the tree-sitter pod is absent or does not report a version: the parse contract cannot be recorded (run `bb pod`, or point KIMUN_POD at the pod)"
-                {:parser (:parser env)}))))
+                (str "the tree-sitter pod is absent or does not report a version: the parse contract cannot be recorded: "
+                     (ts/missing-pod-message))
+                (assoc (ts/unavailable-data) :parser (:parser env))))))
 
 (defn consistent?
   "True when `recorded` (a map read from an anchor edge) has every component

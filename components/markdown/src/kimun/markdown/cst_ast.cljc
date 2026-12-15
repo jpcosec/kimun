@@ -285,11 +285,8 @@
   [s]
   (when-not (ts/available?)
     (err/raise :markdown/parser-unavailable
-               (str "Markdown is read only with the tree-sitter pod, and it is not available"
-                    " (looked for KIMUN_POD, <dir of bb>/../lib/pod-kimun-treesitter and"
-                    " pods/treesitter/target/release/pod-kimun-treesitter): run `bb pod`"
-                    " or point KIMUN_POD at the pod executable")
-               {:pod (ts/pod-file) :hint "run `bb pod` or set KIMUN_POD"}))
+               (ts/missing-pod-message)
+               (ts/unavailable-data)))
   (first (ts/parse-block (ts/with-final-newline s))))
 
 (defn- with-blanks

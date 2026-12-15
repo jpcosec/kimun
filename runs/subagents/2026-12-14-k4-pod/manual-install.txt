@@ -1,0 +1,6 @@
+asset: kimun-2.0.0-alpha.2-linux-amd64.tar.gz
+hint: set KIMUN_POD to override the lookup, or see `kimun pod path`
+path: /tmp/k4home-JByXi7/.kimun/pods/2.0.0-alpha.2/linux-amd64/pod-kimun-treesitter
+platform: linux-amd64
+sha256: ae1f8a23e2ae3baca74fc5ea9bb22dc6d3ae627af0b1c64862236e29625f93e0
+version: 2.0.0-alpha.2
