@@ -1,13 +1,13 @@
-(ns kimun.lib.links.core
+(ns kimun.links.core
   "Document links, the pure core: parse `[[links]]`, resolve them through a
    caller-supplied lookup, recover a document's links and compose its
    transclusions. The store and the
    file system stay with the caller, who passes `lookup` and `content`.
    Lookup: `(fn [{:keys [target from]}]) -> [{:path p :source :store|:path} …]`.
    Content: `(fn [path]) -> markdown text`."
-  (:require [kimun.lib.links.composer :as composer]
-            [kimun.lib.links.parser :as parser]
-            [kimun.lib.links.recovery :as recovery]))
+  (:require [kimun.links.composer :as composer]
+            [kimun.links.parser :as parser]
+            [kimun.links.recovery :as recovery]))
 
 (defn parse-links
   "See `kimun.lib.links.parser/parse-links`."

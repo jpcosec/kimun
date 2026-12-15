@@ -1,4 +1,4 @@
-(ns kimun.lib.links.parser
+(ns kimun.links.parser
   "Finds the `[[links]]`, `![[transclusions]]` and `[pred:: [[links]]]` of a
    Markdown text with their exact offsets, in the grammar sldb v1 accepts
    (`sldb.links.parser`). Code spans and fenced code blocks are skipped: v1

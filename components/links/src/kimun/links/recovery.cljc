@@ -1,9 +1,9 @@
-(ns kimun.lib.links.recovery
+(ns kimun.links.recovery
   "The report of `docs recover`: the links of a document, resolved or not,
    optionally followed through resolved targets (v1: `sldb.links.recovery`)."
   (:require [clojure.string :as str]
-            [kimun.lib.links.parser :as parser]
-            [kimun.lib.links.resolver :as resolver]))
+            [kimun.links.parser :as parser]
+            [kimun.links.resolver :as resolver]))
 
 (defn stem
   "The file name of `path` without directory nor last extension, like

@@ -48,6 +48,7 @@
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}
    "kimun.lib.links."         #{"clojure."}
+   "kimun.links."         #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}
@@ -141,7 +142,7 @@
   "lib name → namespace prefix of its Polylith component. A lib moved to
    `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
    and its ring rules; the rest still live under `kimun.lib.<name>.`."
-  {"yaml" "kimun.yaml."
+  {"links" "kimun.links." "yaml" "kimun.yaml."
    "scxml" "kimun.scxml."
    "clojure" "kimun.clojure."})
 

@@ -1,12 +1,12 @@
-(ns kimun.lib.links.core-test
+(ns kimun.links.core-test
   "Ports of sldb v1 `tests/test_links.py` (link-level assertions over an
    in-memory lookup), plus the behaviours of `sldb.links` the v1 suite leaves
    implicit: grammar edges, cycles, repeats and unresolved transclusions."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.lib.links.core :as links]
-            [kimun.lib.links.parser :as parser]
-            [kimun.lib.links.recovery :as recovery]
-            [kimun.lib.links.resolver :as resolver]))
+            [kimun.links.core :as links]
+            [kimun.links.parser :as parser]
+            [kimun.links.recovery :as recovery]
+            [kimun.links.resolver :as resolver]))
 
 (defn- dir [path] (subs path 0 (inc (.lastIndexOf ^String path "/"))))
 

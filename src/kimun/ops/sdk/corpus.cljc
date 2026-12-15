@@ -5,8 +5,8 @@
             [kimun.lib.analysis.search :as text-search]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.links.core :as links]
-            [kimun.lib.links.recovery :as links-recovery]
+            [kimun.links.interface.core :as links]
+            [kimun.links.interface.recovery :as links-recovery]
             [kimun.ops.sdk.files :as sdk-files]))
 
 (defn- link-lookup
