@@ -88,6 +88,23 @@
 (defn all-symbols [forms]
   (distinct (for [f forms node (tree-seq coll? seq f) :when (symbol? node)] node)))
 
+(defn collect-symbols
+  "Returns {:plain #{syms} :quoted-fq-candidates #{syms}} walking forms without
+   descending into (quote ...) forms. Quoted alias-qualified symbols (data
+   identifiers such as Datalog predicate names) are ignored by the caller;
+   quoted fully-qualified symbols are kept as candidates."
+  [forms]
+  (letfn [(walk [node acc]
+            (cond
+              (and (seq? node) (= 'quote (first node)))
+              (if (symbol? (second node))
+                (update acc :quoted conj (second node))
+                acc)
+              (coll? node) (reduce walk acc node)
+              (symbol? node) (update acc :plain conj node)
+              :else acc))]
+    (reduce walk {:plain #{} :quoted #{}} forms)))
+
 (defn- path->ns [rel]
   (-> rel
       (str/replace #"\.cljc$" "")
@@ -173,19 +190,21 @@
                              {} refer->ns)
             aliased (reduce (fn [acc [alias lib]]
                               (if (contains? old->kind lib) (assoc acc alias lib) acc))
-                            {} alias->ns)]
-        (reduce (fn [acc sym]
-                  (let [q (namespace sym) n (name sym)]
-                    (cond
-                      (and q (contains? old->kind q))
-                      (update acc q (fnil conj #{}) n)
-                      (and q (contains? aliased q))
-                      (update acc (get aliased q) (fnil conj #{}) n)
-                      (and (nil? q) (contains? refer->ns n) (contains? old->kind (get refer->ns n)))
-                      (update acc (get refer->ns n) (fnil conj #{}) n)
-                      :else acc)))
-                referred
-                (all-symbols forms))))))
+                            {} alias->ns)
+            {:keys [plain quoted]} (collect-symbols forms)
+            apply-sym (fn [acc sym fq-only?]
+                        (let [q (namespace sym) n (name sym)]
+                          (cond
+                            (and q (contains? old->kind q))
+                            (update acc q (fnil conj #{}) n)
+                            (and (not fq-only?) q (contains? aliased q))
+                            (update acc (get aliased q) (fnil conj #{}) n)
+                            (and (not fq-only?) (nil? q) (contains? refer->ns n) (contains? old->kind (get refer->ns n)))
+                            (update acc (get refer->ns n) (fnil conj #{}) n)
+                            :else acc)))]
+        (reduce (fn [acc sym] (apply-sym acc sym false))
+                (reduce (fn [acc sym] (apply-sym acc sym true)) referred quoted)
+                plain))))))
 
 ;; ------------------------------------------------------------- code rewrite
 
@@ -540,11 +559,11 @@
             path (str "components/" comp "/src/kimun/" comp "/interface/"
                       (str/replace sub "." "/") ".cljc")
             classified (for [v (sort vars)
-                             :let [kind (get (:vars info) v :fn)]]
-                         [v kind])
-            unknown (for [[v k] classified :when (not (contains? (:vars info) v))] v)]
+                             :when (contains? (:vars info) v)]
+                         [v (get (:vars info) v)])
+            unknown (for [v (sort vars) :when (not (contains? (:vars info) v))] v)]
         (when (seq unknown)
-          (println "WARNING unknown external vars for" oldns (pr-str (vec unknown)) "- wrapped as fn delegations"))
+          (println "WARNING skipped phantom external vars for" oldns (pr-str (vec unknown)) "- quoted data identifiers, not impl vars"))
         (doseq [[v k] classified]
           (when (= k :macro) (swap! macros conj (str impl "/" v)))
           (when (= k :dynamic) (swap! dynamics conj (str impl "/" v)))
