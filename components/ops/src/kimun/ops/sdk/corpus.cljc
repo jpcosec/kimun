@@ -5,9 +5,63 @@
             [kimun.analysis.interface.search :as text-search]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.declare.interface.propositions :as props]
+            [kimun.graph.interface.db :as graph-db]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.ops.sdk.files :as sdk-files]))
+
+(defn- term-title
+  "The display title of a term: its last dotted/slashed segment, underscores
+   as spaces."
+  [t]
+  (let [seg (last (str/split (str t) #"[./]"))]
+    (if (str/blank? seg) (str t) (str/replace seg "_" " "))))
+
+(defn- propositions-by-term
+  "`{term [proposition …]}`: every proposition mentioning the term on either side."
+  [props]
+  (reduce (fn [m p]
+            (reduce (fn [m side]
+                      (let [n (get p side)]
+                        (if (and (map? n) (contains? n :term))
+                          (update m (:term n) (fnil conj []) p)
+                          m)))
+                    m [:a :b]))
+          {} props))
+
+(defn search-terms-in-db
+  "Ranked lexical search over the graph's terms (K6): every term of `db`
+   becomes a BM25 document (its id, its ancestors, and the propositions that
+   mention it), so `corpus-rank` ranks terms, not files. Options: `:k` (10),
+   `:class` (keep only terms that are or descend from it, by ancestor or
+   exact term). Answers `[{:id :title :score :tags}]` in rank order;
+   deterministic (BM25 with the id as tie-break). No embeddings in kimun:
+   lexical only."
+  [db query opts]
+  (let [opts (or opts {})
+        k (try (long (or (:k opts) 10)) (catch #?(:clj Exception :cljs :default) _ 10))
+        klass (when (some? (:class opts)) (str (:class opts)))
+        all-terms (graph-db/terms db)
+        by-term (propositions-by-term (:propositions db))
+        kept (filterv (fn [t]
+                        (or (nil? klass)
+                            (= klass (:term t))
+                            (contains? (set (:ancestors t)) klass)))
+                      all-terms)
+        index (into {} (map (juxt :term identity)) kept)
+        docs (mapv (fn [t]
+                     {:path (:term t)
+                      :text (str/join " " (into [(:term t)]
+                                                (concat (:ancestors t)
+                                                        (map #(pr-str %) (get by-term (:term t))))))})
+                   kept)]
+    (mapv (fn [h]
+            (let [t (get index (:path h))]
+              {:id (:path h)
+               :title (term-title (:path h))
+               :score (:score h)
+               :tags (vec (:ancestors t))}))
+          (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))
 
 (defn- link-lookup
   "The `kimun.lib.links.resolver` lookup over the project files `files`: a
@@ -121,5 +175,9 @@
        (fn
          ([query] (run-rank query {}))
          ([query opts] (run-rank query opts))))
+     'search-terms
+     (fn
+       ([query] (search-terms-in-db (current-db) query {}))
+       ([query opts] (search-terms-in-db (current-db) query (or opts {}))))
      ;; ---- end graph analysis and text links
      }))

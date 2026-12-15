@@ -161,6 +161,12 @@
     :read-only true
     :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
     :example "(corpus-rank \"datalevin compact\" {:limit 10})"}
+   {:name "search-terms"
+    :signature "(search-terms query) | (search-terms query {:k n :class c})"
+    :category "search"
+    :read-only true
+    :doc "Ranked lexical search (Okapi BM25, deterministic) over the graph's terms: [{:id :title :score :tags}], :tags are the term's ancestors; :class keeps only terms that are or descend from it."
+    :example "(search-terms \"datalevin store\" {:k 5 :class \"kimun.session/Engine\"})"}
    ;; ---- end graph analysis, text links and concept members
    {:name "decompose-doc"
     :signature "(decompose-doc path)"
