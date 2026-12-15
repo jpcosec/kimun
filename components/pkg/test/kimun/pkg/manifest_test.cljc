@@ -1,9 +1,9 @@
-(ns kimun.lib.pkg.manifest-test
+(ns kimun.pkg.manifest-test
   "Unit tests for `kimun.lib.pkg.manifest`: valid manifests per ring (1-4),
    Ring 0 rejection, capability constraints, quarantine rules, Ring 1
    required fields, and SHA-256 format checks."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.lib.pkg.manifest :as manifest]))
+            [kimun.pkg.manifest :as manifest]))
 
 (defn- valid-ring1 []
   {:id 'acme/onto

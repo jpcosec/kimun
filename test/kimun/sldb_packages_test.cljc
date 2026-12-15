@@ -8,8 +8,8 @@
             [clojure.test :as t]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.pkg.contracts :as contracts]
-            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.pkg.interface.resolver :as resolver]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))

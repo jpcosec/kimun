@@ -1,11 +1,11 @@
-(ns kimun.lib.pkg.scaffold
+(ns kimun.pkg.scaffold
   "Pure per-ring package scaffold generator (`kimun pkg new --ring <1|2|3|4> <id>`),
    emitting `pkg.edn` with valid `:sha256`, Ring-specific starter source file(s),
    and minimal executable contract tests using `kimun.lib.pkg.contracts`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.lib.pkg.manifest :as manifest]))
+            [kimun.pkg.manifest :as manifest]))
 
 (defn- normalize-pkg-id
   "Validates qualified package symbol `id` (`ns/name`) and returns `{:id :ns-str :name-str :slug}`."
@@ -57,7 +57,7 @@
                       "  \"Contract test for Ring 1 package " id ".\"\n"
                       "  (:require [clojure.edn :as edn]\n"
                       "            [clojure.test :refer [deftest is]]\n"
-                      "            [kimun.lib.pkg.contracts :as contracts]))\n\n"
+                      "            [kimun.pkg.interface.contracts :as contracts]))\n\n"
                       "(deftest ring-1-contract-test\n"
                       "  (let [manifest (edn/read-string " (pr-str (pr-str manifest-map)) ")\n"
                       "        res (contracts/verify-ring1-package\n"
@@ -75,7 +75,7 @@
   [{:keys [id clj-ns entry-path test-path]}]
   (let [entry-src (str "(ns " clj-ns "\n"
                        "  \"Ring 2 derived engine package " id " following `contracts/DerivedEngine`.\"\n"
-                       "  (:require [kimun.lib.pkg.contracts :as contracts]))\n\n"
+                       "  (:require [kimun.pkg.interface.contracts :as contracts]))\n\n"
                        "(defn create-engine\n"
                        "  \"Instantiates a disposable Ring 2 `DerivedEngine` backed by Datalog.\"\n"
                        "  []\n"
@@ -93,7 +93,7 @@
                       "  (:require [clojure.test :refer [deftest is]]\n"
                       "            [kimun.graph.interface.db :as db]\n"
                       "            [kimun.ports.interface.default :as host]\n"
-                      "            [kimun.lib.pkg.contracts :as contracts]\n"
+                      "            [kimun.pkg.interface.contracts :as contracts]\n"
                       "            [" clj-ns " :as eng]))\n\n"
                       "(deftest ring-2-contract-test\n"
                       "  (let [d (-> (db/empty-db)\n"
@@ -113,7 +113,7 @@
   [{:keys [id clj-ns entry-path test-path]}]
   (let [entry-src (str "(ns " clj-ns "\n"
                        "  \"Ring 3 domain projection package " id " emitting `{:data :projection :lost :looked :empty-reason}`.\"\n"
-                       "  (:require [kimun.lib.pkg.contracts :as contracts]))\n\n"
+                       "  (:require [kimun.pkg.interface.contracts :as contracts]))\n\n"
                        "(defn project\n"
                        "  \"Projects propositions of canonical `db` under the uniform Ring 3 envelope.\"\n"
                        "  [db _opts]\n"
@@ -155,7 +155,7 @@
                       "  (:require [clojure.test :refer [deftest is]]\n"
                       "            [kimun.graph.interface.db :as db]\n"
                       "            [kimun.ports.interface.default :as host]\n"
-                      "            [kimun.lib.pkg.contracts :as contracts]\n"
+                      "            [kimun.pkg.interface.contracts :as contracts]\n"
                       "            [" clj-ns " :as proj]))\n\n"
                       "(deftest ring-3-contract-test\n"
                       "  (let [d (-> (db/empty-db)\n"
@@ -194,7 +194,7 @@
                       "  \"Envelope and quarantine contract test for Ring 4 package " id ".\"\n"
                       "  (:require [clojure.edn :as edn]\n"
                       "            [clojure.test :refer [deftest is]]\n"
-                      "            [kimun.lib.pkg.contracts :as contracts]\n"
+                      "            [kimun.pkg.interface.contracts :as contracts]\n"
                       "            [" clj-ns " :as face]))\n\n"
                       "(deftest ring-4-contract-test\n"
                       "  (let [manifest (edn/read-string " (pr-str (pr-str manifest-map)) ")\n"

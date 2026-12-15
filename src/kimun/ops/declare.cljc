@@ -21,7 +21,7 @@
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.ops.author :as author]))
 
 (defn- usage!

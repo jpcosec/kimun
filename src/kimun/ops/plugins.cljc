@@ -21,7 +21,7 @@
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.lib.models.projection :as projection]
-            [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.lib.session.engine :as engine]))
 
 (def project-dir

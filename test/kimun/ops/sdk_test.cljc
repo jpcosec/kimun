@@ -630,7 +630,7 @@
           (testing "MemoryEngine lazy indexes answer d-q, d-pull, and verify accurately"
             (let [eng (get-in @(:state sess) [:engine])
                   dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")
-                  ver (kimun.lib.pkg.contracts/verify eng (:db (session/snapshot sess)))]
+                  ver (kimun.pkg.interface.contracts/verify eng (:db (session/snapshot sess)))]
               (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))
               (is (true? (:ok ver)))))
           (finally

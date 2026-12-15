@@ -15,7 +15,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
-            [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.lib.rdf.sparql :as rdf-sparql]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as core-plugins])

@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.contracts
+(ns kimun.pkg.contracts
   "Executable contracts and minimal conformance verifiers for Rings 1-4
    (`docs/v2/drafts/diseno-anillos-templates-y-paquetes.md` §2):
    - Ring 1: manifest, zero undeclared relations on load, deterministic SHA-256 compilation, optional RDF isomorphism modulo `:lost`.
@@ -12,7 +12,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.pkg.manifest :as manifest]
+            [kimun.pkg.manifest :as manifest]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.process :as rdf-process]
             [kimun.lib.rdf.turtle :as turtle]))

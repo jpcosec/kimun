@@ -44,7 +44,7 @@
             [kimun.lib.models.projection :as projection]
             [kimun.lib.rdf.process :as rdf-process]
             [kimun.lib.rdf.shapes :as rdf-shapes]
-            [kimun.lib.pkg.resolver :as pkg-resolver]
+            [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.ops.pkg :as ops-pkg]
             [kimun.ops.sdk.graph :as sdk-graph]
             [kimun.ops.sdk.rdf :as sdk-rdf]

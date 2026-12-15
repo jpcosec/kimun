@@ -1,11 +1,11 @@
-(ns kimun.lib.pkg.scaffold-test
+(ns kimun.pkg.scaffold-test
   "End-to-end tests for `kimun.lib.pkg.scaffold`, `kimun.ops.pkg/create-package!`,
    and running the generated package's own Ring 1-4 contract tests."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [clojure.test :as t]
-            [kimun.lib.pkg.resolver :as resolver]
-            [kimun.lib.pkg.scaffold :as scaffold]
+            [kimun.pkg.resolver :as resolver]
+            [kimun.pkg.scaffold :as scaffold]
             [kimun.ops.pkg :as ops-pkg]
             [kimun.test-util :as ktu]))
 

@@ -7,9 +7,9 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.pkg.manifest :as manifest]
-            [kimun.lib.pkg.resolver :as resolver]
-            [kimun.lib.pkg.scaffold :as scaffold]))
+            [kimun.pkg.interface.manifest :as manifest]
+            [kimun.pkg.interface.resolver :as resolver]
+            [kimun.pkg.interface.scaffold :as scaffold]))
 
 (defn find-lake-bin
   "Locates `lake` executable on PATH or `~/.elan/bin/lake`, returning path string or nil."

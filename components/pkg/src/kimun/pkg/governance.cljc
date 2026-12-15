@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.governance
+(ns kimun.pkg.governance
   "Static verification of declarative `:governance` requirements in `pkg.edn`:
    per-ring Clojure AST form checks, `ns`/`defn` docstrings, forbidden source
    patterns across `:scan-paths`, and Lean 4 toolchain/module/zero-`sorry` checks."

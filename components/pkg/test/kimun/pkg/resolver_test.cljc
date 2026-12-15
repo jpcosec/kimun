@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.resolver-test
+(ns kimun.pkg.resolver-test
   "Unit and integration tests for `kimun.lib.pkg.resolver`: strict `1 -> 2 -> 3 -> 4`
    topological ordering, ring monotonicity violations, Ring 2-4 cycle rejection,
    mutual Ring 1 vocabulary SCCs, 3-origin discovery, `kimun.lock.edn`, entry hash
@@ -7,8 +7,8 @@
             [babashka.process :as p]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.pkg.manifest :as manifest]
-            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.pkg.manifest :as manifest]
+            [kimun.pkg.resolver :as resolver]
             [kimun.test-util :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))

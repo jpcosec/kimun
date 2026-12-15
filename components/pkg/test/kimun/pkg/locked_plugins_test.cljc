@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.locked-plugins-test
+(ns kimun.pkg.locked-plugins-test
   "External plugin packages mounted by `kimun.lock.edn` with relative paths, loaded in a live
    session (docs/v2/12 owner 2026-12-12: kimun's logic and ring separation, outside the sldb
    repository). The packages are in-repo fixtures shaped like a real
@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.pkg.resolver :as resolver]
             [kimun.test-util :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))

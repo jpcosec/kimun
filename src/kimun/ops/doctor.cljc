@@ -20,7 +20,7 @@
             [kimun.languages.interface.languages :as languages]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
-            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.pkg.interface.resolver :as resolver]
             [kimun.lib.rdf.shapes :as rdf-shapes]
             [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]

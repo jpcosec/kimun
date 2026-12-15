@@ -1,12 +1,12 @@
-(ns kimun.lib.pkg.governance-test
+(ns kimun.pkg.governance-test
   "Tests for declarative `:governance` manifest validation, AST ring/docstring
    linting, forbidden source pattern checks, Lean 4 static & build checks,
    and the `kimun pkg init` plugin repository cookiecutter."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.lib.pkg.manifest :as manifest]
-            [kimun.lib.pkg.resolver :as resolver]
+            [kimun.pkg.manifest :as manifest]
+            [kimun.pkg.resolver :as resolver]
             [kimun.test-util :as ktu]))
 
 (defn- run-cli [cwd & argv]

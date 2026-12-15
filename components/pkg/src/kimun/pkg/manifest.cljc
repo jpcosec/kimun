@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.manifest
+(ns kimun.pkg.manifest
   "Schema, SHA-256 helpers, and pure validation for Kimun package manifests
    (`pkg.edn`), implementing the per-ring package contract in
    `docs/v2/drafts/diseno-anillos-templates-y-paquetes.md` §3."

@@ -1,4 +1,4 @@
-(ns kimun.lib.pkg.resolver
+(ns kimun.pkg.resolver
   "Multi-origin package discovery, ring monotonicity enforcement, SCC-aware
    topological ordering (strictly Ring 1 -> 2 -> 3 -> 4), and SHA-256 entry
    verification (`docs/v2/drafts/diseno-anillos-templates-y-paquetes.md` §3)."
@@ -7,8 +7,8 @@
             [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.lib.pkg.governance :as governance]
-            [kimun.lib.pkg.manifest :as manifest]))
+            [kimun.pkg.governance :as governance]
+            [kimun.pkg.manifest :as manifest]))
 
 (defn- read-bundled-sources
   "Reads `resources/kimun/vocab/sources.edn` from `root` on disk or classpath."
