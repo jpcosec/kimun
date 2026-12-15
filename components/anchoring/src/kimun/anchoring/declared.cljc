@@ -29,7 +29,7 @@
                                    element (`kimun.clojure.interface`); in a
                                    code file (`.py`, `.js`, `.ts`, `.tsx`, `.sql`)
                                    `{:symbol \"Class.method\"}` or `{:docstring …}`
-                                   (`kimun.lib.code.anchors`); in a `.yaml`/`.yml`
+                                   (`kimun.code.anchors`); in a `.yaml`/`.yml`
                                    file `{:key [K …]}` (`kimun.yaml.interface`);
    - `PART… {:in ID} INNER…`       a RECURSIVE anchor (Web Annotation `refinedBy`):
                                    the steps before `{:in ID}` select exactly one

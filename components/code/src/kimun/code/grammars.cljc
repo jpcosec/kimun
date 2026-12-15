@@ -1,6 +1,6 @@
 (ns kimun.code.grammars
   "The declarative tables of the code grammars the tree-sitter pod parses, one
-   per grammar, read by the generic adapter `kimun.lib.code.anchors`
+   per grammar, read by the generic adapter `kimun.code.anchors`
    (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4 point 1). A table
    is data only: the AST node types and fields of the grammar, never code.
 

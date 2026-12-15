@@ -25,7 +25,7 @@
    data, commands registered by plugins or reflection, Typer options declared
    as function parameters.
 
-   Pure over the CST but for the pod call (`kimun.lib.code.anchors/parse`)."
+   Pure over the CST but for the pod call (`kimun.code.anchors/parse`)."
   (:require [clojure.string :as str]
             [kimun.code.anchors :as anchors]
             [kimun.code.grammars :as grammars]))

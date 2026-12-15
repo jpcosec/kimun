@@ -162,7 +162,10 @@
    and its ring rules; the rest still live under `kimun.lib.<name>.`."
   {"links" "kimun.links." "yaml" "kimun.yaml."
    "scxml" "kimun.scxml."
-   "clojure" "kimun.clojure."})
+   "clojure" "kimun.clojure."
+   "typing" "kimun.typing."
+   "notation" "kimun.notation."
+   "code" "kimun.code."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
