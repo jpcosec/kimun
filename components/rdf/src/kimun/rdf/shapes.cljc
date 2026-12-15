@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.shapes
+(ns kimun.rdf.shapes
   "SHACL shape validation through the semantic adapter (`pyshacl`): compiles
    `def-type` definitions and direct `(sh/NodeShape ...)` declarations to Turtle
    shapes graphs, projects resolved anchor/node text and kinds to `kimun:text`
@@ -9,10 +9,10 @@
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.iri :as iri]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.iri :as iri]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.turtle :as turtle]
             [kimun.typing.interface.typing :as typing]))
 
 (def ^:private sh-ns

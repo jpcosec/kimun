@@ -6,8 +6,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.commands.vocab :as cmd]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
+            [kimun.rdf.interface.engine :as engine]
+            [kimun.rdf.interface.process :as process]
             [kimun.test-util :as ktu]))
 
 (def ^:private ttl

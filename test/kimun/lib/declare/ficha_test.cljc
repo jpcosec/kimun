@@ -8,7 +8,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.rdf.turtle :as turtle]))
+            [kimun.rdf.interface.turtle :as turtle]))
 
 (def ^:private doc-text
   "# Visita\n\nLa enfermera vino.\n")

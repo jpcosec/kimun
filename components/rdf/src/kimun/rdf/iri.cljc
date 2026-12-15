@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.iri
+(ns kimun.rdf.iri
   "The IRI rules of the RDF projection (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md
    §3): every thing of kimun's graph gets one IRI, and `iri->ref` reads it back.
    Pure, no I/O.

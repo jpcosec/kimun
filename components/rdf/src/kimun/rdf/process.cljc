@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.process
+(ns kimun.rdf.process
   "`kimun.lib.rdf.engine/SemanticEngine` over the long-lived Python process of
    `adapters/semantic/` (`python -m kimun_semantic`): one JSON request per line
    on its stdin, one JSON answer per line on its stdout, in order; nothing
@@ -18,7 +18,7 @@
             [cheshire.core :as json]
             [clojure.java.io :as io]
             [kimun.base.interface.err :as err]
-            [kimun.lib.rdf.engine :as engine]))
+            [kimun.rdf.engine :as engine]))
 
 (def default-timeout-ms
   "Milliseconds a request waits for its answer unless `:timeout-ms` says otherwise."
@@ -44,10 +44,12 @@
   "The root of the kimun checkout this namespace was loaded from (where
    `adapters/semantic/` lives), else the working directory."
   []
-  (or (when-let [u (io/resource "kimun/lib/rdf/process.cljc")]
+  (or (when-let [u (io/resource "kimun/rdf/process.cljc")]
         (when (= "file" (.getProtocol u))
           (let [f (fs/path (.getPath u))]
-            (some-> f fs/parent fs/parent fs/parent fs/parent fs/parent str))))
+            (some (fn [dir]
+                    (when (fs/exists? (fs/path dir "adapters" "semantic")) (str dir)))
+                  (iterate fs/parent (fs/parent f))))))
       (System/getProperty "user.dir")))
 
 (defn adapter-dir

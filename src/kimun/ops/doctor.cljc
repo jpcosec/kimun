@@ -21,7 +21,7 @@
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.pkg.interface.resolver :as resolver]
-            [kimun.lib.rdf.shapes :as rdf-shapes]
+            [kimun.rdf.interface.shapes :as rdf-shapes]
             [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]

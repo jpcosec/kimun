@@ -13,7 +13,7 @@
             [kimun.anchoring.interface.declared :as declared]
             [kimun.ports.interface.default :as host]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.rdf.turtle :as turtle]
+            [kimun.rdf.interface.turtle :as turtle]
             [kimun.lib.session.session :as session]
             [kimun.ops.doctor :as doctor]
             [kimun.test-util :as ktu]))

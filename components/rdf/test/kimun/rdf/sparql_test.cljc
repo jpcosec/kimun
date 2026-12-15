@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.sparql-test
+(ns kimun.rdf.sparql-test
   "Tests for `kimun.lib.rdf.sparql`, SDK `(sparql ...)`, and CLI `kimun sparql`
    (SELECT, ASK, CONSTRUCT, DESCRIBE, typed/lang literals, :contexts, :looked,
    :truncated, read-only rejection, and syntax errors)."
@@ -6,9 +6,9 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.base.interface.err :as err]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.sparql :as sparql]
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.sparql :as sparql]
             [kimun.lib.session.session :as session]
             [kimun.test-util :as ktu]))
 

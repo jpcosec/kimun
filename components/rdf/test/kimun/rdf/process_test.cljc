@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.process-test
+(ns kimun.rdf.process-test
   "Tests for `kimun.lib.rdf.process` against the real Python adapter
    (`adapters/semantic/`, `bb semantic-env`): health and reuse of one process,
    parse with its error line, serialize, isomorphic over the compiler's output,
@@ -7,10 +7,10 @@
    message, except under CI (`$CI`), where they fail."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as t]
-            [kimun.lib.rdf.turtle-test :as tt]))
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.turtle :as t]
+            [kimun.rdf.turtle-test :as tt]))
 
 (defn- error-of
   "The ex-data of what `f` throws, or `::none`."

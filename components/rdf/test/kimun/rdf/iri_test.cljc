@@ -1,9 +1,9 @@
-(ns kimun.lib.rdf.iri-test
+(ns kimun.rdf.iri-test
   "Tests for `kimun.lib.rdf.iri`: percent-encoding, the IRI of every kind of
    thing, its inverse `iri->ref`, and the literal rules."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.ref :as ref]
-            [kimun.lib.rdf.iri :as iri]))
+            [kimun.rdf.iri :as iri]))
 
 (def iris
   "Context → namespace IRI used by these tests."

@@ -16,7 +16,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.lib.rdf.sparql :as rdf-sparql]
+            [kimun.rdf.interface.sparql :as rdf-sparql]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as core-plugins])
   (:import [java.io File]))

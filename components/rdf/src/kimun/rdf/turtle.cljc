@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.turtle
+(ns kimun.rdf.turtle
   "The deterministic compiler of a session (a value of `kimun.kernel.graph.db`)
    to Turtle, TriG and N-Quads (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md
    §3; the owner's «compiladores deterministas», docs/v2/drafts/decisiones-pendientes.md).
@@ -19,7 +19,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.ports.interface.default :as default-host]
             [kimun.lib.markdown.anchors :as md-anchors]
-            [kimun.lib.rdf.iri :as iri]))
+            [kimun.rdf.iri :as iri]))
 
 (def provenance-context
   "The context whose named graph holds the reification of every proposition."

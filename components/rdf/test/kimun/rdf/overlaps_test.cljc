@@ -1,9 +1,9 @@
-(ns kimun.lib.rdf.overlaps-test
+(ns kimun.rdf.overlaps-test
   "Unit tests for `kimun.lib.rdf.overlaps`: normalization, small fixture
    vocabularies overlap grouping with asserted links, and live bundled scan."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.rdf.overlaps :as overlaps]
+            [kimun.rdf.overlaps :as overlaps]
             [kimun.test-util :as ktu]))
 
 (deftest normalize-key-rules

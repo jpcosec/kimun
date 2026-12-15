@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.reason-test
+(ns kimun.rdf.reason-test
   "Tests for `kimun.lib.rdf.reason` and SDK `(reason)` / `(correct!)`:
    OWL RL domain inference as `:calculated`, removal on re-run after withdrawing
    support, user corrections persisted in `kimun/corrections.clj`, and error

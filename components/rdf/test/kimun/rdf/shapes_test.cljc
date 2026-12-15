@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.shapes-test
+(ns kimun.rdf.shapes-test
   "Tests for `kimun.lib.rdf.shapes`, `def-type` -> SHACL projection, direct
    `(sh/NodeShape ...)` syntax, SDK `(validate-shapes)`, `:shacl` in
    `(check-types)`/`(type-report)`, and `:before-write` `:reject` hook using

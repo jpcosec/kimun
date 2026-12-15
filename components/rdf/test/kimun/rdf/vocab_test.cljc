@@ -1,13 +1,13 @@
-(ns kimun.lib.rdf.vocab-test
+(ns kimun.rdf.vocab-test
   "Unit tests for pure RDF vocabulary compiler `kimun.lib.rdf.vocab` over
    `test/fixtures/vocab/mini.ttl`."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]
-            [kimun.lib.rdf.vocab :as vocab]
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.turtle :as turtle]
+            [kimun.rdf.vocab :as vocab]
             [kimun.lib.session.session :as session]))
 
 (def ^:private rdf-ns "http://www.w3.org/1999/02/22-rdf-syntax-ns#")

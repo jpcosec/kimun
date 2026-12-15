@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.reason
+(ns kimun.rdf.reason
   "OWL RL / RDFS deductive reasoning via the semantic adapter (`owlrl`) and
    grammar-layer overlay (`vocab.rdf`, `vocab.rdfs`, `vocab.owl`, `vocab.prov`,
    `vocab.sh`). Recomputes `:calculated` facts from scratch on each `(reason)`
@@ -7,10 +7,10 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.iri :as iri]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]))
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.iri :as iri]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.turtle :as turtle]))
 
 (def reasoned-context
   "The context assigned to inferred propositions produced by `owlrl`."

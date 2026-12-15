@@ -3,7 +3,7 @@
    `vocab.rdfs`, `vocab.owl`, `vocab.prov`, `vocab.sh`): a db holding those compiled
    vocabularies, built once from a fresh in-memory session. `kimun.lib.rdf` takes it
    as `:grammar-db` instead of opening a session itself, so rdf stays below session."
-  (:require [kimun.lib.rdf.reason :as reason]
+  (:require [kimun.rdf.interface.reason :as reason]
             [kimun.lib.session.session :as session]))
 
 (def ^:private grammar-cache

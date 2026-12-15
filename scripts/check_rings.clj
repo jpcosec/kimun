@@ -66,6 +66,7 @@
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
+   "kimun.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
    "kimun.pkg."           #{"clojure." "babashka."}
    "kimun.scxml."             #{"clojure."}

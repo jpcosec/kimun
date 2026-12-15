@@ -8,10 +8,10 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]
-            [kimun.lib.rdf.vocab :as vocab]
+            [kimun.rdf.interface.engine :as engine]
+            [kimun.rdf.interface.process :as process]
+            [kimun.rdf.interface.turtle :as turtle]
+            [kimun.rdf.interface.vocab :as vocab]
             [kimun.lib.session.session :as session]))
 
 (defn- usage!

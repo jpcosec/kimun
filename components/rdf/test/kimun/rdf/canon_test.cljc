@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.canon-test
+(ns kimun.rdf.canon-test
   "Tests for `vocab.canon` SKOS mappings, unqualified canonical symbol use
    and `:canon/shadowed`, `store-namespace`/`store-link` validation, store IRI
    RDF round-trip, and cross-store `(resolve-ref ...)`."
@@ -8,8 +8,8 @@
             [kimun.face.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.rdf.iri :as iri]
-            [kimun.lib.rdf.turtle :as turtle]
+            [kimun.rdf.iri :as iri]
+            [kimun.rdf.turtle :as turtle]
             [kimun.lib.session.session :as session]
             [kimun.ops.sdk :as sdk]
             [kimun.test-util :as ktu]))

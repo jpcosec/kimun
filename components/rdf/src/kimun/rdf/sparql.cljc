@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.sparql
+(ns kimun.rdf.sparql
   "Read-only SPARQL 1.1 queries (SELECT, ASK, CONSTRUCT, DESCRIBE) executed by
    the semantic adapter (`pyoxigraph`) over the deterministic TriG projection of
    `kimun.kernel.graph.db` (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md`
@@ -6,10 +6,10 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.iri :as iri]
-            [kimun.lib.rdf.process :as process]
-            [kimun.lib.rdf.turtle :as turtle]))
+            [kimun.rdf.engine :as engine]
+            [kimun.rdf.iri :as iri]
+            [kimun.rdf.process :as process]
+            [kimun.rdf.turtle :as turtle]))
 
 (def default-limit
   "Default maximum row count returned by a SPARQL SELECT query."

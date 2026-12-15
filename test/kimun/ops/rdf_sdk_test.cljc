@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.rdf.process-test :as pt]
+            [kimun.rdf.process-test :as pt]
             [kimun.ops.plugins :as core-plugins]
             [kimun.test-util :as tu]))
 

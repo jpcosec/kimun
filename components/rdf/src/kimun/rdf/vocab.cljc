@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.vocab
+(ns kimun.rdf.vocab
   "Deterministic pure compiler of RDF triples (Turtle or RDF/XML parsed by
    `SemanticEngine/triples`) into a Clojure declaration context `vocab.<prefix>`.
 

@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.engine
+(ns kimun.rdf.engine
   "The port to the semantic engines (docs/v2/drafts/decisiones-pendientes.md,
    «Respuestas con los principios del dueño»: rdflib, owlrl, pySHACL and
    Oxigraph are used through an adapter, never reimplemented). kimun talks to

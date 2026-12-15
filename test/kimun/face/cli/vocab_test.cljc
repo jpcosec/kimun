@@ -7,8 +7,8 @@
             [kimun.face.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
+            [kimun.rdf.interface.engine :as engine]
+            [kimun.rdf.interface.process :as process]
             [kimun.lib.session.session :as session]
             [kimun.test-util :as ktu]))
 

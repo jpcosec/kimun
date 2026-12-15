@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.overlaps
+(ns kimun.rdf.overlaps
   "Measures lexical and label overlaps across compiled `vocab.*` Clojure
    contexts (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md` §2; task
    `task-nombres-canonicos-con-skos-y-namespace-por-store`): pure read-only

@@ -1,4 +1,4 @@
-(ns kimun.lib.rdf.turtle-test
+(ns kimun.rdf.turtle-test
   "Tests for `kimun.lib.rdf.turtle`: a golden of bytes for a fixed session that
    goes through every rule of `rules` (typed literals `#xsd`, `#lang`, `#inst`,
    a proposition as a term, `:replaces`, the four `:how`, a context with an
@@ -11,13 +11,13 @@
             [kimun.ports.interface.default :as host-default]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.languages.interface.languages :as languages]
-            [kimun.lib.rdf.iri :as iri]
-            [kimun.lib.rdf.turtle :as t]
+            [kimun.rdf.iri :as iri]
+            [kimun.rdf.turtle :as t]
             [kimun.lib.session.session :as session]))
 
 (def golden-path
   "The TriG the fixture session compiles to, byte for byte."
-  "test/kimun/lib/rdf/golden-session.trig")
+  "components/rdf/test/kimun/rdf/golden-session.trig")
 
 (def ^:private src-ex
   "(ns vocab.ex {:iri \"http://example.org/ns#\"})

@@ -13,9 +13,9 @@
             [kimun.query.interface.datalog :as datalog]
             [kimun.lib.declare.declare :as declare]
             [kimun.pkg.manifest :as manifest]
-            [kimun.lib.rdf.engine :as rdf-engine]
-            [kimun.lib.rdf.process :as rdf-process]
-            [kimun.lib.rdf.turtle :as turtle]))
+            [kimun.rdf.interface.engine :as rdf-engine]
+            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.rdf.interface.turtle :as turtle]))
 
 ;; ---------------------------------------------------------------------------
 ;; Ring 2 — Derived engine protocol & standard implementations

@@ -5,8 +5,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.rdf.engine :as engine]
-            [kimun.lib.rdf.process :as process]
+            [kimun.rdf.interface.engine :as engine]
+            [kimun.rdf.interface.process :as process]
             [kimun.ops.vocab :as vocab]
             [kimun.test-util :as ktu]))
 
