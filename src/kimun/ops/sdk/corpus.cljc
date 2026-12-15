@@ -3,8 +3,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.analysis.interface.search :as text-search]
-            [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.declare.propositions :as props]
+            [kimun.declare.interface.authoring :as authoring]
+            [kimun.declare.interface.propositions :as props]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.ops.sdk.files :as sdk-files]))

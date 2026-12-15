@@ -6,7 +6,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.lib.declare.authoring :as authoring]
+            [kimun.declare.interface.authoring :as authoring]
             [kimun.pkg.interface.manifest :as manifest]
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.pkg.interface.scaffold :as scaffold]))

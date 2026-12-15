@@ -64,7 +64,7 @@
 
 (def kernel-components #{"action" "support" "projection" "anchoring" "trees" "query" "graph" "ports" "base"})
 
-(def lib-components #{"session" "markdown" "rdf" "models" "pkg" "languages" "views" "analysis" "typing" "code" "notation" "links" "yaml" "scxml" "clojure"})
+(def lib-components #{"declare" "session" "markdown" "rdf" "models" "pkg" "languages" "views" "analysis" "typing" "code" "notation" "links" "yaml" "scxml" "clojure"})
 
 (defn- ring-of
   "Maps `ns-name` to its architectural ring key (`kernel.<mod>`, `lib.<mod>`, `ops`, `face`)."

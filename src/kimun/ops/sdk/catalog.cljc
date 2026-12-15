@@ -3,10 +3,10 @@
    arguments and what it does (`sdk-catalog`, the help of the REPL and of MCP)."
   (:require [kimun.base.interface.ref :as ref]
             [kimun.session.interface.repl :as repl]
-            [kimun.lib.declare.authoring :as authoring]
+            [kimun.declare.interface.authoring :as authoring]
             [kimun.notation.interface.notation :as notation]
             [kimun.support.interface.support :as support]
-            [kimun.lib.declare.declare :as declare]))
+            [kimun.declare.interface.declare :as declare]))
 
 (def entries
   "Structured catalog of S-expression SDK functions beyond core `repl/help-entries`."

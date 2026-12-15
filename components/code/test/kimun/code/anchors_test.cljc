@@ -11,8 +11,8 @@
             [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.code.anchors :as ca]
             [kimun.code.grammars :as g]
-            [kimun.lib.declare.declare :as declare]
-            [kimun.lib.declare.reading :as reading]
+            [kimun.declare.interface.declare :as declare]
+            [kimun.declare.interface.reading :as reading]
             [kimun.languages.interface.languages :as languages]))
 
 (defmacro ^:private with-pod

@@ -6,8 +6,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.declare.declare :as declare]
-            [kimun.lib.declare.reading :as reading]
+            [kimun.declare.interface.declare :as declare]
+            [kimun.declare.interface.reading :as reading]
             [kimun.session.interface.session :as session]
             [kimun.ops.sdk :as sdk]))
 

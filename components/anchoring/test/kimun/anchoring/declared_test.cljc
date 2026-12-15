@@ -5,7 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
-            [kimun.lib.declare.declare :as declare]
+            [kimun.declare.interface.declare :as declare]
             [kimun.anchoring.declared :as da]
             [kimun.languages.interface.languages :as languages]
             [kimun.trees.interface.language]

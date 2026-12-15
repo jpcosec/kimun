@@ -45,6 +45,7 @@
    "kimun.kernel.action."     #{"clojure."}
    "kimun.action."     #{"clojure."}
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
+   "kimun.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
    "kimun.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}

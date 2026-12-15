@@ -11,7 +11,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
             [kimun.views.views :as views]
-            [kimun.lib.declare.declare :as declare]))
+            [kimun.declare.interface.declare :as declare]))
 
 (def ^:private fixture
   "A small db: A -dep.code.require-> B -dep.code-> C, D -documents-> A, an

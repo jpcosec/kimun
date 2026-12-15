@@ -11,7 +11,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.lib.declare.declare :as declare]
+            [kimun.declare.interface.declare :as declare]
             [kimun.pkg.manifest :as manifest]
             [kimun.rdf.interface.engine :as rdf-engine]
             [kimun.rdf.interface.process :as rdf-process]

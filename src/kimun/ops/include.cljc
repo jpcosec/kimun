@@ -5,7 +5,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.lib.declare.include :as inc]))
+            [kimun.declare.interface.include :as inc]))
 
 (def ^:private managed-start "# >>> kimun include (managed) >>>")
 (def ^:private managed-end "# <<< kimun include <<<")

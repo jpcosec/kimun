@@ -3,7 +3,7 @@
    `kimun.lock.edn`), a confined reader and the repo file list."
   (:require [babashka.fs :as fs]
             [kimun.ports.interface.git :as git]
-            [kimun.lib.declare.authoring :as authoring]
+            [kimun.declare.interface.authoring :as authoring]
             [kimun.pkg.interface.resolver :as pkg-resolver]))
 
 (defn kimun-files

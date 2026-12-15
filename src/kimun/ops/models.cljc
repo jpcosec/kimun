@@ -6,7 +6,7 @@
    find-linked-projection → extract → render/validate that each face repeated."
   (:require [kimun.ports.interface.core :as ports]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.declare.authoring :as authoring]
+            [kimun.declare.interface.authoring :as authoring]
             [kimun.markdown.interface.blocks :as blocks]
             [kimun.models.interface.descriptor :as descriptor]
             [kimun.models.interface.edit :as edit]

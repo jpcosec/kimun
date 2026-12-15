@@ -1,0 +1,320 @@
+rings and docstrings ok: 255 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.anchoring.declared-test
+
+Ran 10 tests containing 122 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.authoring-structural-test
+
+Ran 4 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-fixes-test
+
+Ran 6 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-helpers-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-project-test
+
+Ran 9 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-test
+
+Ran 14 tests containing 108 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.ficha-test
+
+Ran 2 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.frontmatter-test
+
+Ran 4 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.gate-test
+
+Ran 1 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.generate-test
+
+Ran 16 tests containing 151 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.include-test
+
+Ran 7 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.propositions-test
+
+Ran 5 tests containing 31 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.reading-cache-test
+
+Ran 1 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.reading-test
+
+Ran 15 tests containing 69 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.resolve-test
+
+ERROR in (scoped-resolution-in-declare-and-session) (/mnt/ssd/wt/kimun-poly/components/declare/test/kimun/declare/resolve_test.cljc:68)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: clojure.lang.ExceptionInfo: resources/kimun/vocab/schema.clj:1: the file took more than 10000 ms to evaluate (an endless loop?); the evaluation was abandoned
+{:file "resources/kimun/vocab/schema.clj", :line 1, :timeout-ms 10000, :type :declare/timeout}
+ at sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_throw$reify__5833.eval (analyzer.cljc:1157)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    clojure.lang.AFn.applyToHelper (AFn.java:160)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$apply.invoke (core.clj:662)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_0__1361.doInvoke (fns.cljc:105)
+    clojure.lang.RestFn.invoke (RestFn.java:439)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1042)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_catches$fn__4734.invoke (evaluator.cljc:109)
+    clojure.lang.PersistentVector.reduce (PersistentVector.java:418)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    sci.impl.evaluator$eval_catches.invokeStatic (evaluator.cljc:81)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:156)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    clojure.lang.AFn.applyToHelper (AFn.java:186)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:675)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.doInvoke (fns.cljc:209)
+    clojure.lang.RestFn.invoke (RestFn.java:583)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$return_or$reify__5241.eval (analyzer.cljc:162)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:812)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    clojure.lang.ArrayChunk.reduce (ArrayChunk.java:65)
+    clojure.core.protocols$fn__8272.invokeStatic (protocols.clj:135)
+    clojure.core.protocols/fn (protocols.clj:123)
+    clojure.core.protocols$fn__8231$G__8226__8240.invoke (protocols.clj:19)
+    clojure.core.protocols$seq_reduce.invokeStatic (protocols.clj:31)
+    clojure.core.protocols$fn__8264.invokeStatic (protocols.clj:74)
+    clojure.core.protocols/fn (protocols.clj:74)
+    clojure.core.protocols$fn__8205$G__8200__8218.invoke (protocols.clj:13)
+    clojure.core$reduce.invokeStatic (core.clj:6988)
+    clojure.core$reduce.invoke (core.clj:6970)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:810)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6063.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6156.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:797)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.analyzer$return_do$reify__5227.eval (analyzer.cljc:133)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.fns$fun$arity_0__1676.invoke (fns.cljc:129)
+    babashka.impl.clojure.test$test_var_impl$fn__33183.invoke (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invokeStatic (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invoke (test.clj:728)
+    sci.lang.Var.invoke (lang.cljc:217)
+    babashka.impl.clojure.test$test_vars$fn__33210$fn__33215.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars$fn__33210.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars.invokeStatic (test.clj:754)
+    babashka.impl.clojure.test$test_all_vars.invokeStatic (test.clj:761)
+    babashka.impl.clojure.test$test_ns.invokeStatic (test.clj:783)
+    babashka.impl.clojure.test$run_tests$fn__33230.invoke (test.clj:800)
+    clojure.core$map$fn__5956.invoke (core.clj:2776)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:87)
+    clojure.lang.LazySeq.seq (LazySeq.java:104)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1813)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.clojure.test$run_tests.invokeStatic (test.clj:793)
+    babashka.impl.clojure.test$run_tests.doInvoke (test.clj:793)
+    clojure.lang.RestFn.applyTo (RestFn.java:142)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.test$contextualize$fn__33246.doInvoke (test.clj:7)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    sci.lang.Var.invoke (lang.cljc:217)
+    sci.impl.analyzer$return_call$reify__6061.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:128)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.fns$fun$arity_1__1681.invoke (fns.cljc:130)
+    clojure.core$mapv$fn__8567.invoke (core.clj:7082)
+    clojure.lang.PersistentVector.reduce (PersistentVector.java:418)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    clojure.core$mapv.invokeStatic (core.clj:7073)
+    clojure.core$mapv.invoke (core.clj:7073)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:848)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:122)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1043)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.evaluator$eval_def.invokeStatic (evaluator.cljc:27)
+    sci.impl.analyzer$analyze_def$reify__5774.eval (analyzer.cljc:940)
+    sci.impl.interpreter$eval_form_STAR_.invokeStatic (interpreter.cljc:60)
+    sci.impl.interpreter$eval_form.invokeStatic (interpreter.cljc:80)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:105)
+    sci.impl.interpreter$eval_string_STAR_.invoke (interpreter.cljc:89)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:91)
+    sci.core$eval_string_STAR_.invokeStatic (core.cljc:325)
+    babashka.main$exec$fn__33867$fn__33910$fn__33911.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867$fn__33910.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867.invoke (main.clj:1217)
+    clojure.lang.AFn.applyToHelper (AFn.java:152)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$with_bindings_STAR_.invokeStatic (core.clj:1994)
+    clojure.core$with_bindings_STAR_.doInvoke (core.clj:1994)
+    clojure.lang.RestFn.invoke (RestFn.java:428)
+    babashka.main$exec.invokeStatic (main.clj:996)
+    babashka.main$main.invokeStatic (main.clj:1490)
+    babashka.main$main.doInvoke (main.clj:1404)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    babashka.main$_main.invokeStatic (main.clj:1516)
+    babashka.main$_main.doInvoke (main.clj:1507)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    babashka.main.main (:-1)
+    java.lang.invoke.LambdaForm$DMH/sa346b79c.invokeStaticInit (LambdaForm$DMH:-1)
+
+Ran 2 tests containing 21 assertions.
+0 failures, 1 errors.
+
+Testing kimun.declare.tolerant-load-test
+
+Ran 3 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.declare-test
+
+Ran 3 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-anchors-test
+
+Ran 8 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-fixes-test
+
+Ran 6 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-root-test
+
+Ran 3 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.declare-test
+
+Ran 6 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Ran 25 namespaces in 75 s
+    41085 ms  kimun.declare.resolve-test
+    11833 ms  kimun.face.cli.main-test
+     9999 ms  kimun.face.cli.declare-anchors-test
+     2245 ms  kimun.face.cli.declare-ask-test
+     2019 ms  kimun.declare.reading-cache-test
+     1208 ms  kimun.face.cli.declare-fixes-test
+     1177 ms  kimun.declare.generate-test
+      960 ms  kimun.face.cli.declare-project-test
+      902 ms  kimun.ops.declare-test
+      901 ms  kimun.anchoring.declared-test
+      883 ms  kimun.declare.reading-test
+      760 ms  kimun.face.cli.declare-root-test
+{:test 161, :pass 1519, :fail 0, :error 1, :namespaces 25}

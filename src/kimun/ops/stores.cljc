@@ -5,7 +5,7 @@
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
-            [kimun.lib.declare.authoring :as authoring]
+            [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]))
 
