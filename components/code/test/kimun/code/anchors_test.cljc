@@ -1,4 +1,4 @@
-(ns kimun.lib.code.anchors-test
+(ns kimun.code.anchors-test
   "The one generic tree-sitter adapter over the grammar tables (Python,
    JavaScript, TypeScript, TSX, SQL): symbols with qualified paths, docstrings,
    signatures and imports; the uniform `{:symbol …}`/`{:docstring …}` selector
@@ -9,8 +9,8 @@
             [kimun.kernel.ports.default :as host]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.lib.analysis.ast-compact :as ast-compact]
-            [kimun.lib.code.anchors :as ca]
-            [kimun.lib.code.grammars :as g]
+            [kimun.code.interface :as ca]
+            
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.languages :as languages]))
@@ -52,7 +52,7 @@
 
 (deftest python-symbols-paths-kinds-docstrings-signatures
   (with-pod "python-symbols" "python"
-    (let [o (ca/code-outline g/python py)
+    (let [o (ca/code-outline ca/python py)
           by (into {} (map (juxt :path identity)) (:symbols o))]
       (is (= :python (:language o)))
       (is (= "Module doc." (:docstring o)))
@@ -72,7 +72,7 @@
 
 (deftest python-elements-are-hashed-parts
   (with-pod "python-elements" "python"
-    (let [els (ca/elements host/host g/python py)
+    (let [els (ca/elements host/host ca/python py)
           m (first (filter #(= {:symbol "Foo.m"} (:locator %)) els))
           md (first (filter #(= {:docstring "Foo.m"} (:locator %)) els))]
       (is (= :definition (:kind m)))
@@ -106,7 +106,7 @@
 
 (deftest typescript-and-tsx-share-the-table
   (with-pod "typescript" "typescript"
-    (let [o (ca/code-outline g/typescript ts-src)
+    (let [o (ca/code-outline ca/typescript ts-src)
           by (into {} (map (juxt :path identity)) (:symbols o))]
       (is (= ["./x" "y"] (:imports o)))
       (is (= ["Foo" "Foo.m" "top" "arrow" "I" "T" "E"] (mapv :path (:symbols o))))
@@ -119,11 +119,11 @@
       (is (= "arrow(a: number)" (:signature (by "arrow"))))
       (is (= [4 8] (:lines (by "Foo"))) "export is part of the definition")))
   (with-pod "tsx" "tsx"
-    (is (= ["App"] (mapv :path (:symbols (ca/code-outline g/tsx "export function App() { return <div/>; }\n")))))))
+    (is (= ["App"] (mapv :path (:symbols (ca/code-outline ca/tsx "export function App() { return <div/>; }\n")))))))
 
 (deftest javascript-functions-and-classes
   (with-pod "javascript" "javascript"
-    (let [o (ca/code-outline g/javascript
+    (let [o (ca/code-outline ca/javascript
                              (str "const { a } = require('a');\n"
                                   "class K { constructor(x) {} get v() { return 1; } }\n"
                                   "function f(a, b) {}\n"
@@ -146,7 +146,7 @@
 
 (deftest sql-tables-columns-views-indexes
   (with-pod "sql" "sql"
-    (let [o (ca/code-outline g/sql sql-src)
+    (let [o (ca/code-outline ca/sql sql-src)
           by (into {} (map (juxt :path identity)) (:symbols o))]
       (is (= ["public.orders" "public.orders.id" "public.orders.total" "big_orders" "idx_total"]
              (mapv :path (:symbols o))))

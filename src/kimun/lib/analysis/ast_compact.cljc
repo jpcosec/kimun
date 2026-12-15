@@ -7,7 +7,7 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.base.canon :as canon]
-            [kimun.lib.code.anchors :as code]
+            [kimun.code.interface :as code]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
 
@@ -19,7 +19,7 @@
 
 (defn- format-of
   "Classifies `path` as `:markdown`, `:clojure`, the id of a code grammar of
-   `kimun.lib.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
+   `kimun.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
    `:sql`), or `:other`."
   [path]
   (let [p (str path)]

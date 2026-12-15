@@ -1,10 +1,10 @@
-(ns kimun.lib.code.cli-test
+(ns kimun.code.cli-test
   "Static reading of Python command-line programs (argparse, click, Typer) from
    the tree-sitter CST: paths, help, arguments, handlers, and what stays
    unresolved."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.kernel.ports.treesitter :as ts]
-            [kimun.lib.code.cli :as cli]))
+            [kimun.code.interface :as cli]))
 
 (defmacro ^:private with-pod
   "Runs `body` only when the pod is available; otherwise says it skipped."

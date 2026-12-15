@@ -1,7 +1,7 @@
-(ns kimun.lib.code.anchors
+(ns kimun.code.anchors
   "ONE generic tree-sitter adapter for the code languages (Python, JavaScript,
    TypeScript, TSX, SQL), parameterized by the declarative table of each grammar
-   (`kimun.lib.code.grammars`); SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md
+   (`kimun.code.grammars`); SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md
    §4 points 1 and 2. A grammar is added with a table, never with code here.
 
    It reads the CST the pod gives (`kimun.kernel.ports.treesitter/parse-lang`) into
@@ -28,7 +28,7 @@
             [kimun.kernel.ports.hash :as hash]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.trees.language :as language]
-            [kimun.lib.code.grammars :as grammars]))
+            [kimun.code.grammars :as grammars]))
 
 ;; --- text --------------------------------------------------------------------------
 

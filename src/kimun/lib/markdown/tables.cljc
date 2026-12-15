@@ -19,7 +19,7 @@
             [kimun.kernel.base.canon :as canon]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.kernel.trees.language :as language]
-            [kimun.lib.code.anchors :as code]))
+            [kimun.code.interface :as code]))
 
 (defn- utf8-bytes
   "The UTF-8 bytes of `text` (CLJS: `TextEncoder`)."

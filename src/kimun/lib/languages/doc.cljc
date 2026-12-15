@@ -2,14 +2,14 @@
   "The `doc` of a file: what its text says by itself, before any declaration reads it.
    Markdown gives `:front` (YAML front matter), `:sections` and `:tables`; Clojure
    sources add `:code` (their outline), and the code languages their outline too.
-   Pure parsing over `kimun.lib.markdown`, `kimun.clojure.interface` and `kimun.lib.code`;
+   Pure parsing over `kimun.lib.markdown`, `kimun.clojure.interface` and `kimun.code.interface`;
    `kimun.lib.declare.reading` evaluates `(reading ...)` over it."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.kernel.ports.treesitter :as ts]
             [kimun.clojure.interface :as clojure-anchors]
-            [kimun.lib.code.anchors :as code-anchors]
-            [kimun.lib.code.cli :as code-cli]
+            [kimun.code.interface :as code-anchors]
+            [kimun.code.interface :as code-cli]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.tables :as tables]
             [kimun.lib.markdown.lines :as md-lines]))

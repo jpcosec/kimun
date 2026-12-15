@@ -72,7 +72,7 @@
       (str top "." sub)
       (if-let [[_ top] (re-find #"^kimun\.(ops|face)\." ns-name)]
         top
-        (if-let [[_ component] (re-find #"^kimun\.(yaml|scxml|clojure|typing|links|notation)\." ns-name)]
+        (if-let [[_ component] (re-find #"^kimun\.(yaml|scxml|clojure|typing|links|notation|code)\." ns-name)]
           (str "lib." component)
           "other")))))
 
