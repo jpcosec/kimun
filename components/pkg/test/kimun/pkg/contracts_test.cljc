@@ -9,7 +9,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.analysis.interface.io :as analysis-io]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.models.projection :as projection]
+            [kimun.models.interface.projection :as projection]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.pkg.contracts :as contracts]

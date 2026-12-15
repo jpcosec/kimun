@@ -22,7 +22,7 @@
             [kimun.base.interface.err :as err]
             [kimun.lib.declare.gate :as gate]
             [kimun.lib.declare.resolve :as resolve]
-            [kimun.lib.models.projection :as projection]
+            [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.repl :as repl]

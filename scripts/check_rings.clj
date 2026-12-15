@@ -47,6 +47,7 @@
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}
+   "kimun.models."        #{"clojure." "clj-yaml."}
    "kimun.lib.links."         #{"clojure."}
    "kimun.links."         #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}

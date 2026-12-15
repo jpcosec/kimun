@@ -54,7 +54,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.lib.models.payload :as payload]))
+            [kimun.models.interface.payload :as payload]))
 
 (def store-file
   "The store manifest of an SLDB v1 store."

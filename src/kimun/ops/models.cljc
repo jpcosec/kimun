@@ -8,12 +8,12 @@
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.markdown.blocks :as blocks]
-            [kimun.lib.models.descriptor :as descriptor]
-            [kimun.lib.models.edit :as edit]
-            [kimun.lib.models.extract :as extract]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.models.render :as render]
-            [kimun.lib.models.validate :as validate]
+            [kimun.models.interface.descriptor :as descriptor]
+            [kimun.models.interface.edit :as edit]
+            [kimun.models.interface.extract :as extract]
+            [kimun.models.interface.projection :as projection]
+            [kimun.models.interface.render :as render]
+            [kimun.models.interface.validate :as validate]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]))
 

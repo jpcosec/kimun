@@ -18,7 +18,7 @@
             [kimun.action.interface.rules :as rules]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.models.projection :as projection]
+            [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as sm]
             [kimun.lib.session.session :as session]
             [kimun.ops.detector :as detector]

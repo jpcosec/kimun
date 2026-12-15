@@ -20,7 +20,7 @@
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.declare.reading-cache :as reading-cache]
-            [kimun.lib.models.projection :as projection]
+            [kimun.models.interface.projection :as projection]
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.lib.session.engine :as engine]))
 
