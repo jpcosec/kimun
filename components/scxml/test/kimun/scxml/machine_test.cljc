@@ -13,7 +13,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.scxml.interface :as sm]
-            [kimun.lib.session.session :as session]))
+            [kimun.session.interface.session :as session]))
 
 (defn- fixture-db
   "The db of the lifecycle fixture."

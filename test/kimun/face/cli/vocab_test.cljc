@@ -9,7 +9,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.rdf.interface.engine :as engine]
             [kimun.rdf.interface.process :as process]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.test-util :as ktu]))
 
 (defn- available? []

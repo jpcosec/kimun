@@ -1,4 +1,4 @@
-(ns kimun.lib.session.session
+(ns kimun.session.session
   "Stateful Ring 2 live Kernel REPL session powered by `sci.core` and
    `kimun.kernel.graph.db`. Evaluates S-expressions inside a namespace-pinned,
    sandboxed `sci` context with full Clojure (`defn`, `def`, `let`, `for`,
@@ -24,8 +24,8 @@
             [kimun.lib.declare.resolve :as resolve]
             [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as scxml]
-            [kimun.lib.session.engine :as engine]
-            [kimun.lib.session.repl :as repl]
+            [kimun.session.engine :as engine]
+            [kimun.session.repl :as repl]
             [kimun.graph.interface.types :as types]
             [sci.core :as sci])
   (:import [java.io BufferedInputStream BufferedOutputStream PushbackReader]

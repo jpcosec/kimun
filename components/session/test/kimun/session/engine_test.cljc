@@ -1,4 +1,4 @@
-(ns kimun.lib.session.engine-test
+(ns kimun.session.engine-test
   "Tests for Ring 2 persistent, incremental, swappable EngineStore contract,
    lossless tx-maps->db hydration, warm Datalevin open (`:noop`, `:incremental-files`,
    `:rebuild`), `--engine` CLI option, and PG/LPG standard mappings."
@@ -10,9 +10,9 @@
             [kimun.ports.interface.default :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.pkg.interface.contracts :as contracts]
-            [kimun.lib.session.engine :as engine]
-            [kimun.lib.session.engine-mappings :as engine-mappings]
-            [kimun.lib.session.session :as session]
+            [kimun.session.engine :as engine]
+            [kimun.session.engine-mappings :as engine-mappings]
+            [kimun.session.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

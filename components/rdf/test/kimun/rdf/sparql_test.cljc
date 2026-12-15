@@ -9,7 +9,7 @@
             [kimun.rdf.engine :as engine]
             [kimun.rdf.process :as process]
             [kimun.rdf.sparql :as sparql]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.test-util :as ktu]))
 
 (defn- available? []

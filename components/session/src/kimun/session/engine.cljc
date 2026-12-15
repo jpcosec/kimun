@@ -1,4 +1,4 @@
-(ns kimun.lib.session.engine
+(ns kimun.session.engine
   "Ring 2 persistent, incremental, and swappable engine protocol (`EngineStore`)
    plus watermark calculation over git blobs (`docs/v2/drafts/diseno-anillos-templates-y-paquetes.md`
    §2, `task-base-persistente-incremental-e-intercambiable-en-anillo-2`).

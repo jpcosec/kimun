@@ -6,8 +6,8 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.projection.write :as write]
             [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.session.engine :as engine]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.engine :as engine]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

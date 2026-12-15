@@ -1,4 +1,4 @@
-(ns kimun.lib.session.repl
+(ns kimun.session.repl
   "Pure Ring 0 S-expression REPL interpreter over `kimun.kernel.graph.db`: evaluates
    symbolic expressions to query or transact relations, propositions, types,
    type bindings, plugins, and commands without touching disk or global state."

@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

@@ -1,0 +1,36 @@
+rings and docstrings ok: 244 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.engine-multiprocess-test
+
+Ran 2 tests containing 7 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.engine-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.session-test
+
+Ran 7 tests containing 66 assertions.
+0 failures, 0 errors.
+
+Ran 5 namespaces in 18 s
+     7758 ms  kimun.session.engine-test
+     6352 ms  kimun.session.engine-multiprocess-test
+     4078 ms  kimun.face.cli.main-test
+       89 ms  kimun.session.session-test
+        6 ms  kimun.session.repl-test
+{:test 33, :pass 503, :fail 0, :error 0, :namespaces 5}

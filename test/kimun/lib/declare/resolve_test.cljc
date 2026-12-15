@@ -5,7 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.resolve :as resolve]
-            [kimun.lib.session.session :as session]))
+            [kimun.session.interface.session :as session]))
 
 (defn- ex-type-and-data [f]
   (try (f) nil

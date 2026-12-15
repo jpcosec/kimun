@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.session.session]
+            [kimun.session.interface.session]
             [kimun.ops.workspace :as ws]
             [kimun.test-util :as ktu]))
 
@@ -48,7 +48,7 @@
         request! (fn [] (let [sig (ws/current-signature! tmp st)]
                           (ws/ensure-session! tmp st sess-key sig {:memory true})))
         titles (fn [] (pr-str (map :b (filter #(str/ends-with? (str (:r %)) "has-title")
-                                              (:propositions (:db (kimun.lib.session.session/snapshot
+                                              (:propositions (:db (kimun.session.interface.session/snapshot
                                                                    (:session (get-in @st [:sessions sess-key])))))))))]
     (try
       (put! "kimun/notes.clj"
@@ -76,5 +76,5 @@
           (request!)
           (is (identical? before (get-in @st [:sessions sess-key])))))
       (finally
-        (some-> (get-in @st [:sessions sess-key :session]) kimun.lib.session.session/close!)
+        (some-> (get-in @st [:sessions sess-key :session]) kimun.session.interface.session/close!)
         (fs/delete-tree tmp)))))

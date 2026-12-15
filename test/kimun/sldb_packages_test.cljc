@@ -10,7 +10,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.pkg.interface.resolver :as resolver]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

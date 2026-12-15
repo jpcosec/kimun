@@ -6,7 +6,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

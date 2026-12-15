@@ -32,8 +32,8 @@
             [kimun.support.interface.support :as support]
             [kimun.languages.interface.languages :as languages]
             [kimun.scxml.interface :as scxml]
-            [kimun.lib.session.engine :as engine]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.engine :as engine]
+            [kimun.session.interface.session :as session]
             [kimun.ops.author :as author]
             [kimun.ops.plugins :as plugins]))
 

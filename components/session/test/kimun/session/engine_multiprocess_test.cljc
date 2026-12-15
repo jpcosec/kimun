@@ -1,4 +1,4 @@
-(ns kimun.lib.session.engine-multiprocess-test
+(ns kimun.session.engine-multiprocess-test
   "Two processes on one durable Datalevin store, as the resident and a cold `kimun` on
    the same repo: A opens it, B rebuilds it, then A writes a delta on its open
    connection; a third process must see A's write. With the old rebuild (a sibling
@@ -10,7 +10,7 @@
             [clojure.test :refer [deftest is]]))
 
 (defn- role [r store sig]
-  (p/process ["bb" "-cp" "src:resources:components/action/src:components/anchoring/src:components/base/src:components/graph/src:components/ports/src:components/projection/src:components/query/src:components/support/src:components/trees/src:components/yaml/src" "-f" "test/fixtures/engine/two_processes.clj" r store sig]
+  (p/process ["bb" "-cp" "src:resources:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" "-f" "test/fixtures/engine/two_processes.clj" r store sig]
              {:out :string :err :string}))
 
 (deftest a-write-after-another-process-rebuilt-the-store-is-kept

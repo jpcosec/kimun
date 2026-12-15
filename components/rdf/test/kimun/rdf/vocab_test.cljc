@@ -8,7 +8,7 @@
             [kimun.rdf.process :as process]
             [kimun.rdf.turtle :as turtle]
             [kimun.rdf.vocab :as vocab]
-            [kimun.lib.session.session :as session]))
+            [kimun.session.interface.session :as session]))
 
 (def ^:private rdf-ns "http://www.w3.org/1999/02/22-rdf-syntax-ns#")
 (def ^:private rdfs-ns "http://www.w3.org/2000/01/rdf-schema#")

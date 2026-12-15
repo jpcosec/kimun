@@ -13,7 +13,7 @@
             [kimun.face.cli.main :as main]
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
-            [kimun.lib.session.repl :as repl]
+            [kimun.session.interface.repl :as repl]
             [kimun.notation.notation :as n]
             [kimun.notation.spec-export :as se]
             [kimun.views.interface.views :as views]

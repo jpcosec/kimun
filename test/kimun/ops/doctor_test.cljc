@@ -14,7 +14,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as turtle]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.doctor :as doctor]
             [kimun.test-util :as ktu]))
 

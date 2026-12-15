@@ -7,7 +7,7 @@
             [kimun.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

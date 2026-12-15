@@ -14,7 +14,7 @@
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.pkg.contracts :as contracts]
             [kimun.rdf.interface.process :as rdf-process]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
             [kimun.ops.envelope :as envelope]
             [kimun.ops.plugins :as plugins]))

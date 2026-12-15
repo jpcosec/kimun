@@ -8,7 +8,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.reading :as reading]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.sdk :as sdk]))
 
 (defn- open-architecture-session

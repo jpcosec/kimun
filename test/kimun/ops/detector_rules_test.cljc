@@ -20,7 +20,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as sm]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.detector :as detector]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))

@@ -12,7 +12,7 @@
             [kimun.rdf.interface.process :as process]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.rdf.interface.vocab :as vocab]
-            [kimun.lib.session.session :as session]))
+            [kimun.session.interface.session :as session]))
 
 (defn- usage!
   "Raises `:cli/usage` for `vocab` `sub`."

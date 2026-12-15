@@ -1,4 +1,4 @@
-(ns kimun.lib.session.engine-mappings
+(ns kimun.session.engine-mappings
   "Standard Ring 2 projections from canonical `kimun.kernel.graph.db` onto
    relational (Postgres / W3C Direct Mapping + R2RML) and property-graph
    (Neo4j / W3C RDF-star -> LPG / neosemantics) storage layouts."

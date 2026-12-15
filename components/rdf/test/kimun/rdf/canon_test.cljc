@@ -10,7 +10,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.rdf.iri :as iri]
             [kimun.rdf.turtle :as turtle]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.sdk :as sdk]
             [kimun.test-util :as ktu]))
 

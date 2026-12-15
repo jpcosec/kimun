@@ -11,7 +11,7 @@
             [kimun.rdf.interface.shapes :as rdf-shapes]
             [kimun.rdf.interface.sparql :as rdf-sparql]
             [kimun.rdf.interface.turtle :as rdf]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.grammar :as grammar]))
 
 (defn- anchor-resolution

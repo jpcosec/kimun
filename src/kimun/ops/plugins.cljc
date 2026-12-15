@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.analysis.interface.ast-compact :as ast-compact]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
             [kimun.graph.interface.db :as db]
@@ -22,7 +22,7 @@
             [kimun.lib.declare.reading-cache :as reading-cache]
             [kimun.models.interface.projection :as projection]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.lib.session.engine :as engine]))
+            [kimun.session.interface.engine :as engine]))
 
 (def project-dir
   "Convention directory holding governed declarations and plugins (`kimun/`)."

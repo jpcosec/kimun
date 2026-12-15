@@ -17,3 +17,5 @@
 (defn verify-ring3-projection "Delegates to `kimun.pkg.contracts/verify-ring3-projection`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/verify-ring3-projection args))
 
 (defn verify-ring4-face "Delegates to `kimun.pkg.contracts/verify-ring4-face`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/verify-ring4-face args))
+
+(defn sync! "Delegates to `kimun.pkg.contracts/sync!` (DerivedEngine protocol method); see the component interface. Used by the multiprocess session fixture." [& args] (apply impl/sync! args))

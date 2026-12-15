@@ -6,7 +6,7 @@
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
             [kimun.lib.declare.authoring :as authoring]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]))
 
 (defn seen-dir

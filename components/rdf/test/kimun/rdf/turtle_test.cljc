@@ -13,7 +13,7 @@
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.iri :as iri]
             [kimun.rdf.turtle :as t]
-            [kimun.lib.session.session :as session]))
+            [kimun.session.interface.session :as session]))
 
 (def golden-path
   "The TriG the fixture session compiles to, byte for byte."

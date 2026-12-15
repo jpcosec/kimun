@@ -1,10 +1,10 @@
-(ns kimun.lib.session.session-test
+(ns kimun.session.session-test
   "Tests for `kimun.lib.session.session`: live `sci` Kernel REPL sessions, dynamic
    `defn`/macro DB transactions, plugin/command dispatch, governed source
    loading, sandbox enforcement, and caller namespace isolation."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.session.session :as session]
+            [kimun.session.session :as session]
             [kimun.graph.interface.db :as db]
             [kimun.test-util :as ktu]))
 

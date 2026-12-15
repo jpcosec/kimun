@@ -8,7 +8,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.models.extract :as extract]
             [kimun.models.projection :as projection]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 

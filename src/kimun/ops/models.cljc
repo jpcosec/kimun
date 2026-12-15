@@ -14,7 +14,7 @@
             [kimun.models.interface.projection :as projection]
             [kimun.models.interface.render :as render]
             [kimun.models.interface.validate :as validate]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ops.plugins :as plugins]))
 
 (defn normalize-path

@@ -2,7 +2,7 @@
   "The catalog of the Kernel SDK: one entry per function `make-sdk-fns` exposes, with its
    arguments and what it does (`sdk-catalog`, the help of the REPL and of MCP)."
   (:require [kimun.base.interface.ref :as ref]
-            [kimun.lib.session.repl :as repl]
+            [kimun.session.interface.repl :as repl]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.notation.interface.notation :as notation]
             [kimun.support.interface.support :as support]

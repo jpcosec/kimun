@@ -9,8 +9,9 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.lib.session.engine :as engine]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.engine :as engine]
+            [kimun.session.interface.session :as session]
+            [kimun.session.session :as session-impl] ;; impl: only for binding ^:dynamic *shape-violations-fn* (an interface alias var would not be the impl var)
             [kimun.ops.author :as author]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
@@ -25,7 +26,7 @@
             [kimun.ports.interface.exec :as exec]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.lib.session.repl :as repl]
+            [kimun.session.interface.repl :as repl]
             [kimun.lib.declare.amend :as amend]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propagate :as propagate]
@@ -81,7 +82,7 @@
        (let [f (session/hook-fn session (:name hook))]
          (when-not (fn? f)
            (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
-         (binding [session/*shape-violations-fn* shape-fn]
+         (binding [session-impl/*shape-violations-fn* shape-fn]
            (f ctx)))))))
 
 (defn- anchor-fingerprint

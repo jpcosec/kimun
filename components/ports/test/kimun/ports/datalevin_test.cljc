@@ -5,7 +5,7 @@
    pure Ring 0 `kimun.kernel.query.datalog`."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.session.session :as session]
+            [kimun.session.interface.session :as session]
             [kimun.ports.datalevin :as datalevin]
             [kimun.ports.default :as host]
             [kimun.query.interface.datalog :as datalog]
