@@ -536,6 +536,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/graph/node`, `/api/graph/edges-from`, `/api/graph/edges-to`, `/api/graph/neighbors`, `/api/graph/descendants`, `/api/graph/parent`, `/api/graph/roots`, `/api/graph/cycles`, `/api/graph/export`, `/api/graph/find`, `/api/graph/path`, `/api/graph/order`, `/api/graph/components`, `/api/graph/similar` | cada uno el envelope de su subcomando `kimun graph` (ver la lista de parámetros abajo) |
 | GET | `/api/models`, `/api/models/show`, `/api/models/check` | `models list`, `models show` (`?name=`) y `models check` (`?name=`) |
 | GET | `/api/grep` | `grep` (`?pattern=`, `glob=` repetible, `literal=`, `ignore-case=`, `context=`, `limit=`) |
+| GET | `/api/search` | `search` (`?q=`, `k=`, `class=`; K6: términos del grafo rankeados) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 | POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
