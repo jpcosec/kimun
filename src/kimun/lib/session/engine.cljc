@@ -19,7 +19,7 @@
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.kernel.projection.write :as write-seen]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.lib.pkg.contracts :as contracts]))
 
 (def engine-schema-version

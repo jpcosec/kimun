@@ -35,7 +35,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.lib.views.model :as m]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]

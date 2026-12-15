@@ -51,7 +51,7 @@
             [kimun.kernel.action.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.hierarchy :as hierarchy]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.kernel.support.support :as support]))
 
 (def scxml-iri

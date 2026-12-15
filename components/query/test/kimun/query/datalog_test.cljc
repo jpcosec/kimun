@@ -1,10 +1,10 @@
-(ns kimun.kernel.query.datalog-test
+(ns kimun.query.datalog-test
   "Unit tests for pure Ring 0 `kimun.kernel.query.datalog`: Datomic schema,
    `db->tx-data` / `db->datoms` projections, Datalog queries (joins, `:in`,
    predicates, `not`, fixpoint recursive rules, all `:find` shapes), and `pull`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.datalog :as datalog]
             [kimun.graph.interface.db :as db]))
 
 (def h host/host)

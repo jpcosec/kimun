@@ -44,7 +44,7 @@
             [kimun.graph.interface.types :as types]
             [kimun.ports.interface.default :as default-host]
             [kimun.ports.interface.exec :as exec]
-            [kimun.kernel.query.datalog :as datalog]))
+            [kimun.query.interface.datalog :as datalog]))
 
 (defn event-type
   "The trigger keyword of `event`: the keyword itself or the `:type` of an

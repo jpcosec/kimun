@@ -14,7 +14,7 @@
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.default :as host-default]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]

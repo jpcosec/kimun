@@ -10,7 +10,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.pkg.manifest :as manifest]
             [kimun.lib.rdf.engine :as rdf-engine]

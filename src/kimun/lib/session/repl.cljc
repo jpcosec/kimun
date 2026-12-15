@@ -4,7 +4,7 @@
    type bindings, plugins, and commands without touching disk or global state."
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.types :as types]))

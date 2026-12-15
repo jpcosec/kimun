@@ -33,6 +33,7 @@
    "kimun.kernel.graph."      #{"clojure."}
    "kimun.graph."      #{"clojure."}
    "kimun.kernel.query."      #{"clojure."}
+   "kimun.query."      #{"clojure."}
    "kimun.kernel.trees."      #{}
    "kimun.kernel.anchoring."  #{"clojure."}
    "kimun.kernel.projection." #{"clojure." "babashka."}
@@ -129,7 +130,7 @@
 
 (def kernel-component-prefixes
   "kernel module name -> namespace prefix of its Polylith component"
-  {"graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base."})
+  {"query" "kimun.query." "graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base."})
 
 (def component-prefixes
   "lib name → namespace prefix of its Polylith component. A lib moved to

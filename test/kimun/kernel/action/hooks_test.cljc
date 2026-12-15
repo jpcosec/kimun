@@ -13,7 +13,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.exec :as exec]
-            [kimun.kernel.query.datalog :as datalog]))
+            [kimun.query.interface.datalog :as datalog]))
 
 (defn- hook-op
   "A `:def-hook` op named `n` with `spec` merged over a manual calculate hook."

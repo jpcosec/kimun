@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.datalevin :as datalevin]
             [kimun.ports.interface.default :as host]
-            [kimun.kernel.query.datalog :as datalog]
+            [kimun.query.interface.datalog :as datalog]
             [kimun.lib.pkg.contracts :as contracts]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.engine-mappings :as engine-mappings]

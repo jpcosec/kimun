@@ -1,4 +1,4 @@
-(ns kimun.kernel.query.datalog
+(ns kimun.query.datalog
   "Pure Ring 0 Datomic-style schema, transaction/datom projection, Datalog query
    evaluator, and entity pull engine over `kimun.kernel.graph.db`. Maps normalized
    Kimun entities, propositions, relations, universal types, plugins,
