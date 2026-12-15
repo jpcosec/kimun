@@ -580,7 +580,7 @@
             impl (impl-ns comp sub)
             ifns (interface-ns comp sub)
             path (str "components/" comp "/src/kimun/" comp "/interface/"
-                      (str/replace sub "." "/") ".cljc")
+                      (str/replace (str/replace sub "-" "_") "." "/") ".cljc")
             classified (for [v (sort vars)
                              :when (contains? (:vars info) v)]
                          [v (get (:vars info) v)])
