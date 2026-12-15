@@ -136,8 +136,8 @@ Insumo de G1: la revisión `docs/reviews/wittgenstein-superset/` (propuestas P4 
 
 - **Parser Markdown**: sin deuda abierta. `blocks/parse` y `kimun.lib.markdown.cst-ast` son
   **pod-only**: leen con el pod tree-sitter (decisión 29) y con nada más. Sin pod no hay
-  lectura de Markdown y los dos lanzan `:markdown/parser-unavailable` (`src/kimun/lib/markdown/blocks.cljc`
-  `unavailable!`/`parse-pod`; `src/kimun/lib/markdown/cst_ast.cljc:283-295`). **Decisión 11
+  lectura de Markdown y los dos lanzan `:markdown/parser-unavailable` (`components/markdown/src/kimun/markdown/blocks.cljc`
+  `unavailable!`/`parse-pod`; `components/markdown/src/kimun/markdown/cst_ast.cljc`). **Decisión 11
   cumplida el 2026-12-11** (`40331019`, cerrada en `53a794fb`): el parser in-process, su
   bandera `KIMUN_PARSER=treesitter` (decisión 13) y el oráculo diferencial con su test de
   paridad están borrados; `grep -rn parse-native src test` no devuelve nada.
