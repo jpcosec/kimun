@@ -33,6 +33,7 @@
    "declare"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.declare/dispatch sub args opts ctx))
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.fields/dispatch sub args opts ctx))
    "history"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.history/dispatch sub args opts ctx))
+   "edit"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.edit/dispatch sub args opts ctx))
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.sparql/dispatch sub args opts ctx))
    "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.graph/dispatch sub args opts ctx))
    "grep"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.grep/dispatch sub args opts ctx))
@@ -110,6 +111,8 @@
              "                              the provenance activities every write records (refs/kimun/activities)"
              "  history revert ID | --group G [--actor A] [--reason R]"
              "                              revert activities LIFO; a conflict writes nothing"
+             "  edit FILE --edits EDN|-f FILE --expected-hash H [--actor A] [--reason R] [--group G]"
+             "                              apply [{:old s :new s}] replacements to FILE atomically (hash-checked; an activity, revertable)"
              "  declare read [FILE…] [--declared-only]   evaluate declaration files (Clojure; none: the *.clj under kimun/) as one project and show their propositions, and the ones their (reading …) readers read from the project files; --declared-only runs no reader"
              "  declare add --to FILE 'FORM' [--context NAME]   append one form to a declaration file if the set still evaluates and the form is new (--context creates the file); one of the two writes of the group"
              "             [--by NAME] [--entry NAME]   the author the form is signed with (default $KIMUN_AUTHOR, else git user.name, else kimun-<entry>)"

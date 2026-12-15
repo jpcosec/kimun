@@ -203,6 +203,24 @@
       :else
       (v/fail :serve/bad-body "Expected {path, blocks} or {path, content}" {} 6))))
 
+(defn- author-edit
+  "`POST /api/author/edit` `{path, edits, expected_hash|expected-hash, actor?, reason?, group?}`: apply exact
+   replacements to an existing file (`edit-file!`); `expected_hash` is required and a
+   mismatch writes nothing."
+  [request ctx]
+  (let [{:keys [path edits actor reason group]} (:json request)
+        expected (or (get-in request [:json :expected_hash]) (get-in request [:json :expected-hash]))]
+    (cond
+      (or (not (string? path)) (str/blank? path)) (v/missing-parameter :path)
+      (not (sequential? edits)) (v/missing-parameter :edits)
+      (or (not (string? expected)) (str/blank? expected)) (v/missing-parameter :expected_hash)
+      :else
+      (let [opts (cond-> {:expected-hash expected}
+                   (and (string? actor) (seq actor)) (assoc :actor actor)
+                   (and (string? reason) (seq reason)) (assoc :reason reason)
+                   (and (string? group) (seq group)) (assoc :group group))]
+        (run-command ctx ["eval" "--" (str "(edit-file! " (pr-str path) " " (pr-str (vec edits)) " " (pr-str opts) ")")])))))
+
 (defn- author-declare
   "`POST /api/author/declare` `{to, form, context?}`: validate and append one declaration form,
    signed by the author of this server: $KIMUN_AUTHOR of its environment, else
@@ -376,6 +394,7 @@
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
    {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}
    {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}
+   {:method :post :path "/api/author/edit" :write? true :paths [:path] :handler author-edit}
    {:method :get :path "/api/history" :handler (command-route ["history" "list"]
                                                               :query {:group "--group" :actor "--actor" :path "--path" :since "--since"})}
    {:method :get :path "/api/history/show" :paths [:id]

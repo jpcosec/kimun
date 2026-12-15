@@ -180,6 +180,12 @@
     :read-only false
     :doc "Atomically write content to a project-confined path (blocked in --read-only mode). With :expected-hash (the :content-hash of decompose-doc) and the file changed on disk: with :base (the :content that was read) the edit is merged by lines over the current file, keeping changes made elsewhere, and fails with authoring/conflict (data :conflicts, each {:base-from :base-to :ours :theirs}) without writing when both touched the same lines; without :base it fails with authoring/conflict without writing. A kimun/**/*.clj path is checked first: if the project's declarations would no longer read with the new content, the declare/* error propagates and nothing is written. Returns {:path :kind :bytes :line-count :merged :written true :document} (:merged true when a merge was written), :document being the decompose-doc of the written file (its :content-hash chains a second write)."
     :example "(write-file! \"notes/demo.md\" \"# Demo\\n\")"}
+   {:name "edit-file!"
+    :signature "(edit-file! path [{:old s :new s :replace-all? bool} ...] {:expected-hash h :actor a :reason r :group g})"
+    :category "authoring"
+    :read-only false
+    :doc "Apply exact replacements to an existing file, atomically and through the provenance funnel (like write-file!: the answer carries :activity, and revert! undoes it). :expected-hash (the :content-hash of the read) is required; a mismatch fails with authoring/conflict and writes nothing. Every :old is matched against the same snapshot: exactly once (unless the edit carries :replace-all?), else edit/ambiguous; not found is edit/missing; overlapping spans are edit/overlap — always naming the edit index, and a failing edit writes nothing. When the exact match fails, fallbacks are tried in order, each still unique: :line-trimmed, :whitespace-normalized, :indentation-flexible, :typographic (quotes/dashes to ASCII); the answer's :matchers names the matcher each edit used. A fallback span with more than twice the lines of :old is refused (edit/span-too-large). Returns {:path :kind :bytes :line-count :written true :document :activity :matchers [...] :replacements n :diff}."
+    :example "(edit-file! \"notes/demo.md\" [{:old \"Parrafo.\" :new \"Parrafo nuevo.\"}] {:expected-hash h})"}
    {:name "save-blocks!"
     :signature "(save-blocks! path blocks) | (save-blocks! path blocks {:expected-hash h :base seen-text})"
     :category "authoring"

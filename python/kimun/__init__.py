@@ -12,7 +12,7 @@ The contract is docs/v2/18 §6. Two rules hold everywhere in this package:
 
 from __future__ import annotations
 
-from . import cli, declare, graph, grep, history, include, ingest, models, packages, serve
+from . import cli, declare, edit, graph, grep, history, include, ingest, models, packages, serve
 from .cli import (
     BIN_ENV,
     Envelope,
@@ -34,6 +34,7 @@ __all__ = [
     "__version__",
     "cli",
     "declare",
+    "edit",
     "envelope_to_exit",
     "graph",
     "grep",

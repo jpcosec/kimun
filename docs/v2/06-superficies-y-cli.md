@@ -376,6 +376,8 @@ lectura para `get`.
 | `history list` | `[--group G] [--actor A] [--path P] [--since ISO]` | las actividades de procedencia que registra cada escritura (`refs/kimun/activities`, o `.kimun/activities/` sin git; nunca en el árbol de trabajo), de la más antigua a la más nueva: `{:root :count :activities [{:id :actor :op :at :reason? :group? :reverts? :entries [{:path :before :after :created-dirs}]}]}` con `:before`/`:after` `{:sha256 :git-blob}` o `:absent` |
 | `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
 | `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde `:already-reverted`. La reversión es en sí una actividad con `:reverts` |
+| `edit FILE` | `--edits EDN` \| `-f FILE` (uno de los dos), `--expected-hash H` (obligatorio), `[--actor A] [--reason R] [--group G]` | aplica reemplazos exactos `[{:old s :new s :replace-all? bool}]` a un archivo existente sobre una sola foto del contenido, vía el SDK `edit-file!` (K3): cada `:old` debe aparecer exactamente una vez (salvo `:replace-all?` en la edición), sin solapes; si el exacto falla van los respaldos —líneas recortadas, espacios normalizados, indentación flexible, comillas tipográficas a ASCII—, cada uno aún único y rechazado si abarca más del doble de líneas que `:old`; `:data` trae `:matchers` (el respaldo que usó cada edición), `:replacements`, `:diff` y `:activity` (queda registrado y `history revert` lo deshace). Sin hash o hash viejo ⇒ no escribe nada (`cli/usage` / `authoring/conflict`, exit 4); errores de edición tipados `edit/missing` (1), `edit/ambiguous` (2), `edit/overlap`, `edit/span-too-large`, `edit/invalid` (3), siempre nombrando el índice |
+
 
 ### declare
 
@@ -455,9 +457,10 @@ Las herramientas son una tabla de datos (`kimun.mcp.mcp/tools`, como las rutas d
 | `kimun_history_list` | `group?`, `actor?`, `path?`, `since?` | `history list [--group G] [--actor A] [--path P] [--since ISO]` |
 | `kimun_history_show` | `id` | `history show ID` |
 | `kimun_history_revert` | `id` o `group`, `actor?`, `reason?` | `history revert ID \| --group G [--actor A] [--reason R]` (escribe) |
+| `kimun_edit_file` | `path`, `edits` (EDN: lista de `{:old :new :replace-all?}`), `expected_hash`, `actor?`, `reason?`, `group?` | `edit FILE --edits EDN --expected-hash H [--actor A] [--reason R] [--group G]` (escribe; actividad revertible) |
 
-La tabla nombra las **44** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
-44 —41 hasta `kimun_grep` y las tres de `history` de K1; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
+La tabla nombra las **45** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
+45 —41 hasta `kimun_grep`, las tres de `history` de K1 y `kimun_edit_file` de K3; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 
@@ -530,6 +533,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/grep` | `grep` (`?pattern=`, `glob=` repetible, `literal=`, `ignore-case=`, `context=`, `limit=`) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
+| POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
 | GET | `/api/history` | `history list` (`?group=&actor=&path=&since=`) |
 | GET | `/api/history/show` | una actividad (`?id=`) |
 | POST | `/api/history/revert` | revierte por `{id}` o `{group}` (escribe; conflicto ⇒ diffs sin escribir) |
@@ -552,7 +556,7 @@ local conserva `docs ingest FILE`.
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y
   `find` pide `?q=` y `export` acepta `?relation=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
   grafo no nombra es `graph/missing` (404);
-- escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save}`,
+- escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save,edit}`,
   `/api/eval`, `/db/query`, `/detector/tick`;
 - agregadas: `GET /db/summary`, `/api/catalog`, `/api/types`, `/api/plugins`;
 - modelos declarados: `GET /api/models` (`models list`) y `GET /api/models/show?name=`

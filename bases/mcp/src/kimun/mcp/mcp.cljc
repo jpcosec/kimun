@@ -36,7 +36,7 @@
 (defn- files-of [a] (vec (get a "files")))
 
 (def tools
-  "The tools, as data. Only `kimun_declare_add`, `kimun_declare_remove`, `kimun_declare_generate` and `kimun_history_revert` write."
+  "The tools, as data. Only `kimun_declare_add`, `kimun_declare_remove`, `kimun_declare_generate`, `kimun_history_revert` and `kimun_edit_file` write."
   [{:name "kimun_declare_read" :read-only true
     :description "Evaluate declaration files as one project and list the propositions they produce, plus the ones their (reading ...) readers read from the project files (each with its source); declared_only runs no reader."
     :inputSchema (obj {:files files-prop
@@ -128,6 +128,19 @@
                        :form {:type "string" :description "The top-level Clojure form to remove, e.g. (isa x Y)"}}
                       ["to" "form"])
     :argv (fn [a] ["declare" "remove" "--to" (get a "to") (get a "form")])}
+   {:name "kimun_edit_file" :read-only false :raw true
+    :description "WRITES: apply exact replacements to an existing file atomically through the SDK edit-file!: `edits` is an EDN list of {:old s :new s :replace-all? bool} maps matched against one snapshot (unique unless replace-all, non-overlapping, with trimmed/whitespace/indentation/typographic fallbacks reported per edit); `expected_hash` (sha256 of the file as read) is required and a mismatch writes nothing. Recorded as a provenance activity (revertable with kimun_history_revert)."
+    :inputSchema (obj {:path {:type "string" :description "Project file to edit, relative to the working directory"}
+                       :edits {:type "string" :description "EDN list of {:old s :new s :replace-all? bool} maps, e.g. [{:old \"alpha\" :new \"ALPHA\"}]"}
+                       :expected_hash {:type "string" :description "SHA-256 of the file as read (the :content-hash of decompose-doc)"}
+                       :actor {:type "string" :description "Actor recorded on the activity"}
+                       :reason {:type "string" :description "Reason recorded on the activity"}
+                       :group {:type "string" :description "Group recorded on the activity"}}
+                      ["path" "edits" "expected_hash"])
+    :argv (fn [a] (cond-> ["edit" (get a "path") "--edits" (get a "edits") "--expected-hash" (get a "expected_hash")]
+                    (get a "actor") (into ["--actor" (get a "actor")])
+                    (get a "reason") (into ["--reason" (get a "reason")])
+                    (get a "group") (into ["--group" (get a "group")])))}
    {:name "kimun_history_list" :read-only true
     :description "List the provenance activities every write records (oldest first), filtered by group, actor, path or since (ISO instant)."
     :inputSchema (obj {:group {:type "string" :description "Only activities of this group"}

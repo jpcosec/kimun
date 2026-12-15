@@ -24,6 +24,8 @@
    :engine      {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
+   :edits       {:ref "EDN" :desc "edit: EDN list of {:old s :new s :replace-all? bool} maps"}
+   :expected-hash {:ref "H" :desc "edit: required sha256 of the file as read (:content-hash of decompose-doc)"}
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
    :from-v1     {:ref "PATH" :desc "SLDB v1 store (a .sldb directory) to read (stores ingest)"}
    :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}

@@ -209,6 +209,23 @@ class Client:
             body["context"] = context
         return self.data("POST", "/api/author/declare", body=body)
 
+    def author_edit(self, path: str, edits: Sequence[Mapping[str, Any]], expected_hash: str,
+                    *, actor: Optional[str] = None, reason: Optional[str] = None,
+                    group: Optional[str] = None) -> Mapping[str, Any]:
+        """`POST /api/author/edit` `{path, edits, expected_hash, actor?, reason?, group?}`.
+
+        Applies exact replacements through the SDK `edit-file!`; the hash of the
+        file as read is required and a mismatch writes nothing.
+        """
+        body: dict = {"path": path, "edits": list(edits), "expected_hash": expected_hash}
+        if actor:
+            body["actor"] = actor
+        if reason:
+            body["reason"] = reason
+        if group:
+            body["group"] = group
+        return self.data("POST", "/api/author/edit", body=body)
+
     def types_check(self) -> Mapping[str, Any]:
         """`GET /types/check`: `types check` over the project's declared types."""
         return self.data("GET", "/types/check")

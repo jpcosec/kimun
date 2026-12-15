@@ -55,7 +55,8 @@
             [kimun.ops.sdk.files :as sdk-files]
             [kimun.ops.sdk.grep :as sdk-grep]
             [kimun.ops.grammar :as grammar]
-            [kimun.ops.activity :as activity]))
+            [kimun.ops.activity :as activity]
+            [kimun.ops.edit :as edit-ops]))
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -863,6 +864,28 @@
                       (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
                        (save! "save-blocks!" rel-path {:blocks blocks} opts))
+        edit-file! (fn [rel-path edits opts]
+                     (ensure-writable! "edit-file!")
+                     (let [opts (or opts {})
+                           expected (:expected-hash opts)]
+                       (when (str/blank? (str expected))
+                         (err/raise :edit/expected-hash-required
+                                    "edit-file! requires :expected-hash (the :content-hash read before editing)"
+                                    {:path (str rel-path)}))
+                       (let [{:keys [abs path]} (activity/resolve-entry root {:path rel-path}
+                                                                      {:external-roots (or (:external-roots opts) external-roots)})
+                             _ (when-not (fs/regular-file? abs)
+                                 (err/raise :edit/missing (str "no such file: " path) {:path path}))
+                             content (slurp (str abs))
+                             actual (write-seen/content-hash (.getBytes ^String content "UTF-8"))]
+                         (when-not (= (str expected) actual)
+                           (err/raise :authoring/conflict
+                                      (str "file changed on disk since it was read: " path)
+                                      {:path path :expected (str expected) :actual actual}))
+                         (let [{:keys [text matchers replacements diff]}
+                               (edit-ops/apply-edits content edits {:path (str path)})
+                               res (save! "edit-file!" rel-path {:content text} opts)]
+                           (assoc res :matchers matchers :replacements replacements :diff diff)))))
         str-key (fn [k] (if (keyword? k) (name k) (str k)))
         projection-report-fn
         (fn [proj-name]
@@ -1282,6 +1305,11 @@
      (fn
        ([rel-path blocks] (save-blocks! rel-path blocks nil))
        ([rel-path blocks opts] (save-blocks! rel-path blocks opts)))
+
+     'edit-file!
+     (fn
+       ([rel-path edits] (edit-file! rel-path edits nil))
+       ([rel-path edits opts] (edit-file! rel-path edits opts)))
 
      'author-structural-edit!
      (fn [rel-path op opts]

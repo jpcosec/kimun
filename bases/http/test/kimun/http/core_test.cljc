@@ -212,6 +212,12 @@
            (expr (post "/api/author/save" {:path "notes/a.md" :content "# A\n"}))))
     (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}])"
            (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}]}))))
+    (let [e (expr (post "/api/author/edit" {:path "notes/a.md" :edits [{:old "A" :new "B"}] :expected_hash "abc" :actor "alice"}))]
+      (is (str/starts-with? e "(edit-file! \"notes/a.md\" ["))
+      (is (str/includes? e "\"A\""))
+      (is (str/includes? e "\"B\""))
+      (is (str/includes? e ":expected-hash \"abc\""))
+      (is (str/includes? e ":actor \"alice\"")))
     (is (= "(type-report)" (expr {:request-method :get :uri "/api/types"})))))
 
 (deftest handler-auth-and-errors-without-a-socket
