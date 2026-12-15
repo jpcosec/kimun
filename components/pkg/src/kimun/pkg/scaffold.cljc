@@ -174,7 +174,7 @@
   [{:keys [id clj-ns entry-path test-path quarantine? retire-when]}]
   (let [entry-src (str "(ns " clj-ns "\n"
                        "  \"Ring 4 face/quarantine package " id " returning `kimun.ops.envelope` values.\"\n"
-                       "  (:require [kimun.ops.envelope :as envelope]))\n\n"
+                       "  (:require [kimun.ops.interface.envelope :as envelope]))\n\n"
                        "(defn run-command\n"
                        "  \"Executes Ring 4 command returning an `ops.envelope` map.\"\n"
                        "  [{:keys [fail?]}]\n"

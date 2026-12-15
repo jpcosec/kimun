@@ -4,7 +4,7 @@
    replaced at the boundary so the branch logic is tested without the semantic adapter."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.commands.vocab :as vocab-cmd]
-            [kimun.ops.vocab :as ops-vocab]))
+            [kimun.ops.interface.vocab :as ops-vocab]))
 
 (deftest dispatch-answers-unknown-and-missing-subcommands
   (testing "missing subcommand"

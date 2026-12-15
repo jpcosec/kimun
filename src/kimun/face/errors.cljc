@@ -3,7 +3,7 @@
    or surface error `:type` to a process exit code and turns any Throwable that
    escapes a command into a failure envelope (`kimun.ops.envelope/failure`),
    never a stacktrace."
-  (:require [kimun.ops.envelope :as env]))
+  (:require [kimun.ops.interface.envelope :as env]))
 
 (def ^:private exit-by-type
   {:eval/missing 1

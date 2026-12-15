@@ -10,7 +10,7 @@
             [clojure.string :as str]
             [kimun.face.cli.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.include :as ops-include]))
+            [kimun.ops.interface.include :as ops-include]))
 
 (def spec
   "Options of the `include` group (merged by `kimun.face.cli.main`)."

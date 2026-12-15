@@ -921,7 +921,7 @@
                   (envelope/ok "view export" {:data (assoc data :out (:rel target))}))
               (envelope/ok "view export" {:data (assoc data :yaml yaml)}))))))))
 
-(defn- has-project-sources?
+(defn has-project-sources?
   "True when `root` has local `kimun/**/*.clj` files or `.clj` entries pinned via `kimun.lock.edn`."
   [root]
   (boolean (or (seq (project-files root))

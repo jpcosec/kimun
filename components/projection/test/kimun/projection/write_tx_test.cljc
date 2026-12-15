@@ -8,7 +8,7 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (deftest save-many-atomic-commit-and-validation-isolation

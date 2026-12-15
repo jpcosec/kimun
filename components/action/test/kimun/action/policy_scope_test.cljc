@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (defn- decide-hook

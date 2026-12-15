@@ -9,11 +9,11 @@
             [kimun.face.cli.errors :as errors]
             [kimun.face.cli.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.author :as author]
-            [kimun.ops.ingest :as ingest]
-            [kimun.ops.detector :as detector]
-            [kimun.ops.plugins :as plugins]
-            [kimun.ops.stores :as ops-stores]))
+            [kimun.ops.interface.author :as author]
+            [kimun.ops.interface.ingest :as ingest]
+            [kimun.ops.interface.detector :as detector]
+            [kimun.ops.interface.plugins :as plugins]
+            [kimun.ops.interface.stores :as ops-stores]))
 
 (defn seen
   "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.kernel.ports.seen`).

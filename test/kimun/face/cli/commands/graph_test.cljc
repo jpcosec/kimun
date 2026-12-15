@@ -3,7 +3,7 @@
    session, missing nodes, argument validation and the dispatch failure."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.commands.graph :as graph-cmd]
-            [kimun.ops.stores :as ops-stores]))
+            [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

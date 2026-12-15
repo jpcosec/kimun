@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (defn- eval-cli [dir expr]

@@ -1,0 +1,103 @@
+rings and docstrings ok: 273 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.contrib-test
+
+Ran 3 tests containing 72 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.declare-test
+
+Ran 6 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.detector-rules-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.doctor-test
+
+Ran 12 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.envelope-test
+
+Ran 5 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.graph-ops-test
+
+Ran 7 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.include-test
+
+Ran 5 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.ingest-test
+
+Ran 9 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.plugins-incremental-test
+
+Ran 3 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.rdf-sdk-test
+
+Ran 3 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.sdk-test
+
+Ran 14 tests containing 174 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.stores-test
+
+Ran 6 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.stores2-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab-test
+
+Ran 2 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab2-test
+
+Ran 4 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.workspace-test
+
+Ran 2 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Ran 17 namespaces in 144 s
+    68761 ms  kimun.ops.sdk-test
+    19014 ms  kimun.ops.plugins-incremental-test
+    18977 ms  kimun.ops.detector-rules-test
+    12176 ms  kimun.ops.graph-ops-test
+    12163 ms  kimun.ops.doctor-test
+     4515 ms  kimun.ops.stores-test
+     3223 ms  kimun.face.cli.main-test
+     2818 ms  kimun.ops.stores2-test
+     1085 ms  kimun.ops.include-test
+      432 ms  kimun.ops.contrib-test
+      310 ms  kimun.ops.declare-test
+      223 ms  kimun.ops.vocab-test
+{:test 107, :pass 1038, :fail 0, :error 0, :namespaces 17}

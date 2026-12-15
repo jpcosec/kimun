@@ -7,8 +7,8 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.face.cli.out :as out]
-            [kimun.ops.plugins :as core-plugins]
-            [kimun.ops.workspace :as ws]
+            [kimun.ops.interface.plugins :as core-plugins]
+            [kimun.ops.interface.workspace :as ws]
             [sci.core :as sci]))
 
 (def spec

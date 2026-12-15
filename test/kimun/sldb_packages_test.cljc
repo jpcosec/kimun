@@ -11,7 +11,7 @@
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (load-file "kimun/packages/sldb/docs/src/sldb/docs.cljc")

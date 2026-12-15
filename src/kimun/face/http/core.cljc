@@ -19,11 +19,11 @@
    `:status`), passed through. Anything that escapes is a failure envelope."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.ops.envelope :as env]
+            [kimun.ops.interface.envelope :as env]
             [kimun.face.errors :as errors]
             [kimun.face.http.guard :as guard]
             [kimun.face.http.routes :as routes]
-            [kimun.ops.detector :as detector]
+            [kimun.ops.interface.detector :as detector]
             #?(:clj [org.httpkit.server :as hk])))
 
 ;; ---------------------------------------------------------------- envelope -> status

@@ -36,6 +36,14 @@
    `(shape-violations ctx shape-name)` against the pending write."
   nil)
 
+(defn with-shape-violations-fn
+  "Calls `thunk` with `*shape-violations-fn*` bound to `shape-fn`: the only way
+   for a caller outside this component to bind the dynamic var (through the
+   interface, never by requiring the impl namespace)."
+  [shape-fn thunk]
+  (binding [*shape-violations-fn* shape-fn]
+    (thunk)))
+
 (defn- regex-escape
   "Escapes regex metacharacter `c`."
   [c]

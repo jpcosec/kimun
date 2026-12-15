@@ -6,7 +6,7 @@
             [clojure.test :as t]
             [kimun.pkg.resolver :as resolver]
             [kimun.pkg.scaffold :as scaffold]
-            [kimun.ops.pkg :as ops-pkg]
+            [kimun.ops.interface.pkg :as ops-pkg]
             [kimun.test-util :as ktu]))
 
 (deftest scaffold-rejects-invalid-ring-and-quarantine

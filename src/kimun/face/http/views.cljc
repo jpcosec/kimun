@@ -5,13 +5,13 @@
    views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from
    declarations, projections, and authoring SDK calls."
   (:require [babashka.fs :as fs]
-            [kimun.ops.models :as ops-models]
+            [kimun.ops.interface.models :as ops-models]
             [cheshire.core :as json]
             [kimun.base.interface.err :as err]
-            [kimun.ops.envelope :as env]
-            [kimun.ops.plugins :as plugins]
-            [kimun.ops.sdk :as sdk]
-            [kimun.ops.sdk.corpus :as sdk-corpus]))
+            [kimun.ops.interface.envelope :as env]
+            [kimun.ops.interface.plugins :as plugins]
+            [kimun.ops.interface.sdk :as sdk]
+            [kimun.ops.interface.sdk.corpus :as sdk-corpus]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."

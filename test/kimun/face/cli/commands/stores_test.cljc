@@ -3,8 +3,8 @@
    delegation, and the health verdict from certainty + anchors."
   (:require [clojure.test :refer [deftest is]]
             [kimun.face.cli.commands.stores :as stores-cmd]
-            [kimun.ops.plugins :as plugins]
-            [kimun.ops.stores :as ops-stores]))
+            [kimun.ops.interface.plugins :as plugins]
+            [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

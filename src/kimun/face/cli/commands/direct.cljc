@@ -3,7 +3,7 @@
    as a path ending in `.edn` (loaded directly) or the name of a declared
    `(def-projection ...)` in the project session (`:cli/unknown-model` if absent)."
   (:require [babashka.fs :as fs]
-            [kimun.ops.models :as ops-models]
+            [kimun.ops.interface.models :as ops-models]
             [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.edn :as edn]
@@ -12,7 +12,7 @@
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.interface.plugins :as plugins]))
 
 (def spec
   "Options of the direct commands (merged by `kimun.face.cli.main`)."

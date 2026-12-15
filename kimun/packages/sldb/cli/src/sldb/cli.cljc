@@ -2,7 +2,7 @@
   "SLDB Ring 4 CLI face over `kimun.lib.pkg.resolver`, `sldb.docs`, and
    `kimun.ops.envelope`: zero unguarded writes and standard envelope outputs."
   (:require [kimun.pkg.interface.resolver :as resolver]
-            [kimun.ops.envelope :as envelope]
+            [kimun.ops.interface.envelope :as envelope]
             [sldb.docs :as docs]))
 
 (defn status-cmd

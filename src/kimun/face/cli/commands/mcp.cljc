@@ -6,7 +6,7 @@
    normally, and the envelope is not printed (it is marked `:streamed`)."
   (:require [clojure.string :as str]
             [kimun.face.cli.out :as out]
-            [kimun.ops.plugins :as core-plugins]
+            [kimun.ops.interface.plugins :as core-plugins]
             [kimun.face.mcp :as mcp]))
 
 (def spec

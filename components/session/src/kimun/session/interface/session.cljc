@@ -22,3 +22,5 @@
 (defn snapshot "Delegates to `kimun.session.session/snapshot`; see the component interface." [& args] (apply impl/snapshot args))
 
 (defn transact! "Delegates to `kimun.session.session/transact!`; see the component interface." [& args] (apply impl/transact! args))
+
+(defn with-shape-violations-fn "Delegates to `kimun.session.session/with-shape-violations-fn`; see the component interface." [& args] (apply impl/with-shape-violations-fn args))

@@ -11,7 +11,7 @@
    to answer, or nil when nothing is answered (a notification never is)."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.ops.envelope :as envelope]))
+            [kimun.ops.interface.envelope :as envelope]))
 
 (def supported-versions
   "Protocol versions the server answers to as asked; others get `default-version`."

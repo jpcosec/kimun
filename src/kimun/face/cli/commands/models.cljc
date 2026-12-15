@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
-            [kimun.ops.stores :as ops-stores]))
+            [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- summary-of
   "What `models list` says of projection `p`: its name, class and shape, and the fields its

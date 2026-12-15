@@ -3,15 +3,15 @@
    `show`, `create`, `update`): reads and updates document fields declared via
    `(def-projection ...)` and `(isa (files ...) Class)` without a legacy store."
   (:require [babashka.fs :as fs]
-            [kimun.ops.models :as ops-models]
-            [kimun.ops.workspace :as ws]
+            [kimun.ops.interface.models :as ops-models]
+            [kimun.ops.interface.workspace :as ws]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.face.cli.args :as cli-args]
             [kimun.face.cli.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.interface.plugins :as plugins]))
 
 (def usage
   "Usage lines of the `fields` group."

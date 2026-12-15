@@ -8,7 +8,7 @@
    the disk except the symlink resolution of `confine`, which only reads."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.ops.envelope :as env]
+            [kimun.ops.interface.envelope :as env]
             [kimun.base.interface.err :as err]))
 
 ;; ------------------------------------------------------------------ startup

@@ -16,8 +16,8 @@
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
-            [kimun.ops.envelope :as envelope]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.interface.envelope :as envelope]
+            [kimun.ops.interface.plugins :as plugins]))
 
 (def ^:private sample-db
   "Compact sample DB used to test Ring 2 engines and Ring 3 projections."

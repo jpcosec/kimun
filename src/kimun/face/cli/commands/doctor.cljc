@@ -4,7 +4,7 @@
    generated documents, classifying findings into `expected | repairable | error`."
   (:require [kimun.face.cli.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.doctor :as doctor]))
+            [kimun.ops.interface.doctor :as doctor]))
 
 (def spec
   "Options of the `doctor` group (merged by `kimun.face.cli.main`)."

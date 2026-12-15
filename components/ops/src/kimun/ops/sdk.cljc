@@ -11,7 +11,6 @@
             [clojure.string :as str]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.session.session :as session-impl] ;; impl: only for binding ^:dynamic *shape-violations-fn* (an interface alias var would not be the impl var)
             [kimun.ops.author :as author]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
@@ -82,8 +81,7 @@
        (let [f (session/hook-fn session (:name hook))]
          (when-not (fn? f)
            (err/raise :action/no-code (str "no code loaded for hook `" (:name hook) "`") {:hook (:name hook)}))
-         (binding [session-impl/*shape-violations-fn* shape-fn]
-           (f ctx)))))))
+         (session/with-shape-violations-fn shape-fn (fn [] (f ctx))))))))
 
 (defn- anchor-fingerprint
   "`(fn [anchor-node] hash-or-nil)` over `read-now`: the hash anchoring gives

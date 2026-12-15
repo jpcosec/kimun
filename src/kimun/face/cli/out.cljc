@@ -8,7 +8,7 @@
   (:require [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.ops.envelope :as env]))
+            [kimun.ops.interface.envelope :as env]))
 
 (defn type-name
   "The wire form of an error type (`kimun.ops.envelope/type-name`): a

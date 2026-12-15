@@ -3,7 +3,7 @@
    errors or --strict + repairable, and the options/cwd it hands to `kimun.ops.doctor`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.commands.doctor :as doc-cmd]
-            [kimun.ops.doctor :as doctor]))
+            [kimun.ops.interface.doctor :as doctor]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

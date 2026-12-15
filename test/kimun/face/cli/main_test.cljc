@@ -103,7 +103,7 @@
               'kimun.face.cli.commands.vocab
               'kimun.face.cli.commands.fields
               'kimun.face.cli.commands.declare
-              'kimun.ops.plugins
+              'kimun.ops.interface.plugins
               'kimun.face.cli.repl]
         merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
     (doseq [[k v] merged]

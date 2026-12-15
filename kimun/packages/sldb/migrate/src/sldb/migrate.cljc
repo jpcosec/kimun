@@ -4,7 +4,7 @@
    Emits canonical Ring 0 `:assert` ops over `sldb.onto` and `dcterms` with
    explicit `:lost` catalog inside standard `kimun.ops.envelope` responses."
   (:require [clojure.string :as str]
-            [kimun.ops.envelope :as envelope]))
+            [kimun.ops.interface.envelope :as envelope]))
 
 (def supported-export-versions
   "Supported versions of the legacy `sldb_kgdb_semantic_export` contract."

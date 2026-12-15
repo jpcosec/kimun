@@ -9,7 +9,7 @@
             [kimun.models.extract :as extract]
             [kimun.models.projection :as projection]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (def ^:private fixture-root
