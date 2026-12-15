@@ -1,4 +1,4 @@
-(ns kimun.lib.clojure.anchors
+(ns kimun.clojure.anchors
   "Structural anchors of Clojure source (`.clj` and `.cljc`) as EVIDENCE, with
    no identity: a definition selected by name, its exact text and its half-open
    line range. The namespace is pure over the CST: it reads no file and writes

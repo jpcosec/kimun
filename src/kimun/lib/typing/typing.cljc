@@ -8,7 +8,7 @@
             [kimun.kernel.graph.db :as db]
             [kimun.kernel.graph.hierarchy :as hierarchy]
             [kimun.kernel.graph.types :as types]
-            [kimun.lib.clojure.anchors :as clojure-anchors]
+            [kimun.clojure.interface :as clojure-anchors]
             [kimun.kernel.anchoring.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.languages :as languages]

@@ -17,7 +17,7 @@
    `const` included) or `{:docstring \"Foo.method\"}` (its docstring). The hash
    of a part is `kimun.kernel.base.canon/digest` of its exact source text (of the
    docstring's value for a docstring), its lines `[start end)` from 0, as in
-   `kimun.lib.clojure.anchors`. A path that occurs twice (a property and its
+   `kimun.clojure.interface`. A path that occurs twice (a property and its
    setter) is ambiguous and nothing is chosen.
 
    `code-outline` is what a reader sees of a code file (`kimun.lib.declare.reading`):

@@ -44,7 +44,7 @@
    "kimun.lib.typing."        #{"clojure."}
    "kimun.lib.views."         #{"clojure."}
    "kimun.lib.markdown."      #{"clojure."}
-   "kimun.lib.clojure."       #{"clojure."}
+   "kimun.clojure."           #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
    "kimun.yaml."              #{"clojure."}
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
@@ -129,7 +129,8 @@
    `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
    and its ring rules; the rest still live under `kimun.lib.<name>.`."
   {"yaml" "kimun.yaml."
-   "scxml" "kimun.scxml."})
+   "scxml" "kimun.scxml."
+   "clojure" "kimun.clojure."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,

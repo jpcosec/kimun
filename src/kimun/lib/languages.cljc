@@ -12,7 +12,7 @@
    frontmatter; `:table` (`kimun.lib.markdown.tables`) accepts no path and is
    reached only through `{:in :table}` after a table block."
   (:require [kimun.lib.markdown.anchors :as markdown]
-            [kimun.lib.clojure.anchors :as clojure]
+            [kimun.clojure.interface :as clojure]
             [kimun.lib.code.anchors :as code]
             [kimun.lib.markdown.tables :as tables]
             [kimun.yaml.interface :as yaml]))

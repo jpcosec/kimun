@@ -68,7 +68,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   define el contrato (un mapa `:id :accepts? :locator :parts :find`, `:states` y
   `:unsupported` opcionales) y `kimun.kernel.anchoring.declared` ancla con los `:languages`
   que recibe. Markdown y Clojure son librerías (`kimun.lib.markdown.anchors/language`,
-  `kimun.lib.clojure.anchors/language`) y quien llama pasa `kimun.lib.languages/default`.
+  `kimun.clojure.interface/language`) y quien llama pasa `kimun.lib.languages/default`.
   Agregar un lenguaje no toca el kernel.
 - **La deuda** se escribe en `pending-crossings` de `scripts/check_rings.clj`: namespace →
   requires que hoy violan una regla. Un cruce fuera del mapa falla, y también una entrada

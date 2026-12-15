@@ -1,4 +1,4 @@
-{:paths ["src" "resources" "test" "components/yaml/src" "components/yaml/test" "components/scxml/src" "components/scxml/test"]
+{:paths ["src" "resources" "test" "components/yaml/src" "components/yaml/test" "components/scxml/src" "components/scxml/test" "components/clojure/src" "components/clojure/test"]
  :min-bb-version "1.13.231"
  :tasks
  {:requires ([clojure.test :as t]
@@ -15,7 +15,7 @@
        :task (let [sha (-> (shell {:out :string :continue true} "git" "rev-parse" "--short" "HEAD") :out str/trim)]
                    (spit "resources/git-sha" (str (if (str/blank? sha) "dev" sha) "\n"))
                    (fs/create-dirs "target")
-                   (shell "bb" "--classpath" "src:resources:components/yaml/src:components/scxml/src" "uberjar" "target/kimun.jar" "-m" "kimun.face.cli.main")
+                   (shell "bb" "--classpath" "src:resources:components/yaml/src:components/scxml/src:components/clojure/src" "uberjar" "target/kimun.jar" "-m" "kimun.face.cli.main")
                    (println "built target/kimun.jar" (if (str/blank? sha) "(git sha: dev)" (str "(git sha: " sha ")"))))}
   release {:doc "Build distributable bundles: bb release --platforms linux-amd64 [--local-bb] (scripts/release.clj)."
            :task (let [p (apply shell {:continue true} "bb" "scripts/release.clj" *command-line-args*)]
