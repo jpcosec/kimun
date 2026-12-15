@@ -1,4 +1,4 @@
-(ns kimun.lib.notation.spec-export
+(ns kimun.notation.spec-export
   "Export of a drawn view to a specIR spec YAML
    (docs/v2/drafts/diseno-vistas-y-grafo.md §3.4): kimun does not reimplement
    the PlantUML, Mermaid, BPMN or D2 renderers, it writes the spec that
