@@ -2,7 +2,7 @@
   "Corpus operations of the Kernel SDK over the project's files: link recovery and lint, section search, text search and BM25 ranking."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.lib.analysis.search :as text-search]
+            [kimun.analysis.interface.search :as text-search]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propositions :as props]
             [kimun.links.interface.core :as links]

@@ -50,6 +50,7 @@
    "kimun.lib.links."         #{"clojure."}
    "kimun.links."         #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
+   "kimun.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}

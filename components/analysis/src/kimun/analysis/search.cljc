@@ -1,4 +1,4 @@
-(ns kimun.lib.analysis.search
+(ns kimun.analysis.search
   "Pure Ring 1 free-text section search, literal/regex line search, and
    graph-boosted Okapi BM25 ranking over workspace documents."
   (:require [clojure.set :as set]

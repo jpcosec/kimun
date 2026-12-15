@@ -1,4 +1,4 @@
-(ns kimun.lib.analysis.io
+(ns kimun.analysis.io
   "The portable node-link snapshot. Conversions are pure over maps with string
    keys (the JSON shape); `cheshire` is touched only by `read-json` and
    `write-json`. Also converts an sldb semantic export (contract

@@ -4,8 +4,8 @@
    rendering and spec export."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.lib.analysis.analysis :as analysis]
-            [kimun.lib.analysis.io :as analysis-io]
+            [kimun.analysis.interface.analysis :as analysis]
+            [kimun.analysis.interface.io :as analysis-io]
             [kimun.notation.interface.notation :as notation]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]

@@ -1,4 +1,4 @@
-(ns kimun.lib.analysis.query
+(ns kimun.analysis.query
   "v1's structured graph query language and its executor. A query is a map
    (typically read from JSON, string keys, snake_case) with three optional
    parts: `scope` (`descendant_of` | `ancestor_of` | `node_id_prefix`),

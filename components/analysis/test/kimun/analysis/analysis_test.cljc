@@ -1,11 +1,11 @@
-(ns kimun.lib.analysis.analysis-test
+(ns kimun.analysis.analysis-test
   "Ports of v1 tests/store/test_graph_analysis.py (16 tests) and the
    engine-level part of tests/api/test_api_graph_analysis.py, plus checks of
    the reimplemented networkx numbers against values computed by v1."
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.java.io :as io]
-            [kimun.lib.analysis.analysis :as a]
-            [kimun.lib.analysis.io :as gio]
+            [kimun.analysis.analysis :as a]
+            [kimun.analysis.io :as gio]
             [kimun.lib.views.model :as m]
             [kimun.base.interface.err :as err]))
 

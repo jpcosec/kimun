@@ -1,9 +1,9 @@
-(ns kimun.lib.analysis.search-test
+(ns kimun.analysis.search-test
   "Unit and SDK integration tests for `kimun.lib.analysis.search` (`sections-find`,
    `repo-text-search`, and graph-boosted `corpus-rank`)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.analysis.search :as search]
+            [kimun.analysis.search :as search]
             [kimun.lib.session.session :as session]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))

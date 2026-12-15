@@ -6,7 +6,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.walk :as walk]
-            [kimun.lib.analysis.ast-compact :as ast-compact]
+            [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.lib.session.session :as session]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]

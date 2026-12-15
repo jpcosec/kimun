@@ -1,4 +1,4 @@
-(ns kimun.lib.analysis.ast-compact
+(ns kimun.analysis.ast-compact
   "Ring 2 AST compaction and structural inference (`docs/v2/drafts/arquitectura-anillos-plugins.md`):
    prunes raw body lines from ungoverned blocks while keeping line spans, byte
    counts, and canonical digests, collapses homogeneous sibling runs, and infers

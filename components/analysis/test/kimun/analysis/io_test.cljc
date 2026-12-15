@@ -1,9 +1,9 @@
-(ns kimun.lib.analysis.io-test
+(ns kimun.analysis.io-test
   "Ports of v1 tests/store/test_graph_io.py (3 tests): the semantic export
    ingest and the node-link round trip, pure over maps and JSON text."
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.java.io :as io]
-            [kimun.lib.analysis.io :as gio]))
+            [kimun.analysis.io :as gio]))
 
 (def payload
   "The v1 contract fixture, parsed."

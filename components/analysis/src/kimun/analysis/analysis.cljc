@@ -1,4 +1,4 @@
-(ns kimun.lib.analysis.analysis
+(ns kimun.analysis.analysis
   "Whole-graph questions on the `kimun.lib.views.model` value: paths,
    cycles, dependency order, components, centrality and similarity by shared
    targets. Every function takes the relations to walk and defaults to the

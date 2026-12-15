@@ -1,11 +1,11 @@
-(ns kimun.lib.analysis.query-test
+(ns kimun.analysis.query-test
   "Ports of v1 tests/store/test_graph_executor.py (6 tests) and
    tests/store/test_graph_language.py (3 tests)."
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.java.io :as io]
-            [kimun.lib.analysis.io :as gio]
+            [kimun.analysis.io :as gio]
             [kimun.lib.views.model :as m]
-            [kimun.lib.analysis.query :as q]
+            [kimun.analysis.query :as q]
             [kimun.base.interface.err :as err]))
 
 (def model "sldb://model/TaskDoc")

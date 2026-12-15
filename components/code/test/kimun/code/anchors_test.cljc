@@ -8,7 +8,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.lib.analysis.ast-compact :as ast-compact]
+            [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.code.anchors :as ca]
             [kimun.code.grammars :as g]
             [kimun.lib.declare.declare :as declare]

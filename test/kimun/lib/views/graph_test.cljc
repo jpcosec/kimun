@@ -5,7 +5,7 @@
             [babashka.process :as process]
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
-            [kimun.lib.analysis.analysis :as a]
+            [kimun.analysis.interface.analysis :as a]
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
             [kimun.lib.views.graph :as graph-db]

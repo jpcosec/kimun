@@ -1,8 +1,8 @@
-(ns kimun.lib.analysis.ast-compact-test
+(ns kimun.analysis.ast-compact-test
   "Tests for `kimun.lib.analysis.ast-compact`: AST body pruning, homogeneous run
    compaction, structural signature inference, and corpus clustering."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.lib.analysis.ast-compact :as compact]
+            [kimun.analysis.ast-compact :as compact]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]))

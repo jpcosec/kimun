@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.analysis.ast-compact :as ast-compact]
+            [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.rdf.process :as rdf-process]
