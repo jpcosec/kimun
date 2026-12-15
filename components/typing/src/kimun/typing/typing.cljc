@@ -1,4 +1,4 @@
-(ns kimun.lib.typing.typing
+(ns kimun.typing.typing
   "Universal typing validator (Ring 3, `docs/v2/drafts/arquitectura-anillos-plugins.md`):
    evaluates `(def-type …)` and `(type-of …)` bindings in `kimun.kernel.graph.db`
    uniformly across Markdown documents, sections, blocks, grapheme spans,

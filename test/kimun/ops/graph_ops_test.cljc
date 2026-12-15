@@ -12,7 +12,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.typing.members :as members]
+            [kimun.typing.interface.members :as members]
             [kimun.ops.sdk :as sdk]))
 
 (defn- err-type [f]

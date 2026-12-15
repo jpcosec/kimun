@@ -13,7 +13,7 @@
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.process :as process]
             [kimun.lib.rdf.turtle :as turtle]
-            [kimun.lib.typing.typing :as typing]))
+            [kimun.typing.interface.typing :as typing]))
 
 (def ^:private sh-ns
   "W3C SHACL namespace IRI."

@@ -1,4 +1,4 @@
-(ns kimun.lib.typing.typing-test
+(ns kimun.typing.typing-test
   "Tests for `kimun.lib.typing.typing`: universal type validation across Markdown
    documents, sections, grapheme spans, Clojure definitions/namespaces,
    docstrings, symbolic nodes, dotted type inheritance, and missing/unresolved
@@ -7,7 +7,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.graph.interface.db :as db]
-            [kimun.lib.typing.typing :as typing]))
+            [kimun.typing.typing :as typing]))
 
 (def h host/host)
 

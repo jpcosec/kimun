@@ -30,7 +30,7 @@
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.declare.propagate :as propagate]
             [kimun.support.interface.support :as support]
-            [kimun.lib.typing.typing :as typing]
+            [kimun.typing.interface.typing :as typing]
             [kimun.lib.views.views :as views]
             [kimun.projection.interface.write :as write-seen]
             [kimun.lib.declare.declare :as declare]

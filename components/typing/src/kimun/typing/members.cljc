@@ -1,4 +1,4 @@
-(ns kimun.lib.typing.members
+(ns kimun.typing.members
   "Everything under a concept, for any term of any dialect (tagging is one more
    relational form: class and inheritance). A concept reaches the concepts
    below it by the dotted rule and `rdfs:subClassOf`

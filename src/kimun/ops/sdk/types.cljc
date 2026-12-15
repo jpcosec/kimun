@@ -8,7 +8,7 @@
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.rdf.process :as rdf-process]
             [kimun.lib.rdf.shapes :as rdf-shapes]
-            [kimun.lib.typing.typing :as typing]
+            [kimun.typing.interface.typing :as typing]
             [kimun.ops.grammar :as grammar]))
 
 (defn fns

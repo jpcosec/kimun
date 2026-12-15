@@ -15,7 +15,7 @@
             [kimun.lib.declare.authoring :as authoring]
             [kimun.ops.sdk :as sexpr-sdk]
             [kimun.ops.envelope :as envelope]
-            [kimun.lib.typing.typing :as typing]
+            [kimun.typing.interface.typing :as typing]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]

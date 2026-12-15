@@ -53,6 +53,7 @@
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}
+   "kimun.typing."        #{"clojure."}
    "kimun.lib.views."         #{"clojure."}
    "kimun.lib.markdown."      #{"clojure."}
    "kimun.clojure."           #{"clojure."}

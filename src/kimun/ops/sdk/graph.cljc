@@ -9,7 +9,7 @@
             [kimun.notation.interface.notation :as notation]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
-            [kimun.lib.typing.members :as members-of]
+            [kimun.typing.interface.members :as members-of]
             [kimun.lib.views.graph :as graph-db]
             [kimun.lib.views.traversal :as traversal]
             [kimun.lib.views.views :as views]))
