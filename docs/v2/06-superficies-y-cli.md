@@ -2,8 +2,8 @@
 
 > Inventario de la CLI de `kimun`: grupos, subcomandos, opciones, forma de `:data` y
 > códigos de salida (ver la nota de vigencia de abajo: una parte describe la superficie
-> retirada). Lo vigente corresponde a `src/kimun/face/cli/**` (`main.cljc`, `args.cljc`,
-> `out.cljc`, `errors.cljc`, `commands/*`).
+> retirada). Lo vigente corresponde a `bases/cli/src/kimun/cli/**` (`main.cljc`, `args.cljc`,
+> `errors.cljc`, `commands/*`), con `out.cljc` en `components/out/src/kimun/out/out.cljc`.
 > Autoridad según `docs/v2/README.md`. El kernel es `docs/v2/02`; los modelos, `07`; la
 > distribución, `08`; los formatos del store y la escala, `10`; la inclusión en
 > git, `13`. Los anillos y reglas de dependencia son `03`.
@@ -20,8 +20,8 @@
 > `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
-> módulos viven en `src/kimun/face/cli/**` (no `src/kimun/cli/**`), y los del kernel y las
-> librerías, en `src/kimun/{kernel,lib}/**`. Las secciones de §3 que describen la superficie de
+> módulos viven en `bases/cli/src/kimun/cli/**`, `bases/http/src/kimun/http/**` y
+> `bases/mcp/src/kimun/mcp/**`, y los componentes en `components/<nombre>/src/kimun/<nombre>/**`. Las secciones de §3 que describen la superficie de
 > hoy —`kernel y plugins`, `extract · render · validate`, `fields`, `include` (salvo
 > `build`/`status`), `declare`, `serve`, `mcp` y `stores health|sense|changed|seen|heartbeat`—
 > siguen valiendo.
@@ -37,10 +37,10 @@
 > sale 0, probado el 2026-12-14). La incoherencia es ya **sólo de metadatos del registro**, no de
 > comportamiento.
 > Hoy sólo la §1 (envelope, opciones
-> globales y códigos de salida: `src/kimun/face/cli/out.cljc`, `src/kimun/ops/envelope.cljc`,
-> `src/kimun/face/errors.cljc`) sigue siendo la parte viva, con las correcciones del 2026-12-14
+> globales y códigos de salida: `components/out/src/kimun/out/out.cljc`, `components/ops/src/kimun/ops/envelope.cljc`,
+> `components/errors/src/kimun/errors/errors.cljc`) sigue siendo la parte viva, con las correcciones del 2026-12-14
 > dentro de la propia §1 (envelope sin store, `eval` existente, `cli/no-store` sin productor). Los **grupos vivos** son los de
-> `src/kimun/face/cli/main.cljc:26-50` y `bin/kimun --help` los lista así, con su propósito en una
+> `bases/cli/src/kimun/cli/main.cljc` y `bin/kimun --help` los lista así, con su propósito en una
 > línea (comprobado el 2026-12-13):
 >
 > - `'(...)'` / `eval` — evalúa S-expressions Clojure/Datalog/SDK sobre la DB del kernel.
@@ -88,7 +88,7 @@ que transmiten en flujo (`stores heartbeat`: NDJSON; `mcp`: una línea JSON-RPC 
 En un proyecto sin store (declaraciones en `kimun/`, sin `.kimun/`), `:store` y `:revision` salen
 `null` (comprobado el 2026-12-14 con `declare read` y `eval`).
 
-**`--` corta las opciones** (`src/kimun/face/cli/args.cljc`): lo que va detrás es posicional tal cual,
+**`--` corta las opciones** (`bases/cli/src/kimun/cli/args.cljc`): lo que va detrás es posicional tal cual,
 incluso `--format`; una opción tiene que ir antes. `kimun graph find -- -x` busca el texto `-x`.
 Un valor que empieza por `:` es un valor, no una opción: `models remove-field NoteDoc :note.model/tags`
 y `models remove-field NoteDoc note.model/tags` son lo mismo (2026-12-14).
@@ -168,7 +168,7 @@ declaraciones de `kimun/` y una sesión en memoria o Datalevin.
 > `unlink`, `links`) describen el store retirado el 2026-12-02 y quedan como historia.
 > **Vivo (2026-12-13):** además de las filas de la era del store, `stores ingest --from-v1 PATH` lee
 > un store SLDB v1 (`.sldb`) y devuelve sus documentos como registros kimun, con cada documento o
-> campo descartado en `:lost` y su motivo (`src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
+> campo descartado en `:lost` y su motivo (`components/ops/src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
@@ -316,7 +316,7 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > `graph components [--relation R]` (`{:components :isolated}`) y
 > `graph similar ID [--relation R] [--limit N]` (`{:node :similar [{:id :shared}]}`);
 > todas leen las declaraciones del proyecto
-> (`src/kimun/face/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
+> (`bases/cli/src/kimun/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}` (`:types` lista todas las clases del nodo: una por `isa` o binding; un nodo `prop:<id>` es `kind: proposition` y trae `vocab.rdf/subject`, `predicate` y `object` de la proposición que reifica), aristas
 > `{:id :source :target :relation :context :at}` con `:relation` calificada (`contexto/nombre`) y
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
@@ -481,7 +481,7 @@ movimientos: el sensor informa ausencia y el actor declara. Evidencia:
 
 ## 4. Rutas de `serve`
 
-Tabla de rutas como datos en `src/kimun/face/http/routes.cljc`; cada ruta delega en un comando
+Tabla de rutas como datos en `bases/http/src/kimun/http/routes.cljc`; cada ruta delega en un comando
 de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 
 | método | ruta | qué hace |

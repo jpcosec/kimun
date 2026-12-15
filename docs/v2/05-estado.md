@@ -40,13 +40,13 @@
 > de abajo conservan el texto del 2026-10-09 salvo donde se indica; las decisiones 48–56 son las del dueño.
 >
 > **Corrección 2026-12-12**, verificada contra el código, de la lista de «no existe todavía» de la
-> nota anterior. **Generar desde las proposiciones ya existe**: `src/kimun/lib/declare/generate.cljc`
+> nota anterior. **Generar desde las proposiciones ya existe**: `components/declare/src/kimun/declare/generate.cljc`
 > (`run`, `preview`, `select-recipes`, `writeback-plan`), llamado desde
-> `src/kimun/ops/sdk.cljc:743,1138`, `src/kimun/ops/doctor.cljc:297` y
-> `src/kimun/lib/declare/authoring.cljc:666`. Siguen sin existir, comprobado hoy: **nodos de código**
-> (`src/kimun/lib/code/` tiene solo anclas —`anchors.cljc`, `cli.cljc`, `grammars.cljc`—, ningún nodo
+> `components/ops/src/kimun/ops/sdk.cljc`, `components/ops/src/kimun/ops/doctor.cljc` y
+> `components/declare/src/kimun/declare/authoring.cljc`. Siguen sin existir, comprobado hoy: **nodos de código**
+> (`components/code/src/kimun/code/` tiene solo anclas —`anchors.cljc`, `cli.cljc`, `grammars.cljc`—, ningún nodo
 > del grafo); **relaciones como nodos** (una relación se registra como declaración en `db.cljc:108-140`
-> y solo se reifica en la proyección RDF, `src/kimun/lib/rdf/turtle.cljc:25`); **varias clases por
+> y solo se reifica en la proyección RDF, `components/rdf/src/kimun/rdf/turtle.cljc`); **varias clases por
 > nodo** (`:class` aparece solo en especificaciones de hook y de documento, `db.cljc:424,559`); **que las
 > declaraciones reemplacen al store** (el store sigue siendo la fuente de `stores changed|seen`); y la
 > **capa G**, que además es un paquete aparte por decisión 43 (`12 §`«wittgenstein») y no vive en
@@ -70,7 +70,7 @@
 > El nodo `prop:<id>` reifica su tripleta en el grafo: aristas `vocab.rdf/subject`,
 > `vocab.rdf/predicate` y `vocab.rdf/object` hacia los tres términos que une (`views/graph.cljc`,
 > `reify-proposition-nodes`); la proyección RDF reifica así todas las proposiciones
-> (`rdf:Statement`, `src/kimun/lib/rdf/turtle.cljc`). Queda sin existir la **capa G**
+> (`rdf:Statement`, `components/rdf/src/kimun/rdf/turtle.cljc`). Queda sin existir la **capa G**
 > (pendiente de `D-G`). **Que las declaraciones
 > reemplacen al store** ya no aplica: el store se retiró el 2026-12-02 (nota de arriba);
 > `kimun stores seen` contesta `{:head … :behind false}` con `"store": null` desde git y
