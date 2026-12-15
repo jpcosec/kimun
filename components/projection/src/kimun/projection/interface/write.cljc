@@ -9,3 +9,5 @@
 (defn save! "Delegates to `kimun.projection.write/save!`; see the component interface." [& args] (apply impl/save! args))
 
 (defn save-many! "Delegates to `kimun.projection.write/save-many!`; see the component interface." [& args] (apply impl/save-many! args))
+
+(defn with-write-lock! "Delegates to `kimun.projection.write/with-write-lock!`; see the component interface." [& args] (apply impl/with-write-lock! args))

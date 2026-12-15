@@ -22,7 +22,8 @@
             [kimun.declare.interface.reading-cache :as reading-cache]
             [kimun.languages.interface.languages :as languages]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.ops.author :as author]))
+            [kimun.ops.author :as author]
+            [kimun.ops.activity :as activity]))
 
 (defn- usage!
   "Raises `:cli/usage` for the `declare` group (and `sub` when given), as the
@@ -254,14 +255,6 @@
                      (seq required) (assoc :required required)
                      (seq reading-errors) (assoc :reading-errors reading-errors))}))
 
-(defn- write-atomic!
-  "Writes `text` to `path` through a temporary file in the same folder and a rename."
-  [path text]
-  (let [tmp (fs/path (fs/parent path) (str "." (fs/file-name path) ".tmp-" (System/nanoTime)))]
-    (try (spit (str tmp) text)
-         (fs/move tmp path {:replace-existing true :atomic-move true})
-         (finally (fs/delete-if-exists tmp)))))
-
 (def ^:private named-declarations
   "Keys of a declaration result that map a name to what the form declares."
   [:types :plugins :commands :views :projections :hooks])
@@ -345,17 +338,18 @@
                               (first (:results (declare/read-project-affected host/host (into [{:file rel :text appended}] other-texts) [rel] eval-opts)))]))
           news (new-keys (or before {}) after)
           added? (boolean (or (seq (:propositions news)) (seq (:relations news)) (seq (:declarations news))))]
-      (when added?
-        (fs/create-dirs (fs/parent abs))
-        (write-atomic! abs appended))
-      (cond-> {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
-                                      :declarations (:declarations news) :by by}
+      (let [act-res (when added?
+                      (activity/record-write! root [{:path rel :content appended}]
+                                              {:op :declare-add! :actor by}))]
+        (cond-> {:data (cond-> {:root (str root) :file rel :added added? :propositions (:propositions news) :relations (:relations news)
+                                      :declarations (:declarations news) :by by
+                                      :activity (:activity act-res)}
                                (not added?) (assoc :reason "the form adds no proposition, no relation and no other declaration: it was already declared"))}
         (and added? graph-res)
         (vary-meta assoc
                    :kimun.declare/after after
                    :kimun.declare/graph (:graph graph-res)
-                   :kimun.declare/affected-files (:affected-files graph-res))))))
+                   :kimun.declare/affected-files (:affected-files graph-res)))))))
 
 (defn remove-form!
   "`declare remove --to FILE 'FORM'`: removes the matching top-level form (last
@@ -363,7 +357,7 @@
    declaration file FILE after verifying the resulting project evaluates cleanly.
    When no match exists, writes nothing and returns `:removed false`. Data:
    `{:root :file :removed :propositions :relations :declarations}`."
-  [args opts {:keys [cwd] :as ctx}]
+  [args opts {:keys [cwd env] :as ctx}]
   (let [[form & more] args
         to (:to opts)]
     (when (or (str/blank? form) (seq more))
@@ -404,10 +398,13 @@
                                    [(read-rel current)
                                     (read-rel candidate)]))
                 diff (new-keys (or after {}) (or before {}))]
-            (write-atomic! abs candidate)
-            (cond-> {:data {:root (str root)
+            (let [act-res (activity/record-write! root [{:path rel :content candidate}]
+                                                  {:op :declare-remove!
+                                                   :actor (author/resolve-author (:by opts) env root "kimun-cli")})]
+              (cond-> {:data {:root (str root)
                                     :file rel
                                     :removed true
+                                    :activity (:activity act-res)
                                     :propositions (:propositions diff)
                                     :relations (:relations diff)
                                     :declarations (:declarations diff)}}
@@ -415,7 +412,7 @@
               (vary-meta assoc
                          :kimun.declare/after after
                          :kimun.declare/graph (:graph graph-res)
-                         :kimun.declare/affected-files (:affected-files graph-res)))))))))
+                         :kimun.declare/affected-files (:affected-files graph-res))))))))))
 
 ;; --- cut 3b: asking (docs/v2/drafts/diseno-evaluar.md §9, §11) ----------------------------
 
@@ -640,15 +637,6 @@
             :bytes (byte-count (slurp (str abs)))
             :declared-at nil}))))
 
-(defn- write-manifest-if-store!
-  "Records `current-paths` into `.kimun/generated-manifest.edn` ONLY when a
-   `.kimun/` store directory already exists (preserving storeless projects)."
-  [root current-paths]
-  (let [store-dir (fs/path root ".kimun")]
-    (when (fs/directory? store-dir)
-      (write-atomic! (fs/path store-dir "generated-manifest.edn")
-                     (str (pr-str {:generated (vec (sort current-paths))}) "\n")))))
-
 (defn generate!
   "`declare generate [--check]`: runs the recipes of every `(generated path recipe)` of the
    project's declarations (`kimun/`; no FILE) and writes each file; `--check` writes nothing.
@@ -677,19 +665,23 @@
                         :bytes (byte-count text)}))
                    texts)
         orphans (orphan-rows root (set (keys targets)) ctx)]
-    (when-not check?
-      (doseq [{:keys [abs text status]} rows
-              :when (#{:created :updated} status)]
-        (fs/create-dirs (fs/parent abs))
-        (write-atomic! abs text))
-      (write-manifest-if-store! root (keys targets)))
+    (let [gen-activity (when-not check?
+                         (let [changed (vec (filter #(#{:created :updated} (:status %)) rows))
+                               manifest (when (fs/directory? (fs/path root ".kimun"))
+                                          {:path ".kimun/generated-manifest.edn"
+                                           :content (str (pr-str {:generated (vec (sort (keys targets)))}) "\n")})]
+                           (:activity (activity/record-write!
+                                       root (cond-> (mapv (fn [{:keys [path text]}] {:path path :content text}) changed)
+                                              manifest (conj manifest))
+                                       {:op :generate! :actor (author/resolve-author (:by opts) (get ctx :env) root "kimun-cli")
+                                        :allow-protected? (boolean manifest)}))))]
     (let [files (into (mapv #(select-keys % [:path :status :bytes :declared-at]) rows) orphans)
           orphan-paths (mapv :path orphans)
-          data (cond-> {:root (str root) :check check? :files files
+          data (cond-> {:root (str root) :check check? :files files :activity gen-activity
                         :summary (merge {:files (count files)} (frequencies (map :status files)))}
                  (seq orphan-paths) (assoc :orphans orphan-paths)
                  (seq reading-errors) (assoc :reading-errors reading-errors))]
-      {:data data :check? check?})))
+      {:data data :check? check?}))))
 
 (defn preview
   "`declare preview [PATH…]`: pure, read-only preview of the generated documents whose recipes

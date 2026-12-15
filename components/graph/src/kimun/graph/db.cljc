@@ -389,8 +389,9 @@
    (someone asked, `run-hook`), `:before-write` (someone asked to write) and
    `:anchor-changed` (Sostén found a node `:moved` or `:loose`, `react`) and
    `:contribution` (a model contributed a proposition, `contribute!`: the
-   policy decides what happens to it)."
-  #{:manual :before-write :anchor-changed :contribution})
+   policy decides what happens to it) and `:after-activity` (K1: the funnel
+   recorded a write's provenance activity, subject = its id)."
+  #{:manual :before-write :anchor-changed :contribution :after-activity})
 
 (def hook-effects
   "What a hook may do, lowest consequence first: `:calculate`, `:observe`

@@ -373,6 +373,9 @@ lectura para `get`.
 |---|---|---|
 | `fields get DOC CAMPO` | — | lee el campo con su proyección; data `{:doc :projection :model :field :path :value}` (alias `show`); un documento sin proyección o un campo ausente son `docs/missing` / `fields/missing` |
 | `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)` (JSON o YAML si el texto lo es); `create` y `update` son alias del mismo comando |
+| `history list` | `[--group G] [--actor A] [--path P] [--since ISO]` | las actividades de procedencia que registra cada escritura (`refs/kimun/activities`, o `.kimun/activities/` sin git; nunca en el árbol de trabajo), de la más antigua a la más nueva: `{:root :count :activities [{:id :actor :op :at :reason? :group? :reverts? :entries [{:path :before :after :created-dirs}]}]}` con `:before`/`:after` `{:sha256 :git-blob}` o `:absent` |
+| `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
+| `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde `:already-reverted`. La reversión es en sí una actividad con `:reverts` |
 
 ### declare
 
@@ -449,9 +452,12 @@ Las herramientas son una tabla de datos (`kimun.mcp.mcp/tools`, como las rutas d
 | `kimun_types_list` | — | `types list` |
 | `kimun_types_check` | — | `types check` |
 | `kimun_types_compact` | `paths?` | `types compact [PATH…]` |
+| `kimun_history_list` | `group?`, `actor?`, `path?`, `since?` | `history list [--group G] [--actor A] [--path P] [--since ISO]` |
+| `kimun_history_show` | `id` | `history show ID` |
+| `kimun_history_revert` | `id` o `group`, `actor?`, `reason?` | `history revert ID \| --group G [--actor A] [--reason R]` (escribe) |
 
-La tabla nombra las **41** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
-41 —40 hasta `kimun_grep`; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
+La tabla nombra las **44** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
+44 —41 hasta `kimun_grep` y las tres de `history` de K1; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 
@@ -524,13 +530,16 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/grep` | `grep` (`?pattern=`, `glob=` repetible, `literal=`, `ignore-case=`, `context=`, `limit=`) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
+| GET | `/api/history` | `history list` (`?group=&actor=&path=&since=`) |
+| GET | `/api/history/show` | una actividad (`?id=`) |
+| POST | `/api/history/revert` | revierte por `{id}` o `{group}` (escribe; conflicto ⇒ diffs sin escribir) |
 
 `/stores/sense` y `/stores/health` son lecturas puras (no escriben en el store ni en `cache/`);
 `stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope. `POST /docs/ingest` fue
 retirado por la decisión `SERVE-4` y la ruta ya no existe (404 de ruta desconocida); la CLI
 local conserva `docs ingest FILE`.
 
-**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (43 rutas en la tabla del código al
+**Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (46 rutas en la tabla del código al
 2026-12-14; la tabla vigente es la de arriba):
 
 - lectura: `GET /health`, `/schema`, `/graph`, `/doctor`, `/lint`, `/ast`, `/fields`,

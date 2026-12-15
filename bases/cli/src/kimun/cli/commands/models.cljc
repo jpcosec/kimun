@@ -6,6 +6,8 @@
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
+            [kimun.base.interface.err :as err]
+            [kimun.ops.interface.activity :as activity]
             [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- summary-of
@@ -169,19 +171,25 @@
               (let [edited (str (subs text 0 (:end fm))
                                 (field-entry (:indent fm) term placement k title)
                                 (subs text (:end fm)))
-                    _ (spit (str abs) edited)
-                    check (try (ops-stores/eval-ro cwd '(vec (projections)))
-                               (catch clojure.lang.ExceptionInfo e e))]
-                (if (instance? Throwable check)
-                  (do (spit (str abs) text)
-                      (out/failure (or (:type (ex-data check)) "models/invalid")
-                                   (str "the field was not added, the model stays as it was: "
-                                        (or (ex-message check) "the project stopped reading"))
-                                   {:model model :field term :file file} 3))
+                    res (try {:ok (activity/record-write!
+                                   cwd [{:path file :content edited}]
+                                   {:op :models/add-field
+                                    :actor (str (or (:by opts) "kimun-cli"))
+                                    :validate (fn []
+                                                (let [check (try (ops-stores/eval-ro cwd '(vec (projections)))
+                                                                 (catch clojure.lang.ExceptionInfo e e))]
+                                                  (when (instance? Throwable check)
+                                                    (throw check))))})}
+                             (catch clojure.lang.ExceptionInfo e {:error e}))]
+                (if-let [check (:error res)]
+                  (out/failure (or (:type (ex-data check)) "models/invalid")
+                               (str "the field was not added, the model stays as it was: "
+                                    (or (ex-message check) "the project stopped reading"))
+                               {:model model :field term :file file} 3)
                   (out/ok "models add-field"
                           {:data {:root (str cwd) :file file :model model :field term
                                   :placement (name placement) :key k :title title
-                                  :added true}}))))))))))
+                                  :added true :activity (:activity (:ok res))}}))))))))))
 
 (defn- entry-range
   "`{:start :end}` of the `:fields` entry of `term` inside the map `{:start :end}` in
@@ -250,23 +258,31 @@
               (let [prefix (str (get-in found [:spec :class]))
                     before (shape-names cwd prefix)
                     edited (str (subs text 0 (:start range)) (subs text (:end range)))
-                    _ (spit (str abs) edited)
-                    check (try (ops-stores/eval-ro cwd '(vec (projections)))
-                               (catch clojure.lang.ExceptionInfo e e))
-                    after (when-not (instance? Throwable check) (shape-names cwd prefix))]
-                (if (or (instance? Throwable check) (> (or after 0) before))
-                  (do (spit (str abs) text)
-                      (out/failure (if (instance? Throwable check)
-                                     (or (:type (ex-data check)) "models/invalid")
-                                     :models/shape)
+                    res (try {:ok (activity/record-write!
+                                   cwd [{:path file :content edited}]
+                                   {:op :models/remove-field
+                                    :actor (str (or (:by opts) "kimun-cli"))
+                                    :validate (fn []
+                                                (let [check (try (ops-stores/eval-ro cwd '(vec (projections)))
+                                                                 (catch clojure.lang.ExceptionInfo e e))]
+                                                  (when (instance? Throwable check)
+                                                    (throw check))
+                                                  (when (> (shape-names cwd prefix) before)
+                                                    (err/raise :models/shape
+                                                               "a shape needs it and no other projection reads it"
+                                                               {:model model :field term}))))})}
+                             (catch clojure.lang.ExceptionInfo e {:error e}))
+                    check (:error res)]
+                (if check
+                  (out/failure (or (:type (ex-data check)) "models/invalid")
                                    (str "the field was not removed, the model stays as it was: "
                                         (if (instance? Throwable check)
                                           (or (ex-message check) "the project stopped reading")
                                           "a shape needs it and no other projection reads it"))
-                                   {:model model :field term :file file} 3))
+                                   {:model model :field term :file file} 3)
                   (out/ok "models remove-field"
                           {:data {:root (str cwd) :file file :model model :field term
-                                  :removed true}}))))))))))
+                                  :removed true :activity (:activity (:ok res))}}))))))))))
 
 (defn check-cmd
   "`models check [NAME]`: reads the documents the declared models link and says whether each one

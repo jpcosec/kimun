@@ -7,7 +7,8 @@
 (def group-specs
   "Union of option specs for all CLI command groups, matching each group's
    `spec` var plus resident lifecycle options."
-  {:author      {:ref "NAME" :desc "Vocabulary author recorded as :by metadata"}
+  {:actor       {:ref "A" :desc "history list/revert: filter by activity actor / actor of the revert"}
+   :author      {:ref "NAME" :desc "Vocabulary author recorded as :by metadata"}
    :beats       {:ref "N" :desc "Stop after N observations (stores heartbeat; default: until interrupted)"}
    :by          {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
@@ -29,6 +30,7 @@
    :glob        {:ref "GLOB" :desc "grep: only search files matching this glob (repeatable; kimun glob syntax)" :coerce [:string]}
    :ignore-case {:desc "grep: match case-insensitively" :coerce :boolean}
    :literal     {:desc "grep: treat PATTERN as a fixed string, not a regex" :coerce :boolean}
+   :group       {:ref "G" :desc "history: activities grouped under G (list filter / revert target)"}
    :host        {:ref "HOST" :desc "Address to bind (default 127.0.0.1; a non-loopback host needs a token)"}
    :idle-ms     {:ref "MS" :desc "Resident idle shutdown timeout in milliseconds (resident start)"}
    :input       {:alias :i :ref "FILE" :desc "Markdown file to extract or validate"}
@@ -60,6 +62,7 @@
    :prefix      {:ref "PREFIX" :desc "Prefix name for vocab.<prefix> (vocab compile)"}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
    :quarantine  {:desc "Mark generated Ring 4 package with :quarantine? true" :coerce :boolean}
+   :reason      {:ref "R" :desc "history revert: reason recorded on the revert activity"}
    :rdf-format  {:ref "RDF" :desc "Input RDF format override: turtle | xml"}
    :read-only   {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :retire-when {:ref "CRITERIA" :desc "Required retirement condition when --quarantine is set"}
