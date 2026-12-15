@@ -1,4 +1,4 @@
-(ns kimun.kernel.projection.merge
+(ns kimun.projection.merge
   "Three-way merge of texts by lines (docs/v2/principios.md, \"Editar\"): a
    change is applied over the version that was seen, keeps what someone else
    touched elsewhere and shows the clash only when both touched the same lines.

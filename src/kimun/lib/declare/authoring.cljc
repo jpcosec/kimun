@@ -12,7 +12,7 @@
             [kimun.base.interface.err :as err]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
-            [kimun.kernel.projection.write :as write-seen]
+            [kimun.projection.interface.write :as write-seen]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
 

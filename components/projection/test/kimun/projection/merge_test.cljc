@@ -1,7 +1,7 @@
-(ns kimun.kernel.projection.merge-test
+(ns kimun.projection.merge-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.projection.merge :as merge]))
+            [kimun.projection.merge :as merge]))
 
 (defn- text [& lines] (str (str/join "\n" lines) "\n"))
 

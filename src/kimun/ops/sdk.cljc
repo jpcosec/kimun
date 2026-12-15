@@ -32,7 +32,7 @@
             [kimun.kernel.support.support :as support]
             [kimun.lib.typing.typing :as typing]
             [kimun.lib.views.views :as views]
-            [kimun.kernel.projection.write :as write-seen]
+            [kimun.projection.interface.write :as write-seen]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.languages :as languages]

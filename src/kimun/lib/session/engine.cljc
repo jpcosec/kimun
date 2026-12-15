@@ -18,7 +18,7 @@
             [kimun.ports.interface.default :as default-host]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.kernel.projection.write :as write-seen]
+            [kimun.projection.interface.write :as write-seen]
             [kimun.query.interface.datalog :as datalog]
             [kimun.lib.pkg.contracts :as contracts]))
 

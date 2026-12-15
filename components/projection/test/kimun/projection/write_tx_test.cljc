@@ -1,10 +1,10 @@
-(ns kimun.kernel.projection.write-tx-test
+(ns kimun.projection.write-tx-test
   "Tests for Point 9: transactional multi-file write with cooperative JVM + OS
    file locking, zero-disk-write validation phase, exact byte rollback on
    mid-apply/after-commit failures, and `prov:Activity` logging via SDK."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.projection.write :as write]
+            [kimun.projection.write :as write]
             [kimun.lib.declare.authoring :as authoring]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]

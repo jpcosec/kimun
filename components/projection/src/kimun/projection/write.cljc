@@ -1,4 +1,4 @@
-(ns kimun.kernel.projection.write
+(ns kimun.projection.write
   "Ring 3 writing over the version that was seen (docs/v2/principios.md,
    \"Editar\"): the generic part of saving a file someone read earlier. A write
    carries the `:expected-hash` of what was read (`content-hash`) and, when the
@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [kimun.ports.interface.hash :as hash]
             [kimun.base.interface.err :as err]
-            [kimun.kernel.projection.merge :as merge])
+            [kimun.projection.merge :as merge])
   (:import [java.nio.channels FileChannel]
            [java.nio.file Files StandardOpenOption]))
 
