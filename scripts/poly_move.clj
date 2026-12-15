@@ -493,6 +493,7 @@
                                       (files-under "components" "cljc")
                                       (files-under "bases" "cljc")
                                       (files-under "scripts" "clj")
+                                      (files-under "test/fixtures" "clj")
                                       ["bb.edn"])))
             inside-paths [module-path test-module-path]
             external-use (reduce
@@ -534,6 +535,7 @@
                                              (files-under "components" "cljc")
                                              (files-under "bases" "cljc")
                                              (files-under "scripts" "clj")
+                                      (files-under "test/fixtures" "clj")
                                              ["bb.edn"])))
               rewrite-stats (reduce
                              (fn [acc f]
