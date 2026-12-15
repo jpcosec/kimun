@@ -27,7 +27,7 @@
             [kimun.ports.interface.hash :as hash]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
-            [kimun.kernel.trees.language :as language]))
+            [kimun.trees.interface.language :as language]))
 
 (def ^:private defn-forms #{"defn" "defn-" "defmacro"})
 (def ^:private def-forms #{"def" "defonce" "defprotocol" "defrecord" "deftype" "defmulti"})

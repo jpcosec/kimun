@@ -1,4 +1,4 @@
-(ns kimun.kernel.trees.language
+(ns kimun.trees.language
   "The generic contract of a LANGUAGE: how a source of one kind is read into parts
    that have an address (a locator) and a fingerprint (a hash). Trees keeps only this
    contract; each language (Markdown, Clojure, …) lives in a library and is handed to

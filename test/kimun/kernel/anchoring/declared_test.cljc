@@ -8,7 +8,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.kernel.anchoring.declared :as da]
             [kimun.lib.languages :as languages]
-            [kimun.kernel.trees.language]
+            [kimun.trees.interface.language]
             [clojure.string]))
 
 (def t0 "# Note\n\nUno.\n\nDos.\n\n## Sub\n\nTres.\n\n## Sub\n\nCuatro.\n")
@@ -227,7 +227,7 @@
               (let [[v] locator]
                 (if (and (map? v) (pos-int? (:line v)) (= 1 (count locator)))
                   {:kind :line :locator v}
-                  (kimun.kernel.trees.language/malformed at path locator "a line is {:line N}"))))
+                  (kimun.trees.interface.language/malformed at path locator "a line is {:line N}"))))
    :parts (fn [h text]
             (vec (map-indexed (fn [i l] {:locator {:line (inc i)} :kind :line :lines [i (inc i)]
                                          :hash (canon/digest h l)})

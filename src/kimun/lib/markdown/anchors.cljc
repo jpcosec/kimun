@@ -42,7 +42,7 @@
             [kimun.ports.interface.default :as host-default]
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.core :as ports]
-            [kimun.kernel.trees.language :as language]
+            [kimun.trees.interface.language :as language]
             [kimun.kernel.anchoring.marks :as mark-table]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.markdown.blocks :as blocks]))

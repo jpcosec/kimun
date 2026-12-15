@@ -1,8 +1,8 @@
-(ns kimun.kernel.trees.language-test
+(ns kimun.trees.language-test
   "The generic contract of a language (`kimun.kernel.trees.language`): what a language map
    must hold, how the one that reads a path is chosen, and the error of a malformed locator."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.trees.language :as language]))
+            [kimun.trees.language :as language]))
 
 (def ^:private toy
   {:id :toy
