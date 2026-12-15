@@ -29,26 +29,65 @@
                     m [:a :b]))
           {} props))
 
+(defn- local-name
+  "The part of a relation name after the last `/`."
+  [r]
+  (last (str/split (str r) #"/")))
+
+(defn- instance-types
+  "`{term #{direct type …}}` from membership propositions: any `isa` (the
+   kernel builtin, bare or context-qualified) and `rdf:type`."
+  [props]
+  (reduce (fn [m p]
+            (let [r (str (:r p)) a (get-in p [:a :term]) b (get-in p [:b :term])]
+              (if (and a b (or (= "isa" (local-name r))
+                               (contains? #{"rdf/type" "vocab.rdf/type"} r)))
+                (update m a (fnil conj #{}) b)
+                m)))
+          {} props))
+
+(defn- declared-titles
+  "`{term title}` from `title`/`label` propositions (dcterms:title, rdfs:label
+   and their qualified spellings): the first declared wins."
+  [props]
+  (reduce (fn [m p]
+            (let [a (get-in p [:a :term]) b (:b p)]
+              (if (and a (contains? #{"title" "label"} (local-name (:r p)))
+                       (not (contains? m a)))
+                (let [v (or (:literal b) (when (and (map? b) (contains? b :term)) (:term b)))]
+                  (if (string? v) (assoc m a v) m))
+                m)))
+          {} props))
+
 (defn search-terms-in-db
   "Ranked lexical search over the graph's terms (K6): every term of `db`
    becomes a BM25 document (its id, its ancestors, and the propositions that
    mention it), so `corpus-rank` ranks terms, not files. Options: `:k` (10),
-   `:class` (keep only terms that are or descend from it, by ancestor or
-   exact term). Answers `[{:id :title :score :tags}]` in rank order;
-   deterministic (BM25 with the id as tie-break). No embeddings in kimun:
-   lexical only."
+   `:class` (keep terms that are the class, descend from it by
+   `rdfs:subClassOf`/dotted ancestors, or are instances of it or of a
+   descendant — membership by `isa`/`rdf:type`). Answers
+   `[{:id :title :score :tags}]` in rank order, `:title` the declared
+   title/label when there is one (else the id's last segment), `:tags` the
+   ancestors; deterministic (BM25 with the id as tie-break). No embeddings
+   in kimun: lexical only."
   [db query opts]
   (let [opts (or opts {})
         k (try (long (or (:k opts) 10)) (catch #?(:clj Exception :cljs :default) _ 10))
         klass (when (some? (:class opts)) (str (:class opts)))
         all-terms (graph-db/terms db)
-        by-term (propositions-by-term (:propositions db))
-        kept (filterv (fn [t]
-                        (or (nil? klass)
-                            (= klass (:term t))
-                            (contains? (set (:ancestors t)) klass)))
-                      all-terms)
+        props (:propositions db)
+        by-term (propositions-by-term props)
+        anc-of (into {} (map (fn [t] [(:term t) (set (:ancestors t))])) all-terms)
+        types-of (instance-types props)
+        in-class? (fn [t]
+                    (or (= klass (:term t))
+                        (contains? (anc-of (:term t) #{}) klass)
+                        (boolean (some (fn [ty] (or (= klass ty)
+                                                    (contains? (anc-of ty #{}) klass)))
+                                       (get types-of (:term t) #{})))))
+        kept (filterv (fn [t] (or (nil? klass) (in-class? t))) all-terms)
         index (into {} (map (juxt :term identity)) kept)
+        titles (declared-titles props)
         docs (mapv (fn [t]
                      {:path (:term t)
                       :text (str/join " " (into [(:term t)]
@@ -58,7 +97,7 @@
     (mapv (fn [h]
             (let [t (get index (:path h))]
               {:id (:path h)
-               :title (term-title (:path h))
+               :title (get titles (:path h) (term-title (:path h)))
                :score (:score h)
                :tags (vec (:ancestors t))}))
           (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))
