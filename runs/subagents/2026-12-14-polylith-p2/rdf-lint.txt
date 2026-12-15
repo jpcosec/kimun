@@ -1,0 +1,2 @@
+rings and docstrings ok: 234 files, 27 packages
+versions ok: every manifest matches versions.edn

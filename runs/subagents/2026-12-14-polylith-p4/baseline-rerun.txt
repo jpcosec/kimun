@@ -1,0 +1,36 @@
+rings and docstrings ok: 277 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.base.canon-test
+
+Ran 9 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.resolve-test
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.formal-bridge-test
+
+Ran 1 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.resolver-test
+
+Ran 9 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.canon-test
+
+Ran 3 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Ran 5 namespaces in 111 s
+    88593 ms  kimun.rdf.canon-test
+    22549 ms  kimun.declare.resolve-test
+      343 ms  kimun.pkg.resolver-test
+       93 ms  kimun.base.canon-test
+        3 ms  kimun.formal-bridge-test
+{:test 24, :pass 147, :fail 0, :error 0, :namespaces 5}

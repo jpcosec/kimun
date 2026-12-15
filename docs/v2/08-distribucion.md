@@ -53,15 +53,17 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
 | `bb versions check\|sync\|outdated` | versiones directas declaradas una vez en `versions.edn` (`scripts/versions.clj`); `check` (el que corre `bb lint`) falla si un manifiesto se separa de `versions.edn` |
 | `bb budget [args…]` | presupuesto de trabajo sobre `desk/` (`scripts/bench/desk_budget.py`): tiempos de lectura/consulta en frío, con residente y tras editar; sale 1 por encima del presupuesto |
-| `bb coverage [args…]` | cobertura de namespaces y vars por anillo sobre `src/kimun/**/*.cljc` (`scripts/check_coverage.clj`) |
+| `bb coverage [args…]` | cobertura de namespaces y vars por anillo sobre `components/*/src/**/*.cljc` y `bases/*/src/**/*.cljc` (`scripts/check_coverage.clj`) |
 | `bb oracle` | oráculo independiente en Python (`scripts/canon_oracle.py`) |
 | `bb test-python` | pruebas Python bajo `tests/` (`unittest`: `scripts/deskops_compare.py` y que esta tabla liste exactamente las tareas de `bb.edn`); no forma parte de `bb test` |
 | `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
-| `bb cli <args>` | ejecuta `kimun.face.cli.main/-main` desde `src/` (desarrollo; `bin/kimun` es su envoltorio) |
-| `bb jar` | llama al `bb uberjar` **nativo** (`--classpath src:resources`, main `kimun.face.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
+| `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
+| `bb jar` | llama al `bb uberjar` **nativo** con el classpath del proyecto `projects/kimun` (`resources` + `bases/*/src` + `components/*/src`, main `kimun.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
 | `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); el pod se descubre en runtime (`KIMUN_POD`, `lib/`, dev) |
 | `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
+
+El jar se construye desde el ensamblado del proyecto Polylith `projects/kimun` (las 3 bases y los 29 componentes que necesitan; `19-polylith.md`): `bb jar` usa ese mismo classpath y `scripts/release.clj` empaqueta ese jar sin cambios.
 
 ## 4. Layout de release y launcher
 

@@ -6,12 +6,12 @@
             [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
             [clojure.test :as t]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
-            [kimun.lib.pkg.contracts :as contracts]
-            [kimun.lib.pkg.resolver :as resolver]
-            [kimun.lib.session.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.graph.interface.db :as db]
+            [kimun.ports.interface.default :as host]
+            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.pkg.interface.resolver :as resolver]
+            [kimun.session.interface.session :as session]
+            [kimun.ops.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (load-file "kimun/packages/sldb/docs/src/sldb/docs.cljc")

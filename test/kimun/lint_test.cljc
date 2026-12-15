@@ -2,7 +2,7 @@
   "scripts/check_rings.clj as a process: a global mutable def in the kernel
    (but for ports) is a violation (docs/v2/03 §1), the module rules of
    docs/v2/drafts/diseno-kernel-en-modulos.md §3 hold beyond the crossings
-   written down as pending, and the real src/ tree is clean."
+   written down as pending, and the real components/+bases/ tree is clean."
   (:require [kimun.test-util :as ktu] [clojure.test :refer [deftest is]]
             [clojure.string :as str]
             [babashka.fs :as fs]
@@ -76,7 +76,7 @@
                      ["kimun.kernel.base.bad" "kimun.kernel.graph.db"]
                      ["kimun.kernel.graph.bad" "kimun.lib.models.capture"]
                      ["kimun.kernel.base.bad" "kimun.ops.sdk"]
-                     ["kimun.kernel.base.bad" "kimun.face.cli.main"]]]
+                     ["kimun.kernel.base.bad" "kimun.cli.main"]]]
     (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
       (is (= 1 exit) (str from " -> " to))
       (is (str/includes? out (str from ": forbidden require " to)) out)))
@@ -165,16 +165,16 @@
   (is (= 0 (exit-of "kimun.kernel.ports.core" "kimun.kernel.base.canon"))))
 
 (deftest cross-module-requiring-resolve-fails-lint
-  (let [bad "(ns kimun.lib.models.bad-resolve\n  \"A library trying to resolve a CLI var.\")\n\n(defn call-it\n  \"Bad dynamic cross-module call.\"\n  []\n  ((requiring-resolve 'kimun.face.cli.main/run) [\"help\"] {} \".\"))\n"
-        face-good "(ns kimun.face.cli.good-resolve\n  \"CLI can resolve CLI vars.\")\n\n(defn call-it\n  \"Same-module resolve is allowed.\"\n  []\n  (requiring-resolve 'kimun.face.cli.main/run))\n"
+  (let [bad "(ns kimun.lib.models.bad-resolve\n  \"A library trying to resolve a CLI var.\")\n\n(defn call-it\n  \"Bad dynamic cross-module call.\"\n  []\n  ((requiring-resolve 'kimun.cli.main/run) [\"help\"] {} \".\"))\n"
+        face-good "(ns kimun.face.cli.good-resolve\n  \"CLI can resolve CLI vars.\")\n\n(defn call-it\n  \"Same-module resolve is allowed.\"\n  []\n  (requiring-resolve 'kimun.cli.main/run))\n"
         kernel-good "(ns kimun.kernel.graph.good-resolve\n  \"Kernel can resolve clojure.* vars.\")\n\n(defn call-it\n  \"Inward clojure.* resolve is allowed.\"\n  []\n  (requiring-resolve 'clojure.string/trim))\n"]
     (let [{:keys [exit out]} (lint-of {"kimun/lib/models/bad_resolve.cljc" bad})]
       (is (= 1 exit) out)
-      (is (str/includes? out "kimun.lib.models.bad-resolve: forbidden require kimun.face.cli.main") out))
+      (is (str/includes? out "kimun.lib.models.bad-resolve: forbidden require kimun.cli.main") out))
     (is (= 0 (:exit (lint-of {"kimun/face/cli/good_resolve.cljc" face-good}))))
     (is (= 0 (:exit (lint-of {"kimun/kernel/graph/good_resolve.cljc" kernel-good}))))))
 
 (deftest the-real-src-tree-is-clean
-  (let [{:keys [exit out]} (lint (str (fs/path repo "src")))]
+  (let [{:keys [exit out]} (lint)]
     (is (= 0 exit) out)
     (is (str/includes? out "rings and docstrings ok"))))

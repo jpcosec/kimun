@@ -1,0 +1,18 @@
+rings and docstrings ok: 193 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.ops.rdf-sdk-test
+
+Ran 3 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.sdk-test
+
+Ran 14 tests containing 174 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 319 s
+   318329 ms  kimun.ops.sdk-test
+     1144 ms  kimun.ops.rdf-sdk-test
+{:test 17, :pass 210, :fail 0, :error 0, :namespaces 2}

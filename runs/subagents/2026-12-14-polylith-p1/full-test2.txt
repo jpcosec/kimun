@@ -1,0 +1,1228 @@
+rings and docstrings ok: 193 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.action.contributions-test
+
+Ran 6 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.action.hooks-test
+
+Ran 11 tests containing 84 assertions.
+0 failures, 0 errors.
+
+Testing kimun.action.policy-scope-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.anchoring.declared-test
+
+Ran 10 tests containing 122 assertions.
+0 failures, 0 errors.
+
+Testing kimun.anchoring.recursive-test
+SKIPPED (no tree-sitter pod with python and yaml): a-part-without-inner-text-or-an-ambiguous-outer-part
+SKIPPED (no tree-sitter pod with python and yaml): markdown-inside-a-clojure-docstring
+SKIPPED (no tree-sitter pod with python and yaml): a-key-of-a-yaml-file
+SKIPPED (no tree-sitter pod with python and yaml): the-table-reader
+SKIPPED (no tree-sitter pod with python and yaml): the-inner-part-is-watched-like-any-part
+SKIPPED (no tree-sitter pod with python and yaml): a-part-of-a-part-resolves-with-the-lines-of-the-file
+
+Ran 7 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.canon-test
+
+Ran 9 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.merkle-test
+
+Ran 1 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.ref-test
+
+Ran 6 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code-packages-test
+SKIPPED (no tree-sitter pod with sql/typescript): typescript-and-sql-symbols
+
+Ran 2 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.deskops-readers-test
+
+Ran 1 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.doc14-contract-test
+
+Ran 4 tests containing 176 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.bundle-repl-test
+
+Ran 1 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.changed-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.client-framing-test
+
+Ran 4 tests containing 26 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.code-mode-mcp-test
+
+Ran 3 tests containing 51 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.code-mode-worker-test
+
+Ran 2 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.code-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.declare-test
+
+Ran 3 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.direct-test
+
+Ran 3 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.doctor-test
+
+Ran 4 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.fields-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.graph-test
+
+Ran 4 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.models-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.pkg-test
+
+Ran 4 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.sparql-test
+
+Ran 4 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.stores-test
+
+Ran 5 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.vocab-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-anchors-test
+
+Ran 8 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-fixes-test
+
+Ran 6 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-root-test
+
+Ran 3 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.fields-test
+
+Ran 2 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.generate-orphans-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.generate-test
+
+Ran 14 tests containing 203 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.golden-test
+
+Ran 2 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.graph-test
+
+Ran 11 tests containing 148 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.heartbeat-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.include-commands-test
+
+Ran 4 tests containing 45 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.include-hook-test
+
+Ran 3 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.include-test
+
+Ran 5 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.mcp-test
+
+Ran 8 tests containing 515 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.models-test
+
+Ran 6 tests containing 75 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.pkg-test
+
+Ran 5 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.reading-test
+
+Ran 9 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.release-test
+release_test: bundle --version in 177 ms
+
+Ran 5 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.repl-plugins-test
+
+Ran 5 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.repl-test
+
+Ran 1 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.resident-test
+
+Ran 8 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.resident-unit-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.seen-test
+
+Ran 5 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.sense-test
+
+Ran 3 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.vocab-commands-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.vocab-test
+
+Ran 4 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.code-mode-test
+
+Ran 5 tests containing 81 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.errors-exit-test
+
+Ran 4 tests containing 60 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.circuit-test
+
+Ran 5 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.core-test
+
+Ran 19 tests containing 90 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.graph-test
+
+Ran 5 tests containing 63 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.models-fields-test
+
+Ran 6 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.security-test
+
+Ran 5 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.serve-safe-test
+
+Ran 14 tests containing 130 assertions.
+0 failures, 0 errors.
+
+Testing kimun.formal-bridge-test
+
+Ran 1 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.db-test
+
+Ran 8 tests containing 111 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.literal-test
+
+Ran 7 tests containing 145 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.analysis-test
+
+Ran 19 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.ast-compact-test
+
+Ran 3 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.io-test
+
+Ran 3 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.query-test
+
+Ran 10 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.analysis.search-test
+
+Ran 3 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.clojure.anchors-test
+
+Ran 7 tests containing 85 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.code.anchors-test
+SKIPPED (no tree-sitter pod with sql): sql
+SKIPPED (no tree-sitter pod with javascript): javascript
+SKIPPED (no tree-sitter pod with typescript): typescript
+SKIPPED (no tree-sitter pod with tsx): tsx
+
+Ran 7 tests containing 47 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.code.cli-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.authoring-structural-test
+
+Ran 4 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-fixes-test
+
+Ran 6 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-helpers-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-project-test
+
+Ran 9 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.declare-test
+
+Ran 14 tests containing 108 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.ficha-test
+
+Ran 2 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.frontmatter-test
+
+Ran 4 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.gate-test
+
+Ran 1 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.generate-test
+
+Ran 16 tests containing 151 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.include-test
+
+Ran 7 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.propositions-test
+
+Ran 5 tests containing 31 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.reading-cache-test
+
+Ran 1 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.reading-test
+
+Ran 15 tests containing 69 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.resolve-test
+
+ERROR in (scoped-resolution-in-declare-and-session) (/mnt/ssd/wt/kimun-poly/test/kimun/lib/declare/resolve_test.cljc:68)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: clojure.lang.ExceptionInfo: resources/kimun/vocab/schema.clj:1: the file took more than 10000 ms to evaluate (an endless loop?); the evaluation was abandoned
+{:file "resources/kimun/vocab/schema.clj", :line 1, :timeout-ms 10000, :type :declare/timeout}
+ at sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_throw$reify__5833.eval (analyzer.cljc:1157)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    clojure.lang.AFn.applyToHelper (AFn.java:160)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$apply.invoke (core.clj:662)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_0__1361.doInvoke (fns.cljc:105)
+    clojure.lang.RestFn.invoke (RestFn.java:439)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1042)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_catches$fn__4734.invoke (evaluator.cljc:109)
+    clojure.lang.PersistentVector.reduce (PersistentVector.java:418)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    sci.impl.evaluator$eval_catches.invokeStatic (evaluator.cljc:81)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:156)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    clojure.lang.AFn.applyToHelper (AFn.java:186)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:675)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.doInvoke (fns.cljc:209)
+    clojure.lang.RestFn.invoke (RestFn.java:583)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$return_or$reify__5241.eval (analyzer.cljc:162)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:812)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    clojure.lang.ArrayChunk.reduce (ArrayChunk.java:65)
+    clojure.core.protocols$fn__8272.invokeStatic (protocols.clj:135)
+    clojure.core.protocols/fn (protocols.clj:123)
+    clojure.core.protocols$fn__8231$G__8226__8240.invoke (protocols.clj:19)
+    clojure.core.protocols$seq_reduce.invokeStatic (protocols.clj:31)
+    clojure.core.protocols$fn__8264.invokeStatic (protocols.clj:74)
+    clojure.core.protocols/fn (protocols.clj:74)
+    clojure.core.protocols$fn__8205$G__8200__8218.invoke (protocols.clj:13)
+    clojure.core$reduce.invokeStatic (core.clj:6988)
+    clojure.core$reduce.invoke (core.clj:6970)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:810)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6063.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6156.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:797)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.analyzer$return_do$reify__5227.eval (analyzer.cljc:132)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.fns$fun$arity_0__1676.invoke (fns.cljc:129)
+    babashka.impl.clojure.test$test_var_impl$fn__33183.invoke (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invokeStatic (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invoke (test.clj:728)
+    sci.lang.Var.invoke (lang.cljc:217)
+    babashka.impl.clojure.test$test_vars$fn__33210$fn__33215.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars$fn__33210.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars.invokeStatic (test.clj:754)
+    babashka.impl.clojure.test$test_all_vars.invokeStatic (test.clj:761)
+    babashka.impl.clojure.test$test_ns.invokeStatic (test.clj:783)
+    babashka.impl.clojure.test$run_tests$fn__33230.invoke (test.clj:800)
+    clojure.core$map$fn__5956.invoke (core.clj:2776)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:87)
+    clojure.lang.LazySeq.seq (LazySeq.java:104)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1813)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.clojure.test$run_tests.invokeStatic (test.clj:793)
+    babashka.impl.clojure.test$run_tests.doInvoke (test.clj:793)
+    clojure.lang.RestFn.applyTo (RestFn.java:142)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.test$contextualize$fn__33246.doInvoke (test.clj:7)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    sci.lang.Var.invoke (lang.cljc:217)
+    sci.impl.analyzer$return_call$reify__6061.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:128)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.fns$fun$arity_1__1681.invoke (fns.cljc:130)
+    clojure.core$mapv$fn__8567.invoke (core.clj:7082)
+    clojure.lang.ArraySeq.reduce (ArraySeq.java:119)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    clojure.core$mapv.invokeStatic (core.clj:7073)
+    clojure.core$mapv.invoke (core.clj:7073)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:848)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:122)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1043)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.evaluator$eval_def.invokeStatic (evaluator.cljc:27)
+    sci.impl.analyzer$analyze_def$reify__5774.eval (analyzer.cljc:940)
+    sci.impl.interpreter$eval_form_STAR_.invokeStatic (interpreter.cljc:60)
+    sci.impl.interpreter$eval_form.invokeStatic (interpreter.cljc:80)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:105)
+    sci.impl.interpreter$eval_string_STAR_.invoke (interpreter.cljc:89)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:91)
+    sci.core$eval_string_STAR_.invokeStatic (core.cljc:325)
+    babashka.main$exec$fn__33867$fn__33910$fn__33911.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867$fn__33910.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867.invoke (main.clj:1217)
+    clojure.lang.AFn.applyToHelper (AFn.java:152)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$with_bindings_STAR_.invokeStatic (core.clj:1994)
+    clojure.core$with_bindings_STAR_.doInvoke (core.clj:1994)
+    clojure.lang.RestFn.invoke (RestFn.java:428)
+    babashka.main$exec.invokeStatic (main.clj:996)
+    babashka.main$main.invokeStatic (main.clj:1490)
+    babashka.main$main.doInvoke (main.clj:1404)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    babashka.main$_main.invokeStatic (main.clj:1516)
+    babashka.main$_main.doInvoke (main.clj:1507)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    babashka.main.main (:-1)
+    java.lang.invoke.LambdaForm$DMH/sa346b79c.invokeStaticInit (LambdaForm$DMH:-1)
+
+Ran 2 tests containing 18 assertions.
+0 failures, 1 errors.
+
+Testing kimun.lib.declare.tolerant-load-test
+
+Ran 3 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.links.core-test
+
+Ran 14 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.anchors-test
+
+Ran 6 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.blocks-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.cst-ast-test
+
+Ran 6 tests containing 67 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.inline-test
+
+Ran 3 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.mark-states-test
+
+Ran 9 tests containing 96 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.markdown.roundtrip-test
+
+Ran 5 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.capture-test
+
+Ran 6 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.classes-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.compile-test
+
+Ran 6 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.composition-test
+
+Ran 7 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.edit-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.engine-test
+
+Ran 7 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.engine-units-test
+
+Ran 13 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.noise-test
+
+Ran 6 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.parse-contract-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.projection-test
+
+Ran 8 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.segments-test
+
+Ran 31 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-cst-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.selector-test
+
+Ran 6 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.models.subgraph-test
+
+Ran 9 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.notation.notation-test
+
+Ran 8 tests containing 133 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.notation.spec-export-test
+
+Ran 7 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.contracts-test
+
+Ran 4 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.governance-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.locked-plugins-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.manifest-test
+
+Ran 6 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.resolver-test
+
+Ran 9 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.pkg.scaffold-test
+
+Testing demo.onto-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.engine-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.view-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.face-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.canon-test
+
+ERROR in (vocab-canon-unqualified-use-and-shadowing) (/mnt/ssd/wt/kimun-poly/test/kimun/lib/rdf/canon_test.cljc:22)
+Uncaught exception, not in assertion.
+expected: nil
+  actual: clojure.lang.ExceptionInfo: resources/kimun/vocab/schema.clj:1: the file took more than 10000 ms to evaluate (an endless loop?); the evaluation was abandoned
+{:file "resources/kimun/vocab/schema.clj", :line 1, :timeout-ms 10000, :type :declare/timeout}
+ at sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_throw$reify__5833.eval (analyzer.cljc:1157)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    clojure.lang.AFn.applyToHelper (AFn.java:160)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$apply.invoke (core.clj:662)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_0__1361.doInvoke (fns.cljc:105)
+    clojure.lang.RestFn.invoke (RestFn.java:439)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1042)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_catches$fn__4734.invoke (evaluator.cljc:109)
+    clojure.lang.PersistentVector.reduce (PersistentVector.java:418)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    sci.impl.evaluator$eval_catches.invokeStatic (evaluator.cljc:81)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:156)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:816)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    clojure.lang.AFn.applyToHelper (AFn.java:186)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:675)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.doInvoke (fns.cljc:209)
+    clojure.lang.RestFn.invoke (RestFn.java:583)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.analyzer$return_or$reify__5241.eval (analyzer.cljc:162)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:812)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    clojure.lang.ArrayChunk.reduce (ArrayChunk.java:65)
+    clojure.core.protocols$fn__8272.invokeStatic (protocols.clj:135)
+    clojure.core.protocols/fn (protocols.clj:123)
+    clojure.core.protocols$fn__8231$G__8226__8240.invoke (protocols.clj:19)
+    clojure.core.protocols$seq_reduce.invokeStatic (protocols.clj:31)
+    clojure.core.protocols$fn__8264.invokeStatic (protocols.clj:74)
+    clojure.core.protocols/fn (protocols.clj:74)
+    clojure.core.protocols$fn__8205$G__8200__8218.invoke (protocols.clj:13)
+    clojure.core$reduce.invokeStatic (core.clj:6988)
+    clojure.core$reduce.invoke (core.clj:6970)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_7__1732.invoke (fns.cljc:136)
+    sci.lang.Var.invoke (lang.cljc:229)
+    sci.impl.analyzer$return_call$reify__6223.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:810)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6063.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_3__1694.invoke (fns.cljc:132)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:206)
+    sci.lang.Var.invoke (lang.cljc:221)
+    sci.impl.analyzer$return_call$reify__6167.eval (analyzer.cljc:1885)
+    sci.impl.fns$fun$arity_2__1687.invoke (fns.cljc:131)
+    sci.impl.fns$multi_arity_dispatch$multi_arity__2066.invoke (fns.cljc:205)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6156.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5743.eval (analyzer.cljc:810)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:108)
+    sci.impl.fns$fun$arity_0__1676.invoke (fns.cljc:129)
+    babashka.impl.clojure.test$test_var_impl$fn__33183.invoke (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invokeStatic (test.clj:737)
+    babashka.impl.clojure.test$test_var_impl.invoke (test.clj:728)
+    sci.lang.Var.invoke (lang.cljc:217)
+    babashka.impl.clojure.test$test_vars$fn__33210$fn__33215.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars$fn__33210.invoke (test.clj:758)
+    babashka.impl.clojure.test$default_fixture.invokeStatic (test.clj:707)
+    babashka.impl.clojure.test$default_fixture.invoke (test.clj:703)
+    babashka.impl.clojure.test$test_vars.invokeStatic (test.clj:754)
+    babashka.impl.clojure.test$test_all_vars.invokeStatic (test.clj:761)
+    babashka.impl.clojure.test$test_ns.invokeStatic (test.clj:783)
+    babashka.impl.clojure.test$run_tests$fn__33230.invoke (test.clj:800)
+    clojure.core$map$fn__5956.invoke (core.clj:2776)
+    clojure.lang.LazySeq.force (LazySeq.java:50)
+    clojure.lang.LazySeq.realize (LazySeq.java:87)
+    clojure.lang.LazySeq.seq (LazySeq.java:104)
+    clojure.lang.Cons.next (Cons.java:41)
+    clojure.lang.RT.boundedLength (RT.java:1813)
+    clojure.lang.RestFn.applyTo (RestFn.java:133)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.clojure.test$run_tests.invokeStatic (test.clj:793)
+    babashka.impl.clojure.test$run_tests.doInvoke (test.clj:793)
+    clojure.lang.RestFn.applyTo (RestFn.java:142)
+    clojure.core$apply.invokeStatic (core.clj:669)
+    babashka.impl.test$contextualize$fn__33246.doInvoke (test.clj:7)
+    clojure.lang.RestFn.invoke (RestFn.java:411)
+    sci.lang.Var.invoke (lang.cljc:217)
+    sci.impl.analyzer$return_call$reify__6061.eval (analyzer.cljc:1885)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:128)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5738.eval (analyzer.cljc:799)
+    sci.impl.fns$fun$arity_1__1681.invoke (fns.cljc:130)
+    clojure.core$mapv$fn__8567.invoke (core.clj:7082)
+    clojure.lang.ArraySeq.reduce (ArraySeq.java:119)
+    clojure.core$reduce.invokeStatic (core.clj:6987)
+    clojure.core$mapv.invokeStatic (core.clj:7073)
+    clojure.core$mapv.invoke (core.clj:7073)
+    sci.lang.Var.invoke (lang.cljc:219)
+    sci.impl.analyzer$return_call$reify__6158.eval (analyzer.cljc:1885)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:848)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.evaluator$eval_in_try.invokeStatic (evaluator.cljc:122)
+    sci.impl.evaluator$eval_try_plain.invokeStatic (evaluator.cljc:143)
+    sci.impl.evaluator$eval_try.invokeStatic (evaluator.cljc:160)
+    sci.impl.analyzer$analyze_try$reify__5825.eval (analyzer.cljc:1135)
+    sci.impl.analyzer$return_if$reify__5791.eval (analyzer.cljc:1043)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5749.eval (analyzer.cljc:835)
+    sci.impl.analyzer$analyze_let_STAR_$reify__5756.eval (analyzer.cljc:858)
+    sci.impl.analyzer$return_do$reify__5212.eval (analyzer.cljc:109)
+    sci.impl.analyzer$analyze_binding$reify__6640.eval (analyzer.cljc:1953)
+    sci.impl.evaluator$eval_def.invokeStatic (evaluator.cljc:27)
+    sci.impl.analyzer$analyze_def$reify__5774.eval (analyzer.cljc:940)
+    sci.impl.interpreter$eval_form_STAR_.invokeStatic (interpreter.cljc:60)
+    sci.impl.interpreter$eval_form.invokeStatic (interpreter.cljc:80)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:105)
+    sci.impl.interpreter$eval_string_STAR_.invoke (interpreter.cljc:89)
+    sci.impl.interpreter$eval_string_STAR_.invokeStatic (interpreter.cljc:91)
+    sci.core$eval_string_STAR_.invokeStatic (core.cljc:325)
+    babashka.main$exec$fn__33867$fn__33910$fn__33911.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867$fn__33910.invoke (main.clj:1228)
+    babashka.main$exec$fn__33867.invoke (main.clj:1217)
+    clojure.lang.AFn.applyToHelper (AFn.java:152)
+    clojure.lang.AFn.applyTo (AFn.java:144)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    clojure.core$with_bindings_STAR_.invokeStatic (core.clj:1994)
+    clojure.core$with_bindings_STAR_.doInvoke (core.clj:1994)
+    clojure.lang.RestFn.invoke (RestFn.java:428)
+    babashka.main$exec.invokeStatic (main.clj:996)
+    babashka.main$main.invokeStatic (main.clj:1490)
+    babashka.main$main.doInvoke (main.clj:1404)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    clojure.core$apply.invokeStatic (core.clj:667)
+    babashka.main$_main.invokeStatic (main.clj:1516)
+    babashka.main$_main.doInvoke (main.clj:1507)
+    clojure.lang.RestFn.applyTo (RestFn.java:140)
+    babashka.main.main (:-1)
+    java.lang.invoke.LambdaForm$DMH/sa346b79c.invokeStaticInit (LambdaForm$DMH:-1)
+
+Ran 3 tests containing 24 assertions.
+0 failures, 1 errors.
+
+Testing kimun.lib.rdf.iri-test
+
+Ran 4 tests containing 54 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.overlaps-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.process-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.reason-test
+
+Ran 2 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.shapes-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.sparql-test
+
+Ran 2 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.turtle-test
+
+Ran 13 tests containing 125 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.rdf.vocab-test
+
+Ran 2 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.scxml.machine-test
+
+Ran 7 tests containing 90 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.engine-multiprocess-test
+
+Ran 2 tests containing 7 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.engine-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.session-test
+
+Ran 7 tests containing 66 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.typing.typing-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.graph-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.traversal-test
+
+Ran 4 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.views.views-test
+
+Ran 12 tests containing 86 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lint-test
+
+Ran 11 tests containing 114 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.contrib-test
+
+Ran 3 tests containing 72 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.declare-test
+
+Ran 6 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.detector-rules-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.doctor-test
+
+Ran 12 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.envelope-test
+
+Ran 5 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.graph-ops-test
+
+Ran 7 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.include-test
+
+Ran 5 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.ingest-test
+
+Ran 9 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.plugins-incremental-test
+
+Ran 3 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.rdf-sdk-test
+
+Ran 3 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.sdk-test
+
+Ran 14 tests containing 174 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.stores-test
+
+Ran 6 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.stores2-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab-test
+
+Ran 2 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab2-test
+
+Ran 4 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.workspace-test
+
+Ran 2 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ports.datalevin-test
+
+Ran 6 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.projection.merge-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.projection.write-tx-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.query.datalog-test
+
+Ran 7 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.sldb-packages-test
+
+Ran 12 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.spec16-models-contract-test
+
+Ran 4 tests containing 278 assertions.
+0 failures, 0 errors.
+
+Testing kimun.support.support-test
+
+Ran 3 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.trees.language-test
+
+Ran 4 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.wittgenstein-manifest-test
+
+Ran 4 tests containing 746 assertions.
+0 failures, 0 errors.
+
+Testing kimun.yaml.interface-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Ran 165 namespaces in 2534 s
+   438003 ms  kimun.lib.rdf.canon-test
+   253270 ms  kimun.face.cli.release-test
+   165748 ms  kimun.lib.rdf.reason-test
+   121363 ms  kimun.ops.sdk-test
+   114512 ms  kimun.ops.detector-rules-test
+   114029 ms  kimun.face.cli.bundle-repl-test
+   112757 ms  kimun.lib.pkg.governance-test
+   107958 ms  kimun.ops.plugins-incremental-test
+    81390 ms  kimun.lib.models.projection-test
+    81151 ms  kimun.face.cli.repl-plugins-test
+    80090 ms  kimun.query.datalog-test
+    71996 ms  kimun.lib.models.segments-test
+{:test 946, :pass 8900, :fail 0, :error 2, :namespaces 165}

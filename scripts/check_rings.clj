@@ -27,32 +27,60 @@
   "module prefix → external library prefixes its namespaces may require: the ones the
    ring each namespace came from allowed, no wider than the code needs today."
   {"kimun.kernel.base."       #{"clojure."}
+   "kimun.base."       #{"clojure."}
    "kimun.kernel.ports."      #{"clojure." "babashka."}
+   "kimun.ports."      #{"clojure." "babashka."}
    "kimun.kernel.graph."      #{"clojure."}
+   "kimun.graph."      #{"clojure."}
    "kimun.kernel.query."      #{"clojure."}
+   "kimun.query."      #{"clojure."}
    "kimun.kernel.trees."      #{}
+   "kimun.trees."      #{}
    "kimun.kernel.anchoring."  #{"clojure."}
+   "kimun.anchoring."  #{"clojure."}
    "kimun.kernel.projection." #{"clojure." "babashka."}
+   "kimun.projection." #{"clojure." "babashka."}
    "kimun.kernel.support."    #{"clojure."}
+   "kimun.support."    #{"clojure."}
    "kimun.kernel.action."     #{"clojure."}
+   "kimun.action."     #{"clojure."}
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
+   "kimun.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
+   "kimun.session."       #{"clojure." "babashka." "sci."}
    "kimun.lib.models."        #{"clojure." "clj-yaml."}
+   "kimun.models."        #{"clojure." "clj-yaml."}
    "kimun.lib.links."         #{"clojure."}
+   "kimun.links."         #{"clojure."}
    "kimun.lib.analysis."      #{"clojure." "cheshire."}
+   "kimun.analysis."      #{"clojure." "cheshire."}
    "kimun.lib.notation."      #{"clojure." "cheshire." "clj-yaml."}
+   "kimun.notation."      #{"clojure." "cheshire." "clj-yaml."}
    "kimun.lib.typing."        #{"clojure."}
+   "kimun.typing."        #{"clojure."}
    "kimun.lib.views."         #{"clojure."}
+   "kimun.views."         #{"clojure."}
    "kimun.lib.markdown."      #{"clojure."}
-   "kimun.lib.clojure."       #{"clojure."}
+   "kimun.markdown."      #{"clojure."}
+   "kimun.clojure."           #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
-   "kimun.lib.yaml."          #{"clojure."}
+   "kimun.code."          #{"clojure."}
+   "kimun.yaml."              #{"clojure."}
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
+   "kimun.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
+   "kimun.rdf."           #{"clojure." "babashka." "cheshire."}
    "kimun.lib.pkg."           #{"clojure." "babashka."}
-   "kimun.lib.scxml."         #{"clojure."}
+   "kimun.pkg."           #{"clojure." "babashka."}
+   "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
-   "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}})
+   "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.http."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.mcp."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
+   "kimun.errors."            #{"clojure."}
+   "kimun.out."               #{"clojure." "cheshire." "clj-yaml."}
+   "kimun.code-mode."         #{"clojure." "cheshire." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
@@ -71,7 +99,7 @@
 (def face-kernel-allowed
   "Kernel namespaces a face may require besides `kimun.ops.*`: the error
    vocabulary every layer raises and reads (`err/raise`, `err/err?`)."
-  #{"kimun.kernel.base.err"})
+  #{"kimun.kernel.base.err" "kimun.base.interface.err"})
 
 (def lib-deps
   "lib → the other libs it may require. Frozen on 2026-12-09, when declare, pkg,
@@ -124,26 +152,55 @@
    but for the ports (docs/v2/03 §1: \"Ningún def global mutable\")."
   '#{atom ref agent volatile!})
 
+(def kernel-component-prefixes
+  "kernel module name -> namespace prefix of its Polylith component"
+  {"action" "kimun.action." "support" "kimun.support." "projection" "kimun.projection." "anchoring" "kimun.anchoring." "trees" "kimun.trees." "query" "kimun.query." "graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base."})
+
+(def component-prefixes
+  "lib name → namespace prefix of its Polylith component. A lib moved to
+   `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
+   and its ring rules; the rest still live under `kimun.lib.<name>.`."
+  {"links" "kimun.links." "yaml" "kimun.yaml."
+   "scxml" "kimun.scxml."
+   "clojure" "kimun.clojure."
+   "typing" "kimun.typing."
+   "notation" "kimun.notation."
+   "code" "kimun.code."})
+
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
    `[:ops]`, `[:face]` — or nil when it lives under no module prefix."
   [ns-name]
-  (let [[_ top second-seg] (re-find #"^kimun\.([a-z]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
+  (let [[_ top second-seg] (re-find #"^kimun\.([a-z0-9\-]+)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (case top
       "kernel" (when (contains? kernel-modules second-seg) [:kernel second-seg])
       "lib" (when (contains? libs second-seg) [:lib second-seg])
       "ops" [:ops]
       "face" [:face]
-      nil)))
+      "cli" [:face "cli"]
+      "http" [:face "http"]
+      "mcp" [:face "mcp"]
+      "errors" [:face "errors"]
+      "out" [:face "out"]
+      "code-mode" [:face "code-mode"]
+      (or (when (contains? libs top) [:lib top])
+          (when (contains? kernel-component-prefixes top) [:kernel top])))))
 
 (defn- module-prefix
-  "The `external-libs` key of `module`."
+  "The `external-libs` key of `module` (the component prefix for moved libs)."
   [[kind name]]
   (case kind
-    :kernel (str "kimun.kernel." name ".")
-    :lib (str "kimun.lib." name ".")
+    :kernel (or (get kernel-component-prefixes name) (str "kimun.kernel." name "."))
+    :lib (or (get component-prefixes name) (str "kimun.lib." name "."))
     :ops "kimun.ops."
-    :face "kimun.face."))
+    :face (case name
+            "cli" "kimun.cli."
+            "http" "kimun.http."
+            "mcp" "kimun.mcp."
+            "errors" "kimun.errors."
+            "out" "kimun.out."
+            "code-mode" "kimun.code-mode."
+            "kimun.face.")))
 
 (defn- kimun-violation?
   "True when `module` may not require the kimun namespace `req`."
@@ -268,7 +325,7 @@
         stale-crossings (sort (remove used pending))
         kernel? (= :kernel (first module))
         ports? (= module [:kernel "ports"])
-        cond-in-kernel (when (and kernel? (not ports?) (not= ns-name "kimun.kernel.base.err"))
+        cond-in-kernel (when (and kernel? (not ports?) (not (contains? #{"kimun.kernel.base.err" "kimun.base.err" "kimun.base.interface.err"} ns-name)))
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
         mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))
         sync-calls (when (and (#{:ops :face} (first module)) (not= ns-name sync-owner))
@@ -360,7 +417,11 @@
                         :let [t (module-of req)]
                         :when (and (= :lib (first t)) (not= (second t) (second m)))]
                     [(second m) (second t)]))]
-    (when (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+    (when (and (some #(str/includes? % "/src") (map str (map fs/absolutize files)))
+               ;; a scan of src/ alone cannot judge edges used only by a
+               ;; component under components/ (e.g. yaml -> code)
+               (or (some #(str/includes? % "/components/") (map str (map fs/absolutize files)))
+                   (not (fs/exists? "components"))))
       (for [[from tos] (sort lib-deps) to (sort tos)
             :when (not (used [from to]))]
         (str "lib-deps " from " -> " to " is no longer used, remove it from the lint")))))
@@ -381,7 +442,10 @@
       (str "lib-deps " lib " reaches itself: the lib graph must be a DAG"))))
 
 (defn -main [& roots]
-  (let [cljc-roots (if (seq roots) roots ["src"])
+  (let [cljc-roots (if (seq roots) roots
+                       (concat (map str (fs/glob "components" "*/src"))
+                               (map str (fs/glob "bases" "*/src"))))
+        cljc-roots (vec (filter fs/exists? cljc-roots))
         pkg-roots (if (seq roots)
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])

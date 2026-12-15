@@ -1,10 +1,10 @@
 (ns sldb.docs-test
   "Ring 3 contract verification test for `sldb/docs`."
   (:require [clojure.test :refer [deftest is]]
-            [kimun.kernel.graph.db :as db]
-            [kimun.kernel.ports.default :as host]
-            [kimun.lib.pkg.contracts :as contracts]
-            [kimun.lib.session.session :as session]
+            [kimun.graph.interface.db :as db]
+            [kimun.ports.interface.default :as host]
+            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.session.interface.session :as session]
             [sldb.docs :as docs]))
 
 (deftest ring-3-contract-test

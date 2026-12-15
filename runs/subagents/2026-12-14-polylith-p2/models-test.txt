@@ -1,0 +1,113 @@
+rings and docstrings ok: 226 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.face.cli.commands.models-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.models-test
+
+Ran 6 tests containing 75 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.http.models-fields-test
+
+Ran 6 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.capture-test
+
+Ran 6 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.classes-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.compile-test
+
+Ran 6 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.composition-test
+
+Ran 7 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.edit-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.engine-test
+
+Ran 7 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.engine-units-test
+
+Ran 13 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.noise-test
+
+Ran 6 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.parse-contract-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.projection-test
+
+Ran 8 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.segments-test
+
+Ran 31 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.selector-cst-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.selector-test
+
+Ran 6 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.subgraph-test
+
+Ran 9 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.spec16-models-contract-test
+
+Ran 4 tests containing 278 assertions.
+0 failures, 0 errors.
+
+Ran 19 namespaces in 45 s
+    17713 ms  kimun.face.cli.models-test
+     9072 ms  kimun.models.projection-test
+     7686 ms  kimun.face.http.models-fields-test
+     6242 ms  kimun.models.segments-test
+     4363 ms  kimun.face.cli.main-test
+      321 ms  kimun.models.engine-test
+      117 ms  kimun.models.capture-test
+       91 ms  kimun.models.selector-test
+       31 ms  kimun.models.compile-test
+       15 ms  kimun.models.engine-units-test
+       10 ms  kimun.models.composition-test
+        9 ms  kimun.models.selector-cst-test
+{:test 150, :pass 1319, :fail 0, :error 0, :namespaces 19}

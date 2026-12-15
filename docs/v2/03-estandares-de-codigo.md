@@ -6,33 +6,38 @@
 
 ## 1. Módulos y reglas de dependencia
 
-Cada namespace de `src/` vive bajo el prefijo de su módulo
-(`docs/v2/drafts/diseno-kernel-en-modulos.md` §3); `scripts/check_rings.clj` lo hace cumplir.
+Desde la conversión Polylith (`19-polylith.md`) ya no hay namespaces bajo
+`src/`: cada módulo es un **componente** (`components/<nombre>/src/kimun/<nombre>/`)
+del kernel, de `lib` u `ops`, y las caras son **bases** (`bases/cli`,
+`bases/http`, `bases/mcp`). `scripts/check_rings.clj` lo hace cumplir sobre
+`components/*/src` y `bases/*/src` (los prefijos antiguos
+`kimun.kernel.<m>.*`/`kimun.lib.<m>.*`/`kimun.face.*` se siguen reconociendo
+para namespaces sintéticos de `lint_test`):
 
 ```
-kimun.kernel.<módulo>.*   ← el kernel, en los módulos del spec de sldb:
-  base        errores y hallazgos compartidos (`err`, `canon`, `ref`)
-  ports       puertos (`core`, `exec`) y sus adaptadores (`hash`, `text`, `ulid`, `git`, `treesitter`…)
-  graph       grafo (`db`, `types`)
-  query       consulta (`datalog`)
-  trees       árboles: solo el contrato genérico de un lenguaje (`language`)
-  anchoring   anclaje sobre los lenguajes que recibe por argumento (`marks`, `declared`)
-  projection  proyección (`merge`, `write`)
-  support     sostén (`support`)
-  action      acción (`hooks`)
-kimun.lib.<nombre>.*      ← librerías: `declare`, `session`, `models`, `links`, `analysis`
-                            (`analysis`, `ast-compact`, `io`, `query`), `notation`, `typing`,
-                            `views` (`views`, `graph`, `model`, `traversal`), `markdown`
-                            (`ast`, `inline`, `render`, `blocks`, `anchors`, `profile`,
-                            `cst-ast`, `lines`), `clojure` (`anchors`), `code` (`anchors`,
-                            `grammars`, `cli`), `rdf` (`iri`, `turtle`, `engine`, `process`,
-                            `sparql`, `shapes`, `reason`, `vocab`), `pkg` (`manifest`,
-                            `resolver`, `contracts`, `scaffold`) y `scxml` (`machine`);
-                            `kimun.lib.languages` es el registro de lenguajes por defecto
-kimun.ops.*               ← lo que compone (`sdk`, `plugins`, `author`, `envelope`, `pkg`,
-                            `detector`, `contrib`)
-kimun.face.*              ← las caras: `cli`, `mcp`, `http`, `errors`, `code-mode`
+componentes del kernel   kimun.base.* kimun.ports.* kimun.graph.* kimun.query.*
+                         kimun.trees.* kimun.anchoring.* kimun.projection.*
+                         kimun.support.* kimun.action.*        (antes kimun.kernel.<m>.*)
+componentes lib          kimun.declare.* kimun.session.* kimun.models.* kimun.links.*
+                         kimun.analysis.* kimun.notation.* kimun.typing.* kimun.views.*
+                         kimun.markdown.* kimun.clojure.* kimun.code.* kimun.rdf.*
+                         kimun.pkg.* kimun.scxml.* kimun.languages.* kimun.yaml.*
+                         (antes kimun.lib.<nombre>.*)
+componente ops           kimun.ops.*    ← lo que compone (`sdk`, `plugins`, `author`,
+                         `envelope`, `pkg`, `detector`, `contrib`); los suyos que
+                         coinciden en nombre con un componente lib viven dentro de ops
+bases (face)             kimun.cli.* (base cli)  kimun.http.* (base http)
+                         kimun.mcp.* (base mcp)
+componentes face         kimun.errors.* kimun.out.* kimun.code-mode.*
+                         (piezas compartidas de más de una base, tras su interfaz)
 ```
+
+**La regla de la interfaz** (`19`): fuera de un componente solo se requieren
+sus namespaces `kimun.<nombre>.interface.<sub>`; dentro de una base, los
+propios. `poly check` (estructural, JVM) y `bb lint` (capas, Babashka) lo
+hacen cumplir; una base no depende de otra base y ningún componente de una
+base (la entrada `serve`/`mcp` vive en su base y `cli` la llama con `run`
+inyectado).
 
 Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 `(requiring-resolve (quote …))`):
@@ -53,7 +58,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
   función `:fingerprint` que recibe `run!` (en `ops`, el hash de `kimun.kernel.anchoring.declared/states`).
 - Ningún módulo del kernel requiere `lib`, `ops` ni `face`.
-- `lib` requiere el kernel y `lib`. `ops` requiere todo menos `face`. `face` requiere todo.
+- `lib` requiere el kernel y `lib` (solo aristas de `lib-deps`). `ops` requiere todo menos `face`. `face` (bases y sus componentes compartidos) requiere `ops`, `face` y el vocabulario de error del kernel; nada más arriba.
 - Las bibliotecas externas (`clojure.*`, `babashka.*`, `sci.*`, `cheshire.*`, `clj-yaml.*`,
   `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
   las necesita.
@@ -68,13 +73,12 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   define el contrato (un mapa `:id :accepts? :locator :parts :find`, `:states` y
   `:unsupported` opcionales) y `kimun.kernel.anchoring.declared` ancla con los `:languages`
   que recibe. Markdown y Clojure son librerías (`kimun.lib.markdown.anchors/language`,
-  `kimun.lib.clojure.anchors/language`) y quien llama pasa `kimun.lib.languages/default`.
+  `kimun.clojure.interface/language`) y quien llama pasa `kimun.lib.languages/default`.
   Agregar un lenguaje no toca el kernel.
 - **La deuda** se escribe en `pending-crossings` de `scripts/check_rings.clj`: namespace →
   requires que hoy violan una regla. Un cruce fuera del mapa falla, y también una entrada
-  que ya no hace falta: el mapa solo puede achicarse. Hoy: `kimun.kernel.base.canon` requiere
-  `kimun.kernel.ports.core` (hashea y normaliza a través de los puertos).
-- Un namespace de `src/` fuera de todo módulo falla.
+  que ya no hace falta: el mapa solo puede achicarse. Hoy está vacío.
+- Un namespace de un componente o base fuera de todo módulo falla.
 
 - **El kernel no importa nada de fuera**: fuera de `ports`, ni `babashka.*`, ni `java.*` ni
   `js/*`. Lo que necesita de la plataforma (hash, normalización de texto, ids, reloj,
@@ -105,7 +109,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   `defrecord` público lleva docstring. `defn-` puede omitirla si el nombre basta.
 - El docstring dice **qué** garantiza y cita la sección de `docs/v2/02` que implementa
   (`"(§3.1)"`), no cómo está escrito.
-- `bb lint` falla si un var público de cualquier módulo de `src/` no tiene docstring
+- `bb lint` falla si un var público de cualquier componente o base no tiene docstring
   (`scripts/check_rings.clj` recorre todos los namespaces).
 
 ## 4. Nombres y forma

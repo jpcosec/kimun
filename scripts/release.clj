@@ -171,7 +171,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
    (`pod-version`) so it is written in one place."
   []
   (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
-                   (slurp (str (fs/path root "src" "kimun" "kernel" "ports" "datalevin.cljc"))))))
+                   (slurp (str (fs/path root "components" "ports" "src" "kimun" "ports" "datalevin.cljc"))))))
 
 (defn- dtlv-source
   "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`
@@ -213,7 +213,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
   [pod]
   (let [r (shell {:dir root :continue true :out :string :err :string :env {"KIMUN_POD" (str pod)}}
                  "bb" "-e"
-                 "(require '[kimun.kernel.ports.treesitter :as ts]) (prn (ts/version))")
+                 "(require '[kimun.ports.interface.treesitter :as ts]) (prn (ts/version))")
         out (str/trim (:out r))]
     (when-not (and (zero? (:exit r)) (str/includes? out "pod-kimun-treesitter"))
       (fail 3 "pod smoke test failed for" (str pod) "—" (or (not-empty (str/trim (:err r))) (not-empty out) (str "exit " (:exit r)))))

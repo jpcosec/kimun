@@ -1,0 +1,30 @@
+rings and docstrings ok: 214 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.anchoring.declared-test
+
+Ran 10 tests containing 122 assertions.
+0 failures, 0 errors.
+
+Testing kimun.anchoring.recursive-test
+SKIPPED (no tree-sitter pod with python and yaml): a-part-without-inner-text-or-an-ambiguous-outer-part
+SKIPPED (no tree-sitter pod with python and yaml): markdown-inside-a-clojure-docstring
+SKIPPED (no tree-sitter pod with python and yaml): a-key-of-a-yaml-file
+SKIPPED (no tree-sitter pod with python and yaml): the-table-reader
+SKIPPED (no tree-sitter pod with python and yaml): the-inner-part-is-watched-like-any-part
+SKIPPED (no tree-sitter pod with python and yaml): a-part-of-a-part-resolves-with-the-lines-of-the-file
+
+Ran 7 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Ran 3 namespaces in 5 s
+     4308 ms  kimun.face.cli.main-test
+      908 ms  kimun.anchoring.declared-test
+       45 ms  kimun.anchoring.recursive-test
+{:test 32, :pass 486, :fail 0, :error 0, :namespaces 3}

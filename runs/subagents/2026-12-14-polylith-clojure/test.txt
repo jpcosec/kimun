@@ -1,0 +1,36 @@
+rings and docstrings ok: 169 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.clojure.anchors-test
+
+Ran 7 tests containing 85 assertions.
+0 failures, 0 errors.
+
+Testing kimun.clojure.interface-test
+
+Ran 2 tests containing 11 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.declare.generate-test
+
+Ran 16 tests containing 151 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.typing.typing-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Ran 5 namespaces in 6 s
+     4863 ms  kimun.face.cli.main-test
+     1065 ms  kimun.lib.declare.generate-test
+      126 ms  kimun.clojure.anchors-test
+       70 ms  kimun.lib.typing.typing-test
+        2 ms  kimun.clojure.interface-test
+{:test 43, :pass 618, :fail 0, :error 0, :namespaces 5}

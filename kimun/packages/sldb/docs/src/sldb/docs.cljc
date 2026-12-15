@@ -4,8 +4,8 @@
    synthetic corpus round-trip evaluator using `kimun.lib.models.projection`
    under the uniform Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`."
   (:require [clojure.string :as str]
-            [kimun.lib.models.projection :as projection]
-            [kimun.lib.pkg.contracts :as contracts]))
+            [kimun.models.interface.projection :as projection]
+            [kimun.pkg.interface.contracts :as contracts]))
 
 (def work-item-template
   "Markdown template matching `WorkItemDoc`."

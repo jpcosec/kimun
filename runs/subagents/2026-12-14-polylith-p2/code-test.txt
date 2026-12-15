@@ -1,0 +1,59 @@
+rings and docstrings ok: 202 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.code-packages-test
+SKIPPED (no tree-sitter pod with sql/typescript): typescript-and-sql-symbols
+
+Ran 2 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code.anchors-test
+SKIPPED (no tree-sitter pod with sql): sql
+SKIPPED (no tree-sitter pod with javascript): javascript
+SKIPPED (no tree-sitter pod with typescript): typescript
+SKIPPED (no tree-sitter pod with tsx): tsx
+
+Ran 7 tests containing 47 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code.cli-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.code-mode-mcp-test
+
+Ran 3 tests containing 51 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.code-mode-worker-test
+
+Ran 2 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.commands.code-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.cli.main-test
+
+Ran 15 tests containing 350 assertions.
+0 failures, 0 errors.
+
+Testing kimun.face.code-mode-test
+
+Ran 5 tests containing 81 assertions.
+0 failures, 0 errors.
+
+Ran 8 namespaces in 11 s
+     7981 ms  kimun.face.cli.code-mode-mcp-test
+     3155 ms  kimun.face.cli.main-test
+      610 ms  kimun.code-packages-test
+       41 ms  kimun.code.anchors-test
+       14 ms  kimun.face.code-mode-test
+        9 ms  kimun.code.cli-test
+        1 ms  kimun.face.cli.code-mode-worker-test
+        0 ms  kimun.face.cli.commands.code-test
+{:test 39, :pass 576, :fail 0, :error 0, :namespaces 8}

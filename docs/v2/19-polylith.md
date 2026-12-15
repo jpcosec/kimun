@@ -1,73 +1,85 @@
-# 19. Vista Polylith de kimun
+# 19 — Modelo Polylith del repo
 
-Corte del 2026-12-14. El dueño aprobó agregar Polylith («podemos agregarlo») como **vista** del
-repositorio: no cambia directorios, namespaces ni el empaquetado. Su declaración vive en
-`workspace.edn` (raíz), y la vigila `bb polylith` (`scripts/check_polylith.clj`).
+> Cómo se organiza el código desde la conversión Polylith (fases 2026-12-14/15,
+> `runs/subagents/2026-12-14-polylith-p*/REPORT.md`). La autoridad de capas sigue
+> siendo `03 §1`; este documento describe la forma física que esas capas adoptan.
 
-Polylith separa tres cosas que kimun ya tenía dispersas:
+## Qué hay
 
-- **brick = paquete existente.** Cada `pkg.edn` de `kimun/packages/**` y de
-  `resources/kimun/vocab/packages/*` es un brick: su `:name` es el `:id` del manifiesto, su
-  `:interface` es el archivo de entrada (`:entry` resuelto a ruta del repo), su
-  `:implementation` es el directorio del paquete, su `:ring` es el `:ring` del manifiesto y su
-  `:requires` es el mapa `paquete → versión` del manifiesto (`{vocab/rdf "1.0.0"}`).
-- **base = ensamblaje de una cara.** Los tres puntos de entrada que ya existen:
-  `kimun-cli` → `src/kimun/face/cli/main.cljc`, `kimun-serve` →
-  `src/kimun/face/http/core.cljc`, `kimun-mcp` → `src/kimun/face/cli/commands/mcp.cljc`.
-- **workspace = declaración + manifiestos.** `workspace.edn` reúne los bricks y bases; los
-  `pkg.edn` siguen siendo la fuente de cada paquete y `kimun.lock.edn` la del montaje. La vista no
-  sustituye a `kimun.lib.pkg` ni a `bb lint`; los refleja.
+- **Componentes** (`components/<nombre>/`, `src/kimun/<nombre>/…`): un brick por
+  módulo de los antiguos anillos `kernel`, `lib` y `ops`, más las piezas de cara
+  compartidas. Al 2026-12-15 hay 29: `action analysis anchoring base clojure code
+  code-mode declare errors graph languages links markdown models notation ops
+  out pkg ports projection query rdf scxml session support trees typing views
+  yaml`.
+- **Bases** (`bases/<nombre>/`, sin namespaces de interfaz): los ejecutables.
+  `cli` (`kimun.cli.*`, antiguo `kimun.face.cli.*`), `http` (`kimun.http.*`,
+  antiguo `kimun.face.http.*` más el comando `serve`, que es la entrada HTTP) y
+  `mcp` (`kimun.mcp.*`: el manejador puro antiguo `kimun.face.mcp` →
+  `kimun.mcp.mcp`, y el comando stdio `kimun.mcp.command`, antiguo
+  `kimun.face.cli.commands.mcp` — ese comando **es** la entrada MCP: lee stdin y
+  llama a `handle-line` con el `run` inyectado).
+- **Proyectos** (`projects/`): `projects/kimun/deps.edn` ensambla las 3 bases y
+  los 29 componentes (es el bundle publicable; el jar se construye con ese
+  classpath). El proyecto `development` (raíz: `:dev`/`:test` en `deps.edn` y
+  `:paths` de `bb.edn`) se conserva para desarrollar y correr la suite.
+- `src/` ya no contiene ningún namespace de kimun.
 
-## Qué hay hoy
+## La regla de la interfaz
 
-`workspace.edn` declara **27 bricks** (6 paquetes de proyecto en `kimun/packages`: `code/symbols`,
-`sldb/addresses`, `sldb/cli`, `sldb/docs`, `sldb/migrate`, `sldb/onto`; y 21 vocabularios
-compilados `vocab/*` en `resources/kimun/vocab/packages/`) y **3 bases**.
+- Un componente solo expone sus namespaces `kimun.<nombre>.interface.<sub>`
+  (con dos herencias del piloto en `scxml`/`clojure`/`typing`/`links`/
+  `notation`, que usan un único `kimun.<nombre>.interface`). Fuera del
+  componente nadie requiere su implementación: `poly check` lo hace cumplir
+  (error 101 fuera de la interfaz) y `bb lint` cumple las capas.
+- Las interfaces son wrappers delegantes: funciones como
+  `(defn f [& args] (apply impl/f args))` (un `with-redefs` sobre la impl se ve
+  a través de ellas), macros como macros delegantes y valores/protocolos como
+  alias `def` (fotografía del valor: se reportan al generar). Los vars
+  dinámicos no se aliasan: el dueño expone una función `with-*` que liga el
+  var y llama a un thunk (ejemplo: `kimun.session.interface.session/with-shape-violations-fn`).
+- Las bases no tienen interfaz: dentro de una base se requieren sus propios
+  namespaces directamente (`kimun.cli.*` entre sí). Una base **no** puede
+  depender de otra base ni un componente de una base. Por eso el comando
+  `serve` vive en la base `http` y el comando `mcp` en la base `mcp`: la base
+  `cli` los alcanza por `lazy-call` con símbolo citado
+  (`kimun.http.serve/dispatch`, `kimun.mcp.command/dispatch`) e inyectando
+  `run` (y la versión, en MCP) en el `ctx`, exactamente como antes de la
+  conversión — el símbolo citado no es un require y `poly check`/lint no lo
+  cuentan como dependencia entre bases; en runtime el proyecto `kimun` (o el
+  de desarrollo) pone las tres bases en el classpath.
+- Las piezas que más de una base usa son componentes, no código de una base:
+  `errors` (contrato de salida de errores, usado por `cli` y por `http`),
+  `out` (envoltorios y renderizado, usado por `cli`, `http` y `mcp`) y
+  `code-mode` (superficie Code Mode/sci, usada por el comando `code` y su
+  worker dentro de `cli`).
 
-| base | assembly | qué ensambla |
-|---|---|---|
-| `kimun-cli` | `src/kimun/face/cli/main.cljc` | la CLI (`declare`, `graph`, `models`, `serve`, `mcp`…) |
-| `kimun-serve` | `src/kimun/face/http/core.cljc` | el `serve` HTTP sobre los comandos |
-| `kimun-mcp` | `src/kimun/face/cli/commands/mcp.cljc` | el servidor MCP sobre stdio |
+## Capas (`bb lint`) sobre bricks
 
-La cabecera de `workspace.edn` lo dice explícitamente: **los bricks son los paquetes existentes;
-esto declara la vista Polylith y no mueve código en este cambio**.
+`scripts/check_rings.clj` resuelve cada namespace a su capa: componentes de
+kernel (`base ports graph query trees anchoring projection support action`)
+bajo las reglas de módulo de siempre (con los antiguos prefijos
+`kimun.kernel.<m>.*` aún reconocidos), componentes `lib` (con el grafo
+congelado `lib-deps`, antiguos `kimun.lib.<m>.*` también reconocidos),
+`kimun.ops.*` (el componente `ops`; sus namespaces cuyos nombres coinciden
+con componentes lib —`ops.models`, `ops.pkg`, `ops.declare`— viven dentro de
+`ops` y se exponen como `kimun.ops.interface.*`), y la capa `face` =
+bases `kimun.cli.*`/`kimun.http.*`/`kimun.mcp.*` más los componentes `errors`,
+`out` y `code-mode`. Orden: kernel < lib < ops < face. `face` solo requiere
+`ops`, `face` y el vocabulario de error del kernel (`kimun.base.interface.err`).
 
-## Regla de dependencias
+## Herramientas
 
-Manda la misma regla que ya imponen `pkg.edn` y `kimun.lib.pkg.resolver`: un brick sólo puede
-requerir **bricks** (nunca una base) de **anillo menor o igual** al suyo (`Ring 1 → 2 → 3 → 4`;
-0 es el núcleo y no se declara como brick). El checker lo comprueba en la vista y falla si:
-
-1. falta o no parsea el `pkg.edn` de un brick (o su directorio de implementación);
-2. falta el archivo de interfaz/entrada (`:interface` o el `:entry` del manifiesto);
-3. `:requires` nombra un brick inexistente o una base;
-4. un brick requiere otro de anillo mayor que el suyo;
-5. falta el archivo de ensamblaje de una base;
-6. la vista se desvía del manifiesto (`:id`, `:ring`, `:requires` o entrada).
-
-Salida limpia: `polylith ok: 27 bricks, 3 bases (workspace.edn)`. Cualquier hallazgo imprime
-`POLYLITH: …` y sale 1. `bb lint` sigue siendo el gate de anillos de código (`check_rings.clj`) y
-de versiones; ambos conviven.
-
-## Reglas para agregar un brick
-
-1. Crear el paquete con su `pkg.edn` y su archivo de entrada (`:entry` + `:sha256`), como hasta
-   hoy; el paquete es la fuente, no `workspace.edn`.
-2. Añadir el brick a `workspace.edn` con `:name`, `:interface`, `:implementation`, `:ring` y
-   `:requires` copiados del manifiesto.
-3. Respetar el anillo: sólo bricks de anillo ≤ el propio, nunca bases.
-4. Si el paquete entra en el montaje, actualizar `kimun.lock.edn` como siempre.
-5. Correr `bb polylith`, `bb lint` y los tests del paquete; un paquete sin `workspace.edn` o con
-   un brick que no corresponda a su `pkg.edn` hace fallar `bb polylith`.
-
-## No objetivos de este cambio
-
-- **No hay reestructuración de directorios** (nada de `components/`, `bases/` ni `development/`):
-  los bricks viven donde ya viven sus paquetes.
-- **Las interfaces son los archivos/namespaces de entrada del `pkg.edn`**, no se inventan
-  interfaces Polylith nuevas ni se parten namespaces.
-- **No se agrega la herramienta Polylith** ni un classpath polilítico: `bb` y `bin/kimun` siguen
-  leyendo `src`/`resources` como antes.
-- La vista no reemplaza la validación de manifiestos, hashes, lock ni anillos: eso sigue en
-  `kimun.lib.pkg.*`, `scripts/check_rings.clj` y `bb lint`.
+- **`poly` es solo un chequeo estructural JVM** (`~/poly/poly.jar`,
+  `poly check` / `poly info`). No construye ni ejecuta nada del producto.
+- **Babashka es la puerta**: `bb lint`, `bb test` (completa), `bb oracle`,
+  `bb lean`, `bin/kimun include check`, `bb jar` + el jar resultante.
+  Todo gate de desarrollo corre con bb sobre los `:paths` de `bb.edn`
+  (recursos + `test` + `components/*/src|test` + `bases/*/src|test`).
+- **`scripts/poly_move.clj`** es la herramienta de conversión (determinista e
+  idempotente): mueve un módulo `src/kimun/<capa>/<módulo>` a su componente,
+  genera las interfaces con los vars usados desde fuera, reescribe solo
+  código (nunca strings de datos) fuera del componente y actualiza
+  `bb.edn`/`deps.edn`/`check_rings`/`check_coverage`/`versions`. Se usó para
+  todas las fases; para `face` (bases/componentes compartidos) el movimiento
+  fue manual porque las bases no siguen el patrón módulo→componente.

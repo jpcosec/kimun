@@ -100,7 +100,7 @@
   (concat
    [{:file "bb.edn" :render bb-edn}
     {:file "release.edn" :render release-edn}
-    {:file "src/kimun/kernel/ports/datalevin.cljc" :render datalevin-port}
+    {:file "components/ports/src/kimun/ports/datalevin.cljc" :render datalevin-port}
     {:file "deps.edn" :render deps-edn}]
    (for [dir (keys (:cargo d))]
      {:file (str dir "/Cargo.toml") :render (cargo-toml dir)

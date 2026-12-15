@@ -1,0 +1,19 @@
+  stable since: b588d91             
+                                    
+  projects: 1   interfaces: 6       
+  bases:    0   components: 6       
+                                    
+  project        alias  status   dev
+  ----------------------------   ---
+  development *  dev     s--     s--
+                                    
+  interface  brick        dev       
+  ---------------------   ---       
+  clojure    clojure *    st-       
+  links      links *      st-       
+  notation   notation *   st-       
+  scxml      scxml *      st-       
+  typing     typing *     st-       
+  yaml       yaml *       st-       
+
+  Error 111: Unreadable namespace in notation: components/notation/test/kimun/notation/interface_test.cljc. Unmatched delimiter: )

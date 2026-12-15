@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /mnt/ssd/wt/kimun-poly/python
+configfile: pyproject.toml
+collected 89 items
+
+python/tests/test_cli.py .................                               [ 19%]
+python/tests/test_declare.py ........                                    [ 28%]
+python/tests/test_graph.py .......                                       [ 35%]
+python/tests/test_graphui_plugin.py sss                                  [ 39%]
+python/tests/test_include_and_packages.py ............                   [ 52%]
+python/tests/test_ingest.py .....                                        [ 58%]
+python/tests/test_models.py .....                                        [ 64%]
+python/tests/test_real_binary.py .........                               [ 74%]
+python/tests/test_serve.py .................                             [ 93%]
+python/tests/test_surface.py ......                                      [100%]
+
+======================== 86 passed, 3 skipped in 25.88s ========================

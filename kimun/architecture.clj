@@ -15,11 +15,11 @@
    :non-blank? true
    :min-length 15})
 
-(type-of (at "src/kimun/kernel/graph/db.cljc" {:ns "kimun.kernel.graph.db"}) RingZeroNamespace)
-(type-of (at "src/kimun/kernel/query/datalog.cljc" {:ns "kimun.kernel.query.datalog"}) RingZeroNamespace)
-(type-of (at "src/kimun/kernel/graph/db.cljc" {:ns-docstring "kimun.kernel.graph.db"}) KernelDocstring)
-(type-of (at "src/kimun/kernel/graph/db.cljc" {:docstring "empty-db"}) KernelDocstring)
-(type-of (at "src/kimun/kernel/graph/db.cljc" {:docstring "q"}) KernelDocstring)
+(type-of (at "components/graph/src/kimun/graph/db.cljc" {:ns "kimun.graph.db"}) RingZeroNamespace)
+(type-of (at "components/query/src/kimun/query/datalog.cljc" {:ns "kimun.query.datalog"}) RingZeroNamespace)
+(type-of (at "components/graph/src/kimun/graph/db.cljc" {:ns-docstring "kimun.graph.db"}) KernelDocstring)
+(type-of (at "components/graph/src/kimun/graph/db.cljc" {:docstring "empty-db"}) KernelDocstring)
+(type-of (at "components/graph/src/kimun/graph/db.cljc" {:docstring "q"}) KernelDocstring)
 
 (defn ring-of
   "Maps a Kimun namespace string to its module term symbol: `kernel.<module>`,
@@ -27,11 +27,24 @@
   [ns-name]
   (if-let [[_ kind sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (symbol (str kind "." sub))
-    (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face)\." ns-name)]
-      (symbol kind)
-      'module.other)))
+    (if-let [[_ comp] (re-find #"^kimun\.(base|ports|graph|query|trees|anchoring|projection|support|action)(?:\.|$)" ns-name)]
+      (symbol (str "kernel." comp))
+      (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
+        (symbol (if (#{"ops"} kind) kind "face"))
+        'module.other))))
 
-(reading (files "src/kimun/**/*.cljc")
+(reading (files "bases/*/src/**/*.cljc")
+  (fn [doc]
+    (when-let [code (:code doc)]
+      (when-let [ns-name (:ns code)]
+        (let [ns-sym (symbol ns-name)]
+          (in-ring ns-sym (ring-of ns-name))
+          (doseq [req (:requires code)]
+            (when (re-find #"^kimun\." req)
+              (requires-ns ns-sym (symbol req)))))))))
+
+
+(reading (files "components/*/src/**/*.cljc")
   (fn [doc]
     (when-let [code (:code doc)]
       (when-let [ns-name (:ns code)]

@@ -1,0 +1,24 @@
+rings and docstrings ok: 193 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lib.session.engine-multiprocess-test
+
+Ran 2 tests containing 7 assertions.
+0 failures, 0 errors.
+
+Testing kimun.sldb-packages-test
+
+Ran 12 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Ran 3 namespaces in 25 s
+    11755 ms  kimun.sldb-packages-test
+     7192 ms  kimun.architecture-self-index-test
+     6753 ms  kimun.lib.session.engine-multiprocess-test
+{:test 15, :pass 69, :fail 0, :error 0, :namespaces 3}

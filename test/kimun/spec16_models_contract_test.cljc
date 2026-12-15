@@ -7,7 +7,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.lib.models.subgraph :as sg]))
+            [kimun.models.interface.subgraph :as sg]))
 
 (defn- repo-path
   "Resolve a repository-relative path inside the active working directory."

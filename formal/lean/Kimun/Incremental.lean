@@ -8,7 +8,7 @@
      is a re-encoding of the set of datoms of a db. Retracting the datoms that are
      no longer there and adding the new ones gives exactly the datoms of the new
      db. Bridge: `incremental-indexes-equal-a-full-rebuild`
-     (`test/kimun/kernel/query/datalog_test.cljc`).
+     (`components/query/test/kimun/query/datalog_test.cljc`).
 
   2. Projection ingest (`kimun.ops.plugins/refresh-projections`): a projected
      document's output depends only on its own text and on the project's
@@ -16,7 +16,7 @@
      and keeping the previous output of the rest equals re-reading all of them.
      The code falls back to a full ingest whenever the map changes. Bridge:
      `projection-sync-reads-only-what-changed`
-     (`test/kimun/ops/plugins_incremental_test.cljc`).
+     (`components/ops/test/kimun/ops/plugins_incremental_test.cljc`).
 -/
 
 namespace Kimun.Incremental

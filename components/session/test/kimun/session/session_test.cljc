@@ -1,0 +1,171 @@
+(ns kimun.session.session-test
+  "Tests for `kimun.lib.session.session`: live `sci` Kernel REPL sessions, dynamic
+   `defn`/macro DB transactions, plugin/command dispatch, governed source
+   loading, sandbox enforcement, and caller namespace isolation."
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.session.session :as session]
+            [kimun.graph.interface.db :as db]
+            [kimun.test-util :as ktu]))
+
+(deftest live-eval-relations-defn-types-and-queries
+  (let [s (session/open)]
+    (is (= {:relations 0 :propositions 0 :types 0 :type-bindings 0 :plugins 0 :commands 0}
+           (db/summary (:db (session/snapshot s)))))
+    (session/eval! s "(def-relation depends-on \"A depends on B.\")")
+    (session/eval! s "(def-relation uses \"A uses B.\")")
+    (session/eval! s "(def-type Service {:kind :code :doc \"Service component\"})")
+    (session/eval! s "(defn register-svc [svc deps]
+                        (type-of svc Service.api)
+                        (doseq [d deps] (depends-on svc d))
+                        (depends-on svc (at \"docs/arch.md\" [\"Services\"])))")
+    (session/eval! s "(register-svc 'gateway ['auth.jwt 'cache.redis])")
+    (let [snap (session/snapshot s)
+          d (:db snap)
+          sum (:value (session/eval! s "(summary)"))]
+      ;; 1 "isa" from type-of + 2 depends-on + 1 anchor depends-on = 4
+      (is (= {:relations 2 :propositions 4 :types 1 :type-bindings 1 :plugins 0 :commands 0} sum))
+      (is (= 3 (count (:value (session/eval! s "(q {:r \"depends-on\" :a 'gateway})")))))
+      (is (= #{["gateway" "auth.jwt"] ["gateway" "cache.redis"]}
+             (:value (session/eval! s "(q [:find ?a ?b :where [?p :prop/r \"depends-on\"] [?p :prop/a ?ae] [?ae :term/name ?a] [?p :prop/b ?be] [?be :term/name ?b]])"))))
+      (is (= "term:gateway"
+             (:entity/id (:value (session/eval! s "(d-pull [*] [:entity/id \"term:gateway\"])")))))
+      (is (= :memory (:value (session/eval! s "(d-backend)"))))
+      (is (= 1 (count (:value (session/eval! s "(typed {:type \"Service\"})")))))
+      (is (= 1 (count (:results (:value (session/eval! s "(about-path \"docs/arch.md\")"))))))
+      (let [about-auth (:value (session/eval! s "(about \"auth\")"))
+            p-auth (get-in about-auth [:results 0 :proposition])]
+        (is (= 1 (count (:results about-auth))))
+        (session/eval! s (list 'assert-prop 'uses 'reviewer {:proposition (:id p-auth)}))
+        (let [about-prop (:value (session/eval! s (list 'about {:proposition (:id p-auth)})))]
+          (is (= p-auth (:proposition-record about-prop)))
+          (is (= 1 (count (:results about-prop)))))))))
+
+(deftest dynamic-plugin-and-command-dispatch
+  (let [s (session/open {:base-plugins [{:name "core"
+                                         :doc "Built-in base plugin"
+                                         :commands {"ping" {:doc "Ping"
+                                                            :handler (fn [ctx] {:pong true :args (:args ctx)})}}}]})]
+    (is (= {:pong true :args ["a"]} (session/dispatch! s "core" "ping" ["a"] {} {})))
+    (session/eval! s "(def-plugin greet {:doc \"Greeting plugin\"})")
+    (session/eval! s "(defn status [args opts ctx] {:status :ok :args args})")
+    (session/eval! s "(def-command greet status {:doc \"Handler named same as cmd\"} status)")
+    (session/eval! s "(def-command greet hello {:doc \"3-arg handler\"} (fn [args opts ctx] {:msg (str \"hello \" (first args)) :opts opts :ctx ctx}))")
+    (session/eval! s "(def-command greet/whoami {:doc \"1-arg ctx handler\"} (fn [ctx] {:user (:user ctx) :props (count (:propositions (:db ctx)))}))")
+    (let [snap (session/snapshot s)]
+      (is (= #{"core/ping" "greet/status" "greet/hello" "greet/whoami"} (:handlers snap)))
+      (is (= {:status :ok :args ["x"]} (session/dispatch! s "greet" "status" ["x"] {} {})))
+      (is (nil? (get-in (db/commands (:db snap)) ["greet/hello" :spec :handler])))
+      (is (= {:msg "hello world" :opts {:loud true} :ctx {:env "dev"}}
+             (session/dispatch! s "greet" "hello" ["world"] {:loud true} {:env "dev"})))
+      (is (= {:user "alice" :props 0}
+             (session/dispatch! s "greet" "whoami" [] {} {:user "alice"})))
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no handler registered"
+                            (session/dispatch! s "greet" "missing" [] {} {}))))))
+
+(deftest load-sources-and-include-files-with-helpers
+  (let [dir (ktu/temp-dir "kimun-sess-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun/base.clj"))
+          "(ns base)\n(relation isa \"A is B\")\n(defn tag-sym [x] (symbol (str \"t.\" x)))\n")
+    (spit (str (fs/path dir "kimun/app.clj"))
+          "(ns app (:require [base :refer [isa tag-sym]]))\n(def-type Module {:kind :code})\n(isa (tag-sym \"ui\") Module)\n(type-of (files \"src/*.clj\") Module.src)\n")
+    (let [s (session/open {:root (str dir) :include-files ["kimun/base.clj" "kimun/app.clj"]})
+          snap (session/snapshot s)]
+      (is (= 2 (count (filter #(= :declared (:how %)) (:propositions (:db snap))))))
+      (is (= 1 (count (filter #(= "kimun dotted-hierarchy" (:by %)) (:propositions (:db snap))))))
+      (is (= [{:term "Module.src"}] (mapv :a (db/q (:db snap) {:r "vocab.rdfs/subClassOf"}))))
+      (is (= [{:term "t.ui"}] (mapv :a (db/q (:db snap) {:r "base/isa"}))))
+      ;; the `type-of` binding and the `isa` assertion: several classes/bindings per node
+      (is (= 2 (count (db/typed-nodes (:db snap) {:type "Module"}))))
+      (is (contains? (into #{} (map :target) (db/typed-nodes (:db snap) {:type "Module"})) {:term "t.ui"})))
+    (testing "load-sources! fails atomically on broken batch"
+      (let [s (session/open)]
+        (session/eval! s "(def-relation keep-me \"kept\")")
+        (is (thrown? clojure.lang.ExceptionInfo
+                     (session/load-sources! s [{:file "bad.clj" :text "(ns bad)\n(unresolved-fn 1)"}])))
+        (is (contains? (db/relations (:db (session/snapshot s))) "keep-me"))))))
+
+(deftest sandbox-rejects-host-and-pins-namespace
+  (let [s (session/open)]
+    (doseq [bad ["(slurp \"/etc/hostname\")"
+                 "(spit \"/tmp/kimun-sess-nofile\" \"x\")"
+                 "(load-file \"/etc/hostname\")"
+                 "(load-string \"1\")"
+                 "(require 'clojure.java.io)"
+                 "(System/exit 2)"
+                 "(java.io.File. \"/tmp\")"]]
+      (is (thrown? clojure.lang.ExceptionInfo (session/eval! s bad)) bad))
+    (let [other (create-ns 'session.caller.isolated.ns)
+          res (binding [*ns* other]
+                (let [r (session/eval! s "(def local-x 99) (+ local-x 1)")]
+                  {:val (:value r) :caller (ns-name *ns*)}))]
+      (is (= 100 (:val res)))
+      (is (= 'session.caller.isolated.ns (:caller res)))
+      (is (nil? (ns-resolve other 'local-x))))))
+
+(deftest typed-literals-in-a-live-session
+  (let [s (session/open)]
+    (session/eval! s "(def-relation nace \"A nace en B.\")")
+    (session/eval! s "(def-relation nombre \"A se llama B.\")")
+    (session/eval! s "(nace ana #xsd/date \"2026-11-30\")")
+    (session/eval! s "(nace bea #inst \"2026-11-30T10:00:00Z\")")
+    (session/eval! s "(nace eva #xsd/decimal \"37.5\")")
+    (session/eval! s "(nombre ana #lang/es \"creadora\")")
+    (session/eval! s "(let [d #xsd/duration \"P3D\"] (nace luz d))")
+    (testing "the tags read as typed literals and are stored with their type"
+      (is (= [{:literal "2026-11-30" :datatype "xsd:date"}
+              {:literal "2026-11-30T10:00:00Z" :datatype "xsd:dateTime"}
+              {:literal "37.5" :datatype "xsd:decimal"}
+              {:literal "P3D" :datatype "xsd:duration"}]
+             (mapv :b (:value (session/eval! s "(q {:r \"nace\"})")))))
+      (is (= [{:literal "creadora" :lang "es"}] (mapv :b (:value (session/eval! s "(q {:r \"nombre\"})"))))))
+    (testing "Datalog by type and by language"
+      (is (= #{["ana" "2026-11-30"]}
+             (:value (session/eval! s "(q [:find ?a ?v :where [?p :prop/b ?b] [?b :literal/datatype \"xsd:date\"] [?b :literal/lexical ?v] [?p :prop/a ?ae] [?ae :term/name ?a]])"))))
+      (is (= #{["creadora"]}
+             (:value (session/eval! s "(q [:find ?v :where [?b :literal/lang \"es\"] [?b :literal/lexical ?v]])")))))
+    (testing "a bad form is :graph/bad-literal, naming datatype and form"
+      (doseq [code ["(nace ana #xsd/date \"30/11/2026\")" "(nace ana #xsd/foo \"x\")" "(nombre ana #lang/e_s \"x\")"
+                    "(nace ana #inst \"2026\")"]]
+        (let [e (try (session/eval! s code) nil (catch clojure.lang.ExceptionInfo e e))]
+          (is (= :graph/bad-literal (:type (ex-data e))) code)
+          (is (contains? (ex-data e) :datatype) code)
+          (is (contains? (ex-data e) :lexical) code))))
+    (testing "a map written by hand goes through the same check"
+      (let [e (try (session/eval! s "(nace ana {:literal \"x\" :datatype \"xsd:integer\"})") nil
+                   (catch clojure.lang.ExceptionInfo e e))]
+        (is (= {:type :graph/bad-literal :datatype "xsd:integer" :lexical "x"} (ex-data e)))))
+    (is (= 5 (:propositions (db/summary (:db (session/snapshot s))))) "the bad ones left nothing")))
+
+(deftest typed-literals-in-session-sources
+  (let [s (session/open {:sources [{:file "kimun/fechas.clj"
+                                    :text "(ns fechas)\n(relation nace \"A nace en B.\")\n(nace ana #xsd/gYear \"1990\")\n(nace bea #lang/en \"spring\")\n"}]})]
+    (is (= [{:literal "1990" :datatype "xsd:gYear"} {:literal "spring" :lang "en"}]
+           (mapv :b (db/q (:db (session/snapshot s)) {:r "fechas/nace"})))))
+  (let [e (try (session/open {:sources [{:file "kimun/mal.clj"
+                                         :text "(ns mal)\n(relation nace \"A nace en B.\")\n(nace ana #xsd/gYear \"90\")\n"}]})
+               nil
+               (catch clojure.lang.ExceptionInfo e e))]
+    (is (= :graph/bad-literal (:type (ex-data e))))
+    (is (= "90" (:lexical (ex-data e))))))
+
+(deftest relation-kinds-collections-aliases-and-vocab-ns-provenance
+  (let [s (session/open
+           {:sources [{:file "resources/kimun/vocab/ex.clj"
+                       :text "(ns vocab.ex \"Ex.\" {:iri \"http://example.org/\" :how :observed :by \"W3C\"})\n(relation rel \"Obj.\" {:kind :object})\n(relation tag \"Ann.\" {:kind :annotation})\n(rel Term [One \"two\"])\n"}
+                      {:file "kimun/app.clj"
+                       :text "(ns app (:require [vocab.ex :as ex]))\n(ex/rel my-term ex/Other)\n"}]})
+        db (:db (session/snapshot s))
+        ps (:propositions db)]
+    (is (= :object (get-in (db/relations db) ["vocab.ex/rel" :kind])))
+    (is (= :observed (get-in (db/relations db) ["vocab.ex/rel" :how])))
+    (is (= "W3C" (get-in (db/relations db) ["vocab.ex/rel" :by])))
+    (is (= [{:term "One"} "two"] (:b (first ps))))
+    (is (= [:observed "W3C"] ((juxt :how :by) (first ps))))
+    (is (= {:term "vocab.ex/Other"} (:b (second ps))))
+    (is (= [:declared nil] ((juxt :how :by) (second ps))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"requires a non-literal object"
+                          (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/rel\" :a (quote a) :b \"lit\" :context \"vocab.ex\"}])")))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"requires a literal object"
+                          (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/tag\" :a (quote a) :b (quote b) :context \"vocab.ex\"}])")))))

@@ -1,0 +1,12 @@
+  stable since: b588d91             
+                                    
+  projects: 1   interfaces: 1       
+  bases:    0   components: 1       
+                                    
+  project        alias  status   dev
+  ----------------------------   ---
+  development +  dev     s--     s--
+                                    
+  interface  brick    dev           
+  -----------------   ---           
+  yaml       yaml *   st-           

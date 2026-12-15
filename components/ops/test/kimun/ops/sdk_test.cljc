@@ -1,0 +1,656 @@
+(ns kimun.ops.sdk-test
+  "Tests for Ring 3 S-expression SDK, authoring block decomposition/recomposition,
+   CLI `eval --stdin`/`-f`, MCP tools, and HTTP `/api/*` endpoints."
+  (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [cheshire.core :as json]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.cli.main :as main]
+            [kimun.ports.interface.default :as host]
+            [kimun.declare.interface.authoring :as authoring]
+            [kimun.session.interface.engine :as engine]
+            [kimun.session.interface.session :as session]
+            [kimun.ops.plugins :as core-plugins]
+            [kimun.ops.sdk :as sdk]
+            [kimun.http.core :as http]
+            [kimun.mcp.mcp :as mcp]))
+
+(defn- setup-sample-project []
+  (let [dir (fs/create-temp-dir {:prefix "kimun-sexpr-sdk-"})]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (fs/create-dirs (fs/path dir "src"))
+    (spit (str (fs/path dir "guide.md"))
+          "# Guia\n\nParrafo inicial.\n\n## Detalles\n\nSegundo bloque.\n")
+    (spit (str (fs/path dir "src" "core.clj"))
+          "(ns demo.core\n  \"Modulo principal.\")\n\n(defn greet\n  \"Saluda.\"\n  [who]\n  (str \"hola \" who))\n")
+    (spit (str (fs/path dir "kimun" "model.clj"))
+          (str "(ns demo.model)\n"
+               "(def-type DocNote {:kind :document :sections [\"Detalles\"]})\n"
+               "(def-type PureFn {:kind :defn :has-docstring? true})\n"
+               "(type-of (at \"guide.md\") DocNote)\n"
+               "(type-of (at \"src/core.clj\" {:defn \"greet\"}) PureFn)\n"
+               "(generated \"out/resumen.md\"\n"
+               "  (fn [ask]\n"
+               "    [{:id \"intro\"\n"
+               "      :text ((:text ask) (at \"guide.md\" [\"Guia\"] {:type :paragraph :n 1}))\n"
+               "      :anchor (at \"guide.md\" [\"Guia\"] {:type :paragraph :n 1})}]))\n"))
+    dir))
+
+(deftest the-view-answer-is-annotated-with-certainty-by-the-operation
+  ;; Moved from views-test: view-data no longer knows Sostén; the `view-data`
+  ;; operation adds each node's :certainty and the zone count to :looked.
+  (let [with-certainty @#'sdk/with-certainty
+        vd {:looked {:mode "focus"} :nodes [{:id "A" :kind "term"} {:id "D"} {:id "B"}]}
+        res (with-certainty vd {"A" :moved "D" :firm "C" :loose})]
+    (is (= {:mode "focus" :certainty {:firm 1 :moved 1 :loose 0 :none 1}} (:looked res))
+        "C is not in the zone, so it is not counted")
+    (is (= {"A" :moved "D" :firm} (into {} (keep #(when (:certainty %) [(:id %) (:certainty %)])) (:nodes res))))
+    (is (= [{:id "A" :kind "term" :certainty :moved} {:id "D" :certainty :firm} {:id "B"}] (:nodes res))
+        "the node keeps its keys; only :certainty is added, last")))
+
+(deftest authoring-decomposes-markdown-and-clojure-blocks
+  (let [dir (setup-sample-project)]
+    (try
+      (core-plugins/with-project-session (str dir) {:memory true}
+        (fn [{:keys [session]}]
+          (let [doc-md (authoring/decompose-document host/host (str dir) (:db session) nil nil "guide.md")
+                md-res (core-plugins/eval-command ["(decompose-doc \"guide.md\")"] {:memory true} {:cwd (str dir)})
+                clj-res (core-plugins/eval-command ["(decompose-doc \"src/core.clj\")"] {:memory true} {:cwd (str dir)})
+                md-data (get-in md-res [:data :value])
+                clj-data (get-in clj-res [:data :value])]
+            (is (true? (:ok md-res)))
+            (is (= "markdown" (:kind md-data)))
+            (is (= 4 (count (:blocks md-data))))
+            (is (= ["Guia"] (get-in md-data [:blocks 0 :locator 0])))
+            (is (= [["Guia"] {:type :paragraph :n 1}] (get-in md-data [:blocks 1 :locator])))
+            (is (= "clojure" (:kind clj-data)))
+            (is (= ["ns" "defn"] (mapv :kind (:blocks clj-data))))
+            (is (= [{:defn "greet"}] (get-in clj-data [:blocks 1 :locator])))
+            (is (= [{:docstring "greet"}] (get-in clj-data [:blocks 1 :docstring-locator])))
+            (is (= "PureFn" (get-in clj-data [:blocks 1 :types 0 :type]))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest sexpr-sdk-read-graph-types-and-write-roundtrip
+  (let [dir (setup-sample-project)]
+    (try
+      (let [res-ro (main/run ["eval" "--read-only" "--" "(write-file! \"guide.md\" \"x\")"] {} (str dir))
+            res-cat (main/run ["eval" "--read-only" "--" "(sdk-catalog)"] {} (str dir))
+            res-graph (main/run ["eval" "--read-only" "--" "(graph-data {:limit 50})"] {} (str dir))
+            res-types (main/run ["eval" "--read-only" "--" "(check-types)"] {} (str dir))
+            res-save (main/run ["eval" "--" "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Parrafo editado.\"} {:content \"## Detalles\"} {:content \"Segundo editado.\"}])"]
+                               {} (str dir))
+            res-decl (main/run ["eval" "--" "(declare-add! \"kimun/extra.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn))"]
+                               {} (str dir))
+            file-res (let [f (str (fs/path dir "script.clj"))]
+                       (spit f "(do (list-files) (count (list-files)))")
+                       (main/run ["eval" "-f" f] {} (str dir)))
+            stdin-res (with-in-str "(+ 20 22)"
+                        (main/run ["eval" "--stdin" "--read-only"] {} (str dir)))]
+        (is (false? (get-in res-ro [:envelope :ok])))
+        (is (= "eval/read-only" (get-in res-ro [:envelope :error :type])))
+        (is (true? (get-in res-cat [:envelope :ok])))
+        (is (some #(= "decompose-doc" (:name %)) (get-in res-cat [:envelope :data :value :sdk])))
+        (is (true? (get-in res-graph [:envelope :ok])))
+        (is (pos? (count (get-in res-graph [:envelope :data :value :nodes]))))
+        (is (true? (get-in res-types [:envelope :ok])))
+        (is (true? (get-in res-types [:envelope :data :value :ok?])))
+        (is (true? (get-in res-save [:envelope :ok])))
+        (is (str/includes? (slurp (str (fs/path dir "guide.md"))) "Segundo editado."))
+        (is (true? (get-in res-decl [:envelope :ok])))
+        (is (true? (get-in res-decl [:envelope :data :value :added])))
+        (is (str/includes? (slurp (str (fs/path dir "kimun" "extra.clj"))) "(ns kimun.extra)"))
+        (is (= 5 (get-in file-res [:envelope :data :value])))
+        (is (= 42 (get-in stdin-res [:envelope :data :value]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest http-and-mcp-expose-unified-sexpr-and-authoring-endpoints
+  (let [dir (setup-sample-project)]
+    (try
+      (let [h (http/handler http/routes {:cwd (str dir) :run main/run :env {"KIMUN_AUTHOR" "Http Autor"}})
+            get-json (fn [uri]
+                       (let [[path qs] (str/split uri #"\?" 2)
+                             r (h (cond-> {:request-method :get :uri path :headers {"host" "127.0.0.1"}}
+                                    qs (assoc :query-string qs)))]
+                         {:status (:status r) :body (json/parse-string (:body r) true)}))
+            post-json (fn [uri payload]
+                        (let [r (h {:request-method :post
+                                    :uri uri
+                                    :headers {"host" "127.0.0.1" "content-type" "application/json"}
+                                    :body (json/generate-string payload)})]
+                          {:status (:status r) :body (json/parse-string (:body r) true)}))
+            g-res (get-json "/api/graph")
+            d-res (get-json "/api/author/document?path=src/core.clj")
+            e-ro (post-json "/api/eval" {:code "(write-file! \"guide.md\" \"nope\")" :write false})
+            s-res (post-json "/api/author/save" {:path "guide.md"
+                                                 :blocks [{:id "b-0" :content "# Guia"}
+                                                          {:id "b-1" :content "Nuevo."}
+                                                          {:id "b-2" :content "## Detalles"}
+                                                          {:id "b-3" :content "Cierre."}]})
+            dec-res (post-json "/api/author/declare" {:to "kimun/model.clj"
+                                                      :form "(type-of (at \"guide.md\" [\"Guia\" \"Detalles\"]) DocNote)"})
+            mcp-ctx {:run main/run :env {} :cwd (str dir) :version "test"}
+            mcp-cat (json/parse-string
+                     (mcp/handle-line (json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                                                             "params" {"name" "kimun_sexpr_catalog" "arguments" {}}})
+                                      mcp-ctx))]
+        (is (= 200 (:status g-res)))
+        (is (pos? (count (get-in g-res [:body :data :value :edges]))))
+        (is (= 200 (:status d-res)))
+        (is (= "clojure" (get-in d-res [:body :data :value :kind])))
+        (is (= 422 (:status e-ro)))
+        (is (= 200 (:status s-res)))
+        (is (str/includes? (slurp (str (fs/path dir "guide.md"))) "Cierre."))
+        (is (= 200 (:status dec-res)))
+        (is (true? (get-in dec-res [:body :data :value :added])))
+        (is (re-find #"\n\^\{:by \"Http Autor\" :at \"[^\"]+\"\} \(type-of \(at \"guide.md\"" (slurp (str (fs/path dir "kimun" "model.clj"))))
+            "the HTTP entry signs what it writes with its author")
+        (is (false? (get-in mcp-cat ["result" "isError"]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(defn- sha256-of-file
+  "Hex SHA-256 of the exact bytes of `f`, computed independently of kimun."
+  [f]
+  (let [d (.digest (java.security.MessageDigest/getInstance "SHA-256") (fs/read-all-bytes f))]
+    (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
+
+(deftest authoring-writes-reject-stale-expected-hash
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        rules (str (fs/path dir "kimun" "model.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (let [read-hash (get-in (run-eval "(decompose-doc \"guide.md\")") [:data :value :content-hash])
+            _ (is (= (sha256-of-file guide) read-hash))
+            external "# Guia\n\nCambiado por otra sesion.\n"
+            _ (spit guide external)
+            stale-blocks (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Mi borrador.\"}] {:expected-hash \"" read-hash "\"})"))
+            stale-write (run-eval (str "(write-file! \"guide.md\" \"pisado\" {:expected-hash \"" read-hash "\"})"))]
+        (testing "a stale hash fails with authoring/conflict and leaves the file untouched"
+          (is (= "authoring/conflict" (get-in stale-blocks [:error :type])))
+          (is (= 4 (:exit stale-blocks)))
+          (is (= {:path "guide.md" :expected read-hash :actual (sha256-of-file guide)}
+                 (select-keys (get-in stale-blocks [:error :data]) [:path :expected :actual])))
+          (is (= "authoring/conflict" (get-in stale-write [:error :type])))
+          (is (= external (slurp guide))))
+        (testing "the current hash writes, and the returned hash allows a second save"
+          (let [fresh (sha256-of-file guide)
+                ok1 (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Mi borrador.\"}] {:expected-hash \"" fresh "\"})"))
+                h2 (get-in ok1 [:data :value :document :content-hash])
+                _ (is (= (sha256-of-file guide) h2) "save-blocks! returns the hash of what it wrote")
+                ok2 (run-eval (str "(write-file! \"guide.md\" \"# Guia\\n\\nSegunda.\\n\" {:expected-hash \"" h2 "\"})"))]
+            (is (true? (:ok ok1)))
+            (is (true? (:ok ok2)))
+            (is (= "# Guia\n\nSegunda.\n" (slurp guide)))))
+        (testing "declare-add! with a stale hash appends to the file as it is now"
+          ;; docs/v2/principios.md, Editar: adding is only appending, so a
+          ;; change made elsewhere in the file is kept, not a reason to refuse.
+          (let [h0 (sha256-of-file rules)
+                external (str (slurp rules) "(def-type Otro {:kind :document})\n")
+                _ (spit rules external)
+                res (run-eval (str "(declare-add! \"kimun/model.clj\" '(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn) {:expected-hash \"" h0 "\"})"))]
+            (is (true? (:ok res)) (pr-str (:error res)))
+            (is (true? (get-in res [:data :value :merged])))
+            (is (= (str external "(type-of (at \"src/core.clj\" {:ns \"demo.core\"}) PureFn)\n") (slurp rules)))))
+        (testing "declare-add! with a stale hash over a file that no longer reads writes nothing"
+          (let [h0 (sha256-of-file rules)
+                broken (str (slurp rules) "(def-type Roto\n")
+                _ (spit rules broken)
+                res (run-eval (str "(declare-add! \"kimun/model.clj\" '(def-type Nuevo {:kind :document}) {:expected-hash \"" h0 "\"})"))]
+            (is (= "declare/syntax" (get-in res [:error :type])) (pr-str res))
+            (is (= broken (slurp rules))))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest stale-saves-with-base-merge-or-show-the-clash
+  ;; docs/v2/principios.md, Editar: a change is applied over the version that
+  ;; was seen, keeps what someone else touched elsewhere and shows the clash
+  ;; only when both touched the same lines.
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))
+        seen-doc (fn [] (get-in (run-eval "(decompose-doc \"guide.md\")") [:data :value]))]
+    (try
+      (testing "a change in another paragraph is kept: the merge is written"
+        (let [{base :content h :content-hash} (seen-doc)
+              _ (spit guide "# Guia\n\nParrafo inicial.\n\n## Detalles\n\nSegundo bloque, de fuera.\n")
+              res (run-eval (str "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"Parrafo mio.\"} {:content \"## Detalles\"} {:content \"Segundo bloque.\"}]"
+                                 " {:expected-hash \"" h "\" :base " (pr-str base) "})"))
+              v (get-in res [:data :value])]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (true? (:merged v)))
+          (is (= "# Guia\n\nParrafo mio.\n\n## Detalles\n\nSegundo bloque, de fuera.\n" (slurp guide)))
+          (is (= (sha256-of-file guide) (get-in v [:document :content-hash])))))
+      (testing "a change in the same paragraph fails with the clash and writes nothing"
+        (let [{base :content h :content-hash} (seen-doc)
+              external "# Guia\n\nParrafo de fuera.\n\n## Detalles\n\nSegundo bloque, de fuera.\n"
+              _ (spit guide external)
+              res (run-eval (str "(write-file! \"guide.md\" " (pr-str (str/replace base "Parrafo mio." "Parrafo mio otra vez."))
+                                 " {:expected-hash \"" h "\" :base " (pr-str base) "})"))]
+          (is (= "authoring/conflict" (get-in res [:error :type])) (pr-str res))
+          (is (= [{:base-from 2 :base-to 3 :ours ["Parrafo mio otra vez."] :theirs ["Parrafo de fuera."]}]
+                 (get-in res [:error :data :conflicts])))
+          (is (= external (slurp guide)))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest writes-to-declarations-are-checked-before-writing
+  ;; docs/v2/principios.md, Editar: a change is proposed, checked and only
+  ;; written if it passes. A write that would leave kimun/*.clj unreadable
+  ;; fails with the declare/* error and leaves the file as it was.
+  (let [dir (setup-sample-project)
+        model (str (fs/path dir "kimun" "model.clj"))
+        before (slurp model)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (testing "save-blocks! that would not read: declare/unresolved, nothing written"
+        (let [res (run-eval "(save-blocks! \"kimun/model.clj\" [{:content \"(ns demo.model)\"} {:content \"(explica a b)\"}])")]
+          (is (= "declare/unresolved" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp model)))))
+      (testing "write-file! is checked the same way: declare/syntax"
+        (let [res (run-eval "(write-file! \"kimun/model.clj\" \"(ns demo.model)\\n(def-type Broken\")")]
+          (is (= "declare/syntax" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp model)))))
+      (testing "the check reads the whole project: a new file reusing a context fails"
+        (let [res (run-eval "(write-file! \"kimun/sub/otro.clj\" \"(ns demo.model)\\n\")")]
+          (is (= "declare/duplicate-context" (get-in res [:error :type])) (pr-str res))
+          (is (not (fs/exists? (fs/path dir "kimun" "sub" "otro.clj"))))))
+      (testing "a readable write passes and answers {:path :written :document}"
+        (let [res (run-eval "(write-file! \"kimun/sub/otro.clj\" \"(ns demo.otro)\\n(relation explica \\\"A explica B.\\\")\\n\")")
+              v (get-in res [:data :value])]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= ["kimun/sub/otro.clj" true "clojure"] [(:path v) (:written v) (get-in v [:document :kind])]))
+          (is (= (sha256-of-file (str (fs/path dir "kimun" "sub" "otro.clj"))) (get-in v [:document :content-hash])))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest declare-add-creates-the-file-and-chains-on-its-hash
+  ;; A new relation and its first proposition from the graph: two declare-add!
+  ;; calls into a file that does not exist yet, the second guarded by the hash
+  ;; the first returned.
+  (let [dir (setup-sample-project)
+        notas (str (fs/path dir "kimun" "notas.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (let [r1 (run-eval "(declare-add! \"kimun/notas.clj\" \"(relation explica \\\"A explica B.\\\")\")")
+            h1 (get-in r1 [:data :value :content-hash])]
+        (is (true? (:ok r1)) (pr-str (:error r1)))
+        (is (= "(ns kimun.notas)\n(relation explica \"A explica B.\")\n" (slurp notas)))
+        (is (= (sha256-of-file notas) h1) "declare-add! returns the hash of the file it wrote")
+        (let [r2 (run-eval (str "(declare-add! \"kimun/notas.clj\" \"(explica guia.intro demo.core)\" {:expected-hash \"" h1 "\"})"))]
+          (is (true? (:ok r2)) (pr-str (:error r2)))
+          (is (= [{:r "kimun.notas/explica" :a {:term "guia.intro"} :b {:term "demo.core"}}]
+                 (mapv #(select-keys % [:r :a :b]) (get-in r2 [:data :value :propositions]))))
+          (is (= (sha256-of-file notas) (get-in r2 [:data :value :content-hash])))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest declare-add-with-an-author-says-who-wrote-it
+  ;; docs/v2/principios.md, principle 6: what an entry writes carries its author;
+  ;; what a reading produces is observed by that reading.
+  (let [dir (setup-sample-project)
+        notas (str (fs/path dir "kimun" "notas.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (spit (str (fs/path dir "kimun" "leer.clj"))
+            "(ns demo.leer)\n(relation menciona \"A menciona B.\")\n(reading (files \"*.md\") (fn [doc] (menciona guia.intro (symbol (:path doc)))))\n")
+      (let [r1 (run-eval "(declare-add! \"kimun/notas.clj\" \"(relation explica \\\"A explica B.\\\")\" {:by \"jp\"})")
+            r2 (run-eval "(declare-add! \"kimun/notas.clj\" \"(explica guia.intro demo.core)\" {:by \"jp\"})")
+            r3 (run-eval "(declare-add! \"kimun/notas.clj\" \"(explica demo.core guia.intro)\")")
+            text (slurp notas)]
+        (is (every? #(true? (:ok %)) [r1 r2 r3]) (pr-str (map :error [r1 r2 r3])))
+        (is (re-matches #"\(ns kimun\.notas\)\n\^\{:by \"jp\" :at \"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\"\} \(relation explica \"A explica B\.\"\)\n\^\{:by \"jp\" :at \"[^\"]+\"\} \(explica guia\.intro demo\.core\)\n\(explica demo\.core guia\.intro\)\n" text)
+            (pr-str text))
+        (is (= [["declared" "jp"]] (mapv (juxt (comp name :how) :by) (get-in r2 [:data :value :propositions]))))
+        (is (= [["declared" nil]] (mapv (juxt (comp name :how) :by) (get-in r3 [:data :value :propositions])))
+            "without :by nothing is written: declared, no author")
+        (let [id (:id (first (get-in r2 [:data :value :propositions])))
+              env (run-eval (str "[(view-data {:focus \"guia.intro\" :edges \"all\"}) (resolve-ref \"prop:" id "\") (relations) (decompose-doc \"src/core.clj\")]"))
+              [vd prop rels doc] (get-in env [:data :value])
+              by-edge (into {} (map (juxt (juxt :relation :source :target) (juxt :how :by))) (:edges vd))]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= ["declared" "jp"] (get by-edge ["kimun.notas/explica" "guia.intro" "demo.core"])) "the live session carries it too")
+          (is (= ["declared" nil] (get by-edge ["kimun.notas/explica" "demo.core" "guia.intro"])))
+          (is (= ["observed" "reading kimun/leer.clj:3"] (get by-edge ["demo.leer/menciona" "guia.intro" "guide.md"]))
+              "a reading's proposition is observed by that reading")
+          (is (= {:how :declared :by "jp"} (select-keys prop [:how :by])) "resolve-ref of prop: says who said it")
+          (is (= "jp" (get-in rels ["kimun.notas/explica" :by])))
+          (is (= #{[:declared nil]} (set (map (juxt :how :by) (mapcat :anchors (:blocks doc)))))
+              "the anchor rows the document hover shows say who said them")))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest resolve-ref-over-the-repo-and-a-sample-project
+  (testing "this repository: a term, an anchor of components/graph/src/kimun/graph/db.cljc and a doc"
+    (let [env (:envelope (main/run ["eval" "--read-only" "--"
+                                    (str "[(resolve-ref \"RingZeroNamespace\")"
+                                         " (resolve-ref \"at:components/graph/src/kimun/graph/db.cljc#[{:ns \\\"kimun.graph.db\\\"}]\")"
+                                         " (resolve-ref \"doc:README.md\")"
+                                         " (resolve-ref \"rel:requires-ns\")]")]
+                                   {} "."))
+          [term anchor doc rel] (get-in env [:data :value])]
+      (is (true? (:ok env)) (pr-str (:error env)))
+      (is (= {:ref "RingZeroNamespace" :kind :term :origin :own :views ["graph"]}
+             (select-keys term [:ref :kind :origin :views])))
+      (is (not (contains? term :status)))
+      (is (= {:kind :anchor :origin :source :status :resolved :types ["RingZeroNamespace"]
+              :views ["graph" "document" "ide"]}
+             (select-keys anchor [:kind :origin :status :types :views])))
+      (is (= {:ref "doc:README.md" :kind :doc :origin :source :views ["graph" "document" "ide"]}
+             (select-keys doc [:ref :kind :origin :views])))
+      (is (= :relation (:kind rel)))))
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--" expr] {} (str dir))))]
+    (try
+      (testing "generated, proposition and broken anchor"
+        (let [pid (get-in (run-eval "(first (map :id (q {:r \"isa\"})))") [:data :value])
+              env (run-eval (str "[(resolve-ref \"generated:out/resumen.md\")"
+                                 " (resolve-ref \"prop:" pid "\")"
+                                 " (resolve-ref \"at:guide.md#[[\\\"Nope\\\"]]\")"
+                                 " (resolve-ref {:kind :term :name \"DocNote\"})]"))
+              [gen p broken term] (get-in env [:data :value])]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= [:generated :generated ["graph" "document"]] ((juxt :kind :origin :views) gen)))
+          (is (= [:proposition (str "prop:" pid)] ((juxt :kind :ref) p)))
+          (is (= :missing (:status broken)))
+          (is (= "DocNote" (:ref term)))
+        (testing "a document says whether a recipe generates it"
+          (fs/create-dirs (fs/path dir "out"))
+          (spit (str (fs/path dir "out" "resumen.md")) "# Resumen\n")
+          (let [env (run-eval "[(resolve-ref \"doc:out/resumen.md\") (resolve-ref \"doc:guide.md\")]")]
+            (is (true? (:ok env)) (pr-str (:error env)))
+            (is (= [true false] (mapv :generated (get-in env [:data :value]))))))))
+      (testing "a reference that names nothing fails with ref/unknown"
+        (doseq [r ["NoSuchTerm" "doc:nope.md" "files:zzz/**" "generated:nope.md" "prop:0000" "rel:nope" "view:arquitectura"]]
+          (let [env (run-eval (pr-str (list 'resolve-ref r)))]
+            (is (= "ref/unknown" (get-in env [:error :type])) r)
+            (is (= 1 (:exit env)) r))))
+      (testing "(ref) parses a string and renders a map"
+        (is (= {:kind :anchor :path "a.md" :locator []} (get-in (run-eval "(ref \"at:a.md\")") [:data :value])))
+        (is (= "UI.view" (get-in (run-eval "(ref {:kind :term :name \"UI.view\"})") [:data :value]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(def ^:private hooks-source
+  (str "(ns demo.hooks)\n"
+       "(relation cuenta-de \"A cuenta B.\")\n"
+       "(cuenta-de guia uno)\n"
+       "^{:by \"jp\"} (def-hook cuenta \"Calcula a mano.\"\n"
+       "  {:on #{:manual} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p :where [?p :prop/r \"demo.hooks/cuenta-de\"]]\n"
+       "   :run (fn [ctx] {:propositions [['cuenta-de 'calculado (:subject ctx)]]})})\n"
+       "(def-hook nunca \"Su condicion no se cumple.\"\n"
+       "  {:on #{:manual} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p :where [?p :prop/r \"no-existe\"]]\n"
+       "   :run (fn [ctx] {:propositions [['cuenta-de 'nunca 'corre]]})})\n"
+       "(def-hook guarda-guia \"Rechaza una guia con la palabra prohibida.\"\n"
+       "  {:on #{:before-write} :effect :reject :scope :calculate\n"
+       "   :run (fn [ctx] (when (and (= \"guide.md\" (:subject ctx))\n"
+       "                             (clojure.string/includes? (:text ctx) \"PROHIBIDO\"))\n"
+       "                    {:reject \"la guia no lleva PROHIBIDO\"}))})\n"))
+
+(deftest hooks-are-declared-listed-run-by-hand-and-guard-writes
+  ;; docs/v2/principios.md, Acción (first cut): a :reject hook blocks a write and
+  ;; the file stays as it was; a :calculate hook fired by hand adds :calculated
+  ;; propositions with its origin to the session only; a false :when skips it.
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))
+        hooks-file (str (fs/path dir "kimun" "hooks.clj"))
+        _ (spit hooks-file hooks-source)
+        before (slurp guide)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))]
+    (try
+      (testing "(hooks) lists them with trigger, effect, scope and author"
+        (let [res (run-eval "(mapv (juxt :name :on :effect :scope :by) (hooks))")]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= [["cuenta" #{:manual} :calculate :calculate "jp"]
+                  ["guarda-guia" #{:before-write} :reject :calculate nil]
+                  ["nunca" #{:manual} :calculate :calculate nil]]
+                 (get-in res [:data :value])))))
+      (testing "a :reject hook blocks the write: action/rejected and the file is unchanged"
+        (let [res (run-eval "(write-file! \"guide.md\" \"# Guia\\n\\nPROHIBIDO.\\n\")")]
+          (is (= "action/rejected" (get-in res [:error :type])) (pr-str res))
+          (is (= {:hook "guarda-guia" :reason "la guia no lleva PROHIBIDO" :subject "guide.md"}
+                 (get-in res [:error :data])))
+          (is (= before (slurp guide))))
+        (let [res (run-eval "(save-blocks! \"guide.md\" [{:content \"# Guia\"} {:content \"PROHIBIDO\"}])")]
+          (is (= "action/rejected" (get-in res [:error :type])) (pr-str res))
+          (is (= before (slurp guide)))))
+      (testing "a write the hook lets pass is written"
+        (let [res (run-eval "(:written (write-file! \"guide.md\" \"# Guia\\n\\nPermitido.\\n\"))")]
+          (is (true? (get-in res [:data :value])) (pr-str res))
+          (is (= "# Guia\n\nPermitido.\n" (slurp guide)))))
+      (testing "(run-hook) of a :calculate hook adds :calculated propositions with its origin"
+        (let [res (run-eval (str "(let [r (run-hook \"cuenta\" \"guide.md\")]"
+                                 " [r (mapv (juxt :a :b :how :by) (q {:r \"demo.hooks/cuenta-de\"}))])"))
+              [r in-session] (get-in res [:data :value])
+              by "hook cuenta (declared by jp)"]
+          (is (true? (:ok res)) (pr-str (:error res)))
+          (is (= :calculated (:status r)))
+          (is (= [{:r "demo.hooks/cuenta-de" :a {:term "calculado"} :b "guide.md" :context "demo.hooks"
+                   :how :calculated :by by}]
+                 (:propositions r)))
+          (is (= [[{:term "guia"} {:term "uno"} :declared nil]
+                  [{:term "calculado"} "guide.md" :calculated by]]
+                 in-session))
+          (is (= hooks-source (slurp hooks-file)) "nothing is written to kimun/*.clj")))
+      (testing "a hook whose :when answers nothing does not run"
+        (let [res (run-eval "(run-hook \"nunca\")")]
+          (is (= {:status :skipped :reason :condition-false :hook "nunca" :effect :calculate
+                  :by "hook nunca (declared by sin autor)"}
+                 (get-in res [:data :value])))))
+      (testing "the declarations reader reads def-hook: a declare-add! beside it passes the check"
+        (let [res (run-eval "(:added (declare-add! \"kimun/notas.clj\" \"(relation nota \\\"A anota B.\\\")\"))")]
+          (is (true? (get-in res [:data :value])) (pr-str res))))
+      (testing "an unknown hook is action/unknown-hook"
+        (is (= "action/unknown-hook" (get-in (run-eval "(run-hook \"nadie\")") [:error :type]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(def ^:private react-model
+  (str "(ns demo.m)\n"
+       "(relation apoya \"A apoya B.\")\n"
+       "(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 1}) Decision)\n"
+       "(apoya (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3}) Decision)\n"))
+
+(def ^:private react-hooks
+  (str "(ns demo.h)\n"
+       "(relation revisar \"A hay que revisarlo por B.\")\n"
+       "(relation visto \"A se vio en B.\")\n"
+       "^{:by \"jp\"} (def-hook vigila \"Anota el estado del nodo que se movio.\"\n"
+       "  {:on #{:anchor-changed} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?t . :in $ ?subject :where [?t :term/name ?subject]]\n"
+       "   :run (fn [ctx] {:propositions [['revisar (symbol (:subject ctx)) (name (:certainty ctx))]]})})\n"
+       "(def-hook nunca \"Su sujeto nunca es un ancla.\"\n"
+       "  {:on #{:anchor-changed} :effect :calculate :scope :calculate\n"
+       "   :when [:find ?p . :in $ ?subject :where [?p :prop/a-id ?subject]]\n"
+       "   :run (fn [ctx] {:propositions [['revisar 'nunca 'corre]]})})\n"
+       "^{:by \"jp\"} (def-hook observa \"Ancla lo que ve con su huella.\"\n"
+       "  {:on #{:anchor-changed} :effect :observe :scope :calculate\n"
+       "   :run (fn [ctx] {:observed [{:r 'visto :a (symbol (:subject ctx))\n"
+       "                               :value (at \"doc.md\" [\"Doc\"] {:type :paragraph :n 3})}]})})\n"
+       "^{:by \"jp\"} (def-hook propone \"Propone revisar.\"\n"
+       "  {:on #{:anchor-changed} :effect :propose :scope :calculate\n"
+       "   :run (fn [ctx] {:propositions [['revisar (symbol (:subject ctx)) \"el texto\"]\n"
+       "                                  ['revisar (symbol (:subject ctx)) \"la fuente\"]]\n"
+       "                   :why \"su ancla cambio\"})})\n"))
+
+(defn- git-in! [d & args]
+  (let [r (apply process/shell {:out :string :err :string :continue true :dir (str d)} "git" args)]
+    (when-not (zero? (:exit r)) (throw (ex-info (str "git failed: " (:err r)) {:args args})))
+    (str/trim (:out r))))
+
+(deftest react-fires-anchor-changed-hooks-that-observe-and-propose
+  ;; docs/v2/principios.md, Acción (second cut): (certainty) never fires a hook;
+  ;; (react) does, once per moved node; an :observe hook anchors what it sees with
+  ;; its fingerprint; a :propose hook leaves proposals a person accepts (declared in
+  ;; kimun/*.clj, by them, with a reason) or dismisses (a fact on top, nothing deleted).
+  (let [dir (fs/create-temp-dir {:prefix "kimun-react-"})
+        doc (str (fs/path dir "doc.md"))
+        hooks-file (str (fs/path dir "kimun" "h.clj"))
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))
+        value (fn [expr] (let [env (run-eval expr)]
+                           (is (true? (:ok env)) (pr-str (:error env)))
+                           (get-in env [:data :value])))
+        p3 "at:doc.md#[[\"Doc\"] {:type :paragraph, :n 3}]"]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit doc "# Doc\n\nUno.\n\nDos.\n\nTres.\n")
+      (spit (str (fs/path dir "kimun" "m.clj")) react-model)
+      (spit hooks-file react-hooks)
+      (git-in! dir "init" "-q") (git-in! dir "config" "user.email" "t@e") (git-in! dir "config" "user.name" "t")
+      (git-in! dir "add" "-A") (git-in! dir "commit" "-qm" "base")
+      (testing "nothing moved: react fires nothing"
+        (is (= {:certainty {"Decision" :firm} :hooks []} (value "(react)"))))
+      (spit doc "# Doc\n\nUno.\n\nDos.\n\nTres, editado.\n")
+      (testing "(certainty) answers as always and fires nothing"
+        (is (= [{"Decision" :moved} [] []]
+               (value "(let [c (certainty)] [c (q {:r \"demo.h/revisar\"}) (proposals)])"))))
+      (testing "(react) runs the :anchor-changed hooks on the moved node"
+        (let [[r revisar visto anchors]
+              (value (str "(let [r (react)] [r (mapv (juxt :a :b :how :by) (q {:r \"demo.h/revisar\"}))"
+                          " (q {:r \"demo.h/visto\"}) (anchors)])"))
+              by-hook (into {} (map (juxt :hook identity)) (:hooks r))
+              hash3 (:hash (first (filter #(= p3 (:ref %)) anchors)))]
+          (is (= {"Decision" :moved} (:certainty r)))
+          (is (= ["nunca" "observa" "propone" "vigila"] (mapv :hook (:hooks r))) "hooks by name, once for the one node")
+          (is (every? #(= ["Decision" :moved] ((juxt :subject :certainty) %)) (:hooks r)))
+          (is (= :skipped (:status (by-hook "nunca"))) "its :when got ?subject = Decision, never an anchor id")
+          (is (= :calculated (:status (by-hook "vigila"))) "its :when got ?subject = Decision")
+          (is (= [{:term "Decision"} "moved" :calculated "hook vigila (declared by jp)"]
+                 (first (filter #(= :calculated (nth % 2)) revisar))))
+          (testing "observe: the endpoint is the anchor, the fingerprint the hash anchoring gives"
+            (is (string? hash3))
+            (is (= [{:r "demo.h/visto" :a {:term "Decision"}
+                     :b {:anchor {:path "doc.md" :locator [["Doc"] {:type :paragraph :n 3}]}}
+                     :how :observed :by "hook observa (declared by jp)" :fingerprint hash3}]
+                   (mapv #(select-keys % [:r :a :b :how :by :fingerprint]) visto))))
+          (testing "propose: :proposed with the hook as author and the reason"
+            (is (= :proposed (:status (by-hook "propone"))))
+            (is (= [[{:term "Decision"} "el texto" :proposed "hook propone (declared by jp)"]
+                    [{:term "Decision"} "la fuente" :proposed "hook propone (declared by jp)"]]
+                   (filterv #(= :proposed (nth % 2)) revisar))))))
+      (testing "what react proposed is in kimun/contributions.edn: a new session lists it"
+        (is (= [[:hook "hook propone (declared by jp)"] [:hook "hook propone (declared by jp)"]]
+               (mapv (juxt :author-kind :by) (value "(proposals)")))))
+      (testing "accept declares in kimun/*.clj by the person with a reason; dismiss leaves a fact"
+        (let [before (slurp hooks-file)
+              [ps accepted dismissed after rel-facts revisar]
+              (value (str "(let [_ (react) ps (proposals)"
+                          " a (accept-proposal (:id (first ps)) {:by \"ana\"})"
+                          " d (dismiss-proposal (:id (second ps)) \"no aplica\" {:by \"ana\"})]"
+                          " [ps a d (proposals)"
+                          "  (mapv (juxt :r :a :b :how :by) (concat (q {:r \"action/accepted\"}) (q {:r \"action/dismissed\"})))"
+                          "  (mapv (juxt :b :how :by) (q {:r \"demo.h/revisar\"}))])"))
+              [id1 id2] (mapv :id ps)]
+          (is (= [["el texto" "su ancla cambio" "hook propone (declared by jp)"]
+                  ["la fuente" "su ancla cambio" "hook propone (declared by jp)"]]
+                 (mapv (juxt :b :why :by) ps)))
+          (is (= [id1 "ana" true] ((juxt :accepted :by :added) accepted)))
+          (is (= {:dismissed id2 :by "ana" :reason "no aplica"} dismissed))
+          (is (= [] after) "neither is pending any more")
+          (is (= [["action/accepted" {:proposition id1} "ana" :calculated "ana"]
+                  ["action/dismissed" {:proposition id2} "no aplica" :calculated "ana"]]
+                 rel-facts))
+          (is (some #{["el texto" :declared "ana"]} revisar) "the accepted one is declared, by who accepted")
+          (is (some #{["la fuente" :proposed "hook propone (declared by jp)"]} revisar)
+              "the dismissed one is still there: nothing is deleted")
+          (is (some #{["moved" :calculated "hook vigila (declared by jp)"]} revisar)
+              "what lived only in the session survived the reload of accepting")
+          (let [added (subs (slurp hooks-file) (count before))]
+            (is (re-matches (re-pattern (str "\\^\\{:by \"ana\" :at \"[^\"]+\" :reason \"accepted proposal " id1
+                                             "\"\\} \\(revisar Decision \"el texto\"\\)\n"))
+                            added)
+                (pr-str added)))))
+      (testing "unknown proposals and a dismissal without reason fail"
+        (is (= "action/unknown-proposal" (get-in (run-eval "(accept-proposal \"nada\")") [:error :type])))
+        (is (= "action/no-reason"
+               (get-in (run-eval "(do (react) (dismiss-proposal (:id (first (proposals))) \"\"))") [:error :type]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest incremental-write-equivalence-anchors-and-decl-reload
+  (let [dir (setup-sample-project)
+        notes-dir (fs/path dir "notes")
+        model-clj (str (fs/path dir "kimun" "model.clj"))
+        prop-sig (fn [s]
+                   (into #{}
+                         (map (fn [p] [(:r p) (:a p) (:b p) (:context p)]))
+                         (:propositions (:db (session/snapshot s)))))]
+    (fs/create-dirs notes-dir)
+    (spit (str (fs/path notes-dir "n0.md")) "---\nid: n0\ntitle: Zero\n---\n# Zero\n")
+    (spit model-clj
+          (str (slurp model-clj)
+               "(relation has-title \"Document has title\" {:kind :datatype})\n"
+               "(reading (files \"notes/*.md\")\n"
+               "  (fn [doc]\n"
+               "    (when-let [f (:front doc)]\n"
+               "      (when-let [t (get f \"title\")]\n"
+               "        (has-title (symbol (get f \"id\")) t)))))\n"))
+    (try
+      (let [opened (core-plugins/open-project-session dir {:engine-kind :memory})
+            sess (:session opened)]
+        (try
+          (testing "non-declaration writes update the live session incrementally and match a fresh open"
+            (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: First\\n---\\n# First\\n\")")
+            (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: Updated\\n---\\n# Updated\\n\")")
+            (session/eval! sess "(write-file! \"notes/n2.md\" \"---\\nid: n2\\ntitle: Second\\n---\\n# Second\\n\")")
+            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+              (try
+                (is (= (prop-sig (:session fresh)) (prop-sig sess)))
+                (finally
+                  (session/close! (:session fresh))))))
+          (testing "writing an anchored file still resolves and returns its :anchors in :document"
+            (let [res (session/eval! sess "(write-file! \"guide.md\" \"# Guia\\n\\nEditado.\\n\\n## Detalles\\n\\nCuerpo.\\n\")")]
+              (is (seq (get-in res [:value :document :anchors])))))
+          (testing "writing a kimun/*.clj file still triggers a full declaration reload"
+            (session/eval! sess "(write-file! \"kimun/extra.clj\" \"(ns demo.extra)\\n(relation extra-rel \\\"Extra.\\\" {:kind :property})\\n(extra-rel n1 n2)\\n\")")
+            (let [props (:propositions (:db (session/snapshot sess)))]
+              (is (some #(and (= "demo.extra/extra-rel" (:r %))
+                              (= {:term "n1"} (:a %))
+                              (= {:term "n2"} (:b %)))
+                        props))))
+          (testing "save-many! is callable from governed commands and updates DB in one batch"
+            (session/eval! sess "(def-plugin batch {:doc \"Batch plugin.\"}) (def-command batch add-pair {:doc \"Write two notes.\"} (fn [_ _ _] (save-many! [{:path \"notes/n3.md\" :content \"---\\nid: n3\\ntitle: Three\\n---\\n# Three\\n\"} {:path \"notes/n4.md\" :content \"---\\nid: n4\\ntitle: Four\\n---\\n# Four\\n\"}])))")
+            (session/dispatch! sess "batch" "add-pair" [] {} {})
+            (let [titles (into #{}
+                               (map :b)
+                               (filter #(= "demo.model/has-title" (:r %))
+                                       (:propositions (:db (session/snapshot sess)))))]
+              (is (contains? titles "Three"))
+              (is (contains? titles "Four")))
+            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+              (try
+                (is (= (prop-sig (:session fresh)) (prop-sig sess)))
+                (finally
+                  (session/close! (:session fresh))))))
+          (testing "MemoryEngine lazy indexes answer d-q, d-pull, and verify accurately"
+            (let [eng (get-in @(:state sess) [:engine])
+                  dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")
+                  ver (kimun.pkg.interface.contracts/verify eng (:db (session/snapshot sess)))]
+              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))
+              (is (true? (:ok ver)))))
+          (finally
+            (session/close! sess))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest vocab-merkle-snapshot-cache-parity
+  (let [src [{:file "kimun/model.clj"
+              :text "(ns demo.vmodel (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n(rdf/type MyThing rdfs/Class)\n"}]
+        cold (session/open {:sources src})
+        warm (session/open {:sources src})
+        db-cold (:db (session/snapshot cold))
+        db-warm (:db (session/snapshot warm))]
+    (try
+      (is (= (keys (:contexts db-cold)) (keys (:contexts db-warm))))
+      (is (= (keys (:relations db-cold)) (keys (:relations db-warm))))
+      (is (= (into #{} (map (juxt :r :a :b :context)) (:propositions db-cold))
+             (into #{} (map (juxt :r :a :b :context)) (:propositions db-warm))))
+      (is (contains? (set (keys (:contexts db-warm))) "vocab.rdf"))
+      (finally
+        (session/close! cold)
+        (session/close! warm)))))

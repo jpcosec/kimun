@@ -2,8 +2,8 @@
   "Ring 4 contract verification test for `sldb/cli`."
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is]]
-            [kimun.kernel.graph.db :as db]
-            [kimun.lib.pkg.contracts :as contracts]
+            [kimun.graph.interface.db :as db]
+            [kimun.pkg.interface.contracts :as contracts]
             [sldb.cli :as sldb-cli]))
 
 (deftest ring-4-contract-test
