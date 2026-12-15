@@ -1,0 +1,28 @@
+Kimun coverage audit: 276/276 namespaces covered (100.0%), 188 direct, 102 dedicated *_test, 1696/1696 public vars, 170 test files
+  face                 33/33 (100.0%)  direct=28  vars=189
+  kernel.action         6/ 6 (100.0%)  direct= 3  vars=66
+  kernel.anchoring      4/ 4 (100.0%)  direct= 3  vars=10
+  kernel.base           8/ 8 (100.0%)  direct= 6  vars=31
+  kernel.graph          8/ 8 (100.0%)  direct= 5  vars=105
+  kernel.ports         21/21 (100.0%)  direct=10  vars=125
+  kernel.projection     3/ 3 (100.0%)  direct= 2  vars=15
+  kernel.query          2/ 2 (100.0%)  direct= 2  vars=42
+  kernel.support        2/ 2 (100.0%)  direct= 1  vars=22
+  kernel.trees          2/ 2 (100.0%)  direct= 2  vars=13
+  lib.analysis          9/ 9 (100.0%)  direct= 8  vars=47
+  lib.clojure           2/ 2 (100.0%)  direct= 1  vars=20
+  lib.code              5/ 5 (100.0%)  direct= 3  vars=40
+  lib.declare          22/22 (100.0%)  direct=15  vars=182
+  lib.languages         4/ 4 (100.0%)  direct= 1  vars=4
+  lib.links             8/ 8 (100.0%)  direct= 5  vars=25
+  lib.markdown         16/16 (100.0%)  direct=11  vars=58
+  lib.models           26/26 (100.0%)  direct=18  vars=117
+  lib.notation          7/ 7 (100.0%)  direct= 6  vars=65
+  lib.pkg               9/ 9 (100.0%)  direct= 7  vars=45
+  lib.rdf              17/17 (100.0%)  direct=10  vars=71
+  lib.scxml             2/ 2 (100.0%)  direct= 1  vars=36
+  lib.session           7/ 7 (100.0%)  direct= 7  vars=59
+  lib.typing            5/ 5 (100.0%)  direct= 3  vars=13
+  lib.views             8/ 8 (100.0%)  direct= 7  vars=62
+  lib.yaml              2/ 2 (100.0%)  direct= 1  vars=6
+  ops                  38/38 (100.0%)  direct=22  vars=228
