@@ -1,4 +1,13 @@
-# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-14)
+# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-15)
+
+> **Nota 2026-12-15: ingesta de PDF como proyección derivada.** Diseño aprobado por el dueño:
+> nada de texto plano como fuente ni tree-sitter sobre el PDF. Nuevo componente `pdf` y pod
+> extractor (`adapters/pdf/kimun_pdf_extract.py`: PyMuPDF si está instalado, si no poppler
+> `pdftotext -bbox`) que devuelve bloques con página y bounding box; `kimun pdf blocks FILE`
+> extrae sin escribir y `kimun pdf ingest FILE [--dir DIR]` escribe `<name>.pdf.md` por el
+> funnel de actividades (K1, revertible). El PDF sigue siendo la autoridad fuera de kimun y la
+> proyección es regenerable, con el sha256 de la fuente en su cabecera. El localizador de ancla
+> por página (`:pdf-page`, `02`) queda pendiente para el registro de lenguajes.
 
 > **Nota 2026-12-14: Polylith real y lo que pidió legos.** (1) **Polylith** (aprobado por el dueño:
 > «podemos agregarlo»; JVM solo para estructurar): `src/` ya no existe. El código vive en

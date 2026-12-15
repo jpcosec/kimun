@@ -47,6 +47,7 @@
    "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.mcp.command/dispatch run (:version (version-data)) sub args opts ctx))
    "pkg"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.pkg/dispatch sub args opts ctx))
    "pod"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.pod/dispatch sub args opts ctx))
+   "pdf"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.pdf/dispatch sub args opts ctx))
    "include"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.include/dispatch sub args opts ctx))
    "doctor"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.doctor/dispatch sub args opts ctx))
    "extract"  (fn [sub args opts ctx] (((requiring-resolve 'kimun.cli.commands.direct/dispatcher) "extract") sub args opts ctx))
@@ -132,6 +133,8 @@
              "  mcp                         MCP server over stdio (JSON-RPC, one message per line): declare, stores, code, eval, plugins, types, models, graph and sexpr commands as tools (docs/v2/06, section mcp)"
              "  pod install [--version V]   install the tree-sitter pod of release V (default: this kimun's) into ~/.kimun/pods/<version>/<platform>/, verified against SHA256SUMS and MANIFEST.edn; a project that vendors kimun runs this (or sets KIMUN_POD); --version is rewritten to --pod-version inside this group"
              "  pod path                    which pod the lookup resolves ($KIMUN_POD → user cache → checkout dev build → bundle lib/) and why"
+             "  pdf blocks FILE             extract a PDF's text blocks (page, bbox, kind, text); writes nothing"
+             "  pdf ingest FILE [--dir DIR] write <name>.pdf.md (derived projection of FILE) next to FILE or under DIR, through the activity funnel; the PDF stays the authority"
              "  resident [status|stop|start]  inspect, stop, or start the per-project resident session server"
              "             --root PATH --socket FILE --lock FILE --idle-ms MS   where the project root and the resident socket, lock and idle timeout are"
              ""

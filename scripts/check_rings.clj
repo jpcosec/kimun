@@ -80,12 +80,13 @@
    "kimun.mcp."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.errors."            #{"clojure."}
    "kimun.out."               #{"clojure." "cheshire." "clj-yaml."}
+   "kimun.pdf."               #{"clojure." "babashka." "cheshire."}
    "kimun.code-mode."         #{"clojure." "cheshire." "sci."}})
 
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
   #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
-    "markdown" "clojure" "code" "yaml" "languages" "rdf" "pkg" "scxml"})
+    "markdown" "clojure" "code" "yaml" "languages" "rdf" "pkg" "scxml" "pdf"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
@@ -129,6 +130,8 @@
     #{"markdown"}
    "notation"
     #{"views"}
+   "pdf"
+    #{}
    "pkg"
     #{"declare"
       "rdf"}
@@ -165,7 +168,7 @@
    "clojure" "kimun.clojure."
    "typing" "kimun.typing."
    "notation" "kimun.notation."
-   "code" "kimun.code."})
+   "code" "kimun.code." "pdf" "kimun.pdf."})
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,

@@ -1,0 +1,4 @@
+# Optional backend of adapters/pdf/kimun_pdf_extract.py: with PyMuPDF installed the
+# extractor reports block-level boxes with font sizes (headings detected); without
+# it, the same script falls back to poppler's pdftotext (line boxes, paragraphs).
+PyMuPDF>=1.24
