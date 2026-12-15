@@ -30,6 +30,12 @@ jobs:
       # KIMUN_BIN, which is the point: the contract is checked without a kimun installed.
       - name: Python wrapper tests (kimun.cli / kimun.serve contract)
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
+      # kimun.pkg.governance-test scaffolds packages with a Lean proof and runs `lake`; without a
+      # Lean toolchain it fails with :pkg/lean-missing-tool (same step as release.yml's build job).
+      - name: Install Lean toolchain (elan)
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean
       - run: bb lint
       - run: bb test
       - run: bb test-python

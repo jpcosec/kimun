@@ -640,15 +640,17 @@
             :declared-at nil}))))
 
 (defn- store-dir?
-  "True when `<root>/.kimun/` holds a store, i.e. anything besides the files a write
-   leaves there on its own: the activity log kept without git (`activities/`,
+  "True when `<root>/.kimun/` is a store: the directory exists and is empty (a store
+   just created) or holds anything besides the files a write leaves there on its own: the activity log kept without git (`activities/`,
    `activities.lock`, K1) and the write lock. A project without a store keeps
    no generated manifest (decision kept from before K1)."
   [root]
   (let [d (fs/path root ".kimun")]
     (and (fs/directory? d)
-         (boolean (some #(not (#{"activities" "activities.lock" "write.lock"} (str (fs/file-name %))))
-                        (fs/list-dir d))))))
+         (let [entries (fs/list-dir d)]
+           (or (empty? entries)
+               (boolean (some #(not (#{"activities" "activities.lock" "write.lock"} (str (fs/file-name %))))
+                              entries)))))))
 
 (defn generate!
   "`declare generate [--check]`: runs the recipes of every `(generated path recipe)` of the
