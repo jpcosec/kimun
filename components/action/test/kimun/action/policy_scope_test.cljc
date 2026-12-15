@@ -1,10 +1,10 @@
-(ns kimun.kernel.action.policy-scope-test
+(ns kimun.action.policy-scope-test
   "Tests for Point 3: per-class and per-`def-projection` contribution & editing
    policies (`:decide` hooks scoped by `:class` or `:projection`, declarative
    `:edit-policy` on `def-projection`, precedence ordering, and ambiguity guards)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.action.hooks :as hooks]
+            [kimun.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.session.session :as session]

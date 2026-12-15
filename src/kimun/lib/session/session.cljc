@@ -15,7 +15,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.default :as host-default]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.kernel.action.hooks :as hooks]
+            [kimun.action.interface.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.literal :as literal]

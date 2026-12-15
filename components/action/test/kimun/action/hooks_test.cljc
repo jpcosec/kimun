@@ -1,4 +1,4 @@
-(ns kimun.kernel.action.hooks-test
+(ns kimun.action.hooks-test
   "Tests for `kimun.kernel.action.hooks` (Acción, first cut) over a pure kernel
    db: `select` by trigger, the condition gate (no `:when` runs, an empty
    `:when` skips without running the code), the scope gate, bad results, the
@@ -9,7 +9,7 @@
    and `:propose` (proposals, `proposals`, `acceptance`, `dismissal`,
    `proposal-form`)."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.action.hooks :as hooks]
+            [kimun.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.exec :as exec]

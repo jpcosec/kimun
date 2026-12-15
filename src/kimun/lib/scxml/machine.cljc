@@ -48,7 +48,7 @@
    executable content other than <assign>, and <script>, <invoke> and <send>."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.kernel.action.hooks :as hooks]
+            [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.query.interface.datalog :as datalog]

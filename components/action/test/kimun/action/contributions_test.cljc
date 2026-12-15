@@ -1,12 +1,12 @@
-(ns kimun.kernel.action.contributions-test
+(ns kimun.action.contributions-test
   "Tests for the contribution policy (`kimun.kernel.action.hooks/decide`, the
    `:contribution` trigger and the `:decide` effect) and the pure contribution
    log (`kimun.kernel.action.contributions`): checking a contribution, the
    deterministic log text, reading a bad log and which proposals are pending."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.action.contributions :as contributions]
-            [kimun.kernel.action.hooks :as hooks]
+            [kimun.action.contributions :as contributions]
+            [kimun.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.contributor :as contributor]
             [kimun.ports.interface.default :as host]))

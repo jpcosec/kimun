@@ -1,4 +1,4 @@
-(ns kimun.kernel.action.hooks
+(ns kimun.action.hooks
   "Acción, second cut (docs/v2/principios.md; SLDB spec abiertos/hooks.md,
    Definición): a hook is a declared node with an author that carries
    something executable, what fires it (`:on`), its condition (`:when`) and its

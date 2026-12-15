@@ -1,4 +1,4 @@
-(ns kimun.kernel.action.rules
+(ns kimun.action.rules
   "Declarative closed `(mutation × class) -> action` rule table and canonical
    idempotency seal calculator for Kimun's resident mutation detector (Point 10).
 

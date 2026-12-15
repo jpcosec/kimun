@@ -1,4 +1,4 @@
-(ns kimun.kernel.action.contributions
+(ns kimun.action.contributions
   "What models contribute and what was decided about it (docs/v2/drafts/
    decisiones-pendientes.md, «Respuestas con los principios del dueño», 9): a
    model (a System One, an LLM) is an author with a version, a `:why` and a
