@@ -1,0 +1,36 @@
+rings and docstrings ok: 277 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.views.graph-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.views.traversal-test
+
+Ran 4 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.views.views-test
+
+Ran 12 tests containing 86 assertions.
+0 failures, 0 errors.
+
+Testing kimun.wittgenstein-manifest-test
+
+Ran 4 tests containing 746 assertions.
+0 failures, 0 errors.
+
+Testing kimun.yaml.interface-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Ran 5 namespaces in 21 s
+    21320 ms  kimun.views.graph-test
+      274 ms  kimun.views.views-test
+       21 ms  kimun.wittgenstein-manifest-test
+        1 ms  kimun.views.traversal-test
+        1 ms  kimun.yaml.interface-test
+{:test 26, :pass 862, :fail 0, :error 0, :namespaces 5}

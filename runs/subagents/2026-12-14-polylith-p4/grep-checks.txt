@@ -1,0 +1,21 @@
+$ grep -rn -E "\[kimun\.(lib|kernel|face)\." components bases test --include="*.cljc"
+components/clojure/test/kimun/clojure/anchors_test.cljc:184:       "            #?(:clj [kimun.kernel.ports.treesitter :as ts])))\n"
+(the single hit is a string fixture inside clojure anchors_test, byte-identical at 30268b5f pre-merge; poly_move.clj comment carries the other pre-existing hit)
+
+$ ls components | uniq -d (duplicates)
+(none)
+
+$ test -d src
+no src/
+
+$ ls components/code/src/kimun/code{,/interface}
+components/code/src/kimun/code:
+anchors.cljc
+cli.cljc
+grammars.cljc
+interface
+interface.cljc
+
+components/code/src/kimun/code/interface:
+anchors.cljc
+cli.cljc
