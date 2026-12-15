@@ -447,6 +447,7 @@ Las herramientas son una tabla de datos (`kimun.mcp.mcp/tools`, como las rutas d
 | `kimun_graph_components` | `relation?` | `graph components [--relation R]` |
 | `kimun_graph_similar` | `node`, `relation?`, `limit?` (número) | `graph similar ID [--relation R] [--limit N]` |
 | `kimun_grep` | `pattern`, `glob?` (arreglo), `literal?`, `ignore_case?`, `context?`, `limit?` (números) | `grep [--glob G]… [--literal] [--ignore-case] [--context N] [--limit N] -- PATTERN` |
+| `kimun_search` | `query`, `k?`, `class?` | `search QUERY [--k N] [--class C]` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
 | `kimun_eval` | `code` | `eval --read-only -- CODE` |
@@ -463,8 +464,8 @@ Las herramientas son una tabla de datos (`kimun.mcp.mcp/tools`, como las rutas d
 | `kimun_history_revert` | `id` o `group`, `actor?`, `reason?` | `history revert ID \| --group G [--actor A] [--reason R]` (escribe) |
 | `kimun_edit_file` | `path`, `edits` (EDN: lista de `{:old :new :replace-all?}`), `expected_hash`, `actor?`, `reason?`, `group?` | `edit FILE --edits EDN --expected-hash H [--actor A] [--reason R] [--group G]` (escribe; actividad revertible) |
 
-La tabla nombra las **45** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
-45 —41 hasta `kimun_grep`, las tres de `history` de K1 y `kimun_edit_file` de K3; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
+La tabla nombra las **46** herramientas que `tools/list` anuncia hoy (medido el 2026-12-15:
+46 —45 hasta la generación por miembros, más `kimun_search` de K6; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 

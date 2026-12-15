@@ -179,6 +179,16 @@
                    true (into ["--" pattern]))]
         (run-command ctx argv)))))
 
+(defn- search-route
+  "`GET /api/search?q=QUERY[&k=N][&class=C]`: ranked lexical search over the graph's terms (`kimun search QUERY …`, the SDK `search-terms`, K6). Answers `{:query :hits [{:id :title :score :tags}] :options}`."
+  [request ctx]
+  (let [q (or (param request :q) (param request :query))]
+    (if-not (and (string? q) (not (str/blank? q)))
+      (v/missing-parameter :q)
+      (run-command ctx (cond-> ["search" q]
+                         (param request :k) (into ["--k" (param request :k)])
+                         (param request :class) (into ["--class" (param request :class)]))))))
+
 (defn- author-document
   "`GET /api/author/document?path=`: decomposed blocks, locators, AST outline, and types."
   [request ctx]
@@ -346,6 +356,7 @@
    {:method :post :path "/api/eval" :write? true :handler eval-sexpr}
    {:method :get :path "/api/graph" :handler api-graph}
    {:method :get :path "/api/grep" :handler grep-route}
+   {:method :get :path "/api/search" :handler search-route}
    ;; the graph traversals of `kimun graph` (2026-12-13): the same argv, the same envelope
    {:method :get :path "/api/graph/node" :paths [:node]
     :handler (command-route ["graph" "node"] :positional [:node] :required [:node])}

@@ -3,9 +3,13 @@
    terms through the live session (`(search-terms …)`), hits as
    {:id :title :score :tags}; a missing query is a usage error (exit 6)."
   (:require [babashka.fs :as fs]
+            [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
+            [kimun.http.core :as http]
+            [kimun.http.routes :as routes]
+            [kimun.mcp.mcp :as mcp]
             [kimun.test-util :as ktu]))
 
 (defn- run-cli [cwd & argv]
@@ -35,6 +39,32 @@
         (is (contains? h :tags)))
       (is (some #(str/includes? (str (:id %)) "datalevin") hits)
           "the datalevin term is found without guessing its exact id"))))
+
+(deftest http-and-mcp-search-are-the-same-answer
+  (let [dir (project)
+        h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+        r (h {:request-method :get :uri "/api/search"
+              :headers {"host" "127.0.0.1"}
+              :query-string "q=datalevin%20compact&k=2"})
+        body (json/parse-string (:body r) true)
+        mcp-res (json/parse-string
+                 (mcp/handle-line
+                  (json/generate-string
+                   {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
+                    "params" {"name" "kimun_search"
+                              "arguments" {"query" "datalevin compact" "k" 2}}})
+                  {:run main/run :env {} :cwd (str dir) :version "test"}))]
+    (is (= 200 (:status r)) (str (:body r)))
+    (is (seq (get-in body [:data :hits])))
+    (is (false? (get-in mcp-res ["result" "isError"])) (pr-str mcp-res))
+    (let [env (json/parse-string (get-in mcp-res ["result" "content" 0 "text"]) true)]
+      (is (= (mapv :id (get-in body [:data :hits]))
+             (mapv :id (get-in env [:data :hits])))
+          "HTTP and MCP answer the same hits"))
+  (testing "no q is a missing-parameter failure"
+    (let [h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+          r (h {:request-method :get :uri "/api/search" :headers {"host" "127.0.0.1"}})]
+      (is (not= 200 (:status r)))))))
 
 (deftest search-without-query-is-a-usage-error
   (let [e (run-cli (project) "search")]

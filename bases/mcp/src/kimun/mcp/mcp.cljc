@@ -313,7 +313,14 @@
                     (get a "context") (into ["--context" (str (get a "context"))])
                     (get a "limit") (into ["--limit" (str (get a "limit"))])
                     true (into ["--" (get a "pattern")])))}
-   {:name "kimun_graph_similar" :read-only true
+   {:name "kimun_search" :read-only true
+    :description "Ranked lexical search (Okapi BM25, deterministic) over the graph's terms — not file text (that is kimun_grep): `query`, `k` max hits (default 10), `class` keeps terms that are the class, descend from it, or are instances of it (isa/rdf:type). Answers {:query :hits [{:id :title :score :tags}] :options}; :title prefers a declared title/label. Read-only."
+    :inputSchema (obj {:query {:type "string" :description "Free-text query over term ids, titles, tags and their propositions"}
+                       :k {:type "integer" :description "Max hits (default 10)"}
+                       :class {:type "string" :description "Only terms that are, descend from, or are instances of this class"}} ["query"])
+    :argv (fn [a] (cond-> ["search" (get a "query")]
+                    (get a "k") (into ["--k" (str (get a "k"))])
+                    (get a "class") (into ["--class" (get a "class")])))}   {:name "kimun_graph_similar" :read-only true
     :description "Nodes that share targets with `node` along the walked relations (default tagged_as), most shared first."
     :inputSchema (obj {:node {:type "string" :description "The node ID"}
                        :relation {:type "string" :description "Only this relation"}

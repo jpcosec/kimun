@@ -60,7 +60,7 @@
             "kimun_models_remove_field" "kimun_models_add_field" "kimun_models_check"
             "kimun_graph_data" "kimun_graph_node" "kimun_graph_neighbors"
             "kimun_graph_descendants" "kimun_graph_export" "kimun_graph_parent" "kimun_graph_roots" "kimun_graph_find" "kimun_graph_cycles"
-            "kimun_graph_path" "kimun_graph_order" "kimun_graph_components" "kimun_grep" "kimun_graph_similar"]
+            "kimun_graph_path" "kimun_graph_order" "kimun_graph_components" "kimun_grep" "kimun_search" "kimun_graph_similar"]
            (mapv #(get % "name") listed)))
     (doseq [t listed]
       (is (string? (get t "description")))
@@ -231,7 +231,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 45 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 46 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))
