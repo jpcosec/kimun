@@ -1,5 +1,21 @@
-# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-12)
+# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-14)
 
+> **Nota 2026-12-14: Polylith real y lo que pidió legos.** (1) **Polylith** (aprobado por el dueño:
+> «podemos agregarlo»; JVM solo para estructurar): `src/` ya no existe. El código vive en
+> `components/` (29 componentes, cada uno con su `kimun.<componente>.interface.*`), `bases/` (`cli`,
+> `http`, `mcp`) y `projects/kimun` (el bundle); fuera de su componente solo se requiere la
+> interfaz. `poly check` (JDK y `poly` en espacio de usuario, solo para chequear estructura) y los gates de
+> Babashka (`bb lint`, `bb test`, `bb oracle`) mandan; detalle en `19-polylith.md` y la conversión en
+> `runs/subagents/2026-12-14-polylith-p{1,2,3,4}/`. La vista anterior (`ed1f1e61`, que llamaba
+> «bricks» a los paquetes de datos) se revirtió. (2) **Pedidos de legos** («legos no implementa nada
+> encima de kimun»; sus ids K1–K5 no son los `K1…` de `12 §1`): procedencia y revert de toda escritura
+> (`kimun.ops.interface.activity`, log en `refs/kimun/activities`, `revert!` LIFO por id, lista o
+> `:group`, `kimun history`); `grep` del SDK (`kimun grep`); `edit-file!` con `:expected-hash` y
+> matchers de respaldo (`kimun edit`); el pod para proyectos que vendorizan kimun (`kimun pod
+> install|path`, orden `KIMUN_POD` → `~/.kimun/pods/` → checkout → bundle); y `assert!`/`retract!`, que
+> persisten lo afirmado como declaración. Además `project-sources` y `close` del motor semántico
+> pasaron a interfaces públicas. Evidencia en `runs/subagents/2026-12-14-k{1,2,3,4,5}-*/`.
+>
 > **Decisiones del dueño, 2026-12-12** (chat; se citan verbatim y en el orden en que las dio):
 > (1) **RS1** — «dale, pero no vamos a reemplazar sldb ahora»: el criterio de la prueba sobre el
 > sldb actual queda aprobado y el reemplazo de sldb queda **diferido**, no ejecutado

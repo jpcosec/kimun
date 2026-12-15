@@ -775,6 +775,13 @@ tag_namespaces:
   - layer:document-model
   - layer:runtime
   - layer:cli
+- name: owner
+  hierarchical: false
+  folder_axis: false
+  definition: persona responsable de la tarea
+  scope_note: 'Use when: una tarea tiene responsable humano o agente. Not when: atoms y pills'
+  examples:
+  - owner:jp
 - name: source
   hierarchical: false
   folder_axis: false
