@@ -127,3 +127,20 @@
         a (parse md)]
     (is (= expected a) "profile.md parses to the frozen AST")
     (is (= md (render a)) "and renders back byte-for-byte (profile.md is canonical)")))
+
+(deftest tilde-fence-info-may-hold-a-backtick
+  ;; Shrunk from render-is-idempotent, seed 1797341820385 (CI, 2026-12-15): a paragraph
+  ;; reading `~~~ aa`a` must be escaped, because a tilde fence's info string may hold a
+  ;; backtick and the pod reads that line as a fence.
+  (let [a {:type :document :attrs {}
+           :children [{:type :list :attrs {:ordered false}
+                       :children [{:type :item :attrs {}
+                                   :children [{:type :paragraph :attrs {:marks []} :text "a"}
+                                              {:type :quote :attrs {}
+                                               :children [{:type :list :attrs {:ordered false}
+                                                           :children [{:type :item :attrs {}
+                                                                       :children [{:type :paragraph :attrs {:marks []}
+                                                                                   :text "~~~ aa`a"}]}]}]}]}]}]}
+        r (render a)]
+    (is (= r (render (parse r))) "render is idempotent")
+    (is (= a (parse r)) "and the paragraph reads back as a paragraph")))

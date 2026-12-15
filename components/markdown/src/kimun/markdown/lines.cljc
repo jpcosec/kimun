@@ -9,7 +9,11 @@
   (:require [clojure.string :as str]))
 
 (def ^:private re-blank   #"^\s*$")
-(def ^:private re-fence   #"^ {0,3}(`{3,}|~{3,})([^`]*)$")
+(def ^:private re-fence
+  "A fence opening line as CommonMark (and the pod) reads it: a backtick fence's info
+   string may not hold a backtick, a tilde fence's may (2026-12-15: treating both alike
+   left `~~~ a`b` unescaped as a paragraph that the pod then read as a fence)."
+  #"^ {0,3}(?:(`{3,})([^`]*)|(~{3,})(.*))$")
 (def ^:private re-heading #"^ {0,3}#{1,6}( |$).*")
 (def ^:private re-break   #"^ {0,3}([-*_])( *\1){2,} *$")
 (def ^:private re-quote   #"^ {0,3}>.*")
@@ -43,8 +47,9 @@
 (defn fence-open
   "{:char \\` :n 3 :info \"lang\"} of a fence line of the profile, else nil."
   [line]
-  (when-let [[_ fence info] (re-matches re-fence (strip-cr line))]
-    {:char (first fence) :n (count fence) :info (str/trim info)}))
+  (when-let [[_ bfence binfo tfence tinfo] (re-matches re-fence (strip-cr line))]
+    (let [fence (or bfence tfence) info (if bfence binfo tinfo)]
+      {:char (first fence) :n (count fence) :info (str/trim info)})))
 
 (defn fence-close?
   "True when `line` closes a fence of character `ch` opened with `n` of them."
