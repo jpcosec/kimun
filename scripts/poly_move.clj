@@ -100,7 +100,7 @@
               (if (symbol? (second node))
                 (update acc :quoted conj (second node))
                 acc)
-              (coll? node) (reduce walk acc node)
+              (coll? node) (reduce (fn [a n] (walk n a)) acc node)
               (symbol? node) (update acc :plain conj node)
               :else acc))]
     (reduce walk {:plain #{} :quoted #{}} forms)))
