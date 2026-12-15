@@ -8,8 +8,8 @@
             [clojure.string :as str]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.clojure.interface :as clojure-anchors]
-            [kimun.lib.code.anchors :as code-anchors]
-            [kimun.lib.code.cli :as code-cli]
+            [kimun.code.interface.anchors :as code-anchors]
+            [kimun.code.interface.cli :as code-cli]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.tables :as tables]
             [kimun.lib.markdown.lines :as md-lines]))

@@ -1,4 +1,4 @@
-(ns kimun.lib.code.anchors-test
+(ns kimun.code.anchors-test
   "The one generic tree-sitter adapter over the grammar tables (Python,
    JavaScript, TypeScript, TSX, SQL): symbols with qualified paths, docstrings,
    signatures and imports; the uniform `{:symbol …}`/`{:docstring …}` selector
@@ -9,8 +9,8 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.analysis.ast-compact :as ast-compact]
-            [kimun.lib.code.anchors :as ca]
-            [kimun.lib.code.grammars :as g]
+            [kimun.code.anchors :as ca]
+            [kimun.code.grammars :as g]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.reading :as reading]
             [kimun.lib.languages :as languages]))

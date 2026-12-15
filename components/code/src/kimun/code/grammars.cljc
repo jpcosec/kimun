@@ -1,4 +1,4 @@
-(ns kimun.lib.code.grammars
+(ns kimun.code.grammars
   "The declarative tables of the code grammars the tree-sitter pod parses, one
    per grammar, read by the generic adapter `kimun.lib.code.anchors`
    (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4 point 1). A table

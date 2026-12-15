@@ -57,6 +57,7 @@
    "kimun.lib.markdown."      #{"clojure."}
    "kimun.clojure."           #{"clojure."}
    "kimun.lib.code."          #{"clojure."}
+   "kimun.code."          #{"clojure."}
    "kimun.yaml."              #{"clojure."}
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}

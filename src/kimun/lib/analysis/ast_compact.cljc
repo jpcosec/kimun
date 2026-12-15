@@ -7,7 +7,7 @@
             [kimun.ports.interface.hash :as hash]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.base.interface.canon :as canon]
-            [kimun.lib.code.anchors :as code]
+            [kimun.code.interface.anchors :as code]
             [kimun.lib.markdown.cst-ast :as cst-ast]
             [kimun.lib.markdown.lines :as md-lines]))
 

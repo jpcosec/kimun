@@ -1,4 +1,4 @@
-(ns kimun.lib.code.anchors
+(ns kimun.code.anchors
   "ONE generic tree-sitter adapter for the code languages (Python, JavaScript,
    TypeScript, TSX, SQL), parameterized by the declarative table of each grammar
    (`kimun.lib.code.grammars`); SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md
@@ -28,7 +28,7 @@
             [kimun.ports.interface.hash :as hash]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.trees.interface.language :as language]
-            [kimun.lib.code.grammars :as grammars]))
+            [kimun.code.grammars :as grammars]))
 
 ;; --- text --------------------------------------------------------------------------
 

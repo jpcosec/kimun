@@ -13,7 +13,7 @@
    reached only through `{:in :table}` after a table block."
   (:require [kimun.lib.markdown.anchors :as markdown]
             [kimun.clojure.interface :as clojure]
-            [kimun.lib.code.anchors :as code]
+            [kimun.code.interface.anchors :as code]
             [kimun.lib.markdown.tables :as tables]
             [kimun.yaml.interface :as yaml]))
 

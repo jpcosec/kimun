@@ -1,4 +1,4 @@
-(ns kimun.lib.code.cli
+(ns kimun.code.cli
   "The commands of a Python command-line program read STATICALLY from its
    tree-sitter CST (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4
    point 2; the facts of sldb's `CliCommandDoc`: command path, synopsis,
@@ -27,8 +27,8 @@
 
    Pure over the CST but for the pod call (`kimun.lib.code.anchors/parse`)."
   (:require [clojure.string :as str]
-            [kimun.lib.code.anchors :as anchors]
-            [kimun.lib.code.grammars :as grammars]))
+            [kimun.code.anchors :as anchors]
+            [kimun.code.grammars :as grammars]))
 
 (defn- nodes
   "Every node of the tree under `root`, in source (pre-)order."
