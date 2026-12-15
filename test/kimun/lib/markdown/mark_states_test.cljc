@@ -8,7 +8,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.lib.markdown.anchors :as anchors]
-            [kimun.kernel.anchoring.marks :as mark-table]))
+            [kimun.anchoring.interface.marks :as mark-table]))
 
 (def doc
   (str "# A\n\nUno.\n\nDos.\n\n## B\n\nTres.\n\nCuatro.\n\n# C\n\nCinco.\n"))

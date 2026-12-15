@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.declared-test
+(ns kimun.anchoring.declared-test
   "The anchors written in declarations (`kimun.kernel.anchoring.declared`), with the texts
    injected: what each form of `(at …)` resolves to, every state with and without a commit
    to compare with, and that a file git does not report is never read."
@@ -6,7 +6,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.lib.declare.declare :as declare]
-            [kimun.kernel.anchoring.declared :as da]
+            [kimun.anchoring.declared :as da]
             [kimun.lib.languages :as languages]
             [kimun.trees.interface.language]
             [clojure.string]))

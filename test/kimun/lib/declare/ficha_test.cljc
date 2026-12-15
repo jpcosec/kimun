@@ -3,7 +3,7 @@
    own; related to an anchored region through a declared relation it is found from both
    sides. Pins `propositions/about` and `about-path` over the declarations (no readers)."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.anchoring.declared :as declared]
+            [kimun.anchoring.interface.declared :as declared]
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]

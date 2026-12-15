@@ -4,7 +4,7 @@
    signatures and imports; the uniform `{:symbol …}`/`{:docstring …}` selector
    through `kimun.kernel.anchoring.declared`; the outline `reading/doc-of` gives."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.anchoring.declared :as da]
+            [kimun.anchoring.interface.declared :as da]
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]

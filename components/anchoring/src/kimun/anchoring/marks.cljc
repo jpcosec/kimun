@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.marks
+(ns kimun.anchoring.marks
   "The state of a structural mark as EVIDENCE, with no identity (K1e, docs/v2/14
    §20–§21), for any language: a mark is `{:kind :locator :hash :label}`, and its
    state is read against the parts of the text now through two lookups the language

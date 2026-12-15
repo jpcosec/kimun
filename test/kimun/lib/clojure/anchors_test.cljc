@@ -8,7 +8,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.lib.clojure.anchors :as ca]
             [kimun.lib.declare.declare :as declare]
-            [kimun.kernel.anchoring.declared :as da]
+            [kimun.anchoring.interface.declared :as da]
             [kimun.lib.languages :as languages]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.reading :as reading]))

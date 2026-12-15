@@ -10,7 +10,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.face.cli.main :as main]
             [kimun.face.http.support :refer [req with-server]]
-            [kimun.kernel.anchoring.declared :as declared]
+            [kimun.anchoring.interface.declared :as declared]
             [kimun.ports.interface.default :as host]
             [kimun.lib.languages :as languages]
             [kimun.lib.rdf.turtle :as turtle]

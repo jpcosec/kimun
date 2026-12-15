@@ -1,6 +1,6 @@
 (ns kimun.ops.sdk.rdf
   "RDF operations of the Kernel SDK: SHACL shapes, RDF export and its check, semantic health, SPARQL, reasoning and vocabulary overlaps."
-  (:require [kimun.kernel.anchoring.declared :as declared-anchors]
+  (:require [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.default :as host]
             [kimun.lib.languages :as languages]

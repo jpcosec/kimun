@@ -100,7 +100,7 @@
    blank docstring or an invalid spec raises `:declare/bad-hook`."
   (:require [clojure.string :as str]
             [sci.core :as sci]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.languages :as languages]
             [kimun.ports.interface.default :as host-default]
             [kimun.base.interface.canon :as canon]

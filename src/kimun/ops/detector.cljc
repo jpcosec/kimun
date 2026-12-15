@@ -22,7 +22,7 @@
             [clojure.string :as str]
             [kimun.kernel.action.hooks :as hooks]
             [kimun.kernel.action.rules :as rules]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]

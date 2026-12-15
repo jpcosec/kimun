@@ -6,7 +6,7 @@
    reference."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.anchoring.declared :as declared]
+            [kimun.anchoring.interface.declared :as declared]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host-default]
             [kimun.ports.interface.treesitter :as ts]

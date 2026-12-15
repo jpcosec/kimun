@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.amend :as amend]

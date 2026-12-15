@@ -31,7 +31,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.lib.clojure.anchors :as clojure-anchors]
             [kimun.lib.declare.declare :as declare]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.languages :as languages]
             [kimun.lib.declare.propositions :as props]))

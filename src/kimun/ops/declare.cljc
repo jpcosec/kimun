@@ -10,7 +10,7 @@
             [clojure.edn :as edn]
             [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]

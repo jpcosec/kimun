@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.declared
+(ns kimun.anchoring.declared
   "The anchors written in declarations, resolved against the files and compared
    with what git keeps (docs/v2/drafts/diseno-evaluar.md §5, cut 2), for whatever
    languages the caller hands in (`:languages`, a vector of

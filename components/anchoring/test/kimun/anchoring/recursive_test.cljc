@@ -1,4 +1,4 @@
-(ns kimun.kernel.anchoring.recursive-test
+(ns kimun.anchoring.recursive-test
   "Recursive anchors (`{:in id}` steps, Web Annotation `refinedBy`) through
    `kimun.kernel.anchoring.declared` with the default registry: a Python function
    inside a Markdown fence, a Markdown section inside a Python docstring and a
@@ -9,7 +9,7 @@
    badly written chain is `declare/bad-locator`."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.kernel.anchoring.declared :as da]
+            [kimun.anchoring.declared :as da]
             [kimun.base.interface.canon :as canon]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]

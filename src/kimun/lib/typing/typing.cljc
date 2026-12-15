@@ -9,7 +9,7 @@
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.types :as types]
             [kimun.lib.clojure.anchors :as clojure-anchors]
-            [kimun.kernel.anchoring.declared :as declared-anchors]
+            [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]
             [kimun.lib.languages :as languages]
             [kimun.lib.markdown.ast :as ast]
