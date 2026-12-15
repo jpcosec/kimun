@@ -204,7 +204,7 @@
                             :else acc)))]
         (reduce (fn [acc sym] (apply-sym acc sym false))
                 (reduce (fn [acc sym] (apply-sym acc sym true)) referred quoted)
-                plain))))))
+                plain)))))
 
 ;; ------------------------------------------------------------- code rewrite
 
