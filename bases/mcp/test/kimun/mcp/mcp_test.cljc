@@ -53,6 +53,7 @@
             "kimun_declare_preview" "kimun_code_catalog" "kimun_code_eval"
             "kimun_declare_generate_check" "kimun_declare_generate" "kimun_declare_add"
             "kimun_declare_remove"
+            "kimun_history_list" "kimun_history_show" "kimun_history_revert"
             "kimun_eval" "kimun_eval_write" "kimun_sexpr_catalog"
             "kimun_plugins_list" "kimun_types_list" "kimun_types_check" "kimun_types_compact"
             "kimun_models_list" "kimun_models_show"
@@ -66,7 +67,7 @@
       (is (= "object" (get-in t ["inputSchema" "type"])))
       (is (map? (get-in t ["inputSchema" "properties"])))
       (is (every? (set (keys (get-in t ["inputSchema" "properties"]))) (get-in t ["inputSchema" "required"])))
-      (is (= (not (#{"kimun_declare_add" "kimun_declare_remove" "kimun_declare_generate" "kimun_eval_write"
+      (is (= (not (#{"kimun_declare_add" "kimun_declare_remove" "kimun_declare_generate" "kimun_history_revert" "kimun_eval_write"
                     "kimun_models_add_field" "kimun_models_remove_field"}
                    (get t "name")))
              (get-in t ["annotations" "readOnlyHint"]))
@@ -225,7 +226,7 @@
         preview-tool (first (filter #(= "kimun_declare_preview" (get % "name")) (get-in resp [1 "result" "tools"])))]
     (is (= 0 (:exit reads)))
     (is (= [1 2 3 4 5 6] (mapv #(get % "id") resp)) "one line per request, none for the notification, nothing else")
-    (is (= 40 (count (get-in resp [1 "result" "tools"]))))
+    (is (= 43 (count (get-in resp [1 "result" "tools"]))))
     (is (true? (get-in preview-tool ["annotations" "readOnlyHint"])))
     (is (= {"files" 1 "relations" 1 "propositions" 1}
            (-> (get-in resp [2 "result" "content" 0 "text"]) json/parse-string (get-in ["data" "summary"]))))

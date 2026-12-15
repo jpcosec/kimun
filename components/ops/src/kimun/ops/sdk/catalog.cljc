@@ -193,6 +193,30 @@
     :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; with :reason (and :replaces, a proposition id) too, non-blank strings, the metadata also carries them, and so do its propositions as read; without :by no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
+   {:name "activities"
+    :signature "(activities) | (activities {:group g :actor a :path p :since iso})"
+    :category "authoring"
+    :read-only true
+    :doc "List the provenance activities of the project (every write recorded by the funnel: :id :actor :op :at :reason? :group? :reverts? :entries), oldest first, optionally filtered by :group, :actor, :path or :since (ISO instant, inclusive)."
+    :example "(activities {:group \"import\"})"}
+   {:name "activity"
+    :signature "(activity id)"
+    :category "authoring"
+    :read-only true
+    :doc "The activity with the given id (:write/not-found when there is none)."
+    :example "(activity \"<id>\")"}
+   {:name "delete-file!"
+    :signature "(delete-file! path) | (delete-file! path {:actor a :reason r :group g})"
+    :category "authoring"
+    :read-only false
+    :doc "Delete a project file (or a file under a declared external root) through the provenance funnel: the deletion is an activity and can be reverted. Returns {:activity act} merged like other writes."
+    :example "(delete-file! \"notes/old.md\")"}
+   {:name "revert!"
+    :signature "(revert! id) | (revert! [id...]) | (revert! {:group g}) | (revert! target {:actor a :reason r})"
+    :category "authoring"
+    :read-only false
+    :doc "Revert an activity, a list of activities, or a whole :group (LIFO). Every entry is validated first (current state must equal the recorded :after); a mismatch raises :write/conflict with a unified diff per file and writes nothing. Reverting an already-reverted activity writes nothing and answers {:status :already-reverted :already-reverted [ids]}. The revert is itself an activity with :reverts."
+    :example "(revert! {:group \"import\"})"}
    {:name "generate!"
     :signature "(generate!) | (generate! {:check true})"
     :category "generate"

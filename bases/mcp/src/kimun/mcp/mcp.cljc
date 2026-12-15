@@ -36,7 +36,7 @@
 (defn- files-of [a] (vec (get a "files")))
 
 (def tools
-  "The tools, as data. Only `kimun_declare_add`, `kimun_declare_remove` and `kimun_declare_generate` write."
+  "The tools, as data. Only `kimun_declare_add`, `kimun_declare_remove`, `kimun_declare_generate` and `kimun_history_revert` write."
   [{:name "kimun_declare_read" :read-only true
     :description "Evaluate declaration files as one project and list the propositions they produce, plus the ones their (reading ...) readers read from the project files (each with its source); declared_only runs no reader."
     :inputSchema (obj {:files files-prop
@@ -128,6 +128,30 @@
                        :form {:type "string" :description "The top-level Clojure form to remove, e.g. (isa x Y)"}}
                       ["to" "form"])
     :argv (fn [a] ["declare" "remove" "--to" (get a "to") (get a "form")])}
+   {:name "kimun_history_list" :read-only true
+    :description "List the provenance activities every write records (oldest first), filtered by group, actor, path or since (ISO instant)."
+    :inputSchema (obj {:group {:type "string" :description "Only activities of this group"}
+                       :actor {:type "string" :description "Only activities by this actor"}
+                       :path {:type "string" :description "Only activities touching this path"}
+                       :since {:type "string" :description "ISO instant; only activities at or after it"}})
+    :argv (fn [a] (cond-> ["history" "list"]
+                    (get a "group") (into ["--group" (get a "group")])
+                    (get a "actor") (into ["--actor" (get a "actor")])
+                    (get a "path") (into ["--path" (get a "path")])
+                    (get a "since") (into ["--since" (get a "since")])))}
+   {:name "kimun_history_show" :read-only true
+    :description "One recorded activity by id: actor, op, time, reason/group/reverts and per-file before/after hashes."
+    :inputSchema (obj {:id {:type "string" :description "The activity id"}} ["id"])
+    :argv (fn [a] ["history" "show" (get a "id")])}
+   {:name "kimun_history_revert" :read-only false
+    :description "WRITES: revert an activity by id, or a whole group (--group), LIFO; every entry is validated first and a conflict writes nothing (diffs per file). Reverting an already-reverted activity answers already-reverted."
+    :inputSchema (obj {:id {:type "string" :description "Activity id to revert (or `group`)"}
+                       :group {:type "string" :description "Group to revert LIFO (instead of `id`)"}
+                       :actor {:type "string" :description "Actor recorded on the revert activity"}
+                       :reason {:type "string" :description "Reason recorded on the revert activity"}})
+    :argv (fn [a] (cond-> (if (get a "group") ["history" "revert" "--group" (get a "group")] ["history" "revert" (get a "id")])
+                    (get a "actor") (into ["--actor" (get a "actor")])
+                    (get a "reason") (into ["--reason" (get a "reason")])))}
    {:name "kimun_eval" :read-only true :raw true
     :description "Evaluate read-only Clojure S-expressions, Datomic Datalog queries, and SDK read primitives (`sdk-catalog`, `graph-data`, `decompose-doc`, `anchors`, `check-types`, `compact-ast`) against the live kernel DB session (`--read-only`)."
     :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}

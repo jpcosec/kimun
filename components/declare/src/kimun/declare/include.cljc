@@ -126,7 +126,7 @@
 
 (def ^:private allowed-keys
   "The only keys a kimun.include.edn may carry."
-  #{:include/version :store :models :documents :force :exclude})
+  #{:include/version :store :models :documents :force :exclude :include/external-roots})
 
 (defn- glob-string? [x] (and (string? x) (not (str/blank? x))))
 
@@ -159,11 +159,14 @@
       (invalid! ":force must be a set (or vector) of paths" {}))
     (when-not (or (nil? (:exclude cfg)) (and (coll? (:exclude cfg)) (every? glob-string? (:exclude cfg))))
       (invalid! ":exclude must be a vector of globs" {}))
+    (when-not (or (nil? (:include/external-roots cfg)) (and (sequential? (:include/external-roots cfg)) (every? glob-string? (:include/external-roots cfg))))
+      (invalid! ":include/external-roots must be a vector of root path strings" {}))
     (-> cfg
         (update :models #(vec (map normalize-path %)))
         (update :documents #(vec (map (fn [r] (update r :glob normalize-path)) %)))
         (update :force #(set (map normalize-path (or % []))))
-        (update :exclude #(vec (map normalize-path (or % [])))))))
+        (update :exclude #(vec (map normalize-path (or % []))))
+        (update :include/external-roots #(vec (map normalize-path (or % [])))))))
 
 (defn managed-globs
   "Every glob of `cfg` that declares a file: the model descriptors and the

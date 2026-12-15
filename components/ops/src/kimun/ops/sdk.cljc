@@ -53,7 +53,8 @@
             [kimun.ops.sdk.types :as sdk-types]
             [kimun.ops.sdk.catalog :as sdk-catalog]
             [kimun.ops.sdk.files :as sdk-files]
-            [kimun.ops.grammar :as grammar]))
+            [kimun.ops.grammar :as grammar]
+            [kimun.ops.activity :as activity]))
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -147,55 +148,118 @@
       (catch clojure.lang.ArityException _
         (reload-fn)))))
 
+(defn- after-activity-fn
+  "The `:after-activity` hook firing of the funnel over `session` at `root`:
+   runs the session's `:after-activity` hooks (subject = the activity id)
+   through `hook-opts` and transacts what they calculated/observed/proposed."
+  [session root]
+  (when session
+    (fn [act]
+      (let [db (:db (session/snapshot session))
+            results (mapv (fn [hook]
+                            (hooks/run! db hook {:type :after-activity :subject (:id act)}
+                                        (hook-opts session root)))
+                          (hooks/select db :after-activity))]
+        (when-let [ops (seq (hooks/session-ops results))]
+          (session/transact! session ops))
+        results))))
+
+(defn- funnel-opts
+  "The `record-write!` opts of a guarded save: provenance meta plus the
+   session (prov mirror), its `:after-activity` firing and external roots."
+  [session root meta]
+  (cond-> {:op (or (:op meta) :write)
+           :session session
+           :after-activity-fn (after-activity-fn session root)}
+    (:actor meta) (assoc :actor (:actor meta))
+    (:reason meta) (assoc :reason (:reason meta))
+    (:group meta) (assoc :group (:group meta))
+    (:external-roots meta) (assoc :external-roots (:external-roots meta))))
+
+(defn- content-of-entry
+  "The text an external-roots funnel entry writes: its `:content`, or its
+   `:blocks` recomposed (`authoring/recompose-document`)."
+  [entry]
+  (cond
+    (string? (:content entry)) (:content entry)
+    (bytes? (:content entry)) (:content entry)
+    (sequential? (:blocks entry)) (authoring/recompose-document (authoring/classify-kind (str (:path entry))) (:blocks entry))
+    :else (err/raise :author/invalid-body "save requires string :content or sequential :blocks" {:path (str (:path entry))})))
+
 (defn- guarded-save!
   "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
    `:before-write` hooks of `session` as its `:guard` (after the declarations
    check; a rejection raises `:action/rejected` and nothing is written), then
    `reload-fn` (when given), then what those hooks calculated, observed or
-   proposed added to the session."
-  [session reload-fn root rel body]
-  (let [sink (atom [])
-        guard (fn [rel' text]
-                (let [db (:db (session/snapshot session))]
-                  (when (seq (hooks/select db :before-write))
-                    (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root))))))
-        res (authoring/save-document! root rel (cond-> (assoc body :locked-sources (delay (sdk-files/locked-sources root)))
-                                                 session (assoc :guard guard)))]
-    (invoke-reload! reload-fn [(:path res)])
-    (when-let [ops (seq (hooks/session-ops @sink))]
-      (session/transact! session ops))
-    res))
+   proposed added to the session. The write itself goes through the activity
+   funnel (`kimun.ops.activity/record-write!`): the answer gains `:activity`,
+   and a path outside the root goes through the funnel onto a declared
+   external root (`:write/outside-roots` otherwise, nothing written)."
+  ([session reload-fn root rel body] (guarded-save! session reload-fn root rel body {}))
+  ([session reload-fn root rel body meta]
+   (if (activity/outside-project? root rel {:external-roots (:external-roots meta)})
+     (let [content (content-of-entry (assoc body :path rel))
+           res (activity/record-write! root [{:path rel :content content :expected-hash (:expected-hash body)}]
+                                         (funnel-opts session root meta))]
+       {:path (get-in res [:activity :entries 0 :path] (str rel))
+        :kind (authoring/classify-kind (str rel))
+        :bytes (count (.getBytes (str content) "UTF-8"))
+        :line-count (count (str/split-lines (str content)))
+        :merged false
+        :activity (:activity res)})
+     (let [sink (atom [])
+           guard (fn [rel' text]
+                   (let [db (:db (session/snapshot session))]
+                     (when (seq (hooks/select db :before-write))
+                       (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root))))))
+           res (activity/record-write!
+                root [{:path rel}]
+                (assoc (funnel-opts session root meta)
+                       :write-fn (fn [_prepared]
+                                   (let [r (authoring/save-document! root rel (cond-> (assoc body :locked-sources (delay (sdk-files/locked-sources root)))
+                                                                               session (assoc :guard guard)))]
+                                     (invoke-reload! reload-fn [(:path r)])
+                                     (when-let [ops (seq (hooks/session-ops @sink))]
+                                       (session/transact! session ops))
+                                     r))))]
+       res))))
 
 (defn- guarded-save-many!
   "Atomically saves multiple document `entries` through `authoring/save-documents!`,
    running `:before-write` hooks on every pending file before any disk mutation,
-   then reloading, transacting hook session ops, and recording a `prov:Activity`
-   when `session` has an attached `EngineStore`."
-  [session reload-fn root entries {:keys [actor timeout-ms lock-path]}]
-  (let [sink (atom [])
-        guard (when session
-                (fn [rel' text]
-                  (let [db (:db (session/snapshot session))]
-                    (when (seq (hooks/select db :before-write))
-                      (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
-        res (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
-                                                     guard (assoc :guard guard)
-                                                     timeout-ms (assoc :timeout-ms timeout-ms)
-                                                     lock-path (assoc :lock-path lock-path)))]
-    (invoke-reload! reload-fn (mapv :path (:files res)))
-    (when (and session (seq @sink))
-      (when-let [ops (seq (hooks/session-ops @sink))]
-        (session/transact! session ops)))
-    (if-let [eng (and session (:engine @(:state session)))]
-      (let [paths (mapv :path (:files res))
-            act (engine/prov-activity host/host
-                                      {:actor (or actor "kimun")
-                                       :retract-sources paths
-                                       :asserted-ids paths
-                                       :used-hashes (:before-hashes res)})]
-        (engine/apply-delta! eng {:activity act})
-        (assoc res :activity act))
-      res)))
+   then reloading, transacting hook session ops, and recording the activity
+   through the funnel (which also mirrors it as `prov:Activity`)."
+  [session reload-fn root entries {:keys [actor reason group op timeout-ms lock-path external-roots]}]
+  (let [meta {:op (or op :save-many!) :actor actor :reason reason :group group :external-roots external-roots}]
+    (if (some #(activity/outside-project? root (:path %) {:external-roots external-roots}) entries)
+      (let [res (activity/record-write!
+                 root (mapv (fn [e]
+                              (cond-> {:path (:path e) :expected-hash (:expected-hash e)}
+                                (:delete? e) (assoc :delete? true)
+                                (not (:delete? e)) (assoc :content (content-of-entry e))))
+                            entries)
+                 (funnel-opts session root meta))]
+        (assoc res :ok true :files (mapv (fn [e] {:path (str (:path e))}) entries)))
+      (let [sink (atom [])
+            guard (when session
+                    (fn [rel' text]
+                      (let [db (:db (session/snapshot session))]
+                        (when (seq (hooks/select db :before-write))
+                          (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
+            res (activity/record-write!
+                 root (mapv #(select-keys % [:path]) entries)
+                 (assoc (funnel-opts session root meta)
+                        :write-fn (fn [_prepared]
+                                    (let [r (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
+                                                                                      guard (assoc :guard guard)
+                                                                                      timeout-ms (assoc :timeout-ms timeout-ms)
+                                                                                      lock-path (assoc :lock-path lock-path)))]
+                                      (invoke-reload! reload-fn (mapv :path (:files r)))
+                                      (when (and session (seq @sink))
+                                        (when-let [ops (seq (hooks/session-ops @sink))]
+                                          (session/transact! session ops)))
+                                      r))))]
+        res))))
 
 (defn- read-all-propositions
   "Evaluates project declarations and optional `(reading ...)` assertions for
@@ -453,8 +517,10 @@
                         (nil? (:store-namespace after))
                         (empty? (:store-links after))
                         (empty? (get-in updated-graph [:rev-adj (symbol (:context after))]))))]
-    (when added?
-      (if leaf-inc?
+    (let [saved-activity (atom nil)]
+      (when added?
+        (reset! saved-activity
+                (if leaf-inc?
         (let [ctx-str (:context after)
               rel-ops (mapv (fn [r-name]
                               (let [spec (get-in after [:relations r-name])]
@@ -480,9 +546,12 @@
                                  (:replaces p) (assoc :replaces (:replaces p))
                                  (some? (:probability p)) (assoc :probability (:probability p))))
                              new-props)]
-          (guarded-save! session nil root rel {:content appended :declarations-checked true})
-          (session/transact! session (into rel-ops prop-ops)))
-        (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}))
+          (let [saved (guarded-save! session nil root rel {:content appended :declarations-checked true}
+                                     {:op :declare-add! :actor by :reason reason})]
+            (session/transact! session (into rel-ops prop-ops))
+            saved))
+        (guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
+                       {:op :declare-add! :actor by :reason reason})))
       (let [new-st [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]]
         (swap! decl-graph-cache* assoc (str root)
                {:stats (assoc stats rel new-st)
@@ -490,12 +559,13 @@
     {:root (str root)
      :file rel
      :added added?
+     :activity (:activity @saved-activity)
      :merged stale?
      :form form-str
      :propositions new-props
      :relations new-rels
      :content-hash (write-seen/file-hash abs)
-     :summary (db/summary (:db (session/snapshot session)))}))
+     :summary (db/summary (:db (session/snapshot session)))})))
 
 (def ^:private origin-of
   "Where the thing a reference kind names lives (docs/v2/drafts/diseno-vistas-y-grafo.md §3.1)."
@@ -695,8 +765,14 @@
   "Constructs the symbol -> function map injected as `:extra-fns` into
    `kimun.lib.session.session/open`. Enforces path confinement and blocks mutating
    calls when `allow-writes?` is false."
-  [{:keys [root session-box allow-writes? reload-fn contributors cache-opts]}]
-  (let [ensure-writable! (fn [op]
+  [{:keys [root session-box allow-writes? reload-fn contributors cache-opts external-roots]}]
+(let [reload-fn (when reload-fn
+                    (fn [& args]
+                      (let [r (apply reload-fn args)]
+                        (when @session-box
+                          (activity/rebuild-mirror! root @session-box))
+                        r)))
+        ensure-writable! (fn [op]
                            (when-not allow-writes?
                              (err/raise :eval/read-only
                                         (str "`" op "` is blocked in --read-only mode")
@@ -751,7 +827,7 @@
                                                           (mapv (fn [{:keys [path text]}]
                                                                   {:path path :content text})
                                                                 texts)
-                                                          {:actor "kimun/generate"}))
+                                                          {:actor "kimun/generate" :op :generate!}))
                               []))))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
@@ -774,8 +850,14 @@
                 (let [res (guarded-save! @session-box reload-fn root rel-path
                                          (assoc body
                                                 :expected-hash (:expected-hash opts)
-                                                :base (:base opts)))]
-                  (assoc res :written true :document (decompose-fn (:path res)))))
+                                                :base (:base opts))
+                                         {:op (keyword op)
+                                          :actor (:actor opts)
+                                          :reason (:reason opts)
+                                          :group (:group opts)
+                                          :external-roots (or (:external-roots opts) external-roots)})]
+                  (assoc res :written true :document (when-not (activity/outside-project? root (:path res) {:external-roots external-roots})
+                                                       (decompose-fn (:path res))))))
         write-file! (fn [rel-path content opts]
                       (save! "write-file!" rel-path {:content content} opts))
         save-blocks! (fn [rel-path blocks opts]
@@ -879,7 +961,11 @@
                 save-res (guarded-save! @session-box reload-fn root norm
                                         {:content new-text
                                          :expected-hash (:expected-hash opts)
-                                         :base (:base opts)})
+                                         :base (:base opts)}
+                                        {:op :write-projection!
+                                         :actor (:actor opts)
+                                         :reason (:reason opts)
+                                         :group (:group opts)})
                 final-bytes (let [txt-now (or (read-now norm) new-text)]
                               (.getBytes txt-now "UTF-8"))]
             (assoc save-res
@@ -893,7 +979,8 @@
         log! (fn [events]
                (when (seq events)
                  (let [all (into (read-events) events)]
-                   (guarded-save! @session-box nil root log-rel {:content (contributions/render all)})))
+                   (guarded-save! @session-box nil root log-rel {:content (contributions/render all)}
+                                  {:op :contribution-log :actor (:actor (first events))})))
                events)
         log-hook-proposals! (fn [results]
                               ;; what :propose hooks proposed, unless that hook's
@@ -1321,4 +1408,39 @@
        (ensure-writable! "reload!")
        (if reload-fn
          (reload-fn)
-         (db/summary (current-db))))})))
+         (do (activity/rebuild-mirror! root @session-box)
+             (db/summary (current-db)))))
+
+     'activities
+     (fn
+       ([] (activity/filter-activities root {}))
+       ([opts] (activity/filter-activities root (or opts {}))))
+
+     'activity
+     (fn [id] (activity/activity root id))
+
+     'delete-file!
+     (fn
+       ([path] (ensure-writable! "delete-file!")
+        (if (activity/outside-project? root path {:external-roots external-roots})
+          (activity/delete-file! root path {:actor "kimun" :session @session-box :external-roots external-roots :after-activity-fn (after-activity-fn @session-box root)})
+          (guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] {:op :delete-file!})))
+       ([path opts] (ensure-writable! "delete-file!")
+        (if (activity/outside-project? root path {:external-roots (or (:external-roots opts) external-roots)})
+          (activity/delete-file! root path (funnel-opts @session-box root {:op :delete-file! :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+          (guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] (assoc (or opts {}) :op :delete-file!)))))
+
+     'revert!
+     (fn
+       ([target] (ensure-writable! "revert!")
+        (let [res (activity/revert! root target {:actor "kimun" :session @session-box :external-roots external-roots :after-activity-fn (after-activity-fn @session-box root)})
+              paths (mapv :path (get-in res [:activity :entries]))]
+          (when (seq paths) (invoke-reload! reload-fn paths))
+          (activity/rebuild-mirror! root @session-box)
+          res))
+       ([target opts] (ensure-writable! "revert!")
+        (let [res (activity/revert! root target (funnel-opts @session-box root {:op :revert :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+              paths (mapv :path (get-in res [:activity :entries]))]
+          (when (seq paths) (invoke-reload! reload-fn paths))
+          (activity/rebuild-mirror! root @session-box)
+          res)))})))

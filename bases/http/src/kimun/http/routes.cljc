@@ -193,6 +193,21 @@
                    (and (string? context) (seq context)) (assoc :context context))]
         (run-command ctx ["eval" "--" (str "(declare-add! " (pr-str to) " " (pr-str form) " " (pr-str opts) ")")])))))
 
+(defn- history-revert
+  "`POST /api/history/revert` `{id|group, actor?, reason?}`: revert activities LIFO
+   (`history revert`); a conflict writes nothing and answers its diffs."
+  [request ctx]
+  (let [{:keys [id group actor reason]} (:json request)
+        argv (cond
+               (and (string? id) (seq id) (not group)) ["history" "revert" id]
+               (and (string? group) (seq group) (not id)) ["history" "revert" "--group" group]
+               :else nil)]
+    (if-not argv
+      (v/fail :serve/bad-body "Expected {id} or {group} (exactly one)" {} 6)
+      (run-command ctx (cond-> argv
+                         (and (string? actor) (seq actor)) (into ["--actor" actor])
+                         (and (string? reason) (seq reason)) (into ["--reason" reason]))))))
+
 (defn- health
   "`GET /health`: delegates to `stores health`, always returning 200 with
    `{:status :verdict :moved :loose :missing}`."
@@ -335,4 +350,9 @@
     :handler (command-route ["models" "show"] :positional [:name] :required [:name])}
    {:method :get :path "/api/author/document" :paths [:path] :handler author-document}
    {:method :post :path "/api/author/save" :write? true :paths [:path] :handler author-save}
-   {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}])
+   {:method :post :path "/api/author/declare" :write? true :paths [:to] :handler author-declare}
+   {:method :get :path "/api/history" :handler (command-route ["history" "list"]
+                                                              :query {:group "--group" :actor "--actor" :path "--path" :since "--since"})}
+   {:method :get :path "/api/history/show" :paths [:id]
+    :handler (command-route ["history" "show"] :positional [:id] :required [:id])}
+   {:method :post :path "/api/history/revert" :write? true :handler history-revert}])

@@ -23,3 +23,5 @@
 (defn unwrap-block "Delegates to `kimun.declare.authoring/unwrap-block`; see the component interface." [& args] (apply impl/unwrap-block args))
 
 (defn wrap-block "Delegates to `kimun.declare.authoring/wrap-block`; see the component interface." [& args] (apply impl/wrap-block args))
+
+(defn classify-kind "Delegates to `kimun.declare.authoring/classify-kind`; see the component interface." [& args] (apply impl/classify-kind args))
