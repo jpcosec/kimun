@@ -399,8 +399,10 @@
                                     (read-rel candidate)]))
                 diff (new-keys (or after {}) (or before {}))]
             (let [act-res (activity/record-write! root [{:path rel :content candidate}]
-                                                  {:op :declare-remove!
-                                                   :actor (author/resolve-author (:by opts) env root "kimun-cli")})]
+                                                  (cond-> {:op (or (:op opts) :declare-remove!)
+                                                           :actor (author/resolve-author (or (:by opts) (:actor opts)) env root "kimun-cli")}
+                                                    (:reason opts) (assoc :reason (:reason opts))
+                                                    (:group opts) (assoc :group (:group opts))))]
               (cond-> {:data {:root (str root)
                                     :file rel
                                     :removed true

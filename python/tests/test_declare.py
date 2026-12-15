@@ -52,6 +52,22 @@ def test_remove_propagates_the_declare_usage_error(answers, kimun_bin, tmp_path)
     assert caught.value.type == "cli/usage"
 
 
+def test_assert_and_retract_send_the_persisting_sdk_forms(answers, kimun_bin, tmp_path):
+    log = answers({"eval": {"ok": True, "command": "eval",
+                             "data": {"value": {"persisted": True, "id": "abc"}}}})
+    data = declare.assert_({"r": "explica", "a": "guia.intro", "b": "demo.core"},
+                           project=str(tmp_path), by="jp", reason="reviewed")
+    assert data["value"]["persisted"] is True
+    argv = json.loads(log.read_text().splitlines()[0])
+    assert argv[:3] == ["--format", "json", "eval"]
+    assert argv[3] == "--"
+    assert argv[4] == ('(assert! {:r "explica" :a {:term "guia.intro"} '
+                       ':b {:term "demo.core"}} {:by "jp" :reason "reviewed"})')
+    declare.retract("prop:abc", project=str(tmp_path), reason="withdrawn")
+    argv = json.loads(log.read_text().splitlines()[1])
+    assert argv[4] == '(retract! "prop:abc" {:reason "withdrawn"})'
+
+
 def test_anchors_terms_about_and_members_name_their_subcommand(answers, kimun_bin, tmp_path):
     log = answers({"declare anchors": {"ok": True, "data": {}},
                    "declare terms": {"ok": True, "data": {}},

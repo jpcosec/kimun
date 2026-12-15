@@ -205,6 +205,18 @@
     :doc "Validate and atomically append a Clojure declaration form under kimun/*.clj, then reload the session; a missing to-file is created with an (ns ...) named after its path. With :expected-hash and to-file changed on disk, the form is appended to the file as it is now (other changes are kept) and the answer has :merged true; if the current file no longer reads, the declare/* error propagates and nothing is written. With :by (a non-blank string, the author) the form is written as ^{:by author :at <ISO instant now>} form, so its propositions are :how :declared :by author; with :reason (and :replaces, a proposition id) too, non-blank strings, the metadata also carries them, and so do its propositions as read; without :by no metadata is written. Returns :content-hash, the hash of to-file afterwards, to chain a second write."
     :example "(declare-add! \"kimun/types.clj\" '(type-of (at \"README.md\") Doc))"
     }
+   {:name "assert!"
+    :signature "(assert! {:r r :a a :b b} {:by author :actor author :reason why :group g :context ctx|:to file}) | (assert! r a b [opts])"
+    :category "authoring"
+    :read-only false
+    :doc "Persist a proposition asserted in the session: validate {:r :a :b} (a declared relation; symbols are terms) and declare (r a b) in the declaration file of the proposition's context (kimun/<context path>.clj, created with (ns ctx \"…\") when missing; :context or :to override), signed ^{:by author :at now :reason …} through the K1 activity funnel (op :assert!). It survives reload! like any declaration; assert-prop, by contrast, is session-only scratch and reload! drops it. :by/:actor, :reason and :group pass to the activity; the answer is the declare-add! answer (:file :form :added :content-hash :activity) plus :persisted true, :id and :proposition."
+    :example "(assert! {:r 'explica :a 'guia.intro :b 'demo.core} {:by \"jp\" :reason \"reviewed\"})"}
+   {:name "retract!"
+    :signature "(retract! prop-id) | (retract! prop-id {:by author :actor author :reason why :group g})"
+    :category "authoring"
+    :read-only false
+    :doc "Retract a persisted proposition by id (with or without the prop: prefix): remove the form that declares it from its kimun/*.clj file (declare remove, through the K1 funnel, op :retract!) and reload, so the removal holds after reload!. A proposition that lives only in the session (assert-prop scratch, :calculated) fails with :persist/not-persisted and nothing is written. :by/:actor, :reason and :group pass to the activity; the answer carries :retracted, :removed true, :file, :propositions and :activity."
+    :example "(retract! \"prop:<id>\" {:reason \"withdrawn\"})"}
    {:name "activities"
     :signature "(activities) | (activities {:group g :actor a :path p :since iso})"
     :category "authoring"

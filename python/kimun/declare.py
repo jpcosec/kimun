@@ -7,9 +7,23 @@ argument building, nothing else.
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence
+import json
+from typing import Any, Mapping, Optional, Sequence, Union
 
 from .cli import KimunResult, run
+
+
+def _s(value: Any) -> str:
+    """A Clojure string literal for `value` (JSON escapes read the same in EDN)."""
+    return json.dumps(str(value))
+
+
+def _opts_sexpr(opts: Mapping[str, Any]) -> str:
+    parts = []
+    for key, value in opts.items():
+        if value is not None:
+            parts.append(f":{key} {_s(value)}")
+    return "{" + " ".join(parts) + "}" if parts else "{}"
 
 
 def _data(argv: Sequence[str], *, project: Optional[str], binary: Optional[str],
@@ -44,6 +58,39 @@ def remove(form: str, to: Optional[str] = None, *, project: Optional[str] = None
     """
     argv = ["declare", "remove", "--to", str(to), str(form)]
     return _data(argv, project=project, binary=binary, timeout=timeout)
+
+
+def assert_(prop: Mapping[str, Any], *, project: Optional[str] = None,
+              binary: Optional[str] = None, timeout: float = 600.0,
+              by: Optional[str] = None, reason: Optional[str] = None,
+              group: Optional[str] = None, context: Optional[str] = None,
+              to: Optional[str] = None) -> Mapping[str, Any]:
+    """SDK `(assert! {:r :a :b} opts)` via `kimun eval`: persist a session assertion.
+
+    `prop` is `{"r": relation, "a": node, "b": node}`; a plain string node is a
+    term. The proposition is declared (signed) in the file of its context and
+    survives `reload!`; the returned data is the eval envelope's, whose `value`
+    carries `:persisted`, `:id`, `:proposition` and `:activity`.
+    """
+    def node(v: Any) -> str:
+        return f"{{:term {_s(v)}}}" if isinstance(v, str) else _s(v)
+    expr = (f"(assert! {{:r {_s(prop['r'])} :a {node(prop['a'])} :b {node(prop['b'])}}} "
+            f"{_opts_sexpr({'by': by, 'reason': reason, 'group': group, 'context': context, 'to': to})})")
+    return _data(["eval", "--", expr], project=project, binary=binary, timeout=timeout)
+
+
+def retract(prop_id: Union[str, Mapping[str, Any]], *, project: Optional[str] = None,
+            binary: Optional[str] = None, timeout: float = 600.0,
+            by: Optional[str] = None, reason: Optional[str] = None,
+            group: Optional[str] = None) -> Mapping[str, Any]:
+    """SDK `(retract! prop-id opts)` via `kimun eval`: remove a persisted proposition.
+
+    Takes the proposition id (with or without the `prop:` prefix); a session-only
+    proposition fails with `persist/not-persisted`.
+    """
+    pid = _s(prop_id["id"] if isinstance(prop_id, Mapping) else prop_id)
+    expr = f"(retract! {pid} {_opts_sexpr({'by': by, 'reason': reason, 'group': group})})"
+    return _data(["eval", "--", expr], project=project, binary=binary, timeout=timeout)
 
 
 def anchors(project: Optional[str] = None, files: Optional[Sequence[str]] = None, *,
