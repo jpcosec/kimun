@@ -451,10 +451,10 @@
         comp (if (and (fs/exists? (str "components/" comp))
                       (fs/exists? module-path))
                (if (fs/exists? (str "components/" comp "/src/kimun/" comp))
-                 (str layer "-" comp)
-                 comp)
+                 comp
+                 (str layer "-" comp))
                comp)
-        old-prefix (str/join "." (map #(str/replace % "_" "-") segments))
+        old-prefix (str/join "." (map #(str/replace % "_" "-") (if (= "src" (first segments)) (rest segments) segments)))
         test-module-path (str/replace module-path #"^src/" "test/")
         src-files (sort (distinct (concat (files-under module-path "cljc")
                                           (filter fs/exists? [(str module-path ".cljc")]))))
