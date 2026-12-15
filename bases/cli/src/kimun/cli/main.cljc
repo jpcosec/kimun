@@ -34,6 +34,7 @@
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.fields/dispatch sub args opts ctx))
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.sparql/dispatch sub args opts ctx))
    "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.graph/dispatch sub args opts ctx))
+   "grep"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.grep/dispatch sub args opts ctx))
    "models"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.models/dispatch sub args opts ctx))
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.vocab/dispatch sub args opts ctx))
    ;; `run` is injected: the HTTP surface cannot require this namespace
@@ -114,6 +115,7 @@
              "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
              "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
              "  declare preview [PATH…]     preview the text of (generated PATH RECIPE) in memory without writing; optional PATH filters to those declared recipes"
+             "  grep PATTERN [--glob G]... [--literal] [--ignore-case] [--context N] [--limit N]   search project file contents (regex unless --literal; git-ignored and binary files skipped; read-only)"
              "  code catalog                list the read-only Clojure SDK (`sdk/*`) for Code Mode"
              "  code eval CODE              evaluate a read-only Clojure expression in an isolated SCI subprocess (`sdk/*`, 5000 ms timeout, 64 KiB cap; pass `--` before expressions starting with `-`)"
              "  serve [--port N] [--host H] [--token T] [--cors]   HTTP API over the commands (default 127.0.0.1:8787; a non-loopback --host or --cors needs a token; routes are confined to the project)"

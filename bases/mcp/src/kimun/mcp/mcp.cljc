@@ -99,7 +99,7 @@
     :inputSchema (obj {})
     :argv (fn [_] ["code" "catalog"])}
    {:name "kimun_code_eval" :read-only true :raw true
-    :description "Read-only Code Mode: evaluate Clojure code inside an isolated SCI sandbox (`kimun.code` namespace) exposing only the 10 read-only `sdk/*` functions (`sdk/catalog`, `sdk/read`, `sdk/anchors`, `sdk/terms`, `sdk/about`, `sdk/about-path`, `sdk/members`, `sdk/changed`, `sdk/seen`, `sdk/health`). Runs in a hard-timeout subprocess (5000 ms default) with no Java interop, no disk/network/eval, and a 64 KiB JSON output cap."
+    :description "Read-only Code Mode: evaluate Clojure code inside an isolated SCI sandbox (`kimun.code` namespace) exposing only the 11 read-only `sdk/*` functions (`sdk/catalog`, `sdk/read`, `sdk/anchors`, `sdk/terms`, `sdk/about`, `sdk/about-path`, `sdk/members`, `sdk/changed`, `sdk/seen`, `sdk/health`, `sdk/grep`). Runs in a hard-timeout subprocess (5000 ms default) with no Java interop, no disk/network/eval, and a 64 KiB JSON output cap."
     :inputSchema (obj {:code {:type "string"
                               :description "Clojure expression(s) to evaluate using `clojure.core` and `sdk/*`."}}
                       ["code"])
@@ -260,6 +260,22 @@
     :inputSchema (obj {:relation {:type "string" :description "Only this relation"}})
     :argv (fn [a] (cond-> ["graph" "components"]
                     (get a "relation") (into ["--relation" (get a "relation")])))}
+   {:name "kimun_grep" :read-only true :raw true
+    :description "Search project file contents (pure Clojure; no rg/grep subprocess): `pattern` is a regex unless `literal`, `glob` one or more include globs, `ignore_case`, `context` lines before/after, `limit` max matches. Git-ignored and binary files are skipped. Answers {:matches [{:path :line :column :text :before :after}] :files-searched :truncated} in path,line order. Read-only. (`:raw` because a pattern may start with `-`.)"
+    :inputSchema (obj {:pattern {:type "string" :description "Regex (or fixed string with `literal`) to search for in file contents"}
+                       :glob {:type "array" :items {:type "string"}
+                              :description "Include globs in kimun's glob syntax; none: every project file"}
+                       :literal {:type "boolean" :description "Treat pattern as a fixed string, not a regex"}
+                       :ignore_case {:type "boolean" :description "Match case-insensitively"}
+                       :context {:type "integer" :description "Lines of context before/after each match (default 0)"}
+                       :limit {:type "integer" :description "Max matches; the answer says `truncated` when more exist"}} ["pattern"])
+    :argv (fn [a] (cond-> ["grep"]
+                    true (into (mapcat (fn [g] ["--glob" g]) (get a "glob")))
+                    (true? (get a "literal")) (conj "--literal")
+                    (true? (get a "ignore_case")) (conj "--ignore-case")
+                    (get a "context") (into ["--context" (str (get a "context"))])
+                    (get a "limit") (into ["--limit" (str (get a "limit"))])
+                    true (into ["--" (get a "pattern")])))}
    {:name "kimun_graph_similar" :read-only true
     :description "Nodes that share targets with `node` along the walked relations (default tagged_as), most shared first."
     :inputSchema (obj {:node {:type "string" :description "The node ID"}

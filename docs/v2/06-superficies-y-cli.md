@@ -55,6 +55,7 @@
 > - `graph` — grafo de proposiciones: `data`, `cycles`, `node`, `edges-from`, `edges-to`,
 >   `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`.
 > - `models` — modelos `def-projection`: `list`, `show`, `check`, `add-field`, `remove-field` (ver arriba el registro).
+> - `grep` — búsqueda de contenido en los archivos del proyecto (`PATTERN [--glob G]… [--literal] [--ignore-case] [--context N] [--limit N]`), el reemplazo puro-Clojure de un `rg` del consumidor.
 > - `stores` — `health`, `sense`, `changed`, `seen`, `heartbeat`, `ingest`.
 > - `include` — qué versiona git según `kimun.include.edn` (`check`, `gitignore`, `hook`).
 > - `extract` — payload tipado de un documento, sin store.
@@ -347,6 +348,14 @@ Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del stor
 | `graph export` | `-o FILE [--local]` | node-link (`{"directed" "multigraph" "graph" "nodes" "links"}`) o resumen |
 | `graph ingest-sldb FILE` | `-o OUT` | convierte un export semántico (contrato `sldb_kgdb_semantic_export` v2) |
 
+### grep
+
+Búsqueda de contenido sobre los archivos del proyecto, en Clojure puro (sin subproceso `rg`/`grep`): el reemplazo del `rg` que un consumidor hacía por su cuenta. Es la misma operación en las cuatro superficies —SDK `(grep pattern opts)`, CLI, MCP `kimun_grep` y `GET /api/grep`— y no abre sesión ni escribe nada.
+
+| subcomando | opciones | `:data` y notas |
+|---|---|---|
+| `grep PATTERN` | `[--glob G]…`, `--literal`, `--ignore-case`, `--context N`, `--limit N` | `{:matches [{:path :line :column :text :before […] :after […]}] :files-searched n :truncated bool}`: `PATTERN` es una regex salvo `--literal` (cadena fija); `--glob` (repetible) filtra por los globs de kimun (`*`/`?` en un segmento, `**`, `[…]`, `{a,b}`); `--context N` trae N líneas antes/después de cada coincidencia (recortadas en los bordes del archivo); `--limit N` corta las coincidencias y `:truncated true` lo dice. La lista de archivos es la del proyecto (git: `ls-files` con `--cached --others --exclude-standard`, o el recorrido si no hay repo; nunca `.git`/`.kimun`), los binarios (byte NUL) se saltan y el orden es determinista (ruta, línea; columna 1-based de la primera coincidencia de la línea). Regex malformada u opción inválida ⇒ `cli/usage` (6) |
+
 ### fields
 
 Campos de un documento que tiene una `(def-projection …)` en el proyecto (`DOC` es su ruta
@@ -421,6 +430,7 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_graph_order` | `relation?` | `graph order [--relation R]` |
 | `kimun_graph_components` | `relation?` | `graph components [--relation R]` |
 | `kimun_graph_similar` | `node`, `relation?`, `limit?` (número) | `graph similar ID [--relation R] [--limit N]` |
+| `kimun_grep` | `pattern`, `glob?` (arreglo), `literal?`, `ignore_case?`, `context?`, `limit?` (números) | `grep [--glob G]… [--literal] [--ignore-case] [--context N] [--limit N] -- PATTERN` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |
 | `kimun_eval` | `code` | `eval --read-only -- CODE` |
@@ -433,8 +443,8 @@ Las herramientas son una tabla de datos (`kimun.face.mcp/tools`, como las rutas 
 | `kimun_types_check` | — | `types check` |
 | `kimun_types_compact` | `paths?` | `types compact [PATH…]` |
 
-La tabla nombra las **40** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
-40; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
+La tabla nombra las **41** herramientas que `tools/list` anuncia hoy (medido el 2026-12-14:
+41 —40 hasta `kimun_grep`; el 2026-12-13 eran 29), y `tools/list` es la autoridad. El protocolo contesta `initialize` con
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 
@@ -504,6 +514,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/graph`, `/api/types`, `/api/plugins` | grafo, informe de tipos y plugins |
 | GET | `/api/graph/node`, `/api/graph/edges-from`, `/api/graph/edges-to`, `/api/graph/neighbors`, `/api/graph/descendants`, `/api/graph/parent`, `/api/graph/roots`, `/api/graph/cycles`, `/api/graph/export`, `/api/graph/find`, `/api/graph/path`, `/api/graph/order`, `/api/graph/components`, `/api/graph/similar` | cada uno el envelope de su subcomando `kimun graph` (ver la lista de parámetros abajo) |
 | GET | `/api/models`, `/api/models/show`, `/api/models/check` | `models list`, `models show` (`?name=`) y `models check` (`?name=`) |
+| GET | `/api/grep` | `grep` (`?pattern=`, `glob=` repetible, `literal=`, `ignore-case=`, `context=`, `limit=`) |
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 

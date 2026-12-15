@@ -53,6 +53,7 @@
             [kimun.ops.sdk.types :as sdk-types]
             [kimun.ops.sdk.catalog :as sdk-catalog]
             [kimun.ops.sdk.files :as sdk-files]
+            [kimun.ops.sdk.grep :as sdk-grep]
             [kimun.ops.grammar :as grammar]))
 
 (def contributions-file
@@ -1089,6 +1090,11 @@
        ([] (sdk-files/repo-file-list root))
        ([pattern]
         (props/members (str pattern) (sdk-files/repo-file-list root))))
+
+     'grep
+     (fn
+       ([pattern] (sdk-grep/grep-project root pattern {}))
+       ([pattern opts] (sdk-grep/grep-project root pattern (or opts {}))))
 
      'read-file
      (fn [rel-path]

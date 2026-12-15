@@ -1,7 +1,7 @@
 (ns kimun.code-mode.code-mode
   "Read-only Code Mode surface: exposes the `sdk` catalog and evaluates Clojure
    expressions inside an isolated `sci` context pinned to `kimun.code` with no
-   Java interop, no file/process/eval primitives, only the 10 read-only `sdk/*`
+   Java interop, no file/process/eval primitives, only the 11 read-only `sdk/*`
    functions, JSON/EDN-safe output normalization, and a 65536-byte UTF-8 JSON
    output cap."
   (:require [cheshire.core :as json]
@@ -64,7 +64,11 @@
     {:name "sdk/health"
      :signature "(sdk/health) | (sdk/health {:full bool})"
      :doc "Return the store health verdict (:ok, :degraded, or :needs-human), summary, findings, and scope."
-     :example "(:status (sdk/health))"}]})
+     :example "(:status (sdk/health))"}
+    {:name "sdk/grep"
+     :signature "(sdk/grep pattern) | (sdk/grep pattern {:literal bool :ignore-case bool :glob glob-or-globs :context n :limit n})"
+     :doc "Search project file contents (pure Clojure; regex unless :literal; :glob one or more include globs; git-ignored and binary files skipped). Answers {:matches [{:path :line :column :text :before :after}] :files-searched n :truncated bool}."
+     :example "(sdk/grep \"declare\" {:glob \"kimun/**/*.clj\" :limit 10})"}]})
 
 (def ^:private denied-symbols
   "Symbols explicitly denied inside the Code Mode SCI context."
@@ -99,7 +103,8 @@
         members-fn (get-fn :members)
         changed-fn (get-fn :changed)
         seen-fn (get-fn :seen)
-        health-fn (get-fn :health)]
+        health-fn (get-fn :health)
+        grep-fn (get-fn :grep)]
     {'catalog (fn ([] (catalog-fn)))
      'read (fn ([] (read-fn)) ([opts] (read-fn opts)))
      'anchors (fn ([] (anchors-fn)) ([opts] (anchors-fn opts)))
@@ -109,7 +114,8 @@
      'members (fn ([pattern] (members-fn pattern)))
      'changed (fn ([] (changed-fn)) ([opts] (changed-fn opts)))
      'seen (fn ([] (seen-fn)))
-     'health (fn ([] (health-fn)) ([opts] (health-fn opts)))}))
+     'health (fn ([] (health-fn)) ([opts] (health-fn opts)))
+     'grep (fn ([pattern] (grep-fn pattern {})) ([pattern opts] (grep-fn pattern opts)))}))
 
 (defn- make-ctx
   "Fresh isolated SCI context with no Java interop and only `sdk` exposed."
