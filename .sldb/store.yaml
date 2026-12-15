@@ -270,6 +270,7 @@ include:
   - desk/inbox/20261215-173115-suggestion-search-terms-k6-class-no-filtra-instancias-y-title-sale-del-id.md
   - desk/inbox/20261215-180207-suggestion-generated-por-miembros-path-fn-sin-acceso-a-lo-le-do.md
   - desk/inbox/20261215-190120-alert-path-fn-de-2-aridades-recibe-props-vac-as-cuando-el-t-rmino-no-es-la-ruta.md
+  - desk/inbox/20261215-193301-alert-la-sesi-n-search-eval-no-acepta-lo-que-declare-ya-acepta.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
