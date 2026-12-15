@@ -33,7 +33,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.declare.propositions :as props]))
 
 (defn- memoize-fn

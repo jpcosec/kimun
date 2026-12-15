@@ -1,4 +1,4 @@
-(ns kimun.lib.languages.doc
+(ns kimun.languages.doc
   "The `doc` of a file: what its text says by itself, before any declaration reads it.
    Markdown gives `:front` (YAML front matter), `:sections` and `:tables`; Clojure
    sources add `:code` (their outline), and the code languages their outline too.

@@ -10,7 +10,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host-default]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.rdf.iri :as iri]
             [kimun.lib.rdf.turtle :as t]
             [kimun.lib.session.session :as session]))

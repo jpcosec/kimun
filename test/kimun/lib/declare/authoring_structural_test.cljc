@@ -13,7 +13,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propagate :as propagate]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.test-util :as ktu]))
 
 (deftest structural-block-operations-and-conflict-guard

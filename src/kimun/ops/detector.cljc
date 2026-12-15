@@ -30,7 +30,7 @@
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
             [kimun.support.interface.support :as support]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.scxml.interface :as scxml]
             [kimun.lib.session.engine :as engine]
             [kimun.lib.session.session :as session]

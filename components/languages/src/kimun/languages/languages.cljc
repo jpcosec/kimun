@@ -1,4 +1,4 @@
-(ns kimun.lib.languages
+(ns kimun.languages.languages
   "The default registry of languages: the `kimun.kernel.trees.language` maps the
    kernel anchors, checks and re-anchors with when nobody says otherwise. The kernel
    never requires a language; whoever calls `kimun.kernel.anchoring.declared` passes

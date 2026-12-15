@@ -35,7 +35,7 @@
             [kimun.projection.interface.write :as write-seen]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.propositions :as props]
             [kimun.lib.declare.reading :as reading]

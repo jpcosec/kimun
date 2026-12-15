@@ -13,7 +13,7 @@
             [kimun.code.grammars :as g]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.reading :as reading]
-            [kimun.lib.languages :as languages]))
+            [kimun.languages.interface.languages :as languages]))
 
 (defmacro ^:private with-pod
   "Runs `body` only when the pod parses `grammar`; otherwise says it skipped."

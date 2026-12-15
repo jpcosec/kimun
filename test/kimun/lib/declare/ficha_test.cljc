@@ -7,7 +7,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.rdf.turtle :as turtle]))
 
 (def ^:private doc-text

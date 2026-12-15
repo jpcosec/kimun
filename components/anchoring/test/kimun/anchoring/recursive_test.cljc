@@ -14,7 +14,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.lib.declare.declare :as declare]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.markdown.tables :as tables]
             [kimun.yaml.interface :as yaml]))
 

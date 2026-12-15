@@ -3,7 +3,7 @@
   (:require [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.rdf.engine :as rdf-engine]
             [kimun.lib.rdf.overlaps :as rdf-overlaps]
             [kimun.lib.rdf.process :as rdf-process]

@@ -12,7 +12,7 @@
             [kimun.face.http.support :refer [req with-server]]
             [kimun.anchoring.interface.declared :as declared]
             [kimun.ports.interface.default :as host]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.rdf.turtle :as turtle]
             [kimun.lib.session.session :as session]
             [kimun.ops.doctor :as doctor]

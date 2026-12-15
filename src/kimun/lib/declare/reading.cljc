@@ -54,7 +54,7 @@
             [kimun.lib.declare.declare :as declare]
             [kimun.lib.declare.include :as include]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.languages.doc :as doc]))
+            [kimun.languages.interface.doc :as doc]))
 
 ;; --- doc -----------------------------------------------------------------------------------
 

@@ -17,7 +17,7 @@
             [kimun.lib.declare.generate :as generate]
             [kimun.lib.declare.include :as include]
             [kimun.lib.declare.propositions :as props]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.lib.pkg.resolver :as resolver]

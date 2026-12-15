@@ -7,7 +7,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.lib.declare.declare :as declare]
             [kimun.anchoring.declared :as da]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.trees.interface.language]
             [clojure.string]))
 

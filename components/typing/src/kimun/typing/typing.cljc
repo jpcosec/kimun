@@ -11,10 +11,10 @@
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.lib.markdown.anchors :as anchors]
-            [kimun.lib.languages :as languages]
+            [kimun.languages.interface.languages :as languages]
             [kimun.lib.markdown.ast :as ast]
             [kimun.lib.markdown.render :as render]
-            [kimun.lib.languages.doc :as doc]))
+            [kimun.languages.interface.doc :as doc]))
 
 (defn- memoize-fn
   "Memoizes unary function `f` per argument, caching nil values."
