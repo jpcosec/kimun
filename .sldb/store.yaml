@@ -270,6 +270,9 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta.md
 graph_backend: networkx
 policy: {}
 project_graph:
