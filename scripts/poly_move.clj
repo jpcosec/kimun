@@ -310,9 +310,9 @@
                 (str/replace t #"\{:paths \[([^\]]*)\]"
                              (fn [[_ inner]]
                                (str "{:paths [" inner " \"components/" comp "/src\" \"components/" comp "/test\"]"))))
-            comps (->> (fs/glob "components" "*/src") (map str) sort)
-            cp (str/join ":" (cons "src:resources" comps))]
-        (str/replace t #"\"src:resources:[^\"]*\"" (str \" cp \"))))))
+            comps (->> (concat (fs/glob "components" "*/src") (fs/glob "bases" "*/src")) (map str) sort)
+            cp (str/join ":" (cons "resources" comps))]
+        (str/replace t #"\"resources:[^\"]*\"" (str \" cp \"))))))
 
 (defn update-deps-edn [comp]
   (edit-file "deps.edn"

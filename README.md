@@ -138,10 +138,9 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 
 ## Layout
 
-- `src/kimun/kernel/{base,ports,graph,query,trees,anchoring,projection,support,action}/` — the kernel in its nine-module partition (`bb lint` enforces the module rules)
-- `src/kimun/lib/` — libraries over the kernel: `declare`, `session`, `models`, `links`, `analysis`, `notation`, `typing`, `views`, `rdf`, `pkg`, `scxml`, `code`, and the language registry `languages` with `markdown` and `clojure`
-- `src/kimun/ops/` — what composes the rest (`sdk`, `plugins`, `author`, `envelope`, `pkg`, `detector`, `contrib`)
-- `src/kimun/face/` — the faces: `cli/`, `mcp.cljc`, `http/`, `errors.cljc`, `code_mode.cljc`
+- `components/` — Polylith components (29): the kernel nine-module partition (`base ports graph query trees anchoring projection support action`), the libraries over it (`declare session models links analysis notation typing views rdf pkg scxml code languages markdown clojure yaml`), `ops` (what composes the rest: `sdk plugins author envelope pkg detector contrib`), and the shared face pieces `errors`, `out`, `code-mode`. Callers outside a component require only its `kimun.<name>.interface.*` namespaces (`docs/v2/19-polylith.md`); `bb lint` enforces the layer rules kernel < lib < ops < face
+- `bases/{cli,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
+- `projects/kimun/` — the published bundle: the 3 bases + every component they need; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
 - `test/`, `test/fixtures/cli/` — suite and golden envelopes
 - `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)

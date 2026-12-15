@@ -46,7 +46,7 @@
                                              (System/exit 1)))
                     p (shell {:dir "formal/lean" :continue true} lake-bin "build")]
                 (System/exit (:exit p)))}
-  coverage {:doc "Audit namespace/var test coverage per architectural ring across src/kimun/**/*.cljc."
+  coverage {:doc "Audit namespace/var test coverage per architectural ring across components/*/src/**/*.cljc and bases/*/src/**/*.cljc."
             :task (let [p (apply shell {:continue true} "bb" "scripts/check_coverage.clj" *command-line-args*)]
                     (System/exit (:exit p)))}
   test {:doc "Run the kernel test suite (or matching namespaces when args are passed) on Babashka after lint."

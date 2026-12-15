@@ -111,7 +111,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
 
 ## Validation
 
-- `bb lint` — the module rules between `kimun.kernel.*`, `kimun.lib.*`, `kimun.ops.*` and `kimun.face.*` (`scripts/check_rings.clj`), and docstrings (`kimun.legacy.*` was retired).
+- `bb lint` — the layer rules kernel < lib < ops < face over Polylith components/bases (`components/`, `bases/`; `docs/v2/19-polylith.md`), plus docstrings (`kimun.legacy.*` was retired).
 - `bb test` — the suite (runs `lint` first).
 - `bb oracle` — independent Python check of canonical bytes (needs Python 3).
 - Implementation progress may only be claimed with test evidence under `runs/subagents/`
