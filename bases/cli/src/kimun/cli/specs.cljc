@@ -42,6 +42,8 @@
    :extension   {:ref "CMD" :desc "mcp: start CMD (an MCP server over stdio) and mount its tools; repeatable" :coerce [:string]}
    :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
    :k           {:ref "N" :desc "Maximum hits (`search`: ranked graph terms; default 10)"}
+   :advance     {:desc "next: take the transition (through the activity log, revertible)" :coerce :boolean}
+   :event       {:ref "E" :desc "next --advance: the event to take when the state accepts several"}
    :ranker      {:ref "R" :desc "search: bm25 | embedding (default: embedding when the optional adapter is active, else bm25)"}
    :eval        {:ref "FILE" :desc "search: evaluate the search against a YAML question set (questions: [{id, question, expected_atom_ids, expected_tags}]) -> hit@1, hit@k, MRR"}
    :class       {:ref "CLASS" :desc "Keep only terms that are or descend from CLASS (`search`)"}

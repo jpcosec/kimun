@@ -92,10 +92,36 @@
                                                      (list 'catch 'Exception '_ {:value :unavailable})))))))]
           (out/ok "check" {:data {:term a :facts facts}})))))
 
+(defn- advance!
+  "`next A --advance [EVENT]`: evaluates the transition with the existing
+   `scxml-transition` (which writes nothing) and applies each of its mutations with
+   the existing `assert!` (persisted declaration, through the activity log, so
+   `kimun history revert` undoes it), each new value replacing the standing one
+   (`:replaces`, append-only). With no EVENT the state must accept exactly one."
+  [cwd a hit events event]
+  (let [event (or event (when (= 1 (count events)) (first events)))]
+    (if-not event
+      (out/failure :eval/ambiguous
+                   (str "`" a "` in state `" (:state hit) "` accepts " (count events) " events; name one: kimun next " a " --advance --event E")
+                   {:term a :events events} 2)
+      (let [[t] (ops-stores/eval-ro cwd (list 'scxml-transition (:machine hit) a event))]
+        (if-not (:allowed? t)
+          (out/failure :action/rejected (str "transition `" event "` is not allowed: " (name (or (:reason t) :blocked)))
+                       (select-keys t [:reason :blocked :from :event]) 3)
+          (let [forms (vec (for [m (:mutations t)
+                                 [v rid] (map vector (:values m) (concat (:replaces m) (repeat nil)))]
+                             (list 'assert! (:property m) {:term (:node m)} v
+                                   (cond-> {:reason (str "kimun next --advance: " event " (" (:from t) " -> " (:target t) ")")}
+                                     rid (assoc :replaces rid)))))
+                res (apply ops-stores/eval-rw cwd forms)]
+            (out/ok "next" {:data {:term a :machine (:machine hit) :from (:from t) :to (:target t)
+                                   :event event :written (count res)}})))))))
+
 (defn next-cmd
-  "`kimun next A`: A's current state in its SCXML machine and the events its state
-   accepts; a term without a machine is `eval/missing` (exit 1)."
-  [args _opts {:keys [cwd]}]
+  "`kimun next A [--advance [--event E]]`: A's current state in its SCXML machine and
+   the events its state accepts, or, with `--advance`, the transition taken; a term
+   without a machine is `eval/missing` (exit 1)."
+  [args opts {:keys [cwd]}]
   (arity! "next" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all cwd args)]
     (or failure
@@ -113,7 +139,9 @@
             (out/failure :eval/missing (str "`" a "` has no state in any state machine") {:term a} 1)
             (let [m (first (filter #(= (:machine hit) (:id %)) machines))
                   events (vec (distinct (mapcat :event (filter #(= (:state hit) (:source %)) (:transitions m)))))]
-              (out/ok "next" {:data {:term a :machine (:machine hit) :state (:state hit) :events events}})))))))
+              (if (:advance opts)
+                (advance! cwd a hit events (some-> (:event opts) str))
+                (out/ok "next" {:data {:term a :machine (:machine hit) :state (:state hit) :events events}}))))))))
 
 (def ^:private retired
   "The stub subcommands the redesign retires, with what replaces each."

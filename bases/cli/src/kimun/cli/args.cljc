@@ -116,4 +116,6 @@
                             opts))]
      (doseq [k (value-options full)] (require-string! opts k))
      {:args (mapv restore (vec args))
-      :opts (merge {:format "json" :actor (default-actor env)} opts)})))
+      ;; :actor-given? tells a filter (history list) an explicit --actor from the default
+      :opts (merge {:format "json" :actor (default-actor env)} opts
+                   (when (contains? opts :actor) {:actor-given? true}))})))

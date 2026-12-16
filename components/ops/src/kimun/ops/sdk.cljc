@@ -1189,6 +1189,7 @@
                              res (add-declaration! root @session-box reload-fn to
                                                    (hooks/proposal-form p)
                                                    (cond-> {:by by :reason (:reason opts) :group (:group opts)
+                                                            :replaces (:replaces opts)
                                                             :op :assert!
                                                             :ns-docstring (str "Propositions asserted from a session with assert! in context " tctx ".")}
                                                      (and rctx (not= rctx tctx)) (assoc :require-context rctx)

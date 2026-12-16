@@ -5,6 +5,7 @@
 (defn changed-data "Delegates to `kimun.ops.stores/changed-data`; see the component interface." [& args] (apply impl/changed-data args))
 
 (defn eval-ro "Delegates to `kimun.ops.stores/eval-ro`; see the component interface." [& args] (apply impl/eval-ro args))
+(defn eval-rw "Delegates to `kimun.ops.stores/eval-rw`; see the component interface." [& args] (apply impl/eval-rw args))
 
 (defn pointer "Delegates to `kimun.ops.stores/pointer`; see the component interface." [& args] (apply impl/pointer args))
 

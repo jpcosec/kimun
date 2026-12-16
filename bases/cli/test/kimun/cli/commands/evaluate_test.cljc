@@ -4,6 +4,7 @@
    suggestions), then related/rel/common reuse the graph traversals; the retired
    stubs name their replacement."
   (:require [babashka.fs :as fs]
+            [babashka.process]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.test-util :as ktu]))
@@ -43,3 +44,31 @@
         (let [e (run dir v)]
           (is (= 6 (:exit e)))
           (is (re-find #"was retired; use" (get-in e [:error :message]))))))))
+
+(defn- git! [dir & args]
+  (let [r (apply babashka.process/shell {:dir (str dir) :out :string :err :string :continue true} "git" args)]
+    (when-not (zero? (:exit r)) (throw (ex-info (str "git: " (:err r)) {:args args})))))
+
+(deftest next-shows-and-advances-a-state-machine-revertibly
+  (let [dir (ktu/temp-dir "kimun-eval-next-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun" "lifecycle.clj"))
+          (slurp "components/scxml/test/kimun/scxml/item_lifecycle.clj"))
+    (git! dir "init" "-q") (git! dir "config" "user.email" "t@e") (git! dir "config" "user.name" "t")
+    (git! dir "add" "-A") (git! dir "commit" "-qm" "base")
+    (testing "next shows the state and the events it accepts"
+      (let [e (run dir "next" "lifecycle/item-a")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "lifecycle/active" (get-in e [:data :state])))
+        (is (some #{"submit"} (get-in e [:data :events])))))
+    (testing "--advance takes the transition through the activity log"
+      (let [e (run dir "next" "lifecycle/item-a" "--advance" "--event" "submit")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= "lifecycle/review" (get-in e [:data :to]))))
+      (is (= "lifecycle/review" (get-in (run dir "next" "lifecycle/item-a") [:data :state]))))
+    (testing "history revert undoes the advance"
+      (let [acts (get-in (run dir "history" "list") [:data :activities])
+            last-group (:id (last acts))]
+        (is (seq acts))
+        (doseq [a (reverse acts)] (run dir "history" "revert" (:id a)))
+        (is (= "lifecycle/active" (get-in (run dir "next" "lifecycle/item-a") [:data :state])))))))

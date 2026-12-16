@@ -27,6 +27,17 @@
    (fn [{:keys [session]}]
      (mapv #(:value (session/eval! session %)) forms))))
 
+(defn eval-rw
+  "Like `eval-ro` but writable: opens a project session at `root` that may write
+   (through the SDK writers, the activity log), evaluates `forms`, returns their
+   unwrapped `:value`s."
+  [root & forms]
+  (plugins/with-project-session
+   (str root)
+   {:memory true}
+   (fn [{:keys [session]}]
+     (mapv #(:value (session/eval! session %)) forms))))
+
 (defn changed-data
   "Computes git-changed paths since `sha` (or pointer) and fetches `(anchors {:path p :since sha})`
    per changed path via SDK. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."

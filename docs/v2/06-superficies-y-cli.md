@@ -621,8 +621,9 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   si no un título o etiqueta declarada; ambiguo exit 2, inexistente exit 1 con sugerencias de
   `search-terms`, nunca adivina) y delegan en lo que ya existe (recorridos de `graph`,
   `operational-value`, máquinas SCXML). `anchors`, `anchor add` y `derive` se retiraron:
-  responden `cli/usage` nombrando su reemplazo. **Falta:** `next A --advance` (aplicar la
-  transición por el registro de actividades).
+  responden `cli/usage` nombrando su reemplazo. `next A --advance [--event E]` toma la
+  transición: la evalúa con `scxml-transition` y aplica cada cambio con `assert!` (con
+  `:replaces`), así que queda en el registro de actividades y `history revert` la deshace.
 - ~~**Task `bb wheel`**~~ **existe desde el 2026-12-16**: `bb wheel` construye
   `target/python/kimun-<versión PEP 440>-py3-none-any.whl` con `uv`; la versión del cliente
   sigue a `resources/VERSION` (`2.0.0-alpha.3` → `2.0.0a3`, comprobado por
