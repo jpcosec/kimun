@@ -278,7 +278,6 @@ include:
   name_prefix: drawer-
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-extensiones-de-proceso-en-la-base-mcp.md
   - desk/tasks/task-valor-operacional-de-g-como-sh-validationreport-por-contexto.md
 - model: ReviewDoc
   paths:
