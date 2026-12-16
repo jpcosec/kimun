@@ -12,6 +12,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.cli.commands.graph :as graph]
             [kimun.out.interface.out :as out]
+            [kimun.ops.interface.declare :as ops-declare]
             [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- resolve-all
@@ -71,10 +72,20 @@
               nb (set (map :node (neighbors-of b ctx)))]
           (out/ok "common" {:data {:a a :b b :common (vec (sort (set/intersection na nb)))}})))))
 
+(defn- anchors-about
+  "The `declare anchors` rows (the existing anchor states) of the propositions
+   whose other endpoint is term `a`: where A's anchors stand today."
+  [a ctx]
+  (let [rows (get-in (ops-declare/anchors [] {} ctx) [:data :anchors])]
+    (vec (for [r rows
+               :when (= a (get-in r [:other :term]))]
+           (select-keys r [:proposition :r :anchor :status :ref])))))
+
 (defn check-cmd
   "`kimun check A`: for each fact whose subject is A, its operational value (SHACL:
-   :true | :false | :unknown, or :unavailable without the semantic adapter)."
-  [args _opts {:keys [cwd]}]
+   :true | :false | :unknown, or :unavailable without the semantic adapter); and
+   the state of A's anchors (the existing `declare anchors`)."
+  [args _opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all cwd args)]
     (or failure
@@ -90,7 +101,7 @@
                                                (list 'select-keys 'p [:id :r :b])
                                                (list 'try (list 'select-keys (list 'operational-value (list :id 'p)) [:value :shapes :results])
                                                      (list 'catch 'Exception '_ {:value :unavailable})))))))]
-          (out/ok "check" {:data {:term a :facts facts}})))))
+          (out/ok "check" {:data {:term a :facts facts :anchors (anchors-about a ctx)}})))))
 
 (defn- advance!
   "`next A --advance [EVENT]`: evaluates the transition with the existing

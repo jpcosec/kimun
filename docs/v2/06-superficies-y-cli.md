@@ -620,7 +620,7 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   `check A` y `next A` resuelven sus símbolos contra el grafo (nombre exacto o único nombre local,
   si no un título o etiqueta declarada; ambiguo exit 2, inexistente exit 1 con sugerencias de
   `search-terms`, nunca adivina) y delegan en lo que ya existe (recorridos de `graph`,
-  `operational-value`, máquinas SCXML). `anchors`, `anchor add` y `derive` se retiraron:
+  `operational-value`, máquinas SCXML; `check` también muestra el estado de las anclas de A con `declare anchors`). `anchors`, `anchor add` y `derive` se retiraron:
   responden `cli/usage` nombrando su reemplazo. `next A --advance [--event E]` toma la
   transición: la evalúa con `scxml-transition` y aplica cada cambio con `assert!` (con
   `:replaces`), así que queda en el registro de actividades y `history revert` la deshace.

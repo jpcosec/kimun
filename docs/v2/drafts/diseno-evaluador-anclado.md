@@ -80,7 +80,7 @@ Mientras no se implemente, los retirados pasan a responder `cli/usage` nombrando
 
 ## 5. Preguntas (decididas por el coordinador, 2026-12-16; el dueño delegó)
 
-Decisiones: (1) cuentan las etiquetas que ya leen los títulos de búsqueda (`dcterms:title`, `rdfs:label`, `skos:altLabel`…), reutilizadas; (2) `check` da el valor operacional SHACL de cada hecho sobre A (el estado de anclas queda para un segundo corte); (3) `next` sin máquina falla con `:missing` (exit 1); (4) `anchors` / `anchor add` / `derive` se retiran con `cli/usage` y su reemplazo.
+Decisiones: (1) cuentan las etiquetas que ya leen los títulos de búsqueda (`dcterms:title`, `rdfs:label`, `skos:altLabel`…), reutilizadas; (2) `check` da el valor operacional SHACL de cada hecho sobre A y el estado de las anclas de A (`declare anchors`, segundo corte hecho); (3) `next` sin máquina falla con `:missing` (exit 1); (4) `anchors` / `anchor add` / `derive` se retiran con `cli/usage` y su reemplazo.
 
 Preguntas originales:
 

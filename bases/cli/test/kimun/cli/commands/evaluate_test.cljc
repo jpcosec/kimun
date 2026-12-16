@@ -37,6 +37,13 @@
       (let [e (run dir "related" "gatewy")]
         (is (= 1 (:exit e)) (pr-str e))
         (is (= "eval/missing" (get-in e [:error :type])))))
+    (testing "check answers the facts about A and A's anchor states"
+      (spit (str (fs/path dir "docs.md")) "# Gateway\n\nThe entry point.\n")
+      (spit (str (fs/path dir "kimun" "a.clj")) "(ns a)\n(relation documented-in \"d\")\n(documented-in gateway (at \"docs.md\"))\n")
+      (let [e (run dir "check" "gateway")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (seq (get-in e [:data :facts])))
+        (is (= ["docs.md"] (mapv #(get-in % [:anchor :path]) (get-in e [:data :anchors]))))))
     (testing "next on a term without a state machine is missing"
       (is (= 1 (:exit (run dir "next" "gateway")))))
     (testing "the retired stubs name their replacement"
