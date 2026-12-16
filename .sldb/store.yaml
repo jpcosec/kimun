@@ -323,9 +323,6 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-embeddings-opcionales-en-la-busqueda-g3.md
 graph_backend: networkx
 policy: {}
 project_graph:
