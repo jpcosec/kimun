@@ -548,6 +548,22 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/models`, `/api/models/show`, `/api/models/check` | `models list`, `models show` (`?name=`) y `models check` (`?name=`) |
 | GET | `/api/grep` | `grep` (`?pattern=`, `glob=` repetible, `literal=`, `ignore-case=`, `context=`, `limit=`) |
 | GET | `/api/search` | `search` (`?q=`, `k=`, `class=`; K6: términos del grafo rankeados) |
+| POST (cuerpo) | `/api/eval`, `/api/author/save`, `/api/author/declare`, `/api/author/edit`, `/api/history/revert`, `/save`, `/detector/tick`, `/db/query` | ver «Cuerpo y costo de parseo» abajo |
+
+**Cuerpo y costo de parseo en `serve` (SERVE-4, detalle pedido el 2026-12-15; tope a decidir).**
+Hoy no hay tope propio: corre el de http-kit, 8 MiB (8388608 bytes, `org.httpkit.server`:
+`:max-body`), porque `start!` no pasa `:max-body`. El cuerpo se lee entero a un string
+(`body-text`) y se parsea una vez (JSON con cheshire en `/api/*` vía `parse-json-body`;
+textos crudos en `save`/`author/save`). Costo de parseo por ruta: `/api/eval` y
+`/api/author/declare` evalúan Clojure/EDN del cuerpo (el caro); `/api/author/save` y `/save`
+aceptan el documento entero como texto (un Markdown de varios MB entra completo y se parsea
+con el pod); `/api/author/edit` trae `content`/`replace` (strings, costo lineal);
+`/api/history/revert` es chico por contrato (ids); `/detector/tick` y `/db/query` traen
+peticiones cortas. Ninguna ruta streaming: todo el cuerpo vive en memoria una vez. Loopback
+por defecto; fuera de loopback exige token. Opciones: (a) dejar los 8 MiB de la librería y
+documentarlo; (b) tope propio configurable (`--max-body`, p.ej. 2 MiB) — http-kit lo acepta
+sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`,
+`/api/author/declare`).
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
 | POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
 | POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
