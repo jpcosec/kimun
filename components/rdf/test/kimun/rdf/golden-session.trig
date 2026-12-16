@@ -26,11 +26,48 @@
 GRAPH <urn:kimun:context:kimun.provenance> {
   ex:knows
       kimun:how kimun:declared .
+  <urn:kimun:activity:calculate:kimun>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fex.clj%3A10>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fex.clj%3A7>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fex.clj%3A8>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fex.clj%3A9>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A10>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A11>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A12>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A13>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A20>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A5>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A6>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A7>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A8>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A9>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:propose:jev%200.3>
+      rdf:type prov:Activity .
+  <urn:kimun:activity:reading>
+      rdf:type prov:Activity .
   <urn:kimun:agent:jev%200.3>
+      rdf:type prov:Agent ;
       rdfs:label "jev 0.3" .
   <urn:kimun:agent:jp>
+      rdf:type prov:Agent ;
       rdfs:label "jp" .
   <urn:kimun:agent:reading%20docs%2Fa.md%3A1>
+      rdf:type prov:Agent ;
       rdfs:label "reading docs/a.md:1" .
   <urn:kimun:prop:11b57c290bb9c3e84b61ba5a468311bfb8a7be427c22a652f0e30ad28b72e7a5>
       rdf:object <urn:kimun:ref:at%3Adocs%2Fa.md> ;
@@ -46,6 +83,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate ex:knows ;
       rdf:subject <urn:kimun:term:bob> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fex.clj%3A9> ;
       kimun:at "kimun/ex.clj:9" ;
       kimun:context <urn:kimun:context:vocab.ex> ;
       kimun:how kimun:declared .
@@ -54,6 +92,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:ref:files%3Asrc%2F%2A%2A%2F%2A.cljc> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A13> ;
       kimun:at "kimun/people.clj:13" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -63,6 +102,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
       prov:wasAttributedTo <urn:kimun:agent:jp> ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A20> ;
       prov:wasRevisionOf <urn:kimun:prop:dad40dba2809c9e97f007e959b10dbd204cad50f0c43e51e2007220f85bf7a2d> ;
       kimun:at "kimun/people.clj:20" ;
       kimun:context <urn:kimun:context:people> ;
@@ -73,6 +113,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A10> ;
       kimun:at "kimun/people.clj:10" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -81,6 +122,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A5> ;
       kimun:at "kimun/people.clj:5" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -89,6 +131,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate rdf:type ;
       rdf:subject ex:alice ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fex.clj%3A8> ;
       kimun:at "kimun/ex.clj:8" ;
       kimun:context <urn:kimun:context:vocab.ex> ;
       kimun:how kimun:declared .
@@ -97,6 +140,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate ex:knows ;
       rdf:subject <urn:kimun:term:dave> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fex.clj%3A10> ;
       kimun:at "kimun/ex.clj:10" ;
       kimun:context <urn:kimun:context:vocab.ex> ;
       kimun:how kimun:declared .
@@ -105,12 +149,14 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:parent> ;
       rdf:subject <urn:kimun:term:vocab.ex.child> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:calculate:kimun> ;
       kimun:how kimun:calculated .
   <urn:kimun:prop:9da0df164693d222891d83a6a74ead547dd11b0e1af1d591d26280abb46141db>
       rdf:object "2.5E0"^^xsd:double ;
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A7> ;
       kimun:at "kimun/people.clj:7" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -120,6 +166,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:subject ex:alice ;
       rdf:type rdf:Statement ;
       prov:wasAttributedTo <urn:kimun:agent:jp> ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fex.clj%3A7> ;
       kimun:at "kimun/ex.clj:7" ;
       kimun:context <urn:kimun:context:vocab.ex> ;
       kimun:how kimun:declared .
@@ -128,6 +175,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A12> ;
       kimun:at "kimun/people.clj:12" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -136,6 +184,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A8> ;
       kimun:at "kimun/people.clj:8" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -144,6 +193,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A9> ;
       kimun:at "kimun/people.clj:9" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -152,6 +202,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A11> ;
       kimun:at "kimun/people.clj:11" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -160,6 +211,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:predicate <urn:kimun:term:people%2Flikes> ;
       rdf:subject <urn:kimun:term:alice> ;
       rdf:type rdf:Statement ;
+      prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A6> ;
       kimun:at "kimun/people.clj:6" ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:declared .
@@ -169,6 +221,7 @@ GRAPH <urn:kimun:context:kimun.provenance> {
       rdf:subject <urn:kimun:term:carol> ;
       rdf:type rdf:Statement ;
       prov:wasAttributedTo <urn:kimun:agent:jev%200.3> ;
+      prov:wasGeneratedBy <urn:kimun:activity:propose:jev%200.3> ;
       kimun:context <urn:kimun:context:people> ;
       kimun:how kimun:proposed ;
       kimun:why "they co-occur" .

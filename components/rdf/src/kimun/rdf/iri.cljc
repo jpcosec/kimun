@@ -117,6 +117,14 @@
   [by]
   (str agent-prefix (pct by)))
 
+(defn activity-iri
+  "The IRI of a PROV activity of kind `kind` (`\"declare\"`, `\"calculate\"`,
+   `\"propose\"`) identified by `id` (`file:line` of a declaration, or the `:by`
+   of a calculation or hook): `urn:kimun:activity:<kind>:<pct id>` (decision 24
+   onto PROV-O, 2026-12-15)."
+  [kind id]
+  (str "urn:kimun:activity:" kind ":" (pct id)))
+
 (defn context-iri
   "The IRI of the named graph of context `c`."
   [c]

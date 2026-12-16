@@ -85,6 +85,11 @@
                         "kimun:how kimun:observed" "kimun:how kimun:proposed" "kimun:how kimun:calculated"
                         "prov:wasAttributedTo <urn:kimun:agent:jp>" "rdfs:label \"jp\""
                         "prov:wasGeneratedBy <urn:kimun:activity:reading>" "prov:wasRevisionOf <urn:kimun:prop:"
+                        ;; decision 24 onto PROV-O (2026-12-15): every :how has its activity
+                        "prov:wasGeneratedBy <urn:kimun:activity:declare:kimun%2Fpeople.clj%3A20>"
+                        "prov:wasGeneratedBy <urn:kimun:activity:propose:jev%200.3>"
+                        "prov:wasGeneratedBy <urn:kimun:activity:calculate:kimun>"
+                        "rdf:type prov:Activity" "rdf:type prov:Agent"
                         "kimun:at \"kimun/ex.clj:7\"" "kimun:why \"they co-occur\"" "kimun:fingerprint \"abc123\""
                         "kimun:reason \"she counted again\"" "kimun:context <urn:kimun:context:people>"
                         "\"2026-11-30\"^^xsd:date" "\"té\"@es" "\"2026-11-30T10:00:00Z\"^^xsd:dateTime"
@@ -169,7 +174,9 @@
   (is (vector? t/rules))
   (is (every? #(and (keyword? (:id %)) (contains? % :from) (vector? (:to %)) (boolean? (:reversible %))) t/rules))
   (is (= #{:proposition :type-of :relation :def-type :reification :how :by :observed :replaces
-           :at :anchor :notes :proposition-as-term :literal}
+           :at :anchor :notes :proposition-as-term :literal
+           ;; decision 24 onto PROV-O (2026-12-15)
+           :declared :calculated :proposed :agent}
          (set (map :id t/rules)))))
 
 (deftest vocab-features-iri-typed-bnode-collection-and-no-provenance

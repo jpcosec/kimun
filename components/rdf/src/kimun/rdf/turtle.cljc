@@ -77,7 +77,28 @@
     :reversible true}
    {:id :observed
     :from '{:how :observed}
-    :to [["P" "prov:wasGeneratedBy" reading-activity "G"]]
+    :to [["P" "prov:wasGeneratedBy" reading-activity "G"]
+         [reading-activity "rdf:type" "prov:Activity" "G"]]
+    :reversible true}
+   ;; decision 24 onto PROV-O (owner, 2026-12-15): every :how has its PROV form
+   {:id :declared
+    :from '{:how :declared :at {:file f :line n}}
+    :to [["P" "prov:wasGeneratedBy" "urn:kimun:activity:declare:<pct f:n>" "G"]
+         ["urn:kimun:activity:declare:<pct f:n>" "rdf:type" "prov:Activity" "G"]]
+    :reversible true}
+   {:id :calculated
+    :from '{:how :calculated :by by}
+    :to [["P" "prov:wasGeneratedBy" "urn:kimun:activity:calculate:<pct by>" "G"]
+         ["urn:kimun:activity:calculate:<pct by>" "rdf:type" "prov:Activity" "G"]]
+    :reversible true}
+   {:id :proposed
+    :from '{:how :proposed :by by}
+    :to [["P" "prov:wasGeneratedBy" "urn:kimun:activity:propose:<pct by>" "G"]
+         ["urn:kimun:activity:propose:<pct by>" "rdf:type" "prov:Activity" "G"]]
+    :reversible true}
+   {:id :agent
+    :from '{:by by}
+    :to [["urn:kimun:agent:<pct by>" "rdf:type" "prov:Agent" "G"]]
     :reversible true}
    {:id :replaces
     :from '{:replaces id}
@@ -298,8 +319,19 @@
              [P (I (iri/vocab "how")) (I (iri/vocab (name how))) g]]
       context (conj [P (I (iri/vocab "context")) (I (iri/context-iri context)) g])
       by (conj [P (W "prov:wasAttributedTo") (I (iri/agent-iri by)) g]
-               [(I (iri/agent-iri by)) (W "rdfs:label") {:lex by} g])
-      (= :observed how) (conj [P (W "prov:wasGeneratedBy") (I reading-activity) g])
+               [(I (iri/agent-iri by)) (W "rdfs:label") {:lex by} g]
+               [(I (iri/agent-iri by)) (W "rdf:type") (W "prov:Agent") g])
+      (= :observed how) (conj [P (W "prov:wasGeneratedBy") (I reading-activity) g]
+                              [(I reading-activity) (W "rdf:type") (W "prov:Activity") g])
+      (and (= :declared how) (:file at))
+      (into (let [a (I (iri/activity-iri "declare" (str (:file at) ":" (:line at))))]
+              [[P (W "prov:wasGeneratedBy") a g]
+               [a (W "rdf:type") (W "prov:Activity") g]]))
+      ;; a calculation or hook without :by is still an activity, kimun's own
+      (#{:calculated :proposed} how)
+      (into (let [a (I (iri/activity-iri (if (= :calculated how) "calculate" "propose") (or by "kimun")))]
+              [[P (W "prov:wasGeneratedBy") a g]
+               [a (W "rdf:type") (W "prov:Activity") g]]))
       replaces (conj [P (W "prov:wasRevisionOf") (I (iri/prop-iri replaces)) g])
       (:file at) (conj [P (I (iri/vocab "at")) {:lex (str (:file at) ":" (:line at))} g])
       (string? why) (conj [P (I (iri/vocab "why")) {:lex why} g])
