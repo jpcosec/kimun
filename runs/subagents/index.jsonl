@@ -98,3 +98,4 @@
 {"task_id": "task-valor-operacional-de-g-como-sh-validationreport-por-contexto", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-g1-leer-las-fuentes-y-reescribir-el-spec-de-la-capa-g", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "deferred", "commit": null}
 {"task_id": "task-embeddings-opcionales-en-la-busqueda-g3", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
