@@ -50,14 +50,14 @@ old `.kimun/objects` store was retired on 2026-12-02): declarations under `kimun
 projections, packages and rings (`pkg`), RDF / SPARQL / SHACL / OWL RL through the semantic
 adapter, action hooks and rules and SCXML lifecycles, git monitoring
 (`stores changed|seen|sense|health|heartbeat`), the CLI, REPL, `serve`, `mcp` and Code Mode, and
-code languages (Python/JS/TS/TSX/SQL) through the tree-sitter pod. The contextual `G` layer waits
-for decision `D-G`; what is not implemented is in `docs/v2/05-estado.md §1` and
+code languages (Python/JS/TS/TSX/SQL) through the tree-sitter pod. `D-G` was answered on
+2026-12-15 (G's operational value is a SHACL report, implemented); the G spec (`G1`) waits in the
+drawer. What is not implemented is in `docs/v2/05-estado.md §1` and
 `docs/v2/06-superficies-y-cli.md §6`.
 **The owner's criterion of done (2026-11-16): kimun is the new core of sldb and ingests an
 advanced project such as deskops.**
 Do not implement anything that depends on an open
-decision (`docs/v2/drafts/preguntas-abiertas.md`; today `D-G`, the truth axis of the G layer,
-among others). Invariants no work may break: `bb lint` and `bb test` green, `bb oracle`,
+decision (`docs/v2/drafts/preguntas-abiertas.md`). Invariants no work may break: `bb lint` and `bb test` green, `bb oracle`,
 `bin/kimun include check` clean. **Parity with sldb v1 is suspended** (owner, 2026-11-15): a
 cut that changes behaviour on purpose retires or adjusts the parity test and says so. **Redoing
 git is explicitly deferred**: do not keep building the file-level Merkle store or revisions as a
@@ -69,9 +69,11 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
 
 ## Workers and memory
 
-- Run heavy work through herdr pi workers (`/home/jp/setup/herdr/coordination.sh`, provider
-  `deepseek`, model `deepseek-flash`); briefs live in `~/.cache/coord-briefs/` and anything worth
-  keeping is copied to `runs/`.
+- Subagents run **only on opencode with the free DeepSeek flash** (`opencode run --pure -m
+  opencode/deepseek-v4.1-flash-free`), no MCP except serena; **neither pi nor muse** (owner,
+  2026-12-16: they bill). Claude only for a task that truly needs a Sonnet/Opus-level model. The
+  rule and the desk reviewer profile live in `docs/operacion-agentes.md`. Briefs live in
+  `~/.cache/coord-briefs/` and anything worth keeping is copied to `runs/`.
 - Every `bb`/script call that may grow goes through `memcap` (`~/bin/memcap [GB] cmd…`, default
   3 GB). Two OOMs on 2026-10-08 took down the desktop; process large corpora one item at a time.
 - **Several executors in parallel (one worktree each):** only one `bb` at a time on the whole
@@ -107,7 +109,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
   `docs/archive/desk-kimun-2026-11-16/`, as material for when kimun migrates an sldb desk.
 - `kimun.include.edn` declares include rules without a legacy store (`bin/kimun include check`
   stays an invariant). The documents SLDB used to generate become projections over declarations.
-- Work is executed by herdr pi workers.
+- Work is executed by opencode subagents (see Workers and memory).
 
 ## Validation
 
