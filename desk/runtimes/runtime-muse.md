@@ -2,7 +2,7 @@
 # runtime-xxx
 id: runtime-muse
 # draft | active | archived
-status: active
+status: archived
 # Runtime binary identifier matching RoleDoc.kind values, e.g. pi, claude, codex
 kind: muse
 binary: scripts/muse_review.sh

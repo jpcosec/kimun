@@ -16,10 +16,12 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 ## Ejecutores
 
-- **Motores (orden del coordinador, 2026-12-16):** para subagentes y tareas simples, **opencode +
-  DeepSeek flash gratis** (`opencode run --pure -m opencode/deepseek-v4.1-flash-free`), sin MCP
-  salvo serena. **No se lanzan subagentes con pi**: `pi --provider deepseek` es la API directa y se
-  cobra, y muse dentro de pi (`--provider meta`) genera cobro. Los briefs viven en
+- **Motores (regla del dueño vía el coordinador, 2026-12-16):** el **único** harness autorizado
+  para subagentes es **opencode + DeepSeek flash gratis** (`opencode run --pure -m
+  opencode/deepseek-v4.1-flash-free`), sin MCP salvo serena. **Ni muse ni pi**: `pi --provider
+  deepseek` es la API directa y se cobra, y muse genera cobro. Excepción: solo una tarea que de
+  verdad requiera un modelo del nivel de Sonnet u Opus puede ir a Claude. Los perfiles
+  `runtime-muse` y `runtime-pi-deepseek-flash` quedan archivados. Los briefs viven en
   `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
 - Un ejecutor corre tests acotados (`bb test <filtro>`); la suite completa la corre quien coordina.
 - Un evaluador Babashka propio fija su namespace: `sci/eval-form` evalúa en el namespace actual
