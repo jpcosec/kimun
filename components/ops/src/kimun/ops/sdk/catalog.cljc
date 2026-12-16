@@ -161,6 +161,12 @@
     :read-only true
     :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
     :example "(corpus-rank \"datalevin compact\" {:limit 10})"}
+   {:name "operational-value"
+    :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
+    :category "query"
+    :read-only true
+    :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}."
+    :example "(operational-value \"prop:0d19…\")"}
    {:name "search-terms"
     :signature "(search-terms query) | (search-terms query {:k n :class c})"
     :category "search"
