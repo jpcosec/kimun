@@ -65,7 +65,7 @@
    :placement   {:ref "P" :desc "Where a projection field is read from: frontmatter, title or section (models add-field)"}
    :pod-version {:ref "V" :desc "Release version to install the tree-sitter pod from (pod install --version V; default: this kimun's version)"}
    :port        {:ref "N" :desc "TCP port (default 8787; 0 picks a free one)"}
-   :max-body    {:ref "BYTES" :desc "Max request body in bytes (`serve`; default 2 MiB)"}
+   :max-body    {:ref "BYTES" :desc "Max request body in bytes (default 2 MiB; SERVE-4)"}
    :prefix      {:ref "PREFIX" :desc "Prefix name for vocab.<prefix> (vocab compile)"}
    :proposition {:ref "ID" :desc "declare about: inspect a proposition by canonical ID and propositions referencing it"}
    :quarantine  {:desc "Mark generated Ring 4 package with :quarantine? true" :coerce :boolean}
