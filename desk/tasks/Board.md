@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T16:50:29Z'
+  at: '2026-12-16T18:45:55Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -9,8 +9,7 @@ id: board-001
 # Affected workspace or domain
 scope: desk
 # List of task-xxx paths
-tasks:
-- desk/tasks/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70.md
+tasks: []
 # List of pill-xxx paths
 pills:
 - desk/contexts/pill-policy-motor-de-subagentes.md

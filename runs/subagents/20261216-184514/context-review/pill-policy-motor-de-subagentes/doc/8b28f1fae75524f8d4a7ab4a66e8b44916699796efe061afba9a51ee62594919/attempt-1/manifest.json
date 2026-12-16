@@ -1,0 +1,52 @@
+{
+  "key": "pill-policy-motor-de-subagentes/doc",
+  "input_sha256": "8b28f1fae75524f8d4a7ab4a66e8b44916699796efe061afba9a51ee62594919",
+  "argv": [
+    "claude",
+    "-p",
+    "--model",
+    "haiku",
+    "--system-prompt",
+    "Revisor barato aislado de un encargo de planificación. Trabajas solo con el input explícito: sin herramientas, historial ni otras fuentes. No ejecutas nada. Responde en español con estas secciones exactas: REFORMULACION (propósito, resultado, repo, límites), AMBIGUEDADES (numeradas, cada una con cita textual del input y qué obligaría a inventar; escribe \"ninguna\" si no hay), DRY-RUN (lecturas, cambios previstos, dependencias y validaciones futuras, sin ejecutar), FUTURO (lo que produce otro nodo o decide un humano, no ambigüedad). REFORMULACION describe el encargo del nodo, no esta revisión. DRY-RUN describe cómo lo ejecutaría un ejecutor futuro, hipotéticamente y sin ejecutar nada. Si el nodo es un agregado o paquete no ejecutable, dilo y además recorre cómo lo cumplen sus hijos, qué transfiere cada uno al siguiente y cómo se valida el resultado conjunto. Máximo 350 palabras.",
+    "--tools",
+    "",
+    "--no-session-persistence",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--setting-sources",
+    "",
+    "--settings",
+    "{\"autoMemoryEnabled\":false}"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [
+    "--tools",
+    "",
+    "--no-session-persistence",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--setting-sources",
+    "",
+    "--settings",
+    "{\"autoMemoryEnabled\":false}"
+  ],
+  "profile": "runtime-claude-haiku",
+  "selection_reason": "claude: perfil RuntimeProfileDoc de claude para cuando pi no está disponible",
+  "sources": [
+    {
+      "path": "desk/contexts/pill-policy-motor-de-subagentes.md",
+      "sha256": "7b90808f6d586bd95aef063453141e8b1ca1e92cd5fd4b2edd55f88181c0b5b3",
+      "projection": "composed"
+    },
+    {
+      "path": "desk/tasks/Board.md",
+      "sha256": "c643cbdc908c696b4faf2fb8d71a5e469a1a213e0e78c95e4d947438206522a4",
+      "projection": "neighbour:BoardDoc:Board"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-16T18:45:14Z",
+  "finished": "2026-12-16T18:45:21Z"
+}

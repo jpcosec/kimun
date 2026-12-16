@@ -2,7 +2,7 @@
 # runtime-xxx
 id: runtime-opencode-deepseek-flash
 # draft | active | archived
-status: active
+status: archived
 # Runtime binary identifier matching RoleDoc.kind values, e.g. pi, claude, codex
 kind: opencode
 binary: scripts/opencode_review.sh

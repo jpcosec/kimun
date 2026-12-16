@@ -1,0 +1,9 @@
+{
+  "key": "pill-policy-motor-de-subagentes/doc",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "8b28f1fae75524f8d4a7ab4a66e8b44916699796efe061afba9a51ee62594919",
+  "output_sha256": "bf581b081b43c2bb825eb478b4342f5ac722346bbcd5a825510ae7fd199c1e59",
+  "start": "2026-12-16T18:45:14Z",
+  "end": "2026-12-16T18:45:21Z"
+}
