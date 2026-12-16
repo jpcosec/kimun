@@ -276,9 +276,6 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-valor-operacional-de-g-como-sh-validationreport-por-contexto.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/preflight-1.md
