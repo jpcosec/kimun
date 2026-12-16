@@ -307,7 +307,6 @@ include:
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy.md
-  - desk/tasks/task-g1-leer-las-fuentes-y-reescribir-el-spec-de-la-capa-g.md
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-embeddings-opcionales-en-la-busqueda-g3.md

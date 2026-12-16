@@ -96,3 +96,4 @@
 {"task_id": "task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-extensiones-de-proceso-en-la-base-mcp", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
 {"task_id": "task-valor-operacional-de-g-como-sh-validationreport-por-contexto", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "resolved-by", "commit": null}
+{"task_id": "task-g1-leer-las-fuentes-y-reescribir-el-spec-de-la-capa-g", "run_id": null, "run_dir": null, "session_sha256": null, "mode": "deferred", "commit": null}

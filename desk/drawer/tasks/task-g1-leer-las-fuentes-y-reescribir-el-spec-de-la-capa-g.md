@@ -1,14 +1,14 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T11:25:12Z'
+  at: '2026-12-16T11:25:19Z'
   authority: generated
   via: create_document
 id: task-g1-leer-las-fuentes-y-reescribir-el-spec-de-la-capa-g
-status: draft
+status: deferred
 summary: ''
 tags: []
-current_node: ritual-execution
+current_node: ''
 history: []
 references: []
 depends_on: []
