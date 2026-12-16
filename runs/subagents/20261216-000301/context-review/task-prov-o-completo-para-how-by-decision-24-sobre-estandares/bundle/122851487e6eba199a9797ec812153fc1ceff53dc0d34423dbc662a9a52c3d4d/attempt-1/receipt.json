@@ -1,0 +1,9 @@
+{
+  "key": "task-prov-o-completo-para-how-by-decision-24-sobre-estandares/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "122851487e6eba199a9797ec812153fc1ceff53dc0d34423dbc662a9a52c3d4d",
+  "output_sha256": "7ac134712567b427d71f71d8e20dfcce1e32d22f235dcc413b68ed3409791417",
+  "start": "2026-12-16T00:03:02Z",
+  "end": "2026-12-16T00:03:14Z"
+}

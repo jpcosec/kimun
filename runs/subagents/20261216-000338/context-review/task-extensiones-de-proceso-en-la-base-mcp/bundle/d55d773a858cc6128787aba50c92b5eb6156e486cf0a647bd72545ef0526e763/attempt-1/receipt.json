@@ -1,0 +1,9 @@
+{
+  "key": "task-extensiones-de-proceso-en-la-base-mcp/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "d55d773a858cc6128787aba50c92b5eb6156e486cf0a647bd72545ef0526e763",
+  "output_sha256": "3cdc8beecd3bcbd86463cf3caa008fe85a6590481bb853d1ac63aadbedc0f2ea",
+  "start": "2026-12-16T00:03:38Z",
+  "end": "2026-12-16T00:03:49Z"
+}

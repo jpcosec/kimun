@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:00:42Z'
+  at: '2026-12-16T00:05:42Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-extensiones-de-proceso-en-la-base-mcp
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []

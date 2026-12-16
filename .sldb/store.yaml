@@ -294,6 +294,22 @@ include:
     name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-commit-1
   - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-atom-1.md
     name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-atom-1
+  - path: desk/reviews/task-prov-o-completo-para-how-by-decision-24-sobre-estandares/preflight-1.md
+    name: review-task-prov-o-completo-para-how-by-decision-24-sobre-estandares-preflight-1
+  - path: desk/reviews/task-prov-o-completo-para-how-by-decision-24-sobre-estandares/bundle-1.md
+    name: review-task-prov-o-completo-para-how-by-decision-24-sobre-estandares-bundle-1
+  - path: desk/reviews/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares/preflight-1.md
+    name: review-task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares-preflight-1
+  - path: desk/reviews/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares/bundle-1.md
+    name: review-task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares-bundle-1
+  - path: desk/reviews/task-extensiones-de-proceso-en-la-base-mcp/preflight-1.md
+    name: review-task-extensiones-de-proceso-en-la-base-mcp-preflight-1
+  - path: desk/reviews/task-extensiones-de-proceso-en-la-base-mcp/bundle-1.md
+    name: review-task-extensiones-de-proceso-en-la-base-mcp-bundle-1
+  - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/preflight-1.md
+    name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-preflight-1
+  - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/bundle-1.md
+    name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:

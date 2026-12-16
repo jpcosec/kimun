@@ -1,0 +1,9 @@
+{
+  "key": "task-valor-operacional-de-g-como-sh-validationreport-por-contexto/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "d182f6219fb085e731fe840bd63f57871be8c87db77e02382f56d873a3efe408",
+  "output_sha256": "9ec258d23110b58998985288faf2482efffd7a06b2abf64d7bffaad7994d9f95",
+  "start": "2026-12-16T00:03:51Z",
+  "end": "2026-12-16T00:03:58Z"
+}

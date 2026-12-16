@@ -1,0 +1,9 @@
+{
+  "key": "task-valor-operacional-de-g-como-sh-validationreport-por-contexto/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "59b58d7a600ea8249106956ba20b7ad577bbbe9f5f442c7f4b1236d70512b361",
+  "output_sha256": "2a78adbc3cbdfb49a363c7119991f9b155fb55f3dd840a683340597e54f45289",
+  "start": "2026-12-16T00:04:00Z",
+  "end": "2026-12-16T00:04:14Z"
+}

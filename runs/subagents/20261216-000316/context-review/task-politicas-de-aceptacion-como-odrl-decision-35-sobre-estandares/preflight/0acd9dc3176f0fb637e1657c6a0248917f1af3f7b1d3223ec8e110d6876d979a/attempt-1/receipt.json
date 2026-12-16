@@ -1,0 +1,9 @@
+{
+  "key": "task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0acd9dc3176f0fb637e1657c6a0248917f1af3f7b1d3223ec8e110d6876d979a",
+  "output_sha256": "8ef7250158bd161755d595c61a158ccf0aacff1d39802325972baeed05437e8e",
+  "start": "2026-12-16T00:03:16Z",
+  "end": "2026-12-16T00:03:22Z"
+}

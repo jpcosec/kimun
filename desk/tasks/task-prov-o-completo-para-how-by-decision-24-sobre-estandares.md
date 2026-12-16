@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T00:00:36Z'
+  at: '2026-12-16T00:05:12Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-prov-o-completo-para-how-by-decision-24-sobre-estandares
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
