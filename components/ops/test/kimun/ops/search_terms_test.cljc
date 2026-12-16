@@ -15,7 +15,7 @@
                   {:r "p/knows" :a {:term "ui/dashboard"} :b {:term "ui/view"}}]})
 
 (deftest search-terms-ranks-terms-not-files
-  (let [hits (corpus/search-terms-in-db db "datalevin compact" {:k 10})]
+  (let [hits (corpus/search-terms-in-db db "datalevin compact" {:k 10 :ranker :bm25})]
     (is (seq hits))
     (testing "hit shape is exactly the K6 contract"
       (doseq [h hits]
@@ -25,26 +25,26 @@
     (testing "both store terms rank above the unrelated ui terms"
       (is (= #{"store/datalevin" "store/compact-dir"}
              (set (map :id (take 2 hits))))))
-    (is (= hits (corpus/search-terms-in-db db "datalevin compact" {:k 10}))
+    (is (= hits (corpus/search-terms-in-db db "datalevin compact" {:k 10 :ranker :bm25}))
         "deterministic: same query, same order")))
 
 (deftest search-terms-title-tags-and-class-filter
-  (let [hits (corpus/search-terms-in-db db "datalevin" {})]
+  (let [hits (corpus/search-terms-in-db db "datalevin" {:ranker :bm25})]
     (is (= "Datalevin store" (:title (first hits)))
         "title is the declared dcterms:title when there is one")
     (is (some #{"store/Engine"} (:tags (first hits)))
         "tags are the term's ancestors (declared subClassOf)")
-    (is (= "dashboard" (:title (first (corpus/search-terms-in-db db "dashboard" {}))))
+    (is (= "dashboard" (:title (first (corpus/search-terms-in-db db "dashboard" {:ranker :bm25}))))
         "without a declared title, the id's last segment is the title"))
   (testing ":class keeps the class, its subclasses and its instances (isa)"
     (let [hits (corpus/search-terms-in-db db "engine"
-                                          {:class "store/Engine"})]
+                                          {:class "store/Engine" :ranker :bm25})]
       (is (seq hits))
       (is (every? #{"store/datalevin" "store/Engine" "ui/dashboard"} (map :id hits)))
       (is (contains? (set (map :id hits)) "ui/dashboard")
           "an instance of the class is kept, not only the class and subclasses")))
   (testing ":k caps the hits"
-    (is (= 1 (count (corpus/search-terms-in-db db "store" {:k 1}))))))
+    (is (= 1 (count (corpus/search-terms-in-db db "store" {:k 1 :ranker :bm25}))))))
 
 (deftest search-terms-title-through-the-id-path-link
   ;; tutor_apoe alert: the hit's term is the file path, the declared title sits
@@ -55,14 +55,14 @@
                             {:r "vocab.dcterms/title" :a {:term "atom-x"}
                              :b {:literal "Título X" :lang "es"} :source {:path "docs/atom-x.md"}}
                             {:r "p/knows" :a {:term "docs/atom-x.md"} :b {:term "ui/view"}}]}
-        hits (corpus/search-terms-in-db db2 "atom" {})]
+        hits (corpus/search-terms-in-db db2 "atom" {:ranker :bm25})]
     (is (= "Título X" (:title (first (filter #(= "docs/atom-x.md" (:id %)) hits)))))))
 
 (deftest search-terms-title-from-a-plain-string-literal
   ;; tutor_apoe: (dcterms/title atom "texto") stores :b as a bare string
   (let [d {:propositions [{:r "vocab.dcterms/title" :a {:term "atom-y"} :b "El átomo Y"}
                           {:r "p/knows" :a {:term "atom-y"} :b {:term "z"}}]}]
-    (is (= "El átomo Y" (:title (first (corpus/search-terms-in-db d "atom" {})))))))
+    (is (= "El átomo Y" (:title (first (corpus/search-terms-in-db d "atom" {:ranker :bm25})))))))
 
 (deftest search-eval-gives-rank-hit-and-mrr
   ;; tutor_apoe (2026-12-15): evaluate the search against a question set
@@ -71,7 +71,7 @@
             {"id" "q2" "question" "dashboard" "expected_atom_ids" ["ui/dashboard"]}
             {"id" "q3" "question" "nothing matches this" "expected_atom_ids" ["missing"]}
             {"id" "out" "question" "unrelated" "expected_atom_ids" []}]
-        r (corpus/search-eval-in-db db qs {:k 2})
+        r (corpus/search-eval-in-db db qs {:k 2 :ranker :bm25})
         by-id (into {} (map (juxt :id identity)) (:questions r))]
     (is (= 1 (:rank (by-id "q1"))) "a context-qualified id matches its expected last segment")
     (is (true? (:tag-hit? (by-id "q1"))) "the expected tag is an ancestor of a top hit")
@@ -81,10 +81,10 @@
     (is (< (Math/abs (- (/ 2.0 3) (get-in r [:aggregate :hit-at-1]))) 1e-9))
     (is (< (Math/abs (- (/ 2.0 3) (get-in r [:aggregate :mrr]))) 1e-9))
     (is (= ["out"] (mapv :id (:out-of-coverage r))))
-    (is (= r (corpus/search-eval-in-db db qs {:k 2})) "deterministic")))
+    (is (= r (corpus/search-eval-in-db db qs {:k 2 :ranker :bm25})) "deterministic")))
 
 (deftest search-terms-blank-query-answers-nothing
-  (is (= [] (corpus/search-terms-in-db db "  " {}))))
+  (is (= [] (corpus/search-terms-in-db db "  " {:ranker :bm25}))))
 
 (deftest the-public-interface-takes-a-db-or-a-session
   ;; legos (2026-12-16) consumes only kimun.<c>.interface.*
@@ -92,5 +92,25 @@
         iface-s (requiring-resolve 'kimun.ops.interface.sdk.corpus/search-terms)
         open (requiring-resolve 'kimun.session.interface.session/open)
         s (open {:host @(requiring-resolve 'kimun.ports.interface.default/host)})]
-    (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3})))))
-    (is (vector? (iface-s s "anything" {:k 3})) "the session variant answers over the session's db")))
+    (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3 :ranker :bm25})))))
+    (is (vector? (iface-s s "anything" {:k 3 :ranker :bm25})) "the session variant answers over the session's db")))
+
+(deftest embeddings-rank-when-active-and-bm25-otherwise
+  ;; owner (2026-12-16): optional embeddings, offered and used once active
+  (let [fake (fn [texts]
+               ;; a 2-d embedding: "datalevin" texts point along x, the rest along y
+               (mapv (fn [s] (if (re-find #"(?i)datalevin|almac" s) [1.0 0.0] [0.0 1.0])) texts))]
+    (testing ":ranker :embedding ranks purely by the embedder and says so"
+      (let [hits (corpus/search-terms-in-db db "almacén" {:k 2 :embed-fn fake :ranker :embedding})]
+        (is (= "store/datalevin" (:id (first hits))) "semantic match with no lexical overlap")
+        (is (every? #(= "embedding" (:ranker %)) hits))))
+    (testing "by default, with an active embedder, BM25 and embeddings are fused (RRF)"
+      (let [hits (corpus/search-terms-in-db db "almacén" {:k 2 :embed-fn fake})]
+        (is (= "store/datalevin" (:id (first hits))))
+        (is (every? #(= "hybrid" (:ranker %)) hits))))
+    (testing "an embedder that fails falls back to BM25"
+      (let [hits (corpus/search-terms-in-db db "datalevin" {:k 2 :embed-fn (constantly nil)})]
+        (is (every? #(= "bm25" (:ranker %)) hits))))
+    (testing ":ranker :bm25 forces the lexical ranker even with an embedder"
+      (is (every? #(= "bm25" (:ranker %))
+                  (corpus/search-terms-in-db db "datalevin" {:k 2 :embed-fn fake :ranker :bm25}))))))

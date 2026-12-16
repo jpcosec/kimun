@@ -1,0 +1,9 @@
+{
+  "key": "task-embeddings-opcionales-en-la-busqueda-g3/bundle",
+  "technical_ok": false,
+  "returncode": 1,
+  "input_sha256": "1fe6985d2c5b35b5c9f4ebc11fef2ab02ba67da2726d4a110829c061d6c5b740",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "start": "2026-12-16T11:30:28Z",
+  "end": "2026-12-16T11:30:29Z"
+}

@@ -1,0 +1,9 @@
+{
+  "key": "task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/preflight",
+  "technical_ok": false,
+  "returncode": 1,
+  "input_sha256": "d2575a1f4a52083f831f20feaff43625e309332cd05d26d7e460a7627598c545",
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "start": "2026-12-16T11:30:17Z",
+  "end": "2026-12-16T11:30:19Z"
+}

@@ -6,6 +6,8 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.declare.interface.propositions :as props]
             [kimun.graph.interface.db :as graph-db]
+            [kimun.base.interface.err :as err]
+            [kimun.rdf.interface.embeddings :as embeddings]
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
@@ -89,11 +91,12 @@
   (or (get titles hit-id)
       (some (fn [p] (some #(get by-source %) (prop-paths p)))
             (get by-term hit-id))
+      ;; only through an identity/membership link where the hit is the subject (a path
+      ;; term isa its frontmatter id); a class must not borrow its subclass's title
       (some (fn [p]
-              (let [other (if (= hit-id (get-in p [:a :term]))
-                            (get-in p [:b :term])
-                            (get-in p [:a :term]))]
-                (get titles other)))
+              (when (and (= hit-id (get-in p [:a :term]))
+                         (contains? #{"isa" "type" "sameAs" "exactMatch"} (local-name (:r p))))
+                (get titles (get-in p [:b :term]))))
             (get by-term hit-id))
       (term-title hit-id)))
 
@@ -106,8 +109,14 @@
    descendant — membership by `isa`/`rdf:type`). Answers
    `[{:id :title :score :tags}]` in rank order, `:title` the declared
    title/label when there is one (else the id's last segment), `:tags` the
-   ancestors; deterministic (BM25 with the id as tie-break). No embeddings
-   in kimun: lexical only."
+   ancestors, `:ranker` which ranker scored it. Deterministic (ties by id).
+   Ranker (owner, 2026-12-16): when the optional embeddings adapter is active
+   (`bb embeddings-env`) the default fuses the BM25 and the embedding rankings
+   by reciprocal rank fusion, `:ranker \"hybrid\"` (on tutor_apoe's question
+   sets: MRR 0.90/0.92 against BM25 0.89/0.77 and embeddings alone 0.78/0.78);
+   without it, or if the adapter fails, BM25 and `\"bm25\"`. `:ranker` `:bm25`,
+   `:embedding` (cosine only) or `:hybrid` forces one (the last two raise
+   `semantic/embeddings-unavailable` when inactive); `:embed-fn` injects one."
   [db query opts]
   (let [opts (or opts {})
         k (try (long (or (:k opts) 10)) (catch #?(:clj Exception :cljs :default) _ 10))
@@ -139,17 +148,56 @@
                       :text (str/join " " (into [(:term t)]
                                                 (concat (:ancestors t)
                                                         (map #(pr-str %) (get by-term (:term t))))))})
-                   kept)]
-    (mapv (fn [h]
-            (let [t (get index (:path h))]
-              {:id (:path h)
-               :title (resolve-title (:path h) titles by-source by-term)
-               :score (:score h)
-               :tags (vec (:ancestors t))
-               ;; which ranker produced the score (legos records it, 2026-12-16);
-               ;; "embedding" once optional embeddings are active
-               :ranker "bm25"}))
-          (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))
+                   kept)
+        bm25 (fn [& [limit]]
+               (mapv (fn [h]
+                       (let [t (get index (:path h))]
+                         {:id (:path h)
+                          :title (resolve-title (:path h) titles by-source by-term)
+                          :score (:score h)
+                          :tags (vec (:ancestors t))
+                          ;; which ranker produced the score (legos records it)
+                          :ranker "bm25"}))
+                     (text-search/corpus-rank docs (str query) {:limit (max 1 (or limit k))})))
+        ranker (keyword (or (:ranker opts) :auto))
+        embed (when-not (= :bm25 ranker)
+                (or (:embed-fn opts) (embeddings/embedder)))
+        _ (when (and (#{:embedding :hybrid} ranker) (nil? embed))
+            (err/raise :semantic/embeddings-unavailable
+                       "the embeddings adapter is not active; create it with `bb embeddings-env`"
+                       {:python (embeddings/python-path)}))
+        ;; optional embeddings (owner, 2026-12-16): offered and used once active; a
+        ;; failing adapter falls back to BM25 (the hits then say :ranker "bm25")
+        by-embedding
+        (when (and embed (seq kept) (not (str/blank? (str query))))
+          (let [entries (mapv (fn [t]
+                                (let [title (resolve-title (:term t) titles by-source by-term)]
+                                  {:t t :title title
+                                   :text (str/join " " (into [title (:term t)] (:ancestors t)))}))
+                              kept)
+                vecs (embed (into [(str query)] (map :text entries)))]
+            (when (and (sequential? vecs) (= (count vecs) (inc (count entries))))
+              (let [q (first vecs)
+                    dot (fn [a b] (reduce + 0.0 (map * a b)))]
+                (->> (map (fn [e v] (assoc e :score (dot q v))) entries (rest vecs))
+                     (sort-by (fn [e] [(- (:score e)) (:term (:t e))]))
+                     (mapv (fn [e] {:id (:term (:t e)) :title (:title e) :score (:score e)
+                                    :tags (vec (:ancestors (:t e))) :ranker "embedding"})))))))
+        ;; hybrid (default when embeddings are active): reciprocal rank fusion of the
+        ;; BM25 and embedding rankings (k=60); measured on tutor_apoe's set it beats both
+        fuse (fn [lex sem]
+               (let [rr (fn [hits] (into {} (map-indexed (fn [i h] [(:id h) (/ 1.0 (+ 61 i))]) hits)))
+                     a (rr lex) b (rr sem)
+                     by-id (merge (into {} (map (juxt :id identity) sem)) (into {} (map (juxt :id identity) lex)))]
+                 (->> (keys by-id)
+                      (map (fn [id] (assoc (get by-id id) :score (+ (get a id 0.0) (get b id 0.0)) :ranker "hybrid")))
+                      (sort-by (fn [h] [(- (:score h)) (:id h)]))
+                      (take (max 1 k))
+                      vec)))]
+    (cond
+      (nil? by-embedding) (bm25)
+      (= :embedding ranker) (vec (take (max 1 k) by-embedding))
+      :else (fuse (bm25 (count kept)) by-embedding))))
 
 (defn- id-matches?
   "True when hit id `hit` names expected id `e`: equal, or `e` is its last
@@ -196,7 +244,9 @@
                               tags (vec (g q :expected_tags))
                               hits (search-terms-in-db db (str (g q :question))
                                                        (cond-> {:k depth}
-                                                         (:class opts) (assoc :class (:class opts))))
+                                                         (:class opts) (assoc :class (:class opts))
+                                                         (:ranker opts) (assoc :ranker (:ranker opts))
+                                                         (:embed-fn opts) (assoc :embed-fn (:embed-fn opts))))
                               rank (some (fn [[i h]] (when (some #(id-matches? (:id h) %) expected) (inc i)))
                                          (map-indexed vector hits))
                               topk (take k hits)]]

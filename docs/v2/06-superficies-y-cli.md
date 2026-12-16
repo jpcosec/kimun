@@ -447,7 +447,7 @@ Las herramientas son una tabla de datos (`kimun.mcp.mcp/tools`, como las rutas d
 | `kimun_graph_components` | `relation?` | `graph components [--relation R]` |
 | `kimun_graph_similar` | `node`, `relation?`, `limit?` (número) | `graph similar ID [--relation R] [--limit N]` |
 | `kimun_grep` | `pattern`, `glob?` (arreglo), `literal?`, `ignore_case?`, `context?`, `limit?` (números) | `grep [--glob G]… [--literal] [--ignore-case] [--context N] [--limit N] -- PATTERN` |
-| `kimun_search` | `query`, `k?`, `class?` | `search QUERY [--k N] [--class C]` |
+| `kimun_search` | `query`, `k?`, `class?` | `search QUERY [--k N] [--class C]` (ranker por defecto: `hybrid` si el adaptador de embeddings está activo, si no `bm25`) |
 | `kimun_search` (eval) | `questions`, `k?`, `class?`, `depth?` | `search --eval FILE [--k N] [--class C]` → `{n hit-at-1 hit-at-k mrr tag-hit-at-k}` |
 | `kimun_graph_find` | `text`, `kind?`, `limit?` (número) | `graph find TEXT [--kind K] [--limit N]` |
 | `kimun_declare_preview` | `paths?` | `declare preview [PATH…]` |

@@ -58,6 +58,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb test-python` | pruebas Python bajo `tests/` (`unittest`: `scripts/deskops_compare.py` y que esta tabla liste exactamente las tareas de `bb.edn`); no forma parte de `bb test` |
 | `bb wheel` | construye el wheel del cliente Python (`python/`, `18 §6`) en `target/python/` con `uv`; su versión sigue a `resources/VERSION` en forma PEP 440 (`python/tests/test_version.py`) |
 | `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
+| `bb embeddings-env` | crea el venv del adaptador opcional de embeddings (`adapters/embeddings/.venv`, fastembed + modelo multilingüe); con él activo `search-terms` rankea por embeddings (`:ranker "embedding"`), `KIMUN_EMBEDDINGS=0` lo apaga |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
 | `bb jar` | llama al `bb uberjar` **nativo** con el classpath del proyecto `projects/kimun` (`resources` + `bases/*/src` + `components/*/src`, main `kimun.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |

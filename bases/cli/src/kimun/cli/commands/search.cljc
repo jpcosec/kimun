@@ -24,6 +24,15 @@
                    {:option :k :value raw}))
     n))
 
+(defn- ranker-of
+  "`--ranker bm25|embedding|hybrid` as a keyword, nil when absent; anything else is `cli/usage`."
+  [opts]
+  (when-let [r (:ranker opts)]
+    (let [r (str/trim (str r))]
+      (when-not (#{"bm25" "embedding" "hybrid"} r)
+        (args/usage! "search" nil (str "--ranker is bm25, embedding or hybrid, got `" r "`") {:option :ranker :value r}))
+      (keyword r))))
+
 (defn- eval-cmd
   "`kimun search --eval FILE [--k N] [--class C]`: reads the YAML question set
    (`questions: [{id, question, expected_atom_ids, expected_tags}]`) and
@@ -38,7 +47,8 @@
                         (get data "questions"))
         k (positive-int (:k opts))
         klass (when (string? (:class opts)) (let [c (str/trim (:class opts))] (when-not (str/blank? c) c)))
-        o (cond-> {} k (assoc :k k) klass (assoc :class klass))
+        ranker (ranker-of opts)
+        o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
         [res] (ops-stores/eval-ro cwd (list 'search-eval questions o))]
     (out/ok "search eval" {:data (assoc res :file file :options o)})))
 
@@ -56,7 +66,8 @@
           klass (when (string? (:class opts))
                   (let [c (str/trim (:class opts))]
                     (when-not (str/blank? c) c)))
-          o (cond-> {} k (assoc :k k) klass (assoc :class klass))
+          ranker (ranker-of opts)
+          o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
           sexpr (if (seq o) (list 'search-terms query o) (list 'search-terms query))
           [hits] (ops-stores/eval-ro cwd sexpr)]
       (out/ok "search" {:data {:query query

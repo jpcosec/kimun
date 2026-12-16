@@ -1,0 +1,5 @@
+# The optional embeddings adapter of kimun (python kimun_embeddings.py): owner decision
+# 2026-12-16, «embeddings es opcional (igual que jev) pero tienen que ofrecerse y usarse apenas
+# esten activos». fastembed runs ONNX (no torch); the model is multilingual.
+fastembed==0.10.0
+pytest==9.2.0

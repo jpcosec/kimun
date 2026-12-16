@@ -24,6 +24,10 @@
                 :task (do (shell "uv" "venv" "--allow-existing" "adapters/semantic/.venv")
                           (shell "uv" "pip" "install" "--python" "adapters/semantic/.venv/bin/python"
                                  "-r" "adapters/semantic/requirements.txt" "-c" "adapters/semantic/requirements.lock"))}
+  embeddings-env {:doc "Create the venv of the optional embeddings adapter (adapters/embeddings/.venv, ignored by git) with uv; once it exists, search-terms ranks by embeddings (owner, 2026-12-16). KIMUN_EMBEDDINGS=0 switches it off."
+                  :task (do (shell "uv" "venv" "--allow-existing" "adapters/embeddings/.venv")
+                            (shell "uv" "pip" "install" "--python" "adapters/embeddings/.venv/bin/python"
+                                   "-r" "adapters/embeddings/requirements.txt"))}
   lint {:doc "Dependency rings + docstrings (docs/v2/03 §1, §3): scripts/check_rings.clj; and every manifest agrees with versions.edn (scripts/versions.clj check)."
         :task (do (shell "bb" "scripts/check_rings.clj")
                   (shell "bb" "scripts/versions.clj" "check"))}
