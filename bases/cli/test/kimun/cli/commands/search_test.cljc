@@ -66,6 +66,19 @@
           r (h {:request-method :get :uri "/api/search" :headers {"host" "127.0.0.1"}})]
       (is (not= 200 (:status r)))))))
 
+(deftest search-eval-reads-a-yaml-question-set
+  (let [dir (project)]
+    (spit (str (fs/path dir "qs.yaml"))
+          (str "questions:\n"
+               "  - id: q1\n    question: \"datalevin compact\"\n    expected_atom_ids: [store/datalevin]\n"
+               "  - id: out\n    question: \"unrelated\"\n    expected_atom_ids: []\n"))
+    (let [e (run-cli dir "search" "--eval" "qs.yaml" "--k" "3")]
+      (is (true? (:ok e)) (pr-str e))
+      (is (= "search eval" (:command e)))
+      (is (= 1 (get-in e [:data :aggregate :n])))
+      (is (= 1.0 (get-in e [:data :aggregate :hit-at-k])))
+      (is (= ["out"] (mapv :id (get-in e [:data :out-of-coverage])))))))
+
 (deftest search-without-query-is-a-usage-error
   (let [e (run-cli (project) "search")]
     (is (= 6 (:exit e)) (pr-str e))

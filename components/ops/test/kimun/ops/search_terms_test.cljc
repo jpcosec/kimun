@@ -57,5 +57,30 @@
         hits (corpus/search-terms-in-db db2 "atom" {})]
     (is (= "Título X" (:title (first (filter #(= "docs/atom-x.md" (:id %)) hits)))))))
 
+(deftest search-terms-title-from-a-plain-string-literal
+  ;; tutor_apoe: (dcterms/title atom "texto") stores :b as a bare string
+  (let [d {:propositions [{:r "vocab.dcterms/title" :a {:term "atom-y"} :b "El átomo Y"}
+                          {:r "p/knows" :a {:term "atom-y"} :b {:term "z"}}]}]
+    (is (= "El átomo Y" (:title (first (corpus/search-terms-in-db d "atom" {})))))))
+
+(deftest search-eval-gives-rank-hit-and-mrr
+  ;; tutor_apoe (2026-12-15): evaluate the search against a question set
+  (let [qs [{"id" "q1" "question" "datalevin" "expected_atom_ids" ["datalevin"]
+             "expected_tags" ["store/Engine"]}
+            {"id" "q2" "question" "dashboard" "expected_atom_ids" ["ui/dashboard"]}
+            {"id" "q3" "question" "nothing matches this" "expected_atom_ids" ["missing"]}
+            {"id" "out" "question" "unrelated" "expected_atom_ids" []}]
+        r (corpus/search-eval-in-db db qs {:k 2})
+        by-id (into {} (map (juxt :id identity)) (:questions r))]
+    (is (= 1 (:rank (by-id "q1"))) "a context-qualified id matches its expected last segment")
+    (is (true? (:tag-hit? (by-id "q1"))) "the expected tag is an ancestor of a top hit")
+    (is (= 1 (:rank (by-id "q2"))))
+    (is (nil? (:rank (by-id "q3"))))
+    (is (= 3 (get-in r [:aggregate :n])) "the out-of-coverage question does not count")
+    (is (< (Math/abs (- (/ 2.0 3) (get-in r [:aggregate :hit-at-1]))) 1e-9))
+    (is (< (Math/abs (- (/ 2.0 3) (get-in r [:aggregate :mrr]))) 1e-9))
+    (is (= ["out"] (mapv :id (:out-of-coverage r))))
+    (is (= r (corpus/search-eval-in-db db qs {:k 2})) "deterministic")))
+
 (deftest search-terms-blank-query-answers-nothing
   (is (= [] (corpus/search-terms-in-db db "  " {}))))
