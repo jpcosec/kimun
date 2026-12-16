@@ -19,7 +19,8 @@
     (is (seq hits))
     (testing "hit shape is exactly the K6 contract"
       (doseq [h hits]
-        (is (= #{:id :title :score :tags} (set (keys h))) (pr-str h))
+        (is (= #{:id :title :score :tags :ranker} (set (keys h))) (pr-str h))
+        (is (= "bm25" (:ranker h)))
         (is (number? (:score h)))))
     (testing "both store terms rank above the unrelated ui terms"
       (is (= #{"store/datalevin" "store/compact-dir"}
@@ -84,3 +85,12 @@
 
 (deftest search-terms-blank-query-answers-nothing
   (is (= [] (corpus/search-terms-in-db db "  " {}))))
+
+(deftest the-public-interface-takes-a-db-or-a-session
+  ;; legos (2026-12-16) consumes only kimun.<c>.interface.*
+  (let [iface-db (requiring-resolve 'kimun.ops.interface.sdk.corpus/search-terms-in-db)
+        iface-s (requiring-resolve 'kimun.ops.interface.sdk.corpus/search-terms)
+        open (requiring-resolve 'kimun.session.interface.session/open)
+        s (open {:host @(requiring-resolve 'kimun.ports.interface.default/host)})]
+    (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3})))))
+    (is (vector? (iface-s s "anything" {:k 3})) "the session variant answers over the session's db")))

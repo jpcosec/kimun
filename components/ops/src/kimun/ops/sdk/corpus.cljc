@@ -6,6 +6,7 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.declare.interface.propositions :as props]
             [kimun.graph.interface.db :as graph-db]
+            [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.ops.sdk.files :as sdk-files]))
@@ -144,7 +145,10 @@
               {:id (:path h)
                :title (resolve-title (:path h) titles by-source by-term)
                :score (:score h)
-               :tags (vec (:ancestors t))}))
+               :tags (vec (:ancestors t))
+               ;; which ranker produced the score (legos records it, 2026-12-16);
+               ;; "embedding" once optional embeddings are active
+               :ranker "bm25"}))
           (text-search/corpus-rank docs (str query) {:limit (max 1 k)}))))
 
 (defn- id-matches?
@@ -163,6 +167,13 @@
                         (cond (string? b) b
                               (map? b) (or (:term b) (:literal b))))))
         (get by-term (:id hit))))
+
+(defn search-terms-in-session
+  "`search-terms-in-db` over the live db of `sess` (a session from
+   `kimun.session.interface.session` or `kimun.ops.interface.plugins`):
+   `[{:id :title :score :tags :ranker}]`."
+  [sess query opts]
+  (search-terms-in-db (:db (session/snapshot sess)) query opts))
 
 (defn search-eval-in-db
   "Evaluates `search-terms-in-db` against a question set (tutor_apoe, 2026-12-15):
