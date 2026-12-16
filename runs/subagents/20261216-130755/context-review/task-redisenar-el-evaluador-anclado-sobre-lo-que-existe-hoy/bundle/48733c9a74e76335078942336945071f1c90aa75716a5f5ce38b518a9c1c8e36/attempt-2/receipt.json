@@ -1,0 +1,9 @@
+{
+  "key": "task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "48733c9a74e76335078942336945071f1c90aa75716a5f5ce38b518a9c1c8e36",
+  "output_sha256": "d850042cc12bf5cab5dbc6ca1af6b7d5d5460ce0a4d38a0f916f25db37bace6e",
+  "start": "2026-12-16T13:07:55Z",
+  "end": "2026-12-16T13:08:08Z"
+}

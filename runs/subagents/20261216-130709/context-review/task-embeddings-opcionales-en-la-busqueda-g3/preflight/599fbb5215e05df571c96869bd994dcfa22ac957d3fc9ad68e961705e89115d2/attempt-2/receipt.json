@@ -1,0 +1,9 @@
+{
+  "key": "task-embeddings-opcionales-en-la-busqueda-g3/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "599fbb5215e05df571c96869bd994dcfa22ac957d3fc9ad68e961705e89115d2",
+  "output_sha256": "bfc1808e7da2239decce36a56c43acf08c923c06f0e8e8b45971a5e44f950e31",
+  "start": "2026-12-16T13:07:09Z",
+  "end": "2026-12-16T13:07:21Z"
+}

@@ -312,6 +312,14 @@ include:
     name: review-task-embeddings-opcionales-en-la-busqueda-g3-preflight-1
   - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/bundle-1.md
     name: review-task-embeddings-opcionales-en-la-busqueda-g3-bundle-1
+  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/preflight-2.md
+    name: review-task-embeddings-opcionales-en-la-busqueda-g3-preflight-2
+  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/bundle-2.md
+    name: review-task-embeddings-opcionales-en-la-busqueda-g3-bundle-2
+  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/preflight-2.md
+    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-preflight-2
+  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle-2.md
+    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-2
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy.md

@@ -1,15 +1,16 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-16T11:25:10Z'
+  at: '2026-12-16T13:08:41Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-embeddings-opcionales-en-la-busqueda-g3
-status: draft
+status: active
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-testing
+history:
+- task_hands_to_testing
 references: []
 depends_on: []
 pills: []
