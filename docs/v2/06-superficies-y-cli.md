@@ -619,10 +619,11 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   (`kimun eval '(+ 1 2)'` → exit 0), pero no hay evaluador anclado: `next`, `check`, `rel`,
   `anchors`, `anchor add` y `derive` devuelven `eval/not-available` (exit 6), y tampoco hay
   `.kimun/session.edn` ni outbox. Diseño en `docs/archive/v2/09-evaluador-anclado.md`.
-- **Task `bb wheel`**: no existe (el envoltorio se distribuye como árbol, no como wheel).
-  El *cliente Python* **sí** existe desde el 2026-12-13: `python/kimun/` (ocho módulos,
-  contrato en `18 §6`, con su gate en `ci.yml`). La nota que daba `python/` por borrado el
-  2026-11-15 hablaba del adaptador viejo.
+- ~~**Task `bb wheel`**~~ **existe desde el 2026-12-16**: `bb wheel` construye
+  `target/python/kimun-<versión PEP 440>-py3-none-any.whl` con `uv`; la versión del cliente
+  sigue a `resources/VERSION` (`2.0.0-alpha.3` → `2.0.0a3`, comprobado por
+  `python/tests/test_version.py`). El *cliente Python* existe desde el 2026-12-13:
+  `python/kimun/` (contrato en `18 §6`, con su gate en `ci.yml`).
 - **Motores de derivados**: las capacidades `kimun/derive` y `kimun/materialize` ya no se
   registran —no hay store que las registre desde el 2026-12-02— y ningún comando las
   ejercita; `derive` no es un grupo.

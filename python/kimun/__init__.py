@@ -24,7 +24,7 @@ from .cli import (
     run,
 )
 
-__version__ = "2.0.0a1"
+__version__ = "2.0.0a3"
 
 __all__ = [
     "BIN_ENV",
