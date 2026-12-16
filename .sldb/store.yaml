@@ -262,17 +262,6 @@ include:
   paths:
   - desk/lifecycle/rule-adr-owner-receipt.md
   - desk/lifecycle/rule-adr-supersedes.md
-- model: InboxNoteDoc
-  paths:
-  - desk/inbox/20261116-202851-unclear-deskops-closeout-the-tests-gate-only-accepts-a-py-file-under-tests-k.md
-  - desk/inbox/20261209-214229-suggestion-medir-kimun-sobre-un-desk-real-de-unos-1-600-documentos-jp-2026-12-09.md
-  - desk/inbox/20261215-170114-unclear-generated-un-archivo-por-miembro-de-una-clase-le-da.md
-  - desk/inbox/20261215-173115-suggestion-search-terms-k6-class-no-filtra-instancias-y-title-sale-del-id.md
-  - desk/inbox/20261215-180207-suggestion-generated-por-miembros-path-fn-sin-acceso-a-lo-le-do.md
-  - desk/inbox/20261215-190120-alert-path-fn-de-2-aridades-recibe-props-vac-as-cuando-el-t-rmino-no-es-la-ruta.md
-  - desk/inbox/20261215-193301-alert-la-sesi-n-search-eval-no-acepta-lo-que-declare-ya-acepta.md
-  - desk/inbox/20261215-203138-suggestion-search-title-props-no-lee-b-como-string-suelto.md
-  - desk/inbox/20261215-204730-suggestion-evaluar-la-b-squeda-contra-un-set-de-preguntas-hit-k-mrr-dentro-de-kimun.md
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
@@ -320,6 +309,9 @@ include:
     name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-preflight-2
   - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle-2.md
     name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-2
+- model: PillDoc
+  paths:
+  - desk/contexts/pill-policy-motor-de-subagentes.md
 graph_backend: networkx
 policy: {}
 project_graph:

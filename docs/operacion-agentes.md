@@ -16,12 +16,8 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 ## Ejecutores
 
-- **Motores (regla del dueño vía el coordinador, 2026-12-16):** el **único** harness autorizado
-  para subagentes es **opencode + DeepSeek flash gratis** (`opencode run --pure -m
-  opencode/deepseek-v4.1-flash-free`), sin MCP salvo serena. **Ni muse ni pi**: `pi --provider
-  deepseek` es la API directa y se cobra, y muse genera cobro. Excepción: solo una tarea que de
-  verdad requiera un modelo del nivel de Sonnet u Opus puede ir a Claude. Los perfiles
-  `runtime-muse` y `runtime-pi-deepseek-flash` quedan archivados. Los briefs viven en
+- El motor de los subagentes (harness y modelo) está en la pill del desk
+  `pill-policy-motor-de-subagentes` (`desk/contexts/`), ruteada por el board. Los briefs viven en
   `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
 - Un ejecutor corre tests acotados (`bb test <filtro>`); la suite completa la corre quien coordina.
 - Un evaluador Babashka propio fija su namespace: `sci/eval-form` evalúa en el namespace actual
@@ -35,10 +31,8 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 `desk/` es un desk de `deskops`, versionado; el producto no depende de él. Las tareas se crean,
 editan, avanzan y cierran solo con `deskops` (`deskops doctor` sano). Una tarea se despacha con
-una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`). El revisor es
-`--engine runtime-opencode-deepseek-flash` (opencode, gratis; `scripts/opencode_review.sh` corre en
-un directorio vacío y sin plugins); el perfil por defecto de deskops, `runtime-pi-deepseek-flash`,
-usa pi con la API de DeepSeek (se cobra) y no se usa. Lo que no está
+una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`; el motor del
+revisor lo dice la pill `pill-policy-motor-de-subagentes`). Lo que no está
 listo vive en el drawer (`deskops add task --from-drawer`). El desk anterior está sin editar en
 `docs/archive/desk-kimun-2026-11-16/`.
 

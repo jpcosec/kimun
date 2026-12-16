@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-15T13:38:57Z'
+  at: '2026-12-16T16:50:29Z'
   authority: generated
   via: save_document_payload
 # board-xxx
@@ -12,7 +12,8 @@ scope: desk
 tasks:
 - desk/tasks/task-auditoria-de-codigos-de-salida-claves-muertas-y-errores-que-caen-a-70.md
 # List of pill-xxx paths
-pills: []
+pills:
+- desk/contexts/pill-policy-motor-de-subagentes.md
 # List of ritual-xxx paths
 rituals: []
 # DAG phases: id, tasks, integration

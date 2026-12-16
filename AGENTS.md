@@ -69,11 +69,9 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
 
 ## Workers and memory
 
-- Subagents run **only on opencode with the free DeepSeek flash** (`opencode run --pure -m
-  opencode/deepseek-v4.1-flash-free`), no MCP except serena; **neither pi nor muse** (owner,
-  2026-12-16: they bill). Claude only for a task that truly needs a Sonnet/Opus-level model. The
-  rule and the desk reviewer profile live in `docs/operacion-agentes.md`. Briefs live in
-  `~/.cache/coord-briefs/` and anything worth keeping is copied to `runs/`.
+- Which harness and model subagents use: the desk pill `pill-policy-motor-de-subagentes`
+  (`desk/contexts/`). Briefs live in `~/.cache/coord-briefs/` and anything worth keeping is copied
+  to `runs/`.
 - Every `bb`/script call that may grow goes through `memcap` (`~/bin/memcap [GB] cmd…`, default
   3 GB). Two OOMs on 2026-10-08 took down the desktop; process large corpora one item at a time.
 - **Several executors in parallel (one worktree each):** only one `bb` at a time on the whole
@@ -109,7 +107,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
   `docs/archive/desk-kimun-2026-11-16/`, as material for when kimun migrates an sldb desk.
 - `kimun.include.edn` declares include rules without a legacy store (`bin/kimun include check`
   stays an invariant). The documents SLDB used to generate become projections over declarations.
-- Work is executed by opencode subagents (see Workers and memory).
+- Work is executed by subagents (harness: the desk pill `pill-policy-motor-de-subagentes`).
 
 ## Validation
 
