@@ -9,6 +9,12 @@
 > proyección es regenerable, con el sha256 de la fuente en su cabecera. El localizador de ancla
 > por página (`:pdf-page`, `02`) queda pendiente para el registro de lenguajes.
 
+> **Nota 2026-12-16 (Plannotator, segunda ronda):** el evaluador anclado se rediseña sobre lo
+> que existe (tarea); G1 va al drawer; embeddings opcionales en la búsqueda (tarea; los hits ya
+> dicen `:ranker`); Node descartado; RS1 no se hace como ingesta: hay que copiar la funcionalidad
+> de SLDB_1, y lo desbloquea definir qué es un plugin. Filas obsoletas de `12 §1` cerradas.
+> Detalle: `drafts/preguntas-abiertas.md` («Cerradas el 2026-12-16»).
+>
 > **Nota 2026-12-16:** `v2.0.0-alpha.3` publicada (cinco bundles con sus pods + `SHA256SUMS`;
 > publicación aprobada con el «dale nomas» del dueño). SERVE-4 cerrada: `serve` acepta cuerpos de
 > hasta 2 MiB por defecto, `--max-body BYTES` lo cambia. `isa` es builtin en las declaraciones.
@@ -167,8 +173,8 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
 - **Inclusión y empaquetado** — `kimun.include.edn` (`include check|gitignore|hook`), `bb jar`,
   `bb release` (última publicada: `v2.0.0-alpha.3`) y el launcher; el bundle lleva el pod de su
   plataforma, y `kimun pod install|path` lo resuelve para un proyecto que vendoriza kimun.
-- **No implementado** — el evaluador anclado (S4/S5), el resto de la capa G (`G1`–`G3`: la
-  relectura de las fuentes, consultas justificadas y embeddings) y la paridad de host Node.
+- **No implementado** — el evaluador anclado (rediseño en tarea), los embeddings opcionales
+  (tarea) y el spec de la capa G (`G1`, en el drawer).
   Detalle: `06 §6`, `12 §1`.
 
 ## 2. Medidas

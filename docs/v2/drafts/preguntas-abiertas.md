@@ -99,6 +99,17 @@ la tabla activa; su texto anterior queda en el historial git.
 `D-G` **no** está aquí: sigue en la tabla activa, anotada por el dueño como fuera del alcance actual
 (diferida, no decidida).
 
+## Cerradas el 2026-12-16
+
+| # | cierre | cita del dueño o motivo |
+|---|---|---|
+| EVALUADOR | **Rediseñar sobre lo que existe hoy**: tarea `task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy` (diseño primero, para aprobación) | «Diseñarlo de nuevo sobre lo que existe hoy» (Plannotator, 2026-12-16) |
+| G1 | **Al drawer**, no inmediato | «OJO, eso va a drawers, no es trabajo inmediato» |
+| G3 | **Sí, embeddings opcionales**: se ofrecen y se usan apenas estén activos, como Jev; tarea `task-embeddings-opcionales-en-la-busqueda-g3`. Los hits ya dicen `:ranker` | «embeddings es opcional (igual que jev) pero tienen que ofrecerse y usarse apenas esten activos» |
+| NODE | **Descartada** | «Nunca se intento hacer correr esta wea en node, no se quien definio eso» |
+| RS1 | **No se hace la prueba de ingesta**: hay que copiar la funcionalidad de la suite SLDB_1, no importar su código como plugins; lo desbloquea definir qué es un plugin para kimun (sldb trabaja en eso) | «hay que "copiar" todo lo que tiene la suite SLDB_1, desde la funcionalidad y no importando su codigo como plugins…» |
+| FILAS-OBSOLETAS | RS2, C2, P1, K2b, K5, S2b, G2 cerradas u obsoletas en `12 §1`, con su evidencia | «Sí, cerrarlas todas» |
+
 ## Cerradas el 2026-12-15
 
 | # | cierre | cita del dueño o motivo |

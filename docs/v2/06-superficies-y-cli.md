@@ -629,5 +629,5 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   ejercita; `derive` no es un grupo.
 - **Capa G, embeddings y consultas justificadas** (`12 §1`, filas `G1`–`G3`): pendientes de
   `D-G`; el motor de `wittgenstein` no está integrado.
-- **Host Node y paridad de hosts**: el kernel es `.cljc` pero solo Babashka está probado; la
-  paridad Node quedó en el drawer.
+- ~~**Host Node**~~ **descartado (dueño, 2026-12-16)**: kimun corre en Babashka y JVM; la
+  paridad Node sale del backlog («Nunca se intentó hacer correr esto en Node»).
