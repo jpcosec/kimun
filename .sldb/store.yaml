@@ -279,6 +279,10 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta.md
+  - desk/tasks/task-prov-o-completo-para-how-by-decision-24-sobre-estandares.md
+  - desk/tasks/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares.md
+  - desk/tasks/task-extensiones-de-proceso-en-la-base-mcp.md
+  - desk/tasks/task-valor-operacional-de-g-como-sh-validationreport-por-contexto.md
 graph_backend: networkx
 policy: {}
 project_graph:
