@@ -1,1 +1,5 @@
-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta | draft | ritual-execution | Generación por miembros de una clase leída: (generated (files patrón) ruta-fn receta) | host: - | depends_on: -
+task-extensiones-de-proceso-en-la-base-mcp | draft | ritual-execution | Extensiones de proceso en la base mcp | host: - | depends_on: -
+task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta | ready_for_closeout | ritual-closeout | Generación por miembros de una clase leída: (generated (files patrón) ruta-fn receta) | host: - | depends_on: -
+task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares | draft | ritual-execution | Políticas de aceptación como ODRL (decisión 35 sobre estándares) | host: - | depends_on: -
+task-prov-o-completo-para-how-by-decision-24-sobre-estandares | draft | ritual-execution | PROV-O completo para :how/:by (decisión 24 sobre estándares) | host: - | depends_on: -
+task-valor-operacional-de-g-como-sh-validationreport-por-contexto | draft | ritual-execution | Valor operacional de G como sh:ValidationReport por contexto | host: - | depends_on: -

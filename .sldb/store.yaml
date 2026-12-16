@@ -283,6 +283,12 @@ include:
   - desk/tasks/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares.md
   - desk/tasks/task-extensiones-de-proceso-en-la-base-mcp.md
   - desk/tasks/task-valor-operacional-de-g-como-sh-validationreport-por-contexto.md
+- model: ReviewDoc
+  paths:
+  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/preflight-1.md
+    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-preflight-1
+  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/bundle-1.md
+    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:

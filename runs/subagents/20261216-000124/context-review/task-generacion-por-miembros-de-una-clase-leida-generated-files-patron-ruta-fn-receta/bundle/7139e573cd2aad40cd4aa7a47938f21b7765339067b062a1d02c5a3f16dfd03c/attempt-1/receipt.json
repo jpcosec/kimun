@@ -1,0 +1,9 @@
+{
+  "key": "task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/bundle",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7139e573cd2aad40cd4aa7a47938f21b7765339067b062a1d02c5a3f16dfd03c",
+  "output_sha256": "6fe686b0097919bf1855e06eebc85a0b311f166cb835c38cbd25f6c5f52d6788",
+  "start": "2026-12-16T00:01:24Z",
+  "end": "2026-12-16T00:01:35Z"
+}

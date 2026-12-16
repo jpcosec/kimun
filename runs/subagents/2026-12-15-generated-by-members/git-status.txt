@@ -1,3 +1,8 @@
-?? runs/subagents/2026-12-15-generated-by-members/board.txt
-?? runs/subagents/2026-12-15-generated-by-members/git-status.txt
-?? runs/subagents/2026-12-15-generated-by-members/task.txt
+ M .sldb/store.yaml
+ M desk/tasks/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta.md
+ M runs/subagents/2026-12-15-generated-by-members/board.txt
+ M runs/subagents/2026-12-15-generated-by-members/git-status.txt
+ M runs/subagents/2026-12-15-generated-by-members/task.txt
+?? desk/reviews/
+?? runs/subagents/20261216-000054/
+?? runs/subagents/20261216-000124/

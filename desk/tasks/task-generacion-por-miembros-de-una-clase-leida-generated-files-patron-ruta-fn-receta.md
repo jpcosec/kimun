@@ -1,15 +1,17 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-15T20:10:21Z'
+  at: '2026-12-16T00:02:04Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta
-status: draft
+status: ready_for_closeout
 summary: ''
 tags: []
-current_node: ritual-execution
-history: []
+current_node: ritual-closeout
+history:
+- task_hands_to_testing
+- task_hands_to_closeout
 references: []
 depends_on: []
 pills: []

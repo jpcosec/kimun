@@ -1,0 +1,9 @@
+{
+  "key": "task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/preflight",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "85968edf6b3f4e6750c6ec94661c826183702fbd05d6d28915be393c31ccda09",
+  "output_sha256": "91e8edc21bff2f3649a60c9fa98502c6e94c52fcef13f42397eeb2b2730645c6",
+  "start": "2026-12-16T00:00:54Z",
+  "end": "2026-12-16T00:01:03Z"
+}
