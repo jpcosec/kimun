@@ -122,45 +122,53 @@
 
 ## 1. Qué hay hoy
 
+> Actualizada el 2026-12-16 al layout Polylith (`docs/v2/19-polylith.md`): el código vive en
+> `components/<c>/src/kimun/<c>/` detrás de `kimun.<c>.interface.*`, más las bases `cli`,
+> `http` y `mcp`; los nombres `kernel.*`/`lib.*`/`face.*` de antes son historia.
+
 kimun es Clojure `.cljc` sobre Babashka, **sin store**: proposiciones `(R A B)` en contexto,
 identidad por contenido SHA-256 (el hash detecta mutaciones, no es identidad — `14 §21`) y
 superficies que las leen, las consultan y las sirven. Cada capacidad tiene su dueño:
 
-- **Núcleo (anillo 0)** — `kernel.graph.{db,types,literal}` y `kernel.base.{ref,canon}`: el
-  grafo inmutable de proposiciones, sus 7 clases de nodo y 4 de relación, la procedencia
-  (`:how`, `:by`) y la identidad canónica. `kernel.query.datalog` lo consulta y
-  `kernel.support` calcula lo que un cambio sostiene.
-- **Anclaje y lenguajes** — `kernel.anchoring.{declared,marks}` y `kernel.trees.language`; las
-  lenguas viven en `lib.markdown`, `lib.clojure` y `lib.code` (un adaptador genérico de
-  tree-sitter para Python/JS/TS/TSX/SQL), con el registro en `lib.languages`. El pod
-  (`pods/treesitter`, `kimun.host.treesitter`) es el único parser; las anclas se exportan como
-  Web Annotation. `kimun/packages/code/symbols` (anillo 1) declara los símbolos y los comandos de
-  CLI como proposiciones sobre esas anclas (`identifier`, `isPartOf`, `signature`, `language`,
-  `type`, `decorator`; `Command`/`Argument`).
-- **Proyecciones y modelos** — `kernel.projection.write` (escritura transaccional con lock,
-  rollback y `prov:Activity`), `lib.models.*` (`def-projection` con forma SHACL, herencia de
-  clases, `fields get|set`, `extract|render|validate`).
-- **Declaraciones y sesión** — `lib.declare.*` y `lib.session.*`: `declare
-  read|add|anchors|terms|about|members|generate|preview` evalúan archivos Clojure bajo
-  `kimun/` con `sci` aislado; los contextos comparten relaciones y funciones públicas (`defn`/`fn`);
-  los lectores por clase y las recetas de `generated` corren sobre esas proposiciones.
-- **Grafo, RDF y estándares** — `lib.rdf.{turtle,sparql,shapes,reason,iri}`: Turtle/TriG
-  determinista, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; 20 vocabularios
-  compilados en `resources/kimun/vocab/` (más `scxml`, declarado a mano); `lib.pkg` con `pkg.edn`, anillos y resolución
-  (bundled, `kimun/packages/*`, `kimun.lock.edn`).
-- **Acción y vida** — `kernel.action.{hooks,rules}`, `kimun.scxml.machine` y `ops.detector`:
-  hooks antes de una escritura y tras un cambio detectado, reglas cerradas
-  mutación × clase → acción con sellos de idempotencia, detector residente y máquinas de estado
-  (SCXML) para el ciclo de vida de un nodo.
-- **Caras** — `face.cli` (`eval`, `repl`, `declare`, `stores`, `types`, `pkg`, …),
-  `face.http` (`serve` seguro por defecto), `face.mcp` (39 herramientas sobre stdio) y
-  `face.code_mode` (SDK de solo lectura en un subproceso).
+- **Núcleo** — `graph` (`db`, `types`, `literal`, `hierarchy`, `odrl`) y `base` (`ref`,
+  `canon`): el grafo inmutable de proposiciones, sus clases de nodo y de relación, la
+  procedencia (`:how`, `:by`) y la identidad canónica. `query` (Datalog) lo consulta y `support`
+  calcula lo que un cambio sostiene. `isa` es builtin también en las declaraciones.
+- **Anclaje y lenguajes** — `anchoring` y `trees`; las lenguas viven en `markdown`, `clojure`,
+  `yaml` y `code` (adaptador genérico de tree-sitter para Python/JS/TS/TSX/SQL), con el
+  registro en `languages`. El pod (`pods/treesitter`, puerto `ports`) es el único parser; las
+  anclas se exportan como Web Annotation. Los PDF entran por `pdf`: un extractor (PyMuPDF,
+  si no poppler) da bloques con página y caja, y `kimun pdf ingest` escribe una proyección
+  `<nombre>.pdf.md` derivada.
+- **Proyecciones y modelos** — `projection` (escritura transaccional con lock, rollback y
+  `prov:Activity`) y `models` (`def-projection` con forma SHACL, herencia de clases,
+  `fields get|set`, `extract|render|validate`, roundtrip con igualdad semántica aparte de la
+  de bytes; `:edit-policy` acepta una política ODRL).
+- **Declaraciones y sesión** — `declare` y `session`: `declare
+  read|add|remove|anchors|terms|about|members|generate|preview` evalúan archivos Clojure bajo
+  `kimun/` con `sci` aislado; los lectores por clase y las recetas de `generated` (también por
+  miembros de una clase leída) corren sobre esas proposiciones.
+- **Grafo, RDF y estándares** — `rdf`: Turtle/TriG determinista con PROV-O completo por
+  `:how`, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; vocabularios compilados
+  en `resources/kimun/vocab/`; `pkg` con `pkg.edn`, anillos y resolución. El valor operacional
+  de G (`operational-value`) es un reporte SHACL por contexto (`:true|:false|:unknown`).
+- **Escritura y búsqueda (pedidos de legos K1–K6)** — en `ops`: toda escritura pasa por el
+  registro de actividades (`refs/kimun/activities`, `kimun history list|show|revert`),
+  `edit-file!` con hash esperado, `grep` de contenido, `search-terms` (BM25 sobre términos del
+  grafo, `kimun search`, con `--eval` para hit@k/MRR) y aserciones persistentes.
+- **Acción y vida** — `action` (hooks y reglas cerradas mutación × clase → acción), `scxml`
+  (máquinas de estado del ciclo de vida) y el detector residente de `ops`.
+- **Caras** — bases `cli` (`eval`, `repl`, `declare`, `stores`, `types`, `pkg`, `search`,
+  `pdf`, `pod`, …), `http` (`serve` seguro por defecto, cuerpo hasta 2 MiB) y `mcp` (46
+  herramientas sobre stdio, más extensiones de proceso con `--extension`); `code-mode` (SDK de
+  solo lectura en un subproceso). Cliente Python en `python/kimun` (`bb wheel`).
 - **Monitoreo con git** — `stores seen|changed|sense|health|heartbeat` y el puntero opcional
   `.kimun/seen.edn`: git dice qué archivo cambió; dentro de un archivo solo importa lo anclado.
 - **Inclusión y empaquetado** — `kimun.include.edn` (`include check|gitignore|hook`), `bb jar`,
-  `bb release` y el launcher; el bundle lleva el pod de su plataforma.
-- **No implementado** — el evaluador anclado (S4/S5), la capa G (espera `D-G`), los embeddings
-  (`G3`), el cliente Python (`C2`, diferido por la decisión 47) y la paridad de host Node.
+  `bb release` (última publicada: `v2.0.0-alpha.3`) y el launcher; el bundle lleva el pod de su
+  plataforma, y `kimun pod install|path` lo resuelve para un proyecto que vendoriza kimun.
+- **No implementado** — el evaluador anclado (S4/S5), el resto de la capa G (`G1`–`G3`: la
+  relectura de las fuentes, consultas justificadas y embeddings) y la paridad de host Node.
   Detalle: `06 §6`, `12 §1`.
 
 ## 2. Medidas
