@@ -67,7 +67,7 @@ pasar por una superficie (ver §5).
 |---|---|---|---|
 | `sldb.api.notations`: `load_spec`, `validate_spec`, `resolve_view`, `evaluate_projection_view`, `node_id`, `SpecSync` (`inventario §2.2`) | `kimun view` y `kimun view export --notation` (`bases/cli/src/kimun/cli/main.cljc`), notaciones en `components/notation/src/kimun/notation/` | CLI | alpha |
 | `sldb.mcp.{changes,paging,registry,write}`: `ReadTools`/`WriteTools`, `PROPOSES`/`READ_ONLY`/`WRITES` (`inventario §2.2`) | `kimun mcp` (`bases/cli/src/kimun/cli/main.cljc`), herramientas `kimun_*` con `:read-only` explícito (`bases/mcp/src/kimun/mcp/mcp.cljc`) | MCP | alpha (nombres y conjunto de herramientas no son los de sldb) |
-| `python -m sldb mcp --extension specir.mcp_extension:register` (`inventario §5`) | sin extensiones de proceso todavía; **aceptadas por el dueño (2026-12-15)**: mecanismo en la base `mcp` de Polylith (aparte de los paquetes de Anillo 4), implementación pendiente | MCP | ninguna (gap aceptado, diseño en `preguntas-abiertas`) |
+| `python -m sldb mcp --extension specir.mcp_extension:register` (`inventario §5`) | `kimun mcp --extension 'CMD ARGS'`: CMD es un servidor MCP por stdio cuyas herramientas se montan junto a las de kimun (`bases/mcp/src/kimun/mcp/extension.cljc`, 2026-12-15) | MCP | alpha |
 | `import sldb.api as api` + `create_document`, `save_document_payload`, `load_runtime_documents` (29 sitios, `inventario §2`) | `kimun extract`/`render`/`validate` y `kimun declare generate` (documentos generados desde proposiciones) | CLI | alpha |
 | `sldb.models.notation.diagram_specs.*`, `BaseDiagram`, `DiagramType`, `DiagramStoreEnvelope` (`inventario §2.2`) | las notaciones de `lib/notation/` y `kimun view export`; el envoltorio de diagrama es de spec2viz | CLI | ninguna (gap: no hay clases de diagrama expuestas) |
 
@@ -151,7 +151,7 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
   marcado *alpha* puede crecer, y crece con campos nuevos, nunca quitando los citados aquí.
 - **Paridad con sldb.** No habrá `stores check` con la forma de sldb, ni `models add`, ni
   `edges rebuild`, ni `rules check`, ni `.kg.json`. (Las extensiones de proceso en `mcp` salieron
-  de esta lista el 2026-12-15: aceptadas, con diseño en la base `mcp`.) Los
+  de esta lista el 2026-12-15: existen, como servidores MCP montados por la base `mcp`.) Los
   gaps de las tablas son gaps decididos por el retiro del store (2026-12-02, `05-estado.md`), no
   deuda pendiente.
 - **Escritura sobre un store v1.** `stores ingest --from-v1` es de sólo lectura; ningún consumidor

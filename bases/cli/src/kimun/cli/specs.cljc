@@ -39,6 +39,7 @@
    :install     {:desc "Install the pre-commit hook" :coerce :boolean}
    :interval    {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
    :iri         {:ref "IRI" :desc "Namespace IRI of the vocabulary (vocab compile)"}
+   :extension   {:ref "CMD" :desc "mcp: start CMD (an MCP server over stdio) and mount its tools; repeatable" :coerce [:string]}
    :key         {:ref "K" :desc "The key a projection field is read from (models add-field)"}
    :k           {:ref "N" :desc "Maximum hits (`search`: ranked graph terms; default 10)"}
    :class       {:ref "CLASS" :desc "Keep only terms that are or descend from CLASS (`search`)"}

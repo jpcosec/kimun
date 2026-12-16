@@ -469,6 +469,16 @@ La tabla nombra las **46** herramientas que `tools/list` anuncia hoy (medido el 
 `protocolVersion 2024-11-05` y `serverInfo {name kimun, version <VERSION>}`, y `tools/call`
 devuelve el envelope de siempre como `content[{type text, text "<json>"}]`.
 
+**Extensiones de proceso** (dueño, 2026-12-15; `bases/mcp/src/kimun/mcp/extension.cljc`):
+`kimun mcp --extension 'CMD ARGS'` (repetible) arranca CMD, que es a su vez un servidor MCP por
+stdio —no hay protocolo propio—, le hace `initialize` y `tools/list` y monta sus herramientas junto
+a las de kimun; `tools/call` de una de ellas se reenvía al proceso y su `result` vuelve tal cual.
+`:read-only` es la anotación estándar `readOnlyHint` que declara la extensión. Un nombre que choca
+con una herramienta de kimun no se monta (aviso por stderr); una extensión que no arranca o no
+contesta en 30 s no monta nada; una que muere o no contesta una llamada da el error JSON-RPC
+-32603 con `data {type mcp/extension-failed, extension CMD}` y el servidor sigue. Las herramientas
+de una extensión no entran en la cuenta de la tabla (son del proceso, no de kimun).
+
 Lo que supone del protocolo (sin poder contrastarlo con la especificación): `tools/list` devuelve `{tools [{name description inputSchema annotations {readOnlyHint bool}}]}`; `tools/call` recibe `{name arguments}` y devuelve `{content [{type "text" text}] isError bool}`; `initialize` devuelve `{protocolVersion capabilities serverInfo {name version}}`, con la versión pedida si es `2024-11-05`, `2025-03-26` o `2025-06-18`, y `2024-11-05` si no; `ping` devuelve `{}`; las notificaciones (sin `id`) y las respuestas del cliente nunca se contestan; un método desconocido es `-32601` y unos `params` inválidos `-32602`; no hay lotes JSON-RPC (un arreglo es `-32600`); un valor de cadena (suelto o dentro de un arreglo) que empieza por `-` es `-32602` y `run` no se llama, para que ninguna herramienta reciba opciones que su esquema no declara.
 
 ### resident

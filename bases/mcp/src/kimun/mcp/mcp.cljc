@@ -381,7 +381,9 @@
 
 (defn- result [id r] {"jsonrpc" "2.0" "id" id "result" r})
 
-(defn- rpc-error [id code message] {"jsonrpc" "2.0" "id" id "error" {"code" code "message" message}})
+(defn- rpc-error
+  ([id code message] {"jsonrpc" "2.0" "id" id "error" {"code" code "message" message}})
+  ([id code message data] (assoc-in (rpc-error id code message) ["error" "data"] data)))
 
 (defn- call-tool
   "The result of `tools/call` for a valid call: the envelope as JSON text, `isError` when it failed."
@@ -415,6 +417,15 @@
       (cond
         (not (map? params)) (rpc-error id -32602 "tools/call needs params")
         (nil? tool) (rpc-error id -32602 (str "unknown tool: " (pr-str name)))
+        ;; a process extension validates its own arguments; a dead or silent one is
+        ;; a typed -32603 and the server keeps serving (docs/v2/06 §mcp, 2026-12-15)
+        (:extension tool)
+        (try (result id ((requiring-resolve 'kimun.mcp.extension/call!) (:extension tool) name arguments))
+             (catch clojure.lang.ExceptionInfo e
+               (if (= :mcp/extension-failed (:type (ex-data e)))
+                 (rpc-error id -32603 (ex-message e)
+                            {"type" "mcp/extension-failed" "extension" (:extension (ex-data e))})
+                 (throw e))))
         :else (if-let [msg (invalid-arguments tool arguments)]
                 (rpc-error id -32602 (str name ": " msg))
                 (result id (call-tool tool arguments ctx)))))
