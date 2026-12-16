@@ -401,7 +401,7 @@ lectura para `get`.
 
 ### serve
 
-`serve [start] [--port N] [--host H] [--token T] [--cors]`. Bloquea hasta interrupción; def. `127.0.0.1:8787`. `--token` (o `$KIMUN_SERVE_TOKEN`) exige `Authorization: Bearer TOKEN` (comparación en tiempo constante). Contrato de seguridad (evidencia `runs/subagents/2026-11-16-serve-seguro/`):
+`serve [start] [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]`. Bloquea hasta interrupción; def. `127.0.0.1:8787`, cuerpo hasta 8 MiB si no se pasa `--max-body` (SERVE-4: el valor por defecto sigue siendo decisión del dueño). `--token` (o `$KIMUN_SERVE_TOKEN`) exige `Authorization: Bearer TOKEN` (comparación en tiempo constante). Contrato de seguridad (evidencia `runs/subagents/2026-11-16-serve-seguro/`):
 
 - **Arranque.** Un `--host` que no sea loopback (`127.0.0.0/8`, `::1`, `localhost`) sin token no arranca (`cli/usage`); `--token ""` o variable vacía es `cli/usage`, no «sin auth»; `--cors` sin token es `cli/usage`. No hay `--insecure`.
 - **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths`.
@@ -550,9 +550,10 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/api/search` | `search` (`?q=`, `k=`, `class=`; K6: términos del grafo rankeados) |
 | POST (cuerpo) | `/api/eval`, `/api/author/save`, `/api/author/declare`, `/api/author/edit`, `/api/history/revert`, `/save`, `/detector/tick`, `/db/query` | ver «Cuerpo y costo de parseo» abajo |
 
-**Cuerpo y costo de parseo en `serve` (SERVE-4, detalle pedido el 2026-12-15; tope a decidir).**
-Hoy no hay tope propio: corre el de http-kit, 8 MiB (8388608 bytes, `org.httpkit.server`:
-`:max-body`), porque `start!` no pasa `:max-body`. El cuerpo se lee entero a un string
+**Cuerpo y costo de parseo en `serve` (SERVE-4, detalle pedido el 2026-12-15; valor a decidir).**
+El knob existe: `serve --max-body BYTES` (positivo, si no `cli/usage`) llega a http-kit como
+`:max-body`; sin la opción corre el de la librería, 8 MiB (8388608 bytes). Cambiar el valor por
+defecto sigue siendo la decisión pendiente. El cuerpo se lee entero a un string
 (`body-text`) y se parsea una vez (JSON con cheshire en `/api/*` vía `parse-json-body`;
 textos crudos en `save`/`author/save`). Costo de parseo por ruta: `/api/eval` y
 `/api/author/declare` evalúan Clojure/EDN del cuerpo (el caro); `/api/author/save` y `/save`

@@ -13,7 +13,15 @@
   {:port {:ref "N" :desc "TCP port (default 8787; 0 picks a free one)"}
    :host {:ref "HOST" :desc "Address to bind (default 127.0.0.1; a non-loopback host needs a token)"}
    :token {:ref "TOKEN" :desc "Require `Authorization: Bearer TOKEN` (else $KIMUN_SERVE_TOKEN; none = loopback only; empty is an error)"}
-   :cors {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}})
+   :cors {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
+   :max-body {:ref "BYTES" :desc "Max request body in bytes (default: http-kit 8 MiB; SERVE-4)"}})
+
+(defn- parse-max-body [v]
+  (when (some? v)
+    (let [n (try (#?(:clj Long/parseLong :cljs js/parseInt) (str/trim (str v))) (catch #?(:clj Exception :cljs :default) _ nil))]
+      (if (and (integer? n) (pos? n))
+        (long n)
+        (err/raise :cli/usage (str "--max-body needs a positive integer (bytes), got `" v "`") {:option "max-body" :value v})))))
 
 (defn- parse-port [v]
   (if (nil? v)
@@ -35,6 +43,7 @@
         token (http/resolve-token (:token opts) env)
         server (http/start! {:store (:store opts) :token token :cwd cwd :env env
                              :host (:host opts) :port port :cors? (boolean (:cors opts))
+                             :max-body (parse-max-body (:max-body opts))
                              :run run})]
     (println (str "kimun serve on http://" (:host server) ":" (:port server)
                   " (store=" (or (:store opts) "auto") ", auth=" (if token "on (bearer token required)" "off") ")"))

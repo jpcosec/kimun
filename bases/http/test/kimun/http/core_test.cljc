@@ -240,4 +240,6 @@
     (is (= "cli/usage" (get-in (serve/dispatch "stop" [] {} ctx) [:error :type])))
     (doseq [p ["x" "-1" "70000" "1.5"]]
       (is (= :cli/usage (:type (ex-data (try (serve/dispatch nil [] {:port p} ctx) (catch Exception e e))))) p))
-    (is (= #{:port :host :token :cors} (set (keys serve/spec))))))
+    (doseq [mb ["x" "0" "-5"]]
+      (is (= :cli/usage (:type (ex-data (try (serve/dispatch nil [] {:max-body mb} ctx) (catch Exception e e))))) mb))
+    (is (= #{:port :host :token :cors :max-body} (set (keys serve/spec))))))

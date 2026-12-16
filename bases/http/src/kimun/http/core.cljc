@@ -245,7 +245,10 @@
                  bound (atom nil)
                  detector-box (or (:detector-box config) (atom nil))
                  srv (hk/run-server (handler routes (assoc config :bound-port bound :detector-box detector-box))
-                                    {:ip host :port (or (:port config) 0) :legacy-return-value? false})]
+                                    (cond-> {:ip host :port (or (:port config) 0) :legacy-return-value? false}
+                                      ;; SERVE-4 knob (2026-12-16): unset keeps http-kit's 8 MiB;
+                                      ;; the value itself is the owner's pending decision
+                                      (:max-body config) (assoc :max-body (long (:max-body config)))))]
              (reset! bound (hk/server-port srv))
              {:host host
               :port (hk/server-port srv)
