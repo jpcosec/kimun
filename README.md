@@ -15,9 +15,9 @@ debería exigir nada al resto.»
 
 ## Status
 
-**kimun is still being re-architected, and it already ships an executable bundle: `v2.0.0-alpha.2`
-(2026-12-13, five platform bundles with their pods; `v2.0.0-alpha.1` was 2026-12-12 and is
-superseded).** The direction is the one
+**kimun is still being re-architected, and it already ships an executable bundle: `v2.0.0-alpha.3`
+(2026-12-16, five platform bundles with their pods; `v2.0.0-alpha.2` was 2026-12-13 and
+`v2.0.0-alpha.1` was 2026-12-12, both superseded).** The direction is the one
 above; the plan, in stages, is `docs/v2/drafts/plan-producto.md` (approved by the owner on
 2026-11-16; its last section says how far each stage is). What works today, in two blocks.
 
@@ -47,8 +47,8 @@ not owner decisions.
 
 ## Install
 
-`v2.0.0-alpha.2` is published as a GitHub release (2026-12-13; five platform bundles with their
-pods; `v2.0.0-alpha.1` came on 2026-12-12 and was superseded) from
+`v2.0.0-alpha.3` is published as a GitHub release (2026-12-16; five platform bundles with their
+pods; `v2.0.0-alpha.2` came on 2026-12-13 and `v2.0.0-alpha.1` on 2026-12-12, both superseded) from
 `.github/workflows/release.yml` (tag `v*` → pod matrix → `bb lint`/`test`/`oracle` → reviewer
 in `environment: release`). Since 2026-12-13 the workflow also runs `python/tests`; the Python
 wrapper (`python/kimun`, `docs/v2/18 §6`) talks to the CLI and `serve` by subprocess.

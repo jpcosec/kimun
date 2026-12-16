@@ -109,7 +109,7 @@
     (is (str/includes? readme "docs/v2/drafts/plan-producto.md"))
     ;; 2026-12-14: alpha.2 is published while the re-architecture continues
     (is (str/includes? readme "still being re-architected"))
-    (is (str/includes? readme "v2.0.0-alpha.2"))
+    (is (str/includes? readme "v2.0.0-alpha.3"))
     (is (str/includes? readme "`D-G`"))
     (is (not (str/includes? readme "remain open under")))
     (is (str/includes? faq "not yet implemented"))
