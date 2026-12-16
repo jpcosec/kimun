@@ -24,3 +24,16 @@
           (is (= 413 (:status r)) (str r))
           (is (re-find #"max request body 64" (str (:body r))))))
       (finally (http/stop! srv)))))
+
+(deftest the-default-cap-is-2-mib
+  (is (= (* 2 1024 1024) http/default-max-body))
+  (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :run stub-run :env {}})
+        url (str "http://127.0.0.1:" (:port srv) "/api/eval")]
+    (try
+      (let [r @(client/post url {:body (json/generate-string {"code" (apply str (repeat (+ 10 http/default-max-body) "x"))})
+                                 :headers {"content-type" "application/json"}})]
+        ;; the server answers 413 and closes; a client still uploading may see the reset
+        ;; instead of the status. Either way the handler never ran (it would answer 200).
+        (is (or (= 413 (:status r)) (some? (:error r))) (str (select-keys r [:status :error])))
+        (is (not= 200 (:status r)) "a body over 2 MiB is rejected without --max-body"))
+      (finally (http/stop! srv)))))

@@ -14,7 +14,7 @@
    :host {:ref "HOST" :desc "Address to bind (default 127.0.0.1; a non-loopback host needs a token)"}
    :token {:ref "TOKEN" :desc "Require `Authorization: Bearer TOKEN` (else $KIMUN_SERVE_TOKEN; none = loopback only; empty is an error)"}
    :cors {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
-   :max-body {:ref "BYTES" :desc "Max request body in bytes (default: http-kit 8 MiB; SERVE-4)"}})
+   :max-body {:ref "BYTES" :desc "Max request body in bytes (default 2 MiB; SERVE-4)"}})
 
 (defn- parse-max-body [v]
   (when (some? v)

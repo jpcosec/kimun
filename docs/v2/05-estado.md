@@ -9,6 +9,10 @@
 > proyección es regenerable, con el sha256 de la fuente en su cabecera. El localizador de ancla
 > por página (`:pdf-page`, `02`) queda pendiente para el registro de lenguajes.
 
+> **Nota 2026-12-16:** `v2.0.0-alpha.3` publicada (cinco bundles con sus pods + `SHA256SUMS`;
+> publicación aprobada con el «dale nomas» del dueño). SERVE-4 cerrada: `serve` acepta cuerpos de
+> hasta 2 MiB por defecto, `--max-body BYTES` lo cambia. `isa` es builtin en las declaraciones.
+>
 > **Nota 2026-12-15 (Plannotator, respuestas del dueño):** criterio común: usar las ontologías
 > estándar ya enviadas (`resources/kimun/vocab/`) en vez de vocabulario propio. (1) Capa G: el
 > valor TRUE/FALSE/UNKNOWN es un `sh:ValidationReport` calculado por contexto (TRUE =

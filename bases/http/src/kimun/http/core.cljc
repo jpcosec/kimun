@@ -231,6 +231,12 @@
 
 ;; ------------------------------------------------------------------- server
 
+(def default-max-body
+  "Largest request body `serve` accepts by default, in bytes: 2 MiB (SERVE-4,
+   owner 2026-12-16). Larger bodies are a 413 before any handler runs;
+   `serve --max-body BYTES` changes it."
+  (* 2 1024 1024))
+
 (defn start!
   "Starts an http-kit server for `routes` (default `routes`) with `config`
    (see `handler`) plus `:host` (default \"127.0.0.1\") and `:port` (default 0 =
@@ -245,10 +251,10 @@
                  bound (atom nil)
                  detector-box (or (:detector-box config) (atom nil))
                  srv (hk/run-server (handler routes (assoc config :bound-port bound :detector-box detector-box))
-                                    (cond-> {:ip host :port (or (:port config) 0) :legacy-return-value? false}
-                                      ;; SERVE-4 knob (2026-12-16): unset keeps http-kit's 8 MiB;
-                                      ;; the value itself is the owner's pending decision
-                                      (:max-body config) (assoc :max-body (long (:max-body config)))))]
+                                    ;; SERVE-4 (owner, 2026-12-16: «dale nomas» to the recommended
+                                    ;; option): 2 MiB by default, `--max-body` to change it
+                                    {:ip host :port (or (:port config) 0) :legacy-return-value? false
+                                     :max-body (long (or (:max-body config) default-max-body))})]
              (reset! bound (hk/server-port srv))
              {:host host
               :port (hk/server-port srv)
