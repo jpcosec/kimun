@@ -1,5 +1,7 @@
 # Evaluador anclado: rediseño sobre lo que existe hoy
 
+**Aprobado por el dueño el 2026-12-16** («Dale nomas, corregimos despues. Lo unico es que necesito que no tengamos cosas implementadas 2 veces»); las preguntas de §5 las decidió el coordinador (ver §5). Referencia para el desazucarado, del dueño: Rabbit, un lenguaje natural controlado para autorar ontologías OWL (Hart et al., 2008, doi:10.1007/978-3-540-68234-9_27): separa gramática lingüística, vocabulario ontológico y semántica formal.
+
 Borrador de Claude, 2026-12-16, para la tarea `task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy`. El dueño pidió «Diseñarlo de nuevo sobre lo que existe hoy» (Plannotator, 2026-12-16). Es un borrador: nada se implementa hasta que el dueño lo apruebe.
 
 El diseño anterior está en `docs/archive/v2/09-evaluador-anclado.md` (2026-10-08, nunca implementado). Se escribió para un kimun con store, `TransactionPlan`, outbox y `session.edn`, que ya no existe. Este documento conserva la idea y reemplaza cada pieza por la que hoy hace ese trabajo.
@@ -76,7 +78,11 @@ Hoy `next`, `check`, `rel`, `anchors`, `anchor add` y `derive` devuelven `eval/n
 
 Mientras no se implemente, los retirados pasan a responder `cli/usage` nombrando su reemplazo, en vez del `eval/not-available` genérico.
 
-## 5. Preguntas para el dueño
+## 5. Preguntas (decididas por el coordinador, 2026-12-16; el dueño delegó)
+
+Decisiones: (1) cuentan las etiquetas que ya leen los títulos de búsqueda (`dcterms:title`, `rdfs:label`, `skos:altLabel`…), reutilizadas; (2) `check` da el valor operacional SHACL de cada hecho sobre A (el estado de anclas queda para un segundo corte); (3) `next` sin máquina falla con `:missing` (exit 1); (4) `anchors` / `anchor add` / `derive` se retiran con `cli/usage` y su reemplazo.
+
+Preguntas originales:
 
 1. **Etiquetas en la resolución (§3.1, paso 3):** ¿cuentan `rdfs:label`, `skos:altLabel` y `dcterms:title`, o solo `skos:altLabel` como alias explícito?
 2. **`check`:** ¿basta con SHACL más el valor operacional, o `check` también debe verificar las anclas del término (`declare anchors` sobre A)?

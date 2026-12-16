@@ -37,6 +37,16 @@
    "sparql"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.sparql/dispatch sub args opts ctx))
    "graph"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.graph/dispatch sub args opts ctx))
    "search"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.search/dispatch sub args opts ctx))
+   ;; the anchored evaluator's verbs (docs/v2/drafts/diseno-evaluador-anclado.md): `sub` is the
+   ;; first symbol, so it is put back in front of the rest
+   "related"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.evaluate/related-cmd (vec (remove nil? (cons sub args))) opts ctx))
+   "rel"      (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.evaluate/rel-cmd (vec (remove nil? (cons sub args))) opts ctx))
+   "common"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.evaluate/common-cmd (vec (remove nil? (cons sub args))) opts ctx))
+   "check"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.evaluate/check-cmd (vec (remove nil? (cons sub args))) opts ctx))
+   "next"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.evaluate/next-cmd (vec (remove nil? (cons sub args))) opts ctx))
+   "anchors"  (fn [sub args opts ctx] ((lazy-call 'kimun.cli.commands.evaluate/retired-cmd "anchors") args opts ctx))
+   "anchor"   (fn [sub args opts ctx] ((lazy-call 'kimun.cli.commands.evaluate/retired-cmd "anchor") args opts ctx))
+   "derive"   (fn [sub args opts ctx] ((lazy-call 'kimun.cli.commands.evaluate/retired-cmd "derive") args opts ctx))
    "grep"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.grep/dispatch sub args opts ctx))
    "models"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.models/dispatch sub args opts ctx))
    "vocab"    (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.vocab/dispatch sub args opts ctx))
@@ -90,6 +100,9 @@
              "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
              "  search QUERY… [--k N] [--class C] [--ranker bm25|embedding|hybrid]   ranked search over the graph's terms: [{:id :title :score :tags :ranker}]; hybrid (BM25 + embeddings) by default when the optional adapter is active (bb embeddings-env), else bm25; --class keeps terms that are, descend from, or are instances of C"
              "  search --eval FILE [--k N] [--class C]   evaluate the search against a YAML question set: {n hit-at-1 hit-at-k mrr tag-hit-at-k}"
+             "  related A | rel A B | common A B   the anchored evaluator: symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions), then the graph traversals"
+             "  check A | next A   facts about A with their operational value (SHACL) | A's state in its SCXML machine and the events it accepts"
+             "  anchors | anchor add | derive   retired evaluator stubs: they answer cli/usage naming their replacement (declare anchors, declare add, generated)"
              "  graph path FROM TO [--relation R] [--directed] | order [--relation R] | components [--relation R] | similar ID [--relation R] [--limit N]   shortest path, dependency layers, components/isolated, or nodes sharing targets"
              "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"
              "  models list [--counts] | show NAME | check [NAME]   the (def-projection …) models the project declares (--counts adds how many documents each links and reads), the rules of one, or whether the documents they link round-trip"

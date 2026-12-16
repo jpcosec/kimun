@@ -9,3 +9,5 @@
 (defn search-eval-in-db "Delegates to `kimun.ops.sdk.corpus/search-eval-in-db`: (search-eval-in-db db questions {:k :class :depth}) -> {:k :aggregate :questions :out-of-coverage}." [& args] (apply impl/search-eval-in-db args))
 
 (defn search-terms "Delegates to `kimun.ops.sdk.corpus/search-terms-in-session`: (search-terms session query {:k n :class c}) -> [{:id :title :score :tags :ranker}] over the session's live db." [& args] (apply impl/search-terms-in-session args))
+
+(defn resolve-symbol-in-db "Delegates to `kimun.ops.sdk.corpus/resolve-symbol-in-db`: the evaluator's symbol resolution (resolved | ambiguous | missing), never choosing among candidates." [& args] (apply impl/resolve-symbol-in-db args))

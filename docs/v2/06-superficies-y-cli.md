@@ -615,10 +615,14 @@ las filas `RS1`/`RS2`/`C2` que citan este mapeo como historia.
 
 Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
 
-- **Evaluador anclado** (S4/S5 de la planificación retirada). El grupo `eval` **sí** existe
-  (`kimun eval '(+ 1 2)'` → exit 0), pero no hay evaluador anclado: `next`, `check`, `rel`,
-  `anchors`, `anchor add` y `derive` devuelven `eval/not-available` (exit 6), y tampoco hay
-  `.kimun/session.edn` ni outbox. Diseño en `docs/archive/v2/09-evaluador-anclado.md`.
+- **Evaluador anclado: primer corte hecho (2026-12-16, diseño aprobado en
+  `docs/v2/drafts/diseno-evaluador-anclado.md`).** `kimun related A`, `rel A B`, `common A B`,
+  `check A` y `next A` resuelven sus símbolos contra el grafo (nombre exacto o único nombre local,
+  si no un título o etiqueta declarada; ambiguo exit 2, inexistente exit 1 con sugerencias de
+  `search-terms`, nunca adivina) y delegan en lo que ya existe (recorridos de `graph`,
+  `operational-value`, máquinas SCXML). `anchors`, `anchor add` y `derive` se retiraron:
+  responden `cli/usage` nombrando su reemplazo. **Falta:** `next A --advance` (aplicar la
+  transición por el registro de actividades).
 - ~~**Task `bb wheel`**~~ **existe desde el 2026-12-16**: `bb wheel` construye
   `target/python/kimun-<versión PEP 440>-py3-none-any.whl` con `uv`; la versión del cliente
   sigue a `resources/VERSION` (`2.0.0-alpha.3` → `2.0.0a3`, comprobado por

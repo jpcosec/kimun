@@ -239,6 +239,33 @@
   [sess query opts]
   (search-terms-in-db (:db (session/snapshot sess)) query opts))
 
+(defn resolve-symbol-in-db
+  "Resolves the symbol `s` (a string) against the graph of `db`, the cascade of
+   docs/v2/drafts/diseno-evaluador-anclado.md §3.1, never choosing among candidates:
+   a term or relation named exactly `s` (or whose local name, after the last `/`, is
+   `s` in exactly one context) is `{:status :resolved :term t :via :name}`; else a
+   declared title/label (`dcterms:title`, `rdfs:label`, `skos:altLabel`…, the ones
+   search titles read) equal to `s` (case-insensitive) naming one term is
+   `{:status :resolved :term t :via :label}`; several candidates at either step are
+   `{:status :ambiguous :candidates [...]}`; none is `{:status :missing :symbol s
+   :suggestions [...]}`, the suggestions being the first `search-terms` hits, which
+   resolution never uses."
+  [db s]
+  (let [s (str s)
+        names (into (set (map :term (graph-db/terms db))) (keys (:relations db)))
+        exact (if (contains? names s) [s] (vec (sort (filter #(= s (local-name %)) names))))
+        lower (str/lower-case s)
+        by-label (->> (declared-titles (title-props (:propositions db)))
+                      (keep (fn [[term title]] (when (= lower (str/lower-case (str title))) term)))
+                      distinct sort vec)]
+    (cond
+      (= 1 (count exact)) {:status :resolved :symbol s :term (first exact) :via :name}
+      (< 1 (count exact)) {:status :ambiguous :symbol s :candidates exact}
+      (= 1 (count by-label)) {:status :resolved :symbol s :term (first by-label) :via :label}
+      (< 1 (count by-label)) {:status :ambiguous :symbol s :candidates by-label}
+      :else {:status :missing :symbol s
+             :suggestions (mapv :id (search-terms-in-db db s {:k 3 :ranker :bm25}))})))
+
 (defn search-eval-in-db
   "Evaluates `search-terms-in-db` against a question set (tutor_apoe, 2026-12-15):
    `questions` `[{:id :question :expected_atom_ids [...] :expected_tags [...]}]`
@@ -399,6 +426,9 @@
        (fn
          ([query] (run-rank query {}))
          ([query opts] (run-rank query opts))))
+     'resolve-symbol
+     (fn [s] (resolve-symbol-in-db (current-db) s))
+
      'search-eval
      (fn
        ([questions] (search-eval-in-db (current-db) questions {}))

@@ -167,6 +167,12 @@
     :read-only true
     :doc "G's operational value of a fact (D-G, 2026-12-15): a SHACL-derived index, never asserted. :true when a shape of the context covers (R A B) (targets A, has sh:property with sh:path R) and pySHACL reports no sh:Violation on it; :false with any violation; :unknown when no shape covers it. Answers {:value :results :shapes :context}."
     :example "(operational-value \"prop:0d19…\")"}
+   {:name "resolve-symbol"
+    :signature "(resolve-symbol \"Task\")"
+    :category "search"
+    :read-only true
+    :doc "The anchored evaluator's symbol resolution: exact term/relation name (or unique local name), else a declared title/label; {:status :resolved :term :via} | {:status :ambiguous :candidates} | {:status :missing :suggestions} (suggestions are search-terms hits, never used to resolve)."
+    :example "(resolve-symbol \"Task\")"}
    {:name "search-eval"
     :signature "(search-eval questions) | (search-eval questions {:k n :class c :depth d})"
     :category "search"
