@@ -304,6 +304,13 @@ include:
     name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-preflight-1
   - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/bundle-1.md
     name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-bundle-1
+- model: TaskDocsDoc
+  paths:
+  - desk/tasks/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy.md
+  - desk/tasks/task-g1-leer-las-fuentes-y-reescribir-el-spec-de-la-capa-g.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-embeddings-opcionales-en-la-busqueda-g3.md
 graph_backend: networkx
 policy: {}
 project_graph:
