@@ -278,7 +278,6 @@ include:
   name_prefix: drawer-
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta.md
   - desk/tasks/task-prov-o-completo-para-how-by-decision-24-sobre-estandares.md
   - desk/tasks/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares.md
   - desk/tasks/task-extensiones-de-proceso-en-la-base-mcp.md
@@ -289,6 +288,12 @@ include:
     name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-preflight-1
   - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/bundle-1.md
     name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-bundle-1
+  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-tests-1.md
+    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-tests-1
+  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-commit-1.md
+    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-commit-1
+  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-atom-1.md
+    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-atom-1
 graph_backend: networkx
 policy: {}
 project_graph:
