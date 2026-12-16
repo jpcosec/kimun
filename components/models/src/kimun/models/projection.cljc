@@ -10,6 +10,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.literal :as literal]
+            [kimun.graph.interface.odrl :as odrl]
             [kimun.models.descriptor :as descriptor]
             [kimun.models.extract :as extract]
             [kimun.models.marker :as marker]
@@ -273,7 +274,13 @@
                             {:projection pname}))]
     (validate-projection! db proj)
     (let [specs (field-specs db proj)
-          ep (get-in proj [:spec :edit-policy])]
+          ep (let [ep (get-in proj [:spec :edit-policy])]
+               ;; an ODRL policy reference resolves to its decision (for an
+               ;; edit with no known author: only assignee-less rules apply)
+               (if (:policy ep)
+                 (let [d (odrl/decision db (:policy ep) nil)]
+                   (assoc ep :decision (:decision d) :decided-by (:reason d)))
+                 ep))]
       (cond-> {:projection pname
                :class (get-in proj [:spec :class])
                :shape (get-in proj [:spec :shape])

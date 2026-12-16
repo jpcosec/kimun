@@ -174,6 +174,23 @@
             rendered-2 (projection/render db "NoteDoc" extracted)]
         (is (= rendered-1 rendered-2))))))
 
+(deftest edit-policy-may-reference-an-odrl-policy
+  ;; decision 35 onto the shipped vocab.odrl (2026-12-15): :edit-policy
+  ;; {:policy P} resolves to the decision its declared ODRL rules dictate
+  (let [src (slurp (str fixture-root "/kimun/note.clj"))
+        with-odrl (-> src
+                      (str/replace "[vocab.sh :as sh]))" "[vocab.sh :as sh]\n            [vocab.odrl :as odrl]))")
+                      (str/replace "   :fields {note.model/id" "   :edit-policy {:policy \"editors\"}\n   :fields {note.model/id")
+                      (str "\n(odrl/permission editors open-rule)\n(odrl/action open-rule odrl/modify)\n"))]
+    (with-temp-session
+      {"kimun/note.clj" with-odrl}
+      {}
+      (fn [_root session]
+        (let [rules (ev session '(projection-rules "NoteDoc"))]
+          (is (= "editors" (get-in rules [:edit-policy :policy])))
+          (is (= :accept (get-in rules [:edit-policy :decision]))
+              "a permission of modify with no assignee and no duty accepts"))))))
+
 (deftest roundtrip-reports-semantic-equality-separately-from-bytes
   ;; tutor_apoe finding (4): render canonicalizes YAML, so byte equality
   ;; almost never holds; semantic equality (re-read payload == payload) is

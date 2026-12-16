@@ -170,6 +170,16 @@
                     (str/split-lines (:text (t/compile-nquads d {:format :turtle})))))))
   (is (= "" (:text (t/compile-nquads (db/empty-db))))))
 
+(deftest a-keyword-edit-policy-exports-as-an-odrl-policy
+  ;; decision 35 onto the shipped vocab.odrl (2026-12-15)
+  (let [d (assoc (db/empty-db) :projections
+                 {"NoteDoc" {:name "NoteDoc" :context nil
+                             :spec {:edit-policy {:decision :propose}}}})
+        text (:text (t/compile-nquads d))]
+    (is (str/includes? text "<urn:kimun:policy:NoteDoc> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/ns/odrl/2/Policy>"))
+    (is (str/includes? text "<http://www.w3.org/ns/odrl/2/permission>"))
+    (is (str/includes? text "<http://www.w3.org/ns/odrl/2/obtainConsent>"))))
+
 (deftest rules-are-data
   (is (vector? t/rules))
   (is (every? #(and (keyword? (:id %)) (contains? % :from) (vector? (:to %)) (boolean? (:reversible %))) t/rules))

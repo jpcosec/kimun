@@ -19,6 +19,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.ports.interface.default :as default-host]
             [kimun.markdown.interface.anchors :as md-anchors]
+            [kimun.graph.interface.odrl :as odrl]
             [kimun.rdf.iri :as iri]))
 
 (def provenance-context
@@ -558,6 +559,27 @@
                          :else nil)))]
     (vec (concat base nb-quads txt-quads kind-quads))))
 
+(def ^:private odrl-ns
+  "W3C ODRL 2.2 vocabulary namespace IRI."
+  "http://www.w3.org/ns/odrl/2/")
+
+(defn- edit-policy-quads
+  "The ODRL quads equivalent to the plain `:edit-policy` decision `d` of
+   projection `pname` (decision 35 onto the shipped vocab.odrl, 2026-12-15):
+   `urn:kimun:policy:<pname>` an odrl:Policy whose rule is a permission of
+   modify (`:accept`), a prohibition of it (`:discard`) or a permission with
+   an obtainConsent duty (`:propose`). The rest of the projection stays in
+   `:lost`."
+  [pname d g]
+  (let [P (str "urn:kimun:policy:" (iri/pct pname))
+        to-term (fn [s]
+                  (cond
+                    (= s "vocab.rdf/type") (W "rdf:type")
+                    (str/starts-with? s "vocab.odrl/") (I (str odrl-ns (subs s 11)))
+                    :else (I s)))]
+    (vec (for [[s p o] (odrl/keyword-policy d P (str P "#rule") (str P "#duty"))]
+           [(to-term s) (to-term p) (to-term o) g]))))
+
 (defn- unruled
   "The `:lost` entries of the parts of `db` that have no rule, under `only`."
   [db only]
@@ -612,7 +634,14 @@
                 (if shapes?
                   (type-shape-quads iris t v)
                   [[(I (iri/term-iri iris t)) (W "rdf:type") (W "rdfs:Class") (graph-of (:context v))]]))
-        all (into #{} (concat (mapcat :quads props) (apply concat rels) (apply concat types)))
+        policies (when rel-meta?
+                   (for [[pname proj] (sort-by key (:projections db))
+                         :when (keep-context? only (:context proj))
+                         :let [d (get-in proj [:spec :edit-policy :decision])]
+                         :when (and d (not (get-in proj [:spec :edit-policy :policy])))]
+                     (edit-policy-quads (str pname) d (graph-of (:context proj)))))
+        all (into #{} (concat (mapcat :quads props) (apply concat rels) (apply concat types)
+                              (apply concat policies)))
         k (fn [[s p o g]] [(or g "") (nt-term s) (nt-term p) (nt-term o)])]
     {:quads (sorted-by-key k all)
      :lost (vec (sort-by (juxt (comp str :what) (comp str :id))

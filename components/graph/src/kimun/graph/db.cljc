@@ -537,6 +537,20 @@
           (bad (str ":edit-policy keyword must be one of " (pr-str (sort decisions)) ", got " (pr-str ep))))
         {:decision ep})
 
+      ;; an ODRL policy declared as propositions (decision 35 onto the shipped
+      ;; vocab.odrl, 2026-12-15): {:policy "P"}, resolved by kimun.graph.odrl
+      (and (map? ep) (contains? ep :policy))
+      (do
+        (when-let [extra (seq (remove #{:policy :reason :allow-direct?} (keys ep)))]
+          (bad (str ":edit-policy with :policy has unknown keys " (pr-str (vec (sort extra))))))
+        (when-not (and (string? (:policy ep)) (not (str/blank? (:policy ep))))
+          (bad ":edit-policy :policy must be the term of an odrl:Policy, as a non-blank string"))
+        (when (and (contains? ep :allow-direct?) (not (boolean? (:allow-direct? ep))))
+          (bad ":edit-policy :allow-direct? must be a boolean"))
+        (cond-> {:policy (:policy ep)}
+          (:reason ep) (assoc :reason (:reason ep))
+          (contains? ep :allow-direct?) (assoc :allow-direct? (:allow-direct? ep))))
+
       (map? ep)
       (do
         (when-let [extra (seq (remove #{:decision :reason :allow-direct?} (keys ep)))]
@@ -554,7 +568,7 @@
             (contains? ep :allow-direct?) (assoc :allow-direct? (:allow-direct? ep)))))
 
       :else
-      (bad (str ":edit-policy must be :accept|:propose|:discard or a policy map, got " (pr-str ep))))))
+      (bad (str ":edit-policy must be :accept|:propose|:discard, a policy map, or {:policy odrl-policy-term}, got " (pr-str ep))))))
 
 (defn check-projection-spec
   "Validates and normalizes `{:class C :shape S :template str :fields {path opts}
