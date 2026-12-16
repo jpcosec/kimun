@@ -161,5 +161,7 @@
       (let [before-a (slurp (str (fs/path dir "kimun/a.clj")))
             bad (run dir "declare" "remove" "--to" "kimun/a.clj" "(relation isa \"d\")")]
         (is (false? (:ok bad)))
-        (is (= "declare/unresolved" (get-in bad [:error :type])))
+        ;; since isa is a kernel builtin (2026-12-16) the bare uses still resolve; what
+        ;; breaks is the other file's (:require [a :refer [isa]]): unknown-relation
+        (is (= "declare/unknown-relation" (get-in bad [:error :type])))
         (is (= before-a (slurp (str (fs/path dir "kimun/a.clj")))))))))

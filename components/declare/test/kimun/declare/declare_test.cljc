@@ -152,6 +152,10 @@
     (is (= :declare/ns-clauses (:type (failure "(ns t (:use a))")))))
   (testing "a file that requires another context needs the set that defines it"
     (is (= [:declare/unknown-context 1] ((juxt :type :line) (failure "(ns t (:require [nope.context :as n]))")))))
+  (testing "isa is a kernel builtin: usable without declaring it (owner, 2026-12-16)"
+    (is (= ["isa"] (mapv :r (:propositions (ev "(ns t)\n(isa alice Person)")))))
+    (is (= ["t/isa"] (mapv :r (:propositions (ev "(ns t)\n(relation isa \"own\")\n(isa alice Person)"))))
+        "a file that declares its own isa keeps it"))
   (testing "a stdlib require is a namespace import, not a context require (2026-12-15: tutor_apoe)"
     (is (nil? (failure "(ns t (:require [clojure.string :as s]))\n(def y (s/upper-case \"a\"))"))
         "[clojure.string :as s] resolves against sci's defaults, alias included")

@@ -99,6 +99,14 @@
     (let [s (session/open {:root (str dir) :include-files ["kimun/app.clj"]})]
       (is (some? s) "stdlib require and 3-arity generated load without source-error"))))
 
+(deftest isa-is-a-builtin-in-loaded-files
+  ;; owner, 2026-12-16: isa usable in a declaration file without declaring it
+  (let [dir (ktu/temp-dir "kimun-sess-isa-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun/app.clj")) "(ns app)\n(isa alice Agent)\n")
+    (let [s (session/open {:root (str dir) :include-files ["kimun/app.clj"]})]
+      (is (= 1 (count (filter #(= "isa" (:r %)) (:propositions (:db (session/snapshot s))))))))))
+
 (deftest sandbox-rejects-host-and-pins-namespace
   (let [s (session/open)]
     (doseq [bad ["(slurp \"/etc/hostname\")"
