@@ -114,3 +114,21 @@
     (testing ":ranker :bm25 forces the lexical ranker even with an embedder"
       (is (every? #(= "bm25" (:ranker %))
                   (corpus/search-terms-in-db db "datalevin" {:k 2 :embed-fn fake :ranker :bm25}))))))
+
+(deftest vocabulary-terms-are-out-unless-asked
+  ;; legos (2026-12-16): imported vocab.* terms crowded out the project's pieces
+  (let [d {:propositions [{:r "p/knows" :a {:term "piece.effect-undo"} :b {:term "vocab.dcterms/isReplacedBy"}}
+                          {:r "vocab.rdfs/comment" :a {:term "vocab.dcterms/isReplacedBy"} :b "undo replaced"}]}]
+    (is (= ["piece.effect-undo"] (mapv :id (corpus/search-terms-in-db d "effect undo replaced" {:k 5 :ranker :bm25}))))
+    (is (some #(= "vocab.dcterms/isReplacedBy" (:id %))
+              (corpus/search-terms-in-db d "effect undo replaced" {:k 5 :ranker :bm25 :vocab? true})))))
+
+(deftest the-embedded-text-carries-the-declared-description
+  ;; legos (2026-12-16): a piece whose description says "revert" must reach the embedder
+  (let [seen (atom [])
+        d {:propositions [{:r "vocab.dcterms/description" :a {:term "piece.effect-undo"}
+                           :b "Revierte los cambios hechos a archivos"}]}]
+    (corpus/search-terms-in-db d "deshacer" {:k 3 :ranker :embedding
+                                             :embed-fn (fn [texts] (swap! seen into texts) (mapv (fn [_] [1.0]) texts))})
+    (is (some #(clojure.string/includes? % "Revierte los cambios") @seen))))
+

@@ -110,7 +110,8 @@
    `[{:id :title :score :tags}]` in rank order, `:title` the declared
    title/label when there is one (else the id's last segment), `:tags` the
    ancestors, `:ranker` which ranker scored it. Deterministic (ties by id).
-   Ranker (owner, 2026-12-16): when the optional embeddings adapter is active
+   Terms of imported vocabularies (`vocab.*`) are left out unless `:vocab? true`
+   or `:class` is itself a `vocab.*` class. Ranker (owner, 2026-12-16): when the optional embeddings adapter is active
    (`bb embeddings-env`) the default fuses the BM25 and the embedding rankings
    by reciprocal rank fusion, `:ranker \"hybrid\"` (on tutor_apoe's question
    sets: MRR 0.90/0.92 against BM25 0.89/0.77 and embeddings alone 0.78/0.78);
@@ -132,7 +133,12 @@
                         (boolean (some (fn [ty] (or (= klass ty)
                                                     (contains? (anc-of ty #{}) klass)))
                                        (get types-of (:term t) #{})))))
-        kept (filterv (fn [t] (or (nil? klass) (in-class? t))) all-terms)
+        ;; imported vocabularies (vocab.*) are not the project's knowledge: out by
+        ;; default (legos, 2026-12-16), in with :vocab? true or a vocab.* :class
+        vocab-ok? (or (true? (:vocab? opts)) (and klass (str/starts-with? klass "vocab.")))
+        kept (filterv (fn [t] (and (or (nil? klass) (in-class? t))
+                                   (or vocab-ok? (not (str/starts-with? (str (:term t)) "vocab.")))))
+                      all-terms)
         index (into {} (map (juxt :term identity)) kept)
         tprops (title-props props)
         titles (declared-titles tprops)
@@ -173,7 +179,17 @@
           (let [entries (mapv (fn [t]
                                 (let [title (resolve-title (:term t) titles by-source by-term)]
                                   {:t t :title title
-                                   :text (str/join " " (into [title (:term t)] (:ancestors t)))}))
+                                   ;; the declared text about the term (descriptions, comments,
+                                   ;; labels: string literals where it is the subject) counts,
+                                   ;; not only its name (legos, 2026-12-16)
+                                   :text (let [about (keep (fn [p]
+                                                             (when (= (:term t) (get-in p [:a :term]))
+                                                               (let [b (:b p)]
+                                                                 (cond (string? b) b
+                                                                       (and (map? b) (string? (:literal b))) (:literal b)))))
+                                                           (get by-term (:term t)))
+                                               s (str/join " " (concat [title (:term t)] (:ancestors t) about))]
+                                           (subs s 0 (min 2000 (count s))))}))
                               kept)
                 vecs (embed (into [(str query)] (map :text entries)))]
             (when (and (sequential? vecs) (= (count vecs) (inc (count entries))))
