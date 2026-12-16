@@ -16,8 +16,11 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 ## Ejecutores
 
-- El trabajo pesado va a workers pi de herdr (`/home/jp/setup/herdr/coordination.sh`); los briefs
-  viven en `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
+- **Motores (orden del coordinador, 2026-12-16):** para subagentes y tareas simples, **opencode +
+  DeepSeek flash gratis** (`opencode run --pure -m opencode/deepseek-v4.1-flash-free`), sin MCP
+  salvo serena. **No se lanzan subagentes con pi**: `pi --provider deepseek` es la API directa y se
+  cobra, y muse dentro de pi (`--provider meta`) genera cobro. Los briefs viven en
+  `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
 - Un ejecutor corre tests acotados (`bb test <filtro>`); la suite completa la corre quien coordina.
 - Un evaluador Babashka propio fija su namespace: `sci/eval-form` evalúa en el namespace actual
   del proceso y un test puede pasar solo y fallar en la suite
@@ -30,7 +33,10 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 `desk/` es un desk de `deskops`, versionado; el producto no depende de él. Las tareas se crean,
 editan, avanzan y cierran solo con `deskops` (`deskops doctor` sano). Una tarea se despacha con
-una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`). Lo que no está
+una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`). El revisor es
+`--engine runtime-opencode-deepseek-flash` (opencode, gratis; `scripts/opencode_review.sh` corre en
+un directorio vacío y sin plugins); el perfil por defecto de deskops, `runtime-pi-deepseek-flash`,
+usa pi con la API de DeepSeek (se cobra) y no se usa. Lo que no está
 listo vive en el drawer (`deskops add task --from-drawer`). El desk anterior está sin editar en
 `docs/archive/desk-kimun-2026-11-16/`.
 
