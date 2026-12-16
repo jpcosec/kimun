@@ -304,6 +304,14 @@ include:
     name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-preflight-1
   - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/bundle-1.md
     name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-bundle-1
+  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/preflight-1.md
+    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-preflight-1
+  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle-1.md
+    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-1
+  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/preflight-1.md
+    name: review-task-embeddings-opcionales-en-la-busqueda-g3-preflight-1
+  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/bundle-1.md
+    name: review-task-embeddings-opcionales-en-la-busqueda-g3-bundle-1
 - model: TaskDocsDoc
   paths:
   - desk/tasks/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy.md
