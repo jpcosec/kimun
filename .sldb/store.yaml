@@ -314,6 +314,9 @@ include:
 - model: PillDoc
   paths:
   - desk/contexts/pill-policy-motor-de-subagentes.md
+- model: InboxNoteDoc
+  paths:
+  - desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
 graph_backend: networkx
 policy: {}
 project_graph:
