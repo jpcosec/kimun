@@ -318,6 +318,7 @@ include:
   paths:
   - desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
   - desk/inbox/20261217-111314-suggestion-hydra-como-est-ndar-para-describir-apis-en-todos-nuestros-sistemas.md
+  - desk/inbox/20261217-204624-suggestion-specir-pide-una-guarda-scxml-que-pregunte-si-el-sujeto-cumple-sus-formas-shacl.md
 graph_backend: networkx
 policy: {}
 project_graph:
