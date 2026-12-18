@@ -323,6 +323,7 @@ include:
   - desk/inbox/20261218-030547-suggestion-declare-add-context-crea-el-archivo-sin-require-y-nada-de-lo-que-se-agrega-resuelve.md
   - desk/inbox/20261218-072036-unclear-c-mo-lee-kimun-algo-generado-que-git-ignora-lo-extra-do-del-c-digo.md
   - desk/inbox/20261218-080030-suggestion-compilar-earl-w3c-como-vocabulario-para-el-aspecto-de-testeo-de-specir.md
+  - desk/inbox/20261218-093253-alert-un-sh-node-que-falla-reporta-tambi-n-la-forma-anidada-shacl-dice-uno-solo.md
 graph_backend: networkx
 policy: {}
 project_graph:
