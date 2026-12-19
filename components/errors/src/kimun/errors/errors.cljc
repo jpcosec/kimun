@@ -41,6 +41,7 @@
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
    :mcp/no-runner 5                ; the MCP host failed to inject `:run`
+   :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
    :pkg/exists 4
    :resident/already-running 4
@@ -68,6 +69,7 @@
    ;; not have (7); audited 2026-12-14, they were landing in 70 (unexpected).
    "action" 3 "amend" 3 "canon" 3 "datalog" 3 "db" 3 "pkg" 3 "propagate" 3 "reason" 3
    "repl" 3 "sparql" 3 "support" 3 "trees" 3 "vocab" 3 "persist" 3
+   "bridge" 3 "catalog" 3 "schema" 3 "specir" 3 "what-if" 3
    "rdf" 7 "edit" 3
    ;; two writers or two paths claiming one target: conflict, like `store/busy`.
    "write" 4})

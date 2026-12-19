@@ -16,7 +16,7 @@
      and keeping the previous output of the rest equals re-reading all of them.
      The code falls back to a full ingest whenever the map changes. Bridge:
      `projection-sync-reads-only-what-changed`
-     (`components/ops/test/kimun/ops/plugins_incremental_test.cljc`).
+     (`components/runtime/test/kimun/runtime/plugins_incremental_test.cljc`).
 -/
 
 namespace Kimun.Incremental
