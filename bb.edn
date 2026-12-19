@@ -37,7 +37,7 @@
   budget {:doc "Work budget over this repo's desk (scripts/bench/desk_budget.py): cold, resident and post-edit read/query times; exits 1 over budget."
           :task (let [p (apply shell {:continue true} "python3" "scripts/bench/desk_budget.py" *command-line-args*)]
                   (System/exit (:exit p)))}
-  test-python {:doc "Run the Python tests under tests/ (unittest), e.g. scripts/deskops_compare.py: tests/test_deskops_compare.py."
+  test-python {:doc "Run the Python tests under tests/ (unittest: bb.edn task table and live doc paths)."
                :task (let [p (shell {:continue true} "python3" "-m" "unittest" "discover" "-s" "tests" "-p" "test_*.py")]
                        (System/exit (:exit p)))}
   wheel {:doc "Build the Python wrapper wheel (python/, docs/v2/18 §6) into target/python/ with uv; its version follows resources/VERSION (python/tests/test_version.py)."
