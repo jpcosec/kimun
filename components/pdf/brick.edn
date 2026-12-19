@@ -1,0 +1,1 @@
+{:external-libs ["babashka." "cheshire." "clojure."], :ring 1, :fallback :degraded-no-pdf, :optional? true, :requires [], :layer :lib, :id kimun/pdf, :kind :component, :implements [], :provides [kimun.pdf.interface.extract]}

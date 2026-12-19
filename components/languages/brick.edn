@@ -1,0 +1,1 @@
+{:external-libs ["clj-yaml." "clojure."], :ring 1, :fallback nil, :optional? false, :requires ["clojure" "code" "markdown" "yaml"], :layer :lib, :id kimun/languages, :kind :component, :implements [], :provides [kimun.languages.interface.doc kimun.languages.interface.languages]}

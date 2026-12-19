@@ -1,0 +1,1 @@
+{:external-libs ["babashka." "cheshire." "clj-yaml." "clojure." "org.httpkit." "sci."], :ring 4, :fallback nil, :optional? false, :requires [], :layer :face, :id kimun/cli, :kind :base, :implements [], :provides []}

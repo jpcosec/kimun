@@ -1,15 +1,16 @@
 (ns kimun.typing.interface-test
-  "Direct tests of the `typing` component interface: membership closure and the
-   validation envelope on an empty db."
+  "Direct tests of the `typing` component sub-interfaces and modules (`D2`)."
   (:require [clojure.test :refer [deftest is]]
             [kimun.ports.interface.default :as host]
-            [kimun.typing.interface :as typing]))
+            [kimun.typing.interface.members :as members]
+            [kimun.typing.interface.typing :as typing]
+            [kimun.typing.members :as impl-members]))
 
 (deftest isa-relations-and-empty-db-answers
-  (is (= #{"isa" "rdf/type" "vocab.rdf/type"} typing/isa-relations))
+  (is (= #{"isa" "rdf/type" "vocab.rdf/type"} impl-members/isa-relations))
   (let [db {:propositions []}]
-    (is (= #{"UI.view"} (typing/concept-closure db "UI.view")))
-    (is (= [] (typing/members-under db "UI.view")))
+    (is (= #{"UI.view"} (impl-members/concept-closure db "UI.view")))
+    (is (= [] (members/members-under db "UI.view")))
     (is (= {} (typing/resolve-texts host/host db)))
     (let [r (typing/validate host/host db)]
       (is (true? (:ok? r)))

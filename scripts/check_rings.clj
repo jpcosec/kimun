@@ -563,6 +563,76 @@
           :when (contains? (reaches lib) lib)]
       (str "lib-deps " lib " reaches itself: the lib graph must be a DAG"))))
 
+(defn check-mixed-interfaces
+  "Enforces D2: no Polylith component may mix a flat `interface.cljc` with an
+   `interface/` directory of sub-interfaces."
+  [comp-dirs]
+  (for [d comp-dirs
+        :let [comp-name (str (fs/file-name d))
+              ns-dir (fs/path d "src" "kimun" (str/replace comp-name "-" "_"))
+              flat (fs/path ns-dir "interface.cljc")
+              sub (fs/path ns-dir "interface")]
+        :when (and (fs/exists? flat) (fs/directory? sub))]
+    (str "interface (D2): component `" comp-name "` mixes flat interface.cljc and interface/")))
+
+(defn check-bricks
+  "Validates `brick.edn` manifests across `components/`, `bases/`, `pods/`, and
+   `adapters/` (Rule L2 completeness + ring monotonicity, Rule L4 optional isolation,
+   and D2 mixed-interface prohibition)."
+  []
+  (let [comp-dirs (vec (sort (filter fs/directory? (when (fs/exists? "components") (fs/list-dir "components")))))
+        base-dirs (vec (sort (filter fs/directory? (when (fs/exists? "bases") (fs/list-dir "bases")))))
+        missing (for [d (concat comp-dirs base-dirs)
+                      :let [m (fs/path d "brick.edn")]
+                      :when (not (fs/exists? m))]
+                  (str "brick (L2): missing brick.edn in " (str d)))
+        all-dirs (concat comp-dirs
+                         base-dirs
+                         (when (fs/exists? "pods") (filter fs/directory? (fs/list-dir "pods")))
+                         (when (fs/exists? "adapters") (filter fs/directory? (fs/list-dir "adapters"))))
+        loaded (keep (fn [d]
+                       (let [p (fs/path d "brick.edn")]
+                         (when (fs/exists? p)
+                           (try {:path (str p) :manifest (edn/read-string (slurp (str p)))}
+                                (catch Exception ex {:path (str p) :error (.getMessage ex)})))))
+                     all-dirs)
+        parse-errs (for [{:keys [path error]} loaded :when error]
+                     (str "brick (L2): failed to parse " path " (" error ")"))
+        valid-bricks (filter :manifest loaded)
+        by-id (into {} (map (fn [{:keys [manifest]}] [(:id manifest) manifest]) valid-bricks))
+        iso-errs (for [{:keys [path manifest]} valid-bricks
+                       dep (:requires manifest)
+                       :let [dep-id (if (symbol? dep) dep (symbol "kimun" (str dep)))
+                             dep-m (get by-id dep-id)]
+                       :when dep-m
+                       msg (cond-> []
+                             (> (:ring dep-m) (:ring manifest))
+                             (conj (str "brick (L2): " path " ring " (:ring manifest)
+                                        " cannot require " dep-id " (ring " (:ring dep-m) ")"))
+                             (and (= 0 (:ring manifest))
+                                  (false? (:optional? manifest))
+                                  (true? (:optional? dep-m)))
+                             (conj (str "brick (L4): " path " core brick cannot require optional " dep-id)))]
+                   msg)
+        mixed (check-mixed-interfaces comp-dirs)]
+    (vec (concat missing parse-errs iso-errs mixed))))
+
+(defn check-ontology-terms
+  "Validates Rule L3 over `pkg.edn` manifests: every term listed under `:uses-terms`
+   must be published in `:provides` of a required package (or the package itself)."
+  [manifests]
+  (let [by-id (into {} (keep (fn [m] (when (:id m) [(:id m) m])) manifests))
+        provided-of (fn [m]
+                      (into #{} (mapcat (fn [[_ xs]] (when (coll? xs) xs)) (:provides m))))]
+    (vec
+     (for [m manifests
+           :let [req-ids (keys (:requires m))
+                 allowed (into (provided-of m)
+                               (mapcat #(provided-of (get by-id %)) req-ids))]
+           term (:uses-terms m)
+           :when (not (contains? allowed term))]
+       (str "pkg (L3): " (:id m) " uses term " (pr-str term) " not published in :provides of any required package")))))
+
 (defn -main [& roots]
   (let [cljc-roots (if (seq roots) roots
                        (concat (map str (fs/glob "components" "*/src"))
@@ -572,12 +642,17 @@
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
         files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
+        {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)
+        pkg-manifests (keep (fn [f] (try (edn/read-string (slurp (str f))) (catch Exception _ nil))) pkg-files)
+        brick-problems (when (empty? roots) (check-bricks))
+        l3-problems (when (empty? roots) (check-ontology-terms pkg-manifests))
         cljc-problems (concat (mapcat check-file files)
                               (stale-lib-deps files)
                               (lib-cycles lib-deps)
                               (map #(str/replace % "lib-deps" "ops-deps") (lib-cycles ops-deps))
-                              (when (empty? roots) (check-brick-loc files)))
-        {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
+                              (when (empty? roots) (check-brick-loc files))
+                              brick-problems
+                              l3-problems)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))
           (doseq [p pkg-problems] (println "RING/PKG:" p))

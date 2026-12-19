@@ -1,0 +1,1 @@
+{:external-libs ["clojure."], :ring 0, :fallback nil, :optional? false, :requires ["base" "ports"], :layer :kernel, :id kimun/graph, :kind :component, :implements [], :provides [kimun.graph.interface.db kimun.graph.interface.hierarchy kimun.graph.interface.literal kimun.graph.interface.odrl kimun.graph.interface.types]}

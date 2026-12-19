@@ -1,0 +1,1 @@
+{:external-libs [], :ring 2, :fallback :degraded-no-semantic-adapter, :optional? true, :requires [], :layer :runtime-adapter, :id kimun/adapter-semantic, :kind :adapter, :implements [kimun.rdf.engine/SemanticEngine], :provides [:rdf :sparql :shacl :owlrl]}

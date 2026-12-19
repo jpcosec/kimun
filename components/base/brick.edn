@@ -1,0 +1,1 @@
+{:external-libs ["clojure."], :ring 0, :fallback nil, :optional? false, :requires [], :layer :kernel, :id kimun/base, :kind :component, :implements [], :provides [kimun.base.interface.canon kimun.base.interface.err kimun.base.interface.merkle kimun.base.interface.ref kimun.base.interface.schema]}

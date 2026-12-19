@@ -1,0 +1,1 @@
+{:external-libs ["babashka." "clojure."], :ring 1, :fallback nil, :optional? false, :requires ["declare" "rdf"], :layer :lib, :id kimun/pkg, :kind :component, :implements [], :provides [kimun.pkg.interface.brick kimun.pkg.interface.bridge kimun.pkg.interface.contracts kimun.pkg.interface.manifest kimun.pkg.interface.resolver kimun.pkg.interface.scaffold]}

@@ -1,0 +1,1 @@
+{:external-libs [], :ring 0, :fallback :degraded-no-code-ast, :optional? true, :requires [], :layer :runtime-adapter, :id kimun/pod-treesitter, :kind :pod, :implements [kimun.ports.contracts/ParserPort], :provides [:cst-parse :cst-query]}
