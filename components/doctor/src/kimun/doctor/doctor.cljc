@@ -1,4 +1,4 @@
-(ns kimun.ops.doctor
+(ns kimun.doctor.doctor
   "Unified project diagnostics (`kimun doctor`): aggregates declarations,
    Sostén anchors/certainty, packages (`pkg check`), git include boundaries
    (`kimun.include.edn`), SHACL shapes, models (projections, universal types,
@@ -26,9 +26,9 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
-            [kimun.ops.plugins :as plugins]
-            [kimun.ops.sdk :as sdk]
-            [kimun.ops.grammar :as grammar]))
+            [kimun.ops.interface.plugins :as plugins]
+            [kimun.ops.interface.sdk :as sdk]
+            [kimun.ops.interface.grammar :as grammar]))
 
 (def severities
   "Closed ordered set of diagnostic severity keywords returned by `diagnose`."

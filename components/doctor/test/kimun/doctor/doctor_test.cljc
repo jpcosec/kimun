@@ -1,4 +1,4 @@
-(ns kimun.ops.doctor-test
+(ns kimun.doctor.doctor-test
   "Tests for Point 6 and follow-up fixes #6-#7:
    - unified `kimun.ops.doctor/diagnose` classifying `:expected | :repairable | :error`
    - CLI `kimun doctor [--strict] [--only ...]` and HTTP `GET /doctor`
@@ -15,7 +15,7 @@
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.session.interface.session :as session]
-            [kimun.ops.doctor :as doctor]
+            [kimun.doctor.doctor :as doctor]
             [kimun.test-util :as ktu]))
 
 (defn- git! [dir & args]
@@ -250,7 +250,7 @@
 (deftest a-document-that-cannot-be-written-back-is-a-finding
   ;; `models check` (and `projection-report`) know when a document cannot be read and written
   ;; back under its model; the doctor only looked at `:findings`, so it said ok (2026-12-13).
-  (let [check-models (deref (requiring-resolve 'kimun.ops.doctor/check-models))
+  (let [check-models (deref (requiring-resolve 'kimun.doctor.doctor/check-models))
         report {:findings []
                 :roundtrips [{:path "desk/tasks/task-x.md" :exact? false
                               :error "projection `TaskDoc` requires field `done_when` (desk/done-when)"}

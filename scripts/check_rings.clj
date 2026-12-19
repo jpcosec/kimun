@@ -77,6 +77,7 @@
    "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.detector."          #{"clojure." "babashka."}
+   "kimun.doctor."            #{"clojure." "babashka."}
    "kimun.workspace-io."      #{"clojure." "babashka." "cheshire." "rewrite-clj."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
@@ -187,13 +188,14 @@
 
 (def ops-components
   "Polylith component names belonging to the `:ops` ring."
-  #{"ops" "workspace-io" "detector"})
+  #{"ops" "workspace-io" "detector" "doctor"})
 
 (def ops-deps
   "Allowed directed dependencies between `:ops`-ring components (must stay a DAG)."
   {"workspace-io" #{}
    "ops"          #{"workspace-io"}
-   "detector"     #{"workspace-io" "ops"}})
+   "detector"     #{"workspace-io" "ops"}
+   "doctor"       #{"workspace-io" "ops"}})
 
 (def polylith-components
   "All Polylith component names whose internals must be required only via

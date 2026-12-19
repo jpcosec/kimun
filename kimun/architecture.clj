@@ -31,8 +31,8 @@
       (symbol (str "kernel." comp))
       (if-let [[_ lib-comp] (re-find #"^kimun\.(declare|session|models|links|analysis|notation|typing|views|markdown|clojure|code|yaml|languages|rdf|pkg|scxml|pdf)(?:\.|$)" ns-name)]
         (symbol (str "lib." lib-comp))
-        (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|workspace-io|detector|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
-          (symbol (if (#{"ops" "workspace-io" "detector"} kind) "ops" "face"))
+        (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|workspace-io|detector|doctor|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
+          (symbol (if (#{"ops" "workspace-io" "detector" "doctor"} kind) "ops" "face"))
           'module.other)))))
 
 (reading (files "bases/*/src/**/*.cljc")
