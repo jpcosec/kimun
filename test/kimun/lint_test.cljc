@@ -166,17 +166,20 @@
 
 (deftest cross-module-requiring-resolve-fails-lint
   (let [bad "(ns kimun.lib.models.bad-resolve\n  \"A library trying to resolve a CLI var.\")\n\n(defn call-it\n  \"Bad dynamic cross-module call.\"\n  []\n  ((requiring-resolve 'kimun.cli.main/run) [\"help\"] {} \".\"))\n"
-        face-good "(ns kimun.face.cli.good-resolve\n  \"CLI can resolve CLI vars.\")\n\n(defn call-it\n  \"Same-module resolve is allowed.\"\n  []\n  (requiring-resolve 'kimun.cli.main/run))\n"
-        kernel-good "(ns kimun.kernel.graph.good-resolve\n  \"Kernel can resolve clojure.* vars.\")\n\n(defn call-it\n  \"Inward clojure.* resolve is allowed.\"\n  []\n  (requiring-resolve 'clojure.string/trim))\n"]
+        unlisted "(ns kimun.face.cli.unlisted-resolve\n  \"CLI helper not on the L6 allowlist.\")\n\n(defn call-it\n  \"Unlisted requiring-resolve is rejected by Rule L6.\"\n  []\n  (requiring-resolve 'kimun.cli.main/run))\n"
+        allowed "(ns kimun.cli.main\n  \"Allowlisted CLI entrypoint.\")\n\n(defn call-it\n  \"Allowlisted requiring-resolve passes Rule L6.\"\n  []\n  (requiring-resolve 'clojure.string/trim))\n"]
     (let [{:keys [exit out]} (lint-of {"kimun/lib/models/bad_resolve.cljc" bad})]
       (is (= 1 exit) out)
-      (is (str/includes? out "kimun.lib.models.bad-resolve: forbidden require kimun.cli.main") out))
-    (is (= 0 (:exit (lint-of {"kimun/face/cli/good_resolve.cljc" face-good}))))
-    (is (= 0 (:exit (lint-of {"kimun/kernel/graph/good_resolve.cljc" kernel-good}))))))
+      (is (str/includes? out "kimun.lib.models.bad-resolve: forbidden require kimun.cli.main") out)
+      (is (str/includes? out "Rule L6") out))
+    (let [{:keys [exit out]} (lint-of {"kimun/face/cli/unlisted_resolve.cljc" unlisted})]
+      (is (= 1 exit) out)
+      (is (str/includes? out "Rule L6") out))
+    (is (= 0 (:exit (lint-of {"kimun/cli/main.cljc" allowed}))))))
 
 (deftest polylith-interface-encapsulation-is-enforced
   (doseq [[from to] [["kimun.ops.bad" "kimun.graph.db"]
-                     ["kimun.cli.bad" "kimun.ops.plugins"]
+                     ["kimun.cli.bad" "kimun.runtime.plugins"]
                      ["kimun.models.bad" "kimun.markdown.ast"]]]
     (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
       (is (= 1 exit) (str from " -> " to))

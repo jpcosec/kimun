@@ -348,6 +348,63 @@
    a face or another ops namespace cannot drift from it (2026-12-09)."
   #{"retract-source-files" "apply-incremental!"})
 
+(def brick-loc-limit
+  "Default non-empty LOC ceiling for any Polylith component's `src/` tree (Rule L5)."
+  2500)
+
+(def brick-loc-baselines
+  "Shrinking per-brick LOC baselines (Rule L5) for components currently above
+   `brick-loc-limit`. Raising a baseline or dropping below `brick-loc-limit`
+   without removing the entry fails `bb lint`."
+  {"declare" 5250
+   "models"  3100
+   "ops"     4650
+   "rdf"     2850
+   "session" 2900})
+
+(def requiring-resolve-allowlist
+  "Namespaces permitted to invoke `(requiring-resolve ...)` (Rule L6)."
+  #{"kimun.cli.main"
+    "kimun.mcp.mcp"})
+
+(defn- count-non-empty-loc
+  "Counts non-blank lines across `files`."
+  [files]
+  (reduce (fn [acc f]
+            (+ acc (count (remove str/blank? (str/split-lines (slurp (str f)))))))
+          0
+          files))
+
+(defn check-brick-loc
+  "Enforces per-brick non-empty LOC ceilings (Rule L5) across `components/*/src`."
+  [files]
+  (let [by-comp (reduce (fn [acc f]
+                          (if-let [[_ comp] (re-find #"(?:^|/)components/([^/]+)/src/" (str/replace (str f) "\\" "/"))]
+                            (update acc comp (fnil conj []) f)
+                            acc))
+                        {}
+                        files)
+        over (for [[comp fs] (sort-by key by-comp)
+                   :let [loc (count-non-empty-loc fs)
+                         cap (get brick-loc-baselines comp brick-loc-limit)]
+                   :when (> loc cap)]
+               (str "brick-loc (L5): component `" comp "` has " loc " non-empty LOC (limit " cap ")"))
+        stale (for [[comp cap] (sort-by key brick-loc-baselines)
+                    :let [fs (get by-comp comp)]
+                    :when (and (seq fs) (<= (count-non-empty-loc fs) brick-loc-limit))]
+                (str "brick-loc (L5): component `" comp "` is now <= " brick-loc-limit " LOC; remove stale baseline " cap))]
+    (concat over stale)))
+
+(defn- has-requiring-resolve-call?
+  "True when `forms` contains a call form `(requiring-resolve ...)`."
+  [forms]
+  (boolean
+   (some (fn [f]
+           (and (seq? f)
+                (symbol? (first f))
+                (contains? #{'requiring-resolve 'clojure.core/requiring-resolve} (first f))))
+         (tree-seq coll? seq forms))))
+
 (def sync-owner
   "The one ops namespace that may call `incremental-sync-primitives`."
   "kimun.runtime.plugins")
@@ -390,7 +447,9 @@
                          (when (str/includes? (slurp (str file)) "#?") ["reader conditional in kernel"]))
         mutable-in-kernel (when (and kernel? (not ports?)) (global-mutable-defs forms))
         sync-calls (when (and (#{:ops :face} (first module)) (not= ns-name sync-owner))
-                     (sync-primitive-calls forms))]
+                     (sync-primitive-calls forms))
+        bad-resolve? (and (has-requiring-resolve-call? forms)
+                          (not (contains? requiring-resolve-allowlist ns-name)))]
     (concat
      (when-not module [(str ns-name ": namespace outside every module")])
      (map #(str ns-name ": forbidden require " %) crossings)
@@ -400,6 +459,7 @@
      (map #(str ns-name ": " %) cond-in-kernel)
      (map #(str ns-name ": " %) mutable-in-kernel)
      (map #(str ns-name ": incremental sync primitive " % " outside " sync-owner "/apply-incremental-files!") sync-calls)
+     (when bad-resolve? [(str ns-name ": unlisted requiring-resolve call (Rule L6)")])
      (when-not ns-doc? [(str ns-name ": ns without docstring")])
      (map #(str ns-name ": missing docstring on " %) (public-vars-without-doc forms))
      (map #(str ns-name ": missing docstring on " %) (protocol-methods-without-doc forms)))))
@@ -515,7 +575,8 @@
         cljc-problems (concat (mapcat check-file files)
                               (stale-lib-deps files)
                               (lib-cycles lib-deps)
-                              (map #(str/replace % "lib-deps" "ops-deps") (lib-cycles ops-deps)))
+                              (map #(str/replace % "lib-deps" "ops-deps") (lib-cycles ops-deps))
+                              (when (empty? roots) (check-brick-loc files)))
         {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))
