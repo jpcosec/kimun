@@ -51,6 +51,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 |---|---|
 | `bb lint` | anillos + docstrings + regla "sin `def` mutable en anillo 0" (`scripts/check_rings.clj`) |
 | `bb arch` | auto-indexa y valida `kimun/architecture.clj` (`scripts/check_arch.clj`: 0 `module.other`, 0 ciclos, 0 cruces entre anillos; requiere pod tree-sitter, separado del `bb lint` rápido) |
+| `bb kondo [--strict]` | valida `.clj-kondo/config.edn` y ejecuta `clj-kondo --lint components bases` si está instalado (regla L8; con `--strict` falla si falta el binario) |
 | `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
 | `bb versions check\|sync\|outdated` | versiones directas declaradas una vez en `versions.edn` (`scripts/versions.clj`); `check` (el que corre `bb lint`) falla si un manifiesto se separa de `versions.edn` |
 | `bb budget [args…]` | presupuesto de trabajo sobre `desk/` (`scripts/bench/desk_budget.py`): tiempos de lectura/consulta en frío, con residente y tras editar; sale 1 por encima del presupuesto |

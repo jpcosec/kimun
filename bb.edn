@@ -34,6 +34,9 @@
   arch {:doc "Self-index and validate Kimun architecture via kimun/architecture.clj (requires tree-sitter pod; separate from fast bb lint)."
         :task (let [p (apply shell {:continue true} "bb" "scripts/check_arch.clj" *command-line-args*)]
                 (System/exit (:exit p)))}
+  kondo {:doc "Validate .clj-kondo/config.edn and run clj-kondo static analysis when installed (Rule L8; --strict fails if absent)."
+         :task (let [p (apply shell {:continue true} "bb" "scripts/check_kondo.clj" *command-line-args*)]
+                 (System/exit (:exit p)))}
   versions {:doc "Direct dependency versions, declared once in versions.edn: bb versions check|sync|outdated (scripts/versions.clj)."
             :task (let [p (apply shell {:continue true} "bb" "scripts/versions.clj" *command-line-args*)]
                     (System/exit (:exit p)))}

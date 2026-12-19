@@ -1,0 +1,22 @@
+=== bb kondo ===
+kondo (L8) [skip]: clj-kondo binary not installed; config valid (18 :lint-as entries). Install: https://github.com/clj-kondo/clj-kondo#installation
+=== bb test-python ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.014s
+
+OK
+=== bb lint ===
+rings and docstrings ok: 321 files, 27 packages
+versions ok: every manifest matches versions.edn
+=== bb arch ===
+arch ok: 321 files, 0 module.other, 0 cycles, 0 cross-ring violations
+=== poly check ===
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcli[0m project and may be removed: [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcore[0m project and may be removed: [32mspecir-core[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mhttp[0m project and may be removed: [32mdetector[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mkimun[0m project and may be removed: [32mcapabilities[0m, [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mmcp[0m project and may be removed: [32mcapabilities[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.

@@ -1,0 +1,23 @@
+{:lint-as {kimun.specir-core.core/def-class clojure.core/declare
+           kimun.specir-core.core/def-interface clojure.core/declare
+           kimun.specir-core.core/def-brick clojure.core/declare
+           kimun.specir-core.core/def-piece clojure.core/declare
+           kimun.specir-core.core/def-port clojure.core/declare
+           kimun.specir-core.core/def-datatype clojure.core/declare
+           kimun.specir-core.core/def-field clojure.core/declare
+           kimun.specir-core.core/def-effect clojure.core/declare
+           kimun.specir-core.core/def-constraint clojure.core/declare
+           kimun.specir-core.core/def-anchor clojure.core/declare
+           kimun.specir-core.core/def-doc clojure.core/declare
+           kimun.declare.declare/def-type clojure.core/declare
+           kimun.declare.declare/def-view clojure.core/declare
+           kimun.declare.declare/def-hook clojure.core/declare
+           kimun.declare.declare/def-projection clojure.core/declare
+           kimun.declare.declare/relation clojure.core/declare
+           kimun.pkg.bridge/make-bridge clojure.core/identity
+           kimun.base.test-util/defspec clojure.test/deftest}
+ :linters {:unresolved-symbol {:exclude [(kimun.declare.declare/relation)
+                                          (kimun.declare.declare/def-type)
+                                          (kimun.declare.declare/def-view)
+                                          (kimun.declare.declare/def-hook)
+                                          (kimun.declare.declare/def-projection)]}}}
