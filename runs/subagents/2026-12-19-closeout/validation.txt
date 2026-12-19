@@ -1,0 +1,1219 @@
+=== bb lint ===
+rings and docstrings ok: 321 files, 27 packages
+versions ok: every manifest matches versions.edn
+=== bb arch ===
+arch ok: 321 files, 0 module.other, 0 cycles, 0 cross-ring violations
+=== poly check ===
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcli[0m project and may be removed: [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcore[0m project and may be removed: [32mspecir-core[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mhttp[0m project and may be removed: [32mdetector[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mkimun[0m project and may be removed: [32mcapabilities[0m, [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mmcp[0m project and may be removed: [32mcapabilities[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+=== poly info ===
+  stable since: [37mb588d91[0m                                   
+                                                          
+  [35mprojects:[0m 6   [33minterfaces:[0m 30                            
+  [34mbases:   [0m 3   [32mcomponents:[0m 30                            
+                                                          
+  project        alias  status   [35mdev[0m                      
+  ----------------------------   ---                      
+  [35mcli[0m *          [35m?1[0m     [35m ---  [0m   [35m---[0m                      
+  [35mcore[0m *         [35m?2[0m     [35m ---  [0m   [35m---[0m                      
+  [35mhttp[0m *         [35m?3[0m     [35m ---  [0m   [35m---[0m                      
+  [35mkimun[0m *        [35m?4[0m     [35m ---  [0m   [35m---[0m                      
+  [35mmcp[0m *          [35m?5[0m     [35m ---  [0m   [35m---[0m                      
+  [35mdevelopment[0m *  [35mdev[0m    [35m s--  [0m   [35ms--[0m                      
+                                                          
+  interface   brick          [35m?1 [0m  [35m?2 [0m  [35m?3 [0m  [35m?4 [0m  [35m?5 [0m   [35mdev[0m
+  ------------------------   -----------------------   ---
+  [33maction    [0m  [32maction[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33manalysis  [0m  [32manalysis[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33manchoring [0m  [32manchoring[0m *    [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mbase      [0m  [32mbase[0m *         [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mclojure   [0m  [32mclojure[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mcode      [0m  [32mcode[0m *         [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mcode-mode [0m  [32mcode-mode[0m *    [35ms--[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  [33mdeclare   [0m  [32mdeclare[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33merrors    [0m  [32merrors[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  [33mgraph     [0m  [32mgraph[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mlanguages [0m  [32mlanguages[0m *    [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mlinks     [0m  [32mlinks[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mmarkdown  [0m  [32mmarkdown[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mmodels    [0m  [32mmodels[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mnotation  [0m  [32mnotation[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mops       [0m  [32mops[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mout       [0m  [32mout[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mpdf       [0m  [32mpdf[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mpkg       [0m  [32mpkg[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mports     [0m  [32mports[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mprojection[0m  [32mprojection[0m *   [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mquery     [0m  [32mquery[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mrdf       [0m  [32mrdf[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mscxml     [0m  [32mscxml[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33msession   [0m  [32msession[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33msupport   [0m  [32msupport[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mtrees     [0m  [32mtrees[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mtyping    [0m  [32mtyping[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mviews     [0m  [32mviews[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33myaml      [0m  [32myaml[0m *         [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  -           [34mcli[0m *          [35ms--[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  -           [34mhttp[0m *         [35m---[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  -           [34mmcp[0m *          [35m---[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcli[0m project and may be removed: [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcore[0m project and may be removed: [32mspecir-core[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mhttp[0m project and may be removed: [32mdetector[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mkimun[0m project and may be removed: [32mcapabilities[0m, [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mmcp[0m project and may be removed: [32mcapabilities[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+=== bb oracle ===
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+ok  fact/triple 60bc086a55cbef27…
+ok  fact/triple 27b3cbea441a34d0…
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+=== bin/kimun include check ===
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+=== bb test-python ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.013s
+
+OK
+=== bb kondo ===
+kondo (L8) [skip]: clj-kondo binary not installed; config valid (18 :lint-as entries). Install: https://github.com/clj-kondo/clj-kondo#installation
+=== bb budget ===
+{
+  "budgets": {
+    "cold_local": 40.0,
+    "edit_query": 8.0,
+    "edit_read": 12.0,
+    "query_warm": 8.0,
+    "resident_first": 50.0,
+    "resident_warm": 6.0
+  },
+  "desk_markdown_files": 67,
+  "head": "fe366b6e",
+  "over_budget": {},
+  "propositions": 11703,
+  "propositions_after_edit": 11703,
+  "ratio_budgets": {
+    "edit_query/query_warm": 1.6,
+    "edit_read/resident_warm": 3.0
+  },
+  "ratio_slack": 0.5,
+  "ratios": {
+    "edit_query/query_warm": 1.01,
+    "edit_read/resident_warm": 4.25
+  },
+  "samples": {
+    "query_warm": [
+      4.934878166008275,
+      0.16959624501760118,
+      0.17395006498554721
+    ],
+    "resident_warm": [
+      0.18633192501147278,
+      0.22584397997707129,
+      0.17506078397855163
+    ]
+  },
+  "steps": {
+    "cold_local": 7.58,
+    "edit_query": 0.18,
+    "edit_read": 0.79,
+    "query_warm": 0.17,
+    "resident_first": 8.22,
+    "resident_warm": 0.19
+  }
+}
+=== FULL bb test ===
+rings and docstrings ok: 321 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.action.contributions-test
+
+Ran 6 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.action.hooks-test
+
+Ran 11 tests containing 84 assertions.
+0 failures, 0 errors.
+
+Testing kimun.action.policy-scope-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.analysis.analysis-test
+
+Ran 19 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.analysis.ast-compact-test
+
+Ran 3 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.analysis.io-test
+
+Ran 3 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.analysis.query-test
+
+Ran 10 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.analysis.search-test
+
+Ran 3 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.anchoring.declared-test
+
+Ran 10 tests containing 122 assertions.
+0 failures, 0 errors.
+
+Testing kimun.anchoring.recursive-test
+
+Ran 7 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.canon-test
+
+Ran 9 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.merkle-test
+
+Ran 1 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.ref-test
+
+Ran 6 tests containing 48 assertions.
+0 failures, 0 errors.
+
+Testing kimun.base.schema-test
+
+Ran 5 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.brick-manifest-test
+
+Ran 3 tests containing 88 assertions.
+0 failures, 0 errors.
+
+Testing kimun.capabilities.catalog-test
+
+Ran 2 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.capabilities.what-if-test
+
+Ran 1 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.bundle-repl-test
+
+Ran 1 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.changed-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.client-framing-test
+
+Ran 4 tests containing 26 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.code-mode-mcp-test
+
+Ran 3 tests containing 51 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.code-mode-worker-test
+
+Ran 2 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.code-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.code2-test
+
+Ran 3 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.declare-test
+
+Ran 3 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.direct-test
+
+Ran 3 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.doctor-test
+
+Ran 4 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.edit-test
+
+Ran 2 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.evaluate-test
+
+Ran 2 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.fields-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.graph-test
+
+Ran 4 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.grep-test
+
+Ran 4 tests containing 26 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.models-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.pdf-test
+
+Ran 1 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.pkg-test
+
+Ran 4 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.pkg2-test
+
+Ran 6 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.pod-test
+
+Ran 4 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.search-test
+
+Ran 4 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.sparql-test
+
+Ran 4 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.stores-test
+
+Ran 5 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.commands.vocab-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-anchors-test
+
+Ran 8 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-ask-test
+
+Ran 5 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-fixes-test
+
+Ran 6 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-project-test
+
+Ran 10 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-root-test
+
+Ran 3 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.declare-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.fields-test
+
+Ran 2 tests containing 24 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-orphans-test
+
+Ran 2 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-sets-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.generate-test
+
+Ran 14 tests containing 203 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.golden-test
+
+Ran 2 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.graph-test
+
+Ran 11 tests containing 148 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.heartbeat-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-commands-test
+
+Ran 4 tests containing 45 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-hook-test
+
+Ran 3 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.include-test
+
+Ran 5 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.main-test
+
+Ran 15 tests containing 403 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.models-test
+
+Ran 6 tests containing 75 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.pkg-test
+
+Ran 5 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.reading-test
+
+Ran 9 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.release-test
+release_test: bundle --version in 39 ms
+
+Ran 5 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.repl-plugins-test
+
+Ran 5 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.repl-test
+
+Ran 1 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.resident-test
+
+Ran 8 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.resident-unit-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.seen-test
+
+Ran 5 tests containing 32 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.sense-test
+
+Ran 3 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.vocab-commands-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.cli.vocab-test
+
+Ran 4 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.clojure.anchors-test
+
+Ran 7 tests containing 85 assertions.
+0 failures, 0 errors.
+
+Testing kimun.clojure.interface-test
+
+Ran 2 tests containing 11 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code-mode.code-mode-test
+
+Ran 5 tests containing 84 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code-packages-test
+
+Ran 2 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code.anchors-test
+
+Ran 7 tests containing 63 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code.cli-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.code.interface-test
+
+Ran 2 tests containing 16 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.authoring-structural-test
+
+Ran 4 tests containing 44 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-fixes-test
+
+Ran 6 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-helpers-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-project-test
+
+Ran 9 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.declare-test
+
+Ran 14 tests containing 113 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.ficha-test
+
+Ran 2 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.frontmatter-test
+
+Ran 4 tests containing 33 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.gate-test
+
+Ran 1 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.generate-test
+
+Ran 17 tests containing 155 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.include-test
+
+Ran 7 tests containing 59 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.propositions-test
+
+Ran 5 tests containing 31 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.reading-cache-test
+
+Ran 1 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.reading-test
+
+Ran 15 tests containing 69 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.resolve-test
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.declare.tolerant-load-test
+
+Ran 3 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.deskops-readers-test
+
+Ran 1 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.detector.detector-rules-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.doc14-contract-test
+
+Ran 4 tests containing 176 assertions.
+0 failures, 0 errors.
+
+Testing kimun.doctor.doctor-test
+
+Ran 12 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.errors.errors-exit-test
+
+Ran 4 tests containing 61 assertions.
+0 failures, 0 errors.
+
+Testing kimun.formal-bridge-test
+
+Ran 1 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.db-test
+
+Ran 8 tests containing 111 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.literal-test
+
+Ran 7 tests containing 145 assertions.
+0 failures, 0 errors.
+
+Testing kimun.graph.odrl-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.circuit-test
+
+Ran 5 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.core-test
+
+Ran 19 tests containing 98 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.graph-test
+
+Ran 5 tests containing 63 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.max-body-test
+
+Ran 2 tests containing 6 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.models-fields-test
+
+Ran 6 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.security-test
+
+Ran 5 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.http.serve-safe-test
+
+Ran 14 tests containing 130 assertions.
+0 failures, 0 errors.
+
+Testing kimun.links.core-test
+
+Ran 14 tests containing 65 assertions.
+0 failures, 0 errors.
+
+Testing kimun.links.interface-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lint-test
+
+Ran 12 tests containing 126 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.anchors-test
+
+Ran 6 tests containing 62 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.blocks-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.cst-ast-test
+
+Ran 6 tests containing 67 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.inline-test
+
+Ran 3 tests containing 38 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.mark-states-test
+
+Ran 9 tests containing 96 assertions.
+0 failures, 0 errors.
+
+Testing kimun.markdown.roundtrip-test
+
+Ran 6 tests containing 54 assertions.
+0 failures, 0 errors.
+
+Testing kimun.mcp.extension-test
+kimun mcp: extension `python3 -u bases/mcp/test/fixtures/echo_extension.py`: tool `kimun_grep` collides with an existing tool; not mounted
+kimun mcp: extension `python3 -c pass` not mounted: extension `python3 -c pass` exited before answering `initialize`
+
+Ran 2 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.mcp.mcp-test
+
+Ran 8 tests containing 557 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.capture-test
+
+Ran 6 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.classes-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.compile-test
+
+Ran 6 tests containing 78 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.composition-test
+
+Ran 7 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.edit-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.engine-test
+
+Ran 7 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.engine-units-test
+
+Ran 13 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.noise-test
+
+Ran 6 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.parse-contract-test
+
+Ran 7 tests containing 40 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.projection-test
+
+Ran 10 tests containing 82 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.segments-test
+
+Ran 31 tests containing 71 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.selector-cst-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.selector-test
+
+Ran 6 tests containing 73 assertions.
+0 failures, 0 errors.
+
+Testing kimun.models.subgraph-test
+
+Ran 9 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.notation.interface-test
+
+Ran 2 tests containing 15 assertions.
+0 failures, 0 errors.
+
+Testing kimun.notation.notation-test
+
+Ran 8 tests containing 133 assertions.
+0 failures, 0 errors.
+
+Testing kimun.notation.spec-export-test
+
+Ran 7 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.contrib-test
+
+Ran 3 tests containing 72 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.declare-test
+
+Ran 6 tests containing 50 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.envelope-test
+
+Ran 5 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.graph-ops-test
+
+Ran 7 tests containing 39 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.include-test
+
+Ran 5 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.ingest-test
+
+Ran 9 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.operational-value-test
+
+Ran 2 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.rdf-sdk-test
+
+Ran 3 tests containing 36 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.sdk-test
+
+Ran 15 tests containing 205 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.search-terms-test
+
+Ran 10 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab-test
+
+Ran 2 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ops.vocab2-test
+
+Ran 4 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pdf.extract-test
+
+Ran 3 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.bridge-test
+
+Ran 2 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.contracts-protocols-test
+
+Ran 4 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.contracts-test
+
+Ran 4 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.governance-test
+
+Ran 3 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.locked-plugins-test
+
+Ran 3 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.manifest-test
+
+Ran 6 tests containing 18 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.resolver-test
+
+Ran 9 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.scaffold-test
+
+Testing demo.onto-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.engine-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.view-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Testing demo.face-test
+
+Ran 1 tests containing 1 assertions.
+0 failures, 0 errors.
+
+Ran 2 tests containing 35 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ports.datalevin-test
+
+Ran 6 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ports.treesitter-test
+
+Ran 6 tests containing 37 assertions.
+0 failures, 0 errors.
+
+Testing kimun.projection.merge-test
+
+Ran 5 tests containing 13 assertions.
+0 failures, 0 errors.
+
+Testing kimun.projection.write-tx-test
+
+Ran 4 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.query.datalog-datalevin-equiv-test
+
+Ran 3 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.query.datalog-test
+
+Ran 7 tests containing 42 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.canon-test
+
+Ran 3 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.interface.engine-close-test
+
+Ran 1 tests containing 2 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.iri-test
+
+Ran 4 tests containing 54 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.overlaps-test
+
+Ran 3 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.process-test
+
+Ran 6 tests containing 34 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.reason-test
+
+Ran 2 tests containing 20 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.shapes-test
+
+Ran 2 tests containing 27 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.sparql-test
+
+Ran 2 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.specir-project-test
+
+Ran 3 tests containing 11 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.turtle-test
+
+Ran 14 tests containing 133 assertions.
+0 failures, 0 errors.
+
+Testing kimun.rdf.vocab-test
+
+Ran 2 tests containing 25 assertions.
+0 failures, 0 errors.
+
+Testing kimun.runtime.interface.plugins-sources-test
+
+Ran 1 tests containing 2 assertions.
+0 failures, 0 errors.
+
+Testing kimun.runtime.plugins-incremental-test
+
+Ran 3 tests containing 30 assertions.
+0 failures, 0 errors.
+
+Testing kimun.runtime.stores-test
+
+Ran 6 tests containing 28 assertions.
+0 failures, 0 errors.
+
+Testing kimun.runtime.stores2-test
+
+Ran 5 tests containing 22 assertions.
+0 failures, 0 errors.
+
+Testing kimun.runtime.workspace-test
+
+Ran 2 tests containing 9 assertions.
+0 failures, 0 errors.
+
+Testing kimun.scxml.interface-test
+
+Ran 2 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.scxml.machine-test
+
+Ran 7 tests containing 90 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.engine-multiprocess-test
+
+Ran 2 tests containing 7 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.engine-test
+
+Ran 6 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.repl-test
+
+Ran 3 tests containing 23 assertions.
+0 failures, 0 errors.
+
+Testing kimun.session.session-test
+
+Ran 9 tests containing 68 assertions.
+0 failures, 0 errors.
+
+Testing kimun.sldb-packages-test
+
+Ran 12 tests containing 52 assertions.
+0 failures, 0 errors.
+
+Testing kimun.spec16-models-contract-test
+
+Ran 4 tests containing 278 assertions.
+0 failures, 0 errors.
+
+Testing kimun.specir-core.core-test
+
+Ran 4 tests containing 12 assertions.
+0 failures, 0 errors.
+
+Testing kimun.support.support-test
+
+Ran 3 tests containing 41 assertions.
+0 failures, 0 errors.
+
+Testing kimun.trees.language-test
+
+Ran 4 tests containing 29 assertions.
+0 failures, 0 errors.
+
+Testing kimun.typing.interface-test
+
+Ran 1 tests containing 7 assertions.
+0 failures, 0 errors.
+
+Testing kimun.typing.typing-test
+
+Ran 3 tests containing 21 assertions.
+0 failures, 0 errors.
+
+Testing kimun.views.graph-test
+
+Ran 4 tests containing 17 assertions.
+0 failures, 0 errors.
+
+Testing kimun.views.traversal-test
+
+Ran 4 tests containing 5 assertions.
+0 failures, 0 errors.
+
+Testing kimun.views.views-test
+
+Ran 12 tests containing 86 assertions.
+0 failures, 0 errors.
+
+Testing kimun.wittgenstein-manifest-test
+
+Ran 4 tests containing 746 assertions.
+0 failures, 0 errors.
+
+Testing kimun.workspace-io.activity-test
+
+Ran 8 tests containing 66 assertions.
+0 failures, 0 errors.
+
+Testing kimun.workspace-io.edit-test
+
+Ran 7 tests containing 53 assertions.
+0 failures, 0 errors.
+
+Testing kimun.workspace-io.grep-test
+
+Ran 11 tests containing 57 assertions.
+0 failures, 0 errors.
+
+Testing kimun.workspace-io.io-oracle-test
+
+Ran 3 tests containing 19 assertions.
+0 failures, 0 errors.
+
+Testing kimun.workspace-io.provider-test
+
+Ran 1 tests containing 4 assertions.
+0 failures, 0 errors.
+
+Testing kimun.yaml.interface-test
+
+Ran 2 tests containing 8 assertions.
+0 failures, 0 errors.
+
+Ran 203 namespaces in 585 s
+    95533 ms  kimun.cli.release-test
+    63012 ms  kimun.cli.bundle-repl-test
+    49906 ms  kimun.rdf.canon-test
+    30278 ms  kimun.rdf.reason-test
+    28317 ms  kimun.ops.sdk-test
+    20246 ms  kimun.ops.operational-value-test
+    20138 ms  kimun.declare.resolve-test
+    18738 ms  kimun.runtime.plugins-incremental-test
+    17871 ms  kimun.cli.resident-test
+    17858 ms  kimun.query.datalog-test
+    17659 ms  kimun.detector.detector-rules-test
+    12634 ms  kimun.workspace-io.activity-test
+{:test 1082, :pass 10004, :fail 0, :error 0, :namespaces 203}
