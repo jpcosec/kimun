@@ -13,6 +13,16 @@
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.types :as types]))
 
+(def supported-in-memory-subset
+  "Frozen minimal in-memory Datalog subset guaranteed by `datalog-q` for
+   `support`, `action`, and `session` (`D7`, `T11`). Queries beyond this subset
+   should execute on the `datalevin` (`1.2.11`) `DerivedEngine`."
+  {:find-forms #{:rel :scalar :coll}
+   :in-forms #{:$ :subject}
+   :clauses #{:pattern :or :not :predicate :binding}
+   :proposition-attrs #{:prop/r :prop/a :prop/b :prop/context :prop/how :prop/by}
+   :backend-of-record :datalevin})
+
 (def kimun-schema
   "Canonical Datomic/Datalevin schema for Kimun governed knowledge graphs. A
    typed literal's entity carries `:literal/lexical` and `:literal/datatype`, a

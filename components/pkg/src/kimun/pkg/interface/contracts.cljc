@@ -10,6 +10,8 @@
 
 (defn make-datalog-engine "Delegates to `kimun.pkg.contracts/make-datalog-engine`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/make-datalog-engine args))
 
+(defn make-datalevin-engine "Delegates to `kimun.pkg.contracts/make-datalevin-engine`; see the component interface." [& args] (apply impl/make-datalevin-engine args))
+
 (defn ring3-envelope "Delegates to `kimun.pkg.contracts/ring3-envelope`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/ring3-envelope args))
 
 (defn verify-ring1-package "Delegates to `kimun.pkg.contracts/verify-ring1-package`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/verify-ring1-package args))

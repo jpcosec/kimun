@@ -22,6 +22,8 @@
 
 (defn db-pull "Delegates to `kimun.query.datalog/db-pull`; see the component interface." [& args] (apply impl/db-pull args))
 
+(def supported-in-memory-subset "Delegates to `kimun.query.datalog/supported-in-memory-subset`; see the component interface." impl/supported-in-memory-subset)
+
 (def kimun-schema "Delegates to `kimun.query.datalog/kimun-schema`; see the component interface." impl/kimun-schema)
 
 (defn pull-with-indexes "Delegates to `kimun.query.datalog/pull-with-indexes`; see the component interface." [& args] (apply impl/pull-with-indexes args))

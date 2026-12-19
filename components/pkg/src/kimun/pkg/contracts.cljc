@@ -10,6 +10,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.contracts :as port-contracts]
+            [kimun.ports.interface.datalevin :as datalevin]
             [kimun.ports.interface.default :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.declare.interface.declare :as declare]
@@ -57,6 +58,39 @@
       (reset! [this]
         (clojure.core/reset! state {:db nil :tx-data nil :datoms nil})
         this))))
+
+(defn make-datalevin-engine
+  "Creates a Ring 2 `DerivedEngine` backed by the Datalevin LMDB pod (`1.2.11`,
+   `D7`). `reset!` closes and clears the LMDB store so the next `sync!`
+   reconstructs all state strictly from canonical `db`."
+  ([] (make-datalevin-engine nil))
+  ([dir]
+   (let [state (atom {:conn nil :dir dir :tx-data nil})]
+     (reify DerivedEngine
+       (sync! [this db]
+         (when-let [old (:conn @state)]
+           (datalevin/close-conn old))
+         (let [conn (datalevin/open-conn dir datalog/kimun-schema)
+               tx (datalog/db->tx-data db)]
+           (datalevin/transact! conn tx)
+           (clojure.core/reset! state {:conn conn :dir dir :tx-data tx})
+           this))
+       (query [_ q-spec]
+         (let [{:keys [conn]} @state]
+           (when-not conn
+             (err/raise :pkg/engine-not-synced "Datalevin derived engine must be synced before query" {}))
+           (datalevin/q q-spec conn)))
+       (verify [_ db]
+         (let [{:keys [conn tx-data]} @state
+               fresh-tx (datalog/db->tx-data db)]
+           {:ok (boolean (and conn (= tx-data fresh-tx)))
+            :cached-entities (count (or tx-data []))
+            :fresh-entities (count fresh-tx)}))
+       (reset! [this]
+         (when-let [old (:conn @state)]
+           (datalevin/close-conn old))
+         (clojure.core/reset! state {:conn nil :dir dir :tx-data nil})
+         this)))))
 
 (defn make-rdf-engine
   "Creates a Ring 2 `DerivedEngine` projecting canonical `db` to TriG via
