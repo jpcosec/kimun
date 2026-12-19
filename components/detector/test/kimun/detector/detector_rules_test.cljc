@@ -22,7 +22,7 @@
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]
             [kimun.detector.detector :as detector]
-            [kimun.ops.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (defn- git! [dir & args]

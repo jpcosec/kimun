@@ -1,4 +1,4 @@
-(ns kimun.ops.plugins
+(ns kimun.runtime.plugins
   "Ring 3 declarative plugin catalog, project session loader (backed by
    Datalevin when available or Ring 0 Datalog in memory), and built-in handlers
    for `eval`, `plugins`, and `types` plus governed project CLI/MCP plugins."
@@ -13,8 +13,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.authoring :as authoring]
-            [kimun.ops.sdk :as sexpr-sdk]
-            [kimun.ops.envelope :as envelope]
+            [kimun.ops.interface.sdk :as sexpr-sdk]
+            [kimun.ops.interface.envelope :as envelope]
             [kimun.typing.interface.typing :as typing]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.propositions :as props]

@@ -1,4 +1,4 @@
-(ns kimun.ops.stores
+(ns kimun.runtime.stores
   "The pointer `.kimun/seen.edn` (\"looked up to this commit\") and what git says changed since it, with the anchors of each changed path from a read-only session. Storeless."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
@@ -7,7 +7,7 @@
             [kimun.ports.interface.seen :as seen]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.runtime.plugins :as plugins]))
 
 (defn seen-dir
   "Resolves the directory holding `seen.edn` (`--store` if provided, else `<root>/.kimun`)."

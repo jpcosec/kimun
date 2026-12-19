@@ -99,7 +99,7 @@
                  :env env
                  :cwd (str dir)
                  :version "2.0"
-                 :extra-tools (kimun.ops.interface.plugins/governed-mcp-tools (str dir))}
+                 :extra-tools (kimun.runtime.interface.plugins/governed-mcp-tools (str dir))}
             listed (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}" ctx))
             tool-names (mapv #(get % "name") (get-in listed ["result" "tools"]))
             called (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"kimun_audit_stats\",\"arguments\":{\"label\":\"mcp-run\"}}}" ctx))

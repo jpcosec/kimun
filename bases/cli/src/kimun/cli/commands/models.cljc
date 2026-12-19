@@ -8,7 +8,7 @@
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.activity :as activity]
-            [kimun.ops.interface.stores :as ops-stores]))
+            [kimun.runtime.interface.stores :as ops-stores]))
 
 (defn- summary-of
   "What `models list` says of projection `p`: its name, class and shape, and the fields its

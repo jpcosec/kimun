@@ -26,7 +26,7 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.ops.interface.sdk :as sdk]
             [kimun.ops.interface.grammar :as grammar]))
 

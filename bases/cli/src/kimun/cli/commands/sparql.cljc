@@ -7,8 +7,8 @@
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.interface.plugins :as plugins]
-            [kimun.ops.interface.workspace :as ws]))
+            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.runtime.interface.workspace :as ws]))
 
 (defn- parse-contexts
   "Parses `--context` string or sequence into a set of non-blank context strings, or nil."

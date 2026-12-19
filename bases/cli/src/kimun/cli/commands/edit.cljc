@@ -11,7 +11,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.out.interface.out :as out]))
 
 (def usage

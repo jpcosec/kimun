@@ -5,11 +5,11 @@
    views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from
    declarations, projections, and authoring SDK calls."
   (:require [babashka.fs :as fs]
-            [kimun.ops.interface.models :as ops-models]
+            [kimun.runtime.interface.models :as ops-models]
             [cheshire.core :as json]
             [kimun.base.interface.err :as err]
             [kimun.ops.interface.envelope :as env]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.ops.interface.sdk :as sdk]
             [kimun.ops.interface.sdk.corpus :as sdk-corpus]))
 

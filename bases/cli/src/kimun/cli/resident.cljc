@@ -16,8 +16,8 @@
             [kimun.cli.main :as main]
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]
-            [kimun.ops.interface.plugins :as core-plugins]
-            [kimun.ops.interface.workspace :as ws])
+            [kimun.runtime.interface.plugins :as core-plugins]
+            [kimun.runtime.interface.workspace :as ws])
   (:import [java.io BufferedReader BufferedWriter File PrintWriter StringWriter]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio.channels Channels FileChannel ServerSocketChannel]

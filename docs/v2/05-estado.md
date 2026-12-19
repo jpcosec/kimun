@@ -87,7 +87,7 @@
 > **Corrección 2026-12-12**, verificada contra el código, de la lista de «no existe todavía» de la
 > nota anterior. **Generar desde las proposiciones ya existe**: `components/declare/src/kimun/declare/generate.cljc`
 > (`run`, `preview`, `select-recipes`, `writeback-plan`), llamado desde
-> `components/ops/src/kimun/ops/sdk.cljc`, `components/ops/src/kimun/ops/doctor.cljc` y
+> `components/ops/src/kimun/ops/sdk.cljc`, `components/doctor/src/kimun/doctor/doctor.cljc` y
 > `components/declare/src/kimun/declare/authoring.cljc`. Siguen sin existir, comprobado hoy: **nodos de código**
 > (`components/code/src/kimun/code/` tiene solo anclas —`anchors.cljc`, `cli.cljc`, `grammars.cljc`—, ningún nodo
 > del grafo); **relaciones como nodos** (una relación se registra como declaración en `db.cljc:108-140`

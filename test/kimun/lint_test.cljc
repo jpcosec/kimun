@@ -100,7 +100,7 @@
       (is (str/includes? out (str from ": forbidden require " to)) out)))
   (doseq [[from to] [["kimun.lib.models.good" "kimun.lib.markdown.ast"]
                      ["kimun.lib.models.good" "kimun.kernel.graph.db"]
-                     ["kimun.face.good" "kimun.ops.interface.plugins"]
+                     ["kimun.face.good" "kimun.runtime.interface.plugins"]
                      ["kimun.face.good" "kimun.face.errors"]
                      ["kimun.face.good" "kimun.kernel.base.err"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to)))
@@ -183,7 +183,7 @@
       (is (str/includes? out (str from ": non-interface require " to)) out)))
   (doseq [[from to] [["kimun.ops.good" "kimun.graph.interface.db"]
                      ["kimun.ops.good" "kimun.clojure.interface"]
-                     ["kimun.cli.good" "kimun.ops.interface.plugins"]
+                     ["kimun.cli.good" "kimun.runtime.interface.plugins"]
                      ["kimun.graph.types" "kimun.graph.db"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to))))
 

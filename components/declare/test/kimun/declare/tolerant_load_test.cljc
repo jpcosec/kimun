@@ -9,7 +9,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.declare.declare :as declare]
             [kimun.session.interface.session :as session]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (deftest read-project-tolerant-isolates-broken-and-dependents

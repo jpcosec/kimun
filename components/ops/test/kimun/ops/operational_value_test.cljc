@@ -6,7 +6,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.ops.sdk.types :as types]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]

@@ -78,6 +78,7 @@
    "kimun.ops."               #{"clojure." "babashka."}
    "kimun.detector."          #{"clojure." "babashka."}
    "kimun.doctor."            #{"clojure." "babashka."}
+   "kimun.runtime."           #{"clojure." "babashka."}
    "kimun.workspace-io."      #{"clojure." "babashka." "cheshire." "rewrite-clj."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
@@ -188,14 +189,15 @@
 
 (def ops-components
   "Polylith component names belonging to the `:ops` ring."
-  #{"ops" "workspace-io" "detector" "doctor"})
+  #{"ops" "workspace-io" "runtime" "detector" "doctor"})
 
 (def ops-deps
   "Allowed directed dependencies between `:ops`-ring components (must stay a DAG)."
   {"workspace-io" #{}
    "ops"          #{"workspace-io"}
-   "detector"     #{"workspace-io" "ops"}
-   "doctor"       #{"workspace-io" "ops"}})
+   "runtime"      #{"workspace-io" "ops"}
+   "detector"     #{"workspace-io" "runtime"}
+   "doctor"       #{"ops" "runtime"}})
 
 (def polylith-components
   "All Polylith component names whose internals must be required only via
@@ -348,7 +350,7 @@
 
 (def sync-owner
   "The one ops namespace that may call `incremental-sync-primitives`."
-  "kimun.ops.plugins")
+  "kimun.runtime.plugins")
 
 (defn- sync-primitive-calls
   "Qualified calls to `incremental-sync-primitives` inside `forms`."
@@ -510,7 +512,10 @@
                     roots
                     ["resources/kimun/vocab/packages" "kimun/packages"])
         files (sort (mapcat (fn [root] (map str (fs/glob root "**/*.cljc"))) cljc-roots))
-        cljc-problems (concat (mapcat check-file files) (stale-lib-deps files) (lib-cycles lib-deps))
+        cljc-problems (concat (mapcat check-file files)
+                              (stale-lib-deps files)
+                              (lib-cycles lib-deps)
+                              (map #(str/replace % "lib-deps" "ops-deps") (lib-cycles ops-deps)))
         {pkg-files :files pkg-problems :problems} (check-packages pkg-roots)]
     (if (or (seq cljc-problems) (seq pkg-problems))
       (do (doseq [p cljc-problems] (println "RING/DOC:" p))

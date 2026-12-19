@@ -1,11 +1,11 @@
-(ns kimun.ops.workspace-test
-  "`kimun.ops.workspace/stat-signature` over the previous signature: reusing trees
+(ns kimun.runtime.workspace-test
+  "`kimun.runtime.workspace/stat-signature` over the previous signature: reusing trees
    and leaf hashes gives exactly the signature computed from scratch."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session]
-            [kimun.ops.workspace :as ws]
+            [kimun.runtime.workspace :as ws]
             [kimun.test-util :as ktu]))
 
 (deftest a-signature-over-the-previous-one-equals-a-fresh-one

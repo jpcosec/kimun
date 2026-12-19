@@ -1,12 +1,12 @@
-(ns kimun.ops.stores-test
-  "Direct tests of `kimun.ops.stores` on a throwaway git repo: where the pointer lives, reading and
+(ns kimun.runtime.stores-test
+  "Direct tests of `kimun.runtime.stores` on a throwaway git repo: where the pointer lives, reading and
    moving it, what git says changed since it, a read-only evaluation over the project, and the
    confined write of a project file."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ops.stores :as stores]
+            [kimun.runtime.stores :as stores]
             [kimun.test-util :as ktu]))
 
 (defn- git!

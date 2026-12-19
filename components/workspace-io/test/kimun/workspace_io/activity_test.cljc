@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.workspace-io.activity :as activity]
             [kimun.workspace-io.interface.activity :as activity-iface]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util :as ktu]))

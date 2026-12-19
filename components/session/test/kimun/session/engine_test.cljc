@@ -13,7 +13,7 @@
             [kimun.session.engine :as engine]
             [kimun.session.engine-mappings :as engine-mappings]
             [kimun.session.session :as session]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (defmacro ^:private with-datalevin

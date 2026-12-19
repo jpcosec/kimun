@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session :as session]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (deftest def-type-and-direct-nodeshape-validate-with-pyshacl

@@ -1,10 +1,10 @@
-(ns kimun.ops.interface.plugins-sources-test
+(ns kimun.runtime.interface.plugins-sources-test
   "The public `ops` interface exposes `project-sources` (consumers that vendor kimun
-   open and reload the project session with it and must not require `kimun.ops.plugins`)."
+   open and reload the project session with it and must not require `kimun.runtime.plugins`)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is]]
-            [kimun.ops.interface.plugins :as plugins]
-            [kimun.ops.plugins :as impl]))
+            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.runtime.plugins :as impl]))
 
 (deftest project-sources-is-public-and-delegates
   (let [dir (fs/create-temp-dir)]

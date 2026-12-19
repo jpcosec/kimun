@@ -11,7 +11,7 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as core-plugins]
+            [kimun.runtime.interface.plugins :as core-plugins]
             [kimun.ops.sdk :as sdk]
             [kimun.http.core :as http]
             [kimun.mcp.mcp :as mcp]))

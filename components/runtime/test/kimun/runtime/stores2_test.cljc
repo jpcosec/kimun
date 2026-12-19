@@ -1,11 +1,11 @@
-(ns kimun.ops.stores2-test
-  "Tests of `kimun.ops.stores`: the `.kimun/seen.edn` pointer, `changed-data` over git,
+(ns kimun.runtime.stores2-test
+  "Tests of `kimun.runtime.stores`: the `.kimun/seen.edn` pointer, `changed-data` over git,
    `write-project-file!` confinement and `eval-ro`."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ops.stores :as stores]
+            [kimun.runtime.stores :as stores]
             [kimun.test-util :as ktu]))
 
 (defn- git! [d & args]

@@ -4,9 +4,9 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.fields :as fields-cmd]
-            [kimun.ops.interface.models :as ops-models]
-            [kimun.ops.interface.plugins :as plugins]
-            [kimun.ops.interface.workspace :as ws]
+            [kimun.runtime.interface.models :as ops-models]
+            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.runtime.interface.workspace :as ws]
             [kimun.test-util :as ktu]))
 
 (defn- err-type [thunk]

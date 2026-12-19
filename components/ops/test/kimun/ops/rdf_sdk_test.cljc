@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.rdf.process-test :as pt]
-            [kimun.ops.plugins :as core-plugins]
+            [kimun.runtime.interface.plugins :as core-plugins]
             [kimun.test-util :as tu]))
 
 (defn- sample-project

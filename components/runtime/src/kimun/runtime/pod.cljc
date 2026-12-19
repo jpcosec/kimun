@@ -1,4 +1,4 @@
-(ns kimun.ops.pod
+(ns kimun.runtime.pod
   "The `kimun pod` operations (docs/v2/06 §pod, docs/v2/08 §4): where the
    tree-sitter pod resolves through the lookup of
    `kimun.ports.interface.treesitter` (`$KIMUN_POD` → user cache → checkout

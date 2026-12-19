@@ -13,7 +13,7 @@
             [kimun.cli.commands.graph :as graph]
             [kimun.out.interface.out :as out]
             [kimun.ops.interface.declare :as ops-declare]
-            [kimun.ops.interface.stores :as ops-stores]))
+            [kimun.runtime.interface.stores :as ops-stores]))
 
 (defn- resolve-all
   "Resolves `symbols` in one read-only session: the terms, or a failure envelope

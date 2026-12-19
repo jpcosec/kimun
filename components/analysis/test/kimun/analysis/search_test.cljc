@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.analysis.search :as search]
             [kimun.session.interface.session :as session]
-            [kimun.ops.interface.plugins :as plugins]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (def ^:private sample-docs

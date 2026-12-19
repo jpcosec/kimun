@@ -1,4 +1,4 @@
-(ns kimun.ops.workspace
+(ns kimun.runtime.workspace
   "The warm workspace of one project root: stat signatures of its files (Merkle
    trees over `[mtime len]`, so a change is seen without hashing contents), the
    declaration dependency graph, and the live sessions keyed by backend and flags,
@@ -18,7 +18,7 @@
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.rdf.interface.sparql :as rdf-sparql]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as core-plugins])
+            [kimun.runtime.plugins :as core-plugins])
   (:import [java.io File]))
 
 (def ^:private ignored-dir-names

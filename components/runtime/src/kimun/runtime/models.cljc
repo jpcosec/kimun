@@ -1,4 +1,4 @@
-(ns kimun.ops.models
+(ns kimun.runtime.models
   "Document models for the faces (CLI `fields` and the direct `extract`/`render`/
    `validate` commands, HTTP routes and views): the projection linked to a project
    file, its fields read raw or through the projection's descriptor, rendering,
@@ -15,7 +15,7 @@
             [kimun.models.interface.render :as render]
             [kimun.models.interface.validate :as validate]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.runtime.plugins :as plugins]))
 
 (defn normalize-path
   "`p` as a project-relative path with `/` and no leading `./`."

@@ -12,8 +12,8 @@
             [kimun.workspace-io.interface.author :as author]
             [kimun.ops.interface.ingest :as ingest]
             [kimun.detector.interface :as detector]
-            [kimun.ops.interface.plugins :as plugins]
-            [kimun.ops.interface.stores :as ops-stores]))
+            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.runtime.interface.stores :as ops-stores]))
 
 (defn seen
   "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.kernel.ports.seen`).

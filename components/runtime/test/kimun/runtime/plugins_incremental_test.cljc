@@ -1,5 +1,5 @@
-(ns kimun.ops.plugins-incremental-test
-  "`kimun.ops.plugins/apply-incremental-files!` on a project that declares
+(ns kimun.runtime.plugins-incremental-test
+  "`kimun.runtime.plugins/apply-incremental-files!` on a project that declares
    `def-projection`s: editing a linked document updates its projection facts
    without re-evaluating the declarations, and the session (db and engine) ends
    equal to a freshly opened one."
@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session :as session]
-            [kimun.ops.plugins :as plugins]
+            [kimun.runtime.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
 (defn- facts

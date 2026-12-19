@@ -35,7 +35,7 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.ops.interface.plugins :as plugins]))
+            [kimun.runtime.interface.plugins :as plugins]))
 
 (defn- clean-rel
   "Normalizes a relative path with forward slashes and no leading `./`."

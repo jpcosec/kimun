@@ -4,13 +4,13 @@
    (`views/command-route`) or over a projection/session view in
    `kimun.face.http.views`."
   (:require [clojure.string :as str]
-            [kimun.ops.interface.models :as ops-models]
+            [kimun.runtime.interface.models :as ops-models]
             [babashka.fs :as fs]
             [kimun.http.views :as v :refer [command-route run-command param]]
             [kimun.workspace-io.interface.author :as author]
             [kimun.detector.interface :as detector]
             [kimun.ops.interface.envelope :as env]
-            [kimun.ops.interface.plugins :as plugins]))
+            [kimun.runtime.interface.plugins :as plugins]))
 
 (defn- fields
   "`GET /fields?doc=[&path=]`: calls `fields get DOC PATH` when `:path` is

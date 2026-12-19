@@ -1,0 +1,22 @@
+# Report: T4d — Extract `runtime` brick from `ops`
+
+- **Date:** 2026-12-19
+- **Moved:** `plugins`, `workspace`, `pod`, `stores`, `models` (sources, interfaces, and 5 test files) from `components/ops/` into `components/runtime/`.
+- **Strict ops-ring DAG enforced by `scripts/check_rings.clj` (`ops-deps` + `ops-cycles`):**
+  - `workspace-io` -> `#{}`
+  - `ops` -> `#{"workspace-io"}`
+  - `runtime` -> `#{"workspace-io" "ops"}`
+  - `detector` -> `#{"workspace-io" "runtime"}`
+  - `doctor` -> `#{"ops" "runtime"}`
+- **Critical updates:**
+  - `sync-owner` in `scripts/check_rings.clj` updated to `"kimun.runtime.plugins"`.
+  - Updated all callers across `components/`, `bases/{cli,http,mcp}/`, and `test/`, including quoted `lazy-call` symbols in `bases/cli/src/kimun/cli/main.cljc`.
+  - Updated live doc paths in `docs/v2/05-estado.md` (`doctor.cljc`) and `docs/v2/18-superficie-para-consumidores.md` (`models.cljc`).
+- **Validation (`validation.txt`):**
+  - `bb lint`: 318 files, 27 packages ok
+  - `bb arch`: 318 files, 0 `module.other`, 0 cycles, 0 cross-ring violations
+  - `poly check`: exit 0
+  - `bb test-python`: 4/4 OK
+  - `bb test` (targeted): 15 namespaces, 113 tests, 1156 assertions, 0 fail, 0 error
+  - `bb oracle`: 14 rows, 0 mismatches
+  - `bin/kimun include check`: ok
