@@ -76,7 +76,7 @@
    "kimun.pkg."           #{"clojure." "babashka."}
    "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
-   "kimun.workspace-io."      #{"clojure." "babashka."}
+   "kimun.workspace-io."      #{"clojure." "babashka." "cheshire." "rewrite-clj."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.http."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}

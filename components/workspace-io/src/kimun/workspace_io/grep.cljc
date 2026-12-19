@@ -5,6 +5,8 @@
    `ls-files` and falls back to a walk), skipping binary files. Read-only:
    nothing here writes."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
+            [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.include :as include]
@@ -179,23 +181,106 @@
                        (into found (take (inc (- limit (count found))) here))
                        (into found here))))))))))
 
+(defn- rg-binary
+  "Path to `rg` (ripgrep) executable on PATH, or nil."
+  []
+  (some-> (fs/which "rg") str))
+
+(defn- grep-with-rg
+  "Executes `rg --json` over the already-confined, glob-filtered `paths` under `root`,
+   normalizing output to the exact `search-docs` shape. Returns nil when `rg` cannot
+   handle the regex or fails unexpectedly so caller falls back to pure Clojure."
+  [root paths pattern {:keys [literal ignore-case context limit]} rg-bin]
+  (let [candidates (filter (fn [p]
+                             (try
+                               (let [bs (fs/read-all-bytes (fs/path root p))]
+                                 (some? (doc-text {:path p :bytes bs})))
+                               (catch Exception _ false)))
+                           paths)]
+    (if (empty? candidates)
+      {:matches [] :files-searched 0 :truncated false}
+      (let [args (cond-> [rg-bin "--json" "--no-config" "--no-ignore" "--hidden"
+                          "--color=never" "--line-number" "--column"
+                          "--max-count=100000"]
+                   literal (conj "--fixed-strings")
+                   ignore-case (conj "--ignore-case")
+                   true (conj "--" pattern)
+                   true (into (map #(str (fs/path root %)) candidates)))
+            res (try
+                  @(apply process/process {:dir (str root) :out :string :err :string :continue true}
+                          args)
+                  (catch Exception _ nil))]
+        (when (and res (contains? #{0 1} (:exit res)))
+          (let [root-path (fs/real-path (fs/absolutize (str root)))
+                file-lines-cache (atom {})
+                lines-of (fn [rel]
+                           (or (get @file-lines-cache rel)
+                               (let [ls (vec (str/split-lines (slurp (str (fs/path root rel)))))]
+                                 (swap! file-lines-cache assoc rel ls)
+                                 ls)))
+                raw-matches
+                (->> (str/split-lines (or (:out res) ""))
+                     (keep (fn [line]
+                             (when-not (str/blank? line)
+                               (let [ev (json/parse-string line true)]
+                                 (when (= "match" (:type ev))
+                                   (let [d (:data ev)
+                                         abs-p (get-in d [:path :text])
+                                         rel (clean-path (str (fs/relativize root-path (fs/real-path abs-p))))
+                                         lnum (long (:line_number d))
+                                         sub (first (:submatches d))
+                                         col (inc (long (or (:start sub) 0)))
+                                         idx (dec lnum)
+                                         txt (str/replace (or (get-in d [:lines :text]) "") #"\r?\n$" "")
+                                         fls (when (pos? context) (lines-of rel))]
+                                     {:path rel
+                                      :line lnum
+                                      :column col
+                                      :text txt
+                                      :before (if (pos? context)
+                                                (vec (subvec fls (max 0 (- idx context)) idx))
+                                                [])
+                                      :after (if (pos? context)
+                                               (vec (take context (drop (inc idx) fls)))
+                                               [])}))))))
+                     (sort-by (juxt :path :line))
+                     vec)
+                truncated? (boolean (and limit (> (count raw-matches) limit)))
+                final-matches (if limit (vec (take limit raw-matches)) raw-matches)]
+            {:matches final-matches
+             :files-searched (count candidates)
+             :truncated truncated?}))))))
+
 (defn grep-project
   "Runs `grep` over the project at `root`: the file list is
    `repo-file-list` (git tracked plus untracked non-ignored, else a walk;
    `.git`/`.kimun` excluded), filtered by `:glob`, binary files skipped.
    `(grep-project root pattern opts)` answers what `search-docs` answers.
-   Read-only: it never writes."
+   Uses `rg --json` when available (override via `:engine :auto|:rg|:clojure`),
+   falling back to pure Clojure with identical output shape. Read-only."
   [root pattern opts]
-  (let [paths (sdk-files/repo-file-list root)
-        ;; read lazily per candidate inside search-docs? read-all-bytes eagerly here;
-        ;; files are the project's own, and a file that vanishes is skipped (nil bytes
-        ;; would be filtered by doc-text as content-less, not searched)
-        docs (keep (fn [p]
-                     (try
-                       {:path p :bytes (fs/read-all-bytes (fs/path root p))}
-                       (catch Exception _ nil)))
-                   paths)]
-    (search-docs docs pattern opts)))
+  (let [opts (or opts {})
+        engine (or (:engine opts) :auto)
+        norm (normalize-opts pattern opts)
+        glob-rxs (mapv #(include/compile-glob %) (:globs norm))
+        allowed? (fn [p] (or (empty? glob-rxs)
+                             (boolean (some #(re-matches % (clean-path p)) glob-rxs))))
+        paths (->> (sdk-files/repo-file-list root)
+                   (filter allowed?)
+                   (sort-by clean-path)
+                   vec)
+        rg-bin (when (contains? #{:auto :rg} engine) (rg-binary))]
+    (or (when (and rg-bin (not (pos? (or (:limit norm) 0))))
+          ;; Use rg directly when no early-stop :limit skews :files-searched
+          (grep-with-rg root paths pattern norm rg-bin))
+        (when (and (= :rg engine) rg-bin)
+          (grep-with-rg root paths pattern norm rg-bin))
+        (let [docs (keep (fn [p]
+                           (try
+                             {:path p :bytes (fs/read-all-bytes (fs/path root p))}
+                             (catch Exception _ nil)))
+                         paths)]
+          (search-docs docs pattern opts)))))
 
 (defn project-root-for
   "The root `grep` searches from `cwd`: the nearest ancestor holding `kimun/`,
