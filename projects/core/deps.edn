@@ -1,0 +1,6 @@
+{:paths ["../../components/anchoring/src"
+         "../../components/base/src"
+         "../../components/graph/src"
+         "../../components/ports/src"
+         "../../components/trees/src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}}}

@@ -43,3 +43,5 @@
 (defn version "Delegates to `kimun.ports.treesitter/version`; see the component interface." [& args] (apply impl/version args))
 
 (defn with-final-newline "Delegates to `kimun.ports.treesitter/with-final-newline`; see the component interface." [& args] (apply impl/with-final-newline args))
+
+(defn make-parser "Delegates to `kimun.ports.treesitter/make-parser`; see the component interface." [& args] (apply impl/make-parser args))

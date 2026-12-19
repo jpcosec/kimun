@@ -21,6 +21,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
+            [kimun.ports.contracts :as contracts]
             #?(:clj [babashka.pods :as pods])))
 
 (def parser-version
@@ -453,3 +454,17 @@
   (let [[sr _] (:start_point node)
         [er ec] (:end_point node)]
     [(long sr) (long (if (zero? ec) er (inc er)))]))
+
+(defn make-parser
+  "Returns a `kimun.ports.contracts/ParserPort` backed by the tree-sitter pod."
+  []
+  (reify contracts/ParserPort
+    (parser-available? [_]
+      (boolean (available?)))
+    (parser-version [_]
+      (when (available?)
+        (version)))
+    (parse-source [_ lang text]
+      (parse-lang text (if (keyword? lang) (name lang) (str lang))))
+    (query-source [_ lang text query-str]
+      (call "query" text query-str (if (keyword? lang) (name lang) (str lang))))))

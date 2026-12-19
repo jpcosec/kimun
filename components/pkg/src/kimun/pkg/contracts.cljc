@@ -9,6 +9,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
+            [kimun.ports.interface.contracts :as port-contracts]
             [kimun.ports.interface.default :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.declare.interface.declare :as declare]
@@ -294,3 +295,106 @@
               :failure-envelope (empty? err-errs)
               :write-guard (if write-guard-fn (boolean (:ok guard-res)) :not-applicable)}
      :findings findings}))
+
+;; ---------------------------------------------------------------------------
+;; Ring 0 service protocol conformance suites (`kimun.ports.contracts`)
+
+(defn check-parser-port-contract
+  "Checks that `parser` conforms to `kimun.ports.contracts/ParserPort`.
+   Options: `:lang` (default `:markdown`), `:sample` (default `\"# Title\\n\"`).
+   Returns `{:ok bool :checks [...] :failures [...]}`."
+  ([parser] (check-parser-port-contract parser {}))
+  ([parser {:keys [lang sample] :or {lang :markdown sample "# Title\n"}}]
+   (let [sat? (satisfies? port-contracts/ParserPort parser)
+         avail (when sat? (port-contracts/parser-available? parser))
+         avail-ok? (boolean? avail)
+         ver (when (and sat? avail) (port-contracts/parser-version parser))
+         ver-ok? (if avail (some? ver) true)
+         p1 (when (and sat? avail) (port-contracts/parse-source parser lang sample))
+         p2 (when (and sat? avail) (port-contracts/parse-source parser lang sample))
+         det-ok? (if avail (and (some? p1) (= p1 p2)) true)
+         unavail-ok? (if (and sat? (not avail))
+                       (try
+                         (port-contracts/parse-source parser lang sample)
+                         false
+                         (catch Exception _ true))
+                       true)
+         checks [{:check :satisfies :ok sat?}
+                 {:check :available-boolean :ok avail-ok?}
+                 {:check :version :ok ver-ok?}
+                 {:check :deterministic-parse :ok det-ok?}
+                 {:check :unavailable-fails-explicitly :ok unavail-ok?}]
+         failures (vec (keep (fn [{:keys [check ok]}] (when-not ok (name check))) checks))]
+     {:ok (empty? failures) :available? (boolean avail) :checks checks :failures failures})))
+
+(defn check-workspace-io-contract
+  "Checks that `ws` conforms to `kimun.ports.contracts/WorkspaceIO` using
+   `:read-path` (optional) and pure 3-way merge checks (clean merge and clash).
+   Returns `{:ok bool :checks [...] :failures [...]}`."
+  ([ws] (check-workspace-io-contract ws {}))
+  ([ws {:keys [read-path]}]
+   (let [sat? (satisfies? port-contracts/WorkspaceIO ws)
+         clean-merge (when sat?
+                       (port-contracts/io-merge3 ws "a\nb\nc\n" "A\nb\nc\n" "a\nb\nC\n"))
+         clean-ok? (and (map? clean-merge)
+                        (false? (:conflict? clean-merge))
+                        (= "A\nb\nC\n" (:text clean-merge)))
+         clash-merge (when sat?
+                       (port-contracts/io-merge3 ws "a\nb\nc\n" "X\nb\nc\n" "Y\nb\nc\n"))
+         clash-ok? (and (map? clash-merge)
+                        (true? (:conflict? clash-merge)))
+         read-ok? (if (and sat? read-path)
+                    (let [r (port-contracts/io-read-file ws read-path)]
+                      (or (nil? r) (and (map? r) (contains? r :content))))
+                    true)
+         checks [{:check :satisfies :ok sat?}
+                 {:check :merge3-clean :ok clean-ok?}
+                 {:check :merge3-conflict :ok clash-ok?}
+                 {:check :read-file-shape :ok read-ok?}]
+         failures (vec (keep (fn [{:keys [check ok]}] (when-not ok (name check))) checks))]
+     {:ok (empty? failures) :checks checks :failures failures})))
+
+(defn check-language-reader-contract
+  "Checks that `reader` conforms to `kimun.ports.contracts/LanguageReader`
+   against `:path` and `:sample`. Returns `{:ok bool :checks [...] :failures [...]}`."
+  ([reader] (check-language-reader-contract reader {}))
+  ([reader {:keys [path sample] :or {path "sample.md" sample "# Hello\n"}}]
+   (let [sat? (satisfies? port-contracts/LanguageReader reader)
+         rid (when sat? (port-contracts/reader-id reader))
+         rid-ok? (keyword? rid)
+         acc (when sat? (port-contracts/reader-accepts? reader path))
+         acc-ok? (boolean? acc)
+         d1 (when sat? (port-contracts/reader-doc reader path sample))
+         d2 (when sat? (port-contracts/reader-doc reader path sample))
+         doc-ok? (and (map? d1) (= d1 d2))
+         checks [{:check :satisfies :ok sat?}
+                 {:check :reader-id-keyword :ok rid-ok?}
+                 {:check :accepts-boolean :ok acc-ok?}
+                 {:check :deterministic-doc-map :ok doc-ok?}]
+         failures (vec (keep (fn [{:keys [check ok]}] (when-not ok (name check))) checks))]
+     {:ok (empty? failures) :checks checks :failures failures})))
+
+(defn check-capability-provider-contract
+  "Checks that `provider` conforms to `kimun.ports.contracts/CapabilityProvider`,
+   optionally invoking `:cap-name` with `:args` and `:ctx`.
+   Returns `{:ok bool :checks [...] :failures [...]}`."
+  ([provider] (check-capability-provider-contract provider {}))
+  ([provider {:keys [cap-name args ctx]}]
+   (let [sat? (satisfies? port-contracts/CapabilityProvider provider)
+         caps (when sat? (port-contracts/provider-capabilities provider))
+         caps-ok? (and (vector? caps)
+                       (every? #(and (map? %)
+                                     (string? (:name %))
+                                     (not (str/blank? (:name %)))
+                                     (string? (:doc %))
+                                     (boolean? (:read-only? %))
+                                     (some? (:effect %)))
+                               caps))
+         inv-ok? (if (and sat? cap-name)
+                   (some? (port-contracts/invoke-capability provider cap-name args ctx))
+                   true)
+         checks [{:check :satisfies :ok sat?}
+                 {:check :capability-descriptors :ok caps-ok?}
+                 {:check :invoke-capability :ok inv-ok?}]
+         failures (vec (keep (fn [{:keys [check ok]}] (when-not ok (name check))) checks))]
+     {:ok (empty? failures) :checks checks :failures failures})))

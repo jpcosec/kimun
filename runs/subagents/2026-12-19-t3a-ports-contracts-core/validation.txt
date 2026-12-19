@@ -1,0 +1,82 @@
+=== poly check ===
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[exit 0]
+=== bb lint ===
+rings and docstrings ok: 302 files, 27 packages
+versions ok: every manifest matches versions.edn
+[exit 0]
+=== bb arch ===
+arch ok: 302 files, 0 module.other, 0 cycles, 0 cross-ring violations
+[exit 0]
+=== bb test T3a ===
+rings and docstrings ok: 302 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lint-test
+
+Ran 12 tests containing 124 assertions.
+0 failures, 0 errors.
+
+Testing kimun.pkg.contracts-protocols-test
+
+Ran 4 tests containing 10 assertions.
+0 failures, 0 errors.
+
+Testing kimun.ports.treesitter-test
+
+Ran 6 tests containing 37 assertions.
+0 failures, 0 errors.
+
+Ran 4 namespaces in 6 s
+     3248 ms  kimun.lint-test
+     3043 ms  kimun.architecture-self-index-test
+      154 ms  kimun.ports.treesitter-test
+       10 ms  kimun.pkg.contracts-protocols-test
+{:test 23, :pass 185, :fail 0, :error 0, :namespaces 4}
+[exit 0]
+=== bb oracle ===
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+ok  fact/triple 60bc086a55cbef27…
+ok  fact/triple 27b3cbea441a34d0…
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+[exit 0]
+=== bin/kimun include check ===
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+[exit 0]

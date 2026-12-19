@@ -19,3 +19,11 @@
 (defn verify-ring4-face "Delegates to `kimun.pkg.contracts/verify-ring4-face`; see the component interface. Used by scaffold-generated code." [& args] (apply impl/verify-ring4-face args))
 
 (defn sync! "Delegates to `kimun.pkg.contracts/sync!` (DerivedEngine protocol method); see the component interface. Used by the multiprocess session fixture." [& args] (apply impl/sync! args))
+
+(defn check-parser-port-contract "Delegates to `kimun.pkg.contracts/check-parser-port-contract`; see the component interface." [& args] (apply impl/check-parser-port-contract args))
+
+(defn check-workspace-io-contract "Delegates to `kimun.pkg.contracts/check-workspace-io-contract`; see the component interface." [& args] (apply impl/check-workspace-io-contract args))
+
+(defn check-language-reader-contract "Delegates to `kimun.pkg.contracts/check-language-reader-contract`; see the component interface." [& args] (apply impl/check-language-reader-contract args))
+
+(defn check-capability-provider-contract "Delegates to `kimun.pkg.contracts/check-capability-provider-contract`; see the component interface." [& args] (apply impl/check-capability-provider-contract args))
