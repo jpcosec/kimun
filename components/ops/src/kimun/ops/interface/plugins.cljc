@@ -2,6 +2,8 @@
   "Public interface of the `ops` component sub-namespace `plugins`: delegating wrappers over `kimun.ops.plugins` for the vars used outside the component; callers require only this namespace."
   (:require [kimun.ops.plugins :as impl]))
 
+(defn apply-incremental-files! "Delegates to `kimun.ops.plugins/apply-incremental-files!`; see the component interface." [& args] (apply impl/apply-incremental-files! args))
+
 (defn dispatch-governed "Delegates to `kimun.ops.plugins/dispatch-governed`; see the component interface." [& args] (apply impl/dispatch-governed args))
 
 (defn dispatch-governed-in-session "Delegates to `kimun.ops.plugins/dispatch-governed-in-session`; see the component interface." [& args] (apply impl/dispatch-governed-in-session args))
@@ -15,6 +17,10 @@
 (defn open-project-session "Delegates to `kimun.ops.plugins/open-project-session`; see the component interface." [& args] (apply impl/open-project-session args))
 
 (defn plugins-dispatch "Delegates to `kimun.ops.plugins/plugins-dispatch`; see the component interface." [& args] (apply impl/plugins-dispatch args))
+
+(defn projection-post-db-fn "Delegates to `kimun.ops.plugins/projection-post-db-fn`; see the component interface." [& args] (apply impl/projection-post-db-fn args))
+
+(defn reading-assert-ops "Delegates to `kimun.ops.plugins/reading-assert-ops`; see the component interface." [& args] (apply impl/reading-assert-ops args))
 
 (defn project-sources "Delegates to `kimun.ops.plugins/project-sources`; see the component interface." [& args] (apply impl/project-sources args))
 

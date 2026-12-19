@@ -1,4 +1,4 @@
-(ns kimun.ops.detector
+(ns kimun.detector.detector
   "Resident incremental mutation detector and closed rule planner/dispatcher
    (`kimun.ops.detector`, Point 10).
 
@@ -35,7 +35,7 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.ops.plugins :as plugins]))
+            [kimun.ops.interface.plugins :as plugins]))
 
 (defn- clean-rel
   "Normalizes a relative path with forward slashes and no leading `./`."

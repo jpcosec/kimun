@@ -23,7 +23,7 @@
             [kimun.errors.interface.errors :as errors]
             [kimun.http.guard :as guard]
             [kimun.http.routes :as routes]
-            [kimun.ops.interface.detector :as detector]
+            [kimun.detector.interface :as detector]
             #?(:clj [org.httpkit.server :as hk])))
 
 ;; ---------------------------------------------------------------- envelope -> status

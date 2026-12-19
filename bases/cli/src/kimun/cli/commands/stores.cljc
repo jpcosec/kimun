@@ -11,7 +11,7 @@
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.author :as author]
             [kimun.ops.interface.ingest :as ingest]
-            [kimun.ops.interface.detector :as detector]
+            [kimun.detector.interface :as detector]
             [kimun.ops.interface.plugins :as plugins]
             [kimun.ops.interface.stores :as ops-stores]))
 

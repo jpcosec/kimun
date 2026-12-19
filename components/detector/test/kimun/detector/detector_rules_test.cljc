@@ -1,4 +1,4 @@
-(ns kimun.ops.detector-rules-test
+(ns kimun.detector.detector-rules-test
   "Tests for Point 10 and follow-up fixes #2-#5:
    - same-context SCXML undo/redo over content-addressed proposition IDs
    - SCXML functions exposed inside bare `session/open` + SDK `'fields-remove!`
@@ -21,7 +21,7 @@
             [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]
-            [kimun.ops.detector :as detector]
+            [kimun.detector.detector :as detector]
             [kimun.ops.plugins :as plugins]
             [kimun.test-util :as ktu]))
 
