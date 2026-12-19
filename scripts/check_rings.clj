@@ -21,7 +21,8 @@
    "anchoring"  #{"trees" "graph" "ports"}
    "projection" #{"trees" "graph" "anchoring" "ports"}
    "support"    #{"graph" "query" "anchoring"}
-   "action"     #{"ports" "graph" "query" "support" "anchoring"}})
+   "action"     #{"ports" "graph" "query" "support" "anchoring"}
+   "specir-core" #{"graph"}})
 
 (def external-libs
   "module prefix → external library prefixes its namespaces may require: the ones the
@@ -44,6 +45,7 @@
    "kimun.support."    #{"clojure."}
    "kimun.kernel.action."     #{"clojure."}
    "kimun.action."     #{"clojure."}
+   "kimun.specir-core." #{"clojure."}
    "kimun.lib.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.declare."       #{"clojure." "babashka." "clj-yaml." "sci."}
    "kimun.lib.session."       #{"clojure." "babashka." "sci."}
@@ -157,7 +159,7 @@
 
 (def kernel-component-prefixes
   "kernel module name -> namespace prefix of its Polylith component"
-  {"action" "kimun.action." "support" "kimun.support." "projection" "kimun.projection." "anchoring" "kimun.anchoring." "trees" "kimun.trees." "query" "kimun.query." "graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base."})
+  {"action" "kimun.action." "support" "kimun.support." "projection" "kimun.projection." "anchoring" "kimun.anchoring." "trees" "kimun.trees." "query" "kimun.query." "graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base." "specir-core" "kimun.specir-core."})
 
 (def component-prefixes
   "lib name → namespace prefix of its Polylith component. Every lib moved to

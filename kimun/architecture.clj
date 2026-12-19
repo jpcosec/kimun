@@ -8,7 +8,7 @@
 (def-type RingZeroNamespace
   {:kind :ns
    :non-blank? true
-   :pattern "^\\(ns kimun\\.(base|ports|graph|query|trees|anchoring|projection|support|action)\\."})
+   :pattern "^\\(ns kimun\\.(base|ports|graph|query|trees|anchoring|projection|support|action|specir-core)\\."})
 
 (def-type KernelDocstring
   {:kind :docstring
@@ -27,7 +27,7 @@
   [ns-name]
   (if-let [[_ kind sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
     (symbol (str kind "." sub))
-    (if-let [[_ comp] (re-find #"^kimun\.(base|ports|graph|query|trees|anchoring|projection|support|action)(?:\.|$)" ns-name)]
+    (if-let [[_ comp] (re-find #"^kimun\.(base|ports|graph|query|trees|anchoring|projection|support|action|specir-core)(?:\.|$)" ns-name)]
       (symbol (str "kernel." comp))
       (if-let [[_ lib-comp] (re-find #"^kimun\.(declare|session|models|links|analysis|notation|typing|views|markdown|clojure|code|yaml|languages|rdf|pkg|scxml|pdf)(?:\.|$)" ns-name)]
         (symbol (str "lib." lib-comp))

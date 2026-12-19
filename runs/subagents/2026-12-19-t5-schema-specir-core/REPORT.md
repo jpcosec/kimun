@@ -1,0 +1,22 @@
+# Report: T5 — `base/schema` (D8) + `specir-core` (D9)
+
+- **Date:** 2026-12-19
+- **Files added:**
+  - `components/base/src/kimun/base/schema.cljc`
+  - `components/base/src/kimun/base/interface/schema.cljc`
+  - `components/base/test/kimun/base/schema_test.cljc`
+  - `components/specir-core/src/kimun/specir_core/core.cljc`
+  - `components/specir-core/src/kimun/specir_core/interface.cljc`
+  - `components/specir-core/test/kimun/specir_core/core_test.cljc`
+- **Wiring updated:** `bb.edn`, `deps.edn`, `projects/core/deps.edn`, `projects/kimun/deps.edn`, `scripts/check_rings.clj`, `kimun/architecture.clj`.
+- **Key guarantees:**
+  - Pure declarative EDN schema validator in `base` with `schema->json-schema` projection and `clojure.test.check` generative coverage (D8).
+  - Closed Ring 1 DSL in `specir-core` (10 primitive kinds, 13 relations over immutable `graph.db`), zero imports of `declare`/`pkg`/`rdf`/`views`/`ops`/Python, static `check-spec` for port direction, DataType compatibility, and interface completeness (D9).
+  - Lives cleanly inside `projects/core`.
+- **Validation (`validation.txt`):**
+  - `bb lint`: 306 files, 27 packages ok
+  - `bb arch`: 306 files, 0 `module.other`, 0 cycles, 0 cross-ring violations
+  - `poly check`: exit 0
+  - `bb test` (targeted): 22 tests, 178 assertions, 0 fail, 0 error
+  - `bb oracle`: 14 rows, 0 mismatches
+  - `bin/kimun include check`: ok
