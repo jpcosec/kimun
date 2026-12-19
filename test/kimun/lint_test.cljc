@@ -100,7 +100,7 @@
       (is (str/includes? out (str from ": forbidden require " to)) out)))
   (doseq [[from to] [["kimun.lib.models.good" "kimun.lib.markdown.ast"]
                      ["kimun.lib.models.good" "kimun.kernel.graph.db"]
-                     ["kimun.face.good" "kimun.ops.plugins"]
+                     ["kimun.face.good" "kimun.ops.interface.plugins"]
                      ["kimun.face.good" "kimun.face.errors"]
                      ["kimun.face.good" "kimun.kernel.base.err"]]]
     (is (= 0 (exit-of from to)) (str from " -> " to)))
@@ -173,6 +173,19 @@
       (is (str/includes? out "kimun.lib.models.bad-resolve: forbidden require kimun.cli.main") out))
     (is (= 0 (:exit (lint-of {"kimun/face/cli/good_resolve.cljc" face-good}))))
     (is (= 0 (:exit (lint-of {"kimun/kernel/graph/good_resolve.cljc" kernel-good}))))))
+
+(deftest polylith-interface-encapsulation-is-enforced
+  (doseq [[from to] [["kimun.ops.bad" "kimun.graph.db"]
+                     ["kimun.cli.bad" "kimun.ops.plugins"]
+                     ["kimun.models.bad" "kimun.markdown.ast"]]]
+    (let [{:keys [exit out]} (lint-of {(file-of from) (ns-source from to)})]
+      (is (= 1 exit) (str from " -> " to))
+      (is (str/includes? out (str from ": non-interface require " to)) out)))
+  (doseq [[from to] [["kimun.ops.good" "kimun.graph.interface.db"]
+                     ["kimun.ops.good" "kimun.clojure.interface"]
+                     ["kimun.cli.good" "kimun.ops.interface.plugins"]
+                     ["kimun.graph.types" "kimun.graph.db"]]]
+    (is (= 0 (exit-of from to)) (str from " -> " to))))
 
 (deftest the-real-src-tree-is-clean
   (let [{:keys [exit out]} (lint)]

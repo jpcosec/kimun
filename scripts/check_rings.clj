@@ -160,15 +160,45 @@
   {"action" "kimun.action." "support" "kimun.support." "projection" "kimun.projection." "anchoring" "kimun.anchoring." "trees" "kimun.trees." "query" "kimun.query." "graph" "kimun.graph." "ports" "kimun.ports." "base" "kimun.base."})
 
 (def component-prefixes
-  "lib name → namespace prefix of its Polylith component. A lib moved to
+  "lib name → namespace prefix of its Polylith component. Every lib moved to
    `components/<name>/src/kimun/<name>/` keeps its module key `[:lib name]`
-   and its ring rules; the rest still live under `kimun.lib.<name>.`."
-  {"links" "kimun.links." "yaml" "kimun.yaml."
-   "scxml" "kimun.scxml."
-   "clojure" "kimun.clojure."
-   "typing" "kimun.typing."
+   and its ring rules."
+  {"declare" "kimun.declare."
+   "session" "kimun.session."
+   "models" "kimun.models."
+   "links" "kimun.links."
+   "analysis" "kimun.analysis."
    "notation" "kimun.notation."
-   "code" "kimun.code." "pdf" "kimun.pdf."})
+   "typing" "kimun.typing."
+   "views" "kimun.views."
+   "markdown" "kimun.markdown."
+   "clojure" "kimun.clojure."
+   "code" "kimun.code."
+   "yaml" "kimun.yaml."
+   "languages" "kimun.languages."
+   "rdf" "kimun.rdf."
+   "pkg" "kimun.pkg."
+   "scxml" "kimun.scxml."
+   "pdf" "kimun.pdf."})
+
+(def polylith-components
+  "All Polylith component names whose internals must be required only via
+   `kimun.<comp>.interface` or `kimun.<comp>.interface.*`."
+  (into #{"ops" "errors" "out" "code-mode"}
+        (concat (keys kernel-component-prefixes) libs)))
+
+(defn- non-interface-require?
+  "True when `req` crosses into another Polylith component without going
+   through its `interface` namespace."
+  [ns-name req]
+  (when (str/starts-with? req "kimun.")
+    (let [owner-seg (second (str/split ns-name #"\."))
+          req-parts (str/split req #"\.")
+          target-seg (second req-parts)
+          third-seg (nth req-parts 2 nil)]
+      (and (contains? polylith-components target-seg)
+           (not= owner-seg target-seg)
+           (not= "interface" third-seg)))))
 
 (defn- module-of
   "Module key of `ns-name` — `[:kernel \"graph\"]`, `[:lib \"models\"]`,
@@ -323,6 +353,13 @@
                     (for [req (sort used)
                           :when (and (kimun-violation? module req) (not (pending req)))]
                       req))
+        crossing-set (set crossings)
+        non-ifaces (when module
+                     (for [req (sort used)
+                           :when (and (not (crossing-set req))
+                                      (not (pending req))
+                                      (non-interface-require? ns-name req))]
+                       req))
         bad-externals (when module
                         (for [req (sort used) :when (external-violation? module req)] req))
         stale-crossings (sort (remove used pending))
@@ -336,6 +373,7 @@
     (concat
      (when-not module [(str ns-name ": namespace outside every module")])
      (map #(str ns-name ": forbidden require " %) crossings)
+     (map #(str ns-name ": non-interface require " % " (must go through kimun." (second (str/split % #"\.")) ".interface)") non-ifaces)
      (map #(str ns-name ": forbidden library " %) bad-externals)
      (map #(str ns-name ": pending crossing no longer needed, remove it from the lint: " %) stale-crossings)
      (map #(str ns-name ": " %) cond-in-kernel)

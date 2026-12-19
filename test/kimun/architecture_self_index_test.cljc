@@ -52,7 +52,11 @@
             layers (ev "(graph-order {:relation \"kimun.architecture/requires-ns\"})")]
         (testing "all component/base namespaces carry an architectural ring"
           (is (= (count files) (count ns->ring)))
+          (is (empty? (filter #(= "module.other" (val %)) ns->ring)))
           (is (= "kernel.base" (get ns->ring "kimun.base.err")))
+          (is (= "lib.declare" (get ns->ring "kimun.declare.declare")))
+          (is (= "lib.models" (get ns->ring "kimun.models.projection")))
+          (is (= "lib.rdf" (get ns->ring "kimun.rdf.turtle")))
           (is (= "face" (get ns->ring "kimun.cli.main"))))
 
         (testing "requires-ns graph is acyclic with kernel.base strictly before face.cli.main"
