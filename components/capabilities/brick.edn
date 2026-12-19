@@ -1,0 +1,1 @@
+{:id kimun/capabilities :kind :component :layer :ops :ring 3 :optional? false :implements [] :provides [kimun.capabilities.interface] :requires [] :external-libs ["clojure."] :fallback nil}

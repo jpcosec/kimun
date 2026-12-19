@@ -11,6 +11,7 @@
    to answer, or nil when nothing is answered (a notification never is)."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
+            [kimun.capabilities.interface :as catalog]
             [kimun.ops.interface.envelope :as envelope]))
 
 (def supported-versions
@@ -331,7 +332,9 @@
 ])
 
 (defn- all-tools [ctx]
-  (into tools (:extra-tools ctx)))
+  (-> tools
+      (into (:extra-tools ctx))
+      (into (mapcat catalog/provider->mcp-tools (:providers ctx)))))
 
 (defn- tool-named [ctx name] (first (filter #(= name (:name %)) (all-tools ctx))))
 
@@ -426,6 +429,16 @@
                  (rpc-error id -32603 (ex-message e)
                             {"type" "mcp/extension-failed" "extension" (:extension (ex-data e))})
                  (throw e))))
+        (:provider tool)
+        (try
+          (let [out (catalog/invoke-provider-tool tool arguments ctx)]
+            (result id {"content" [{"type" "text" "text" (json/generate-string out {:pretty true})}]
+                        "isError" false}))
+          (catch clojure.lang.ExceptionInfo e
+            (if (= :mcp/read-only (:type (ex-data e)))
+              (rpc-error id -32602 (ex-message e) {"type" "mcp/read-only"})
+              (result id {"content" [{"type" "text" "text" (ex-message e)}]
+                          "isError" true}))))
         :else (if-let [msg (invalid-arguments tool arguments)]
                 (rpc-error id -32602 (str name ": " msg))
                 (result id (call-tool tool arguments ctx)))))

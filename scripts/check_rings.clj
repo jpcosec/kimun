@@ -76,6 +76,7 @@
    "kimun.pkg."           #{"clojure." "babashka."}
    "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
+   "kimun.capabilities."      #{"clojure."}
    "kimun.detector."          #{"clojure." "babashka."}
    "kimun.doctor."            #{"clojure." "babashka."}
    "kimun.runtime."           #{"clojure." "babashka."}
@@ -189,11 +190,12 @@
 
 (def ops-components
   "Polylith component names belonging to the `:ops` ring."
-  #{"ops" "workspace-io" "runtime" "detector" "doctor"})
+  #{"ops" "capabilities" "workspace-io" "runtime" "detector" "doctor"})
 
 (def ops-deps
   "Allowed directed dependencies between `:ops`-ring components (must stay a DAG)."
-  {"workspace-io" #{}
+  {"capabilities" #{}
+   "workspace-io" #{}
    "ops"          #{"workspace-io"}
    "runtime"      #{"workspace-io" "ops"}
    "detector"     #{"workspace-io" "runtime"}

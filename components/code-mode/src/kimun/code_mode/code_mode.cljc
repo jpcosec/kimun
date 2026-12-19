@@ -70,6 +70,14 @@
      :doc "Search project file contents (pure Clojure; regex unless :literal; :glob one or more include globs; git-ignored and binary files skipped). Answers {:matches [{:path :line :column :text :before :after}] :files-searched n :truncated bool}."
      :example "(sdk/grep \"declare\" {:glob \"kimun/**/*.clj\" :limit 10})"}]})
 
+(defn catalog-with-entries
+  "Returns `catalog` extended with additional read-only capability entries
+   derived from `CapabilityProvider` bricks (`T7`, `D5`)."
+  [extra-entries]
+  (let [seen (set (map :name (:functions catalog)))
+        additions (remove #(contains? seen (:name %)) extra-entries)]
+    (update catalog :functions into additions)))
+
 (def ^:private denied-symbols
   "Symbols explicitly denied inside the Code Mode SCI context."
   '[eval load-string load-file load-reader load read read-line read-string
