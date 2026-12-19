@@ -1,0 +1,60 @@
+=== bb arch ===
+arch ok: 302 files, 0 module.other, 0 cycles, 0 cross-ring violations
+[exit 0]
+=== bb lint ===
+rings and docstrings ok: 302 files, 27 packages
+versions ok: every manifest matches versions.edn
+[exit 0]
+=== bb test-python ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.014s
+
+OK
+[exit 0]
+=== bb test arch/lint ===
+rings and docstrings ok: 302 files, 27 packages
+versions ok: every manifest matches versions.edn
+tree-sitter pod: available
+
+Testing kimun.architecture-self-index-test
+
+Ran 1 tests containing 14 assertions.
+0 failures, 0 errors.
+
+Testing kimun.lint-test
+
+Ran 12 tests containing 124 assertions.
+0 failures, 0 errors.
+
+Ran 2 namespaces in 5 s
+     3105 ms  kimun.lint-test
+     2707 ms  kimun.architecture-self-index-test
+{:test 13, :pass 138, :fail 0, :error 0, :namespaces 2}
+[exit 0]
+=== poly check ===
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[exit 0]
+=== bin/kimun include check ===
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
+[exit 0]
