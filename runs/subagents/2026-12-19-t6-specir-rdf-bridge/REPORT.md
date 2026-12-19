@@ -1,0 +1,22 @@
+# Report: T6 — `specir.core -> RDF/SHACL` (`:lost []`) + `def-bridge`
+
+- **Date:** 2026-12-19
+- **Files added/modified:**
+  - `components/rdf/src/kimun/rdf/interface/engine.cljc` (exposed `validate`)
+  - `components/rdf/src/kimun/rdf/specir_project.cljc`
+  - `components/rdf/src/kimun/rdf/interface/specir_project.cljc`
+  - `components/rdf/test/kimun/rdf/specir_project_test.cljc`
+  - `components/pkg/src/kimun/pkg/bridge.cljc`
+  - `components/pkg/src/kimun/pkg/interface/bridge.cljc`
+  - `components/pkg/test/kimun/pkg/bridge_test.cljc`
+- **Key guarantees:**
+  - Every primitive kind (10) and relation (13) in `kimun.specir-core.interface/primitives` maps deterministically to RDF/RDFS/SHACL/PROV-O/ODRL with `:lost []` (tested via `uncovered-primitives` + full fixture).
+  - Live `pySHACL` validation passes valid `specir.core` specs and rejects malformed bricks (missing `doc`) with `sh:Violation`.
+  - Declarative `bridge` (`make-bridge`, `validate-bridge`, `apply-bridge`, `bridge->ring3-descriptor`) specializes Ring 3 projection envelopes, calculates `:lost` automatically from uncovered source propositions, validates source/target ontology vocabularies, and verifies `mini-BPMN -> SQL` end-to-end with `pySHACL`.
+- **Validation (`validation.txt`):**
+  - `bb lint`: 310 files, 27 packages ok
+  - `bb arch`: 310 files, 0 `module.other`, 0 cycles, 0 cross-ring violations
+  - `poly check`: exit 0
+  - `bb test` (targeted): 9 tests, 42 assertions, 0 fail, 0 error
+  - `bb oracle`: 14 rows, 0 mismatches
+  - `bin/kimun include check`: ok

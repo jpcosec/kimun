@@ -11,3 +11,5 @@
 (defn sparql "Delegates to `kimun.rdf.engine/sparql`; see the component interface." [& args] (apply impl/sparql args))
 
 (defn triples "Delegates to `kimun.rdf.engine/triples`; see the component interface." [& args] (apply impl/triples args))
+
+(defn validate "Delegates to `kimun.rdf.engine/validate`; see the component interface." [& args] (apply impl/validate args))
