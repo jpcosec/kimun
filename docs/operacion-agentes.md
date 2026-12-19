@@ -16,9 +16,7 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 ## Ejecutores
 
-- El motor de los subagentes (harness y modelo) está en la pill del desk
-  `pill-policy-motor-de-subagentes` (`desk/contexts/`), ruteada por el board. Los briefs viven en
-  `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
+- Los briefs viven en `~/.cache/coord-briefs/` y lo que valga la pena se copia a `runs/`.
 - Un ejecutor corre tests acotados (`bb test <filtro>`); la suite completa la corre quien coordina.
 - Un evaluador Babashka propio fija su namespace: `sci/eval-form` evalúa en el namespace actual
   del proceso y un test puede pasar solo y fallar en la suite
@@ -31,8 +29,7 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 
 `desk/` es un desk de `deskops`, versionado; el producto no depende de él. Las tareas se crean,
 editan, avanzan y cierran solo con `deskops` (`deskops doctor` sano). Una tarea se despacha con
-una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`; el motor del
-revisor lo dice la pill `pill-policy-motor-de-subagentes`). Lo que no está
+una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`). Lo que no está
 listo vive en el drawer (`deskops add task --from-drawer`). El desk anterior está sin editar en
 `docs/archive/desk-kimun-2026-11-16/`.
 

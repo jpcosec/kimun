@@ -11,8 +11,7 @@ scope: desk
 # List of task-xxx paths
 tasks: []
 # List of pill-xxx paths
-pills:
-- desk/contexts/pill-policy-motor-de-subagentes.md
+pills: []
 # List of ritual-xxx paths
 rituals: []
 # DAG phases: id, tasks, integration

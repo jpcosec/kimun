@@ -69,9 +69,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
 
 ## Workers and memory
 
-- Which harness and model subagents use: the desk pill `pill-policy-motor-de-subagentes`
-  (`desk/contexts/`). Briefs live in `~/.cache/coord-briefs/` and anything worth keeping is copied
-  to `runs/`.
+- Briefs live in `~/.cache/coord-briefs/` and anything worth keeping is copied to `runs/`.
 - Every `bb`/script call that may grow goes through `memcap` (`~/bin/memcap [GB] cmd…`, default
   3 GB). Two OOMs on 2026-10-08 took down the desktop; process large corpora one item at a time.
 - **Several executors in parallel (one worktree each):** only one `bb` at a time on the whole
@@ -107,7 +105,7 @@ after copying anything worth keeping to `runs/`. Evidence of past sessions is in
   `docs/archive/desk-kimun-2026-11-16/`, as material for when kimun migrates an sldb desk.
 - `kimun.include.edn` declares include rules without a legacy store (`bin/kimun include check`
   stays an invariant). The documents SLDB used to generate become projections over declarations.
-- Work is executed by subagents (harness: the desk pill `pill-policy-motor-de-subagentes`).
+- Work is executed by subagents.
 
 ## Validation
 

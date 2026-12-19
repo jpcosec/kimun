@@ -5,6 +5,8 @@
 > (nivel 1), `principios/README.md` (nivel 2), `estructuras.md` (nivel 3) y `principios/criterios.md`.
 > Esta página no los reescribe: los dice con las piezas de kimun y fija cómo se cumplen aquí.
 > Manda sobre `00-nucleo.md` donde los dos difieran; `00-nucleo.md` sigue valiendo donde coincide.
+> El principio 9 se incorporó el 2026-12-19 por decisión del dueño; los principios 1–8 vienen del
+> spec de sldb.
 
 ## Las fuentes
 
@@ -15,7 +17,7 @@ afuera que perturba, el observador, el sistema que actúa sobre sí) y, como apo
 que mantienen justificaciones (cada conclusión guarda en qué se apoya). El detalle está en la
 fuente.
 
-## Los ocho principios, en kimun
+## Los nueve principios, en kimun
 
 **1. El valor sale de las relaciones.** Lo que hay en kimun son proposiciones `(R A B)` en
 contexto. Un término no vale por su nombre sino por las proposiciones en que entra. Que dos cosas
@@ -59,6 +61,16 @@ se puede rehacer.
 
 **8. Se consulta, no se contempla.** Nadie ve el grafo entero: se le pregunta. Toda respuesta
 dice hasta dónde miró y distingue «no hay» de «no se miró». Preguntar no cambia el grafo.
+
+**9. Un núcleo mínimo y una torre de abstracciones componibles.** *(Agregado el 2026-12-19,
+decisión del dueño.)* Todo producto comparte un núcleo chico y estable; sobre él, cada nivel
+superior abstrae y aplica el anterior para ofrecer un lenguaje más expresivo hacia afuera
+(por ejemplo: sustrato `IO`/Clojure → `(R A B)` → `datalog` → `shacl`/`owl` → ontologías y
+vistas → dominios y productos como `UML`, `specIR` o `deskops`). Un nivel nunca depende de
+uno más externo. Los anillos no son cajas monolíticas que se cargan enteras: son una
+restricción de dirección y estabilidad sobre el grafo de bricks, y cada producto ensambla
+únicamente el núcleo más el cono mínimo de bricks —propios o externos— que necesitan las
+piezas que elige.
 
 ## Editar (nivel 2)
 
@@ -125,3 +137,5 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | 8 | Una respuesta vacía que no dice si miró | se cumple en las vistas: `:looked` y `:empty-reason` (d08c1a2b) |
 | Editar | Rechazar un guardado porque otro tocó otra parte del archivo | se cumple: fusión en tres vías por líneas (f37bde7e) |
 | Editar | Una entrada que escribe sin pasar por una operación que comprueba | se cumple en el bridge y en HTTP; las escrituras a `kimun/**/*.clj` se comprueban antes (faa22f2d) |
+| 9 | Monolitizar un anillo o forzar a un producto a cargar bricks que no usa | no se cumple aún: `projects/kimun/deps.edn` ensambla los 30 componentes y las 3 bases juntos y `ops` concentra 9.132 LOC (`drafts/diseno-polylith-bricks-y-paquetes.md`) |
+| 9 | Que un nivel inferior de abstracción dependa de uno más externo | en parte: `bb lint` impone `kernel < lib < ops < face` y monotonía `:ring` en `pkg.edn`, pero falta achicar el núcleo mínimo sacando capas superiores (`query`, `action`, `support`) del sustrato base |

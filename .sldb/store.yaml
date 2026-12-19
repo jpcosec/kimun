@@ -311,9 +311,6 @@ include:
     name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-2
   - path: desk/reviews/pill-policy-motor-de-subagentes/doc-1.md
     name: review-pill-policy-motor-de-subagentes-doc-1
-- model: PillDoc
-  paths:
-  - desk/contexts/pill-policy-motor-de-subagentes.md
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
