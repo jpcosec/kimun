@@ -1,85 +1,73 @@
 # 19 — Modelo Polylith del repo
 
-> Cómo se organiza el código desde la conversión Polylith (fases 2026-12-14/15,
-> `runs/subagents/2026-12-14-polylith-p*/REPORT.md`). La autoridad de capas sigue
-> siendo `03 §1`; este documento describe la forma física que esas capas adoptan.
+> Cómo se organiza el código desde la conversión Polylith y el endurecimiento de
+> «Polylith semántico por anillos» (`2026-12-19`, Principio 9 en
+> `docs/v2/principios.md` y diseño en
+> `docs/v2/drafts/diseno-polylith-bricks-y-paquetes.md`). La autoridad de capas
+> sigue siendo `03 §1` y `scripts/check_rings.clj`; este documento describe la
+> forma física que esas capas adoptan.
 
 ## Qué hay
 
-- **Componentes** (`components/<nombre>/`, `src/kimun/<nombre>/…`): un brick por
-  módulo de los antiguos anillos `kernel`, `lib` y `ops`, más las piezas de cara
-  compartidas. Al 2026-12-15 hay 29: `action analysis anchoring base clojure code
-  code-mode declare errors graph languages links markdown models notation ops
-  out pkg ports projection query rdf scxml session support trees typing views
-  yaml`.
-- **Bases** (`bases/<nombre>/`, sin namespaces de interfaz): los ejecutables.
-  `cli` (`kimun.cli.*`, antiguo `kimun.face.cli.*`), `http` (`kimun.http.*`,
-  antiguo `kimun.face.http.*` más el comando `serve`, que es la entrada HTTP) y
-  `mcp` (`kimun.mcp.*`: el manejador puro antiguo `kimun.face.mcp` →
-  `kimun.mcp.mcp`, y el comando stdio `kimun.mcp.command`, antiguo
-  `kimun.face.cli.commands.mcp` — ese comando **es** la entrada MCP: lee stdin y
-  llama a `handle-line` con el `run` inyectado).
-- **Proyectos** (`projects/`): `projects/kimun/deps.edn` ensambla las 3 bases y
-  los 29 componentes (es el bundle publicable; el jar se construye con ese
-  classpath). El proyecto `development` (raíz: `:dev`/`:test` en `deps.edn` y
-  `:paths` de `bb.edn`) se conserva para desarrollar y correr la suite.
+- **Componentes** (`components/<nombre>/`, `src/kimun/<nombre>/…`): **36** bricks
+  agrupados por anillo (`kernel` < `lib` < `ops` < `face`):
+  - **Kernel / Core (`ring 0–1`):** `action`, `anchoring`, `base`, `graph`,
+    `ports`, `projection`, `query`, `specir-core` (anillo 1 cerrado sobre `graph`),
+    `support`, `trees`.
+  - **Lib (`ring 1–2`):** `analysis`, `clojure`, `code`, `declare`, `languages`,
+    `links`, `markdown`, `models`, `notation`, `pdf`, `pkg`, `rdf`, `scxml`,
+    `session`, `typing`, `views`, `yaml`.
+  - **Ops (`ring 3`, DAG estricto `ops-deps`):** `workspace-io` (hoja pura bajo
+    `WorkspaceIO`), `capabilities` (catálogo `CapabilityProvider` y `what-if`),
+    `ops` (SDK fino y composición), `runtime` (`plugins`, `workspace`, `pod`,
+    `stores`, `models`), `detector` y `doctor`.
+  - **Face compartidos (`ring 4`):** `errors`, `out`, `code-mode`.
+- **Bases** (`bases/<nombre>/`, sin namespaces de interfaz): los ejecutables
+  `cli` (`kimun.cli.*`), `http` (`kimun.http.*`, incluido `serve`) y `mcp`
+  (`kimun.mcp.*`, incluido el comando stdio y el montaje dinámico de `:providers`).
+- **Manifiestos (`D1`):** cada componente (`components/*/brick.edn`), base
+  (`bases/*/brick.edn`), pod (`pods/treesitter/brick.edn`) y adaptador
+  (`adapters/{semantic,pdf,embeddings}/brick.edn`) declara su `brick.edn`
+  validado con `components/pkg/src/kimun/pkg/brick.cljc` (`pkg.edn` queda para
+  ontologías y paquetes de datos).
+- **Proyectos (`projects/`):** 5 perfiles por cono de dependencias (Principio 9):
+  - `projects/core/deps.edn` — clausura mínima (`anchoring`, `base`, `graph`, `ports`, `specir-core`, `trees`).
+  - `projects/mcp/deps.edn` — `bases/mcp` + su cono transitivo (sin `cli`, `http`, `code-mode`, `detector`, `doctor`, `errors`).
+  - `projects/http/deps.edn` — `bases/http` + su cono transitivo (sin `cli`, `mcp`, `capabilities`, `code-mode`, `doctor`).
+  - `projects/cli/deps.edn` — `bases/cli` + su cono transitivo (sin `http`, `mcp`, `capabilities`).
+  - `projects/kimun/deps.edn` — bundle completo publicable (3 bases y 36 componentes).
+  - El proyecto `development` (raíz: `:dev`/`:test` en `deps.edn` y `:paths` de `bb.edn`) corre el desarrollo y la suite completa.
 - `src/` ya no contiene ningún namespace de kimun.
 
-## La regla de la interfaz
+## La regla de la interfaz (`D2`)
 
-- Un componente solo expone sus namespaces `kimun.<nombre>.interface.<sub>`
-  (con dos herencias del piloto en `scxml`/`clojure`/`typing`/`links`/
-  `notation`, que usan un único `kimun.<nombre>.interface`). Fuera del
-  componente nadie requiere su implementación: `poly check` lo hace cumplir
-  (error 101 fuera de la interfaz) y `bb lint` cumple las capas.
-- Las interfaces son wrappers delegantes: funciones como
-  `(defn f [& args] (apply impl/f args))` (un `with-redefs` sobre la impl se ve
-  a través de ellas), macros como macros delegantes y valores/protocolos como
-  alias `def` (fotografía del valor: se reportan al generar). Los vars
-  dinámicos no se aliasan: el dueño expone una función `with-*` que liga el
-  var y llama a un thunk (ejemplo: `kimun.session.interface.session/with-shape-violations-fn`).
-- Las bases no tienen interfaz: dentro de una base se requieren sus propios
-  namespaces directamente (`kimun.cli.*` entre sí). Una base **no** puede
-  depender de otra base ni un componente de una base. Por eso el comando
-  `serve` vive en la base `http` y el comando `mcp` en la base `mcp`: la base
-  `cli` los alcanza por `lazy-call` con símbolo citado
-  (`kimun.http.serve/dispatch`, `kimun.mcp.command/dispatch`) e inyectando
-  `run` (y la versión, en MCP) en el `ctx`, exactamente como antes de la
-  conversión — el símbolo citado no es un require y `poly check`/lint no lo
-  cuentan como dependencia entre bases; en runtime el proyecto `kimun` (o el
-  de desarrollo) pone las tres bases en el classpath.
-- Las piezas que más de una base usa son componentes, no código de una base:
-  `errors` (contrato de salida de errores, usado por `cli` y por `http`),
-  `out` (envoltorios y renderizado, usado por `cli`, `http` y `mcp`) y
-  `code-mode` (superficie Code Mode/sci, usada por el comando `code` y su
-  worker dentro de `cli`).
+- Un componente de un solo módulo expone un único `kimun.<nombre>.interface` plano
+  (`specir-core`, `detector`, `doctor`, `capabilities`, `clojure`, `scxml`); un
+  componente multimódulo expone `kimun.<nombre>.interface.<sub>`. Ningún
+  componente puede mezclar `interface.cljc` con `interface/` (`check-mixed-interfaces`
+  en `scripts/check_rings.clj`).
+- Fuera del componente nadie requiere su implementación interna (**L1** en
+  `bb lint` y error 101 en `poly check`).
+- Las interfaces son wrappers delegantes; los vars dinámicos se exponen mediante
+  funciones `with-*`.
+- Las bases no tienen interfaz ni se requieren entre sí (`cli` alcanza `http` y
+  `mcp` mediante `lazy-call` con símbolo citado, dentro de la allowlist **L6**).
 
-## Capas (`bb lint`) sobre bricks
+## Candados estáticos (`L1`–`L8`)
 
-`scripts/check_rings.clj` resuelve cada namespace a su capa: componentes de
-kernel (`base ports graph query trees anchoring projection support action`)
-bajo las reglas de módulo de siempre (con los antiguos prefijos
-`kimun.kernel.<m>.*` aún reconocidos), componentes `lib` (con el grafo
-congelado `lib-deps`, antiguos `kimun.lib.<m>.*` también reconocidos),
-`kimun.ops.*` (el componente `ops`; sus namespaces cuyos nombres coinciden
-con componentes lib —`ops.models`, `ops.pkg`, `ops.declare`— viven dentro de
-`ops` y se exponen como `kimun.ops.interface.*`), y la capa `face` =
-bases `kimun.cli.*`/`kimun.http.*`/`kimun.mcp.*` más los componentes `errors`,
-`out` y `code-mode`. Orden: kernel < lib < ops < face. `face` solo requiere
-`ops`, `face` y el vocabulario de error del kernel (`kimun.base.interface.err`).
+- **Gate rápido (`bb lint`):**
+  - **L1:** encapsulamiento estricto por `interface` / `interface.*`.
+  - **L2:** completitud y monotonicidad de anillos en `brick.edn` (+ `D2` sin interfaces mixtas).
+  - **L3:** verificación de términos `:uses-terms` contra `:provides` en `pkg.edn`.
+  - **L4:** aislamiento de opcionales (ningún brick core anillo 0 requiere un brick `:optional? true`).
+  - **L5:** ratchet de LOC no vacías en `src/` por brick (techo 2500 con baselines decrecientes).
+  - **L6:** allowlist de `(requiring-resolve ...)` (`kimun.cli.main`, `kimun.mcp.mcp`).
+  - Además: DAG de `lib-deps` y `ops-deps`, `sync-owner` (`kimun.runtime.plugins`), docstrings y `versions check`.
+- **Gates separados:**
+  - **L7 (`bb arch`):** auto-indexación con `kimun/architecture.clj` (0 `module.other`, 0 ciclos, 0 cruces).
+  - **L8 (`bb kondo`):** `.clj-kondo/config.edn` con `:lint-as` para macros de `specir.core` y `declare`.
 
 ## Herramientas
 
-- **`poly` es solo un chequeo estructural JVM** (`~/poly/poly.jar`,
-  `poly check` / `poly info`). No construye ni ejecuta nada del producto.
-- **Babashka es la puerta**: `bb lint`, `bb test` (completa), `bb oracle`,
-  `bb lean`, `bin/kimun include check`, `bb jar` + el jar resultante.
-  Todo gate de desarrollo corre con bb sobre los `:paths` de `bb.edn`
-  (recursos + `test` + `components/*/src|test` + `bases/*/src|test`).
-- **`scripts/poly_move.clj`** es la herramienta de conversión (determinista e
-  idempotente): mueve un módulo `src/kimun/<capa>/<módulo>` a su componente,
-  genera las interfaces con los vars usados desde fuera, reescribe solo
-  código (nunca strings de datos) fuera del componente y actualiza
-  `bb.edn`/`deps.edn`/`check_rings`/`check_coverage`/`versions`. Se usó para
-  todas las fases; para `face` (bases/componentes compartidos) el movimiento
-  fue manual porque las bases no siguen el patrón módulo→componente.
+- **`poly` (`poly check`, `poly info`)** verifica la estructura JVM en los 5 perfiles + `development`.
+- **Babashka es la puerta operativa**: `bb lint`, `bb arch`, `bb kondo`, `bb test`, `bb oracle`, `bb budget`, `bb test-python`, `bb lean`, `bin/kimun include check`, `bb jar`.

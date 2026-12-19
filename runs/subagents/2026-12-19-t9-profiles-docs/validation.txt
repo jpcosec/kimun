@@ -1,0 +1,117 @@
+=== poly check ===
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcli[0m project and may be removed: [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcore[0m project and may be removed: [32mspecir-core[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mhttp[0m project and may be removed: [32mdetector[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mkimun[0m project and may be removed: [32mcapabilities[0m, [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mmcp[0m project and may be removed: [32mcapabilities[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+=== poly info ===
+  stable since: [37mb588d91[0m                                   
+                                                          
+  [35mprojects:[0m 6   [33minterfaces:[0m 30                            
+  [34mbases:   [0m 3   [32mcomponents:[0m 30                            
+                                                          
+  project        alias  status   [35mdev[0m                      
+  ----------------------------   ---                      
+  [35mcli[0m +          [35m?1[0m     [35m ---  [0m   [35m---[0m                      
+  [35mcore[0m *         [35m?2[0m     [35m ---  [0m   [35m---[0m                      
+  [35mhttp[0m +         [35m?3[0m     [35m ---  [0m   [35m---[0m                      
+  [35mkimun[0m *        [35m?4[0m     [35m ---  [0m   [35m---[0m                      
+  [35mmcp[0m +          [35m?5[0m     [35m ---  [0m   [35m---[0m                      
+  [35mdevelopment[0m *  [35mdev[0m    [35m s--  [0m   [35ms--[0m                      
+                                                          
+  interface   brick          [35m?1 [0m  [35m?2 [0m  [35m?3 [0m  [35m?4 [0m  [35m?5 [0m   [35mdev[0m
+  ------------------------   -----------------------   ---
+  [33maction    [0m  [32maction[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33manalysis  [0m  [32manalysis[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33manchoring [0m  [32manchoring[0m *    [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mbase      [0m  [32mbase[0m *         [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mclojure   [0m  [32mclojure[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mcode      [0m  [32mcode[0m *         [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mcode-mode [0m  [32mcode-mode[0m *    [35ms--[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  [33mdeclare   [0m  [32mdeclare[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33merrors    [0m  [32merrors[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  [33mgraph     [0m  [32mgraph[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mlanguages [0m  [32mlanguages[0m *    [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mlinks     [0m  [32mlinks[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mmarkdown  [0m  [32mmarkdown[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mmodels    [0m  [32mmodels[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mnotation  [0m  [32mnotation[0m *     [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mops       [0m  [32mops[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mout       [0m  [32mout[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mpdf       [0m  [32mpdf[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mpkg       [0m  [32mpkg[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mports     [0m  [32mports[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mprojection[0m  [32mprojection[0m *   [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mquery     [0m  [32mquery[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mrdf       [0m  [32mrdf[0m *          [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mscxml     [0m  [32mscxml[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33msession   [0m  [32msession[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33msupport   [0m  [32msupport[0m *      [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mtrees     [0m  [32mtrees[0m *        [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mtyping    [0m  [32mtyping[0m *       [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33mviews     [0m  [32mviews[0m *        [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  [33myaml      [0m  [32myaml[0m *         [35ms--[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+  -           [34mcli[0m *          [35ms--[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  -           [34mhttp[0m *         [35m---[0m  [35m---[0m  [35ms--[0m  [35ms--[0m  [35m---[0m   [35mst-[0m
+  -           [34mmcp[0m *          [35m---[0m  [35m---[0m  [35m---[0m  [35ms--[0m  [35ms--[0m   [35mst-[0m
+
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [34mmcp[0m, files: [37mbases/mcp/test/fixtures/echo_extension.py[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mmodels[0m, files: [37mcomponents/models/test/fixtures/task-remates.md[0m
+[33m  Warning 205: [0mNon top namespace [37mfixtures[0m was found in [32mpdf[0m, files: [37mcomponents/pdf/test/fixtures/minimal.pdf[0m
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcli[0m project and may be removed: [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mcore[0m project and may be removed: [32mspecir-core[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mhttp[0m project and may be removed: [32mdetector[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mkimun[0m project and may be removed: [32mcapabilities[0m, [32mdetector[0m, [32mdoctor[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+[33m  Warning 207: [0mUnnecessary components were found in the [35mmcp[0m project and may be removed: [32mcapabilities[0m, [32mruntime[0m, [32mspecir-core[0m, [32mworkspace-io[0m. To ignore this warning, execute 'poly help check' and follow the instructions for warning 207.
+=== standalone projects/core smoke test ===
+:core-smoke-ok true :props 2
+=== bb lint ===
+rings and docstrings ok: 321 files, 27 packages
+versions ok: every manifest matches versions.edn
+=== bb arch ===
+arch ok: 321 files, 0 module.other, 0 cycles, 0 cross-ring violations
+=== bb test-python ===
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.014s
+
+OK
+=== bb oracle ===
+ok  sign/text ffdf4147e59740e4…
+ok  sign/block bdc0ef299e3d88c5…
+ok  sign/opaque fcc5220a4af29a88…
+ok  sign/external b44fd9099808bc77…
+ok  sign/span f8bc24ee5fa9c801…
+ok  symbol/term 2a03e199175a4ed0…
+ok  symbol/proposition a6e631b8d0914123…
+ok  fact/triple 9d1307be57183a8d…
+ok  fact/context 146e6ca533092558…
+ok  fact/triple 60bc086a55cbef27…
+ok  fact/triple 27b3cbea441a34d0…
+ok  fact/triple 1272e40f1337f643…
+ok  fact/triple 7aca0202d011d5dc…
+ok  fact/triple 6292c049d907cb16…
+14 rows, 0 mismatches
+=== bin/kimun include check ===
+{
+  "ok" : true,
+  "command" : "include check",
+  "store" : null,
+  "revision" : null,
+  "data" : {
+    "ok" : true,
+    "staged?" : false,
+    "findings" : {
+      "declared-missing" : 0,
+      "declared-not-in-store" : 0,
+      "declared-not-tracked" : 0,
+      "store-tracked" : 0,
+      "store-undeclared" : 0,
+      "tracked-undeclared" : 0
+    }
+  },
+  "warnings" : [ ]
+}
