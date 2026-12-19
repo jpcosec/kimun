@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.ops.author :as author]
+            [kimun.workspace-io.interface.author :as author]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.git :as git]
             [kimun.ports.interface.seen :as seen]
@@ -53,11 +53,11 @@
             [kimun.ops.sdk.scxml :as sdk-scxml]
             [kimun.ops.sdk.types :as sdk-types]
             [kimun.ops.sdk.catalog :as sdk-catalog]
-            [kimun.ops.sdk.files :as sdk-files]
-            [kimun.ops.sdk.grep :as sdk-grep]
+            [kimun.workspace-io.interface.files :as sdk-files]
+            [kimun.workspace-io.interface.grep :as sdk-grep]
             [kimun.ops.grammar :as grammar]
-            [kimun.ops.activity :as activity]
-            [kimun.ops.edit :as edit-ops]))
+            [kimun.workspace-io.interface.activity :as activity]
+            [kimun.workspace-io.interface.edit :as edit-ops]))
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in

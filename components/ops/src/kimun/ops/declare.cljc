@@ -22,8 +22,8 @@
             [kimun.declare.interface.reading-cache :as reading-cache]
             [kimun.languages.interface.languages :as languages]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.ops.author :as author]
-            [kimun.ops.activity :as activity]))
+            [kimun.workspace-io.interface.author :as author]
+            [kimun.workspace-io.interface.activity :as activity]))
 
 (defn- usage!
   "Raises `:cli/usage` for the `declare` group (and `sub` when given), as the

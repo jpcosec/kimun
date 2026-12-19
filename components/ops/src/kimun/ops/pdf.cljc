@@ -7,7 +7,7 @@
    the projection is a derived file, regenerable by re-ingesting."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.ops.activity :as activity]
+            [kimun.workspace-io.interface.activity :as activity]
             [kimun.pdf.interface.extract :as pdf])
   #?(:clj (:import [java.io File])))
 

@@ -11,7 +11,7 @@
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
-            [kimun.ops.sdk.files :as sdk-files]))
+            [kimun.workspace-io.interface.files :as sdk-files]))
 
 (defn- term-title
   "The display title of a term: its last dotted/slashed segment, underscores

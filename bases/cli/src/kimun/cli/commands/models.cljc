@@ -7,7 +7,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.interface.activity :as activity]
+            [kimun.workspace-io.interface.activity :as activity]
             [kimun.ops.interface.stores :as ops-stores]))
 
 (defn- summary-of

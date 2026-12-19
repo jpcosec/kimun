@@ -1,4 +1,4 @@
-(ns kimun.ops.activity
+(ns kimun.workspace-io.activity
   "Provenance and revert for every write (K1): the single funnel `record-write!`
    through which all SDK/authoring writes pass, the activity log outside the
    working tree, and `revert!`.

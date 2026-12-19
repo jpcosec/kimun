@@ -1,4 +1,4 @@
-(ns kimun.ops.sdk-grep-test
+(ns kimun.workspace-io.grep-test
   "Tests of the SDK `grep` (kimun.ops.sdk.grep): regex vs literal, ignore-case,
    context at the file edges, kimun globs, gitignore and binary skipping over a
    real git project, :limit/:truncated, empty results and the typed usage
@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.ops.sdk.catalog :as catalog]
-            [kimun.ops.sdk.grep :as grep]))
+            [kimun.workspace-io.grep :as grep]))
 
 (defn- err-of
   "Runs `f`, returning the ex-data of the ExceptionInfo it raises (or ::no-error)."

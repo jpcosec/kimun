@@ -76,6 +76,7 @@
    "kimun.pkg."           #{"clojure." "babashka."}
    "kimun.scxml."             #{"clojure."}
    "kimun.ops."               #{"clojure." "babashka."}
+   "kimun.workspace-io."      #{"clojure." "babashka."}
    "kimun.face."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.cli."               #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
    "kimun.http."              #{"clojure." "babashka." "cheshire." "clj-yaml." "org.httpkit." "sci."}
@@ -183,11 +184,20 @@
    "scxml" "kimun.scxml."
    "pdf" "kimun.pdf."})
 
+(def ops-components
+  "Polylith component names belonging to the `:ops` ring."
+  #{"ops" "workspace-io"})
+
+(def ops-deps
+  "Allowed directed dependencies between `:ops`-ring components (must stay a DAG)."
+  {"workspace-io" #{}
+   "ops"          #{"workspace-io"}})
+
 (def polylith-components
   "All Polylith component names whose internals must be required only via
    `kimun.<comp>.interface` or `kimun.<comp>.interface.*`."
-  (into #{"ops" "errors" "out" "code-mode"}
-        (concat (keys kernel-component-prefixes) libs)))
+  (into #{"errors" "out" "code-mode"}
+        (concat ops-components (keys kernel-component-prefixes) libs)))
 
 (defn- non-interface-require?
   "True when `req` crosses into another Polylith component without going
@@ -210,7 +220,7 @@
     (case top
       "kernel" (when (contains? kernel-modules second-seg) [:kernel second-seg])
       "lib" (when (contains? libs second-seg) [:lib second-seg])
-      "ops" [:ops]
+      "ops" [:ops "ops"]
       "face" [:face]
       "cli" [:face "cli"]
       "http" [:face "http"]
@@ -218,7 +228,8 @@
       "errors" [:face "errors"]
       "out" [:face "out"]
       "code-mode" [:face "code-mode"]
-      (or (when (contains? libs top) [:lib top])
+      (or (when (contains? ops-components top) [:ops top])
+          (when (contains? libs top) [:lib top])
           (when (contains? kernel-component-prefixes top) [:kernel top])))))
 
 (defn- module-prefix
@@ -227,7 +238,7 @@
   (case kind
     :kernel (or (get kernel-component-prefixes name) (str "kimun.kernel." name "."))
     :lib (or (get component-prefixes name) (str "kimun.lib." name "."))
-    :ops "kimun.ops."
+    :ops (str "kimun." (or name "ops") ".")
     :face (case name
             "cli" "kimun.cli."
             "http" "kimun.http."
@@ -254,7 +265,9 @@
         :lib (not (or (= :kernel (first target))
                       (and (= :lib (first target))
                            (contains? (get lib-deps name) (second target)))))
-        :ops (= :face (first target))
+        :ops (not (or (contains? #{:kernel :lib} (first target))
+                      (and (= :ops (first target))
+                           (contains? (get ops-deps name #{}) (second target)))))
         :face (not (or (contains? #{:ops :face} (first target))
                        (contains? face-kernel-allowed req)))))))
 

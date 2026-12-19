@@ -7,7 +7,7 @@
             [kimun.ops.interface.models :as ops-models]
             [babashka.fs :as fs]
             [kimun.http.views :as v :refer [command-route run-command param]]
-            [kimun.ops.interface.author :as author]
+            [kimun.workspace-io.interface.author :as author]
             [kimun.ops.interface.detector :as detector]
             [kimun.ops.interface.envelope :as env]
             [kimun.ops.interface.plugins :as plugins]))

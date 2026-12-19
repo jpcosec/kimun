@@ -9,7 +9,7 @@
             [kimun.cli.errors :as errors]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.ops.interface.author :as author]
+            [kimun.workspace-io.interface.author :as author]
             [kimun.ops.interface.ingest :as ingest]
             [kimun.ops.interface.detector :as detector]
             [kimun.ops.interface.plugins :as plugins]

@@ -1,4 +1,4 @@
-(ns kimun.ops.activity-test
+(ns kimun.workspace-io.activity-test
   "K1: provenance and revert for every write — the funnel, the activity log in
    `refs/kimun/activities` (fallback `.kimun/activities/`), LIFO revert with
    conflict diffs, external roots, the SDK writers, the `:after-activity`
@@ -7,8 +7,8 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ops.activity :as activity]
-            [kimun.ops.interface.activity :as activity-iface]
+            [kimun.workspace-io.activity :as activity]
+            [kimun.workspace-io.interface.activity :as activity-iface]
             [kimun.ops.interface.plugins :as plugins]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]

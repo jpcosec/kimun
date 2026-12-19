@@ -1,4 +1,4 @@
-(ns kimun.ops.edit
+(ns kimun.workspace-io.edit
   "Pure text-edit engine of the SDK `edit-file!` (ported from the legos
    `fs-edit` piece): every `old` is matched against the ORIGINAL snapshot,
    exact first and then with fallbacks (trimmed lines,

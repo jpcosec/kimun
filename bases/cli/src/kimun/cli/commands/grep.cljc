@@ -9,7 +9,7 @@
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.out.interface.out :as out]
-            [kimun.ops.interface.sdk.grep :as ops-grep]))
+            [kimun.workspace-io.interface.grep :as ops-grep]))
 
 (def spec
   "Options of the `grep` group (merged by `kimun.cli.main`): `--glob` (repeatable),

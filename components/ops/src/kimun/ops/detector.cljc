@@ -34,7 +34,7 @@
             [kimun.scxml.interface :as scxml]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.ops.author :as author]
+            [kimun.workspace-io.interface.author :as author]
             [kimun.ops.plugins :as plugins]))
 
 (defn- clean-rel

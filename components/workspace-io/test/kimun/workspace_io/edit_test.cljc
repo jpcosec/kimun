@@ -1,4 +1,4 @@
-(ns kimun.ops.edit-test
+(ns kimun.workspace-io.edit-test
   "K3: `edit-file!` — the pure engine (`kimun.ops.edit`, ported from legos
    fs-edit: exact, then trimmed/whitespace/indentation/typographic
    fallbacks, unique or :replace-all?, non-overlapping, span guard) and
@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.ops.edit :as edit]))
+            [kimun.workspace-io.edit :as edit]))
 
 (defn- ap [orig edits & [opts]] (edit/apply-edits orig edits (or opts {})))
 

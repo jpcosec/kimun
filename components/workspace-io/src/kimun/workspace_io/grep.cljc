@@ -1,4 +1,4 @@
-(ns kimun.ops.sdk.grep
+(ns kimun.workspace-io.grep
   "Content search over the project files (the SDK `grep`): a pure-Clojure
    `rg` over the files kimun already lists (tracked plus untracked
    non-ignored, via `kimun.ops.sdk.files/repo-file-list`, which shells git
@@ -9,7 +9,7 @@
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.include :as include]
             [kimun.ports.interface.git :as gitport]
-            [kimun.ops.sdk.files :as sdk-files]))
+            [kimun.workspace-io.files :as sdk-files]))
 
 (defn- usage!
   "Raises the typed usage error every bad `grep` argument gets (`:cli/usage`, exit 6)."

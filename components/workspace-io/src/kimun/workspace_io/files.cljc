@@ -1,4 +1,4 @@
-(ns kimun.ops.sdk.files
+(ns kimun.workspace-io.files
   "The project files the Kernel SDK reads: declaration sources (local and pinned by
    `kimun.lock.edn`), a confined reader and the repo file list."
   (:require [babashka.fs :as fs]
