@@ -194,7 +194,7 @@
 
 (def ops-deps
   "Allowed directed dependencies between `:ops`-ring components (must stay a DAG)."
-  {"capabilities" #{}
+  {"capabilities" #{"workspace-io"}
    "workspace-io" #{}
    "ops"          #{"workspace-io"}
    "runtime"      #{"workspace-io" "ops"}
