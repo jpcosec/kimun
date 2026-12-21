@@ -1,6 +1,6 @@
 ---
 estado: vigente
-posee: mapa de dependencias de pendientes (las filas del store retirado son historia)
+posee: mapa de dependencias de pendientes (sus filas del store retirado están pendientes de borrar: bitacora.md)
 fuentes: [desk/, drafts/plan-producto.md]
 al: 2026-12-21
 ---

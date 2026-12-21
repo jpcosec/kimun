@@ -14,7 +14,7 @@ al: 2026-12-21
 - `docs/v2/05-estado.md`: estado y decisiones.
 - `docs/operacion-agentes.md`: cómo se trabaja (máquina, ejecutores, desk, validación y cierre).
 - `bitacora.md` (raíz): análisis, cambios y planificación en curso.
-- `docs/archive/`: material histórico. Cada archivo lleva un letrero que dice qué fue y qué lo reemplazó.
+- `docs/archive/`: legacy pendiente de borrar (`bitacora.md`); la historia vive en git.
 - `docs/faq.md`: alcance y cómo leer «desk» aquí.
 
 ## Fuente única: el qué
@@ -22,11 +22,13 @@ al: 2026-12-21
 Kimun está en etapa experimental: los hechos mutan. Estos principios no dicen cuántos bricks hay ni
 qué está implementado: dicen **dónde se mira** para saberlo. El cómo (deskops, sldb, specIR) ya existe.
 
-### Una clase de hecho, un dueño
+### Una sola fuente de verdad por hecho
 
-El dueño es el artefacto más cercano a la realidad que puede comprobar el hecho
-(código > test > manifiesto > declaración > doc normativo > borrador > prosa). Todo lo demás lo
-referencia o lo deriva.
+**Solo hay una fuente de verdad, y se busca desde lo más cercano a la realidad hacia lo más
+abstracto**: código > test > manifiesto > declaración > doc normativo > borrador > prosa. La fuente
+de un hecho es el artefacto más cercano a la realidad que puede comprobarlo. **Si algo está dicho en
+dos lugares, uno de los dos sobra: el otro lo referencia y no lo repite.** Lo que se deriva se
+genera o se enlaza, nunca se copia.
 
 | Clase de hecho | Fuente única (hoy) | Derivados |
 |---|---|---|
@@ -38,22 +40,24 @@ referencia o lo deriva.
 | Contratos de superficie (CLI, envelope, consumidores) | `docs/v2/` `02`, `04`, `06`, `13`, `18` | `tests/promises.md` enlaza promesa → test |
 | Diseño no decidido | `docs/v2/drafts/` (no autoritativo por definición) | — |
 | Análisis, cambios y planificación en curso | `bitacora.md` | — |
-| Evidencia e historia | `runs/`, `docs/archive/` | — |
+| Evidencia (salidas y análisis con fecha) | `runs/` | — |
 
 Cuando un hecho cambia de dueño (por ejemplo, `brick.edn` pasa a ser una proyección de una
 declaración `specir.core`), solo cambia la columna «fuente única» de esta tabla.
 
 ### Principios de trabajo
 
-1. **Un dueño por hecho.** Si dos docs lo dicen, uno es el dueño y el otro lo enlaza.
-2. **Referenciar, no copiar.** Un doc no repite lo que posee un manifiesto, un test o el desk.
+1. **Una sola fuente de verdad por hecho**, la más cercana a la realidad que lo pueda comprobar.
+2. **Referenciar, no repetir.** Si un hecho está dicho en dos lugares, se deja en la fuente y el otro
+   lugar lo enlaza; un doc no repite lo que ya dice un manifiesto, un test o el desk.
 3. **Cifras, listas y estados no se escriben a mano**: se omiten, o se anotan con el comando que las
    reproduce y la fecha (`ls components | wc -l`, al 2026-12-21).
-4. **Todo doc declara su estado** en sus primeras líneas (cabecera de abajo). Lo que no es
-   `vigente` no se cita como autoridad.
+4. **Todo doc declara su estado** en sus primeras líneas (cabecera de abajo): `vigente`, `borrador`
+   o `generado`. Un `borrador` no se cita como autoridad.
 5. **Lo transitorio va a la bitácora**: análisis, cambios y planes. Los docs guardan lo que dura.
 6. **Prueba de mutación:** «si cambia X, ¿cuántos lugares toco?». La respuesta debe ser uno.
-7. **Lo histórico no se edita, se marca** (y sale de la tabla de autoridad).
+7. **Aquí no hay histórico ni legacy.** Lo que deja de ser verdad se borra: persiste en git y se
+   referencia por commit. Si sigue en el repo es ruido, porque quien lee no sabe si vale.
 8. **Una puerta de entrada por intención:** quien llega elige por lo que va a hacer.
 
 ### Dónde va un hecho nuevo
@@ -69,7 +73,7 @@ declaración `specir.core`), solo cambia la columna «fuente única» de esta ta
 
 ```yaml
 ---
-estado: vigente | borrador | historico | generado
+estado: vigente | borrador | generado
 posee: <clase de hecho de la tabla>
 fuentes: [<rutas o comandos de los que se deriva>]   # obligatorio si estado = generado
 al: <fecha en que se comprobó el estado>

@@ -9,7 +9,7 @@ al: 2026-12-21
 
 Índice y tabla de autoridad de la documentación de dirección. `01`–`04` fijan el contrato
 técnico; `06`–`08` y `13` describen el producto; `05` es el estado; `12`, los pendientes; `19`, el
-modelo físico del código. La historia está en `docs/archive/`. Los principios para escribir y
+modelo físico del código. La historia está en git. Los principios para escribir y
 mantener estos documentos (un dueño por hecho, cifras que no se escriben a mano, cabecera de estado)
 están en `docs/README.md`; lo transitorio, en `bitacora.md`.
 
@@ -65,9 +65,9 @@ De mayor a menor. Ante contradicción gana el número menor.
 7. `05-estado.md` (estado y decisiones vigentes)
 8. `tests/promises.md` (evidencia)
 9. `desk/atoms/` (`epoch:v2` prevalece sobre los atoms anteriores)
-10. `12-ecosistema-y-pendientes.md` (las filas del store retirado se leen como historia)
-11. Histórico, no autoritativo: `10-escala.md` (el store se retiró el 2026-12-02) y `docs/archive/`;
-    nunca corrigen a `docs/v2/`
+10. `12-ecosistema-y-pendientes.md` (sus filas del store retirado están pendientes de borrar: `bitacora.md`)
+11. Legacy pendiente de borrar (`bitacora.md`): `10-escala.md` (el store se retiró el 2026-12-02) y
+    `docs/archive/`; no son autoridad y nunca corrigen a `docs/v2/`
 
 ## Documentos
 
@@ -82,7 +82,7 @@ De mayor a menor. Ante contradicción gana el número menor.
 | `06-superficies-y-cli.md` | vigente | inventario de la CLI vigente, envelope, códigos de salida y rutas de `serve`; las secciones de la superficie retirada el 2026-12-02 están en `docs/archive/v2/06-cli-retirada-2026-10-09.md` |
 | `07-modelos-como-nodos.md` | vigente | modelos como descriptores EDN en el árbol `models`; frontmatter y segmentos |
 | `08-distribucion.md` | vigente | topología de repos, toolchain, `bb jar`/`bb release`, layout e instalación |
-| `10-escala.md` | historico | formato y coste del store en disco, **retirado el 2026-12-02** (la nota de su cabecera manda); se conserva como historia. El nivel de archivo lo ve git |
+| `10-escala.md` | — | **legacy, pendiente de borrar** (`bitacora.md`): formato y coste del store en disco, retirado el 2026-12-02; el nivel de archivo lo ve git |
 | `12-ecosistema-y-pendientes.md` | vigente | pendientes de kimun, consumidores de v1 y la capa G (`wittgenstein`) |
 | `13-include.md` | vigente | `kimun.include.edn`: qué versiona un repo en git y el grupo `include` |
 | `14-juego-del-lenguaje.md` | vigente | **reordenado por tema (`DOC1` / `F18`)**: separa contrato objetivo, estado implementado, decisiones abiertas (`D-G`; `D0` es desde el 2026-11-15 contrato S–M derivado) e historia; integra `P1–P15`, tres capas (`§19`), clases/anclaje vs. generación (`§18`), trackeable vs. trackeado (`§20`), identidad vs. huella Merkle (`§21`, contrato `D0` derivado por el concilio; implementación `K1`) y decisiones `21–46` |
@@ -94,8 +94,7 @@ De mayor a menor. Ante contradicción gana el número menor.
 | `drafts/sesion-2026-11-15.md`, `drafts/diseno-declaraciones.md`, `drafts/plan-producto.md` | borrador | **borradores, pero lo vigente para la dirección** (2026-11-15/16): las palabras del dueño (textuales), el diseño de las declaraciones y el plan aprobado por etapas (con su avance al 2026-11-16) |
 | `drafts/diseno-evaluar.md`, `drafts/diseno-generar.md` | borrador | **borradores del coordinador** (2026-11-16, elecciones suyas, no decisiones del dueño): evaluar declaraciones como Clojure (lo implementado, con sus «Decidido al implementar») y generar documentos desde las proposiciones (`declare generate` está en curso, no hecho) |
 | `drafts/` (resto) | borrador | **no autoritativo**: registro de la sesión 2026-10-08/09, **preguntas abiertas al dueño**, análisis previo del 14, dudas de la capa G, IDs a partir de Matrix |
-| `runs/research/2026-10-08/` | historico | evidencia de la sesión: spikes R1–R3, dossiers del store, reportes de las tandas A y S |
-| `09-evaluador-anclado.md` | historico | archivado en `docs/archive/v2/09-evaluador-anclado.md` (no implementado) |
+| `runs/research/2026-10-08/` | — | evidencia de la sesión: spikes R1–R3, dossiers del store, reportes de las tandas A y S |
 
 Diagramas: fuente YAML en `docs/architecture/spec2viz/v2-*.yml`, render en
 `docs/architecture/spec2viz/rendered/v2/*.mmd`; se editan en YAML y se vuelven a renderizar

@@ -6,6 +6,50 @@ tiene cuatro partes: **Análisis**, **Cambios**, **Planificación** y **Evidenci
 
 ---
 
+## 2026-12-21 (b) — Corrección de principios: no hay histórico ni legacy
+
+### Análisis
+
+JP corrigió dos cosas de la entrada anterior:
+
+1. **Este workflow no admite histórico ni legacy.** La primera versión decía «lo histórico no se
+   edita, se marca» y agregaba `historico` como estado. Está mal: lo que deja de ser verdad se
+   borra; persiste en git y se referencia por commit. Si está en el repo es ruido, porque quien lee
+   no sabe si vale.
+2. **Hay una sola fuente de verdad**, y se busca desde lo más cercano a la realidad hacia lo más
+   abstracto. Si algo está dicho en dos lugares, se referencia y no se repite. El principio 1 estaba
+   formulado como «un dueño por hecho»; ahora abre la sección y dice eso.
+
+Consecuencia: el legacy que ya está en el repo contradice los principios. Inventario (2026-12-21):
+
+- `docs/v2/10-escala.md` (se autodeclara histórico; unas 25 referencias desde `02`, `05`, `06`,
+  `12`, `14` y el README de `docs/v2`).
+- `docs/v2/07-modelos-como-nodos.md`: su propia nota del 2026-12-14 dice «documento histórico»; en
+  la entrada anterior se le puso `estado: vigente`, lo cual era un error (Jev lo había señalado).
+- `docs/archive/` (5,1 MB) y las menciones a él (`docs/README.md`, `13-include.md`, `06`).
+- Filas del store retirado en `12-ecosistema-y-pendientes.md`, y las secciones del store en
+  `02 §5` y `14 §20`.
+- La sección «Mecanismos diferidos o reemplazados» del README de `docs/v2`, que existe solo para
+  gestionar ese legacy.
+- `drafts/arquitectura-anillos-plugins.md` (declarado superado).
+
+### Cambios
+
+- `docs/README.md` y `AGENTS.md`: principio de fuente única al frente, y «lo histórico se marca»
+  reemplazado por «aquí no hay histórico ni legacy». Estados válidos: `vigente`, `borrador`,
+  `generado`.
+- `docs/v2/README.md`: se quitó el estado `historico`; `10-escala` figura como legacy pendiente de
+  borrar; se quitó la fila de `09-evaluador-anclado` (ya no existe en `docs/v2`).
+- `docs/v2/10-escala.md`: se quitó la cabecera de estado.
+
+### Planificación
+
+0. **Borrar el legacy del inventario de arriba**, con sus referencias, en un trabajo aparte:
+   decidir qué de `10`, `07`, `12`, `02 §5` y `14 §20` aún describe algo vigente (si lo hay, se
+   reescribe en su fuente) y qué se borra sin más. Queda pendiente de la confirmación de JP.
+
+---
+
 ## 2026-12-21 — Orden de la documentación: fuente única
 
 ### Análisis

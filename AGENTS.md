@@ -31,12 +31,12 @@ ingiere un proyecto avanzado como deskops.
 
 ## Principios de documentación (versión corta; completa en `docs/README.md`)
 
-1. **Un dueño por hecho**; los demás docs lo enlazan, no lo copian.
+1. **Una sola fuente de verdad por hecho**, la más cercana a la realidad que lo compruebe (código > test > manifiesto > declaración > doc > borrador). Dicho en dos lugares, se referencia, no se repite.
 2. **Cifras, listas y estados no se escriben a mano**: se omiten o llevan el comando que los reproduce y la fecha.
-3. **Todo doc declara su estado** (`vigente`, `borrador`, `historico`, `generado`) y su fecha.
+3. **Todo doc declara su estado** (`vigente`, `borrador` o `generado`) y su fecha.
 4. **Lo transitorio va a `bitacora.md`**; los docs guardan solo lo que dura.
 5. **Prueba de mutación:** si cambia X, tocas un solo lugar.
-6. **Lo histórico no se edita, se marca.**
+6. **No hay histórico ni legacy**: lo que deja de valer se borra (queda en git, se referencia por commit).
 
 ## El cómo
 
