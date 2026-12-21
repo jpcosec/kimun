@@ -20,29 +20,15 @@ phases: []
 tags: []
 ---
 
-# sldb-refactor-worktree Board
+# kimun Board
 
 ## Purpose
 
-_Explain what this board routes and why it exists._
-
-Legacy board (`docs/v2/12 §1`: `desk/tasks/Board.md` is not editable by the CLI). It routes the
-seven tasks promoted from the deskops drawer; keep it in sync by hand until the desk migrates to a
-modeled artifact. The planning-era pills and rituals are in `docs/archive/desk/`.
+Routes the open work of the kimun desk. The live list is `deskops list tasks`; work that is not ready lives in `desk/drawer/`.
 
 ## Notes
 
-_Add short operational notes about the current routed set._
-
-Revisado contra el código el 2026-12-04 (kimun `4573e61a`).
-
-- External oracle for canonical-bytes [closed] - `scripts/canon_oracle.py`, `bb oracle` en CI (`e4358a19`).
-- Rewrite the pre-v2 spec2viz specs [closed] - `target-*.yml` en `docs/archive/architecture/spec2viz/` (`8aabeda4`).
-- Contention test for heads commit! [obsolete] - `kimun.kernel.heads` se borró en `32f99400`. La escritura concurrente hoy es `save-many!` con lock cooperativo (`47fa55b8`).
-- Unreachable objects report and GC groundwork [obsolete] - el inventario se sacó en `e1fccc5b` y el object store se retiró en `bc64debd` (`docs/v2/12`, K5).
-- ULID monotonicity and clock adapter [superseded → drawer] - El dueño definió que ULID monotónico no es el identificador necesario; decisión archivada en `desk/drawer/tasks/task-ulid-descartado-retirar-puerto.md`.
-- Node host parity for the v2 kernel [deferred] - postergado por la decisión 14; `kimun.host.*` hoy es `kernel.ports.*` (`183fc7e9`). No hay runner cljs.
-- Test coverage and lint tooling for Babashka [open] - `bb lint` (`scripts/check_rings.clj`), `bb coverage` (`scripts/check_coverage.clj`), `bb test [filtro...]` y `bb oracle` en `ci.yml`. Solo falta ejecutar `:test` en JVM (`deps.edn`; requiere Clojure CLI además de Java).
+Nothing is logged here: what is open is in `deskops list tasks`, and what is done persists in git.
 
 ## Task Details
 

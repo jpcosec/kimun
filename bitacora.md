@@ -6,6 +6,23 @@ tiene cuatro partes: **Análisis**, **Cambios**, **Planificación** y **Evidenci
 
 ---
 
+## 2026-12-21 (c) — Orden del desk
+
+**Cambios** (todo con `deskops`/`sldb`, sin editar archivos modelados a mano):
+- `deskops doctor` pasa de 7 errores y 2 alertas a sano. Los siete modelos `Task*Doc` estaban registrados
+  desde `deskops.models`, que ya no los exporta; ahora vienen de `sldb_generated` vía `sldb models inherit deskops:<Modelo>`.
+- `.sldb/core/` (derivado, ya ignorado en `.gitignore`) deja de estar versionado: eran 325 archivos.
+- Se borran las 22 revisiones de `desk/reviews/` (tareas ya cerradas y una píldora retirada); persisten en git.
+- `desk/tasks/Board.md` deja de enrutar siete tareas que ya no existen y de apuntar a `docs/archive/`.
+- Se borra el plan cerrado `polylith-bricks-y-repl` del drawer; queda `taxonomia-de-ontologias`.
+- Se quitan de `desk/config.json` las claves `versions` y `sandbox`, que deskops no lee.
+- Las 8 notas del inbox (specIR → kimun) pasan a 8 tareas, una por pedido, con la nota como referencia,
+  y el inbox queda vacío: Hydra, EARL, doctor con proposiciones vigentes, `sh:node` anidado, comandos de plugin
+  con SHACL y `check --context`, guarda SCXML, listas RDF y `declare add --context`, adaptador semántico y
+  `--from-v1`, y declaraciones generadas que git ignora.
+
+**Pendiente**: ninguna de esas tareas pasó por la revisión de contexto frío (preflight); se hace al despacharlas.
+
 ## 2026-12-21 (b) — Corrección de principios: no hay histórico ni legacy
 
 ### Análisis

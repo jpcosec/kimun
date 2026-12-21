@@ -48,29 +48,8 @@ models:
 - name: StepDoc
   model_ref: deskops.models:StepDoc
   origin: deskops
-- name: TaskAggregateDoc
-  model_ref: deskops.models:TaskAggregateDoc
-  origin: deskops
-- name: TaskCodeDoc
-  model_ref: deskops.models:TaskCodeDoc
-  origin: deskops
-- name: TaskDebugDoc
-  model_ref: deskops.models:TaskDebugDoc
-  origin: deskops
-- name: TaskDecisionDoc
-  model_ref: deskops.models:TaskDecisionDoc
-  origin: deskops
 - name: TaskDoc
   model_ref: deskops.models:TaskDoc
-  origin: deskops
-- name: TaskDocsDoc
-  model_ref: deskops.models:TaskDocsDoc
-  origin: deskops
-- name: TaskExternalDoc
-  model_ref: deskops.models:TaskExternalDoc
-  origin: deskops
-- name: TaskRefactorDoc
-  model_ref: deskops.models:TaskRefactorDoc
   origin: deskops
 - name: RelationTypeDoc
   model_ref: sldb.models.relation_type_doc:RelationTypeDoc
@@ -80,6 +59,27 @@ models:
   model_ref: sldb.models.rule_doc:RuleDoc
 - name: AtomAdrDoc
   model_ref: deskops.models:AtomAdrDoc
+  origin: deskops
+- name: TaskAggregateDoc
+  model_ref: sldb_generated.task_aggregate_doc:TaskAggregateDoc
+  origin: deskops
+- name: TaskCodeDoc
+  model_ref: sldb_generated.task_code_doc:TaskCodeDoc
+  origin: deskops
+- name: TaskDebugDoc
+  model_ref: sldb_generated.task_debug_doc:TaskDebugDoc
+  origin: deskops
+- name: TaskDecisionDoc
+  model_ref: sldb_generated.task_decision_doc:TaskDecisionDoc
+  origin: deskops
+- name: TaskDocsDoc
+  model_ref: sldb_generated.task_docs_doc:TaskDocsDoc
+  origin: deskops
+- name: TaskExternalDoc
+  model_ref: sldb_generated.task_external_doc:TaskExternalDoc
+  origin: deskops
+- name: TaskRefactorDoc
+  model_ref: sldb_generated.task_refactor_doc:TaskRefactorDoc
   origin: deskops
 predicates:
   applies_to_source:
@@ -159,9 +159,6 @@ predicates:
 generate: []
 derived: []
 include:
-- model: BoardDoc
-  paths:
-  - desk/tasks/Board.md
 - model: RelationDoc
   paths:
   - desk/lifecycle/closeout-task_completes.md
@@ -265,62 +262,20 @@ include:
 - model: TaskDoc
   glob: desk/drawer/tasks/task-*.md
   name_prefix: drawer-
-- model: ReviewDoc
+- model: BoardDoc
   paths:
-  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/preflight-1.md
-    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-preflight-1
-  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/bundle-1.md
-    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-bundle-1
-  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-tests-1.md
-    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-tests-1
-  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-commit-1.md
-    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-commit-1
-  - path: desk/reviews/task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta/evidence-atom-1.md
-    name: review-task-generacion-por-miembros-de-una-clase-leida-generated-files-patron-ruta-fn-receta-evidence-atom-1
-  - path: desk/reviews/task-prov-o-completo-para-how-by-decision-24-sobre-estandares/preflight-1.md
-    name: review-task-prov-o-completo-para-how-by-decision-24-sobre-estandares-preflight-1
-  - path: desk/reviews/task-prov-o-completo-para-how-by-decision-24-sobre-estandares/bundle-1.md
-    name: review-task-prov-o-completo-para-how-by-decision-24-sobre-estandares-bundle-1
-  - path: desk/reviews/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares/preflight-1.md
-    name: review-task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares-preflight-1
-  - path: desk/reviews/task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares/bundle-1.md
-    name: review-task-politicas-de-aceptacion-como-odrl-decision-35-sobre-estandares-bundle-1
-  - path: desk/reviews/task-extensiones-de-proceso-en-la-base-mcp/preflight-1.md
-    name: review-task-extensiones-de-proceso-en-la-base-mcp-preflight-1
-  - path: desk/reviews/task-extensiones-de-proceso-en-la-base-mcp/bundle-1.md
-    name: review-task-extensiones-de-proceso-en-la-base-mcp-bundle-1
-  - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/preflight-1.md
-    name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-preflight-1
-  - path: desk/reviews/task-valor-operacional-de-g-como-sh-validationreport-por-contexto/bundle-1.md
-    name: review-task-valor-operacional-de-g-como-sh-validationreport-por-contexto-bundle-1
-  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/preflight-1.md
-    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-preflight-1
-  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle-1.md
-    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-1
-  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/preflight-1.md
-    name: review-task-embeddings-opcionales-en-la-busqueda-g3-preflight-1
-  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/bundle-1.md
-    name: review-task-embeddings-opcionales-en-la-busqueda-g3-bundle-1
-  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/preflight-2.md
-    name: review-task-embeddings-opcionales-en-la-busqueda-g3-preflight-2
-  - path: desk/reviews/task-embeddings-opcionales-en-la-busqueda-g3/bundle-2.md
-    name: review-task-embeddings-opcionales-en-la-busqueda-g3-bundle-2
-  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/preflight-2.md
-    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-preflight-2
-  - path: desk/reviews/task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy/bundle-2.md
-    name: review-task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy-bundle-2
-  - path: desk/reviews/pill-policy-motor-de-subagentes/doc-1.md
-    name: review-pill-policy-motor-de-subagentes-doc-1
-- model: InboxNoteDoc
+  - desk/tasks/Board.md
+- model: TaskCodeDoc
   paths:
-  - desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
-  - desk/inbox/20261217-111314-suggestion-hydra-como-est-ndar-para-describir-apis-en-todos-nuestros-sistemas.md
-  - desk/inbox/20261217-204624-suggestion-specir-pide-una-guarda-scxml-que-pregunte-si-el-sujeto-cumple-sus-formas-shacl.md
-  - desk/inbox/20261217-205836-alert-kimun-doctor-valida-shacl-contando-proposiciones-ya-reemplazadas.md
-  - desk/inbox/20261218-030547-suggestion-declare-add-context-crea-el-archivo-sin-require-y-nada-de-lo-que-se-agrega-resuelve.md
-  - desk/inbox/20261218-072036-unclear-c-mo-lee-kimun-algo-generado-que-git-ignora-lo-extra-do-del-c-digo.md
-  - desk/inbox/20261218-080030-suggestion-compilar-earl-w3c-como-vocabulario-para-el-aspecto-de-testeo-de-specir.md
-  - desk/inbox/20261218-093253-alert-un-sh-node-que-falla-reporta-tambi-n-la-forma-anidada-shacl-dice-uno-solo.md
+  - desk/tasks/task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile.md
+  - desk/tasks/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir.md
+  - desk/tasks/task-kimun-doctor-valida-shacl-solo-sobre-las-proposiciones-vigentes-sin-las-reemplazadas-replaces.md
+  - desk/tasks/task-un-sh-node-que-falla-no-reporta-la-forma-anidada-como-resultado-propio.md
+  - desk/tasks/task-exponer-validate-shapes-y-operational-value-a-los-comandos-de-plugin-con-kimun-check-context.md
+  - desk/tasks/task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl.md
+  - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
+  - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
+  - desk/tasks/task-declarar-listas-rdf-en-formas-shacl-sh-or-sh-and-sh-xone-alternativepath-y-requires-en-declare-add-c.md
 graph_backend: networkx
 policy: {}
 project_graph:
