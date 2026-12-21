@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: reglas de dependencia entre capas, docstrings y tests
+fuentes: [scripts/check_rings.clj, components/*/brick.edn]
+al: 2026-12-21
+---
+
 # SLDB v2 — Estándares mínimos de código
 
 > Reglas que `bb lint` hace cumplir antes de cada `bb test`. Lo que no se puede
@@ -49,31 +56,31 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   `ports`, `graph`, `query`, `support` y `anchoring` (Sostén se apoya en Anclaje), y ningún
   otro módulo del kernel requiere `action` (`lib`, `ops` y `face` sí pueden, como a todo el
   kernel). De fuera, `action` solo usa `clojure.*`.
-- **Acción no evalúa código** (2026-11-30): `kimun.kernel.action.hooks` evalúa la condición
-  `:when` de un hook con `kimun.kernel.query.datalog`, corre su código por el puerto
-  `kimun.kernel.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
+- **Acción no evalúa código** (2026-11-30): `kimun.action.hooks` evalúa la condición
+  `:when` de un hook con `kimun.query.datalog`, corre su código por el puerto
+  `kimun.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
   devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
   "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci
   aislado de las declaraciones vive en `ops` (`kimun.ops.sdk/session-executor`); el kernel nunca
   requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
-  función `:fingerprint` que recibe `run!` (en `ops`, el hash de `kimun.kernel.anchoring.declared/states`).
+  función `:fingerprint` que recibe `run!` (en `ops`, el hash de `kimun.anchoring.declared/states`).
 - Ningún módulo del kernel requiere `lib`, `ops` ni `face`.
 - `lib` requiere el kernel y `lib` (solo aristas de `lib-deps`). `ops` requiere todo menos `face`. `face` (bases y sus componentes compartidos) requiere `ops`, `face` y el vocabulario de error del kernel; nada más arriba.
 - Las bibliotecas externas (`clojure.*`, `babashka.*`, `sci.*`, `cheshire.*`, `clj-yaml.*`,
   `org.httpkit.*`) se permiten por módulo (`external-libs`), tan estrechas como el código
   las necesita.
-- **`kimun.lib.rdf` habla con los motores semánticos por un puerto** (2026-12-01):
-  `kimun.lib.rdf.engine/SemanticEngine` y su implementación `kimun.lib.rdf.process`, que
+- **`kimun.rdf` habla con los motores semánticos por un puerto** (2026-12-01):
+  `kimun.rdf.engine/SemanticEngine` y su implementación `kimun.rdf.process`, que
   arranca una vez por proceso bb el adaptador Python de `adapters/semantic/` (stdio, una
   línea JSON por petición; nada escucha en un puerto) y guarda su estado en un átomo de la
   librería. De fuera usa `clojure.*`, `babashka.*` y `cheshire.*`.
 - Ningún `def` global mutable (`atom`/`ref`/`agent`/`volatile!`) en el kernel, salvo en
   `ports`. Sin `#?` en el kernel, salvo en `ports` y `base.err`.
-- **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.kernel.trees.language`
+- **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.trees.language`
   define el contrato (un mapa `:id :accepts? :locator :parts :find`, `:states` y
-  `:unsupported` opcionales) y `kimun.kernel.anchoring.declared` ancla con los `:languages`
-  que recibe. Markdown y Clojure son librerías (`kimun.lib.markdown.anchors/language`,
-  `kimun.clojure.interface/language`) y quien llama pasa `kimun.lib.languages/default`.
+  `:unsupported` opcionales) y `kimun.anchoring.declared` ancla con los `:languages`
+  que recibe. Markdown y Clojure son librerías (`kimun.markdown.anchors/language`,
+  `kimun.clojure.interface/language`) y quien llama pasa `kimun.languages/default`.
   Agregar un lenguaje no toca el kernel.
 - **La deuda** se escribe en `pending-crossings` de `scripts/check_rings.clj`: namespace →
   requires que hoy violan una regla. Un cruce fuera del mapa falla, y también una entrada
@@ -82,12 +89,12 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 
 - **El kernel no importa nada de fuera**: fuera de `ports`, ni `babashka.*`, ni `java.*` ni
   `js/*`. Lo que necesita de la plataforma (hash, normalización de texto, ids, reloj,
-  ficheros) lo define como **puerto** (un `defprotocol`) en `kimun.kernel.ports.core` y lo
+  ficheros) lo define como **puerto** (un `defprotocol`) en `kimun.ports.core` y lo
   recibe como argumento (`host`). Ningún `def` global mutable, ningún dynamic var para
   inyectar el host.
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
   `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
-  seen, exec…); `kimun.kernel.ports.default` compone la implementación estándar del host
+  seen, exec…); `kimun.ports.default` compone la implementación estándar del host
   Babashka/JVM. (El `Backend` del store viejo, `kimun.legacy.*`, se retiró el 2026-12-02,
   `05-estado.md`.)
 
@@ -97,7 +104,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   docstring del `ns`). Si hace falta un "y", son dos namespaces.
 - Tamaño orientativo: ≤ 300 líneas por namespace del kernel; ≤ 40 líneas por función.
 - El kernel expone funciones sobre **valores**: reciben el store/árbol/nodo y devuelven
-  uno nuevo. Las únicas funciones con efectos viven en `kimun.kernel.ports.*` y terminan en `!`.
+  uno nuevo. Las únicas funciones con efectos viven en `kimun.ports.*` y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
   `:store/error`, `:store/stale`, `:graph/bad-literal`) y datos suficientes para reproducir el fallo. Nunca
@@ -117,7 +124,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - Kebab-case; predicados terminan en `?`; efectos en `!`; conversiones `a->b`.
 - Datos antes que macros; `defrecord` solo para implementar protocolos.
 - Nada de `declare` cruzado entre namespaces; los ciclos se resuelven con puertos.
-- Reader conditionals solo en `kimun.kernel.ports.*` (y en `base.err`) dentro del kernel; `#?(:clj …)` sin rama `:cljs` es una deuda
+- Reader conditionals solo en `kimun.ports.*` (y en `base.err`) dentro del kernel; `#?(:clj …)` sin rama `:cljs` es una deuda
   registrada en el drawer de paridad Node, no un permiso.
 
 ## 5. Tests
@@ -144,7 +151,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
   ausente, documento fuera de perfil). Es la misma regla que el principio 1 de
   `sldb/docs/spec/mecanismos/disciplina-de-tests.md`.
 - Un test no deja nada fuera de su directorio temporal: las bases efímeras
-  (Datalevin) se borran al cerrarse (`kimun.kernel.ports.datalevin/close-conn`).
+  (Datalevin) se borran al cerrarse (`kimun.ports.datalevin/close-conn`).
 
 ## 6. Aplicación
 

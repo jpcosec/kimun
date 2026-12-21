@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: contrato de superficie para consumidores (RS2)
+fuentes: [bases/cli/, bases/http/, bases/mcp/, python/]
+al: 2026-12-21
+---
+
 # Superficie de kimun para sus consumidores (contrato RS2)
 
 Contrato de superficie de kimun para quien hoy importa sldb en proceso: qué operación de sldb

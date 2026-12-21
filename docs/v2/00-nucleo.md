@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: identidad de kimun: lo que, si cambia, lo hace dejar de ser kimun
+fuentes: [docs/v2/principios.md, drafts/sesion-2026-11-15.md]
+al: 2026-12-21
+---
+
 # Núcleo de kimun
 
 > Lo que, si cambia, hace que kimun deje de ser kimun. Una página, en proposiciones al modo del

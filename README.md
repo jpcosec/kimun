@@ -146,7 +146,7 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 
 ## Layout
 
-- `components/` — Polylith components (29): the kernel nine-module partition (`base ports graph query trees anchoring projection support action`), the libraries over it (`declare session models links analysis notation typing views rdf pkg scxml code languages markdown clojure yaml`), `ops` (what composes the rest: `sdk plugins author envelope pkg detector contrib`), and the shared face pieces `errors`, `out`, `code-mode`. Callers outside a component require only its `kimun.<name>.interface.*` namespaces (`docs/v2/19-polylith.md`); `bb lint` enforces the layer rules kernel < lib < ops < face
+- `components/` — Polylith components (`ls components`), each with a `brick.edn` manifest that declares its layer (kernel, lib, ops, face) and its dependencies; the list is not repeated here because it changes (`docs/v2/19-polylith.md`). Callers outside a component require only its `kimun.<name>.interface.*` namespaces (`docs/v2/19-polylith.md`); `bb lint` enforces the layer rules kernel < lib < ops < face
 - `bases/{cli,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
 - `projects/kimun/` — the published bundle: the 3 bases + every component they need; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
 - `test/`, `test/fixtures/cli/` — suite and golden envelopes

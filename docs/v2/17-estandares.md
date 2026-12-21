@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: manual de estándares W3C y otros que cumple cada rol
+fuentes: [components/rdf/, adapters/semantic/]
+al: 2026-12-21
+---
+
 # Estándares que usa kimun
 
 Coordinador de SLDB_1, 2026-12-03, a pedido del dueño: *"acá estaría bueno dejar un manual con todo lo que hay en W3C"*. Su regla para todo: *"no veo pa' qué inventar algo que ya está escrito, y eso vale para absolutamente todo"*.

@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: principios, contrato objetivo y decisiones del modelo (borrador estable 2026-10-08)
+fuentes: [principios.md, 00-nucleo.md]
+al: 2026-12-21
+---
+
 # kimun — El grafo como juego del lenguaje: principios, autoridad y store
 
 > **Nota 2026-12-14 — vigencia.** El store `.kimun/objects`, sus revisiones y su árbol Merkle

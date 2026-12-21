@@ -1,3 +1,10 @@
+---
+estado: borrador
+posee: spec M1: modelos de anclaje y de generación (diseño objetivo)
+fuentes: [14-juego-del-lenguaje.md]
+al: 2026-12-21
+---
+
 # kimun — Modelos como clases, selectores y generación (Spec 16, Etapa A)
 
 > **Estado:** especificación de diseño objetivo (**Etapa A**, tarea `M1`). Sustituye conceptualmente al
@@ -9,7 +16,7 @@
 >
 > **Nota 2026-12-14.** El store se retiró el 2026-12-02 (`05-estado.md`) y con él el árbol
 > `models` del pool; los descriptores y selectores de esta spec viven hoy en
-> `kimun.lib.models.*` (no `kimun.surface.models.*`), y el modelo de documento vigente es la
+> `kimun.models.*` (no `kimun.surface.models.*`), y el modelo de documento vigente es la
 > `(def-projection …)` con su forma SHACL (`17-estandares.md §5`). Lo implementado de M1 que
 > sigue en pie está en `lib.models.{subgraph,selector,selector-cst,capture,projection}`; lo que
 > depende del pool o de `M2`/v1 es historia.
@@ -236,7 +243,7 @@ Spec 16 respeta la arquitectura en tres capas fijada el 2026-10-09 (`P1` + `K2a`
 | capa | paquete / ubicación | qué contiene respecto a modelos | dependencia permitida |
 |---|---|---|---|
 | **Grafo (modelos y G)** | Paquete aparte (`kimun.graph.*`, `P1`) | Descriptores de clase, herencia `derive`/`isa?`, selectores EDN, proyecciones de generación y datos de instancia | Depende de la base y del parser M; **nunca** a la inversa |
-| **Store estable (base)** | Kernel (`kimun.kernel.*`, `K2a`) | Registro por ruta de documentos trackeados: `{:anchor … :class-ref … :contract/digest … :tracked-root-hash …}` | **No interpreta modelos ni lee selectores EDN**; solo compara hashes de proyecciones entregadas |
+| **Store estable (base)** | Kernel (`kimun.*` del kernel, `K2a`) | Registro por ruta de documentos trackeados: `{:anchor … :class-ref … :contract/digest … :tracked-root-hash …}` | **No interpreta modelos ni lee selectores EDN**; solo compara hashes de proyecciones entregadas |
 | **Caché** | `<store>/cache/` (borrable) | Árboles CST/AST completos, valores extraídos de campos, recetas compiladas y vistas proyectadas | Recomputable a partir de `archivo + clase/contrato` (si `source`) o `instancia + proyección` (si `generado`) |
 
 Consecuencia para `14 §20` (trackeable vs. trackeado): el Merkle de reconciliación del store estable se

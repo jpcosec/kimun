@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: kimun.include.edn: qué versiona un repo en git
+fuentes: [kimun.include.edn, bin/kimun include check]
+al: 2026-12-21
+---
+
 # SLDB v2 — Fichero de inclusión (`kimun.include.edn`)
 
 > Un repo decide qué del mundo kimun versiona en git. `kimun.include.edn`, en su

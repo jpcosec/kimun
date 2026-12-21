@@ -1,3 +1,18 @@
+---
+estado: borrador
+posee: diseño del «Polylith semántico por anillos» (auditoría del 2026-12-19 y decisiones D1–D9)
+fuentes: [talk.md (conversación del 2026-12-19), desk/drawer/plans/polylith-bricks-y-repl/README.md]
+al: 2026-12-21
+---
+
+> **Nota 2026-12-21.** Lo que importa hoy de este diseño es el modelo de **conos** (un producto
+> ensambla el núcleo más la clausura de dependencias de su base), descrito en
+> `docs/v2/19-polylith.md`; el eje «por anillos» de las secciones 2.1 y 2.2 quedó superado por ese
+> modelo, y el campo `:ring` de los `brick.edn` es solo una guarda de monotonía. Las cifras de la
+> sección 1 son las del 2026-12-19. Queda abierto alinear `D3` con los manifiestos (`query`,
+> `support` y `action` están fuera del núcleo estricto pero figuran en `:ring 0`) y que kimun se
+> declare con `specir.core` (`bitacora.md`).
+
 # Gran Polylith semántico por anillos: bricks, packages, validaciones y descarga de mantenimiento
 
 > Borrador de diseño y auditoría estructural (`2026-12-19`). No autoritativo hasta revisión del dueño.

@@ -1,0 +1,186 @@
+[
+ {
+  "file": "AGENTS.md",
+  "size": 2394,
+  "status": "undeclared",
+  "status_conf": 0.93,
+  "purpose_clear": 0.8,
+  "dated": 0.94
+ },
+ {
+  "file": "README.md",
+  "size": 11147,
+  "status": "draft",
+  "status_conf": 0.51,
+  "purpose_clear": 0.25,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/faq.md",
+  "size": 3744,
+  "status": "undeclared",
+  "status_conf": 0.71,
+  "purpose_clear": 0.42,
+  "dated": 0.93
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "size": 3202,
+  "status": "undeclared",
+  "status_conf": 0.59,
+  "purpose_clear": 0.49,
+  "dated": 0.89
+ },
+ {
+  "file": "docs/v2/00-nucleo.md",
+  "size": 5522,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.4,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "size": 10710,
+  "status": "current_authority",
+  "status_conf": 0.99,
+  "purpose_clear": 0.47,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "size": 59509,
+  "status": "current_authority",
+  "status_conf": 0.99,
+  "purpose_clear": 0.7,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "size": 10389,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.54,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "size": 34165,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.6,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "size": 37020,
+  "status": "current_authority",
+  "status_conf": 0.97,
+  "purpose_clear": 0.66,
+  "dated": 0.99
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "size": 74361,
+  "status": "current_authority",
+  "status_conf": 0.92,
+  "purpose_clear": 0.81,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "size": 15571,
+  "status": "historical",
+  "status_conf": 0.95,
+  "purpose_clear": 0.66,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "size": 17198,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.59,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "size": 38474,
+  "status": "historical",
+  "status_conf": 1.0,
+  "purpose_clear": 0.66,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "size": 41899,
+  "status": "current_authority",
+  "status_conf": 0.92,
+  "purpose_clear": 0.74,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/13-include.md",
+  "size": 4320,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.63,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "size": 83032,
+  "status": "draft",
+  "status_conf": 0.32,
+  "purpose_clear": 0.43,
+  "dated": 0.98
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "size": 21301,
+  "status": "draft",
+  "status_conf": 0.99,
+  "purpose_clear": 0.74,
+  "dated": 0.96
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "size": 11751,
+  "status": "current_authority",
+  "status_conf": 0.99,
+  "purpose_clear": 0.92,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "size": 21932,
+  "status": "current_authority",
+  "status_conf": 0.99,
+  "purpose_clear": 0.77,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "size": 7446,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.61,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/README.md",
+  "size": 11966,
+  "status": "current_authority",
+  "status_conf": 0.97,
+  "purpose_clear": 0.67,
+  "dated": 0.97
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "size": 12003,
+  "status": "current_authority",
+  "status_conf": 1.0,
+  "purpose_clear": 0.59,
+  "dated": 0.98
+ }
+]

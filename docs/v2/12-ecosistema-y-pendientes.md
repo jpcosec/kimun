@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: mapa de dependencias de pendientes (las filas del store retirado son historia)
+fuentes: [desk/, drafts/plan-producto.md]
+al: 2026-12-21
+---
+
 # Ecosistema y pendientes — inventario (2026-10-09)
 
 > **Nota 2026-12-14.** El store `.kimun/objects` se retiró el 2026-12-02 (`05-estado.md`): las
@@ -134,7 +141,7 @@ Insumo de G1: la revisión `docs/reviews/wittgenstein-superset/` (propuestas P4 
 
 ### Deuda de diseño y experimentos
 
-- **Parser Markdown**: sin deuda abierta. `blocks/parse` y `kimun.lib.markdown.cst-ast` son
+- **Parser Markdown**: sin deuda abierta. `blocks/parse` y `kimun.markdown.cst-ast` son
   **pod-only**: leen con el pod tree-sitter (decisión 29) y con nada más. Sin pod no hay
   lectura de Markdown y los dos lanzan `:markdown/parser-unavailable` (`components/markdown/src/kimun/markdown/blocks.cljc`
   `unavailable!`/`parse-pod`; `components/markdown/src/kimun/markdown/cst_ast.cljc`). **Decisión 11

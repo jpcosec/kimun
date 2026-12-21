@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: topología de repos, toolchain, bundles e instalación
+fuentes: [bb.edn, release.edn, versions.edn]
+al: 2026-12-21
+---
+
 # kimun — Distribución y topología
 
 > Cómo se construye, empaqueta, publica e instala `kimun`; y la topología de repos que lo
@@ -12,8 +19,8 @@
 | **`pron`** (Mapudungun, el cordel anudado de registro) | la base de conocimiento de provenance **y** el evaluador que la opera, en un paquete Python que depende de `sldb` y `kgdb`. **Vivo**: lo importa `kinesis` | `jpcosec/pron`, local `legos/pron` | pip `pron`, binario `pron` |
 | **`knowledge`** | congelado 2026-09-07: solo el CLI de julio sobre archivos (`knowledge_legacy.py`) y la rama `iso-lab/knowledge` | `jpcosec/knowledge` (`master`), local `hum-ecosystem/tools/knowledge` | ninguno |
 
-Reglas: `knowledge` no es un nombre de producto en ningún sitio (el kernel se llama
-`kimun.kernel.*` —antes `sldb.*`—, la superficie `kimun.*`); el paquete Python instalable de v1 es `pron`. No hay cliente
+Reglas: `knowledge` no es un nombre de producto en ningún sitio (el código se llama
+`kimun.*` —antes `sldb.*`—); el paquete Python instalable de v1 es `pron`. No hay cliente
 Python `kimun` todavía (`C2` diferida el 2026-11-15 hasta que kimun esté probado, decisión 47): el repositorio no contiene código Python
 (salvo el oráculo `scripts/canon_oracle.py`).
 
@@ -59,7 +66,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb oracle` | oráculo independiente en Python (`scripts/canon_oracle.py`) |
 | `bb test-python` | pruebas Python bajo `tests/` (`unittest`: tabla de tareas de `bb.edn` y rutas de docs vivos); no forma parte de `bb test` |
 | `bb wheel` | construye el wheel del cliente Python (`python/`, `18 §6`) en `target/python/` con `uv`; su versión sigue a `resources/VERSION` en forma PEP 440 (`python/tests/test_version.py`) |
-| `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.lib.rdf.process` lo usa (`python -m kimun_semantic`) |
+| `bb semantic-env` | crea el venv del adaptador semántico (`adapters/semantic/.venv`) e instala sus dependencias fijadas; `kimun.rdf.process` lo usa (`python -m kimun_semantic`) |
 | `bb embeddings-env` | crea el venv del adaptador opcional de embeddings (`adapters/embeddings/.venv`, fastembed + modelo multilingüe); con él activo `search-terms` rankea por embeddings (`:ranker "embedding"`), `KIMUN_EMBEDDINGS=0` lo apaga |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
@@ -68,7 +75,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `kimun pod install [--version V]` · `kimun pod path` | instala el pod de la release en la caché de usuario `~/.kimun/pods/<versión>/<plataforma>/` (verificado contra `SHA256SUMS` y `MANIFEST.edn`) o dice qué pod resuelve el lookup y por qué (§4); es la vía de un proyecto que vendoriza kimun |
 | `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
 
-El jar se construye desde el ensamblado del proyecto Polylith `projects/kimun` (las 3 bases y los 29 componentes que necesitan; `19-polylith.md`): `bb jar` usa ese mismo classpath y `scripts/release.clj` empaqueta ese jar sin cambios.
+El jar se construye desde el ensamblado del proyecto Polylith `projects/kimun` (las 3 bases y los componentes de su cono; `19-polylith.md`): `bb jar` usa ese mismo classpath y `scripts/release.clj` empaqueta ese jar sin cambios.
 
 ## 4. Layout de release y launcher
 

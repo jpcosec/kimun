@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: alcance de kimun y cómo leer «desk» aquí
+fuentes: [docs/v2/00-nucleo.md]
+al: 2026-12-21
+---
+
 # Workspace FAQ
 
 ## What is this repository for?

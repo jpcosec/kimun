@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
+fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
+al: 2026-12-21
+---
+
 # kimun — Superficies y CLI
 
 > Inventario de la CLI de `kimun`: grupos, subcomandos, opciones, forma de `:data` y

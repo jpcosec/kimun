@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: estructuras, invariantes, runtime y contrato de revisión
+fuentes: [tests/promises.md, formal/lean/]
+al: 2026-12-21
+---
+
 # SLDB v2 — Sustrato computacional
 
 > **Nota 2026-12-14 — vigencia.** Este documento fija el contrato del store y sus revisiones;

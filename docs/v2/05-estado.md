@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: decisiones y estado narrado (lo verificable lo dan los gates: bb test, bb lint, bb arch, poly check)
+fuentes: [bb test, bb lint, bb arch, poly check, git log]
+al: 2026-12-21
+---
+
 # kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-15)
 
 > **Nota 2026-12-15: ingesta de PDF como proyección derivada.** Diseño aprobado por el dueño:
@@ -31,7 +38,7 @@
 >
 > **Nota 2026-12-14: Polylith real y lo que pidió legos.** (1) **Polylith** (aprobado por el dueño:
 > «podemos agregarlo»; JVM solo para estructurar): `src/` ya no existe. El código vive en
-> `components/` (29 componentes, cada uno con su `kimun.<componente>.interface.*`), `bases/` (`cli`,
+> `components/` (cada uno con su `brick.edn` y su `kimun.<componente>.interface.*`), `bases/` (`cli`,
 > `http`, `mcp`) y `projects/kimun` (el bundle); fuera de su componente solo se requiere la
 > interfaz. `poly check` (JDK y `poly` en espacio de usuario, solo para chequear estructura) y los gates de
 > Babashka (`bb lint`, `bb test`, `bb oracle`) mandan; detalle en `19-polylith.md` y la conversión en

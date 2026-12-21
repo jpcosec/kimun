@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: cómo trabaja un agente aquí: máquina, ejecutores, desk, versiones y cierre
+fuentes: [AGENTS.md, ~/bin/memcap, versions.edn]
+al: 2026-12-21
+---
+
 # Operación de agentes en kimun
 
 Cómo trabaja un agente en este repositorio: herramientas, máquina y cierre. No fija arquitectura

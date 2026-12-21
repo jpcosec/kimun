@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: modelos como descriptores EDN (parte reemplazada: ver «Mecanismos diferidos» en README)
+fuentes: [drafts/plan-producto.md, 16-modelos-como-subgrafos.md]
+al: 2026-12-21
+---
+
 # kimun — Modelos como nodos (pista S, §C del plan)
 
 > **Superado en lo conceptual por [`14 §18`](14-juego-del-lenguaje.md#18-clases-instancias-e-indexación-2026-10-08) (2026-10-09) y especificado para la Etapa A en [`16-modelos-como-subgrafos.md`](16-modelos-como-subgrafos.md) (`M1`):** el "modelo = plantilla" de este documento

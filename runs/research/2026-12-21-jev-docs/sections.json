@@ -1,0 +1,7061 @@
+[
+ {
+  "file": "AGENTS.md",
+  "idx": 1,
+  "heading": "# AGENTS",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 2,
+  "heading": "## Reading order",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 3,
+  "heading": "## Direction in one paragraph",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.41
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.87
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 4,
+  "heading": "## Workers and memory",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 5,
+  "heading": "## Layers and the desk",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.09
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.25
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 6,
+  "heading": "## Validation",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.4
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 0.79
+   }
+  }
+ },
+ {
+  "file": "AGENTS.md",
+  "idx": 7,
+  "heading": "## Commits",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 1,
+  "heading": "# kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 2,
+  "heading": "## Status",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.8
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.48
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 3,
+  "heading": "## Install",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 4,
+  "heading": "## Five-minute tour",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.43
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 5,
+  "heading": "## Build and test",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 6,
+  "heading": "## Read next",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 7,
+  "heading": "## Layout",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.85
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "denies",
+    "conf": 0.37
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "README.md",
+  "idx": 8,
+  "heading": "## Lineage",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/faq.md",
+  "idx": 2,
+  "heading": "## What is this repository for?",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/faq.md",
+  "idx": 3,
+  "heading": "## What is out of the current slice vs. excluded from the product?",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.84
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/faq.md",
+  "idx": 5,
+  "heading": "## How should \"desk\" and deskops be interpreted here?",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.88
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.16
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "idx": 2,
+  "heading": "## Máquina compartida",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "idx": 3,
+  "heading": "## Ejecutores",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "idx": 4,
+  "heading": "## El desk",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "idx": 5,
+  "heading": "## Versiones de las dependencias",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/operacion-agentes.md",
+  "idx": 6,
+  "heading": "## Validación y cierre",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/00-nucleo.md",
+  "idx": 1,
+  "heading": "# Núcleo de kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 1,
+  "heading": "# SLDB v2 — Orden filosófico",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.37
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.41
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 2,
+  "heading": "## 1. Es una base de datos sobre lenguaje, no sobre documentos",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 3,
+  "heading": "## 2. Signo y símbolo (Tractatus)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 4,
+  "heading": "## 3. S / M / G como capas del modelo persistido",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 5,
+  "heading": "## 4. Principios",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 6,
+  "heading": "## 5. Qué garantías tiene sentido pedir",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 7,
+  "heading": "## 6. Dónde termina la tokenización",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 8,
+  "heading": "## 7. Lo que esto retira del diseño anterior",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/01-orden-filosofico.md",
+  "idx": 9,
+  "heading": "## 8. Bucle autopoiético",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 1,
+  "heading": "# SLDB v2 — Sustrato computacional",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.92
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 2,
+  "heading": "## 1. El paralelo con Git",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 3,
+  "heading": "## 2. El pool de nodos",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 4,
+  "heading": "## 3. Árboles como índices; aristas con tipo",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.39
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 5,
+  "heading": "## 4. Stand-off por debajo del párrafo",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 6,
+  "heading": "## 5. Revisiones y transacciones",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.52
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 7,
+  "heading": "## 6. Identidad, sucesión y detección de mutaciones",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 8,
+  "heading": "## 7. Capas de superficie: CST y modelo estructural neutro",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 9,
+  "heading": "## 8. Runtime",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.33
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 10,
+  "heading": "## 9. Roadmap (por analogía con Git)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.63
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/02-sustrato-computacional.md",
+  "idx": 11,
+  "heading": "## 10. Invariantes",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.25
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 1,
+  "heading": "# SLDB v2 — Estándares mínimos de código",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 2,
+  "heading": "## 1. Módulos y reglas de dependencia",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.56
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "asserts_as_current",
+    "conf": 0.44
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "layer_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 0.47
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 0.84
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 3,
+  "heading": "## 2. Compartimentación",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.51
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 4,
+  "heading": "## 3. Docstrings",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.68
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 5,
+  "heading": "## 4. Nombres y forma",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.71
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.31
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 6,
+  "heading": "## 5. Tests",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/03-estandares-de-codigo.md",
+  "idx": 7,
+  "heading": "## 6. Aplicación",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 1,
+  "heading": "# SLDB v2 — Superficie Markdown (perfil SLDB-MD)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.89
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.59
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.69
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.8
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 2,
+  "heading": "## 1. Alcance: un perfil, no todo CommonMark",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 3,
+  "heading": "## 2. Puerto de grafemas",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.73
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 4,
+  "heading": "## 3. CST (invariante 8)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 5,
+  "heading": "## 4. AST estructural neutro",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 6,
+  "heading": "## 5. Parser inline (paragraph/heading → Text + Marks)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 7,
+  "heading": "## 6. Render canónico (invariante 9)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 8,
+  "heading": "## 7. Regiones opacas (addressability; `docs/v2/01` §4, principio 7)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 9,
+  "heading": "## 8. Mapeo al pool (docs/v2/02 §2.1)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.57
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 10,
+  "heading": "## 9. Informe de direccionabilidad",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 11,
+  "heading": "## 10. Garantías y tests (docs/v2/03 §5)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/04-superficie-markdown.md",
+  "idx": 12,
+  "heading": "## 11. Fuera del perfil",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.35
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "idx": 1,
+  "heading": "# kimun (SLDB v2) — Estado (2026-10-09; nota al día 2026-12-15)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.88
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.61
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.29
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "idx": 2,
+  "heading": "## 1. Qué hay hoy",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.87
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.84
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.32
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "layer_meaning": {
+    "choice": "past_or_planned",
+    "conf": 0.64
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "idx": 3,
+  "heading": "## 2. Medidas",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.83
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.49
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "idx": 4,
+  "heading": "## 3. Decisiones de diseño (confirmadas por el usuario salvo las marcadas EN REVISIÓN o PENDIENTE)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.33
+   },
+   "src_layout": {
+    "choice": "past_or_planned",
+    "conf": 0.31
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.91
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.91
+   }
+  }
+ },
+ {
+  "file": "docs/v2/05-estado.md",
+  "idx": 5,
+  "heading": "## 4. Elecciones del coordinador, revisables por el dueño (2026-11-16)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.45
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 1,
+  "heading": "# kimun — Superficies y CLI",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.52
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.89
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.43
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 2,
+  "heading": "## 1. Envelope, opciones globales y códigos de salida",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.17
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.39
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 3,
+  "heading": "## 2. El store `.kimun/` (retirado el 2026-12-02)",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.48
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 4,
+  "heading": "## 3. Grupos de la CLI",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.81
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 5,
+  "heading": "## 4. Rutas de `serve`",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.56
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 6,
+  "heading": "## 5. Mapeo sldb v1 → kimun (retirado con el store el 2026-12-02)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.92
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.92
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/06-superficies-y-cli.md",
+  "idx": 7,
+  "heading": "## 6. No implementado",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.48
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 1,
+  "heading": "# kimun — Modelos como nodos (pista S, §C del plan)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.89
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.13
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 2,
+  "heading": "## 1. Tesis",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 3,
+  "heading": "## 2. El descriptor",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 4,
+  "heading": "## 3. El nodo y el árbol `models`",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 5,
+  "heading": "## 4. El template como documento, la receta como vista",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 6,
+  "heading": "## 5. Documento → modelo; frontmatter",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 7,
+  "heading": "## 6. `extract`, `render`, `validate`",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.33
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.81
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 8,
+  "heading": "## 7. Comandos",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 9,
+  "heading": "## 8. Lo que no migra: `py•`",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.52
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/07-modelos-como-nodos.md",
+  "idx": 10,
+  "heading": "## 9. Migración de los modelos existentes",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 1,
+  "heading": "# kimun — Distribución y topología",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 2,
+  "heading": "## 0. Tres cosas distintas, tres nombres (2026-09-07)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.52
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.32
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.79
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 3,
+  "heading": "## 1. Topología de repositorios (procedimiento)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.65
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 4,
+  "heading": "## 2. Toolchain",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.53
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 5,
+  "heading": "## 3. Tareas de `bb.edn`",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.55
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 6,
+  "heading": "## 4. Layout de release y launcher",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 7,
+  "heading": "## 5. `release.edn` y matriz de plataformas",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 8,
+  "heading": "## 6. Workflows y gobernanza",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/08-distribucion.md",
+  "idx": 9,
+  "heading": "## 7. Instalación local y pendientes",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.6
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.81
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 1,
+  "heading": "# kimun (SLDB v2) — Escala y formatos del store (2026-10-09)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.71
+   },
+   "src_layout": {
+    "choice": "past_or_planned",
+    "conf": 0.6
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.79
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 2,
+  "heading": "## 1. Antes",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.56
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 3,
+  "heading": "## 2. Perfil",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.27
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 4,
+  "heading": "## 3. Diseño",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.39
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.73
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 5,
+  "heading": "## 4. Alternativas descartadas",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.65
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 6,
+  "heading": "## 5. Formato 2 en disco",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.31
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 7,
+  "heading": "## 6. Qué confía `open` y qué comprueba cada verificación",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 8,
+  "heading": "## 7. Escritor perdedor y ventana de caída",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.51
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 9,
+  "heading": "## 8. Formatos anteriores",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.59
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 10,
+  "heading": "## 9. Después",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.68
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 11,
+  "heading": "## 10. Formato 3 (docs/v2/14 §10)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.64
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/10-escala.md",
+  "idx": 12,
+  "heading": "## 11. Formato 4 (docs/v2/14 §18–§19)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.45
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "idx": 1,
+  "heading": "# Ecosistema y pendientes — inventario (2026-10-09)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.93
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.83
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "idx": 2,
+  "heading": "## 1. Pendientes en kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.33
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.51
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "idx": 3,
+  "heading": "## 2. Consumidores y superficies",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.64
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.72
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.37
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "idx": 4,
+  "heading": "## 3. wittgenstein: motor de G (no almacén)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "asserts_as_current",
+    "conf": 0.36
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/12-ecosistema-y-pendientes.md",
+  "idx": 5,
+  "heading": "## 4. Ecosistema sldb v1",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.33
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.41
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/13-include.md",
+  "idx": 1,
+  "heading": "# SLDB v2 — Fichero de inclusión (`kimun.include.edn`)",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.48
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/13-include.md",
+  "idx": 2,
+  "heading": "## 1. Qué declara",
+  "probes": {
+   "store": {
+    "choice": "denies",
+    "conf": 0.4
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/13-include.md",
+  "idx": 3,
+  "heading": "## 2. Comandos",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.45
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/13-include.md",
+  "idx": 4,
+  "heading": "## 3. Cómo lo usa este repo",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.89
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.91
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 1,
+  "heading": "# kimun — El grafo como juego del lenguaje: principios, autoridad y store",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.89
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 3,
+  "heading": "## 1. Principios rectores",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.45
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.61
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 4,
+  "heading": "## 16. Integración de P13–P15 e implicaciones de escritura (adenda 2026-10-08 integrada)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.72
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 5,
+  "heading": "## 19. Caché, store estable y grafo (2026-10-09)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.35
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.61
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.8
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 6,
+  "heading": "## 2. Capas y autoridad",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.25
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 8,
+  "heading": "## 18. Clases, instancias e indexación (2026-10-08)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.36
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.65
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 9,
+  "heading": "## 9. Modelos como tipos de subgrafo (P10; integrado con §18 y Spec 16)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 10,
+  "heading": "## 20. Trackeable, trackeado y el Merkle de reconciliación (2026-10-09)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.59
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.83
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 11,
+  "heading": "## 7. Anchors (P5, P8, P13, P15)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 13,
+  "heading": "## 21. El hash detecta mutaciones; no es identidad (2026-10-09; actualizado el 2026-11-14 y el 2026-",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.15
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 14,
+  "heading": "# Tema IV — El juego del lenguaje en la capa G (`§3`, `§4`, `§5`, `§6`, `§8`, `§11`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 15,
+  "heading": "## 3. Contextos (P2)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 16,
+  "heading": "## 4. `(R A B)` con jerarquía (P3, P14)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 17,
+  "heading": "## 5. Verdad y sentido — EN REVISIÓN (`D-G`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 18,
+  "heading": "## 6. Conflicto lógico (P4)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 19,
+  "heading": "## 8. Evaluación en dos etapas (P7, P9)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.8
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 20,
+  "heading": "## 11. Motores y protocolo",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.31
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 22,
+  "heading": "## 12. Decisiones",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.25
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 23,
+  "heading": "## 13. Etapas (P12)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.24
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.64
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.96
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 24,
+  "heading": "## 14. Promesas (resumen; la traza viva está en `tests/promises.md`)",
+  "probes": {
+   "store": {
+    "choice": "asserts_as_current",
+    "conf": 0.2
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "past_or_planned",
+    "conf": 0.48
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 25,
+  "heading": "## 15. Qué revisa de los documentos vigentes",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 26,
+  "heading": "# Tema VI — Registro histórico (`§10`, `§17`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.79
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 27,
+  "heading": "## 10. El store (lo que cambia en disco) — sección histórica",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.84
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/14-juego-del-lenguaje.md",
+  "idx": 28,
+  "heading": "## 17. Preguntas al dueño (2026-10-08) — respondidas (registro histórico)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.8
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 1,
+  "heading": "# kimun — Modelos como clases, selectores y generación (Spec 16, Etapa A)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.69
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.67
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 2,
+  "heading": "## 1. Tesis: todo documento es instancia de una clase",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 3,
+  "heading": "## 2. Separación entre anclaje y generación (`14 §18.7–9`)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.36
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.59
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.96
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 4,
+  "heading": "## 3. Lenguaje de selección: Patrones EDN sobre substrato tree-sitter",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.63
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 5,
+  "heading": "## 4. Herencia de clases e inmutabilidad (`14 §18.2–3`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 6,
+  "heading": "## 5. Frontera entre capas (`14 §19–§20`, decisiones 43–44)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.35
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.36
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.72
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.83
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 7,
+  "heading": "## 6. Decisiones abiertas explicitadas (sin especular `D0`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.6
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/16-modelos-como-subgrafos.md",
+  "idx": 8,
+  "heading": "## 7. Gate de cero contexto (criterios de aceptación de Spec 16)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.33
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 1,
+  "heading": "# Estándares que usa kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 2,
+  "heading": "## 1. Datos y significado",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 3,
+  "heading": "## 2. Validar, consultar y razonar",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.8
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 4,
+  "heading": "## 3. Anclar y direccionar",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.6
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.96
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 5,
+  "heading": "## 4. Comportamiento",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.87
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.96
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 6,
+  "heading": "## 5. Motores del Anillo 2 (puerta abierta)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/17-estandares.md",
+  "idx": 7,
+  "heading": "## 6. Cómo se agrega un estándar",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 1,
+  "heading": "# Superficie de kimun para sus consumidores (contrato RS2)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.53
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 2,
+  "heading": "## 0. Regla de anillo para el consumidor",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.65
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.79
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.75
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 3,
+  "heading": "## 1. deskops (330 sitios: 181 no-test, 149 test)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.51
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.56
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.81
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 4,
+  "heading": "## 2. pron (75 sitios: 65 no-test)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.73
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.4
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 5,
+  "heading": "## 3. graph_ui (56 sitios: 36 no-test)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.67
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.56
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.76
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 6,
+  "heading": "## 4. specIR / spec2viz (37 + 29 sitios)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.61
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "denies",
+    "conf": 0.45
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.87
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 7,
+  "heading": "## 5. El contrato común: envelope, códigos de salida, errores",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.55
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.84
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 8,
+  "heading": "## 6. Envoltorio Python: `python/kimun` (implementado el 2026-12-13)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/18-superficie-para-consumidores.md",
+  "idx": 9,
+  "heading": "## 7. Lo que este contrato NO garantiza",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.44
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.97
+   }
+  }
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "idx": 1,
+  "heading": "# 19 — Modelo Polylith del repo",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 0.48
+   }
+  }
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "idx": 2,
+  "heading": "## Qué hay",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.35
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "denies",
+    "conf": 0.68
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.49
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.51
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.49
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "idx": 3,
+  "heading": "## La regla de la interfaz (`D2`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.88
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.71
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 0.65
+   }
+  }
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "idx": 4,
+  "heading": "## Candados estáticos (`L1`–`L8`)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.93
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.85
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.92
+   }
+  }
+ },
+ {
+  "file": "docs/v2/19-polylith.md",
+  "idx": 5,
+  "heading": "## Herramientas",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.77
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 1,
+  "heading": "# kimun (SLDB v2) — documentos de dirección (al día 2026-12-09)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 2,
+  "heading": "## Arquitectura vigente",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.49
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.84
+   },
+   "ring_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.81
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 3,
+  "heading": "## Empieza aquí",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 4,
+  "heading": "## Autoridad",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 0.99
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 5,
+  "heading": "## Documentos",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.4
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.64
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.91
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.77
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.39
+   },
+   "polylith": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 6,
+  "heading": "## Orden de lectura",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.69
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/README.md",
+  "idx": 7,
+  "heading": "## Mecanismos diferidos o reemplazados",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.21
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "denies",
+    "conf": 0.69
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 1,
+  "heading": "# kimun: principios",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 2,
+  "heading": "## Las fuentes",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 3,
+  "heading": "## Los nueve principios, en kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.96
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.35
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.87
+   },
+   "specir_location": {
+    "choice": "denies",
+    "conf": 0.57
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 4,
+  "heading": "## Editar (nivel 2)",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.89
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 5,
+  "heading": "## Decisiones de adaptación (coordinador, 2026-11-28)",
+  "probes": {
+   "store": {
+    "choice": "past_or_planned",
+    "conf": 0.89
+   },
+   "src_layout": {
+    "choice": "asserts_as_current",
+    "conf": 0.51
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.75
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.99
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "layer_meaning": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.95
+   },
+   "polylith": {
+    "choice": "silent",
+    "conf": 1.0
+   }
+  }
+ },
+ {
+  "file": "docs/v2/principios.md",
+  "idx": 6,
+  "heading": "## Criterios para revisar una pieza de kimun",
+  "probes": {
+   "store": {
+    "choice": "silent",
+    "conf": 1.0
+   },
+   "src_layout": {
+    "choice": "silent",
+    "conf": 0.59
+   },
+   "parity": {
+    "choice": "silent",
+    "conf": 0.97
+   },
+   "ops_monolith": {
+    "choice": "silent",
+    "conf": 0.55
+   },
+   "ring_meaning": {
+    "choice": "silent",
+    "conf": 0.92
+   },
+   "layer_meaning": {
+    "choice": "asserts_as_current",
+    "conf": 1.0
+   },
+   "specir_location": {
+    "choice": "silent",
+    "conf": 0.67
+   },
+   "polylith": {
+    "choice": "past_or_planned",
+    "conf": 0.6
+   }
+  }
+ }
+]

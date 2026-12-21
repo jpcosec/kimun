@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: principios de diseño (manda sobre 00-nucleo donde difieran)
+fuentes: [spec de sldb: principios/*, decisiones del dueño]
+al: 2026-12-21
+---
+
 # kimun: principios
 
 > Adoptados el 2026-11-28 por pedido del dueño («necesito que adaptes esos principios acá, no que
@@ -27,7 +34,7 @@ En kimun: las relaciones se declaran con `relation` y son nodos que se pueden co
 proposiciones o literales; un literal es un escalar sin tipo (string, número, keyword, booleano)
 o, desde el 2026-11-30, un literal con tipo XSD (`#xsd/date "2026-11-30"`, `#inst "…"`) o un
 texto con idioma (`#lang/es "creador"`), guardado con su tipo
-(`kimun.kernel.graph.literal`).
+(`kimun.graph.literal`).
 
 **2. Entre signo y símbolo no hay un paso natural: lo fijan reglas.** El archivo es signo; el
 grafo de proposiciones es símbolo; los dos proyectan los mismos hechos con reglas distintas.
@@ -85,21 +92,21 @@ operación de kimun, y cada entrada solo la expone.
 - **Nombres con puntos.** El dueño confirmó el 2026-11-15 que los nombres con puntos son
   jerarquía (`UI.view.dashboard` bajo `UI.view`). Para no unir cosas por cómo se llaman
   (principio 1), esa jerarquía es un hecho **calculado** (`(rdfs/subClassOf UI.view.dashboard UI.view)`
-  `:by "kimun dotted-hierarchy"`, consultada por `subclass*` en `kimun.kernel.graph.hierarchy`) y se
+  `:by "kimun dotted-hierarchy"`, consultada por `subclass*` en `kimun.graph.hierarchy`) y se
   muestra así: vale para agrupar y consultar, no tiene autoridad, y una relación declarada la reemplaza.
 - **Autor por defecto.** Una declaración escrita en `kimun/*.clj` sin autor explícito es
   **declarada** por el archivo que la contiene, y el autor se muestra como «sin autor». Lo que
   escribe kimun por una entrada (web, CLI, MCP) lleva autor explícito.
 - **El kernel en módulos.** La partición de `mecanismos/modulos.md` del spec de sldb (Puertos,
   Grafo, Árboles, Consulta, Anclaje, Proyección, Sostén, Acción) es el objetivo del kernel de
-  kimun. El kernel ya está repartido en esos módulos (`kimun.kernel.{base, ports, graph, query,
-  trees, anchoring, projection, support, action}`); Sostén existe en su mínimo (`kimun.kernel.support.support`)
+  kimun. El kernel ya está repartido en esos módulos (`kimun.{base, ports, graph, query,
+  trees, anchoring, projection, support, action}`); Sostén existe en su mínimo (`kimun.support.support`)
   y Acción en su segundo corte (2026-11-30, pedido del dueño: hooks y un lugar para código
   ejecutable): `(def-hook nombre "doc" {:on #{:manual :before-write :anchor-changed} :when
   <Datalog> :effect :calculate|:observe|:propose|:reject :scope :calculate|:write-inside :run
-  (fn [ctx] …)})` en `kimun/*.clj`; `kimun.kernel.action.hooks` evalúa la condición con
+  (fn [ctx] …)})` en `kimun/*.clj`; `kimun.action.hooks` evalúa la condición con
   Consulta (si declara `:in $ ?subject`, recibe el sujeto del hecho), corre el código por el
-  puerto `kimun.kernel.ports.exec` y aplica las cuatro compuertas de la definición (condición,
+  puerto `kimun.ports.exec` y aplica las cuatro compuertas de la definición (condición,
   autor, alcance, origen). Un hook corre a mano (`(run-hook nombre sujeto)`), antes de una
   escritura, que rechaza con `action/rejected`, o cuando se pide `(react)`: calcula la certeza
   como `(certainty)` y corre los hooks `:anchor-changed` una vez por nodo movido o suelto, con
@@ -137,5 +144,5 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | 8 | Una respuesta vacía que no dice si miró | se cumple en las vistas: `:looked` y `:empty-reason` (d08c1a2b) |
 | Editar | Rechazar un guardado porque otro tocó otra parte del archivo | se cumple: fusión en tres vías por líneas (f37bde7e) |
 | Editar | Una entrada que escribe sin pasar por una operación que comprueba | se cumple en el bridge y en HTTP; las escrituras a `kimun/**/*.clj` se comprueban antes (faa22f2d) |
-| 9 | Monolitizar un anillo o forzar a un producto a cargar bricks que no usa | no se cumple aún: `projects/kimun/deps.edn` ensambla los 30 componentes y las 3 bases juntos y `ops` concentra 9.132 LOC (`drafts/diseno-polylith-bricks-y-paquetes.md`) |
-| 9 | Que un nivel inferior de abstracción dependa de uno más externo | en parte: `bb lint` impone `kernel < lib < ops < face` y monotonía `:ring` en `pkg.edn`, pero falta achicar el núcleo mínimo sacando capas superiores (`query`, `action`, `support`) del sustrato base |
+| 9 | Monolitizar un anillo o forzar a un producto a cargar bricks que no usa | se cumple en parte (2026-12-21): `projects/core` ensambla solo el núcleo (`base`, `ports`, `graph`, `trees`, `anchoring`, `specir-core`) y `ops` se partió en `workspace-io`, `runtime`, `detector`, `doctor` y `capabilities`; pero los conos de `cli`, `http` y `mcp` siguen abarcando casi todo el repo (`19-polylith.md`; análisis en `bitacora.md`) |
+| 9 | Que un nivel inferior de abstracción dependa de uno más externo | en parte: `bb lint` impone `kernel < lib < ops < face` y monotonía `:ring` en `pkg.edn`, y el `:ring` de cada `brick.edn` guarda la monotonía; falta alinear `D3` con los manifiestos: `query`, `support` y `action` quedan fuera del núcleo estricto (`projects/core`) pero figuran en `:ring 0` (`bitacora.md`) |

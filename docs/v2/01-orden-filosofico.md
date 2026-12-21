@@ -1,3 +1,10 @@
+---
+estado: vigente
+posee: objeto persistido, capas S/M/G y garantías
+fuentes: [00-nucleo.md, principios.md]
+al: 2026-12-21
+---
+
 # SLDB v2 — Orden filosófico
 
 > **Corrección del dueño, 2026-11-14:** las afirmaciones de §2 y §4.3 que

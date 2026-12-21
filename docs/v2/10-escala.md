@@ -1,3 +1,10 @@
+---
+estado: historico
+posee: formato y coste del store en disco, retirado el 2026-12-02
+fuentes: [05-estado.md, 00-nucleo.md]
+al: 2026-12-21
+---
+
 # kimun (SLDB v2) — Escala y formatos del store (2026-10-09)
 
 > Por qué y cómo cambió la forma en disco de las revisiones (formato 2), qué cuesta abrir,
