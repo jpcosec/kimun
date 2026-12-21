@@ -52,7 +52,7 @@ Prioridad: **P0** bloquea el contrato de inclusión; **P1** puede producir respu
 
 `10 §11` nombra versión del parser en caché, pero el registro mínimo solo clase/anchor/raíces; `store_cache.cljc` usa versión global `"1"`. `doc-tree` recompone con `ast/parse` actual. No queda fijado allí todo el contrato de gramática, perfil, normalización y selector. Misma fuente con parser distinto puede producir otra raíz; `10` equipara erróneamente ese caso a fingerprint distinto.
 
-**Acción:** registrar contrato completo por digest; distinguir `source-changed`, `parser-unavailable`, `contract-changed` y `rebuild-mismatch`. No diagnosticar todo como edición externa. Fuentes: [10 §11](../../../v2/10-escala.md), [doc-tree](../../../../src/kimun/surface/docs.cljc), [store-cache](../../../../src/kimun/host/store_cache.cljc).
+**Acción:** registrar contrato completo por digest; distinguir `source-changed`, `parser-unavailable`, `contract-changed` y `rebuild-mismatch`. No diagnosticar todo como edición externa. 
 
 ### F09 · P1 · Caché borrable requiere precisar el alcance temporal · lectura
 
@@ -70,7 +70,7 @@ Prioridad: **P0** bloquea el contrato de inclusión; **P1** puede producir respu
 
 `19.3` dice base sin dependencia de modelos; `20` define trackeado por selector del modelo. Falta la frontera que entrega la proyección a la base. También el hash de datos trackeados no basta si cambian contexto, regla o equivalencia mientras sus hojas siguen iguales.
 
-**Acción:** base recibe registros de proyección opacos y contrato de productor; grafo registra dependencias semánticas además de anchors S. Fuentes: [14 §19–§20](../../../v2/14-juego-del-lenguaje.md), [propuesta store](../proposals/03-store-and-authority.md).
+**Acción:** base recibe registros de proyección opacos y contrato de productor; grafo registra dependencias semánticas además de anchors S. Fuentes: [14 §19](../../../v2/14-juego-del-lenguaje.md), [propuesta store](../proposals/03-store-and-authority.md).
 
 ### F12 · P1 · Conversión de spans pierde soporte si se asume un offset único · lectura
 

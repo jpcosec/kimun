@@ -44,9 +44,50 @@ Consecuencia: el legacy que ya está en el repo contradice los principios. Inven
 
 ### Planificación
 
-0. **Borrar el legacy del inventario de arriba**, con sus referencias, en un trabajo aparte:
-   decidir qué de `10`, `07`, `12`, `02 §5` y `14 §20` aún describe algo vigente (si lo hay, se
-   reescribe en su fuente) y qué se borra sin más. Queda pendiente de la confirmación de JP.
+Ya no hay punto 0 aquí: se ejecutó (abajo).
+
+### Cambios (borrado del legacy, rama `docs-sin-legacy`)
+
+Borrado, sin más (persiste en git, antes de este commit):
+
+- `docs/archive/` entero y toda mención a él (`README.md`, `docs/README.md`, `docs/operacion-agentes.md`,
+  `.gitignore`, `13`, `06`, `01`, `14`, `05`, drafts y reviews).
+- `docs/v2/10-escala.md`, `docs/v2/07-modelos-como-nodos.md`, `docs/v2/drafts/arquitectura-anillos-plugins.md`.
+- `docs/architecture/spec2viz/` (seis diagramas del kernel con store; los cuatro del store y los dos de
+  anillos/superficie describían el pool, las revisiones y el CAS retirados).
+- `02`: §1 (paralelo con Git), §2 (pool de nodos), §3 (árboles y aristas), §5 (revisiones y
+  transacciones), §6 (anclaje con revisiones), §9 (roadmap por analogía con Git).
+- `04 §8` (mapeo al pool) y filas de tests de `store->ast`/`update-plan`.
+- `05`: todas las notas fechadas del encabezado, las cifras del store real y del formato 4, y las
+  decisiones 1–6, 9–11, 13, 15, 16, 27, 40, 43–45 (los números no se reutilizan).
+- `06`: §2 (store), §5 (mapeo de la era del store), las filas de `stores init|check|verify|show|update|
+  reconcile|link|unlink|links`, de `include build|status`, y las secciones `find`, `corpus`,
+  `rebuild-indexes`, `edges`, `predicates` y la tabla vieja de `graph`.
+- `12`: las notas de cabecera, el complemento de cierre, las filas del store retirado y las cerradas
+  (K2a, K2b, K3, K5, P1, S1, G2, C1, RS2, C2, T01, K6, K8, DOC1) y las tablas de consumidores de 2026-10-09
+  y 2026-11-15.
+- `14`: §20 (Merkle por ruta de lo trackeado), el Tema VI (§10 y §17), P13, las decisiones 27, 33, 39,
+  40, 43–45, los avances K1a–K1h y S2b de §21, §13 y §14 reescritas cortas.
+- `tests/promises.md`: las secciones de pool, árboles, revisiones, backend de archivos, formato 3 y
+  deuda del store.
+- `08`: la fila y la historia de `knowledge`; la descripción del cliente Python diferido.
+
+Reescrito en su fuente (lo que seguía siendo verdad):
+
+- `02` es ahora una página corta con el contenido canónico (§2.1), stand-off (§4), capas de superficie
+  (§7), runtime (§8) e invariantes (§10); los números de sección se conservaron para no romper citas.
+- `01 §4` reescrito sin pool ni revisiones (principios vigentes: la realidad en las fuentes, identidad
+  semántica, árboles como índices, lo derivado se reconstruye, los límites se declaran).
+- `14 §19` reescrito como caché / ambiente / grafo y `§2` sin store.
+- `12` queda como tabla corta de pendientes abiertos (D0, K1, M1, M2, S2, G1, G3, K7, RS1) que enlaza a
+  `desk/`.
+- `docs/v2/README.md`: sin sección «Mecanismos diferidos», sin filas de `07` ni `10`, sin legacy en la
+  tabla de autoridad.
+
+Pendiente por revisar (código, fuera de esta rama): `test/kimun/doc14_contract_test.cljc` y
+`test/kimun/spec16_models_contract_test.cljc` fijan texto de los documentos borrados; los docstrings
+de `components/typing`, `components/analysis` y `components/doctor` citan archivos borrados;
+`desk/tasks/Board.md` cita `docs/archive/`.
 
 ---
 

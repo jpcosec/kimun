@@ -1,6 +1,6 @@
 # P3 — Autoridad durable y store reconstruible
 
-Estado: **propuesta**. Atiende F08–F11 y la separación de `14 §18–§20`.
+Estado: **propuesta**. Atiende F08–F11 y la separación de `14 §18`.
 
 ## Matriz de autoridad
 

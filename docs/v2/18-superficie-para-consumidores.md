@@ -62,7 +62,7 @@ pasar por una superficie (ver §5).
 | Uso inventariado | Equivalente en kimun | Superficie | Estabilidad |
 |---|---|---|---|
 | `python -m sldb serve` + `GET /views/<name>` con ETag, `GET /health` (`inventario §5`) | `kimun serve` (`bases/cli/src/kimun/cli/main.cljc`), `GET /health` (`bases/http/src/kimun/http/routes.cljc`), `GET /schema`, `GET /graph`, `GET /ast`, `GET /fields`, `GET /extract`, `GET /render` (`:274-281`), `POST /save`, `POST /db/query` (`:278,286`) | HTTP | alpha (no hay `/views/<name>` ni ETag) |
-| `load_runtime_documents`, `resolve_indexed_document`, `indexed_model_bases`, `AmbiguousDocument` | no aplica ya: el store y su índice se retiraron el 2026-12-02 (`05-estado.md`), así que un documento es su archivo y no hay índice que resolver ni nombre corto que pueda ser ambiguo; las lecturas son `kimun declare read` (proposiciones del proyecto) y `kimun fields` sobre una ruta | CLI | no aplica |
+| `load_runtime_documents`, `resolve_indexed_document`, `indexed_model_bases`, `AmbiguousDocument` | no aplica: kimun no tiene store ni índice, así que un documento es su archivo y no hay índice que resolver ni nombre corto que pueda ser ambiguo; las lecturas son `kimun declare read` (proposiciones del proyecto) y `kimun fields` sobre una ruta | CLI | no aplica |
 | `build_document_ir_json` | `GET /ast` y `kimun eval '(ast …)'`; `kimun view export` para diagramas | HTTP + CLI | alpha |
 | `parse_links`, `split_anchor`, `extract_section` (`sldb.links`) | `kimun declare anchors`, `kimun fields` | CLI | alpha |
 | escritura de `.sldb/runtime/mindmap-view.json` (`inventario §6`) | `kimun view export --out`; el archivo es del consumidor | CLI | ninguna (gap) |
@@ -167,7 +167,3 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
 - **El envoltorio Python** (§6) existe pero es **alpha**: cubre los nombres de esa tabla sobre
   el CLI y `serve`, y su forma puede crecer; el camino estable fuera de Clojure sigue siendo el
   CLI por subprocess con el envelope de §5.
-- **`docs/v2/06 §3`** describe grupos retirados el 2026-12-02 (`docs`, `models`, `find`, `edges`,
-  `graph`, `semantic`, `corpus`, `sections`, `predicates`, `rebuild-indexes`); la lista viva de
-  grupos es `bases/cli/src/kimun/cli/main.cljc`. Este documento manda sobre 06 en cuanto a qué
-  existe hoy.

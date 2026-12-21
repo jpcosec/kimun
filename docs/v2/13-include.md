@@ -9,7 +9,7 @@ al: 2026-12-21
 
 > Un repo decide qué del mundo kimun versiona en git. `kimun.include.edn`, en su
 > raíz, lo declara; `kimun include check` hace que lo declarado y git concuerden.
-> Desde el 2026-12-02 **no hay store**: `include` compara con git y el árbol de
+> kimun no tiene store: `include` compara con git y el árbol de
 > trabajo, y no construye nada. Autoridad: por debajo de `01` y `02`.
 
 ## 1. Qué declara
@@ -28,11 +28,11 @@ Cada repo tiene su propio fichero: nada del código fija la elección de este re
 | clave | significado |
 | --- | --- |
 | `:include/version` | versión del formato; hoy `1`. |
-| `:models` | globs de descriptores de modelo. Con el store retirado nadie los construye; se conservan en el formato y en el plan (`06`), y este repo los tiene vacíos. |
+| `:models` | globs de descriptores de modelo. Nadie los construye; el formato los acepta y este repo los tiene vacíos. |
 | `:documents` | reglas `{:glob … :model …}`, **gana la primera coincidencia**; `:force` marca un documento que no ida-vuelta. Hoy `check` solo usa los globs para saber qué está gestionado. |
 | `:force` | conjunto de rutas que no ida-vuelta (o `:force true` en una regla). |
 | `:exclude` | globs que la declaración **no** gestiona: un camino excluido no produce hallazgo aunque git lo siga. |
-| `:store` | **legado**: el formato lo acepta y valida (`{:path "…" :git :ignore|:track}`), pero no se construye ningún store; solo `include gitignore` usa `:path` si está. |
+| `:store` | el formato lo acepta y valida (`{:path "…" :git :ignore|:track}`); no se construye ningún store, solo `include gitignore` usa `:path` si está. |
 
 ### Globs
 
@@ -55,8 +55,7 @@ bin/kimun include hook --install     # hook pre-commit; encadena uno existente, 
 ```
 
 `check` compara contra `git ls-files` y el árbol de trabajo, sin abrir store:
-informa `:declared-not-tracked`, `:tracked-undeclared`, `:declared-missing` y,
-si hubiera store (no es el caso), `:store-*`; falla con `:include/drift` (salida
+informa `:declared-not-tracked`, `:tracked-undeclared` y `:declared-missing`; falla con `:include/drift` (salida
 3) si algo no cuadra. Con `--staged` solo mira el conjunto preparado y rechaza
 lo que git sigue bajo un glob gestionado sin estar declarado ni excluido.
 
@@ -70,9 +69,6 @@ Nunca toca líneas fuera del bloque.
 `bin/kimun include check --staged`. Si ya hay un hook ajeno, lo copia a
 `pre-commit.kimun-prev` y lo encadena; `--uninstall` lo restaura.
 
-`include build` y `include status` se retiraron con el store el 2026-12-02 (texto
-histórico en `docs/archive/v2/06-cli-retirada-2026-10-09.md`).
-
 ## 3. Cómo lo usa este repo
 
 ```clojure
@@ -81,8 +77,7 @@ histórico en `docs/archive/v2/06-cli-retirada-2026-10-09.md`).
  :documents []}
 ```
 
-Los modelos del desk se retiraron el 2026-10-09 y el store el 2026-12-02, así que
-la declaración de este repo está vacía: no gestiona ningún glob, el bloque
+La declaración de este repo está vacía: no gestiona ningún glob, el bloque
 gestionado de `.gitignore` son solo sus dos marcas, y `bin/kimun include check`
 sale limpio. Los `.md` de `desk/` siguen versionados en git como cualquier otro
 archivo del repo.

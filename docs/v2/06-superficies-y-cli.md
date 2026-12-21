@@ -8,79 +8,18 @@ al: 2026-12-21
 # kimun — Superficies y CLI
 
 > Inventario de la CLI de `kimun`: grupos, subcomandos, opciones, forma de `:data` y
-> códigos de salida (ver la nota de vigencia de abajo: una parte describe la superficie
-> retirada). Lo vigente corresponde a `bases/cli/src/kimun/cli/**` (`main.cljc`, `args.cljc`,
+> códigos de salida. Corresponde a `bases/cli/src/kimun/cli/**` (`main.cljc`, `args.cljc`,
 > `errors.cljc`, `commands/*`), con `out.cljc` en `components/out/src/kimun/out/out.cljc`.
-> Autoridad según `docs/v2/README.md`. El kernel es `docs/v2/02`; los modelos, `07`; la
-> distribución, `08`; los formatos del store y la escala, `10`; la inclusión en
-> git, `13`. Los anillos y reglas de dependencia son `03`.
+> Autoridad según `docs/v2/README.md`. El sustrato es `docs/v2/02`; la
+> distribución, `08`; la inclusión en git, `13`. Los anillos y reglas de dependencia son `03`.
 
-> **Nota 2026-12-14 — qué parte de este documento está vigente.** El inventario se escribió el
-> 2026-10-09 sobre el store anterior; el 2026-12-02 se retiraron el store `.kimun/objects` y los
-> comandos que lo usaban (decisión del dueño, `05-estado.md`). Las secciones que los describían
-> —el store `.kimun/` y los grupos `docs`, `models`, `find`, `corpus`, `rebuild-indexes`, `edges`,
-> `predicates`, `graph`, `sections` y `semantic`— se archivaron **verbatim** en
-> `docs/archive/v2/06-cli-retirada-2026-10-09.md`; en §3 quedan solo las filas históricas
-> marcadas de `stores` (`init|check|verify|show|update|reconcile|link|unlink|links`) e `include`
-> (`build`, `status`). La superficie vigente es la
-> de `kimun --help` (2026-12-14): `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
+> La superficie es la de `kimun --help`: `eval`, `repl`, `plugins list|show`, `types list|check|compact`,
 > `pkg check|list|new`, `sparql`, `vocab check|compile`, `view export`, `stores health|sense|changed|seen|heartbeat`,
 > `include check|gitignore|hook`, `extract`, `render`, `validate`, `fields get|set`, `declare
 > read|add|anchors|terms|about|members|generate|preview`, `serve`, `mcp` y `code catalog|eval`; los
 > módulos viven en `bases/cli/src/kimun/cli/**`, `bases/http/src/kimun/http/**` y
-> `bases/mcp/src/kimun/mcp/**`, y los componentes en `components/<nombre>/src/kimun/<nombre>/**`. Las secciones de §3 que describen la superficie de
-> hoy —`kernel y plugins`, `extract · render · validate`, `fields`, `include` (salvo
-> `build`/`status`), `declare`, `serve`, `mcp` y `stores health|sense|changed|seen|heartbeat`—
-> siguen valiendo.
->
-> **Nota 2026-12-13: el cuerpo de este documento es de la era del store.** El inventario que
-> sigue (grupos `docs`, `find`, `edges`, `semantic`, `corpus`, `sections`, `predicates`,
-> `rebuild-indexes` y `include build`, más el store `.kimun/` de formato 4 de §2) describe la
-> superficie **anterior al 2026-12-02**: esos grupos y ese store se retiraron entonces
-> (`05-estado.md`, nota del 2026-12-02); `graph` volvió el 2026-12-13 con otra forma, y `models`
-> es un caso aparte —sigue registrado como plugin base con `commands: []`
-> (`plugins show models`, sin cambios), pero el grupo ya despacha: `models list`, `models show`,
-> `models check`, `models add-field` y `models remove-field` existen y contestan (`models check`
-> sale 0, probado el 2026-12-14). La incoherencia es ya **sólo de metadatos del registro**, no de
-> comportamiento.
-> Hoy sólo la §1 (envelope, opciones
-> globales y códigos de salida: `components/out/src/kimun/out/out.cljc`, `components/ops/src/kimun/ops/envelope.cljc`,
-> `components/errors/src/kimun/errors/errors.cljc`) sigue siendo la parte viva, con las correcciones del 2026-12-14
-> dentro de la propia §1 (envelope sin store, `eval` existente, `cli/no-store` sin productor). Los **grupos vivos** son los de
-> `bases/cli/src/kimun/cli/main.cljc` y `bin/kimun --help` los lista así, con su propósito en una
-> línea (comprobado el 2026-12-13):
->
-> - `'(...)'` / `eval` — evalúa S-expressions Clojure/Datalog/SDK sobre la DB del kernel.
-> - `repl` — REPL de S-expressions por stdin/stdout.
-> - `plugins` — `list`/`show` de los plugins base y del proyecto.
-> - `types` — tipado universal y compactación de AST (`list`, `check`, `compact`).
-> - `pkg` — manifiestos `pkg.edn` por anillo y scaffold (`check`, `list`, `new`, `init`).
-> - `doctor` — diagnóstico del proyecto (`--strict`, `--only`) y `--compact`, que reconstruye el store.
-> - `vocab` — compila y verifica vocabularios Turtle/RDF-XML.
-> - `sparql` — consulta SPARQL de sólo lectura sobre la proyección TriG.
-> - `view` — `export` de una vista a specIR YAML.
-> - `graph` — grafo de proposiciones: `data`, `cycles`, `node`, `edges-from`, `edges-to`,
->   `neighbors`, `descendants`, `parent`, `roots`, `find` y `export`.
-> - `models` — modelos `def-projection`: `list`, `show`, `check`, `add-field`, `remove-field` (ver arriba el registro).
-> - `grep` — búsqueda de contenido en los archivos del proyecto (`PATTERN [--glob G]… [--literal] [--ignore-case] [--context N] [--limit N]`), el reemplazo puro-Clojure de un `rg` del consumidor.
-> - `stores` — `health`, `sense`, `changed`, `seen`, `heartbeat`, `ingest`.
-> - `include` — qué versiona git según `kimun.include.edn` (`check`, `gitignore`, `hook`).
-> - `extract` — payload tipado de un documento, sin store.
-> - `render` — Markdown de un payload.
-> - `validate` — validez de render o round-trip estricto.
-> - `fields` — lee o escribe un campo de un documento ligado a una proyección.
-> - `declare` — evalúa las declaraciones y las opera (`read`, `add`, `remove`, `anchors`, `terms`,
->   `about`, `members`, `generate`, `preview`).
-> - `code` — SDK Clojure de sólo lectura para Code Mode (`catalog`, `eval`).
-> - `serve` — API HTTP sobre los comandos.
-> - `mcp` — servidor MCP por stdio con los comandos de lectura de `declare` y `stores`.
-> - `resident` — sesión residente por proyecto (`status`, `stop`, `start`).
-> - `pod` — el pod tree-sitter: `install [--version V]` (a la caché de usuario, verificado) y `path` (qué resuelve el lookup y por qué); grupo añadido el 2026-12-14, detalle en §3 «El grupo `pod`».
->
-> Ninguno de los grupos retirados tiene subcomando vivo. No cuento los grupos a propósito:
-> caduca a la semana siguiente. Para el contrato de superficie del consumidor manda
-> `18-superficie-para-consumidores.md`; aquí queda la historia, útil para leer lo que se retiró
-> y por qué.
+> `bases/mcp/src/kimun/mcp/**`, y los componentes en `components/<nombre>/src/kimun/<nombre>/**`.
+> Para el contrato de superficie del consumidor manda `18-superficie-para-consumidores.md`.
 
 ## 1. Envelope, opciones globales y códigos de salida
 
@@ -134,18 +73,12 @@ Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous
 | 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `datalevin/missing-fn`, `detector/closed` |
 
-## 2. El store `.kimun/` (retirado el 2026-12-02)
+## 2. Estado en disco
 
-El store `.kimun/objects`, su formato 4 y su descubrimiento (`--store`, `$KIMUN_STORE`,
-walk-up) ya no existen: el texto que los describía está archivado en
-`docs/archive/v2/06-cli-retirada-2026-10-09.md`. Hoy `stores seen` mantiene solo el puntero
-`.kimun/seen.edn` y `kimun.include.edn` declara qué versiona el repo (`13`).
+kimun no tiene store. `stores seen` mantiene solo el puntero `.kimun/seen.edn` y
+`kimun.include.edn` declara qué versiona el repo (`13`).
 
 ## 3. Grupos de la CLI
-
-> Los grupos retirados (`docs`, `models`, `find`, `corpus`, `rebuild-indexes`, `edges`,
-> `predicates`, `graph`, `sections`, `semantic`) están en el archivo de la nota de vigencia:
-> `docs/archive/v2/06-cli-retirada-2026-10-09.md`.
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)
 
@@ -182,29 +115,17 @@ Lookup determinista del pod, el mismo en todo lector (`kimun.ports.interface.tre
 
 ### stores
 
-> **Vigentes (2026-12-14):** `stores health`, `sense`, `changed`, `seen` y `heartbeat`. Las
-> demás filas de esta sección (`init`, `check`, `verify`, `show`, `update`, `reconcile`, `link`,
-> `unlink`, `links`) describen el store retirado el 2026-12-02 y quedan como historia.
-> **Vivo (2026-12-13):** además de las filas de la era del store, `stores ingest --from-v1 PATH` lee
-> un store SLDB v1 (`.sldb`) y devuelve sus documentos como registros kimun, con cada documento o
-> campo descartado en `:lost` y su motivo (`components/ops/src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
+> `stores ingest --from-v1 PATH` lee un store SLDB v1 (`.sldb`) y devuelve sus documentos como
+> registros kimun, con cada documento o campo descartado en `:lost` y su motivo
+> (`components/ops/src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
-| `stores init` | `--name NAME`, `--content by-reference\|inline` | `{:path :name :actor :capabilities}`; `--content inline` escribe `:content :inline` en `store.edn` (docs/v2/10 §10); falla `cli/store-exists` (5) si ya hay store |
-| `stores check` | — | `{:name :path :hash-alg :revisions :trees :objects :head :links}` + `:routes-root :route-count :routes-complete? :routes-missing :routes-outside` si hay documentos registrados con archivo (abajo, «Rutas») + `:documents` si hay findings; abre por replay; store inválido ⇒ `store/invalid` (5) |
-| `stores verify` | — | `{:checked :bad}`; verify-full (replay + hash); corrupción ⇒ `store/corrupt` (5) |
-| `stores show` | — | `{:name :path :hash-alg :links :head :capabilities}`; sin replay |
 | `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose`, si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
 | `stores sense` | `[--once] [--full]` | `{:mode :once :observed-at :certainty :consequences}` y, dentro de un repo git, `:changed` (`{:since :head :dirty :files}` + `:pointer` si hay); solo lectura: `(certainty)` y `(consequences)` del proyecto y git/anclas desde el puntero (`seen.edn`) o HEAD; no abre store ni escribe |
 | `stores changed` | `[--since COMMIT]` | solo lectura: git entre COMMIT (o el puntero) y el árbol (`:since :head :dirty :files [{:path :anchors}]`, +`:pointer`); sin `--since` ni puntero es `cli/usage`; no mueve el puntero, fuera de git `git/not-a-repository` |
-| `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit» en `<store>/seen.edn` (`{:commit sha}`, escritura atómica): sin `--set` solo lee `{:head :behind}`; con `--set` (COMMIT; `HEAD` vale) lo mueve y responde `{:commit :head :behind}`; ilegible o sha desconocido: `git/bad-pointer` |
+| `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit» en `.kimun/seen.edn` (`{:commit sha}`, escritura atómica): sin `--set` solo lee `{:head :behind}`; con `--set` (COMMIT; `HEAD` vale) lo mueve y responde `{:commit :head :behind}`; ilegible o sha desconocido: `git/bad-pointer` |
 | `stores heartbeat` | `[--interval SECONDS] [--beats N] [--full]` | daemon NDJSON: un detector residente en memoria (`tick!`) da la observación de `stores sense` en cada latido; `started`/`beat`/`error`/`stopped` abajo |
-| `stores update` | — | `{:updated [name] :skipped [{:document :category :action}] :status}`; todos los reparados van en UNA revisión |
-| `stores reconcile` | `[ROOT] [--apply]` | `{:root :discovered :missing :stale :applied}`; sin `--apply` no escribe |
-| `stores link` | `NAME PATH` | `{:link {:name :path} :resolved}` |
-| `stores unlink` | `NAME` | `{:unlinked {:name :path}}` |
-| `stores links` | — | `{:links [{:name :path :resolved :status}]}`; enlace roto es warning |
 
 #### El latido (`stores heartbeat`)
 
@@ -245,12 +166,10 @@ Declaración en `kimun.include.edn`; detalle en `13`.
 | `include check` | `--staged` | deriva entre `kimun.include.edn`, git y el árbol de trabajo (sin abrir store); `include/drift` (3) |
 | `include gitignore` | `--write` | sin `--write` imprime el bloque gestionado en vez de escribirlo |
 | `include hook` | `--install` \| `--uninstall` | hook pre-commit; encadena uno ajeno |
-| `include build` (retirado con el store el 2026-12-02; fila histórica) | `--rebuild` | construye el store; `--rebuild` mueve el existente a `<store>.bak-<marca>-<ulid>` (nombre único; nunca pisa un respaldo anterior) y **arrastra la identidad de los documentos** (id de documento e id de árbol, leídos del store viejo por ruta cualificada antes de moverlo): :identities {:source :available :carried :minted :units-carried :models {:tree-carried :kept :advanced :new} :models-not-carried :not-carried :ambiguous :without-file}` (`:source` es el `.bak` del que se leyeron; `:without-file` cuenta los documentos sin archivo, que no tienen ruta por la que seguirlos). Lo que no se puede seguir se declara: warning `include/identities-not-carried` (rutas que ya no están, documentos que la declaración no construye —también los de clase genérica ingeridos a mano— o duplicadas) y `include/identities-unavailable` si el store viejo no se pudo abrir (el rebuild sigue con ids nuevos). Los modelos son **clases**: el rebuild conserva el id del árbol `models` y la versión y el contrato de cada modelo (`:kept` misma versión, `:advanced` contrato distinto ⇒ versión + 1, `:new` nombre nuevo); un modelo que la declaración ya no define se nombra en `:models-not-carried` y en el warning `include/identities-not-carried`. La dirección del descriptor (su hash) es la de un valor, no la identidad de una unidad: si un modelo pasa a ser unidad del grafo lo decide `M1`. Límite: el **historial** de versiones (`models history`) no se arrastra, ni el historial de documentos (`14 §21`, K1a, K1d) |
-| `include status` (retirado con el store el 2026-12-02; fila histórica) | — | recuentos de la declaración |
 
-### extract · render · validate (modo directo, sin store)
+### extract · render · validate
 
-El modelo es `--model X.edn | NAME del store | module:Class`, o el primer token posicional.
+El modelo es `--model X.edn | module:Class`, o el primer token posicional.
 
 | comando | opciones | `:data` |
 |---|---|---|
@@ -259,63 +178,6 @@ El modelo es `--model X.edn | NAME del store | module:Class`, o el primer token 
 | `validate [MODEL]` | `--input FILE` \| `--data FILE`, `--mode render-validity\|strict-roundtrip` | `{:ok true :model :mode :errors []}`; no valida ⇒ `validate/invalid` (3) |
 
 Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
-
-### find
-
-`find TERM` | `--in physical|semantic|all` (v1 `both` se acepta) | `--type KIND[,KIND]` (`store model doc section field tag`) | `--global` | `--regex` | `--fuzzy` (Dice ≥ 0.7) | `--where EXPR` | `--select K,…` | `--limit N`.
-
-`:data` es `[{:store :tree :name :model :path :kind :matches …}]`, ordenado por store y tree-id. Sin resultados ⇒ `find/empty` (1); `--where` inválido ⇒ `query/bad-where` (3); `--regex` y `--fuzzy` se excluyen.
-
-Formas de `--where`: `[:has f]`, `[:in x f]`, `[:re f pat]`, `[:model<= Base]`, `[:cmp op f v]` con `op ∈ = != >= <=`, combinadas con `:and`/`:or`/`:not`. `--global` recorre los `:links` y cada resultado lleva su `(store, tree-id)`.
-
-Direcciones de `TERM`: `st.{Store}.{Model}.doc.field`, `st.{Base+}`, `se.<tag>`, `gse.<tag>`. Un documento sin modelo (genérico, K3) no tiene dirección: ninguna `st.…`/`se.…`/`gse.…` lo nombra.
-
-**Documentos genéricos.** `find` ve también los documentos de clase `generic/md`: un resultado `:kind :doc` por documento (por nombre, ruta y `generic/md/NAME`; el texto anterior al primer encabezado también es buscable) y uno `:kind :section` por encabezado. Ambos llevan `:model nil` y `:class "generic/md"`. Un genérico no tiene campos, así que no da `:field`. El texto de cada sección (sus líneas propias, desde debajo del encabezado hasta el siguiente encabezado de cualquier nivel) es buscable en la capa física; el encabezado calza como título, no como texto. Forma de un calce de texto: `{:in :physical :value "<primera línea que calzó, ≤120 car.>" :line N}` con `:line` la línea (1-based) del Markdown canónico del documento. Ejemplo real (`notes.md` = `# Notas`, párrafo «Algo sobre el cache derivado.», `## Otra`):
-
-```
-kimun find cache  →  [{:kind :section :doc "notes" :section "notas" :path "notes.md#notas" :title "Notas"
-                       :level 1 :line 1 :class "generic/md" :model nil :breadcrumbs ["Notas"]
-                       :matches [{:in :physical :value "Algo sobre el cache derivado." :line 3}] …}]
-```
-
-`--type doc|section`, `--regex`, `--fuzzy`, `--where` (sobre `title`, `slug`, `path`, `level`, `about`, `breadcrumbs`, igual que un tipado), `--select`, `--limit` y `--global` valen igual. `--where` sobre `model` ve `nil`; `st.{Model}` no los incluye. El texto sale del mismo camino que `docs render` (caché de árboles, si no el archivo). Si no se puede leer ni uno ni otro, ese documento queda fuera del texto buscable (su nombre y ruta siguen buscables) y `find` lo dice en `:warnings` (`find/unreadable-document`; con `find/empty` también en `:error :data :unreadable`); no falla la búsqueda. El índice en caché (`index/<head>.edn`, versión 2) guarda la clave `:generics` con las secciones y su texto; `rebuild-indexes` informa `:generic-documents` y nombra en `:skipped` los que no pudo leer. Costo: construir el índice en memoria (sin caché en disco) lee el árbol de cada genérico, del orden de 2–3 ms por documento; un store sin genéricos no cambia.
-
-### corpus
-
-| subcomando | opciones | `:data` |
-|---|---|---|
-| `corpus rank QUERY…` | `--k N` (5), `--threshold X`, `--among ID,…`, `--fields`, `--refresh` | `{:query :fields :hits [{:id :model :name :score :payload :tags …}]}` |
-| `corpus refresh` | — | `{:stores [{:store :head :documents :fields}]}` |
-
-### rebuild-indexes
-
-Sin opciones ni subcomandos. Escribe el índice derivado de la cabecera bajo `.kimun/index/<head>.edn`. `:data` incluye `bytes cache complete documents head models pruned skipped tags revision`.
-
-### edges
-
-El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo informan. Sin `--local`, `show`, `node` y `nodes` incluyen los stores enlazados alcanzables, sus documentos y secciones calificados por el nombre de enlace (`sldb://document/annex:Table:t99`, `semantics.store`); `--local` los deja fuera.
-
-| subcomando | opciones | `:data` |
-|---|---|---|
-| `edges show` | `[ID \| --from ID \| --to ID] [--relation R] [--no-links] [--exclude-tag TAG] [--local]` | `{:from :to :relation :links :count :edges …}` |
-| `edges check` | `[--no-links] [--exclude-tag TAG]` | validación del grafo local (no federa) |
-| `edges node ID` | `[--local]` | `{:id :type :semantics :facets :edges}` |
-| `edges nodes` | `--type T [--local]` | `{:type :count :nodes [{:id :type}]}` |
-| `edges types` | — | `{:count :types …}` |
-| `edges relate` | `FROM TO --relation R` | `{:changed :relation :from :to :anchor}` |
-| `edges unrelate` | `FROM TO --relation R` | igual |
-| `edges type-define NAME` | `--direction --cardinality --source-types --target-types --condition --description` | `{:changed :type}` |
-| `edges init` \| `edges rebuild` | — | no-op informado: `{:changed false :derived true :message … :nodes :edges …}` |
-
-### predicates
-
-| subcomando | opciones | `:data` |
-|---|---|---|
-| `predicates add NAME` | `--axis A [--description D]` | `{:changed :predicate {:name :axis :description}}` |
-| `predicates list` | — | `{:count :predicates […]}` |
-| `predicates show NAME` | — | la definición |
-| `predicates validate [NAME]` | — | validación |
-| `predicates remove NAME` | — | `{:changed …}` |
 
 ### graph
 
@@ -343,28 +205,7 @@ El grafo es la vista derivada del store en su cabecera; `init` y `rebuild` solo 
 > `{:node :count :edges [{:node :relation :context :at :proposition}]}` (`edges-from`, `edges-to`),
 > `{:node :out :in}` (`node`, con `graph/missing` (1) si el grafo no nombra ese nodo),
 > `{:node :relation :count :neighbors [{:node :relation :direction}]}` y
-> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada. Las filas de abajo son de la era del
-> store y describen la superficie anterior al 2026-12-02.
-
-Lecturas puras sobre el grafo (`--snapshot FILE` lee un snapshot en vez del store). Salvo `--snapshot`, `--local` limita la lectura al store actual; sin él, los stores enlazados alcanzables entran calificados por nombre de enlace (v1). Nada se escribe salvo el fichero de `snapshot save`, `export -o` e `ingest-sldb -o`; las rutas de salida no son absolutas.
-
-| subcomando | opciones | `:data` |
-|---|---|---|
-| `graph get ID` | `--snapshot F` | `{:id :type :semantics :facets :edges}`; desconocido ⇒ `graph/missing` (1) |
-| `graph list` | `--type T` | `{:count :nodes [id]}` |
-| `graph query` | `-f FILE.json` | `{:count :nodes […]}`; consulta malformada ⇒ `graph/bad-query` (3) |
-| `graph neighborhood ID` | `--depth N` (1), `--direction both\|incoming\|outgoing`, `--relation R` | `{:node :depth :direction :nodes [id]}` |
-| `graph path FROM TO` | `--directed`, `--relation R \| --all-relations` | `{:from :to :length :path [id]}`; sin ruta ⇒ `graph/empty` (1) |
-| `graph cycles` | `--limit N` (10), `--relation R` | `{:count :cycles [[id]]}`, con los caminos como listas de ids |
-| `graph order` | `--relation R` | `{:order [id] :layers [[id]]}`; ciclo ⇒ `graph/cycle` (3) |
-| `graph components` | `--type T`, `--relation R` | `{:count :components [[id]]}` |
-| `graph central` | `--metric pagerank\|betweenness\|degree\|in_degree\|out_degree` (pagerank), `--limit N` (20), `--kind` (nombre v1 de `--metric`), `--type T` | `{:metric :nodes [{:id :score}]}` |
-| `graph isolated` | `--type T`, `--relation R` | `{:count :nodes [id]}` |
-| `graph similar ID` | `--limit N` (10), `--type T`, `--relation R` (por defecto `tagged_as`) | `{:node :nodes [{:id :shared}]}` |
-| `graph snapshot save FILE` | `[--local]` | `{:path :nodes :edges :types :relations}` |
-| `graph snapshot load FILE` | — | igual (no abre store) |
-| `graph export` | `-o FILE [--local]` | node-link (`{"directed" "multigraph" "graph" "nodes" "links"}`) o resumen |
-| `graph ingest-sldb FILE` | `-o OUT` | convierte un export semántico (contrato `sldb_kgdb_semantic_export` v2) |
+> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada. 
 
 ### grep
 
@@ -580,9 +421,7 @@ sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`
 | POST | `/api/history/revert` | revierte por `{id}` o `{group}` (escribe; conflicto ⇒ diffs sin escribir) |
 
 `/stores/sense` y `/stores/health` son lecturas puras (no escriben en el store ni en `cache/`);
-`stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope. `POST /docs/ingest` fue
-retirado por la decisión `SERVE-4` y la ruta ya no existe (404 de ruta desconocida); la CLI
-local conserva `docs ingest FILE`.
+`stores heartbeat` no tiene ruta: es un flujo NDJSON, no un envelope.
 
 **Vivo el 2026-12-13**, comprobado con `curl` contra `serve` (46 rutas en la tabla del código al
 2026-12-14; la tabla vigente es la de arriba):
@@ -605,19 +444,6 @@ local conserva `docs ingest FILE`.
 - `GET /api/models/check[?name=]` (`models check NAME`): 200 si los documentos que esos modelos
   ligan se leen y se escriben; `models/unreadable`, `models/roundtrip` o `models/shape` dan 3 y 400/409.
 
-**Retiradas de la era del store (404 en el `serve` de hoy, comprobado con `curl`):**
-`/stores/check`, `/stores/links`, `/docs` (y `/docs/*`), `/document`, `/document/ir`,
-`/similar`, `/graph/{cycles,components,central,isolated,neighborhood,path}`, `/models/*`,
-`POST /docs/ingest` (decisión `SERVE-4`). La CLI local tampoco las tiene: `docs ingest` no
-existe, y el grafo vive en `graph`/`/api/graph`.
-
-## 5. Mapeo sldb v1 → kimun (retirado con el store el 2026-12-02)
-
-El mapeo de comandos de sldb v1 a la CLI v2 de la era del store (`stores init`, `docs *`,
-`models *`, `edges *`, `graph *`, `predicates *`, `find`…) está archivado en
-`docs/archive/v2/06-cli-retirada-2026-10-09.md`. La superficie vigente es §3; `12` conserva
-las filas `RS1`/`RS2`/`C2` que citan este mapeo como historia.
-
 ## 6. No implementado
 
 Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
@@ -631,15 +457,5 @@ Comprobado el 2026-12-13 con el binario; lo que sigue es lo que **no** contesta:
   responden `cli/usage` nombrando su reemplazo. `next A --advance [--event E]` toma la
   transición: la evalúa con `scxml-transition` y aplica cada cambio con `assert!` (con
   `:replaces`), así que queda en el registro de actividades y `history revert` la deshace.
-- ~~**Task `bb wheel`**~~ **existe desde el 2026-12-16**: `bb wheel` construye
-  `target/python/kimun-<versión PEP 440>-py3-none-any.whl` con `uv`; la versión del cliente
-  sigue a `resources/VERSION` (`2.0.0-alpha.3` → `2.0.0a3`, comprobado por
-  `python/tests/test_version.py`). El *cliente Python* existe desde el 2026-12-13:
-  `python/kimun/` (contrato en `18 §6`, con su gate en `ci.yml`).
-- **Motores de derivados**: las capacidades `kimun/derive` y `kimun/materialize` ya no se
-  registran —no hay store que las registre desde el 2026-12-02— y ningún comando las
-  ejercita; `derive` no es un grupo.
-- **Capa G, embeddings y consultas justificadas** (`12 §1`, filas `G1`–`G3`): pendientes de
+- **Capa G, embeddings y consultas justificadas** (`12 §1`, filas `G1` y `G3`): pendientes de
   `D-G`; el motor de `wittgenstein` no está integrado.
-- ~~**Host Node**~~ **descartado (dueño, 2026-12-16)**: kimun corre en Babashka y JVM; la
-  paridad Node sale del backlog («Nunca se intentó hacer correr esto en Node»).

@@ -12,7 +12,7 @@
 
 > Si el soporte muta o desaparece, se revisa lo que depende de él; si se pierde soporte, se declara. Ninguna pérdida de soporte se oculta.
 
-**Por qué:** la frase actual declara una pérdida también ante toda mutación. El dueño distingue mutación detectada y borrado declarado; además, un cambio en lo trackeable puede dejar intacto lo trackeado. La revisión determina las consecuencias; no debe anticiparlas como pérdida. Fuentes: `docs/v2/14-juego-del-lenguaje.md`, §20–§21; `docs/v2/drafts/fuentes-identidad.md`, §4.3.
+**Por qué:** la frase actual declara una pérdida también ante toda mutación. El dueño distingue mutación detectada y borrado declarado; además, un cambio en lo trackeable puede dejar intacto lo trackeado. La revisión determina las consecuencias; no debe anticiparlas como pérdida. Fuentes: `docs/v2/14-juego-del-lenguaje.md`, §21; `docs/v2/drafts/fuentes-identidad.md`, §4.3.
 
 ## 2. Recuperar el modelo como forma estable y dar un padre a las clases
 
@@ -60,7 +60,7 @@
 
 > **6.4** Los cambios del registro propio se registran sin reescribir su historia.
 
-**Por qué:** la primera oración actual desarrolla la revisión del soporte de 2.4, más directamente que la autoridad por origen de 6. Su nuevo lugar hace explícita esa dependencia decimal y evita repetir «cambio en el ambiente». La segunda conserva bajo 6 la continuidad de procedencia, aclarando que lo que no se reescribe es la historia; no prohíbe reemplazar una representación reconstruible. Fuentes: `docs/v2/14-juego-del-lenguaje.md`, §19–§20; `docs/v2/01-orden-filosofico.md`, §4.2.
+**Por qué:** la primera oración actual desarrolla la revisión del soporte de 2.4, más directamente que la autoridad por origen de 6. Su nuevo lugar hace explícita esa dependencia decimal y evita repetir «cambio en el ambiente». La segunda conserva bajo 6 la continuidad de procedencia, aclarando que lo que no se reescribe es la historia; no prohíbe reemplazar una representación reconstruible. Fuentes: `docs/v2/14-juego-del-lenguaje.md`, §19; `docs/v2/01-orden-filosofico.md`, §4.2.
 
 Tras estos cambios no encuentro otra omisión constitutiva ni otra afirmación que exceda las fuentes. Las decisiones de representación, motores y almacenamiento siguen correspondiendo al spec: no necesitan enumerarse en esta página para conservar su vigencia.
 

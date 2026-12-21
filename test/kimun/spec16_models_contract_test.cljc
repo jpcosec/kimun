@@ -152,12 +152,10 @@
 (deftest spec16-document-contains-required-sections-and-links
   (let [spec-doc (slurp (repo-path "docs" "v2" "16-modelos-como-subgrafos.md"))
         readme-doc (slurp (repo-path "docs" "v2" "README.md"))
-        models-doc (slurp (repo-path "docs" "v2" "07-modelos-como-nodos.md"))
         backlog-doc (slurp (repo-path "docs" "v2" "12-ecosistema-y-pendientes.md"))]
     (doseq [heading ["## 1." "## 2." "## 3." "## 4." "## 5." "## 6." "## 7."]]
       (is (str/includes? spec-doc heading) (str "Missing section " heading " in spec 16")))
-    (doseq [needle ["428" "100 ms" "D0" "A1.1" "F10" "14 §18" "14 §20" "isa?"]]
+    (doseq [needle ["428" "100 ms" "D0" "A1.1" "F10" "14 §18" "isa?"]]
       (is (str/includes? spec-doc needle) (str "Spec 16 must mention " needle)))
     (is (str/includes? readme-doc "16-modelos-como-subgrafos.md"))
-    (is (str/includes? models-doc "16-modelos-como-subgrafos.md"))
     (is (str/includes? backlog-doc "16-modelos-como-subgrafos.md"))))

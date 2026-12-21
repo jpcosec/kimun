@@ -1,5 +1,5 @@
 (ns kimun.analysis.ast-compact
-  "Ring 2 AST compaction and structural inference (`docs/v2/drafts/arquitectura-anillos-plugins.md`):
+  "Ring 2 AST compaction and structural inference:
    prunes raw body lines from ungoverned blocks while keeping line spans, byte
    counts, and canonical digests, collapses homogeneous sibling runs, and infers
    structural signatures for clustering heterogeneous corpora."

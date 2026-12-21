@@ -50,7 +50,7 @@ Falta la inmutabilidad de las clases y la reclasificación explícita de instanc
 
 Propongo: «Kimun conserva el conocimiento propio y los vínculos necesarios para verificar su dependencia del ambiente; no conserva una copia del ambiente como respaldo». Luego: «Lo reconstruible puede descartarse sin perder conocimiento propio ni procedencia». Esto recoge §19 sin convertir la página en el inventario de tres capas.
 
-6.2 debe cubrir toda dependencia afectada, incluidas las consecuencias que salgan de la rama estructural modificada. «Sin tocar el resto» significa no recalcular lo independiente, no ignorar efectos semánticos fuera de esa rama. 6.3 debe limitarse al registro propio y sus contratos: el ambiente sí muta, y la caché sí se reemplaza o elimina. Fuentes: `../14-juego-del-lenguaje.md`, §18–§20.
+6.2 debe cubrir toda dependencia afectada, incluidas las consecuencias que salgan de la rama estructural modificada. «Sin tocar el resto» significa no recalcular lo independiente, no ignorar efectos semánticos fuera de esa rama. 6.3 debe limitarse al registro propio y sus contratos: el ambiente sí muta, y la caché sí se reemplaza o elimina. Fuentes: `../14-juego-del-lenguaje.md`, §18.
 
 ### 7. Clojure: conservar la condición, retirar la equivalencia excesiva
 

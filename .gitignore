@@ -44,8 +44,6 @@ resources/git-sha
 # backups of the old store (include build, retired), never committed
 .kimun.bak-*/
 .sldb_cache/
-# a store of the archived spec2viz material, never part of the repo
-docs/archive/architecture/spec2viz/.sldb/
 
 # Lean 4 build cache
 formal/lean/.lake/

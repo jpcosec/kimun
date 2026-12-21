@@ -11,23 +11,15 @@ al: 2026-12-21
 > hace posible. CLI y envelope: `06`; estado y decisiones: `05`. Lo previsto pero no
 > implementado se marca como pendiente, sin verbos en presente.
 
-## 0. Tres cosas distintas, tres nombres (2026-09-07)
+## 0. Nombres
 
 | nombre | qué es | repo | pip / binario |
 |---|---|---|---|
 | **`kimun`** (Mapudungun *kimün*, saber) | este producto: kernel SLDB v2 y modelos, en Clojure/bb | `jpcosec/kimun`, local `~/proyectos/kimun` | binario `kimun`; el único estado local es el puntero opcional `.kimun/seen.edn` (`$KIMUN_STORE`/`--store`); no hay cliente pip `kimun` (`C2` diferida) |
 | **`pron`** (Mapudungun, el cordel anudado de registro) | la base de conocimiento de provenance **y** el evaluador que la opera, en un paquete Python que depende de `sldb` y `kgdb`. **Vivo**: lo importa `kinesis` | `jpcosec/pron`, local `legos/pron` | pip `pron`, binario `pron` |
-| **`knowledge`** | congelado 2026-09-07: solo el CLI de julio sobre archivos (`knowledge_legacy.py`) y la rama `iso-lab/knowledge` | `jpcosec/knowledge` (`master`), local `hum-ecosystem/tools/knowledge` | ninguno |
 
-Reglas: `knowledge` no es un nombre de producto en ningún sitio (el código se llama
-`kimun.*` —antes `sldb.*`—); el paquete Python instalable de v1 es `pron`. No hay cliente
-Python `kimun` todavía (`C2` diferida el 2026-11-15 hasta que kimun esté probado, decisión 47): el repositorio no contiene código Python
-(salvo el oráculo `scripts/canon_oracle.py`).
-
-Lo que pasó el 2026-09-07: el producto se llamó `knowledge` durante la fase de empaquetado y
-se pusheó a `jpcosec/knowledge`, que ya era el remoto de v1 (rama `master`). Se deshizo el
-mismo día: tags y environment eliminados, rama por defecto de vuelta a `master`, la rama
-`main` de v2 se borra a mano y v2 vive en `jpcosec/kimun`.
+Reglas: el código se llama `kimun.*`; el paquete Python instalable de v1 es `pron`. El envoltorio
+Python `python/kimun` es alpha (`18 §6`).
 
 ## 1. Topología de repositorios (procedimiento)
 
@@ -46,11 +38,11 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | hecho | valor |
 |---|---|
 | host del CLI | **Babashka, definitivo** (`05` decisión 14). El kernel sigue siendo `.cljc`; la paridad Node queda en el drawer para la UI |
-| política de lenguajes | decisión 19 (`05`): la lógica de alto nivel en Clojure (kernel `.cljc`, superficies, CLI); servicios nativos (Rust, C, Zig, Go…) solo si son portables y empaquetables por plataforma; plugins en cualquier lenguaje. Sustituye la decisión 8 («cero Rust», `02 §8`). Frontera documentada: adaptadores fuera de proceso (`11`) |
+| política de lenguajes | decisión 19 (`05`): la lógica de alto nivel en Clojure (kernel `.cljc`, superficies, CLI); servicios nativos (Rust, C, Zig, Go…) solo si son portables y empaquetables por plataforma; plugins en cualquier lenguaje. Frontera documentada: procesos aparte con protocolo (pods) |
 | versión pinada | `bb 1.13.219` (la instalada localmente; `release.edn` la fija) |
 | JVM | **no necesaria** ni para construir ni para ejecutar: `bb uberjar` y `bb --jar` existen en esa versión y están verificados localmente |
 | dependencias externas | ninguna: `babashka.cli`, `cheshire`, `clj-yaml`, `http-kit` vienen embebidos en bb |
-| Python | solo para `scripts/canon_oracle.py` (`bb oracle`); no hay cliente Python todavía (`C2` diferida el 2026-11-15, decisión 47) |
+| Python | solo para `scripts/canon_oracle.py` (`bb oracle`) y el envoltorio `python/kimun` (`18 §6`) |
 
 ## 3. Tareas de `bb.edn`
 
@@ -208,9 +200,4 @@ se revisan en el diff del commit; un asset cuyo digest no coincide aborta el bui
 imagen base y `kimun` en su `manifest.yaml`; este checkout no tiene `docker/` ni
 `manifest.yaml`.
 
-**Diferido (2026-11-15, decisión 47 del dueño; `C2` en `12 §1`), no implementado.** Va después de `RS1` y `RS2`, y su forma la fija `RS2`, no este párrafo. El diseño anterior de un cliente Python `kimun` era: wheels por plataforma con el
-bundle en `kimun/_bin/<plat>/{bb, kimun.jar}`, más un wheel `any` que exige `kimun` en
-PATH; un `_launcher.py` que resuelve `$KIMUN_BIN` > `_bin/<plat>/` > PATH; y
-`client.py`/`errors.py`/`models.py`/`graph/` (contratos de kgdb). Nada de eso existe
-(el directorio `python/` se borró el 2026-11-15). Hasta entonces el contrato es
-`subprocess` + envelope (`06`).
+**Envoltorio Python.** Su contrato y su estabilidad (alpha) están en `18 §6`; el camino estable fuera de Clojure es `subprocess` + envelope (`06`).

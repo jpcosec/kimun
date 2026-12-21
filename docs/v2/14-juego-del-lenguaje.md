@@ -5,13 +5,7 @@ fuentes: [principios.md, 00-nucleo.md]
 al: 2026-12-21
 ---
 
-# kimun — El grafo como juego del lenguaje: principios, autoridad y store
-
-> **Nota 2026-12-14 — vigencia.** El store `.kimun/objects`, sus revisiones y su árbol Merkle
-> se retiraron el 2026-12-02 (`05-estado.md`): las partes de este documento que describen ese
-> store (revisiones encadenadas, formato 4, árboles por ruta) son historia. Lo que sigue
-> valiendo sobre identidad, unidades y anclaje está en §21 y en `17-estandares.md`; el estado de
-> hoy está en `05-estado.md §1`. La capa `G` sigue esperando `D-G`.
+# kimun — El grafo como juego del lenguaje: principios y autoridad
 
 > **Corrección del dueño, 2026-11-14 — dirección vigente para la frontera S–M.**
 > Kimun cumple una función de sistema nervioso en un sistema autopoiético de conocimiento:
@@ -56,42 +50,35 @@ al: 2026-12-21
 > Lectura cruzada: `runs/research/2026-11-14/concilio/brief-d0-dos-etapas.md`
 > y los tres informes `d0-dos-etapas-{claude,agy,pi}.md`.
 
-> **Actualización 2026-11-15 — D0 no es una pregunta pendiente al dueño.** Las tres notas de
-> arriba ya fijan las premisas. El concilio derivó de ellas el contrato de identidad y
-> continuidad para S–M, resumido en `§21` y completo en
-> `runs/research/2026-11-15/concilio/d0-contrato-sintesis.md`. Sus reglas son inferencias
-> del concilio, no texto del dueño. Donde este documento dice que algo «espera a `D0`» o a
-> «`K1`/`D0`», léase: espera a `K1`, la implementación de ese contrato. La base de la recursión
-> de `(R A B)` y la lógica de verdad siguen siendo de G.
+> **Contrato S–M.** D0 no es una pregunta pendiente al dueño: las tres notas de arriba ya fijan las
+> premisas, y el concilio derivó de ellas el contrato de identidad y continuidad para S–M
+> (`§21`; completo en `runs/research/2026-11-15/concilio/d0-contrato-sintesis.md`). Sus reglas son
+> inferencias del concilio, no texto del dueño. Donde este documento dice que algo «espera a `D0`»,
+> léase: espera a `K1`, su implementación. La base de la recursión de `(R A B)` y la lógica de
+> verdad siguen siendo de G.
 
-> **Borrador estable y alcance de autoridad (2026-10-08; reordenado por tema el 2026-11-15, DOC1 / F18).**
-> Fija lo que kimun es antes de seguir construyendo sobre la base S/M y ordena las adendas
-> `§16–§21` separando **contrato objetivo**, **estado implementado**, **decisiones abiertas (`D0`, `D-G`)**
-> y **registro histórico**.
-> **Revisa** `01 §4.1` (autoridad única del pool), `07` (modelo = plantilla y ubicación de `:contract`),
-> `11 §1` (tree-sitter fuera de proceso) y `12 §3` (wittgenstein como "la capa G"). Mientras esas
-> revisiones no se integren en sus documentos, este gana (`docs/v2/README.md`). **No toca** las
-> decisiones 1–20 de `05`: todas siguen vigentes salvo el alcance abierto por `D0`.
-> Límite declarado por el dueño: motor AST-first para tratar texto, código y otros archivos como
-> conocimiento; conocimiento = colección de proposiciones `(R A B)`; Clojure.
+> **Alcance de autoridad.** Fija lo que kimun es y ordena el documento separando **contrato objetivo**,
+> **estado implementado** y **decisiones abiertas (`D0`, `D-G`)**. **Revisa** `01 §4` (autoridad por
+> clase) y `12 §3` (wittgenstein como productor y evaluador de la capa G, no almacén).
+> Donde otro documento diga lo contrario, este gana (`docs/v2/README.md`). Límite declarado por el
+> dueño: motor AST-first para tratar texto, código y otros archivos como conocimiento; conocimiento =
+> colección de proposiciones `(R A B)`; Clojure.
 >
-> Insumos: dossiers de diseño del store (`runs/research/2026-10-08/store-dossier-L{1,2,3}-report.md`),
-> `docs/archive/v2/drafts/analisis-juego-del-lenguaje.md` (histórico), spikes R1 (Datalog en bb),
-> R2 (tree-sitter como pod) y R3 (`16-modelos-como-subgrafos.md`),
-> `wittgenstein/matrix-shrdlu-spec/specs/{SPEC,matrix,grounding,provenance}.md` y `docs/v2/tests/wittgenstein-manifest.md`.
+> Insumos: spikes R1 (Datalog en bb), R2 (tree-sitter como pod) y R3 (`16-modelos-como-subgrafos.md`),
+> `wittgenstein/matrix-shrdlu-spec/specs/{SPEC,matrix,grounding,provenance}.md` y
+> `docs/v2/tests/wittgenstein-manifest.md`.
 
 > **Cómo leer este documento (reordenado por tema, DOC1 / F18).**
 > Se conservan las secciones numeradas `## 1.`–`## 21.` para mantener válidas las citas del
 > repositorio y de los tests, pero se agrupan en **seis temas** según su estatuto:
 >
-> | tema | secciones | estrato | qué contiene |
-> |---|---|---|---|
-> | **I. Principios y arquitectura de tres capas** | `§1`, `§16`, `§19`, `§2` | Contrato objetivo + Estado implementado (Formato 4) | Principios rectores `P1–P15` ya conciliados, integración de `P13–P15`, separación caché / store estable / grafo y autoridad por clase S / M / G |
-> | **II. Documentos, clases, anclaje vs. generación y Merkle** | `§18`, `§9`, `§20`, `§7` | Mixto: `§18.6`/`§20` cortes `C2a`/`C2b`/`C4`/`C5` implementados (árbol Merkle por ruta en stores nuevos; coste dentro de un directorio ancho pendiente); `§18`/`§9` especificados en `16`; `§7` parte en `D-G` | Clases e instancias (`§18.1–§18.9`), modelos como subgrafos (remite a `16-modelos-como-subgrafos.md`), trackeable vs. trackeado y anchors |
-> | **III. Identidad del nodo y frontera S–M (`D0`)** | `§21` | **Contrato S–M derivado por el concilio (`D0`, 2026-11-15)**; implementación pendiente (`K1`) | Distinción entre ID del nodo, contenido, huella Merkle y embedding; sustitución de «identidad = lugar»; unidad, anclaje, observación y continuidad |
-> | **IV. El juego del lenguaje en la capa G (`D-G`)** | `§3`, `§4`, `§5`, `§6`, `§8`, `§11` | Contrato objetivo; `§5` y `proposed` **En revisión (`D-G`)** | Contextos `W_i`, recursión `(R A B)` y jerarquía, sentidos × verdad, conflicto lógico, evaluación en dos etapas y protocolo de motores |
-> | **V. Estado implementado vs. contrato objetivo** | `§12`, `§13`, `§14`, `§15` | Matriz de estado, decisiones y referencias | Decisiones `21–46` con estrato/dueño/evidencia, etapas `S`/`A`/`C`, promesas resumidas y revisiones a otros docs |
-> | **VI. Registro histórico** | `§10`, `§17` | **Registro histórico (2026-10-08)** | Diagnóstico del formato 2→3 y cuestionario `Q1–Q15` original con sus defaults superados anotados sin reescribir la historia |
+> | tema | secciones | qué contiene |
+> |---|---|---|
+> | **I. Principios y arquitectura de tres capas** | `§1`, `§16`, `§19`, `§2` | Principios rectores `P1–P15`, integración de `P13–P15`, separación caché / ambiente / grafo y autoridad por clase S / M / G |
+> | **II. Documentos, clases, anclaje vs. generación** | `§18`, `§9`, `§7` | Clases e instancias, modelos como tipos de subgrafo (especificados en `16`) y anchors |
+> | **III. Identidad del nodo y frontera S–M (`D0`)** | `§21` | Contrato S–M derivado por el concilio (2026-11-15); implementación pendiente (`K1`) |
+> | **IV. El juego del lenguaje en la capa G (`D-G`)** | `§3`, `§4`, `§5`, `§6`, `§8`, `§11` | Contextos `W_i`, recursión `(R A B)` y jerarquía, sentidos × verdad, conflicto lógico, evaluación en dos etapas y protocolo de motores; `§5` y `proposed` en revisión (`D-G`) |
+> | **V. Estado implementado vs. contrato objetivo** | `§12`, `§13`, `§14`, `§15` | Decisiones con estrato, dueño y evidencia, etapas, promesas y revisiones a otros docs |
 
 ---
 
@@ -99,8 +86,8 @@ al: 2026-12-21
 
 ## 1. Principios rectores
 
-Son del dueño; el resto del documento los despliega. Reúne los doce principios iniciales (`P1–P12`)
-y los tres principios de la adenda 2026-10-08 (`P13–P15`), ya conciliados con las decisiones `34–38`.
+Son del dueño; el resto del documento los despliega. Reúne los principios `P1–P12`
+y `P14–P15`, conciliados con las decisiones `34–38`. Los números de principio no se reutilizan.
 
 - **P1 — Juego del lenguaje.** El grafo es una estructura simbólica evaluable sobre un mundo de
   conocimiento. Evalúa "su realidad" contra principios rectores que llegan por **instrucción** al
@@ -122,9 +109,9 @@ y los tres principios de la adenda 2026-10-08 (`P13–P15`), ya conciliados con 
 - **P5 — Anchors con hash.** Los punteros del grafo sobre la base documental son *anchors*; cada
   uno lleva la huella del source evaluado. Si el source cambia, la huella deja de sostener vigencia
   y lo derivado o anclado entra en reconciliación. (Sobre su relación con la identidad, ver `§21` y `D0`.)
-  *(Estrato: Parcialmente implementado en Formato 4 y cortes `C2a`/`C2b`/`C4`/`C5` de `K2a` para archivos y rutas (árbol Merkle por ruta, esquema 2); el coste dentro de un directorio ancho sigue pendiente y la verificación en G es Contrato objetivo.)*
+  *(Estrato: Parcialmente implementado: anclas declaradas con `declare anchors` y git para el nivel de archivo; la verificación en G es Contrato objetivo.)*
 - **P6 — Indexación estructural completa.** El documento se indexa estructuralmente
-  (tree-sitter), delimitando qué de la estructura se trackea (`§18`, `§20`). Sobre ese anclaje
+  (tree-sitter), delimitando qué de la estructura se ancla (`§18`). Sobre ese anclaje
   emergen las clasificaciones y proyecciones semánticas. **El LLM no inventa: archiva.**
   *(Estrato: Mecanismo CST/bloques implementado en S1/S2; anclaje completo espera K1/D0 y M1.)*
 - **P7 — Evaluar en dos etapas y justificar.** Una proposición se evalúa contra la KB recorriendo
@@ -139,7 +126,7 @@ y los tres principios de la adenda 2026-10-08 (`P13–P15`), ya conciliados con 
   (producto, cierre) salen casi instantáneas, y con GPU más. Sigue siendo un grafo sobre texto.
   *(Estrato: Contrato objetivo, Etapa C.)*
 - **P10 — Modelo = tipo de subgrafo estable.** La noción de "modelo" de SLDB deja de ser una
-  plantilla dura única para leer y escribir (`07`) y pasa a separarse en modelos de **anclaje** y
+  plantilla dura única para leer y escribir y pasa a separarse en modelos de **anclaje** y
   de **generación** como clases con herencia y selectores estructuralmente estables sobre el AST
   (`§18`, desarrollado en `16-modelos-como-subgrafos.md`). Qué es estable lo proponen motores o
   clustering y lo promueve una decisión registrada. *(Estrato: Contrato objetivo especificado en M1; v1 template sigue implementado como caso especial hasta migrar.)*
@@ -150,11 +137,6 @@ y los tres principios de la adenda 2026-10-08 (`P13–P15`), ya conciliados con 
   al final completar. Se aprovecha lo que existe y está probado (si el grafo resulta ser Datalog
   sobre Clojure, bienvenido). Clojure da inmutabilidad, herencia (`derive`/`isa?`) y homoiconicidad
   para instrucciones declarativas. *(Estrato: Principio rector operativo vigente.)*
-- **P13 — Un Merkle por transversal.** Además de los árboles estructurales de cada documento
-  (recomputables desde el archivo como caché), existen árboles **transversales** de dominio
-  (autodescripción mínima —clase de datos, procedencia, contexto `W_i` y el propio store de kimun—
-  más los declarables por store; decisión 34). Su root hash delimita el recálculo por dominio:
-  "¿cambió algo aquí?" es comparar una raíz sin recalcular todo el store. *(Estrato: Contrato objetivo.)*
 - **P14 — Hechos comprimidos en vocabulario interpretable.** Un hecho puede serializarse en forma
   compacta no gramatical siempre que un humano o un LLM la entiendan y se **reconstruya
   determinísticamente** en el idioma original. El diccionario corto es **otro grafo**, operable
@@ -167,78 +149,71 @@ y los tres principios de la adenda 2026-10-08 (`P13–P15`), ya conciliados con 
   plantilla declarada**, mediante un modelo **multilingüe** (decisión 38: que `dog`, `perro` y `hund`
   caigan en la misma vecindad es un test exigido al modelo, no algo fijado por kimun). Clave de
   caché del derivado: `(id del hecho, motor, versión)` (decisión 37). *(Estrato: Contrato objetivo;
-  corrige la hipótesis inicial de plantilla fija anotada en `Q13` de `§17`.)*
+  corrige la hipótesis inicial de una plantilla fija.)*
 
 ## 16. Integración de P13–P15 e implicaciones de escritura (adenda 2026-10-08 integrada)
 
-> **Estado de la adenda `§16`.** Sus tres principios (`P13`, `P14` y `P15`) quedan integrados arriba en
-> `§1` y su desarrollo normativo en `§4` (P14 / decisión 36) y `§7` (P13 / decisión 34; P15 /
-> decisión 38). Se conserva esta sección para no romper citas (`14 §16 P14`, `14 §16 P15`) y para
-> fijar las implicaciones de escritura confirmadas con `Q1`, `Q12` y `§19–§20`.
+> **Estado de la adenda `§16`.** Sus principios `P14` y `P15` están en `§1` y su desarrollo normativo en `§4`
+> (P14 / decisión 36) y `§7` (P15 / decisión 38). Esta sección fija las implicaciones de escritura.
 
-- **Transversales de primera clase (`P13`, decisión 34):** pack mínimo de autodescripción de kimun
+- **Transversales de primera clase (decisión 34):** pack mínimo de autodescripción de kimun
   para cubrir texto, código y otros datos: clase de datos, procedencia (`source`/tier), contexto
-  `W_i` y el propio store/modelos de kimun. Quien afirma pertenencia puede ser un selector o un
-  actor (el humano conserva autoridad máxima, decisión 35). *(Contrato objetivo.)*
+  `W_i` y kimun mismo. Quien afirma pertenencia puede ser un selector o un actor (el humano
+  conserva autoridad máxima, decisión 35). *(Contrato objetivo.)*
 - **Vocabulario compacto por contexto (`P14`, decisión 36):** regla local a cada contexto `W_i`, no
   global ni por store; los diccionarios viven como grafos. *(Contrato objetivo.)*
 - **Embeddings multilingües (`P15`, decisión 38):** reemplaza explícitamente el borrador de `Q13`
   ("idioma fijo + plantilla por relación en el vocabulario"); no hay idioma fijo ni plantilla en el
   vocabulario. *(Contrato objetivo.)*
-- **Implicaciones para la escritura del store (decisiones 33 y 37):**
-  - la unidad de escritura es la **acción** (`build`, `assert`, `decisión`), más un log de hechos
-    append-only en flujo que se consolida en revisiones;
-  - el store estable persiste **hashes, anchors y decisiones humanas**, no árboles derivados ni
-    índices;
-  - los índices (`Datalog`, `vectors`, búsqueda) no entran al log y viven en cachés derivadas; la
-    compresión de almacenamiento (`P14`) nunca altera las huellas sobre la forma canónica. *(Contrato objetivo.)*
+- **Implicaciones para la escritura (decisiones 33 y 37):** la unidad de escritura es la **acción**
+  (registro de actividades de `ops`); lo persistido son declaraciones, no árboles derivados ni
+  índices; los índices (`Datalog`, vectores, búsqueda) son cachés derivadas, y la compresión de
+  almacenamiento (`P14`) nunca altera las huellas sobre la forma canónica. *(Contrato objetivo.)*
 
-## 19. Caché, store estable y grafo (2026-10-09)
+## 19. Caché, ambiente y grafo
 
-Principio del dueño. Kimun se separa en **tres capas** con reglas distintas, para no convertir el
-store en un zapato chino:
+Principio del dueño. Kimun separa **tres capas** con reglas distintas:
 
-| capa | contiene | regla | estado actual en kimun |
-|---|---|---|---|
-| **caché** | árboles concretos, bloques, campos extraídos, índices (`Datalog`, vectores, búsqueda) | **derivado**: se recalcula desde fuente + contrato y se puede borrar sin perder conocimiento (ver cautela `K6` abajo) | **Implementado en parte**: `<store>/cache/` en Formato 4 (`10 §11`, `docs.cljc`, `store_cache.cljc`) guarda árboles por hash; índices Datalog/vectores son Etapa C |
-| **store estable** (base de kimun) | hashes y anchors del ambiente (texto, código y, a futuro, datos) + el registro mínimo de qué se trackea | **no guarda el contenido**: detecta cualquier modificación del ambiente por huella y permite **reconciliar** | **Implementado en parte**: anchors/hashes por documento en Formato 4, cortes `C2a`/`C2b`/`C4`/`C5` de `K2a` (`3b2d6d5d`..`b4931b7c`: `kimun.kernel.route`, planes fuera del CAS, mantenimiento desde `surface.docs`, `route-coverage` en `stores check\|verify` y el mapa de rutas como árbol Merkle por directorio, esquema 2), nombres por ruta (`K8`: `bcd85a53`), clase genérica (`K3`: `076be35b`, `43d9db6d`) y `K6` en Markdown (`555b2dbc` digest de contrato + `rebuild-mismatch` puro en memoria); **sigue pendiente en `K2a` el coste dentro de un directorio ancho (sin fan-out) y su medición en un store real**, la extensión de `K6` a selectores de código (`M1`) y `K2b` (`K1`/`D0`) |
-| **grafo** (paquete aparte, sobre la base) | modelos (anclaje y generación), clases y herencia, capa G (hechos, contextos) y todo lo que vive **solo** en el grafo | **es el conocimiento**; se ancla al ambiente a través de las huellas del store estable | **Parcialmente separado (primer corte `P1` en `70b8abe9`) / Contrato objetivo**: `kimun.graph.{model,io,query,traversal,analysis,store}` vive en su paquete con anillo en `bb lint` (cruce residual declarado `kimun.surface.semantic` → `kimun.graph.io`); mover `kimun.surface.models.*`, `semantic` y `edges` espera separar anclaje de generación (`M1` / `D0`) y la capa G completa espera `D0` y `D-G` |
+| capa | contiene | regla |
+|---|---|---|
+| **caché** | árboles concretos, bloques, campos extraídos, índices (`Datalog`, vectores, búsqueda) | **derivado**: se recalcula desde fuente + contrato y se puede borrar sin perder conocimiento |
+| **ambiente** | los archivos y su estructura anclada (texto, código y, a futuro, datos) | **no se copia**: git dice qué archivo cambió; dentro de un archivo solo importa lo anclado (`declare anchors`) |
+| **grafo** (paquete aparte, sobre la base) | modelos (anclaje y generación), clases y herencia, capa G (hechos, contextos) y todo lo que vive **solo** en el grafo | **es el conocimiento**; se ancla al ambiente a través de las huellas |
 
 Reglas normativas:
 
 1. Hay cosas que viven **solo en el grafo** y cosas que **se leen del texto**; cada una se lee de su
    lugar. La huella comprueba si lo leído del texto sigue vigente.
-2. Los hashes existen para **detectar mutaciones sin guardar el contenido**. Si el ambiente cambió, el
-   store lo sabe y reconcilia; no se guarda una copia verbatim "por si acaso". *(El límite operativo del
-   borrado del caché requiere además registrar el contrato de parse/selector que lo produjo — hallazgo
-   `F08` / nodo `K6` — para distinguir cambio de fuente de cambio de parser o gramática.)*
-3. El grafo es un **paquete aparte** de la base de kimun: la base (`store estable + caché`) no depende
-   de modelos ni de G; el grafo depende de la base (decisión 43).
+2. Los hashes existen para **detectar mutaciones sin guardar el contenido**: si el ambiente cambió,
+   se sabe y se reconcilia; no se guarda una copia verbatim «por si acaso». Borrar una caché exige
+   registrar el contrato de parse/selector que la produjo, para distinguir cambio de fuente de
+   cambio de parser o gramática.
+3. El grafo es un **paquete aparte** de la base de kimun: la base no depende de modelos ni de G; el
+   grafo depende de la base (decisión 43).
 
 ## 2. Capas y autoridad
 
-La autoridad **se parte por clase**; ya no hay una sola fuente de verdad (revisa `01 §4.1`; decisión 21).
+La autoridad **se parte por clase** (decisión 21).
 Leído junto con `§19` y la aclaración de **dos etapas (`2026-11-14`)**, distingue el soporte del signo
 (capa **S**), la estructura indexable (capa **M**) y el hecho afirmado en contexto (capa **G**):
 
 | capa | qué es | autoridad | dónde vive | reconstruible / verificación |
 |---|---|---|---|---|
-| **S** bytes | el texto tal cual | **el archivo**; git es su historia | fuera del store; el store guarda un anchor externo `{:locator :sample :fingerprint}` (`02 §2.1`) | no aplica: es la fuente |
-| **M** estructura | árbol de posiciones y proyecciones estructurales (etapa 1: *anchoring*) | **el pool / caché verificable**, por determinismo bajo contrato de parse (`K6`) | `<store>/cache/` en Formato 4: se persiste el hash raíz y lo trackeado (`§20`); el resto se recomputa del archivo | sí, por parse determinista verificable contra la huella *(nota `D0`: en el kernel actual la identidad sigue siendo hash hasta resolver `D0` / `§21`)* |
+| **S** bytes | el texto tal cual | **el archivo**; git es su historia | el archivo; kimun guarda como mucho un ancla externa `{:locator :sample :fingerprint}` | no aplica: es la fuente |
+| **M** estructura | árbol de posiciones y proyecciones estructurales (etapa 1: *anchoring*) | **la caché verificable**, por determinismo bajo contrato de parse | se recomputa del archivo | sí, por parse determinista verificable contra la huella (identidad: `§21`) |
 | **G** hechos | `(R A B) @ W_i` (etapa 2: *hecho detectado*) con procedencia y sentido × verdad (`§5`) | **el paquete del grafo** + documentos `source` de decisiones humanas | grafo (nodos/aristas con evidencia) + índice booleano por contexto (derivado) | lo proyectado sí (motores); lo afirmado humanamente se reconstruye desde documentos de decisión |
 
 Regla que lo resume: **canónico ≠ persistido.** Un parse determinista es canónico *y* reconstruible;
-no hay que guardarlo completo en el CAS, hay que poder verificarlo. La huella comprueba vigencia
+no hay que guardarlo completo, hay que poder verificarlo. La huella comprueba vigencia
 del anchor en la etapa 1 (**anchoring**); no fija por sí sola la verdad del hecho en la etapa 2 (`§5`, `§21`).
 
 ---
 
-# Tema II — Documentos, clases, anclaje vs. generación y Merkle sobre lo trackeado (`§18`, `§9`, `§20`, `§7`)
+# Tema II — Documentos, clases, anclaje vs. generación (`§18`, `§9`, `§7`)
 
 ## 18. Clases, instancias e indexación (2026-10-08)
 
-Principio del dueño (decisiones 41–42); gobierna los modelos (actualiza `§9`) y el registro del store
-(actualiza `§10`). Detalle de diseño en `docs/v2/16-modelos-como-subgrafos.md` (**Spec 16 / `M1`**,
+Principio del dueño (decisiones 41–42); gobierna los modelos (actualiza `§9`). Detalle de diseño en `docs/v2/16-modelos-como-subgrafos.md` (**Spec 16 / `M1`**,
 redactado en Etapa A; implementación dependiente de `P1` y `K1`):
 
 1. **Todo documento es instancia de una clase.** No hay documentos sin clase.
@@ -249,36 +224,34 @@ redactado en Etapa A; implementación dependiente de `P1` y `K1`):
      modelo bajo `generic/md` con `untrack|delete` y resolución conjunta con tipados; perfiles finos
      por tipo de archivo y código especificados en Spec 16 / `M1`.)*
    - **Documento gobernado:** instancia de una clase común (un modelo); de una clase salen muchos
-     documentos. *(Estado implementado: `models` como descriptores EDN en `07-modelos-como-nodos.md`; modelos de subgrafo en Spec 16.)*
+     documentos. *(Modelos de subgrafo: Spec 16.)*
 2. **Lo que no calza se resuelve por herencia**, no forzando el árbol: `documento.resumen.resumen_tecnico`
-   hereda de `resumen` y agrega lo suyo. La jerarquía es un dato del store (Clojure
-   `derive`/`isa?`), inmutable y content-addressed. *(Estado: diseñado en Spec 16 `M1`, con fixtures en `test/fixtures/models/spec16_examples.edn`; aún no activo en runtime sobre modelos legacy de `07`.)*
+   hereda de `resumen` y agrega lo suyo. La jerarquía es un dato (Clojure
+   `derive`/`isa?`) e inmutable. *(Estado: diseñado en Spec 16 `M1`, con fixtures en `test/fixtures/models/spec16_examples.edn`.)*
 3. **Una clase cambiada es otra clase.** Las clases son inmutables: la clase con que se clasificó un
    documento sigue existiendo, y el documento sigue siendo instancia suya hasta que se reclasifique
    explícitamente. No hay "texto viejo" que recuperar: el documento se lee bajo el contrato con el que
-   se escribió. *(Estado implementado, `A1` / decisión 40: en Formato 4 el contrato `:contract` vive en la
-   **evidencia de la arista `reference` (`root → external`)**, no en la arista `derived` de `07`; la sucesión del modelo no lo altera. Spec 16 proyecta esta misma inmutabilidad al descriptor de anclaje/generación.)*
+   se escribió. Spec 16 proyecta esta misma inmutabilidad al descriptor de anclaje/generación.
 4. **No todo el texto se indexa.** Lo que se infiere de *modelo + contexto* (fórmulas de cortesía,
    "se despide atentamente Juanito Pérez", azúcar estilístico) se queda en el archivo y **no entra al
-   store**. Indexar es elegir qué de la estructura es conocimiento; no es meter el árbol entero en un
+   grafo**. Indexar es elegir qué de la estructura es conocimiento; no es meter el árbol entero en un
    zapato chino. *(Contrato objetivo; desarrollado en Spec 16.)*
 5. **Dónde se define cada cosa:**
-   - la **granularidad del perfil** por tipo de archivo se define **por store**;
+   - la **granularidad del perfil** por tipo de archivo se define **por proyecto**;
    - **qué es estructura y qué es contenido o azúcar** (cuándo un bloque extra amerita subclase, se
      indexa como contenido de un campo, o se ignora) se define **por documento**. *(Contrato objetivo.)*
-6. **Registro por documento en el store:** su anchor (ruta + fingerprint), la clase de la que es
+6. **Registro por documento:** su anchor (ruta + fingerprint), la clase de la que es
    instancia y el hash raíz de lo indexado. El árbol concreto, los bloques y los valores de los campos
-   son **caché** recomputable con `archivo + clase` y verificable contra el hash raíz. *(Estado
-   implementado: Formato 4 en `store.cljc`, `store_cache.cljc`, `docs.cljc`, `10 §11` — el árbol concreto vive en `<store>/cache/` y no se exige en el CAS.)*
+   son **caché** recomputable con `archivo + clase` y verificable contra el hash raíz.
 7. **Dos modelos distintos: anclaje y generación.** El template de v1 hacía las dos cosas a la vez
    (extraer y renderizar); en kimun se separan (`16-modelos-como-subgrafos.md`).
    - **Modelo de anclaje (lectura):** selector sobre la estructura de un source; ancla lo que es
-     conocimiento. Lo que no selecciona no entra al store.
+     conocimiento. Lo que no selecciona no entra al grafo.
    - **Modelo de generación (escritura)** (antes "composición"): cómo se produce un texto desde el
      grafo. Un documento puede tener un modelo de anclaje y varios de generación (carta formal,
      resumen, JSON…), y no tienen por qué coincidir. La herencia aplica a cada uno por separado.
    - El round-trip estricto de v1 (extraer y renderizar idéntico) deja de ser obligación: era
-     consecuencia de usar un solo template para las dos direcciones. *(Contrato objetivo en Spec 16; los modelos EDN vigentes de `07` conservan compatibilidad legacy hasta `M2`.)*
+     consecuencia de usar un solo template para las dos direcciones. *(Contrato objetivo en Spec 16.)*
 8. **El azúcar se observa en el nodo, no se declara.** Un nodo es azúcar:
    - **en anclaje**, porque no hay nada anclado a él;
    - **en generación**, porque es una fórmula sobre el AST desde el que se genera, o un string fijo.
@@ -287,11 +260,11 @@ redactado en Etapa A; implementación dependiente de `P1` y `K1`):
    con la corrección de `§21`/`2026-11-14`, la igualdad de contenido detecta identidad/reutilización
    de hash sin zanjar por sí sola la identidad del nodo ni si dos ocurrencias son un nodo o dos.)*
 9. **Documentos `source` y documentos `generado`s.** La autoridad depende de la dirección:
-   - **source (anclado):** el archivo es la verdad; el store guarda su anchor y solo los nodos con algo
+   - **source (anclado):** el archivo es la verdad; solo entran los nodos con algo
      anclado (`§18.6`, `§18.8`).
    - **generado:** la verdad son los **datos de la instancia** (valores de campos, relaciones) más su
-     modelo de generación; el archivo es una proyección regenerable. El store guarda esos datos; el
-     árbol del archivo es salida de la generación, no se registra. *(Corrección por hallazgo `F10` y retiro de modelos del desk el `2026-10-09`: no existe evidencia de instancia independiente fuera de los `.md` en el desk actual, y los modelos `desk/models/*.edn` fueron retirados dejando `kimun.include.edn` vacío; cuando `M2` regenere los modelos desde `16`, los documentos del desk se tratarán como `source` salvo donde exista una instancia durable independiente en el grafo.)*
+     modelo de generación; el archivo es una proyección regenerable. Los datos de la instancia se declaran; el
+     árbol del archivo es salida de la generación, no se registra. *(Hallazgo `F10`: el desk se trata como `source` salvo donde exista una instancia durable independiente en el grafo.)*
 
 ## 9. Modelos como tipos de subgrafo (P10; integrado con §18 y Spec 16)
 
@@ -302,66 +275,23 @@ redactado en Etapa A; implementación dependiente de `P1` y `K1`):
 - **Contrato objetivo (`M1`, `16-modelos-como-subgrafos.md`, depende de `P1` y `D0`/`K1` para implementarse):**
   - Un modelo se separa en **modelo de anclaje** y **modelo de generación**. Cada modelo es una clase
     inmutable en el árbol `models` (herencia con Clojure `make-hierarchy` / `derive` / `isa?`, `§18.2–3`).
-  - **Lenguaje de selección (`R3`, supera la duda original sobre Datalog):** el spike `R3` fijó
+  - **Lenguaje de selección (`R3`):** el spike `R3` fijó
     **selectores EDN puros evaluados sobre el substrato tree-sitter / AST** (sin esperar a Datalog
     para anclaje de modelos). Los selectores producen hechos de clasificación/anclaje sobre
     subgrafos estables; qué subgrafos emergen por descubrimiento (clustering / CHIC / SIA) y cómo se
     promueven pertenece a la Etapa C.
-  - Las marcas legacy (`⸢rev•campo⸥`, `render`, traits) quedan como azúcar de generación y la
-    "receta por bloque" de `04` deja de ser deuda estructural al pasar a selector EDN.
-- **Estado implementado hoy (`07-modelos-como-nodos.md`):**
-  - Descriptores EDN opacos con template de bloques (`markdown-it` / `kimun.surface.models.blocks`) y
-    composición `07`.
-- **Retirado / pendiente:** el descubrimiento automático (`CHIC`/`SIA`) requiere la capa G y vive en
+  - Las marcas `⸢rev•campo⸥`, `render` y traits son azúcar de generación y la «receta por bloque»
+    de `04` deja de ser deuda estructural al pasar a selector EDN.
+- **Pendiente:** el descubrimiento automático (`CHIC`/`SIA`) requiere la capa G y vive en
   Etapa C; la regeneración del desk (`M2`) espera la implementación de `M1`.
-
-## 20. Trackeable, trackeado y el Merkle de reconciliación (2026-10-09)
-
-Principio del dueño (decisión 44). Separa qué existe en el ambiente de qué entra al cálculo del
-store estable:
-
-1. **Trackeable** es la colección de todos los anchors posibles (todos los archivos del ambiente y
-   todos los nodos de su estructura). **Trackeado** es lo que alimenta el grafo de la KB: la
-   proyección que indexa el modelo de anclaje.
-2. **El Merkle del store estable es sobre lo trackeado.** Si cambia algo trackeado, la huella sube
-   hasta la raíz y se puede bajar solo por la rama que cambió, para **reconciliar localmente** sin
-   recalcular el resto.
-3. **Del árbol de un documento solo se registra (y se hashea como proyección) lo trackeado.** El resto
-   no se guarda ni entra al hash de lo trackeado: el fingerprint del archivo basta para saber que lo
-   **trackeable** cambió; la huella de la proyección dice si cambió lo **trackeado**. *(Esto fija la
-   frontera S→M de sensorización Merkle; no resuelve la identidad positiva de nodo de `§21` / `D0`.)*
-
-Separación de estratos sobre rutas e indexación de lo trackeado:
-
-- **Implementado en cortes (`C2a`, `C2b`, `C4`, `C5` de `K2a`, `3b2d6d5d`..`b4931b7c`):** planes resueltos fuera del CAS
-  (`f837069d`), mapa durable de entradas por ruta (`kimun.kernel.route`, `790007e2`), mantenimiento desde
-  `surface.docs` (`C2b`, `ff9d44c3`, `b776ae42`), informe de cobertura (`route-coverage` en
-  `stores check` y `stores verify`, `C4`, `2c56e680`) y el árbol Merkle por ruta (`C5`, `b4931b7c`,
-  `kimun.kernel.route-tree`). El mapa de rutas es de **esquema 2** (`10 §11.2`), el único que se abre:
-  un nodo por directorio. El cambio sube a la raíz por los nodos de su
-  camino y se baja solo por la rama que cambió (punto 2 de arriba): una escritura reescribe esos nodos,
-  `open` valida solo el nodo raíz y el diff baja por donde los hashes difieren.
-- **Límites de `C5` (pendientes en `K2a`, sin depender de `D0`):** no hay fan-out **dentro** de un
-  directorio: cada nodo del camino se lee, se rehashea y se reescribe entero, de modo que un directorio
-  ancho cuesta en proporción a sus hijos y un store con todo en un directorio paga por todas sus rutas en cada escritura; el
-  árbol acota la cantidad de nodos tocados, no hace el coste independiente del número de rutas. Enumerar
-  las rutas y la cobertura (`route-coverage`) leen el árbol entero. No está medido en un store real. Las
-  hojas son entradas por documento: los **campos** trackeados como hojas dependen de `K1`/`D0`
-  (`runs/subagents/2026-11-15-C5/EVIDENCE.md`).
-- **Pendiente (`K2b`, bloqueado por `K1`/`D0`):** retirar el índice `mmap` ordenado por hashes internos
-  y sustituir/retirar las tres aristas redundantes por documento cuando los IDs de nodo estén cerrados.
-- **Diagnóstico histórico (2026-10-09, previo a `K2a`):** en el primer corte del formato 4 sobre
-  el desk de este repo (433 KB, 539 docs), el store medía `2,51 MB`: `907 KB` correspondían al plan del
-  build en el CAS, `708 KB` al índice `mmap` por ids internos y `489 KB` a tres aristas repetidas por
-  documento (`reference`→modelo, `derived`→modelo, `reference`→archivo).
 
 ## 7. Anchors (P5, P8, P13, P15)
 
 | tipo | forma | invalidación / estado |
 |---|---|---|
-| **externo** | `:sign/:external {:locator :sample :fingerprint}`; el fingerprint es `<alg>:<hex>` de los bytes (decisión 11) | fingerprint ≠ hash actual ⇒ el documento está desactualizado (**implementado** en `02 §2.1`/`§6.4`; `§21`: detecta mutación, no define identidad) |
-| **estructural** | posición en un árbol de documento, u hoja + `[start end]` en grafemas NFC (decisión 32; `02 §4.1`) | por sucesión: hoja igual ⇒ `intact`; hoja cambiada ⇒ `orphan` ⇒ reconciliación ⇒ `drifted` ⇒ actor (decisiones 9–10). **Abierto `D0` (`§21`):** hoy la igualdad sigue por hash hasta `K1`, y los chunks en code points (`wittgenstein`) se mapean a grafemas NFC en la frontera (`S2`) |
-| **de evaluación** | derivado `:opaque {:format "edn/value"}` con aristas `derived` hacia expresión e inputs (`docs/archive/v2/09 §4`); motores `sci`, `shell:CMD` (opt-in), `llm:` | `anchor/states` sobre aristas `derived` (**No implementado**; archivado en `docs/archive/v2/09-evaluador-anclado.md`) |
+| **externo** | `{:locator :sample :fingerprint}`; el fingerprint es `<alg>:<hex>` de los bytes | fingerprint ≠ hash actual ⇒ el documento está desactualizado (`§21`: detecta mutación, no define identidad) |
+| **estructural** | posición en un árbol de documento, u hoja + `[start end]` en grafemas NFC (decisión 32; `02 §4`) | hoja igual ⇒ vigente; hoja cambiada ⇒ mutación o ausencia (`§21`). **Abierto `D0`:** hasta `K1` la igualdad sigue por hash, y los chunks en code points (`wittgenstein`) se mapean a grafemas NFC en la frontera (`S2`) |
+| **de evaluación** | derivado con aristas `derived` hacia expresión e inputs; motores `sci`, `shell:CMD` (opt-in), `llm:` | diseño en `drafts/diseno-evaluador-anclado.md` |
 
 Reglas vigentes y frontera de revisión:
 
@@ -407,7 +337,7 @@ Distinción base confirmada (separa cuatro funciones que el diseño content-addr
 |---|---|---|
 | **ID del nodo** | identidad propia del nodo, acuñada en el acto de marcarlo (contrato `D0`, abajo) | identificar las topologías marcadas y seguir su continuidad en el tiempo con niveles de abstracción; soportar vínculos |
 | **content** | lo que el nodo dice / expresa | el conocimiento |
-| **hash (Merkle)** | huella criptográfica del content o proyección | **sensorizar el ambiente**: comprobar si lo marcado cambió respecto de la huella registrada (`§20`) |
+| **hash (Merkle)** | huella criptográfica del content o proyección | **sensorizar el ambiente**: comprobar si lo marcado cambió respecto de la huella registrada |
 | **embedding** | ubicación semántica continua en un espacio multilingüe | vecindad, co-ocurrencia y búsqueda aproximada junto a relaciones discretas (`§1 P11, P15`) |
 
 Qué quedó **zanjado por el dueño (`2026-10-09` y `2026-11-14`)**:
@@ -435,11 +365,6 @@ Qué quedó **zanjado por el dueño (`2026-10-09` y `2026-11-14`)**:
    **declara** con transparencia que su soporte estructural se rompió). Si es mutación, el hash la
    detecta. Un símbolo nuevo nace en el contexto de su documento; ascenderlo de contexto o declararlo
    `equivalent` es curaduría explícita.
-6. **Consecuencia para el store actual (`§20`):** el **plan del build** en el CAS e índices por
-   ids-hash (`mmap` por hash) cumplen funciones técnicas de código/caché, no de identidad ni de
-   registro de conocimiento; pueden eliminarse o moverse a caché (`K2a` inició el camino por ruta; `K2b`
-   espera `D0`/`K1`).
-
 **Contrato de identidad y continuidad en S–M (`D0`, derivado por el concilio el `2026-11-15`).**
 Las reglas son **inferencias del concilio** a partir de lo zanjado arriba; ninguna es texto del
 dueño. Resumen (reglas `I1–I13`, casos y contraste de lecturas en
@@ -468,86 +393,20 @@ dueño. Resumen (reglas `I1–I13`, casos y contraste de lecturas en
    localizador). Por defecto es una mutación; el reemplazo se declara. Vale en cada nivel: lo
    reemplazado es la extensión marcada (archivo, sección, campo).
 6. **El sensor propone; el cierre, la continuidad y la proyección entre contextos se declaran.**
-7. **El id** es único en el store que lo acuña, nunca reutilizado, opaco al contenido, a la ruta
+7. **El id** es único en el sistema que lo acuña, nunca reutilizado, opaco al contenido, a la ruta
    y a la coordenada de una relación, y estable de por vida. Direccionar **valores** por hash
    sigue siendo válido; lo que no puede es servir de identidad de una unidad.
 
 Qué queda **pendiente tras `D0`**, y nada de ello es una pregunta al dueño sobre identidad:
 
-- **Implementación (`K1`)**: llevar el contrato al kernel debajo del nivel documento, donde hoy
-  bloques y texto se identifican por contenido; formato del id. **Actualización 2026-11-15
-  (K1a):** el arrastre de identidad a nivel **documento** al reconstruir un store está hecho
-  (`include build --rebuild` reutiliza id de documento e id de árbol por ruta cualificada y
-  declara en `:identities` lo que no puede seguir). **K1b:** el re-anclaje y el cierre a nivel
-  documento son declaraciones (`docs reanchor NAME FILE --reason`, `--reason` en
-  `docs untrack|delete`) y kimun no mueve archivos ni detecta
-  movimientos. **K1c:** cada campo de primer nivel que el modelo de un documento tipado
-  selecciona es una unidad con id propio (ULID acuñado la primera vez que el campo se registra,
-  persistido en el descriptor del árbol como `:units {campo id}`: es store, no caché) y estado
-  `anchored|missing`; la ausencia no la termina (sigue con su id) y renombrar un campo es una
-  unidad `:missing` más otra nueva, sin linaje declarable todavía. *(Las decisiones de K1c
-  —qué es una unidad, su anclaje, su identidad, la continuidad, la ausencia y el renombrado— son
-  **inferencias del concilio/equipo**, no palabras del dueño.)* Quedan fuera: documentos
-  genéricos, campos anidados e ítems de lista, documentos `:inline` o de formato < 4, ids de
-  modelos, linaje de unidades de campo (el cierre llegó con K1f), y G. Pendientes reales de `K1`: las unidades de
-  **sección y bloque** (esperan la serie `S2a` → `K1e` → `S2b`), los campos anidados e ítems de
-  lista, el linaje de unidades de campo y copiar/dividir/fusionar con linaje
-  declarado. **K1d (inferencia del equipo):** un rebuild conserva el **árbol `models`** y la
-  **versión y el contrato** de cada modelo: mismo contrato ⇒ misma versión (y misma dirección
-  del descriptor); contrato distinto ⇒ versión vieja + 1 (la versión no retrocede); nombre
-  nuevo ⇒ versión 1. El hash de un descriptor es la **dirección de un valor** (el contrato de
-  una versión de la clase), **no la identidad de una unidad**: `K1d` no decide si un modelo es
-  unidad del grafo. **Cuestión abierta para `M1`:** `07` llama a los modelos «nodos del
-  árbol»; si en `M1` pasan a ser unidades del grafo deberán recibir **identidad propia** según
-  `D0` (acuñada al marcarlos, no su hash), y la dirección por contenido seguirá siendo solo la
-  del valor de cada versión. **K1e (2026-11-15, inferencia del equipo):** las unidades de
-  **sección y bloque** se marcan por **declaración** (`docs mark`), con id propio acuñado al
-  marcarlas y su anclaje (localizador de `S2a` + contrato) guardado en el descriptor del árbol
-  (`:marks`, store). Su estado se deriva contra el texto leído ahora —`anchored`, `mutated`,
-  `ambiguous` o `missing`— y, si hay evidencia, se proponen **candidatos**; **kimun no decide
-  continuidad**: una escritura normal registra la huella nueva de una marca `mutated` y no toca
-  las demás, y el cambio de anclaje o el cierre los declara un actor (`docs mark --unit`,
-  `docs unmark`). Quedan fuera: copiar/dividir/fusionar con
-  linaje, marcas dentro de un bloque (`S2b`), que el sensor informe estados de marcas, y los
-  documentos `:inline` o de formato < 4. **K1f (2026-11-15, inferencia del equipo):** el
-  **cierre** de una unidad de campo y el **traslado** de una unidad (marca o campo) a otro
-  documento son declaraciones con `--reason`. `docs unmark
-  NAME ID --reason` cierra una unidad de campo: la id sale de `:units`, no se reutiliza, y un
-  campo que sigue en el payload recibe una id **nueva** en la escritura siguiente (el reemplazo
-  se declara, regla 5). `docs mark OTHER --unit ID --from NAME (--locator L | --field F)
-  --reason` traslada la unidad con la **misma** id en **una** revisión (`:declared {:kind
-  "unit-move"}` con origen y destino); no se funde: un localizador o un campo de destino que ya
-  tiene unidad se rechaza (hay que cerrar la otra antes). kimun no detecta ni propone ningún
-  cierre ni traslado. Siguen fuera: renombrar un campo dentro del documento y el linaje entre
-  unidades (esperan decisión del dueño). **K1h (2026-11-15, inferencia del equipo):** una **clave
-  anidada** de un campo estructurado y un **ítem** de un campo lista de un documento tipado se
-  marcan **por declaración** (`docs mark NAME --field F --index N` o `--path a.b`; el lugar
-  de `§20`: los anclajes más finos se declaran por instrucción): nada por debajo del primer
-  nivel se acuña solo (la unidad de cada campo de primer nivel sigue acuñándose sola, K1c). Es
-  una marca más del descriptor (`:kind :item` o `:nested`, localizador `{:field F :index N}` o
-  `{:field F :path [k …]}`) con los **mismos estados y candidatos** que K1e, el mismo re-anclaje
-  con `--reason`, el mismo cierre y el mismo traslado; la huella es el hash canónico del valor
-  extraído y no entra en ningún hash del documento. La posición de un ítem se desplaza al
-  insertar: por eso el estado se decide con localizador y huella, y ante la duda se **proponen**
-  candidatos (solo dentro del mismo campo; dos ítems iguales son dos unidades y el 1:n los lista
-  todos) y kimun no elige. Si el campo padre deja de extraerse, todas sus marcas pasan a
-  `missing` y conservan su id (la ausencia no termina la unidad); cerrar la unidad del campo
-  padre no cierra las marcas de sus ítems. Quedan fuera: ítems dentro de ítems, documentos
-  genéricos (sin campos: `docs/not-anchored`), el sensor, el renombrado y el linaje. **S2b-r (2026-11-15, inferencia
-  del equipo):** un **rango de texto dentro de un bloque** (párrafo o encabezado) se marca **por declaración**
-  (`docs mark NAME --locator B --range S:E`; nada se acuña solo) y es una marca más (`:kind :span`, localizador
-  `{:block B :range [S E]}`): el rango `[S E)` cuenta **grafemas del texto plano NFC** de esa hoja (sin el
-  marcado inline; `02 §4.1`, decisión 32) y la huella es la del subtexto. Tiene los mismos estados, candidatos
-  (los otros tramos del documento con ese subtexto, no solo del mismo bloque, para que un desplazamiento de
-  ordinal no pase por una edición en el sitio; se listan todos y kimun no elige), re-anclaje con `--reason`,
-  cierre y traslado que K1e–K1h, y no entra en ninguna huella. Se rechaza declarado, sin ajustar ni escribir:
-  un rango vacío o mal formado, uno que pasa del texto, y un bloque sin texto plano (código, lista, cita,
-  opaco o fuera del perfil). Un rango en grafemas no puede partir un grafema; el rechazo de uno en code points
-  que lo parte vive en `kimun.surface.markdown.offsets` (S2b-cp), no cableado a ningún comando. Quedan fuera las
-  anclas como extremo de aristas (`S2b-anclas`), el sensor y el linaje. `K2b`, esa serie y la implementación de `M1` esperan a
-  `K1`.
-- **Alcance sobre `01 §4` principio 3 y decisiones `1`, `3`, `4` de `05`**: se revisa al
-  implementar `K1`, en lo que toca a unidades.
+- **Implementación (`K1`)**: llevar el contrato a las declaraciones y al sensor: unidades con id
+  propio acuñado al marcarlas (único, nunca reutilizado, opaco a contenido y ruta), estados
+  `anchored|mutated|ambiguous|missing` con candidatos propuestos (kimun no decide continuidad),
+  cierre y traslado declarados con actor y razón, y linaje declarado para copiar, dividir y
+  fusionar. Las decisiones de cada unidad son **inferencias del concilio/equipo**, no palabras del
+  dueño. `M1` y las anclas como extremo de aristas esperan a `K1`.
+- **Alcance sobre `01 §4` y las decisiones de `05`**: se revisa al implementar `K1`, en lo que toca
+  a unidades.
 - **Diseño de G, no de S–M**: la base de la recursión de `(R A B)` (un store finito no puede
   cumplir a la vez «todo hecho es un trío», «sus términos son siempre hechos» y «sin ciclos»),
   si en G una observación pasa a ser un nodo (en S–M no lo es), y la lógica de verdad y sentido (`D-G`). Registrado sin regla
@@ -623,8 +482,7 @@ octubre puesto en revisión**:
 
 ## 6. Conflicto lógico (P4)
 
-Tercer tipo de conflicto, junto al estructural (`ConflictSet`, `02 §5.2`, **implementado**) y al de
-anclaje (`drifted`, decisiones 9–10, **implementado**). *(El conflicto lógico completo es Contrato
+Conflicto lógico, distinto del de anclaje (la huella deja de sostener vigencia, `§21`). *(El conflicto lógico completo es Contrato
 objetivo de la capa G, Etapa C):*
 
 - Lo produce el evaluador de sentido al detectar incompatibilidad dentro de un `W_i` o al proyectar
@@ -639,12 +497,11 @@ objetivo de la capa G, Etapa C):*
 
 ## 8. Evaluación en dos etapas (P7, P9)
 
-> **Contrato objetivo (Etapa C, posterior a `G1`).** Ninguna parte del evaluador `G` ni del evaluador
-> anclado (`docs/archive/v2/09`) está implementada hoy.
+> **Contrato objetivo (Etapa C, posterior a `G1`).** Ninguna parte del evaluador `G` está implementada hoy (el evaluador anclado: `drafts/diseno-evaluador-anclado.md`).
 
 ```
 pregunta (EDN)
-  → resolver símbolos        cascada de `09 §2`: :resolved | :ambiguous (exit 2) | :missing (exit 1)
+  → resolver símbolos        cascada: :resolved | :ambiguous (exit 2) | :missing (exit 1)
   → recorrer el grafo        Datalog sobre triples con procedencia (índice derivado; R1)
   → evaluar en el W_i        álgebra booleana: V_i, S_i, I; cierre según propiedades de R (§4)
   → respuesta                {:answer :truth :sense :justification [aristas con evidencia] :citations [spans]}
@@ -682,201 +539,62 @@ coordina la sensorización, persistencia, indexación y consulta:
 
 ## 12. Decisiones
 
-Reúne las decisiones `21–46` (numeradas a continuación de `05 §3`), señalando explícitamente su
+Reúne las decisiones `21–46` (los números faltantes describían mecanismos retirados y no se reutilizan) (numeradas a continuación de `05 §3`), señalando explícitamente su
 **estrato actual**, el **documento dueño** y la **evidencia/tests asociados** (`F18`).
 
 | # | decisión | estrato / estado | dónde vive | evidencia / tests |
 |---|---|---|---|---|
-| 21 | Autoridad partida por clase: bytes → archivo (+git), estructura → caché/pool verificable, hechos → grafo + docs de decisión (revisa `01 §4.1`) | **Parcialmente implementado** (S/M en Formato 4; G objetivo) | `14 §2`, `01 §4`, `05 §3` | `docs_test` |
+| 21 | Autoridad partida por clase: bytes → archivo (+git), estructura → caché verificable, hechos → grafo + docs de decisión | **Parcialmente implementado** (G objetivo) | `14 §2`, `01 §4`, `05 §3` | — |
 | 22 | Todo hecho vive en un `W_i`; contexto por defecto = documento `source`; ruteo solo por proyecciones promovidas | **Contrato objetivo** (bloqueado por `G1`/`D0`) | `14 §3`, `05 §3` | `manifest.edn` `C01–C02` |
 | 23 | `R`, `A`, `B` en taxonomías con herencia (`isa?`); propiedades algebraicas de `R` por contexto; vocabulario `L_i` en EDN (`source`) | **Contrato objetivo** (herencia usada en docs/tags; reglas G esperan `G1`) | `14 §4`, `05 §3` | `semantic_test`, `manifest.edn` `C06–C08` |
 | 24 | Afirmación en arista `projection` + `V`/`S` por `(hecho, W_i)` + promoción explícita a `TRUE` | **EN REVISIÓN (`D-G`)** | `14 §5`, `drafts/capa-g-dudas.md` | — (bloqueado hasta cierre `D-G`) |
 | 25 | Conflicto lógico vive fuera del pool; se resuelve por transacción (separar contextos, retractar, fuente equivocada); nunca en silencio | **Contrato objetivo** (`G1`, Etapa C) | `14 §6`, `05 §3` | `manifest.edn` `C11` |
 | 26 | Evaluación booleana por matrices `W_i`, índices derivados, nunca `p×p` global | **Contrato objetivo** (`G1`, Etapa C) | `14 §8`, `05 §3` | — |
-| 27 | Formato 4 del store: registro por documento + caché de árbol/bloques en `<store>/cache/`; `:content :inline` opcional; log bajo `:git :ignore` | **Implementado** (`S1c`, Formato 4; `K6` en Markdown implementado; `K2b` pendiente de `D0`) | `10-escala.md §11`, `14 §19`, `05 §3` | `revision_format2_test`, `store_size.clj` |
-| 28 | Modelo = símbolo-tipo + selector + proyecciones; template v1 como caso especial | **Especificado (`M1`) / Parcial** (v1 implementado; selector EDN en diseño objetivo) | `16-modelos-como-subgrafos.md`, `07-modelos-como-nodos.md`, `14 §9` | `spec16_models_contract_test` |
+| 28 | Modelo = símbolo-tipo + selector + proyecciones; template v1 como caso especial | **Especificado (`M1`) / Parcial** (v1 implementado; selector EDN en diseño objetivo) | `16-modelos-como-subgrafos.md`, `14 §9` | `spec16_models_contract_test` |
 | 29 | Tree-sitter como pod es el parser de la capa M, por fases; SLDB-MD perfil cerrado; `blocks.cljc` como oráculo | **Implementado** (fase 1 `blocks` `1099/1099`; fase 2 `cst_ast` en `S1`) | `04-superficie-markdown.md`, `14 §11` | `cst_test`, `segments_test` |
 | 30 | Datalog para consulta de G; Datalevin (pod) candidato con respaldo in-process; índice G derivado | **Spike `R1` cerrado / Contrato objetivo (`G2`)** | `14 §8`, `12 §1` | `runs/research/2026-10-08/R1-report.md` |
 | 31 | Salida de prompt como `proposed` + políticas de promoción (harness) | **EN REVISIÓN (`D-G`)** (no existe categoría `"propuesto"`) | `14 §7`, `drafts/capa-g-dudas.md` | — |
 | 32 | Unidad de anclaje = hoja + grafemas NFC; chunks en code points mapeados al entrar | **Parcialmente implementado** (hojas/grafemas en M; cruce completo es `S2` tras `K1`) | `02-sustrato-computacional.md §4.1`, `14 §7` | `anchor_test`, `cst_ast_test` |
-| 33 | Unidad de escritura = revisión por acción + log de hechos append-only consolidado en revisiones | **Parcialmente implementado** (revisión por acción en Formato 4; stream de hechos G es objetivo) | `14 §16`, `02 §5`, `10 §11` | `revision_test`, `store_test` |
 | 34 | Transversales de primera clase = pack mínimo de autodescripción (clase, procedencia, `W_i`, kimun) | **Contrato objetivo** | `14 §1 P13`, `14 §16` | — |
 | 35 | Cualquiera propone (selector, motor, LLM); el humano tiene la autoridad máxima | **Principio vigente / Contrato objetivo** (UI pendiente) | `14 §16`, `01 §4` | — |
 | 36 | Diccionario de signos cortos = otro grafo, diferenciable por contexto `W_i` | **Contrato objetivo** | `14 §1 P14`, `14 §4` | — |
 | 37 | Hechos almacenados en la forma más simple (CAS) + caché de derivados con clave por inputs | **Contrato objetivo** (caché de árbol ya existe; derivados G en Etapa C) | `14 §12`, `05 §3` | — |
 | 38 | Embeddings multilingües sin idioma fijo ni plantilla declarada sobre forma canónica (`dog/perro/hund`) | **Contrato objetivo** (`G3`; corrige `Q13`) | `14 §1 P15`, `14 §7` | — |
-| 39 | Lenguaje de selección por spike en etapa A + índice por revisión derivado también en `:git :track` | **Mixto**: spike `R3` cerró selector EDN (`M1`); en el índice por ruta están implementados los cortes `C2a`/`C2b`/`C4`/`C5` de `K2a` (árbol Merkle por directorio en stores nuevos; pendiente el coste dentro de un directorio ancho) | `16-modelos-como-subgrafos.md`, `14 §20`, `10 §11` | `spec16_models_contract_test`, `route_store_test`, `routes_test` |
-| 40 | Todo documento se lee bajo el contrato con el que se escribió (`:contract` en evidencia de arista `reference` root→external) | **Implementado (`A1`, `2026-10-08`)** | `06-superficies-y-cli.md`, `07-modelos-como-nodos.md`, `14 §18.3` | `typed_docs_test` |
-| 41 | Todo documento es instancia de una clase; herencia con `derive`/`isa?`; clase cambiada = otra clase | **Parcialmente implementado** (`K3` clase genérica cerrado en `076be35b`, `43d9db6d`; Spec 16 `M1` redactado, runtime M1 espera `P1`/`D0`) | `14 §18`, `16-modelos-como-subgrafos.md`, `10 §11` | `spec16_models_contract_test`, `typed_docs_test` |
+| 41 | Todo documento es instancia de una clase; herencia con `derive`/`isa?`; clase cambiada = otra clase | **Parcialmente implementado** (clase genérica; Spec 16 `M1` redactado, runtime M1 espera `K1`) | `14 §18`, `16-modelos-como-subgrafos.md` | `spec16_models_contract_test`, `typed_docs_test` |
 | 42 | Anclaje y generación son modelos distintos; azúcar en nodo; `source` vs `generado` | **Especificado (`M1`)** (desk actual tratado como `source` tras retiro de modelos legacy, `F10`) | `14 §18.7–9`, `16-modelos-como-subgrafos.md` | `spec16_models_contract_test`, `manifest.edn` |
-| 43 | Tres capas: caché, store estable (hashes/anchors, nunca contenido) y grafo (`kimun.graph.*` paquete aparte) | **Parcialmente implementado**: `Formato 4` en `main`; primer corte de `P1` implementado (`70b8abe9`: `kimun.graph.*` con anillo en `bb lint`; modelos/`semantic`/`edges` pendientes de `M1`/`D0`); `K2a` con cortes `C2a`/`C2b`/`C4` implementados y estructura Merkle incremental/coste pendiente | `14 §19`, `12 §1`, `03 §1` | `lint_test` |
-| 44 | Trackeable vs. trackeado; Merkle del store estable por ruta sobre lo trackeado; plan fuera del CAS | **Parcial (`K2a`)**: cortes `C2a`, `C2b`, `C4` y `C5` implementados (`3b2d6d5d`..`b4931b7c`: plan fuera del CAS, mapa durable de rutas y, en stores nuevos, árbol Merkle incremental por directorio con descenso local — esquema 2, el único que se abre); **pendiente el coste dentro de un directorio ancho (sin fan-out) y medir en un store real**; retirada de `mmap`/aristas redundantes es `K2b` (`D0`/`K1`) | `14 §20`, `10 §11`, `10 §11.2`, `06-superficies-y-cli.md` | `route_store_test`, `route_tree_test`, `route_tree_store_test`, `route_schema_test`, `routes_test`, `c4_route_rebuild_test` |
-| 45 | Formato 4 implementado (`S1c`): registro por documento y árbol como caché por hash en `<store>/cache/` | **Implementado (`S1c`)** | `10-escala.md §11`, `05 §1` | `diagnostics_test` |
 | 46 | El hash detecta mutaciones; no es identidad (ni lugar es identidad positiva; dirección `2026-11-14`) | **Contrato S–M derivado por el concilio (`D0`, 2026-11-15)**; implementación pendiente | `14 §21`, `runs/research/2026-11-15/concilio/d0-contrato-sintesis.md`, `drafts/fuentes-identidad.md` | **Sin código todavía**: lo implementa `K1`; `K2b`, `S2` y `M1` esperan a `K1`; `G1` además a `D-G` |
 
 ## 13. Etapas (P12)
 
-Estado real de ejecución por etapa (el backlog vivo y dependencias residen en
-`docs/v2/12-ecosistema-y-pendientes.md §1`):
+El backlog vivo y sus dependencias residen en `docs/v2/12-ecosistema-y-pendientes.md §1`; el plan por
+etapas, en `drafts/plan-producto.md`.
 
-- **Etapa S — Base de octubre completada + cortes S/M cerrados y pendientes:**
-  - **Base S de octubre completada (`2026-10-08/09`, `runs/research/2026-10-08/S{1,1b,1c,2}-report.md`):**
-    Formato 3 → Formato 4 en disco (`S1`, `S1b`, `S1c`, `10 §11`) y parser M fase 1 por pod
-    `tree-sitter` empaquetado (`etapa S.2` de octubre: `blocks` `1099/1099` en corpus + desk).
-  - **Cortes S/M con implementación cerrada en `main` (`2026-11-14`):**
-    - **`K3` (cerrada):** documentos sin modelo registrados bajo la clase genérica `generic/md` con
-      `docs untrack|delete` y resolución conjunta con documentos tipados (`076be35b`, `43d9db6d`;
-      evidencias en `runs/subagents/2026-11-14-K3/` y `2026-11-14-K3-untrack/`).
-    - **`K8` (cerrada):** la ruta relativa es el nombre cualificado y el nombre corto es un alias
-      que falla con `docs/ambiguous` ante colisión (`bcd85a53`, integrado con rutas en `ff9d44c3`;
-      evidencia en `runs/subagents/2026-11-14-K8/`).
-    - **`C1` (cerrada y luego borrada el 2026-11-15):** la guarda `before-image` y el chequeo
-      `source-graph-check` vivían en el grupo `adapters`, que ya no existe (historial git:
-      `cdce1cb9`, `3902731d`).
-    - **Sensorización (`stores sense` y `stores heartbeat`):** observación read-only de señales
-      (`c07c0e0c`, `runs/subagents/2026-11-14-sense/`) y daemon NDJSON de sensorización (`86a0ba42`,
-      `08e2bbb4`, `f0619f7a`, `runs/subagents/2026-11-14-heartbeat*`).
-  - **Cortes S/M con avance parcial (siguen abiertos sin esperar a `D0`):**
-    - **`K2a` (parcial — cortes `C2a`, `C2b`, `C4` y `C5` implementados; quedan límites de coste):**
-      planes resueltos fuera del CAS (`f837069d`), primitiva y mapa durable de rutas (`3b2d6d5d`,
-      `ecb30774`, `790007e2`), mantenimiento desde `surface.docs` (`C2b`: `ff9d44c3`, `b776ae42`),
-      cobertura de rutas en `stores check|verify` (`C4`: `2c56e680`; evidencias en
-      `runs/subagents/2026-11-14-k2a-*` y `2026-11-14-C2b/`) y **árbol Merkle incremental por ruta
-      (`C5`: `b4931b7c`, `runs/subagents/2026-11-15-C5/`)**: el store es de esquema 2 (un nodo
-      por directorio, descenso local; `10 §11.2`).
-      **Sigue pendiente:** el coste dentro de un directorio ancho (no hay fan-out: un directorio plano
-      cuesta en proporción a sus hijos) y medirlo en un store real; las hojas por campo son de `K1`/`D0`.
-    - **`K6` (implementada para Markdown; selectores de código con `M1`):** el digest y comparación
-      del contrato de parse están implementados en `555b2dbc` (`10-escala.md §11.1`, evidencia
-      `runs/subagents/2026-11-14-K6/`), y el corte de `rebuild-mismatch` añade el recálculo puro
-      en memoria (`rebuild-tree`/`rebuilt-root`, sin escribir en `<store>/cache/`): `stores
-      check|health|sense|heartbeat` distinguen fuente mutada (`source/*`), contrato cambiado
-      (`contract/changed`) y reconstrucción divergente bajo la misma fuente y contrato
-      (`contract/rebuild-mismatch`), reparable tras decisión con `docs update` (evidencia en
-      `runs/subagents/2026-11-15-k6-rebuild-mismatch/`); resta únicamente la extensión a documentos
-      de código al implementar `M1`.
-    - **`S1` fase 2 del parser M (`cst_ast.cljc`, `KIMUN_PARSER=treesitter`, cerrada 2026-11-15;
-      nota 2026-12-01: la bandera y el parser in-process se borraron por la decisión 13, el pod
-      es el único lector de Markdown, `04 §11.2`):**
-      base reconciliada en `65ca4b5f`, `03a9f552`, `6930afa8` (evidencia `runs/subagents/2026-11-14-s1-cst-ast/`),
-      paridad `735/735` documentos reales en corpus + desk y **0 divergencias de AST en 500 y
-      3000 documentos libres muestreados** (`runs/subagents/2026-11-15-S1/`): el ~3 % era la medición
-      histórica de `66ff1e9c`, con la vista pod-driven. Lo que resta es cobertura pod-driven (619
-      bloques de 500 documentos que la vista no adopta) y pasa a la fase 3 (`S2`, `04 §11.2`).
-  - **Fase 3 del parser M (espera a `K1`):**
-    - **`S2` fase 3 del parser M (`12 §1` — anclas por rangos de bytes / nodos del CST):**
-      **espera a `K1`**, la implementación del contrato `D0` (`runs/research/2026-10-08/R2-report.md §5`; distinta de la
-      `etapa S.2` de octubre que empaquetó el pod de bloques). Para que no haya ciclo con `K1` (que
-      necesita un localizador estable para dar identidad a secciones y bloques), se parte en
-      `S2a` (anclas CST como evidencia, **sin identidad**; no espera a nada) → `K1e` (unidades de
-      sección y bloque) → `S2b` (anclas que referencian ids de unidad): lo que espera a `K1` es
-      `S2b` (`12 §1`; inferencia del equipo, 2026-11-15). **S2a (2026-11-15, inferencia del
-      equipo):** las anclas por nodo estructural están implementadas como **evidencia sin
-      identidad** (`docs anchors`, `kimun.surface.markdown.anchors`): localizador, huella y
-      rangos cuando la capa de bloques concuerda 1:1 con el AST; `K1e` les dará identidad al
-      marcarlas y `S2b` las referenciará.
-- **Etapa A — Arquitectura sostenible:**
-  - `M1` redactado y contratado (`ac09b764`, `docs/v2/16-modelos-como-subgrafos.md`; implementación
-    espera `P1` y `K1`/`D0`);
-  - `T01` cerrado (`9e106029`, `docs/v2/tests/wittgenstein-manifest.md`, `C01–C28`);
-  - `P1` primer corte integrado (`70b8abe9` + fix `971b6b2c`, `runs/subagents/2026-11-15-P1/`):
-    `kimun.graph.*` con anillo en `bb lint` y cruce declarado `kimun.surface.semantic` →
-    `kimun.graph.io` (mover `models.*`, `semantic` y `edges` espera `M1` y `D0`);
-  - `DOC1` cerrado (este reordenamiento por tema, `F18`; contrato en `test/kimun/doc14_contract_test.cljc`,
-    evidencia en `runs/subagents/2026-11-15-doc1-spec14-por-tema/`);
-  - `K1` (implementación del contrato `D0`, ya derivado; no espera al dueño). Esperan a `K1`: `K2b`, resto de `P1`, `S2` (fase 3); `15-capa-g.md` (`G1`) espera además a `D-G`.
+- **Etapa S — Capa S/M:** parser M por el pod `tree-sitter` (el único lector de Markdown, `04 §11.2`);
+  anclas por nodo estructural como evidencia sin identidad; sensorización con git (`stores sense|changed|seen|heartbeat`).
+  **Fase 3 del parser M** (anclas por rangos de bytes / nodos del CST, `S2`) espera a `K1`, la
+  implementación del contrato `D0`; para que no haya ciclo con `K1` se parte en anclas CST como
+  evidencia (sin identidad) → unidades de sección y bloque (`K1`) → anclas que referencian ids de unidad.
+- **Etapa A — Arquitectura sostenible:** `M1` redactado y contratado (`docs/v2/16-modelos-como-subgrafos.md`;
+  implementación espera `K1`/`D0`); manifiesto de inclusión de wittgenstein `C01–C28`
+  (`docs/v2/tests/wittgenstein-manifest.md`); layout Polylith (`19-polylith.md`); `K1` implementa el
+  contrato `D0` (ya derivado; no espera al dueño). Esperan a `K1`: `S2` (fase 3); `15-capa-g.md` (`G1`)
+  espera además a `D-G`.
 - **Etapa C — Completar el sistema nervioso y la capa G:** motores (`Matrix`/wittgenstein por
-  protocolo, descompositor, embeddings `G3`), Datalog `G2`, evaluación en dos etapas de punta a
-  punta, descubrimiento de modelos, `M2` (regeneración de modelos del desk), `C2` (cliente Python y
-  HTTP `graph_ui`; retirada el 2026-11-15 y, el mismo día, el wrapper Python quedó diferido hasta que kimun esté probado: decisión 47, ver `12 §1`) y heartbeat asíncrono completo (`2026-11-14`, por especificar).
+  protocolo, descompositor, embeddings `G3`), evaluación en dos etapas de punta a punta, descubrimiento
+  de modelos, `M2`, y heartbeat asíncrono completo (por especificar). El wrapper Python (`C2`) se
+  agrega solo cuando kimun esté probado (decisión 47; `12 §1`).
 
 ## 14. Promesas (resumen; la traza viva está en `tests/promises.md`)
 
-La tabla promesa → test, con la evidencia implementada (incluidos formatos 3 y 4), vive en
-`tests/promises.md`. Resumen normativo y límites medidos:
+La tabla promesa → test vive en `tests/promises.md`. Resumen normativo:
 
-- Un documento `source` sin cambios conserva intactos sus anchors tras un `rebuild` (`hoja igual ⇒ mismo id` en el esquema actual; sujeto a revisión al resolverse `D0`).
-- Cambiar una hoja marca `orphan` solo lo anclado a ella; el resto conserva anclaje (`intact`).
-- `include build` / `include build --rebuild` sobre fuentes idénticas estabiliza el registro trackeado y su `route-root` (`C4`, `c4_route_rebuild_test`).
-- **Límite heredado del formato 4 inicial (en reducción con `K2a`–`K2b`):** en la medición de `2026-10-09`, el store del desk (`2,51 MB`) pesaba más que el texto indexado (`433 KB`) por retener el plan del build en el CAS, `mmap` por ids internos y tres aristas por documento (`§20`); además, en disco real de `4 KB`/bloque `K4` (packfiles) sigue pendiente (`tests/parity-v1.md §5`).
+- Un documento `source` sin cambios conserva intactos sus anchors (sujeto a revisión al resolverse `D0`).
+- Cambiar una hoja deja huérfano solo lo anclado a ella; el resto conserva anclaje.
 - **Contratos aún NO implementados (capa G):** conflicto lógico al unir contextos (`§6`), promoción controlada de verdad (`§5`, pendiente `D-G`) y evaluación booleana en dos etapas (`§8`).
-- **Segmentación Markdown:** `tree-sitter pod` coincide `1099/1099` con `blocks.cljc` en corpus + desk (medición del `2026-10-09`; su prueba diferencial se borró con la paridad v1).
 
 ## 15. Qué revisa de los documentos vigentes
 
 | documento | qué cambia o precisa respecto a su texto actual | estado de integración |
 |---|---|---|
-| `01 §4.1` (y principio 3 en `D0`) | "el pool es la fuente de verdad" → autoridad partida por clase (`§2`, decisión 21). El principio 3 («identidad = contenido») queda **pendiente bajo `D0`** (`§21`, decisión 46) | `§2` vigente por tabla de autoridad; `§21` abierto en `D0` |
-| `04` | hojas `:text` con contenido por referencia (`Formato 4`); el mapeo AST → árbol de caché sigue determinista | Implementado en Formato 4 (`10 §11`) |
-| `07` | modelo = símbolo-tipo + selector EDN + generación (`§18`, Spec 16); `:contract` en Formato 4 se registra en la evidencia de la arista **`reference` (`root → external`)**, no en `derived` (decisión 40 / `A1`) | `A1` implementado en Formato 4; selector EDN en Spec 16 (`M1`, pendiente de implementación) |
-| `10` | formato 4 (`10 §11`) es el formato actual; un store de otro formato no se abre y se reconstruye con `include build --rebuild` (`10-escala.md §8`), superando la nota histórica de `§10` | Implementado (`10-escala.md`, `05-estado.md`) |
-| `11 §1` | tree-sitter como pod en proceso (`etapa S.2`, decisión 29); perfil `propositions` para Etapa C (`§11`) | Pod implementado; chequeo `C1` implementado; `propositions` es objetivo |
-| `12 §3` | wittgenstein/Matrix = productor y evaluador externo por protocolo, no almacén; inventario en `tests/wittgenstein-manifest.md` (`T01`) | `T01` cerrado; `12 §3` pendiente de reescritura junto a `G1` |
-| `docs/archive/v2/09` | rescatado como referencia de anchors de evaluación (`derived`, `§7`), aún no implementado | Archivado (`no implementado`) |
-
----
-
-# Tema VI — Registro histórico (`§10`, `§17`)
-
-> Se conservan aquí las secciones que documentan decisiones y diagnósticos fechados en el punto de
-> partida (`2026-10-08`), aclarando explícitamente qué superó el contrato implementado posterior para
-> no reescribir la historia ni confundirla con especificaciones vigentes (`F18`).
-
-## 10. El store (lo que cambia en disco) — sección histórica
-
-> **Sección histórica del formato 3 (`2026-10-08`).** Sustituida por el registro por clase/documento de
-> `§18`–`§20` y por el **contrato implementado del formato 4** en **`docs/v2/10-escala.md §10–§11`**.
-> Se conserva como registro del salto formato 2 → 3 y para mantener citas de código/tests (`:content :inline`, `markdown/source`).
->
-> **`stores upgrade` ya no existe:** un store de otro formato se reconstruye con `include build --rebuild` (`10-escala.md §8`).
-
-| hoy (formato 2, histórico) | formato 3 (histórico 2026-10-08) |
-|---|---|
-| copia verbatim del texto (signo `markdown/source`; referencia histórica) | **eliminada**; el texto vive una sola vez en el archivo externo |
-| hojas `:text` con su texto dentro del objeto | **contenido por referencia**: el objeto guarda la huella; bytes leídos del archivo por anchor externo, con `:content :inline` opcional por store (`store.edn`) para fuentes que no se releen barato |
-| árbol de posiciones completo en el CAS por revisión | **caché verificable**: persiste hash raíz y lo referenciado; hoy `<store>/cache/` en Formato 4 (`10 §11`) |
-| log + snapshot mmap por cada transacción de tracking | log como **caché** cuando el store es `:git :ignore`; una revisión por `build`; decisiones humanas como documentos `source` |
-| sin índice G | `index/graph/` (Datalog) e `index/vectors/` (embeddings): derivados, gitignored, por cabecera |
-
-Qué **no** cambió al pasar de formato 2 a 3 y 4: árboles de posiciones, aristas con evidencia,
-`TransactionPlan` all-or-nothing, revisiones inmutables con sucesión, estados de anclaje, capacidades
-por actor y `heads.edn`. Las decisiones 1–20 de `05` siguen en pie salvo lo abierto por `D0`.
-
-**Tamaño medido (histórico `2026-10-08` / `2026-10-09`):** el detalle comparativo de los formatos 2 → 3 → 4
-vive en `10-escala.md §10–§11`: en la medición del desk de este repo (`433 KB`, `539` documentos), el
-store pasó de `8,07 MB` (formato 3) a `2,51 MB` (formato 4) y `<store>/cache/` aparte (`2,26 MB`), sin
-bajar todavía de los `433 KB` indexados (`§20`).
-
-## 17. Preguntas al dueño (2026-10-08) — respondidas (registro histórico)
-
-Respuestas históricas del dueño registradas el `2026-10-08`, traducidas directamente a las
-decisiones `33–39` de `§12` (se conserva la columna `default` de la propuesta original junto con la
-resolución real):
-
-- **Respuestas confirmadas:** `Q1` b (`dec. 33`) · `Q2` pack mínimo = autodescripción (`dec. 34`) ·
-  `Q3` el humano decide (`dec. 35`) · `Q4` sí, `:inline` por caso (`dec. 27`) · `Q5` caché (`dec. 27`) ·
-  `Q6` sí, por composición grafo→documento (`dec. 27`) · `Q7` sí (`dec. 24`, hoy **en revisión `D-G`**) ·
-  `Q8` sí con políticas (`dec. 31`, hoy **en revisión `D-G`**) · `Q9` sí (`dec. 32`) ·
-  `Q10–Q11` diccionario = otro grafo por contexto (`dec. 36`) · `Q12` lo más simple + caché de derivados (`dec. 37`) ·
-  `Q13` **rechaza el default**: sin idioma fijo ni plantilla, modelo multilingüe (`dec. 38`) ·
-  `Q14–Q15` defaults (`dec. 39`).
-
-Tabla original (registro histórico con sus defaults propuestos antes de responder):
-
-| # | pregunta | opciones | default propuesto el 2026-10-08 | resolución posterior |
-|---|---|---|---|---|
-| Q1 | unidad de escritura | (a) una revisión por acción; (b) además log de hechos en flujo consolidado | (a) | **b** (decisión 33) |
-| Q2 | transversales de primera clase | lista cerrada `{clase, dominio, W_i, tier}`; abierta por store | cerrada + abiertos por store | pack mínimo de autodescripción (decisión 34) |
-| Q3 | quién afirma pertenencia a un transversal | selector; actor; ambas | ambas; gana el actor; selector `proposed` | humano con autoridad máxima (decisión 35; `proposed` en revisión `D-G`) |
-| Q4 | contenido de hojas | por referencia con `:inline` opcional; inline siempre | por referencia | por referencia + `:inline` por caso (decisión 27) |
-| Q5 | árbol estructural del documento | caché verificable; persistido completo | caché | caché verificable (decisión 27, implementado en Formato 4) |
-| Q6 | log bajo `:git :ignore` y decisiones humanas | log = caché, decisiones como `source`; log persistido | caché; EDN | composición según caso (decisión 27) |
-| Q7 | afirmación y valor | `:status` en evidencia de arista + `V`/`S` derivado; valor en nodo | evidencia + índice | **EN REVISIÓN (`D-G`)** (decisión 24) |
-| Q8 | salida de prompt | `proposed` con versión modelo + prompt + parámetros | sí | **EN REVISIÓN (`D-G`)** (decisión 31; no existe `"propuesto"`) |
-| Q9 | unidad de anclaje | hoja + grafemas NFC, chunks mapeados al entrar; chunk | hoja | hoja + grafemas NFC (decisión 32) |
-| Q10 | diccionario corto (P14) | regla determinista (sin guardar); diccionario referenciado | regla determinista | otro grafo (decisión 36) |
-| Q11 | alcance del vocabulario corto | por store; compartido | por store | **por contexto `W_i`** (decisión 36) |
-| Q12 | dónde viven los hechos | objetos EDN en el CAS; registro compacto propio | registro compacto | forma más simple (CAS) + caché de derivados (decisión 37) |
-| Q13 | verbalización para embeddings (P15) | idioma fijo + plantilla por relación; sin idioma/plantilla | español; plantilla en el vocabulario | **default descartado**: sin idioma fijo ni plantilla, modelo multilingüe (`P15` / decisión 38) |
-| Q14 | spike del lenguaje de selección | etapa S; etapa A | etapa A | etapa A → cerrado por spike `R3` en `M1` (decisión 39) |
-| Q15 | índice por revisión (mmap) en `:git :track` | registro; derivado (modelo git) | derivado | derivado (decisión 39; `K2a`/`K2b`) |
+| `01 §4` | autoridad partida por clase (`§2`, decisión 21); la identidad (`§21`, decisión 46) está bajo `D0` | `§2` vigente por tabla de autoridad; `§21` abierto en `D0` |
+| `12 §3` | wittgenstein/Matrix = productor y evaluador externo por protocolo, no almacén; inventario en `tests/wittgenstein-manifest.md` (`T01`) | `T01` cerrado |

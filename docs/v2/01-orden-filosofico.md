@@ -7,40 +7,18 @@ al: 2026-12-21
 
 # SLDB v2 — Orden filosófico
 
-> **Corrección del dueño, 2026-11-14:** las afirmaciones de §2 y §4.3 que
-> equiparan identidad del nodo con contenido/hash o con lugar quedan superadas.
-> La unidad es un nodo con identidad propia cuya definición positiva sigue abierta.
-> La dirección vigente y su alcance están en la cabecera de `14-juego-del-lenguaje.md`.
-
-> **Nota 2026-12-14.** El «pool de nodos», las revisiones y el log que describen §2 y §4 son
-> del store retirado el 2026-12-02 (`05-estado.md`). El núcleo vigente —proposiciones `(R A B)`
-> en declaraciones `kimun/*.clj`, sin store, con la realidad en las fuentes— está en
-> `00-nucleo.md`, `principios.md` y `05-estado.md §1`; identidad y continuidad, en `14 §21`.
-
 > De dónde se decanta la arquitectura. Este documento no describe mecanismos;
 > describe qué es el objeto que se persiste y qué garantías tiene sentido pedirle.
 > El sustrato que lo construye está en `02-sustrato-computacional.md`.
 
-> **Revisiones posteriores (2026-10-09):** el principio 1 de §4 ("el pool es la fuente de verdad")
-> lo revisa `14 §2`/§19 (autoridad por clase: bytes → archivo; estructura → caché verificable;
-> hechos → grafo). El principio 3 ("la identidad de un nodo es su contenido") se mantiene **en
-> sentido semántico**; que el id sea el hash del contenido está en revisión (`14 §21`, pendiente):
-> el hash detecta mutaciones, no identifica.
-
-Fuentes: `docs/archive/raw/source/ecosystem/SMG_DEFINITIONS.md`,
-`docs/archive/raw/source/ecosystem/matrix-tractatus-intro.md`,
-`docs/archive/raw/source/ecosystem/sldb-v1-smg-ir.md`, y la conversación de diseño del 2026-08-29.
+> Dónde vive cada cosa hoy: núcleo en `00-nucleo.md` y `principios.md`; identidad y continuidad
+> en `14 §21`; autoridad por clase de hecho en `14 §2` y `§19`; estado en `05-estado.md §1`.
 
 ---
 
 ## 1. Es una base de datos sobre lenguaje, no sobre documentos
 
-SLDB v1 era una capa de persistencia sobre Markdown: el archivo era a la vez superficie de
-trabajo y almacenamiento, y por eso necesitaba round-trip textual exacto. El refactor
-intermedio (`docs/archive/raw/source/core/`) movió la autoridad a un grafo canónico, pero siguió
-pensando el objeto persistido como *documento*.
-
-v2 cambia el objeto. La unidad no es el documento sino **el lenguaje estructurado a
+El objeto de kimun no es el documento. La unidad no es el documento sino **el lenguaje estructurado a
 cualquier escala**: documento, sección, párrafo, oración, símbolo. La representación debe
 *poder* llegar hasta la unidad más básica —símbolos y gramática por el lado estructural,
 hecho y relación por el lado semántico— sin obligar a materializarla.
@@ -66,8 +44,7 @@ distintos árboles.
 
 ## 3. S / M / G como capas del modelo persistido
 
-El ecosistema Hum ya define la trinidad (`SMG_DEFINITIONS.md`); v1 la tenía como IR en
-memoria (`R(T) = (S, M, G)`). v2 la convierte en el **modelo de persistencia**:
+El ecosistema Hum ya define la trinidad (`SMG_DEFINITIONS.md`); la trinidad es el modelo de lo que kimun lee y sintetiza:
 
 | Capa | Qué contiene | Qué es en el kernel |
 |---|---|---|
@@ -75,30 +52,27 @@ memoria (`R(T) = (S, M, G)`). v2 la convierte en el **modelo de persistencia**:
 | **M** — Meaning | símbolos: proposiciones en forma canónica, forma lógica | nodos de significado + `binding` desde S |
 | **G** — Graph | hechos validados en un contexto `W_i`; triples; matrices de verdad/sentido | nodos de hecho + `projection` desde M |
 
-Las tres capas comparten **un mismo pool de nodos**. S, M y G no son tres almacenes que
-se exportan entre sí: son tres clases de nodo y tres familias de índice sobre el mismo
-sustrato. Esto revisa el ADR `sldb-text-layer-vs-kgdb-graph-layer.md` (SLDB = S, KGDB = G
-como stores separados): en v2 un índice G es *otro árbol* sobre el mismo pool.
+S, M y G no son tres almacenes que se exportan entre sí: son tres clases de nodo y tres
+familias de índice sobre el mismo sustrato (las declaraciones y lo que se lee de las fuentes).
 
 ## 4. Principios
 
-1. **El pool de nodos es la fuente de verdad.** Ningún formato externo (Markdown, Lisp,
-   YAML, PDF) es autoridad. Todo se parsea hacia el pool y se proyecta desde él.
-2. **Nada existente se modifica.** Toda mutación produce una revisión nueva con
-   transacción, actor, motor y provenance.
-3. **La identidad de un nodo es su contenido.** Dos signos idénticos son el mismo nodo;
-   dos símbolos con la misma forma canónica son el mismo símbolo. La identidad *a través
-   de ediciones* no es identidad: es **sucesión**, y se registra, no se adivina.
-4. **Los árboles son índices.** Documento, sección, taxonomía, árbol sintáctico, contexto
-   `W_i`: todos son conjuntos de aristas sobre el pool. Un nodo tiene un padre *por
-   árbol*, no un padre global.
-5. **Lo derivado es reconstruible y no tiene autoridad.** Índices, caches, embeddings,
-   proyecciones, parses lingüísticos: todo se recalcula desde el log y el pool.
-6. **Lo determinista es canónico; lo que sale de un motor es proyección; lo que afirma
+1. **La realidad vive en las fuentes; kimun ve, sintetiza y genera.** Ningún formato externo
+   (Markdown, Lisp, YAML, PDF) es autoridad por sí mismo: se lee hacia las declaraciones y se
+   proyecta desde ellas (`00-nucleo.md`, `principios.md`).
+2. **La identidad de un nodo es semántica.** Dos signos idénticos son el mismo nodo; dos símbolos
+   con la misma forma canónica son el mismo símbolo. El hash detecta mutaciones, no identifica
+   (`14 §21`). La identidad *a través de ediciones* no es identidad: es **sucesión**, y se
+   registra, no se adivina.
+3. **Los árboles son índices.** Documento, sección, taxonomía, árbol sintáctico, contexto
+   `W_i`: todos son conjuntos de aristas. Un nodo tiene un padre *por árbol*, no un padre global.
+4. **Lo derivado es reconstruible y no tiene autoridad.** Índices, caches, embeddings,
+   proyecciones, parses lingüísticos: todo se recalcula desde las fuentes.
+5. **Lo determinista es canónico; lo que sale de un motor es proyección; lo que afirma
    alguien es transacción.** Fronteras de grafema/palabra/oración (Unicode UAX #29) y
    markup son deterministas. Sintaxis, morfología y extracción de hechos dependen de un
    motor y una versión. Una relación afirmada por un humano o un agente tiene autor.
-7. **La herramienta sabe sus límites, y los límites se declaran.** No todo lenguaje
+6. **La herramienta sabe sus límites, y los límites se declaran.** No todo lenguaje
    estructurado interesa como dato. La clase de direccionabilidad de un nodo
    (`structural`, `opaque` o `external`) **la declara cada caso o modelo**; no se deriva
    de su `kind` ni hay un a priori. El árbol es recursivo: un bloque puede tener adentro
@@ -107,9 +81,6 @@ como stores separados): en v2 un índice G es *otro árbol* sobre el mismo pool.
    una decisión del modelo: el bloque se conserva entero, se ancla entero y su contenido
    es texto. Si el modelo declara bajar, el contenido se vuelve a parsear con su
    gramática y sus partes son nodos que se operan y se anclan (`04` §7.1).
-   *Corregido el 2026-12-04 (JP). La versión anterior decía que cada nodo deriva su
-   direccionabilidad de su `kind` y que las regiones opacas no se operan; eso hacía
-   del perfil un límite del modelo.*
 
 ## 5. Qué garantías tiene sentido pedir
 
@@ -131,10 +102,8 @@ La garantía que sí se puede sostener, y que sustituye a "round-trip exacto", e
 > **Reversible en S, trazable a través de S → M → G, generativo de vuelta.**
 
 Lo que hay que exigir en lugar de reversibilidad es **transparencia** ("qué está anclado
-en qué") y **detección de mutaciones**. Ambas son consecuencias directas de los principios
-3 y 4: si los nodos son inmutables y content-addressed, una mutación es que un árbol ahora
-apunta a otro nodo donde antes apuntaba a éste, y eso se detecta por comparación de hashes
-entre revisiones — de forma exacta, sin heurísticas.
+en qué") y **detección de mutaciones**. Ambas se obtienen comparando hashes de lo anclado contra la fuente (`git` a nivel de archivo,
+anclas dentro del archivo): de forma exacta, sin heurísticas.
 
 ## 6. Dónde termina la tokenización
 
@@ -151,27 +120,9 @@ en la base y falso en el borde: la base es una secuencia con offsets; el trabajo
 formatos (referencia: el AST de pandoc, con `Raw` como escotilla), y (c) la sucesión de
 nodos a través de ediciones.
 
-## 7. Lo que esto retira del diseño anterior
+## 7. Bucle autopoiético
 
-- "Round-trip exacto de Markdown" y "árbol sintáctico lossless (Rowan)" como requisito
-  del kernel: se sustituyen por la garantía de §5.
-- La división binaria *familia reversible / no reversible*: pasa a ser un default por
-  familia sobre una clasificación **por nodo** (`structural` / `opaque` / `external`).
-- "Documento" como raíz de autoridad: pasa a ser un tipo de árbol-índice.
-- Lisp como metalenguaje separado: Clojure ya es el Lisp; lo que se conserva es el
-  boundary de *planes como datos* (ver `02`).
-- "Rust como lenguaje del kernel": el kernel es Clojure `.cljc`. Se admiten **pods y
-  plugins nativos** (Rust, C, Zig, Go…) o en cualquier lenguaje si son fácilmente
-  portables y empaquetables, con una frontera de proceso documentada y sin lógica de
-  dominio repartida entre lenguajes (decisión 19; `05-estado.md`).
-  tree-sitter (C) es el primer candidato.
-- "Identidad y reconciliación" como problema abierto: se descompone en identidad
-  (semántica; el hash solo verifica — PENDIENTE, `14 §21`) y sucesión (arista registrada
-  en la transacción; heurística solo para cambios externos, marcada como tal).
-
-## 8. Bucle autopoiético
-
-Los estados de anclaje `drifted` y `orphan` (ver `02`, §6) son exactamente los eventos que
+Los estados de anclaje `drifted` y `orphan` (ver `02`) son exactamente los eventos que
 el ciclo D de SMG (G/M → S) debe convertir en registros nuevos en S: preguntas, tareas,
 alertas. La detección de mutaciones no es solo integridad; es la señal que cierra el
 bucle de mantenimiento del conocimiento.

@@ -14,7 +14,6 @@ Se revisaron la dirección vigente de Kimun, los specs de Matrix-SHRDLU, las sec
 | Kimun `docs/v2/README`, `01–08`, `10–14` | Contratos técnicos, dirección, estado | Foco en `01/02/05/07/10/12/14`; cruces de parser, CLI, adapters, distribución e include |
 | Kimun `docs/v2/tests/{promises,parity-v1}.md` | Evidencia de promesas, no nuevo objetivo de producto | Paridad v1 no sustituye conformidad Wittgenstein |
 | Kimun drafts `capa-g-dudas`, `ids-desde-matrix`, `preguntas-abiertas`, `fuentes-identidad`, sesión | Correcciones y preguntas sin autoridad independiente | Decisiones 24/31 en revisión y alcance de 46 pendiente (D0); respuestas de IDs incorporadas sin reabrirlas |
-| Kimun `docs/archive/v2/09` | Diseño recuperable de evaluator/dependencias | Archivado; comandos no disponibles |
 | W raíz README | Intención de monorepo | Layout aspiracional; no usarlo como inventario real |
 | W1 `specs/README`, `SPEC`, convergence, matrix, populator, chic, grounding, provenance, shrdlu, runtime_api, sources, appendix_causality | Baseline de capacidades | `convergence` prevalece donde revisa docs anteriores; causalidad es futuro |
 | W1 `docs/{technical,methodology}.md` | Métodos, límites y resultados reportados | Números de corpus son históricos salvo suites repetidas aquí |

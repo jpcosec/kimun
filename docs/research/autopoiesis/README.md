@@ -47,7 +47,7 @@ del spec queda por hacer: esta carpeta prepara sus fuentes y preguntas.
 | Organización / estructura | ¿Qué constituye la cosa y qué puede variar conservándola? | `docs/v2/00-nucleo.md`, `01-orden-filosofico.md` |
 | Membrana / ubicación | ¿La delimitación de la unidad se confunde con una ruta o posición? | `docs/v2/14-juego-del-lenguaje.md` §21 |
 | Clase / individuo | ¿Compartir organización se confunde con ser la misma unidad? | `docs/v2/14-juego-del-lenguaje.md` §18 |
-| Estado / evidencia vigente | ¿Qué comprueban las huellas y qué requiere reconciliación? | `docs/v2/14-juego-del-lenguaje.md` §19–§20 |
+| Estado / evidencia vigente | ¿Qué comprueban las huellas y qué requiere reconciliación? | `docs/v2/14-juego-del-lenguaje.md` §19 |
 | Anclaje textual / evaluación | ¿Se conserva el soporte documental o el de una ejecución y sus dependencias? | `docs/v2/drafts/capa-g-dudas.md`, D-G |
 
 Las aplicaciones a kimun son preguntas de diseño nuestras: estos artículos no especifican

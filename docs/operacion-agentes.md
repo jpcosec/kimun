@@ -37,8 +37,7 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 `desk/` es un desk de `deskops`, versionado; el producto no depende de él. Las tareas se crean,
 editan, avanzan y cierran solo con `deskops` (`deskops doctor` sano). Una tarea se despacha con
 una revisión de contexto frío aceptada (`deskops review preflight|dispose|status`). Lo que no está
-listo vive en el drawer (`deskops add task --from-drawer`). El desk anterior está sin editar en
-`docs/archive/desk-kimun-2026-11-16/`.
+listo vive en el drawer (`deskops add task --from-drawer`).
 
 ## Versiones de las dependencias
 

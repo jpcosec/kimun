@@ -4,7 +4,7 @@
 
 Borrador de Claude, 2026-12-16, para la tarea `task-redisenar-el-evaluador-anclado-sobre-lo-que-existe-hoy`. El dueño pidió «Diseñarlo de nuevo sobre lo que existe hoy» (Plannotator, 2026-12-16). Es un borrador: nada se implementa hasta que el dueño lo apruebe.
 
-El diseño anterior está en `docs/archive/v2/09-evaluador-anclado.md` (2026-10-08, nunca implementado). Se escribió para un kimun con store, `TransactionPlan`, outbox y `session.edn`, que ya no existe. Este documento conserva la idea y reemplaza cada pieza por la que hoy hace ese trabajo.
+El diseño parte de la idea original (2026-10-08, nunca implementada, escrita para un kimun con store, `TransactionPlan`, outbox y `session.edn`) y reemplaza cada pieza por la que hoy hace ese trabajo.
 
 ## 1. La idea que se conserva
 

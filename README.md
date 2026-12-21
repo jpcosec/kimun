@@ -155,9 +155,9 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 - `release.edn` — pinned Babashka version, platform matrix and asset digests
 - `kimun.include.edn` — what this repo versions in git
 - `kimun/` (and `kimun/packages/` in a project) — declaration files and packaged ontologies/projections
-- `docs/v2/` — direction (highest authority); `docs/archive/` — historical material
+- `docs/v2/` — direction (highest authority)
 - `desk/` — tracked desk sources
-- `docs/archive/raw/source/` — frozen source material; `runs/` — execution evidence
+- `runs/` — execution evidence
 
 ## Lineage
 

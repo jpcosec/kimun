@@ -7,19 +7,11 @@ al: 2026-12-21
 
 # kimun — Modelos como clases, selectores y generación (Spec 16, Etapa A)
 
-> **Estado:** especificación de diseño objetivo (**Etapa A**, tarea `M1`). Sustituye conceptualmente al
-> modelo como plantilla única de [`07-modelos-como-nodos.md`](07-modelos-como-nodos.md), que sigue
-> describiendo lo implementado hoy hasta la ejecución de `P1`, `K1`/`D0` e
-> implementación de `M1`.
->
-> **Implementación:** M1a implementada (forma, jerarquía y composición del descriptor, `kimun.surface.models.subgraph`); resto de M1 pendiente.
->
-> **Nota 2026-12-14.** El store se retiró el 2026-12-02 (`05-estado.md`) y con él el árbol
-> `models` del pool; los descriptores y selectores de esta spec viven hoy en
-> `kimun.models.*` (no `kimun.surface.models.*`), y el modelo de documento vigente es la
-> `(def-projection …)` con su forma SHACL (`17-estandares.md §5`). Lo implementado de M1 que
-> sigue en pie está en `lib.models.{subgraph,selector,selector-cst,capture,projection}`; lo que
-> depende del pool o de `M2`/v1 es historia.
+> **Estado:** especificación de diseño objetivo (**Etapa A**, tarea `M1`). Los descriptores y
+> selectores viven en `kimun.models.*`; el modelo de documento vigente es la
+> `(def-projection …)` con su forma SHACL (`17-estandares.md §5`), y lo implementado de M1 está en
+> `lib.models.{subgraph,selector,selector-cst,capture,projection}`. El resto de M1 está pendiente
+> (`K1`/`D0`).
 
 > **Autoridad:** subordinado a [`01-orden-filosofico.md`](01-orden-filosofico.md) y
 > [`14-juego-del-lenguaje.md`](14-juego-del-lenguaje.md) (`§9`, `§13`, `§18–§21`), decisiones
@@ -35,11 +27,11 @@ al: 2026-12-21
 Principio de [`14 §18.1`](14-juego-del-lenguaje.md#18-clases-instancias-e-indexación-2026-10-08)
 (decisión 41): **todo artefacto observado (Markdown, código u otro formato estructurado) entra como
 instancia de una clase.** No existen documentos sin clase ni archivos metidos enteros "en un zapato
-chino" dentro del store estable.
+chino" dentro del grafo.
 
 | clase | origen estructural | granularidad y qué define |
 |---|---|---|
-| **Clase genérica del perfil** | Parser tree-sitter del formato (Markdown SLDB-MD, Python, Clojure, etc.) | Se fija **por store** y **por tipo de archivo**. Ejemplo en código (`14 §18.1`): clases, funciones y variables globales; no variables locales. Primer corte operativo sin modelo explícito: `K3`. |
+| **Clase genérica del perfil** | Parser tree-sitter del formato (Markdown SLDB-MD, Python, Clojure, etc.) | Se fija **por proyecto** y **por tipo de archivo**. Ejemplo en código (`14 §18.1`): clases, funciones y variables globales; no variables locales. Primer corte operativo sin modelo explícito: `K3`. |
 | **Clase gobernada (modelo)** | Descriptor EDN inmutable en el paquete del grafo | Subclase (directa o por herencia) que declara un **modelo de anclaje** (qué extraer/anclar), restricciones de campo y cero, uno o varios **modelos de generación**. |
 
 Un modelo pasa a definirse como terna de datos (`14 §9`, decisión 28):
@@ -50,10 +42,8 @@ Modelo = (símbolo-tipo con herencia, selector de anclaje [EDN], proyecciones de
 
 ### Lo que ya existe hoy vs. lo que especifica este documento
 
-- **Implementado hoy:** [`07-modelos-como-nodos.md`](07-modelos-como-nodos.md) (descriptores
-  `edn/model` con `:template` único bidireccional), [`K3`](12-ecosistema-y-pendientes.md) (documentos sin
-  modelo registrados bajo clase genérica) y el pod tree-sitter (`kimun.host.treesitter`, decisión 29).
-- **Especificado aquí (Etapa A / implementación post-`P1` y `D0`/`K1`):** separación anclaje/generación,
+- **Implementado hoy:** documentos sin modelo bajo clase genérica y el pod tree-sitter (`pods/treesitter`, decisión 29).
+- **Especificado aquí (Etapa A / implementación post-`K1`):** separación anclaje/generación,
   selector en patrones EDN sobre substrato tree-sitter, herencia por composición de selectores y contrato
   versionado (`K6`) por documento.
 
@@ -61,15 +51,15 @@ Modelo = (símbolo-tipo con herencia, selector de anclaje [EDN], proyecciones de
 
 ## 2. Separación entre anclaje y generación (`14 §18.7–9`)
 
-El descriptor histórico v1 usaba un único `:template` para extraer texto y volver a renderizarlo. Ese
+El descriptor de v1 usaba un único `:template` para extraer texto y volver a renderizarlo. Ese
 acoplamiento obligaba a simular round-trip textual estricto sobre prosa libre (`docs/faq.md`, `14 §18.7`).
 Spec 16 separa ambas direcciones en dos modelos ortogonales sobre una misma clase:
 
 ### 2.1 Modelo de anclaje (lectura / clasificación)
 
 - Es una función sobre el árbol/CST de un documento `source` bajo un contrato `K6` declarado.
-- Decide **qué partes de la estructura son conocimiento trackeado** (`14 §20`) y entran al árbol
-  Merkle del store estable, y qué fragmentos permanecen fuera del store.
+- Decide **qué partes de la estructura son conocimiento anclado** y entran al grafo, y qué
+  fragmentos permanecen en el archivo.
 - **No todo el texto se indexa (`14 §18.4`):** encabezados retóricos, fórmulas de cortesía o párrafos
   estilísticos no capturados por ningún paso anclado del selector se quedan en el archivo.
 - **Azúcar en anclaje observado en el nodo (`14 §18.8`):** un fragmento del archivo es azúcar respecto al
@@ -88,9 +78,9 @@ Spec 16 separa ambas direcciones en dos modelos ortogonales sobre una misma clas
 
 ### 2.3 Autoridad: documentos `source` frente a documentos `generados` (`14 §18.9`)
 
-| dirección / clase | dónde vive la autoridad | qué registra el store | política ante edición externa |
+| dirección / clase | dónde vive la autoridad | qué registra | política ante edición externa |
 |---|---|---|---|
-| **Documento `source` (anclado)** | En el archivo en disco (+ git) | Anchor del archivo, contrato/clase y hashes de lo trackeado (`14 §18.6`, `§20`) | El árbol se invalida localmente; los hechos/anclajes afectados pasan a señal de deriva para reconciliar |
+| **Documento `source` (anclado)** | En el archivo en disco (+ git) | Anchor del archivo, contrato/clase y hashes de lo anclado (`14 §18.6`) | El árbol se invalida localmente; los hechos/anclajes afectados pasan a señal de deriva para reconciliar |
 | **Documento `generado`** | En los **datos durables de la instancia** (grafo/campos) + su modelo de generación | Datos de instancia y referencia al modelo de generación; no el archivo entero como verdad primaria | Si cambia el archivo generado, no muta en silencio la instancia (control negativo `F10`/`F-W09`); se regenera o se promueve un cambio explícitamente |
 
 > **Nota explícita (`F10` / `M2`):** el *desk* de este repositorio fue escrito históricamente por
@@ -125,8 +115,7 @@ midió los tres candidatos sobre **428 documentos reales** de 5 modelos del desk
 
 ### 3.2 El `:template` de v1 como azúcar compilable
 
-Todo descriptor clásico de v1
-(`07 §2`) es un subconjunto del descriptor de spec 16: sus marcadores (`⸢rev•…⸥`, `⸢optrev•…⸥`,
+Todo descriptor clásico de v1 es un subconjunto del descriptor de spec 16: sus marcadores (`⸢rev•…⸥`, `⸢optrev•…⸥`,
 `⸢render•…⸥`, traits `|list`, `|table`, `|dict`) compilan determinísticamente a:
 - un vector de pasos EDN en `:anchoring/:selector` (secuencia exacta equivalente al *recipe*), y
 - una proyección de salida `:generation/:projections :markdown/v1`.
@@ -152,7 +141,7 @@ Ejemplo mínimo (sin presuponer representación interna de `D0`, con las claves 
 {:model/name      "ChecklistDoc"
  :model/version   2
  :base            ["PrimitiveDoc"]          ; DAG inmutable de herencia
- :substrate       {:parser    :treesitter   ; :treesitter | :sldb-md/blocks (legacy)
+ :substrate       {:parser    :treesitter   ; :treesitter
                    :grammar   "markdown"
                    :profile   "sldb-md/v2"}
  :contract/digest "sha256:…"                ; digest K6: gramática+perfil+NFC+selector+clase
@@ -194,10 +183,9 @@ los mismos 5 documentos por dos peculiaridades de la implementación heredada de
    `task-specify-specyaml-schema-contract`): v1 devolvía `"## Done When\n\n_…_"` (incluyendo el heading);
    el selector estructural devuelve `""`.
 
-**Regla de Spec 16 ("features de v1 sí, bugs no"):** hay un solo comportamiento (el que fue el modo
-`:strict`; el modo `:legacy-v1-template` se borró el 2026-11-16 junto con la paridad con v1): un campo
-obligatorio ausente es `:missing` y una sección presente vacía es `""`. El descriptor ya no declara
-`:substrate :compat`; la clave se ignora.
+**Regla de Spec 16 ("features de v1 sí, bugs no"):** hay un solo comportamiento (modo `:strict`): un campo
+obligatorio ausente es `:missing` y una sección presente vacía es `""`. El descriptor no declara
+`:substrate :compat`.
 
 ---
 
@@ -236,19 +224,18 @@ se rompe la clase base**: se deriva una subclase mediante `:base`.
 
 ---
 
-## 5. Frontera entre capas (`14 §19–§20`, decisiones 43–44)
+## 5. Frontera entre capas (`14 §19`, decisión 43)
 
-Spec 16 respeta la arquitectura en tres capas fijada el 2026-10-09 (`P1` + `K2a`):
+Spec 16 respeta la arquitectura en tres capas (`14 §19`):
 
 | capa | paquete / ubicación | qué contiene respecto a modelos | dependencia permitida |
 |---|---|---|---|
 | **Grafo (modelos y G)** | Paquete aparte (`kimun.graph.*`, `P1`) | Descriptores de clase, herencia `derive`/`isa?`, selectores EDN, proyecciones de generación y datos de instancia | Depende de la base y del parser M; **nunca** a la inversa |
-| **Store estable (base)** | Kernel (`kimun.*` del kernel, `K2a`) | Registro por ruta de documentos trackeados: `{:anchor … :class-ref … :contract/digest … :tracked-root-hash …}` | **No interpreta modelos ni lee selectores EDN**; solo compara hashes de proyecciones entregadas |
-| **Caché** | `<store>/cache/` (borrable) | Árboles CST/AST completos, valores extraídos de campos, recetas compiladas y vistas proyectadas | Recomputable a partir de `archivo + clase/contrato` (si `source`) o `instancia + proyección` (si `generado`) |
+| **Ambiente (base)** | Kernel | Anchors y huellas de lo anclado: `{:anchor … :class-ref … :contract/digest … :tracked-root-hash …}` | **No interpreta modelos ni lee selectores EDN**; solo compara hashes de proyecciones entregadas |
+| **Caché** | caché derivada (borrable) | Árboles CST/AST completos, valores extraídos de campos, recetas compiladas y vistas proyectadas | Recomputable a partir de `archivo + clase/contrato` (si `source`) o `instancia + proyección` (si `generado`) |
 
-Consecuencia para `14 §20` (trackeable vs. trackeado): el Merkle de reconciliación del store estable se
-calcula **únicamente sobre la proyección trackeada** que selecciona el modelo de anclaje (en árbol por
-ruta, no sobre texto no indexado ni sobre planes del build en el CAS).
+Consecuencia: la huella de reconciliación se calcula **únicamente sobre la proyección anclada** que
+selecciona el modelo de anclaje, no sobre texto no indexado.
 
 ---
 
@@ -276,9 +263,6 @@ bloqueada** donde depende de las siguientes decisiones abiertas del dueño (`pre
 3. **Contrato durable de instancias generadas (`F10`, `14 §18.9`):**
    - Para que un documento deje de considerarse `source` y pase a modo `generado`, falta fijar dónde y en
      qué formato durable (fuera del caché) residen los valores de instancia antes de `M2`.
-4. **Sustrato único CST vs. compatibilidad v1 y quirks en `M2` (`R3 §7 reservas 1–2`):**
-   - Falta decidir para cada modelo del desk al regenerar en `M2` si aplica el modo `:strict` (corrigiendo
-     las 5 divergencias de `AtomDoc`/`TaskDoc` medidas en `R3`) o `:legacy-v1-template`.
 
 ---
 
@@ -293,5 +277,5 @@ documento y sus autoridades citadas:
 | ¿Por qué patrones EDN + tree-sitter en vez de Datalog o S-expr puras? | R3 midió 428/428 (100 %) en 100 ms / 89 MB RSS para EDN; tree-sitter aporta spans/anidamiento/tablas (`§3`) | Suite de regresión de selector EDN sobre corpus + fixtures CST con listas anidadas y `pipe_table` |
 | ¿Dónde se observa qué es azúcar? | En el nodo, por ausencia de anclajes (`§2.1`) o por fórmula/literal en generación (`§2.2`) | Añadir un párrafo estilístico no anclado en `source` no cambia el `:tracked-root-hash` |
 | ¿Cómo hereda un modelo hijo? | `:base` DAG con `isa?`; selector compuesto `(into padre propio)` con reindexación y proyecciones independientes (`§4.2`) | Subclase `ResumenTecnicoDoc` de `ResumenDoc` satisface `(isa? …)` y captura campos propios + heredados |
-| ¿Qué ve el store estable de un modelo? | Solo `{anchor, class-ref, contract/digest, tracked-root-hash}`; sin AST completo ni lógica de selectores (`§5`) | `bb lint` de anillos: `kimun.kernel.*` tiene cero dependencias hacia `kimun.graph.*` |
+| ¿Qué ve la base de un modelo? | Solo `{anchor, class-ref, contract/digest, tracked-root-hash}`; sin AST completo ni lógica de selectores (`§5`) | `bb lint` de anillos: `kimun.kernel.*` tiene cero dependencias hacia `kimun.graph.*` |
 | ¿Qué sigue abierto por `D0`? | Identidad positiva, continuidad ante move/split/merge y vínculo sensor `S` ↔ unidad `M` (`§6`) | El contrato de salida del selector expone spans y hashes sin prefijar esquema de ID |

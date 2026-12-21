@@ -7,15 +7,9 @@ al: 2026-12-21
 
 # SLDB v2 — Superficie Markdown (perfil SLDB-MD)
 
-> **Nota 2026-12-14 — vigencia.** El perfil SLDB-MD y su AST siguen vigentes; cambió el
-> entorno: el parser es solo el pod de tree-sitter (decisión 13, 2026-12-01), las lenguas viven
-> en `kimun.markdown.*` (no `kimun.surface.markdown.*`) y el «pool» del store se retiró el
-> 2026-12-02 (`05-estado.md`). La medición de §11.2 se conserva como evidencia del parser.
-
-> Primera superficie del kernel: texto Markdown → CST → AST estructural neutro → árbol
-> de documento + hojas de texto en el pool, y de vuelta. Precisa `docs/v2/02 §7` con
-> reglas cerradas para implementarla. Vive en el anillo 2 (`kimun.surface.markdown.*`),
-> fuera del kernel.
+> Texto Markdown → CST → AST estructural neutro, y de vuelta. Precisa `docs/v2/02 §7` con
+> reglas cerradas para implementarla. El parser es solo el pod de tree-sitter y la lengua vive
+> en `components/markdown` (`kimun.markdown.*`).
 
 ## 1. Alcance: un perfil, no todo CommonMark
 
@@ -58,7 +52,7 @@ reconstrucción sigue siendo exacta.
 Un documento que empieza con `---` seguido de líneas no vacías y un cierre `---` se
 segmenta con `cst/parse-document` como un bloque `:frontmatter`, byte a byte; `cst/parse`
 (usado dentro de quotes y items) no reconoce frontmatter. El AST lo conserva como opaco
-`"markdown/frontmatter"` (§7; forma y motivo en `07-modelos-como-nodos.md` §5).
+`"markdown/frontmatter"` (§7).
 
 ### 3.1 Reglas de segmentación
 
@@ -251,7 +245,7 @@ Por defecto, el perfil las conserva como `:sign/:opaque`, con hash sobre el blob
 
 - bloques `:html` → `"markdown/html"`; bloques `:table` → `"markdown/table"`;
 - un frontmatter inicial → `"markdown/frontmatter"` (bloque completo, `---` incluidos;
-  `07-modelos-como-nodos.md` §5);
+  §7);
 - párrafos y headings cuyo inline devuelve `:unparsed` → `"markdown/unparsed"`, blob =
   sus líneas fuente unidas con `\n` (sin el marcador de heading procesado: la línea tal
   cual);
@@ -280,8 +274,7 @@ hay a prioris: **cada caso o modelo declara** hasta dónde se baja y qué se ras
   bloque se vuelve a parsear con la gramática que le corresponde, y sus partes pasan a
   ser nodos del grafo, que se pueden recorrer y anclar. Ejemplos: los campos de un
   frontmatter, las filas y celdas de una tabla, un `wiki_link` dentro de un párrafo.
-  Un caso existente: la superficie de modelos parsea el frontmatter con `clj-yaml`
-  (`07` §5).
+  Un caso existente: la superficie de modelos parsea el frontmatter con `clj-yaml`.
 - **Qué se rastrea también se declara.** Un modelo puede indexar todos los campos de
   un frontmatter y rastrear solo algunos.
 
@@ -339,72 +332,6 @@ desde 2026-12-04); html no.
 Las inyecciones de `tree-sitter-md` (`injections.scm`) no se consultan: dicen qué
 gramática *podría* ir adentro; en kimun la elige la declaración.
 
-## 8. Mapeo al pool (docs/v2/02 §2.1)
-
-| AST | nodo del pool |
-|---|---|
-| `:document`, `:quote`, `:list`, `:item`, `:thematic-break` | `:sign/:block {:format :markdown :type <type> :attrs <attrs>}` |
-| `:heading`, `:paragraph`, `:code` | `:sign/:block {:format :markdown :type <type> :attrs <attrs>}` con **exactamente un hijo** `:sign/:text {:text Text}` |
-| `:opaque` | `:sign/:opaque {:format <format> :blob <blob>}` |
-
-El árbol es `:kind :document`, `:name` = el nombre que pasa el llamante; el orden de
-hermanos es el del documento. Las marcas viven en `:attrs` del bloque padre y **entran
-en su hash** (son contenido canónico, no una capa derivada: no se pueden recomputar
-desde el texto plano); las hojas `:text` son compartibles entre documentos (mismo texto
-⇒ mismo nodo). `docs/v2/02 §4` queda precisado así: la capa "markup inline" del stand-off
-es **almacenada** en el bloque; las capas UAX #29 sí son derivadas.
-
-Funciones (todas puras, en `kimun.surface.markdown.plan`):
-
-- `(ast->plan host ast {:tree-id ulid|nil :name str :actor str :timestamp str :base rev|nil})`
-  → `TransactionPlan` con un `:add-node` por nodo **distinto** (un mismo texto o un mismo
-  bloque —todos los `:item`— ⇒ un alias reutilizado), un `:new-tree` y un
-  `:add-edge :ownership` por posición, con `:parent` = path del padre y `:order` =
-  índice del hijo (docs/v2/02 §3.1: árboles de posiciones). Alias: `:n<i>` en orden de
-  primera aparición; el árbol `:t`.
-- `(store->ast store tree-id)` → AST: parte de `(get-in store [:trees tree-id])`, recorre
-  `:children` desde el root; cada id se resuelve con `revision/get-object`; un
-  `:sign/:block` produce el bloque `{:type (:type content) :attrs (:attrs content)}` y, si
-  su tipo es heading/paragraph/code, toma `:text` de su único hijo `:sign/:text`; un
-  `:sign/:opaque` produce `{:type :opaque :format :blob}`; los demás bloques toman sus
-  hijos recursivamente. Lanza `:markdown/not-a-document` cuando: el árbol no existe; el
-  root no es `:sign/:block` de `:type :document`; un bloque no es `:sign/:block` ni
-  `:sign/:opaque`, o su `:format` no es `:markdown`; un heading/paragraph/code no tiene
-  exactamente un hijo `:sign/:text`; un `:list` tiene un hijo que no es `:item`; un
-  `:text` u `:opaque` tiene hijos.
-- `(markdown->plan host text opts)` = `ast->plan` ∘ `parse`; `(store->markdown store tree-id)`
-  = `render` ∘ `store->ast`.
-- `(markdown->update-plan host store tree-id text {:actor :timestamp :base})` (hito 5b)
-  → `TransactionPlan` que **reingesta** un fichero editado fuera del kernel sobre un árbol
-  que ya existe: `:add-node` de los nodos que falten, un `:detach [0]` por cada hijo actual
-  del root (repetido, porque los hermanos se corren) y los `:add-edge :ownership` del AST
-  nuevo. El root **no se toca**: en este perfil siempre es el mismo nodo `:document`
-  (`{:format :markdown :type :document :attrs {}}`), y la función lo **verifica** — si el
-  root del AST nuevo no es el nodo raíz del árbol, levanta `:markdown/root-changed` en vez
-  de re-enraizar, porque re-enraizar exigiría un `:replace` y un `:replace` registra una
-  sucesión que la superficie no tiene derecho a inventar; un árbol que no existe es
-  `:markdown/not-a-document`, como en `store->ast`. No emite **ningún** `:replace`, y por
-  tanto ninguna arista `supersedes`: la superficie ve texto nuevo, no sabe qué sustituyó a
-  qué, y ésa es exactamente la definición de cambio externo de `docs/v2/02 §6`. Los nodos
-  que sobreviven a la edición son content-addressed, así que se vuelven a colocar y siguen
-  `intact`; los que desaparecen quedan `orphan` y los recoge `reconcile/proposals`.
-
-### 8.1 Hojas y árbol por referencia (formato 4, docs/v2/14 §18–§19, docs/v2/10 §11)
-
-El mapeo no cambia (el árbol sigue siendo el mismo, con las mismas posiciones y los mismos
-ids), pero en un store formato 4 **qué se persiste** sí: por defecto (`:content
-:by-reference`) el documento con anchor externo se registra con su anchor, su clase y su hash
-raíz; su árbol, bloques y valores de campo NO se escriben en el CAS, viven en
-`<store>/cache/` y se recalculan del archivo (el resolver `kimun.surface.docs/doc-tree`
-verifica `merkle-root`). El texto se lee del archivo. Con `:content :inline`
-(`docs create|track --inline`, `:store {:content :inline}`) sí se escribe el signo verbatim
-del texto y el árbol, como en el formato 2. En todos los casos
-`store->ast`/`store->markdown` funcionan: `docs` resuelve `:source` desde el signo si lo hay,
-si no desde el archivo (mientras su fingerprint coincide) y si no desde el árbol (del CAS o
-del caché). `ast->update-plan` (que diffea posiciones contra el árbol del CAS) es el camino
-de los documentos `:inline`; un documento con archivo se actualiza por el registro
-(`:register-tree`), sin árbol en el plan.
-
 ## 9. Informe de direccionabilidad
 
 ```clojure
@@ -436,9 +363,6 @@ La traza promesa → test de esta superficie está en `docs/v2/tests/promises.md
 | fixture dorado `profile.md` ⇄ `profile.ast.edn`, render byte a byte | `roundtrip_test/golden-profile` |
 | fixture `outside-profile.md`: informe congelado y opacos re-emitidos verbatim | `plan_test/golden-outside-profile` |
 | frontmatter inicial opaco y byte a byte; tabla opaca | `frontmatter_test/frontmatter-is-one-opaque-block`, `frontmatter_test/tables-are-opaque-with-exact-bytes` |
-| mapeo §8: `markdown->plan` sobre store vacío, `store->ast` == `parse`, `store->markdown` == `render(parse)`; hoja compartida entre dos documentos | `plan_test/store-round-trip`, `plan_test/text-leaves-are-shared` |
-| `store->ast` rechaza árboles que no son documentos | `plan_test/not-a-document` |
-| `markdown->update-plan` reingesta sin `supersedes`; los bloques intactos siguen colocados y el editado queda `orphan` | `drift_test/external-edit-orphans-the-anchor` |
 | informe §9: coverage 1.0 sin opacos; paths y grafemas de cada región | `plan_test/coverage` |
 
 `gen-ast` (en `test/kimun/kernel/generators.cljc`) genera solo ASTs canónicos (§4.1):
@@ -457,8 +381,7 @@ recrear el árbol o `:replace` de nodos por parte del llamante).
 ### 11.1 Parser de bloques: pod tree-sitter (decisión 29, R2 §5)
 
 La segmentación de bloques de la capa M la hace el pod `pod-kimun-treesitter`
-(`kimun.host.treesitter`), y solo el pod. **Decisión 11 (owner, 2026-12-01) cumplida:** el
-parser in-process y su oráculo diferencial (R2 §5 fase 1) están retirados. Markdown tiene una lectura, no dos: sin pod, o ante un `kind` del pod sin
+(`kimun.host.treesitter`), y solo el pod. Markdown tiene una lectura, no dos: sin pod, o ante un `kind` del pod sin
 contrapartida aquí, `parse` lanza `:markdown/parser-unavailable` con `:reason :pod-missing` o
 `:reason :unknown-block-kind` (el mismo error tipado que el AST neutro, §11.2); una excepción
 del propio pod propaga intacta. Donde los fences del pod difieren del perfil, **gana
@@ -470,22 +393,19 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
 
 - **setext (`===`, y `-` como subrayado): no entra al perfil.** Sigue fuera (§11), como
   párrafo; la vista de fase 2 mapea `setext_heading` a las reglas del perfil para que el AST
-  no cambie. La segmentación de bloques de los modelos sí lo ve como heading (era deuda
-  conocida del oráculo retirado, R2 §6), y así lo fija el test dirigido.
+  no cambie. La segmentación de bloques de los modelos sí lo ve como heading, y así lo fija el
+  test dirigido.
 - **bloques HTML: `:opaque "markdown/html"`.** Ya era el comportamiento (§7); el pod solo
   los nombra (`html_block`). Se confirma que entran al perfil como región opaca, nunca como
   contenido descendido.
 
 ### 11.2 Vista sobre el CST: el único lector de Markdown
 
-**Nota (2026-12-01, decisión 13: «usemos treesitter en todo lo que se pueda»).** El parser de
-bloques in-process (`profile/parse` y su segmentador de líneas) y la bandera `KIMUN_PARSER` se
-borraron. Markdown se lee **solo** con el pod: `kimun.markdown.ast/parse` es
+**Decisión 13: «usemos treesitter en todo lo que se pueda».** Markdown se lee **solo** con el pod: `kimun.markdown.ast/parse` es
 `kimun.markdown.cst-ast/parse`, y sin pod leer Markdown es `:markdown/parser-unavailable`
 (dice dónde buscó el pod y cómo apuntar `KIMUN_POD`). No hay respaldo nativo. El contrato de
 lectura (`kimun.models.parse-contract`) registra siempre `kimun.surface.markdown/treesitter`
-con la versión del pod; un documento registrado con el parser retirado (`native`, gramática
-`builtin`) compara como cambio de parser y gramática.
+con la versión del pod.
 
 `kimun.markdown.cst-ast` segmenta con el CST de bloques del pod (`parse-block`) y aplica
 las reglas del perfil (`kimun.markdown.profile`) *después* del parse, así que `_` nunca es

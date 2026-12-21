@@ -14,7 +14,6 @@ al: 2026-12-21
 - `docs/v2/05-estado.md`: estado y decisiones.
 - `docs/operacion-agentes.md`: cómo se trabaja (máquina, ejecutores, desk, validación y cierre).
 - `bitacora.md` (raíz): análisis, cambios y planificación en curso.
-- `docs/archive/`: legacy pendiente de borrar (`bitacora.md`); la historia vive en git.
 - `docs/faq.md`: alcance y cómo leer «desk» aquí.
 
 ## Fuente única: el qué

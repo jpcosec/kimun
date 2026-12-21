@@ -95,8 +95,7 @@ Reglas (el lint resuelve cada namespace por su módulo; también vigilan los
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
   `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
   seen, exec…); `kimun.ports.default` compone la implementación estándar del host
-  Babashka/JVM. (El `Backend` del store viejo, `kimun.legacy.*`, se retiró el 2026-12-02,
-  `05-estado.md`.)
+  Babashka/JVM.
 
 ## 2. Compartimentación
 
