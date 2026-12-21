@@ -47,5 +47,5 @@ Máquina, ejecutores y cierre: `docs/operacion-agentes.md`.
 
 - Todo `bb` o `bin/kimun` va con candado y tope de memoria (receta en `docs/operacion-agentes.md`).
 - Nunca `git stash` con worktrees abiertos; un worktree por trabajo y se cierra al integrar.
-- Una tarea, un commit, con el trailer de coautoría del repositorio; `bb lint` y `bb test` verdes.
+- Una tarea, un commit; `bb lint` y `bb test` verdes.
 - No implementar nada que dependa de una decisión abierta (`docs/v2/drafts/preguntas-abiertas.md`).
