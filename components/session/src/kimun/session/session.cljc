@@ -733,9 +733,13 @@
 
 (defn- query-fns
   "Builds read-only DB query and node constructor functions bound to `state`.
-   `state` may be an atom or a zero-arg thunk returning the active state atom."
-  [state]
-  (let [get-state (if (fn? state) state (constantly state))]
+   `state` may be an atom or a zero-arg thunk returning the active state atom.
+   `extra-m` are the session's `:extra-fns`: its `validate-shapes`, when there is
+   one, judges the SCXML transitions guarded by SHACL."
+  [state extra-m]
+  (let [get-state (if (fn? state) state (constantly state))
+        validate-shapes (get extra-m 'validate-shapes)
+        scxml-opts (when validate-shapes {:shape-results (fn [] (:results (validate-shapes)))})]
     {'at         (fn [path & locator]
                    (when-not (string? path)
                      (err/raise :session/invalid-arg "`at` needs a string path" {:path path}))
@@ -773,9 +777,9 @@
      'scxml-machines (fn [] (scxml/machines (:db @(get-state))))
      'scxml-current-state (fn [machine subject] (scxml/current-state (:db @(get-state)) machine subject))
      'scxml-transition (fn
-                         ([machine subject event] (scxml/transition (:db @(get-state)) machine subject event))
-                         ([machine subject event opts] (scxml/transition (:db @(get-state)) machine subject event opts)))
-     'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @(get-state)) machine subject))
+                         ([machine subject event] (scxml/transition (:db @(get-state)) machine subject event scxml-opts))
+                         ([machine subject event opts] (scxml/transition (:db @(get-state)) machine subject event (merge scxml-opts opts))))
+     'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @(get-state)) machine subject scxml-opts))
      'scxml-undo (fn [machine subject] (scxml/undo (:db @(get-state)) machine subject))
      'scxml-check-change (fn
                            ([] (scxml/check-changes (:db @(get-state))))
@@ -810,7 +814,7 @@
   (let [ns-sym 'kimun.session
         extra-m (or extra-fns {})
         impl (session-impl-fns state host active-ctx active-at false (set (keys extra-m)) allow-writes?)
-        q-fns (merge extra-m (query-fns state) {'d-transact! (get impl 'd-transact!)})
+        q-fns (merge extra-m (query-fns state extra-m) {'d-transact! (get impl 'd-transact!)})
         ctx (sci/init {:classes {:allow []}
                        :readers literal/tag-reader
                        :deny gate/denied-symbols
@@ -1393,7 +1397,7 @@
          extra-m (or extra-fns {})
          extra-syms (set (keys extra-m))
          impl (session-impl-fns state-fn host active-ctx active-at active-aliases active-ns-meta active-canon active-scope active-shape-aliases true extra-syms true)
-         q-fns (merge extra-m (query-fns state-fn) {'d-transact! (get impl 'd-transact!)})
+         q-fns (merge extra-m (query-fns state-fn extra-m) {'d-transact! (get impl 'd-transact!)})
          reserved-syms (into (into gate/vocabulary-symbols extra-syms) (keys q-fns))
          db-init (:db @staging)
          ctx-exports (atom (or (:ctx-exports vocab-snap)

@@ -136,6 +136,37 @@
              (try (sm/transition d "lifecycle/Nope" "lifecycle/item-a" "start") nil
                   (catch Exception e (:type (ex-data e)))))))))
 
+(deftest a-conforms-cond-asks-the-shacl-results-of-the-subject
+  (let [d @db0
+        m (update (sm/machine d "lifecycle/ItemLifecycle") :transitions
+                  (fn [ts] (mapv #(if (#{"lifecycle/t-start" "lifecycle/t-retract-draft"} (:id %)) (assoc % :conds ["conforms"]) %) ts)))
+        result (fn [focus severity shape] {:focus focus :severity severity :source-shape shape})
+        with (fn [& rs] {:shape-results (fn [] rs)})
+        start (fn [& opts] (apply sm/transition d m "lifecycle/item-d" "start" opts))
+        why (fn [r] (is (= [false :blocked] ((juxt :allowed? :reason) r))) (get-in r [:blocked 0 :why]))]
+    (is (= [] (sm/check-machine m)) "it is a sound cond")
+    (testing "no violation of the subject: taken"
+      (is (:allowed? (start (with))))
+      (is (:allowed? (start (with (result "lifecycle/item-a" "sh:Violation" "S")
+                                  (result "lifecycle/item-d" "sh:Warning" "S")
+                                  (result "lifecycle/item-d" "sh:Info" "S"))))
+          "another focus, a Warning and an Info do not block"))
+    (testing "its violations block and name the shapes"
+      (is (= {:nonconforming ["A" "B"]}
+             (why (start (with (result "lifecycle/item-d" "sh:Violation" "B")
+                               (result "lifecycle/item-d" "sh:Violation" "A")
+                               (result "lifecycle/item-d" "sh:Violation" "B")))))))
+    (testing "without a judgement it never passes"
+      (is (contains? (why (start)) :cond-error))
+      (is (= {:cond-error "cond failed: no engine"}
+             (why (start {:shape-results (fn [] (throw (ex-info "no engine" {})))})))))
+    (testing "the results are asked only when a guarded transition is tried"
+      (is (:allowed? (sm/transition d m "lifecycle/item-a" "submit"
+                                    {:shape-results (fn [] (throw (ex-info "asked" {})))}))))
+    (testing "on-retract takes them too"
+      (is (contains? (why (sm/on-retract d m "lifecycle/item-d")) :cond-error))
+      (is (:allowed? (sm/on-retract d m "lifecycle/item-d" (with)))))))
+
 (deftest on-delete-is-the-closing-transition-of-a-retraction
   (let [d @db0
         r (sm/on-retract d "lifecycle/ItemLifecycle" "lifecycle/item-a")]

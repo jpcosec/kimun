@@ -27,7 +27,9 @@
    - `cond` is a Datalog query written as an EDN string, the kimun condition
      convention of `def-hook` `:when` (`kimun.kernel.action.hooks`): it holds
      when it answers something, and with `:in $ ?subject` it receives the
-     subject's term name. The only datamodel is `\"datalog\"` (or none);
+     subject's term name. The only datamodel is `\"datalog\"` (or none). The
+     other `cond` is `\"conforms\"` (`conforms-cond`): it holds when the subject
+     has no `sh:Violation` of its SHACL shapes, as the caller reports them;
    - `event` is a list of SCXML event descriptors (§3.12.1): a descriptor
      matches an event that is it or starts with it plus `.`; `*` matches any.
      A transition without `event` is eventless and is taken only without one;
@@ -61,6 +63,10 @@
 (def retract-event
   "The event a retraction of the subject raises: its transition is `on_delete`."
   "retract")
+
+(def conforms-cond
+  "The `cond` that asks SHACL instead of Datalog: the subject has no violation."
+  "conforms")
 
 (def datamodels
   "The values of `scxml/datamodel` the evaluator understands (none means Datalog)."
@@ -182,13 +188,16 @@
     (mapv #(read-machine idx %) (machine-ids db))))
 
 (defn- read-cond
-  "The Datalog query of `cond` string `s`: `{:query q}` or `{:error msg}`."
+  "What `cond` string `s` asks: `{:conforms true}` (`conforms-cond`), the Datalog
+   query `{:query q}`, or `{:error msg}`."
   [s]
   (try
-    (let [q (edn/read-string s)]
-      (if (or (vector? q) (map? q))
-        {:query q}
-        {:error (str "cond is not a Datalog query (a vector or a map): " (pr-str s))}))
+    (let [q (when-not (= conforms-cond s) (edn/read-string s))]
+      (cond
+        (= conforms-cond s) {:conforms true}
+        (or (vector? q) (map? q)) {:query q}
+        :else {:error (str "cond is neither a Datalog query (a vector or a map) nor "
+                           (pr-str conforms-cond) ": " (pr-str s))}))
     (catch #?(:clj Exception :cljs :default) e
       {:error (str "cond does not read as EDN: " (ex-message e))})))
 
@@ -270,7 +279,7 @@
    its nodes, exactly one `sh/targetClass` and one `sh/path`; exactly one
    initial state that is a state; final states with no transition (sldb
    `terminal`); one target per transition, a state of the machine; at most one
-   `cond`, readable as a Datalog query; a supported datamodel; one location
+   `cond`, a readable Datalog query or `conforms-cond`; a supported datamodel; one location
    and some expr per assign; the `retract-event` transition (`on_delete`)
    closing on a final state. `[{:code :scxml/… :machine :message …}]`, empty
    when the machine is sound."
@@ -394,18 +403,37 @@
     (empty? (:event t))
     (boolean (some #(descriptor-matches? % event) (:event t)))))
 
+(defn- conforms
+  "`:holds` or `{:nonconforming [shape…]}`: the shapes (sorted) of which `subject`
+   has an `sh:Violation` among `results` (`sh:Warning` and `sh:Info` do not count)."
+  [results subject]
+  (let [shapes (into (sorted-set)
+                     (comp (filter #(and (= "sh:Violation" (str (:severity %))) (= subject (:focus %))))
+                           (map (comp str :source-shape)))
+                     results)]
+    (if (empty? shapes) :holds {:nonconforming (vec shapes)})))
+
 (defn- cond-holds
-  "`:holds`, `:false` or `{:error msg}` of the conds of `t` over `db` for `subject`."
-  [db t subject]
+  "`:holds`, `:false`, `{:nonconforming [shape…]}` or `{:error msg}` of the conds of
+   `t` over `db` for `subject`; `shape-results` (nil when the caller has no SHACL
+   engine) answers the results `conforms-cond` judges, and is called only for it."
+  [db t subject shape-results]
   (if-let [c (first (:conds t))]
-    (let [{:keys [query error]} (read-cond c)]
+    (let [{:keys [query error] ask-shapes :conforms} (read-cond c)]
       (if error
         {:error error}
         (try
-          (let [res (if (hooks/takes-subject? query)
-                      (datalog/datalog-q db query subject)
-                      (datalog/datalog-q db query))]
-            (if (or (nil? res) (and (coll? res) (empty? res))) :false :holds))
+          (cond
+            (and ask-shapes (nil? shape-results))
+            {:error (str "cond " (pr-str c) " needs the SHACL results of the graph, and here there is no engine")}
+
+            ask-shapes (conforms (shape-results) subject)
+
+            :else
+            (let [res (if (hooks/takes-subject? query)
+                        (datalog/datalog-q db query subject)
+                        (datalog/datalog-q db query))]
+              (if (or (nil? res) (and (coll? res) (empty? res))) :false :holds)))
           (catch #?(:clj Exception :cljs :default) e
             {:error (str "cond failed: " (ex-message e))}))))
     :holds))
@@ -489,8 +517,13 @@
    `:ambiguous-state`, `:final` (a final state takes no transition, sldb
    `terminal`), `:no-transition` (none matches the event) or `:blocked` (each
    matching one failed; `:blocked` lists `{:transition :why}`, `:why` one of
-   `:cond-false`, `{:cond-error msg}` or `{:unfilled relation}`)."
-  [db machine subject event]
+   `:cond-false`, `{:nonconforming [shape…]}`, `{:cond-error msg}` or
+   `{:unfilled relation}`).
+
+   `opts` `:shape-results` is a function of no arguments answering the
+   `:results` of `validate-shapes`; without it (or when it raises) a transition
+   guarded by `conforms-cond` is blocked with `:cond-error`: never unjudged."
+  [db machine subject event & [{:keys [shape-results]}]]
   (let [m (as-machine db machine)
         base {:machine (:id m) :subject subject :event event}
         cur (current-state db m subject)]
@@ -514,9 +547,10 @@
               (loop [[t & more] cands blocked []]
                 (if (nil? t)
                   (assoc base :allowed? false :reason :blocked :blocked blocked)
-                  (let [c (cond-holds db t subject)
+                  (let [c (cond-holds db t subject shape-results)
                         sets (when (= :holds c) (sets-of idx subject t))]
                     (cond
+                      (:nonconforming c) (recur more (conj blocked {:transition (:id t) :why c}))
                       (map? c) (recur more (conj blocked {:transition (:id t) :why {:cond-error (:error c)}}))
                       (= :false c) (recur more (conj blocked {:transition (:id t) :why :cond-false}))
                       (:unfilled sets) (recur more (conj blocked {:transition (:id t) :why sets}))
@@ -534,9 +568,9 @@
 
 (defn on-retract
   "`transition` on `retract-event`: what the retraction of `subject` closes it
-   with (sldb `on_delete`)."
-  [db machine subject]
-  (transition db machine subject retract-event))
+   with (sldb `on_delete`); `opts` as in `transition`."
+  [db machine subject & [opts]]
+  (transition db machine subject retract-event opts))
 
 (defn- prop-by-id
   "The proposition of `db` with `:id` `id`, or nil."

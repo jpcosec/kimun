@@ -67,14 +67,15 @@
   (impl/current-state db m node))
 
 (defn transition
-  "Evaluates, without writing, `event` on `subject` in `machine` of `db`."
-  [db machine subject event]
-  (impl/transition db machine subject event))
+  "Evaluates, without writing, `event` on `subject` in `machine` of `db`; `opts`
+   `:shape-results` answers the SHACL results a `\"conforms\"` cond judges."
+  [db machine subject event & [opts]]
+  (impl/transition db machine subject event opts))
 
 (defn on-retract
   "`transition` on `retract-event`: what the retraction of `subject` closes it with."
-  [db machine subject]
-  (impl/on-retract db machine subject))
+  [db machine subject & [opts]]
+  (impl/on-retract db machine subject opts))
 
 (defn undo
   "How to undo the last state change of `subject` in `machine` without deleting history."
