@@ -28,3 +28,4 @@
 (compiled-from (at "resources/kimun/vocab/schema.clj") (at "resources/kimun/vocab/sources/schema.ttl"))
 (compiled-from (at "resources/kimun/vocab/sh.clj") (at "resources/kimun/vocab/sources/sh.ttl"))
 (compiled-from (at "resources/kimun/vocab/oa.clj") (at "resources/kimun/vocab/sources/oa.ttl"))
+(compiled-from (at "resources/kimun/vocab/hydra.clj") (at "resources/kimun/vocab/sources/hydra.ttl"))

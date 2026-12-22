@@ -34,6 +34,7 @@ Origen: la absorción de sldb en kimun, `SLDB_1/sala/2026-12-02-migracion-kimun/
 | **OWL-Time** (W3C) | Instantes, intervalos y duraciones | compilado | fechas sueltas en frontmatter |
 | **ODRL 2.2** (W3C) | Permisos y obligaciones, si una política de edición o de aportes necesita expresar quién puede qué | compilado | — |
 | **DCAT 3, ORG, FOAF, vCard, SIOC, QUDT, GeoSPARQL, schema.org, VANN, DC Elements** | Vocabularios disponibles para los paquetes que los necesiten | compilado | — |
+| **Hydra Core** (borrador de un *Community Group* del W3C, no una recomendación) | Describe las APIs HTTP: `hydra:ApiDocumentation`, `supportedClass`, `supportedOperation`, `method`, `expects`, `returns` y `Collection`. No cubre CLI ni MCP. Donde un framework genera OpenAPI desde el código, esa es la fuente que se lee | compilado; estándar para describir APIs (dueño, 2026-12-17) | — |
 
 ## 2. Validar, consultar y razonar
 

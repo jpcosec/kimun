@@ -71,6 +71,34 @@
       (is (some? (re-find #"_[0-9a-f]{20}" txt)) "canonical _<20hex> bnode emitted")
       (is (str/includes? txt "rdf/first") "malformed rdf:List stays as rdf:first"))))
 
+(deftest an-instance-of-a-subclass-of-property-is-a-relation
+  (let [ex "http://example.org/api#"
+        t (fn [s p o] {:s {:iri s} :p {:iri p} :o {:iri o}})
+        a (str rdf-ns "type")
+        sub (str rdfs-ns "subClassOf")
+        r (vocab/compile-vocab
+           [(t (str ex "Link") sub (str rdf-ns "Property"))
+            (t (str ex "TemplatedLink") sub (str ex "Link"))
+            (t (str ex "Part") sub (str owl-ns "ObjectProperty"))
+            ;; a cycle of subclasses ends, and is no property
+            (t (str ex "A") sub (str ex "B"))
+            (t (str ex "B") sub (str ex "A"))
+            (t (str ex "expects") a (str ex "Link"))
+            (t (str ex "search") a (str ex "TemplatedLink"))
+            (t (str ex "partOf") a (str ex "Part"))
+            (t (str ex "thing") a (str ex "A"))]
+           {:prefix "api" :iri ex :known-vocabs stub-known-vocabs
+            :known-relations (assoc stub-known-relations sub {:prefix "rdfs" :local "subClassOf" :kind :property})})]
+    (is (= [["expects" :property] ["partOf" :object] ["search" :property]]
+           (mapv (juxt :local :kind) (:relations r))))
+    (is (= [] (:lost r)))))
+
+(deftest the-compiled-hydra-declares-its-central-relations
+  (let [rels (vocab/read-declared-relations (slurp "resources/kimun/vocab/hydra.clj"))
+        locals (set (map :local (vals rels)))]
+    (is (= 42 (count locals)))
+    (is (every? locals ["expects" "returns" "supportedOperation" "supportedProperty" "apiDocumentation"]))))
+
 (deftest read-declared-relations-and-session-roundtrip
   (when (available?)
     (let [en (process/engine)

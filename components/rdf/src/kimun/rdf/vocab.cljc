@@ -31,6 +31,7 @@
 (def ^:private iri-rdf-nil (str rdf-ns "nil"))
 (def ^:private iri-rdfs-comment (str rdfs-ns "comment"))
 (def ^:private iri-rdfs-label (str rdfs-ns "label"))
+(def ^:private iri-rdfs-subclass-of (str rdfs-ns "subClassOf"))
 
 (def ^:private object-property-classes
   "RDF/OWL classes whose instances require `:object` `:kind`."
@@ -163,19 +164,31 @@
       candidate
       iri)))
 
+(defn- with-superclasses
+  "The set `classes` plus every class above them in `supers` (`{class #{superclass}}`)."
+  [supers classes]
+  (loop [seen #{} todo (seq classes)]
+    (if-let [[c & more] todo]
+      (if (contains? seen c)
+        (recur seen more)
+        (recur (conj seen c) (into (vec more) (get supers c))))
+      seen)))
+
 (defn- classify-properties
   "Identifies all properties declared inside `own-iri` with valid Clojure
-   symbol local names, returning `{:relations {iri {:local :doc :kind}} :conflicts [...]}`."
+   symbol local names, typed by a property class or by one the source puts below
+   it with `rdfs:subClassOf` (Hydra's `hydra:Link`), returning `{:relations {iri {:local :doc :kind}} :conflicts [...]}`."
   [triples own-iri]
   (let [by-subj (group-by #(get-in % [:s :iri]) triples)
-        type-sets (reduce (fn [acc t]
-                            (if (and (= iri-rdf-type (get-in t [:p :iri]))
-                                     (contains? (:s t) :iri)
-                                     (contains? (:o t) :iri))
-                              (update acc (get-in t [:s :iri]) (fnil conj #{}) (get-in t [:o :iri]))
-                              acc))
-                          {}
-                          triples)]
+        iri-pairs (fn [p-iri]
+                    (reduce (fn [acc {:keys [s p o]}]
+                              (if (and (= p-iri (:iri p)) (contains? s :iri) (contains? o :iri))
+                                (update acc (:iri s) (fnil conj #{}) (:iri o))
+                                acc))
+                            {}
+                            triples))
+        supers (iri-pairs iri-rdfs-subclass-of)
+        type-sets (update-vals (iri-pairs iri-rdf-type) #(with-superclasses supers %))]
     (reduce-kv
      (fn [acc iri types]
        (if (and (str/starts-with? iri own-iri)

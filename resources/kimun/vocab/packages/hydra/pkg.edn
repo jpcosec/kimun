@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "fbe8ccafc3cbd393ae6eb5ada4b033e2ae424c0d39a18f57438ebfca73a8f132",
+ :source "resources/kimun/vocab/sources/hydra.ttl",
+ :requires #:vocab{dcterms "1.0.0", owl "1.0.0", rdf "1.0.0", rdfs "1.0.0", vann "1.0.0"},
+ :id vocab/hydra,
+ :iri "http://www.w3.org/ns/hydra/core#",
+ :entry "kimun/vocab/hydra.clj",
+ :provides {:ontologies [vocab/hydra]},
+ :sha256
+ "fe7aaf9a5f7bbe1e21456abc2f6b3e5016ce08d8ee9af754267808fc1176b548",
+ :default-prefix "hydra",
+ :version "1.0.0"}
