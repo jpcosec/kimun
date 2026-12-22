@@ -273,6 +273,12 @@ include:
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
   - desk/tasks/task-declarar-listas-rdf-en-formas-shacl-sh-or-sh-and-sh-xone-alternativepath-y-requires-en-declare-add-c.md
+- model: ReviewDoc
+  paths:
+  - path: desk/reviews/task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl/preflight-1.md
+    name: review-task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl-preflight-1
+  - path: desk/reviews/task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl/bundle-1.md
+    name: review-task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:
