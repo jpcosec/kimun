@@ -1,0 +1,28 @@
+{
+  "key": "task-un-sh-node-que-falla-no-reporta-la-forma-anidada-como-resultado-propio",
+  "kind": "preflight",
+  "input_sha256": "5cca606d5a4881acb0a30eba9def378cf58fc2b4ea4045d6a72bb4354065319e",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-22T20:49:11+00:00",
+  "finished": "2026-12-22T20:49:29+00:00"
+}

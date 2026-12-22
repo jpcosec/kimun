@@ -1,0 +1,28 @@
+{
+  "key": "task-kimun-doctor-valida-shacl-solo-sobre-las-proposiciones-vigentes-sin-las-reemplazadas-replaces",
+  "kind": "preflight",
+  "input_sha256": "7c7e7289aadf0453a0599acf98f619d41e1399da91cde0ff6388a24d196b06f4",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-22T20:53:41+00:00",
+  "finished": "2026-12-22T20:53:56+00:00"
+}

@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T18:44:00Z'
+  at: '2026-12-22T20:52:43Z'
   authority: generated
   via: save_document_payload
 id: task-kimun-doctor-valida-shacl-solo-sobre-las-proposiciones-vigentes-sin-las-reemplazadas-replaces
@@ -43,13 +43,15 @@ El grafo de datos que kimun doctor entrega a SHACL excluye las proposiciones ree
 
 _State what is in scope and what is out of scope._
 
-components/doctor (armado del grafo para shapes), components/rdf/src/kimun/rdf/shapes (si el filtro va allí), tests de components/doctor y components/rdf. Reproducción: kimun/domain.clj declara (s/spec-status op-ok s/por-implementar); kimun next op-ok --advance --event implement escribe la proposición nueva con :replaces.
+components/rdf/src/kimun/rdf/shapes.cljc (data-graph), components/rdf/test/kimun/rdf/shapes_test.cljc, components/doctor/test/kimun/doctor/doctor_test.cljc. Fuera de alcance: el grafo de formas (shapes-graph) y export-rdf, que siguen incluyendo todo. Reproducción: kimun/domain.clj declara (s/spec-status op-ok s/por-implementar); kimun next op-ok --advance --event implement escribe la proposición nueva con :replaces.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
+En data-graph, quitar de :propositions las reemplazadas antes de compilar el grafo de datos, con kimun.support.interface.support/replaced-ids, como hace kimun.scxml.machine/standing. Así vale para toda llamada a validate-shapes (doctor, SDK y operational-value), no solo para el doctor. Medido el 2026-12-22: la sesión que abre el doctor conserva :replaces en la proposición nueva y replaced-ids devuelve la anterior, así que no hace falta pasar el dato por otro lado; la frase del docstring de check-anchors que dice lo contrario se corrige.
 
+Test de shapes: una relación con sh:maxCount 1 y dos valores, el segundo con :replaces del primero, no da resultados; sin :replaces sigue dando la violación. Test del doctor: el mismo caso en un proyecto temporal con sus archivos .clj no reporta shapes/Violation.
 
 ## Validation
 

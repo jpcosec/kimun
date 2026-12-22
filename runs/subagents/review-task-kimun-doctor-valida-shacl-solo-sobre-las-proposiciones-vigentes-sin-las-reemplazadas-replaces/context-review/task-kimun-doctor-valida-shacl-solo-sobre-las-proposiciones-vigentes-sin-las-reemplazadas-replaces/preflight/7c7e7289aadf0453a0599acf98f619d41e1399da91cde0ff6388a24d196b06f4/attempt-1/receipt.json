@@ -1,0 +1,9 @@
+{
+  "key": "task-kimun-doctor-valida-shacl-solo-sobre-las-proposiciones-vigentes-sin-las-reemplazadas-replaces",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7c7e7289aadf0453a0599acf98f619d41e1399da91cde0ff6388a24d196b06f4",
+  "output_sha256": "85148558f0930d7681efbf87ddd6420a7b688c5b2b7842f457e8e6dacc1146df",
+  "start": "2026-12-22T20:53:41+00:00",
+  "end": "2026-12-22T20:53:56+00:00"
+}

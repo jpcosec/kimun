@@ -1,0 +1,33 @@
+{
+  "key": "task-un-sh-node-que-falla-no-reporta-la-forma-anidada-como-resultado-propio",
+  "kind": "bundle",
+  "input_sha256": "ea6f004b091d39ac698562c851563e8dc1fb2a911d3f2e520d581c527fcbb572",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-un-sh-node-que-falla-no-reporta-la-forma-anidada-como-resultado-propio.md",
+      "sha256": "08d7ab02eb0653a230fb65b1465903cb94d86ab51e50e5fc393982baef7c55db"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-22T20:54:53+00:00",
+  "finished": "2026-12-22T20:55:07+00:00"
+}
