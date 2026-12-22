@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T18:43:38Z'
+  at: '2026-12-22T21:23:05Z'
   authority: generated
   via: save_document_payload
 id: task-exponer-validate-shapes-y-operational-value-a-los-comandos-de-plugin-con-kimun-check-context
@@ -43,19 +43,26 @@ Un def-command de plugin puede pedir el veredicto SHACL (validate-shapes, operat
 
 _State what is in scope and what is out of scope._
 
-components/declare (gate/vocabulary-symbols), components/ops/src/kimun/ops/sdk/{rdf,catalog}.cljc, bases/cli (comando check) y sus tests. Fuera de alcance: la guarda SCXML (tarea aparte).
+components/declare/src/kimun/declare/gate.cljc (vocabulary-symbols), components/declare/src/kimun/declare/declare.cljc (make-ctx), bases/cli/src/kimun/cli/commands/evaluate.cljc (check-cmd), docs/v2/06-superficies-y-cli.md, y los tests bases/cli/test/kimun/cli/repl_plugins_test.cljc y bases/cli/test/kimun/cli/commands/evaluate_test.cljc. Fuera de alcance: la guarda SCXML (tarea aparte) y shape-violations, que sigue siendo solo de los ganchos.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
+Causa, reproducida el 2026-12-22: un def-command que llama (validate-shapes) u (operational-value id) falla al leer la declaración con declare/unresolved, porque los símbolos no están en gate/vocabulary-symbols; (list-files), que sí está, funciona.
 
+1) Agregar validate-shapes y operational-value a vocabulary-symbols, y en make-ctx de declare.cljc una función inerte para cada uno, como list-files: validate-shapes (0 o 1 argumento) devuelve {:conforms true :results []} y operational-value (1 o 2) devuelve nil. Al ejecutar el comando, la sesión usa la función real del SDK (make-sdk-fns, ya pasada como :extra-fns). No cambian las funciones del SDK.
+
+2) kimun check A --context C pasa {:context C} a operational-value; :context ya existe en operational-value-in. Sin --context todo queda igual. Un contexto sin formas que cubran el hecho sigue dando unknown.
+
+Tests. repl_plugins_test: un proyecto con PersonShape (sh:targetClass Person, sh:path age, sh:minInclusive 0), bob de clase Person y (age bob -3); un comando devuelve el resultado de (validate-shapes) y se afirma conforms false y foco bob; otro devuelve (operational-value id) del hecho y se afirma false. evaluate_test: la relación age y los hechos en un archivo de contexto datos y PersonShape en otro de contexto formas; check bob da unknown para age, y check bob --context formas da false, y true con edad 3. Los tests que usan pySHACL se saltan si no está el adaptador, como en operational_value_test.cljc. En el doc 06, una frase sobre --context.
 
 ## Validation
 
 _List the checks required before this task can close._
 
 - bb lint
+- bb test kimun.cli.repl-plugins-test kimun.cli.commands.evaluate-test kimun.ops.operational-value-test
 - bb test kimun.declare
 
 ## Done When

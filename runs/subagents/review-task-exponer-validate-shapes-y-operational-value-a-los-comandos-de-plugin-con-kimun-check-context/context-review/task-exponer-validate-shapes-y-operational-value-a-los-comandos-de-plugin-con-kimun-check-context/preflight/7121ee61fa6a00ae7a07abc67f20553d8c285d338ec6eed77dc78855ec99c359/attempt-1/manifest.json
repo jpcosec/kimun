@@ -1,0 +1,28 @@
+{
+  "key": "task-exponer-validate-shapes-y-operational-value-a-los-comandos-de-plugin-con-kimun-check-context",
+  "kind": "preflight",
+  "input_sha256": "7121ee61fa6a00ae7a07abc67f20553d8c285d338ec6eed77dc78855ec99c359",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-22T21:23:10+00:00",
+  "finished": "2026-12-22T21:23:31+00:00"
+}
