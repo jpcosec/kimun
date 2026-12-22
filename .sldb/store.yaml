@@ -267,15 +267,8 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir.md
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
-- model: ReviewDoc
-  paths:
-  - path: desk/reviews/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir/preflight-1.md
-    name: review-task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir-preflight-1
-  - path: desk/reviews/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir/bundle-1.md
-    name: review-task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:
