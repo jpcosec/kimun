@@ -59,3 +59,42 @@ def test_validate_conforms_and_violation():
     assert {r["focus"] for r in no["results"]} == {"<http://example.org/t2>", "<http://example.org/t3>"}
     assert all(r["severity"] == "<http://www.w3.org/ns/shacl#Violation>" for r in no["results"])
     assert all(r["source_shape"] for r in no["results"])
+
+
+PIECES = """\
+@prefix ex: <http://example.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+ex:piece-backend a ex:Piece ; ex:depends-on ex:piece-legacy .
+ex:piece-legacy owl:deprecated true .
+"""
+
+PIECE_SHAPES = """\
+@prefix ex: <http://example.org/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+ex:PieceNotDeprecated a sh:NodeShape ;
+  sh:not [ sh:property [ sh:path owl:deprecated ; sh:hasValue true ] ] .
+ex:NoDependencyOnADeprecatedPiece a sh:NodeShape ;
+  sh:targetClass ex:Piece ;
+  sh:property [ sh:path ex:depends-on ; %s ] .
+"""
+
+
+@pytest.mark.parametrize("constraint, component", [
+    ("sh:node ex:PieceNotDeprecated", "Node"),
+    ("sh:or ( ex:PieceNotDeprecated )", "Or"),
+    ("sh:and ( ex:PieceNotDeprecated )", "And"),
+    ("sh:not [ sh:property [ sh:path owl:deprecated ; sh:hasValue true ] ]", "Not"),
+])
+def test_validate_reports_a_nested_shape_only_through_the_outer_one(constraint, component):
+    """SHACL Core 4.7.1: validating the nested shape adds no result of its own."""
+    r = ops.validate_op({"data": {"text": PIECES, "format": "turtle"},
+                         "shapes": {"text": PIECE_SHAPES % constraint, "format": "turtle"}})
+    assert r["conforms"] is False
+    assert [(x["focus"], x["path"], x["value"], x["source_shape"], x["constraint_component"])
+            for x in r["results"]] == [
+        ("<http://example.org/piece-backend>", "<http://example.org/depends-on>",
+         "<http://example.org/piece-legacy>", "<http://example.org/NoDependencyOnADeprecatedPiece>",
+         f"<http://www.w3.org/ns/shacl#{component}ConstraintComponent>")]

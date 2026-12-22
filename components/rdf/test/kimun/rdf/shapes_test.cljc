@@ -104,3 +104,25 @@
           (session/eval! s "(write-file! \"docs/task.md\" \"# Valid Long Task Spec\\n\")")
           (is (= "# Valid Long Task Spec\n" (slurp (str (fs/path dir "docs/task.md")))))
           (finally (session/close! s)))))))
+
+(deftest a-failing-sh-node-reports-only-the-outer-shape
+  (let [dir (ktu/temp-dir "kimun-shapes-node-")]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun/pieces.clj"))
+          (str "(ns demo.pieces\n"
+               "  (:require [vocab.owl :as owl] [vocab.sh :as sh]))\n"
+               "(relation depends-on \"Depends on\" {:kind :object})\n"
+               "(sh/NodeShape PieceNotDeprecated\n"
+               "  {sh/not {sh/property [{sh/path owl/deprecated sh/hasValue true}]}})\n"
+               "(sh/NodeShape NoDependencyOnADeprecatedPiece\n"
+               "  {sh/targetSubjectsOf depends-on\n"
+               "   sh/property [{sh/path depends-on sh/node PieceNotDeprecated}]})\n"
+               "(depends-on piece-backend piece-legacy)\n"
+               "(owl/deprecated piece-legacy true)\n"))
+    (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+      (try
+        (let [res (:value (session/eval! s "(validate-shapes)"))]
+          (is (false? (:conforms res)))
+          (is (= [["piece-backend" "piece-legacy" "NoDependencyOnADeprecatedPiece"]]
+                 (mapv (juxt :focus :value :source-shape) (:results res)))))
+        (finally (session/close! s))))))

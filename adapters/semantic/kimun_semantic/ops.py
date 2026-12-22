@@ -371,9 +371,10 @@ def _n3(term):
 
 def validate_op(args):
     """Validates ``data`` against ``shapes`` (each ``{text, format}``) with pySHACL
-    (no inference, advanced features on): ``conforms`` and every
-    sh:ValidationResult as ``{focus, path, value, severity, source_shape,
-    constraint_component, message}`` (terms in N3), sorted."""
+    (no inference, advanced features on): ``conforms`` and every sh:result of the
+    report (not the ones nested in sh:detail, SHACL Core 4.7.1) as ``{focus, path,
+    value, severity, source_shape, constraint_component, message}`` (terms in N3),
+    sorted."""
     import pyshacl
     from rdflib.namespace import SH
 
@@ -386,7 +387,7 @@ def validate_op(args):
     conforms, report, _text = pyshacl.validate(sides["data"], shacl_graph=sides["shapes"],
                                                inference="none", advanced=True)
     results = []
-    for r in report.subjects(predicate=None, object=SH.ValidationResult):
+    for r in report.objects(predicate=SH.result):
         msg = report.value(r, SH.resultMessage)
         ss = report.value(r, SH.sourceShape)
         if isinstance(ss, BNode):
