@@ -120,8 +120,8 @@
             (pr-str [{:id 'ext/view :path (str ext-dir) :sha256 ext-sha}]))
       (let [ok-res (resolver/check-project (str root))]
         (is (true? (:ok ok-res)) (pr-str (:findings ok-res)))
-        (is (= 25 (:checked ok-res)))
-        (is (= {:bundled 22 :project 2 :locked 1} (:by-origin ok-res))))
+        (is (= 26 (:checked ok-res)))
+        (is (= {:bundled 23 :project 2 :locked 1} (:by-origin ok-res))))
 
       (testing "modifying entry triggers :pkg/sha256-mismatch"
         (spit (str (fs/path onto-dir "onto.clj")) "; mutated\n" :append true)
@@ -165,7 +165,7 @@
                    {:id 'fake/readers :path readers-rel}]))
     (let [res (resolver/check-project (str root))]
       (is (true? (:ok res)) (pr-str (:findings res)))
-      (is (= {:bundled 22 :project 0 :locked 2} (:by-origin res))
+      (is (= {:bundled 23 :project 0 :locked 2} (:by-origin res))
           "both external packages are discovered from kimun.lock.edn, none from the project"))
     (testing "the Ring 3 package resolves on the Ring 1 one, in ring order"
       (is (= ['fake/onto 'fake/readers]
@@ -200,9 +200,9 @@
 (deftest live-repository-bundled-vocab-packages-pass
   (let [res (resolver/check-project repo)]
     (is (true? (:ok res)) (pr-str (:findings res)))
-    (is (= 28 (:checked res)))
-    (is (= {1 25 2 0 3 1 4 2} (:by-ring res)))
-    (is (= {:bundled 22 :project 6 :locked 0} (:by-origin res)))
+    (is (= 29 (:checked res)))
+    (is (= {1 26 2 0 3 1 4 2} (:by-ring res)))
+    (is (= {:bundled 23 :project 6 :locked 0} (:by-origin res)))
     (is (= [] (:findings res)))))
 
 (deftest deduplicate-identical-manifests-and-detect-incompatible-iri-kind

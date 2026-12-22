@@ -14,12 +14,12 @@
 (deftest cli-pkg-check-and-list-on-repo
   (let [chk (run-cli repo "pkg" "check")]
     (is (true? (:ok chk)) (pr-str chk))
-    (is (= 28 (get-in chk [:data :checked])))
+    (is (= 29 (get-in chk [:data :checked])))
     (is (= [] (get-in chk [:data :findings]))))
 
   (let [lst (run-cli repo "pkg" "list" "--ring" "1")]
     (is (true? (:ok lst)) (pr-str lst))
-    (is (= 25 (get-in lst [:data :count])))
+    (is (= 26 (get-in lst [:data :count])))
     (is (= 1 (get-in lst [:data :ring-filter]))))
 
   (let [one-r3 (run-cli repo "pkg" "list" "--ring" "3")]
@@ -56,7 +56,7 @@
     (let [res (run-cli repo "eval" "--read-only" "--memory" "--" "(pkg-check)")]
       (is (true? (:ok res)) (pr-str res))
       (is (true? (get-in res [:data :value :ok])))
-      (is (= 28 (get-in res [:data :value :checked]))))))
+      (is (= 29 (get-in res [:data :value :checked]))))))
 
 (deftest cli-pkg-new-end-to-end
   (let [dir (ktu/temp-dir "kimun-pkg-new-cli-")
@@ -70,7 +70,7 @@
     (is (true? (:ok r3)) (pr-str r3))
     (is (true? (:ok r4)) (pr-str r4))
     (is (true? (:ok chk)) (pr-str chk))
-    (is (= 25 (get-in chk [:data :checked])))
+    (is (= 26 (get-in chk [:data :checked])))
     (is (= [] (get-in chk [:data :findings])))
     (is (true? (:ok lst)))
     (is (false? (:ok bad)))))
@@ -110,7 +110,7 @@
             vd (run-cli root "eval" "--read-only" "--memory" "--"
                         "(view-data {:query \"[:find ?n :where [?p :prop/r \\\"ext.onto/widget-title\\\"] [?p :prop/a ?a] [?a :term/name ?n]]\"})")]
         (is (true? (:ok chk)) (pr-str chk))
-        (is (= {:bundled 22 :project 0 :locked 1} (get-in chk [:data :by-origin])))
+        (is (= {:bundled 23 :project 0 :locked 1} (get-in chk [:data :by-origin])))
         (is (true? (:ok rd)) (pr-str rd))
         (is (= #{"ext.onto" "app.main"} (set (map :context (get-in rd [:data :files])))))
         (is (true? (:ok rd-one)) (pr-str rd-one))

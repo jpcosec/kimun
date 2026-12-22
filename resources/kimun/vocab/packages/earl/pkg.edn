@@ -1,0 +1,13 @@
+{:ring 1,
+ :source-sha256
+ "84a25783a49c64e1a6dcfd28533c4ac1e0bd75e605bd082b9aa79f13ee6eefe9",
+ :source "resources/kimun/vocab/sources/earl.ttl",
+ :requires #:vocab{dcterms "1.0.0", owl "1.0.0", rdf "1.0.0", rdfs "1.0.0"},
+ :id vocab/earl,
+ :iri "http://www.w3.org/ns/earl#",
+ :entry "kimun/vocab/earl.clj",
+ :provides {:ontologies [vocab/earl]},
+ :sha256
+ "ca7f553b955b39517c2e5a9cff585a66829a3ea3df418ebe03956b58302146e7",
+ :default-prefix "earl",
+ :version "1.0.0"}

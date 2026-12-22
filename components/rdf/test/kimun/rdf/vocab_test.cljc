@@ -99,6 +99,13 @@
     (is (= 42 (count locals)))
     (is (every? locals ["expects" "returns" "supportedOperation" "supportedProperty" "apiDocumentation"]))))
 
+(deftest the-compiled-earl-declares-its-relations-and-terms
+  (let [text (slurp "resources/kimun/vocab/earl.clj")]
+    (is (= #{"assertedBy" "info" "mainAssertor" "mode" "outcome" "pointer" "result" "subject" "test"}
+           (set (map :local (vals (vocab/read-declared-relations text))))))
+    (doseq [term ["Assertion" "TestCase" "TestResult" "passed" "failed"]]
+      (is (str/includes? text (str "(rdf/type vocab.earl/" term " ")) term))))
+
 (deftest read-declared-relations-and-session-roundtrip
   (when (available?)
     (let [en (process/engine)
