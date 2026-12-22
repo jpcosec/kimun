@@ -5,7 +5,8 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.default :as host]
             [kimun.base.interface.canon :as canon]
-            [kimun.declare.declare :as declare]))
+            [kimun.declare.declare :as declare]
+            [kimun.session.interface.session :as session]))
 
 (def example
   "The complete example of diseno-evaluar.md §1."
@@ -277,3 +278,17 @@
     (is (= [:observed "W3C"] ((juxt :how :by) (first (:propositions r)))))
     (is (= :graph/bad-object-kind (:type (failure "(ns t)\n(relation knows \"O.\" {:kind :object})\n(knows alice \"Alice\")"))))
     (is (= :graph/bad-object-kind (:type (failure "(ns t)\n(relation title \"A.\" {:kind :annotation})\n(title alice bob)"))))))
+
+(deftest a-shape-vector-is-a-list-only-where-shacl-takes-one
+  (let [text (str "(ns d (:require [vocab.sh :as sh]))\n(relation n \"n\")\n(relation c \"c\")\n"
+                  "(sh/NodeShape S {sh/property [{sh/path n} {sh/path c}]\n"
+                  "                 sh/or [{sh/nodeKind sh/IRI} {sh/nodeKind sh/Literal}]})\n")
+        props (:propositions (ev text))
+        of (fn [r] (filterv #(and (= r (:r %)) (= (t "S") (:a %))) props))
+        session-ids (let [s (session/open {:sources [{:file "d.clj" :text text}]})]
+                      (into #{} (comp (filter #(= "d" (str (:context %)))) (map :id))
+                            (:propositions (:db (session/snapshot s)))))]
+    (is (= 2 (count (of "vocab.sh/property"))) "several values, as before")
+    (is (= 1 (count (of "vocab.sh/or"))) "one list")
+    (is (= 2 (count (:b (first (of "vocab.sh/or"))))))
+    (is (= (set (map :id props)) session-ids) "the session reads the same propositions")))

@@ -26,6 +26,7 @@
             [kimun.scxml.interface :as scxml]
             [kimun.session.engine :as engine]
             [kimun.session.repl :as repl]
+            [kimun.graph.interface.shape-form :as shape-form]
             [kimun.graph.interface.types :as types]
             [sci.core :as sci])
   (:import [java.io BufferedInputStream BufferedOutputStream PushbackReader]
@@ -487,31 +488,14 @@
              (transact-one! (get-state) host
                             {:op op :prefix p :iri iri
                              :context (ctx-now) :at (at-now line) :how (ns-how) :by (ns-by by)})))
-         emit-shape-kv!
-         (fn emit-shape-kv! [line by subj salt [pred-str v]]
-           (cond
-             (and (map? v) (contains? v :kimun/shape-map))
-             (let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
-               (assert-fn line pred-str subj b by)
-               (doseq [[i pair] (map-indexed vector (:kimun/shape-map v))]
-                 (emit-shape-kv! line by b (str salt "/" i) pair)))
-
-             (and (vector? v) (seq v) (every? #(and (map? %) (contains? % :kimun/shape-map)) v))
-             (doseq [[i m] (map-indexed vector v)
-                     :let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
-               (assert-fn line pred-str subj b by)
-               (doseq [[j pair] (map-indexed vector (:kimun/shape-map m))]
-                 (emit-shape-kv! line by b (str salt "/" i "/" j) pair)))
-
-             :else
-             (assert-fn line pred-str subj v by)))
          node-shape-fn
          (fn [line shape-val kvs & [by]]
            (ensure-writable!)
            (let [s-node (node-of shape-val)
                  root-p (assert-fn line "vocab.rdf/type" s-node {:term "vocab.sh/NodeShape"} by)]
-             (doseq [[i pair] (map-indexed vector kvs)]
-               (emit-shape-kv! line by s-node (str (:id root-p) "/" i) pair))
+             (doseq [[i pair] (map-indexed vector kvs)
+                     [r a b] (shape-form/shape-statements gate/sha256-hex20 s-node (str (:id root-p) "/" i) pair)]
+               (assert-fn line r a b by))
              root-p))
          expand-node-shape
          (fn [ns-sym referred-helpers form env args resolver]

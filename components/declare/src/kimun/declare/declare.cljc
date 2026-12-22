@@ -107,6 +107,7 @@
             [kimun.graph.interface.db :as kdb]
             [kimun.graph.interface.literal :as literal]
             [kimun.base.interface.err :as err]
+            [kimun.graph.interface.shape-form :as shape-form]
             [kimun.graph.interface.types :as types]
             [kimun.declare.gate :as gate]
             [kimun.declare.resolve :as resolve]))
@@ -806,34 +807,15 @@
     "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
     "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
 
-(defn- emit-shape-kv!
-  "Emits triples `[subj pred val]` for `(sh/NodeShape ...)` into declare `st`."
-  [st line by subj salt [pred-str v]]
-  (cond
-    (and (map? v) (contains? v :kimun/shape-map))
-    (let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" (pr-str v))))}]
-      (emit-nodes! st pred-str line subj b by)
-      (doseq [[i pair] (map-indexed vector (:kimun/shape-map v))]
-        (emit-shape-kv! st line by b (str salt "/" i) pair)))
-
-    (and (vector? v) (seq v) (every? #(and (map? %) (contains? % :kimun/shape-map)) v))
-    (doseq [[i m] (map-indexed vector v)
-            :let [b {:term (str "_" (gate/sha256-hex20 (str salt "\n" pred-str "\n" i "\n" (pr-str m))))}]]
-      (emit-nodes! st pred-str line subj b by)
-      (doseq [[j pair] (map-indexed vector (:kimun/shape-map m))]
-        (emit-shape-kv! st line by b (str salt "/" i "/" j) pair)))
-
-    :else
-    (emit-nodes! st pred-str line subj (node-of pred-str line v) by)))
-
 (defn- node-shape!
   "Registers `(sh/NodeShape S spec-map)` as `(vocab.rdf/type S vocab.sh/NodeShape)`
    plus its property propositions."
   [st line shape-val kvs by]
   (let [s-node (node-of "vocab.sh/NodeShape" line shape-val)
         root-p (emit-nodes! st "vocab.rdf/type" line s-node {:term "vocab.sh/NodeShape"} by)]
-    (doseq [[i pair] (map-indexed vector kvs)]
-      (emit-shape-kv! st line by s-node (str (:id root-p) "/" i) pair))
+    (doseq [[i pair] (map-indexed vector kvs)
+            [r a b] (shape-form/shape-statements gate/sha256-hex20 shape-val (str (:id root-p) "/" i) pair)]
+      (emit-nodes! st r line (node-of r line a) (node-of r line b) by))
     root-p))
 
 (defn- expand-node-shape
@@ -2106,6 +2088,18 @@
                                (inc end)
                                end)]
                 (str (subs text 0 start) (subs text trim-end))))))))))
+
+(defn new-file-text
+  "The text a declaration file of `context` starts with, requiring the contexts
+   `requires`: `vocab.X` under the alias `X`, any other by its full name. A
+   name that is not a context's raises `:declare/bad-arg`."
+  [context requires]
+  (doseq [r requires :when (not (re-matches #"[A-Za-z_][A-Za-z0-9_.\-]*" (str r)))]
+    (fail :declare/bad-arg (str "a required context must be a name, got " (pr-str r)) 1 {:require r}))
+  (let [clause (fn [r] (if-let [[_ alias] (re-matches #"vocab\.([^.]+)" r)] (str "[" r " :as " alias "]") (str "[" r "]")))]
+    (str "(ns " context
+         (when (seq requires) (str "\n  (:require " (str/join "\n            " (map clause requires)) ")"))
+         ")\n")))
 
 (defn authored
   "The text of the declaration form `form-str` signed by `by` at the instant text `at`:

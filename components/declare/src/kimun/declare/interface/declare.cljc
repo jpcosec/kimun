@@ -2,6 +2,7 @@
   "Public interface of the `declare` component sub-namespace `declare`: delegating wrappers over `kimun.declare.declare` for the vars used outside the component; callers require only this namespace."
   (:require [kimun.declare.declare :as impl]))
 
+(defn new-file-text "Delegates to `kimun.declare.declare/new-file-text`; see the component interface." [& args] (apply impl/new-file-text args))
 (defn authored "Delegates to `kimun.declare.declare/authored`; see the component interface." [& args] (apply impl/authored args))
 
 (defn build-decl-graph "Delegates to `kimun.declare.declare/build-decl-graph`; see the component interface." [& args] (apply impl/build-decl-graph args))

@@ -284,10 +284,11 @@
      :declarations (vec (concat named listed))}))
 
 (defn add-form!
-  "`declare add --to FILE 'FORM' [--context NAME]`: appends the text of FORM (one form, as
+  "`declare add --to FILE 'FORM' [--context NAME [--require NS]...]`: appends the text of FORM (one form, as
    given, on a new last line) to the declaration file FILE (relative to the working
    directory; named in the answer relative to the root). FILE must exist; with
-   `--context NAME` a missing FILE is created with `(ns NAME)`. Before writing, the set is
+   `--context NAME` a missing FILE is created with `(ns NAME)`, requiring each
+   `--require NS` (an existing FILE keeps its `ns`). Before writing, the set is
    evaluated in memory with the form added (the project when FILE is a `*.clj` under the
    project folder, else FILE alone): if it does not evaluate the `declare/*` error is the
    answer and nothing is written; if the form adds no proposition, no relation and no other
@@ -300,7 +301,8 @@
   [args opts {:keys [cwd env] :as ctx}]
   (let [[form & more] args
         to (:to opts)
-        context (:context opts)]
+        context (:context opts)
+        requires (vec (distinct (:require opts)))]
     (when (or (str/blank? form) (seq more))
       (usage! "add" "`declare add --to FILE 'FORM'` needs exactly one FORM" {}))
     ;; a form that does not even read is reported by the evaluation below, with the file and line
@@ -315,8 +317,10 @@
           exists? (fs/regular-file? abs)
           _ (when-not (or exists? (and (string? context) (seq context)))
               (usage! "add" (str "`" to "` does not exist: create it with --context NAME") {:file to}))
+          _ (when (and exists? (seq requires))
+              (usage! "add" (str "--require is for a new file, and `" rel "` exists: edit its `ns`") {:file rel :require requires}))
           graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
-          current (if exists? (slurp (str abs)) (str "(ns " context ")\n"))
+          current (if exists? (slurp (str abs)) (declare/new-file-text context requires))
           _ (when (and exists? (string? context) (seq context))
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)

@@ -156,3 +156,30 @@
         (spit file (str base "^{:reason \"implement\" :replaces " (pr-str old) "}\n(estado op-ok implementado)\n"))
         (is (= {:conforms true :results []}
                (in-session #(select-keys (:value (session/eval! % "(validate-shapes)")) [:conforms :results]))))))))
+
+(deftest logical-constraints-and-paths-take-rdf-lists-of-anonymous-shapes
+  (let [focuses (fn [shape]
+                  (let [dir (ktu/temp-dir "kimun-shapes-lists-")]
+                    (fs/create-dirs (fs/path dir "kimun"))
+                    (spit (str (fs/path dir "kimun/domain.clj"))
+                          (str "(ns demo.domain\n"
+                               "  (:require [vocab.rdf :as rdf] [vocab.sh :as sh]))\n"
+                               "(relation nombre \"Name\" {:kind :datatype})\n"
+                               "(relation codigo \"Code\" {:kind :datatype})\n"
+                               "(relation apoda \"Nicknames\" {:kind :object})\n"
+                               "(rdf/type nada Cosa)\n"
+                               "(rdf/type uno Cosa)\n(codigo uno \"c1\")\n"
+                               "(rdf/type ambos Cosa)\n(codigo ambos \"c2\")\n(nombre ambos \"n2\")\n"
+                               "(apoda ana nada)\n"
+                               "(sh/NodeShape S {sh/targetClass Cosa " shape "})\n"))
+                    (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+                      (try (set (map :focus (:results (:value (session/eval! s "(validate-shapes)")))))
+                           (finally (session/close! s))))))
+        two "[{sh/property [{sh/path nombre sh/minCount 1}]} {sh/property [{sh/path codigo sh/minCount 1}]}]"]
+    (is (= #{"nada"} (focuses (str "sh/or " two))) "one of them is enough")
+    (is (= #{"nada" "uno"} (focuses (str "sh/and " two))) "both are needed")
+    (is (= #{"nada" "ambos"} (focuses (str "sh/xone " two))) "exactly one")
+    (testing "a list of terms and maps: an alternative path with an inverse one"
+      (is (= #{"uno"}
+             (focuses "sh/property [{sh/path {sh/alternativePath [nombre {sh/inversePath apoda}]} sh/minCount 1}]"))
+          "ambos has a name and nada is nicknamed by ana"))))

@@ -51,9 +51,10 @@
   (for [[k v] spec :when (not (contains? #{:boolean :booleans} (:coerce v))) :when (not (vector? (:coerce v)))] k))
 
 (defn- parse-once
-  "`babashka.cli/parse-args` of `argv` against `full`; a missing value is a `:cli/usage` error."
+  "`babashka.cli/parse-args` of `argv` against `full`; a missing value is a `:cli/usage` error.
+   A repeatable option takes one value each time it is named, never the positionals after it."
   [argv full]
-  (try (cli/parse-args (vec argv) {:spec full :restrict true})
+  (try (cli/parse-args (vec argv) {:spec full :restrict true :repeated-opts true})
        (catch clojure.lang.ExceptionInfo e
          (let [d (ex-data e)]
            (if (and (= :org.babashka/cli (:type d))

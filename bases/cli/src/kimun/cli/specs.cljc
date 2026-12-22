@@ -75,6 +75,7 @@
    :reason      {:ref "R" :desc "history revert: reason recorded on the revert activity"}
    :rdf-format  {:ref "RDF" :desc "Input RDF format override: turtle | xml"}
    :read-only   {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
+   :require     {:ref "NS" :desc "declare add: a context the new file requires, vocab.X under the alias X (with --context; repeatable)" :coerce [:string]}
    :retire-when {:ref "CRITERIA" :desc "Required retirement condition when --quarantine is set"}
    :relation    {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}
    :ring        {:ref "N" :desc "Filter packages or target ring (1-4)"}

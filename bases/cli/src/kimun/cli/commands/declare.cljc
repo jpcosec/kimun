@@ -10,10 +10,11 @@
 (def spec
   "Options of the `declare` group (merged by `kimun.cli.main`): `--context`,
    `--to`, `--path`, `--by`, `--entry`, `--exact`, `--proposition`,
-   `--declared-only`, and `--check`."
+   `--declared-only`, `--check`, and `--require`."
   {:to {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :path {:ref "PATH" :desc "declare about: project file path relative to working directory"}
    :context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts"}
+   :require {:ref "NS" :desc "declare add: a context the new file requires, vocab.X under the alias X (with --context; repeatable)" :coerce [:string]}
    :by {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :entry {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}

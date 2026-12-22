@@ -31,6 +31,10 @@
     dir))
 
 (deftest options-after-a-positional-that-follows-an-option
+  (testing "a repeatable option takes one value each time"
+    (is (= {:args ["grep" "needle"] :glob ["a" "b"]}
+           (let [r (args/parse ["grep" "--glob" "a" "--glob" "b" "needle"] {} {:glob {:coerce [:string]}})]
+             {:args (:args r) :glob (:glob (:opts r))}))))
   (testing "the parser"
     (is (= {:args ["declare" "add" "(isa a \"b c\")"] :opts {:to "f.clj" :format "edn" :actor "x"}}
            (-> (args/parse ["declare" "add" "--to" "f.clj" "(isa a \"b c\")" "--format" "edn" "--actor" "x"] {} {:to {:ref "ID"}})
@@ -96,6 +100,26 @@
         e (run dir "declare" "add" "--to" "kimun/decisiones.clj" "--context" "decisiones" "(isa q r)")]
     (is (true? (:ok e)) (pr-str (:error e)))
     (is (true? (get-in e [:data :added])))))
+
+(deftest a-new-file-is-created-with-the-contexts-it-requires
+  (let [dir (project)
+        add (fn [& argv] (apply run dir "declare" "add" "--to" "kimun/nuevo.clj" "--context" "nuevo" argv))
+        before (listing dir)]
+    (testing "a context nobody defines is the usual error and creates nothing"
+      (is (= "declare/unknown-context" (get-in (add "--require" "nadie" "(nadie/r x y)") [:error :type])))
+      (is (= before (listing dir))))
+    (testing "a vocabulary gets its short alias, any other context its full name"
+      (let [e (add "--require" "vocab.rdf" "--require" "decisiones" "(rdf/type x decisiones/Decision)")]
+        (is (true? (get-in e [:data :added])) (pr-str (:error e)))
+        (is (= [["vocab.rdf/type" "x" "decisiones/Decision"]]
+               (mapv (juxt :r (comp :term :a) (comp :term :b)) (get-in e [:data :propositions]))))
+        (is (str/starts-with? (get (listing dir) "kimun/nuevo.clj")
+                              "(ns nuevo\n  (:require [vocab.rdf :as rdf]\n            [decisiones]))\n"))))
+    (testing "an existing file keeps its ns"
+      (let [now (listing dir)
+            e (add "--require" "base" "(rdf/type y decisiones/Decision)")]
+        (is (= ["cli/usage" 6] [(get-in e [:error :type]) (:exit e)]))
+        (is (= now (listing dir)))))))
 
 (deftest required-contexts-of-the-project-load-as-dependencies
   (let [dir (project)
