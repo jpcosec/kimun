@@ -1,0 +1,9 @@
+{
+  "key": "task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "c490d4c3da53117a8f04ad446640793205c8adc22dab65ec674da21357d59040",
+  "output_sha256": "c1da454e9e17be8f35419f9c4b43a3a86838088ec2f0c5d7d1e60b7ab7aa53b9",
+  "start": "2026-12-22T22:19:57+00:00",
+  "end": "2026-12-22T22:20:16+00:00"
+}

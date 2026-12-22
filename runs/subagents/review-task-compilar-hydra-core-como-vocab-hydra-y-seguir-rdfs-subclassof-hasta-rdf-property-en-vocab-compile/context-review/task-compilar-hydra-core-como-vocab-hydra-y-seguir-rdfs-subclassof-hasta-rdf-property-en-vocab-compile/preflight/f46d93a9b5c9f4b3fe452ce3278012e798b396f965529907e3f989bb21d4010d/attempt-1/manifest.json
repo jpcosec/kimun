@@ -1,0 +1,28 @@
+{
+  "key": "task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile",
+  "kind": "preflight",
+  "input_sha256": "f46d93a9b5c9f4b3fe452ce3278012e798b396f965529907e3f989bb21d4010d",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-22T22:23:27+00:00",
+  "finished": "2026-12-22T22:23:43+00:00"
+}
