@@ -281,6 +281,10 @@ include:
     name: review-task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile-preflight-3
   - path: desk/reviews/task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile/bundle-1.md
     name: review-task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile-bundle-1
+  - path: desk/reviews/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir/preflight-1.md
+    name: review-task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir-preflight-1
+  - path: desk/reviews/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir/bundle-1.md
+    name: review-task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:

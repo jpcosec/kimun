@@ -1,0 +1,9 @@
+{
+  "key": "task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "5739601b27417cf250ddf0888f151907a2f26fe8c5d7fd6292532bcc5841ef4f",
+  "output_sha256": "ab1ede3b7f15b4b82f2c1a3dc816319483fa0621c67bbf5d7fceaf49d833d48a",
+  "start": "2026-12-22T22:27:12+00:00",
+  "end": "2026-12-22T22:27:19+00:00"
+}

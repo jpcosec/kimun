@@ -1,0 +1,33 @@
+{
+  "key": "task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir",
+  "kind": "bundle",
+  "input_sha256": "b1959d95001c27937c51dd7b3a65f8e024aa822b8576ea51391efd1579571db1",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir.md",
+      "sha256": "0bb238303f0a4ac9e008ed4cda16520b0ebc552e76b0b985ff58ca921e5a2720"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-22T22:28:07+00:00",
+  "finished": "2026-12-22T22:28:26+00:00"
+}
