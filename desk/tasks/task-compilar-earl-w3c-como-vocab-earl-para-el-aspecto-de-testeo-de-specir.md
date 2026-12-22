@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:25:32Z'
+  at: '2026-12-22T18:42:33Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-compilar-earl-w3c-como-vocab-earl-para-el-aspecto-de-testeo-de-specir
 status: draft
 summary: ''
@@ -11,8 +11,9 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261218-080030-suggestion-compilar-earl-w3c-como-vocabulario-para-el-aspecto-de-testeo-de-specir.md
-depends_on: []
+- desk/inbox/20261218-080030-suggestion-compilar-earl-w3c-como-vocabulario-para-el-aspecto-de-testeo-de-specir.md@73df0ca8
+depends_on:
+- task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile
 pills: []
 files: []
 pointers: []

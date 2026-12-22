@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:30:22Z'
+  at: '2026-12-22T18:45:19Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261218-072036-unclear-c-mo-lee-kimun-algo-generado-que-git-ignora-lo-extra-do-del-c-digo.md
+- desk/inbox/20261218-072036-unclear-c-mo-lee-kimun-algo-generado-que-git-ignora-lo-extra-do-del-c-digo.md@73df0ca8
 depends_on: []
 pills: []
 files: []
@@ -31,7 +31,7 @@ closeout_evidence:
 
 _Explain why this task exists or the business driver behind it._
 
-specIR pregunta: file-scope (components/ops/src/kimun/ops/workspace.cljc:35) dice que los readers solo ven git ls-files, así que un archivo de declaraciones bajo kimun/ que git ignora (p. ej. kimun/specir/extraido.clj, escrito por una pasada de extracción) no existe para ellos. Lo extraído del código se recalcula y no debe versionarse; mientras no se sepa la forma prevista, specIR no mueve lo extraído fuera de git.
+specIR pregunta: file-scope (components/runtime/src/kimun/runtime/workspace.cljc:35) dice que los readers solo ven git ls-files, así que un archivo de declaraciones bajo kimun/ que git ignora (p. ej. kimun/specir/extraido.clj, escrito por una pasada de extracción) no existe para ellos. Lo extraído del código se recalcula y no debe versionarse; mientras no se sepa la forma prevista, specIR no mueve lo extraído fuera de git.
 
 ## Goal
 
@@ -43,7 +43,7 @@ Hay una respuesta única y documentada en su dueño: si un archivo de declaracio
 
 _State what is in scope and what is out of scope._
 
-components/ops/src/kimun/ops/workspace.cljc (file-scope), kimun.include.edn, docs/v2/02 o 18 (dónde se documenta el alcance de lectura) y tests. Decisión de diseño: si cambia el principio de que solo se leen archivos de git, es del dueño.
+components/runtime/src/kimun/runtime/workspace.cljc (file-scope), kimun.include.edn, docs/v2/02 o 18 (dónde se documenta el alcance de lectura) y tests. Decisión de diseño: si cambia el principio de que solo se leen archivos de git, es del dueño.
 
 ## Implementation Path
 
@@ -56,6 +56,7 @@ _Outline the expected implementation route or affected surface._
 _List the checks required before this task can close._
 
 - bb lint
+- bb test kimun.runtime.workspace-test
 
 ## Done When
 

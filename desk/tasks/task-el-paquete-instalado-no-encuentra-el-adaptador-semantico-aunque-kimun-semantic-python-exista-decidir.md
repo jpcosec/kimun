@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:30:04Z'
+  at: '2026-12-22T18:42:11Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
+- desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md@73df0ca8
 depends_on: []
 pills: []
 files: []
@@ -56,6 +56,8 @@ _Outline the expected implementation route or affected surface._
 _List the checks required before this task can close._
 
 - bb lint
+- bb test kimun.cli.release-test
+- bb test kimun.cli.commands.stores-test
 
 ## Done When
 

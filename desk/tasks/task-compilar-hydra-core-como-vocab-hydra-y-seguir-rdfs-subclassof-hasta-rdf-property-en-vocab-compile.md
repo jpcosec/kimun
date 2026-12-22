@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:25:10Z'
+  at: '2026-12-22T18:42:55Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-compilar-hydra-core-como-vocab-hydra-y-seguir-rdfs-subclassof-hasta-rdf-property-en-vocab-compile
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261217-111314-suggestion-hydra-como-est-ndar-para-describir-apis-en-todos-nuestros-sistemas.md
+- desk/inbox/20261217-111314-suggestion-hydra-como-est-ndar-para-describir-apis-en-todos-nuestros-sistemas.md@73df0ca8
 depends_on: []
 pills: []
 files: []

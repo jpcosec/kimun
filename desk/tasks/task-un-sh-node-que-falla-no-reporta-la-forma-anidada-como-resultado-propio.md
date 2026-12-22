@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:26:23Z'
+  at: '2026-12-22T18:43:49Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-un-sh-node-que-falla-no-reporta-la-forma-anidada-como-resultado-propio
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261218-093253-alert-un-sh-node-que-falla-reporta-tambi-n-la-forma-anidada-shacl-dice-uno-solo.md
+- desk/inbox/20261218-093253-alert-un-sh-node-que-falla-reporta-tambi-n-la-forma-anidada-shacl-dice-uno-solo.md@73df0ca8
 depends_on: []
 pills: []
 files: []

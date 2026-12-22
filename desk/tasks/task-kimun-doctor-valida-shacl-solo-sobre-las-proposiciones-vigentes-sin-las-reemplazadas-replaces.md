@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:25:56Z'
+  at: '2026-12-22T18:44:00Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-doctor-valida-shacl-solo-sobre-las-proposiciones-vigentes-sin-las-reemplazadas-replaces
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261217-205836-alert-kimun-doctor-valida-shacl-contando-proposiciones-ya-reemplazadas.md
+- desk/inbox/20261217-205836-alert-kimun-doctor-valida-shacl-contando-proposiciones-ya-reemplazadas.md@73df0ca8
 depends_on: []
 pills: []
 files: []

@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:29:45Z'
+  at: '2026-12-22T18:41:52Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-guarda-scxml-que-se-cumple-si-el-sujeto-no-tiene-violaciones-de-sus-formas-shacl
 status: draft
 summary: ''
@@ -11,8 +11,9 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261217-204624-suggestion-specir-pide-una-guarda-scxml-que-pregunte-si-el-sujeto-cumple-sus-formas-shacl.md
-depends_on: []
+- desk/inbox/20261217-204624-suggestion-specir-pide-una-guarda-scxml-que-pregunte-si-el-sujeto-cumple-sus-formas-shacl.md@73df0ca8
+depends_on:
+- task-exponer-validate-shapes-y-operational-value-a-los-comandos-de-plugin-con-kimun-check-context
 pills: []
 files: []
 pointers: []

@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-21T19:29:21Z'
+  at: '2026-12-22T18:43:38Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-exponer-validate-shapes-y-operational-value-a-los-comandos-de-plugin-con-kimun-check-context
 status: draft
 summary: ''
@@ -11,7 +11,7 @@ tags: []
 current_node: ritual-execution
 history: []
 references:
-- desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md
+- desk/inbox/20261217-020320-suggestion-lo-que-specir-necesita-de-kimun-para-juzgar-un-store-de-sldb-contra-su-spec.md@73df0ca8
 depends_on: []
 pills: []
 files: []
