@@ -126,3 +126,33 @@
           (is (= [["piece-backend" "piece-legacy" "NoDependencyOnADeprecatedPiece"]]
                  (mapv (juxt :focus :value :source-shape) (:results res)))))
         (finally (session/close! s))))))
+
+(deftest validate-shapes-reads-only-the-standing-propositions
+  ;; Advancing a state writes a proposition that :replaces the previous one, which
+  ;; stays declared (principle 7): only the new one counts for sh:maxCount.
+  (let [dir (ktu/temp-dir "kimun-shapes-standing-")
+        file (str (fs/path dir "kimun/domain.clj"))
+        base (str "(ns demo.domain\n"
+                  "  (:require [vocab.sh :as sh]))\n"
+                  "(relation estado \"State\" {:kind :object})\n"
+                  "(sh/NodeShape OneState\n"
+                  "  {sh/targetSubjectsOf estado\n"
+                  "   sh/property [{sh/path estado sh/maxCount 1}]})\n"
+                  "(estado op-ok por-implementar)\n")
+        in-session (fn [f]
+                     (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+                       (try (f s) (finally (session/close! s)))))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit file base)
+    (let [old (in-session (fn [s]
+                            (->> (:propositions (:db (session/snapshot s)))
+                                 (filter #(= {:term "por-implementar"} (:b %)))
+                                 first :id)))]
+      (is (string? old))
+      (testing "two standing values violate maxCount"
+        (spit file (str base "(estado op-ok implementado)\n"))
+        (is (= ["op-ok"] (in-session #(mapv :focus (:results (:value (session/eval! % "(validate-shapes)"))))))))
+      (testing "a replaced value does not count"
+        (spit file (str base "^{:reason \"implement\" :replaces " (pr-str old) "}\n(estado op-ok implementado)\n"))
+        (is (= {:conforms true :results []}
+               (in-session #(select-keys (:value (session/eval! % "(validate-shapes)")) [:conforms :results]))))))))

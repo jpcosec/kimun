@@ -13,6 +13,7 @@
             [kimun.rdf.iri :as iri]
             [kimun.rdf.process :as process]
             [kimun.rdf.turtle :as turtle]
+            [kimun.support.interface.support :as support]
             [kimun.typing.interface.typing :as typing]))
 
 (def ^:private sh-ns
@@ -35,12 +36,20 @@
                (when target-kind [(name target-kind)]))]
     (distinct (remove nil? base))))
 
+(defn- standing
+  "`db` with only the propositions that no other one `:replaces` (principle 7)."
+  [db]
+  (let [replaced (support/replaced-ids (:propositions db))]
+    (update db :propositions (fn [ps] (filterv #(not (contains? replaced (:id %))) ps)))))
+
 (defn data-graph
-  "Compiles the session `db` plus resolved `:text` (`kimun:text`) and compatible
-   `:kind` (`kimun:kind`) triples of every typed target under `opts` (`:read-now`,
-   `:grammar-db` the grammar vocabularies, required) to Turtle text."
+  "Compiles the standing propositions of the session `db` plus resolved `:text`
+   (`kimun:text`) and compatible `:kind` (`kimun:kind`) triples of every typed
+   target under `opts` (`:read-now`, `:grammar-db` the grammar vocabularies,
+   required) to Turtle text."
   [host db opts]
-   (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
+   (let [db (standing db)
+         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          {base-qs :quads} (turtle/quads export-db {:provenance? false :relation-meta? false :shapes? false})

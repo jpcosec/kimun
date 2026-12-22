@@ -14,6 +14,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as turtle]
+            [kimun.runtime.interface.plugins :as plugins]
             [kimun.session.interface.session :as session]
             [kimun.doctor.doctor :as doctor]
             [kimun.test-util :as ktu]))
@@ -200,6 +201,33 @@
       (is (= 1 (count shacl)))
       (is (= {:severity :error :code "shapes/Violation" :doc "at:docs/short.md"}
              (select-keys (first shacl) [:severity :code :doc]))))))
+
+(deftest doctor-validates-shacl-over-the-standing-propositions
+  ;; A state declared and then advanced (the new proposition :replaces the old one,
+  ;; principle 7) has one standing value, so sh:maxCount 1 holds.
+  (let [dir (str (ktu/temp-dir "kimun-doctor-standing-"))
+        file (str (fs/path dir "kimun" "domain.clj"))
+        base (str "(ns demo.domain\n"
+                  "  (:require [vocab.sh :as sh]))\n"
+                  "(relation estado \"State\" {:kind :object})\n"
+                  "(sh/NodeShape OneState\n"
+                  "  {sh/targetSubjectsOf estado\n"
+                  "   sh/property [{sh/path estado sh/maxCount 1}]})\n"
+                  "(estado op-ok por-implementar)\n")
+        shapes #(filterv (fn [f] (= :shapes (:category f))) (:findings (doctor/diagnose dir)))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit file base)
+    (init-git! dir)
+    (let [s (:session (plugins/open-project-session dir {:memory true}))
+          old (try (->> (:propositions (:db (session/snapshot s)))
+                        (filter #(= {:term "por-implementar"} (:b %)))
+                        first :id)
+                   (finally (session/close! s)))]
+      (is (string? old))
+      (spit file (str base "(estado op-ok implementado)\n"))
+      (is (= ["shapes/Violation"] (mapv :code (shapes))))
+      (spit file (str base "^{:reason \"implement\" :replaces " (pr-str old) "}\n(estado op-ok implementado)\n"))
+      (is (= [] (shapes))))))
 
 (deftest doctor-does-not-report-an-anchor-that-was-re-anchored
   ;; A file moved with `git mv` and re-anchored with (reanchor! …): the old anchor stays

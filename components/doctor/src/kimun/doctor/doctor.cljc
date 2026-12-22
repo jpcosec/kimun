@@ -83,8 +83,8 @@
    any other anchor that does not resolve now (missing file, unresolved,
    ambiguous) is an `:error`. An anchor whose proposition another one `:replaces`
    (`reanchor!`, principle 7) no longer supports anything: it stays declared and
-   is not a finding. The session keeps no `:replaces`, so `replaced` (the ids
-   replaced in the declarations as read, `support/replaced-ids`) says which ones."
+   is not a finding. `replaced` (the ids replaced in the declarations as read,
+   `support/replaced-ids`) says which ones."
   [root ps read-now replaced]
   (let [anchor-ps (filterv (fn [p] (and (not (contains? replaced (:id p)))
                                         (some #(and (map? %) (:anchor %)) [(:a p) (:b p)])))
