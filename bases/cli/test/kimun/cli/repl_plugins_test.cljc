@@ -12,6 +12,7 @@
             [kimun.cli.main :as main]
             [kimun.ports.interface.datalevin :as datalevin]
             [kimun.ports.interface.treesitter :as ts]
+            [kimun.rdf.interface.process :as rdf-process]
             [kimun.http.core :as h]
             [kimun.mcp.mcp :as mcp]
             [kimun.test-util :as ktu]))
@@ -190,3 +191,27 @@
         (is (true? (:ok wr)) (pr-str wr))
         (is (= {:written true :path "docs/live-note.md" :exists true} (:data wr)))
         (is (fs/exists? (fs/path dir "docs" "live-note.md")))))))
+
+(deftest a-plugin-command-asks-for-the-shacl-verdict
+  (if-not (fs/exists? (rdf-process/python-path))
+    (is true "semantic adapter not installed here; pySHACL path skipped")
+    (let [dir (ktu/temp-dir "kimun-plugin-shacl-")]
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "people.clj"))
+            (str "(ns people (:require [vocab.sh :as sh] [vocab.rdf :as rdf]))\n"
+                 "(relation age \"A has age B.\" {:kind :datatype})\n"
+                 "(sh/NodeShape PersonShape {sh/targetClass Person sh/property [{sh/path age sh/minInclusive 0}]})\n"
+                 "(rdf/type bob Person)\n(age bob -3)\n"
+                 "(def-plugin judge {:doc \"Judges the data\"})\n"
+                 "(def-command judge report {:doc \"SHACL report\" :read-only true}\n"
+                 "  (fn [_args _opts _ctx] (validate-shapes)))\n"
+                 "(def-command judge fact {:doc \"Operational value of the ages\" :read-only true}\n"
+                 "  (fn [_args _opts _ctx]\n"
+                 "    {:values (mapv (fn [p] (:value (operational-value (:id p)))) (q {:r \"people/age\"}))}))\n"))
+      (let [e (run dir "judge" "report")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (false? (get-in e [:data :conforms])))
+        (is (= ["bob"] (mapv :focus (get-in e [:data :results])))))
+      (let [e (run dir "judge" "fact")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= ["false"] (mapv name (get-in e [:data :values]))))))))

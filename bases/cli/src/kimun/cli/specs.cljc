@@ -14,7 +14,7 @@
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
    :cluster     {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :compact     {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout" :coerce :boolean}
-   :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
+   :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts"}
    :cors        {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
    :data        {:alias :d :ref "FILE" :desc "Payload file (.json, .yaml, .yml) to render or validate"}
    :datalevin   {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}

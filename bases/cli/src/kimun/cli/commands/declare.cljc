@@ -13,7 +13,7 @@
    `--declared-only`, and `--check`."
   {:to {:ref "FILE" :desc "declare add/remove: declaration file under the project to append to or remove a form from"}
    :path {:ref "PATH" :desc "declare about: project file path relative to working directory"}
-   :context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist"}
+   :context {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts"}
    :by {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :entry {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}

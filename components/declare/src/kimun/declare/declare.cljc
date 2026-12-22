@@ -874,6 +874,8 @@
          'views     (fn [] (vec (sort-by :name (vals (:views @st)))))
          'projections (fn [] (vec (sort-by :name (vals (:projections @st)))))
          'shape-violations (fn ([_] []) ([_ _] []))
+         'validate-shapes (fn ([] {:conforms true :results []}) ([_] {:conforms true :results []}))
+         'operational-value (fn ([_] nil) ([_ _] nil))
          'declaration-errors (fn [] [])
          'scxml-machines (fn [] [])
          'scxml-current-state (fn [_ _] nil)

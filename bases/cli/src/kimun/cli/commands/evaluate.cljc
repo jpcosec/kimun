@@ -82,10 +82,11 @@
            (select-keys r [:proposition :r :anchor :status :ref])))))
 
 (defn check-cmd
-  "`kimun check A`: for each fact whose subject is A, its operational value (SHACL:
-   :true | :false | :unknown, or :unavailable without the semantic adapter); and
-   the state of A's anchors (the existing `declare anchors`)."
-  [args _opts {:keys [cwd] :as ctx}]
+  "`kimun check A [--context C]`: for each fact whose subject is A, its operational
+   value (SHACL: :true | :false | :unknown, or :unavailable without the semantic
+   adapter) against the shapes of context C (default: the fact's own); and the
+   state of A's anchors (the existing `declare anchors`)."
+  [args opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all cwd args)]
     (or failure
@@ -99,7 +100,7 @@
                                                :let ['p (list :proposition 'r)]]
                                          (list 'merge
                                                (list 'select-keys 'p [:id :r :b])
-                                               (list 'try (list 'select-keys (list 'operational-value (list :id 'p)) [:value :shapes :results])
+                                               (list 'try (list 'select-keys (list 'operational-value (list :id 'p) (select-keys opts [:context])) [:value :shapes :results])
                                                      (list 'catch 'Exception '_ {:value :unavailable})))))))]
           (out/ok "check" {:data {:term a :facts facts :anchors (anchors-about a ctx)}})))))
 

@@ -7,6 +7,7 @@
             [babashka.process]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
+            [kimun.rdf.interface.process :as rdf-process]
             [kimun.test-util :as ktu]))
 
 (defn- run [dir & argv] (:envelope (main/run (vec argv) {"USER" "tester"} (str dir))))
@@ -51,6 +52,31 @@
         (let [e (run dir v)]
           (is (= 6 (:exit e)))
           (is (re-find #"was retired; use" (get-in e [:error :message]))))))))
+
+;; Facts read in one context and shapes declared in another: only --context judges
+;; the facts against those shapes.
+(deftest check-judges-the-facts-against-the-shapes-of-another-context
+  (if-not (fs/exists? (rdf-process/python-path))
+    (is true "semantic adapter not installed here; pySHACL path skipped")
+    (let [dir (ktu/temp-dir "kimun-eval-context-")
+          data (str (fs/path dir "kimun" "datos.clj"))
+          facts (fn [age]
+                  (str "(ns datos (:require [vocab.rdf :as rdf]))\n"
+                       "(relation age \"A has age B.\" {:kind :datatype})\n"
+                       "(rdf/type bob Person)\n(age bob " age ")\n"))
+          age-value (fn [& argv]
+                      (let [e (apply run dir "check" "bob" argv)]
+                        (is (true? (:ok e)) (pr-str e))
+                        (some #(when (= "datos/age" (:r %)) (name (:value %))) (get-in e [:data :facts]))))]
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "formas.clj"))
+            (str "(ns formas (:require [vocab.sh :as sh] [datos :as d]))\n"
+                 "(sh/NodeShape PersonShape {sh/targetClass Person sh/property [{sh/path d/age sh/minInclusive 0}]})\n"))
+      (spit data (facts -3))
+      (is (= "unknown" (age-value)))
+      (is (= "false" (age-value "--context" "formas")))
+      (spit data (facts 3))
+      (is (= "true" (age-value "--context" "formas"))))))
 
 (defn- git! [dir & args]
   (let [r (apply babashka.process/shell {:dir (str dir) :out :string :err :string :continue true} "git" args)]
