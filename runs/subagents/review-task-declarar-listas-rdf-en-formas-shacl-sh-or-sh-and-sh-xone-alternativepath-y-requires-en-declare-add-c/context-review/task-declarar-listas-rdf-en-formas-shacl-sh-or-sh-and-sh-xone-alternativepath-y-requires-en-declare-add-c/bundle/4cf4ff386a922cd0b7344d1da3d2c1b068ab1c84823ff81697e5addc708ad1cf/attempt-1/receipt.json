@@ -1,0 +1,9 @@
+{
+  "key": "task-declarar-listas-rdf-en-formas-shacl-sh-or-sh-and-sh-xone-alternativepath-y-requires-en-declare-add-c",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "4cf4ff386a922cd0b7344d1da3d2c1b068ab1c84823ff81697e5addc708ad1cf",
+  "output_sha256": "0ebfb86ea531118a7bf91048d53248bf66eacec68e90f692c9c9fa877088bc70",
+  "start": "2026-12-22T22:01:44+00:00",
+  "end": "2026-12-22T22:01:59+00:00"
+}

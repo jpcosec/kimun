@@ -1,0 +1,33 @@
+{
+  "key": "task-declarar-listas-rdf-en-formas-shacl-sh-or-sh-and-sh-xone-alternativepath-y-requires-en-declare-add-c",
+  "kind": "bundle",
+  "input_sha256": "d99f587b17ca4d4180a3159919aa317a1528dbecebf7022a6e64b2cb98d5ef25",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-declarar-listas-rdf-en-formas-shacl-sh-or-sh-and-sh-xone-alternativepath-y-requires-en-declare-add-c.md",
+      "sha256": "7443acacf3a632143494d69aa67b396635c896bc9c0b8bfad1cd4362843534cb"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-22T22:07:50+00:00",
+  "finished": "2026-12-22T22:08:06+00:00"
+}
