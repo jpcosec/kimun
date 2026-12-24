@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T20:14:09Z'
+  at: '2026-12-24T20:30:05Z'
   authority: generated
   via: save_document_payload
 id: task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica
@@ -45,7 +45,7 @@ kimun.declaration es el único evaluador del lenguaje de declaraciones; session 
 
 _State what is in scope and what is out of scope._
 
-Dentro: components/declaration, components/session, sus llamadores y los tests de repl.cljc. Fuera: Datomic, los lectores de la base en otros componentes, y cambiar la sintaxis de las declaraciones.
+Dentro: components/declaration, components/session, sus llamadores y los tests de repl.cljc. Fuera: Datomic, los lectores de la base en otros componentes, y cambiar la sintaxis de las declaraciones. Cambia lo que ya ve un proyecto, por confirmar con el dueño: declare read y los paquetes pasan a mostrar las proposiciones de funciones auxiliares importadas (hoy se pierden) y el :how y :by del ns en las definiciones; y con --no-reading o eval se rechazan archivos que hoy session acepta (contexto reservado, ruta de generated fuera del proyecto, :reason en blanco).
 
 ## Implementation Path
 
