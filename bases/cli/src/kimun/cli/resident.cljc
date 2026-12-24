@@ -46,11 +46,11 @@
   [root session declaration-errors opts code]
   (let [{:keys [value mutated? backend summary]} (ws/eval-in-session session code)]
     (if (and (:read-only opts) mutated?)
-      (out/failure :eval/read-only
+      (envelope/failure :eval/read-only
                    "expression attempted to mutate the DB in --read-only mode"
                    {:backend backend}
                    3)
-      (out/ok "eval"
+      (envelope/ok "eval"
               {:data (cond-> {:root (str root)
                               :backend backend
                               :value (envelope/safe-data value)
@@ -159,7 +159,7 @@
         streamed? (boolean (:streamed (meta envelope)))
         output (if streamed? "" (out/emit envelope fmt))]
     (cond-> {:output output
-             :exit (out/exit-code envelope)
+             :exit (envelope/exit-code envelope)
              :streamed streamed?}
       err-str (assoc :err err-str))))
 
@@ -343,13 +343,13 @@
   (let [action (or sub "status")
         {:keys [root socket lock meta]} (resolve-paths opts ctx)]
     (if (seq args)
-      (out/failure :cli/usage
+      (envelope/failure :cli/usage
                    (str "`resident " action "` takes no positional arguments, got " (pr-str (vec args)))
                    {:group "resident" :subcommand action :args (vec args)} 6)
       (case action
       "status"
       (let [resp (try (client/send-request socket {:op "status"}) (catch Throwable _ nil))]
-        (out/ok "resident status"
+        (envelope/ok "resident status"
                 {:data (if resp
                          (let [rg (set (:groups resp))
                                missing (when (seq rg)
@@ -360,7 +360,7 @@
 
       "stop"
       (let [resp (try (client/send-request socket {:op "stop"}) (catch Throwable _ nil))]
-        (out/ok "resident stop"
+        (envelope/ok "resident stop"
                 {:data (if resp
                          {:stopped true :root root :socket socket}
                          {:stopped false :running false :root root :socket socket})}))
@@ -371,13 +371,13 @@
                       client/default-idle-ms)
             code (serve-loop {:root root :socket-path socket :lock-path lock :meta-path meta :idle-ms idle-ms})]
         (if (zero? code)
-          (out/ok "resident start" {:data {:root root :socket socket :stopped true}})
-          (out/failure :resident/already-running
+          (envelope/ok "resident start" {:data {:root root :socket socket :stopped true}})
+          (envelope/failure :resident/already-running
                        (str "a resident is already running for " root)
                        {:root root :socket socket :lock lock}
                        4)))
 
-        (out/failure :cli/usage
+        (envelope/failure :cli/usage
                      (str "unknown subcommand `resident " action "`; expected: status, stop, start")
                      {:group "resident" :subcommand action :known ["status" "stop" "start"]}
                      6)))))

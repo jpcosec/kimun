@@ -1,10 +1,10 @@
 (ns kimun.include.core
   "What a repo versions in git, from `kimun.include.edn` (docs/v2/13): the config, the plan of declared files, git's tracked and staged lists, the drift between them and the managed `.gitignore` block. Read-only except where the caller writes."
   (:require [babashka.fs :as fs]
-            [babashka.process :as process]
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
+            [kimun.git.interface :as git]
             [kimun.include.config :as inc]))
 
 (def ^:private managed-start "# >>> kimun include (managed) >>>")
@@ -13,15 +13,10 @@
   "Name of the include declaration at the root of a repo."
   "kimun.include.edn")
 
-(defn git
-  "Runs `git ARGS...` in `root`; returns `{:exit :out :err}`."
-  [root args]
-  (apply process/shell {:out :string :err :string :continue true :dir (str root)} "git" args))
-
-(defn git-out
+(defn- git-out
   "The stdout of `git ARGS...` in `root`; raises `:include/invalid` when git fails."
   [root args]
-  (let [r (git root args)]
+  (let [r (git/run root args)]
     (when-not (zero? (:exit r))
       (err/raise :include/invalid
                  (str "git " (str/join " " args) " failed in " root ": " (str/trim (str (:err r))))
@@ -31,10 +26,8 @@
 (defn repo-root
   "The git top level for `ctx`; raises `:include/invalid` when outside a repo."
   [{:keys [cwd]}]
-  (let [r (git cwd ["rev-parse" "--show-toplevel"])]
-    (when-not (zero? (:exit r))
-      (err/raise :include/invalid (str "not inside a git repository: " cwd) {:cwd (str cwd)}))
-    (str/trim (str (:out r)))))
+  (or (git/repo-root cwd)
+      (err/raise :include/invalid (str "not inside a git repository: " cwd) {:cwd (str cwd)})))
 
 (defn- load-config
   "Parses `kimun.include.edn` at `root`; raises `:include/missing` when absent."
@@ -92,7 +85,7 @@
 (defn- ignored-files
   "The untracked files git ignores under `dirs` (relative to `root`); nil outside git."
   [root dirs]
-  (let [r (git root (into ["ls-files" "-z" "--others" "--ignored" "--exclude-standard" "--"] (distinct dirs)))]
+  (let [r (git/run root (into ["ls-files" "-z" "--others" "--ignored" "--exclude-standard" "--"] (distinct dirs)))]
     (when (zero? (:exit r)) (split-z (:out r)))))
 
 (defn visible-files
@@ -190,6 +183,12 @@
       (let [prefix (str/replace (str content) #"\s*$" "")]
         (str (if (str/blank? prefix) "" (str prefix "\n"))
              (str/join "\n" body) "\n")))))
+
+(defn hook-path
+  "The absolute path of git's `hooks/pre-commit` for the repo at `root`."
+  [root]
+  (let [p (str/trim (git-out root ["rev-parse" "--git-path" "hooks/pre-commit"]))]
+    (str (if (fs/absolute? p) p (fs/path root p)))))
 
 (defn drift
   "What disagrees between `kimun.include.edn` and git for the repo of `ctx`:

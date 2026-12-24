@@ -7,6 +7,7 @@
             [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.pkg.governance :as governance]
             [kimun.pkg.manifest :as manifest]))
 
@@ -374,10 +375,10 @@
                      (and root entry) (conj (fs/path root entry)))
         found-file (first (filter fs/regular-file? candidates))]
     (cond
-      found-file {:sha256 (manifest/sha256-file found-file)}
+      found-file {:sha256 (host/sha256-file found-file)}
       (and (= :bundled origin) entry (io/resource entry))
       (with-open [in (io/input-stream (io/resource entry))]
-        {:sha256 (manifest/sha256-bytes (.readAllBytes in))})
+        {:sha256 (host/sha256-hex (.readAllBytes in))})
       :else {:missing (str (or (first candidates) entry))})))
 
 (defn verify-entry-hashes

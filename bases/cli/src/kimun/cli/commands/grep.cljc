@@ -8,7 +8,7 @@
    it writes nothing and opens no session."
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.workspace-io.interface.grep :as ops-grep]))
 
 (def spec
@@ -34,4 +34,4 @@
                 (some? (:ignore-case opts)) (assoc :ignore-case (boolean (:ignore-case opts)))
                 (some? (:context opts)) (assoc :context (:context opts))
                 (some? (:limit opts)) (assoc :limit (:limit opts)))]
-    (out/ok "grep" {:data (ops-grep/grep-project root sub gopts)})))
+    (env/ok "grep" {:data (ops-grep/grep-project root sub gopts)})))

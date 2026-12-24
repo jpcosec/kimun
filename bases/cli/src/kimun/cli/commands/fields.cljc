@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.project-session.interface :as project-session]))
 
@@ -76,7 +76,7 @@
            (err/raise :fields/missing
                       (str "field `" field "` not present on `" rel "` under projection `" (:name proj) "`")
                       {:path rel :field field :projection (:name proj)}))
-         (out/ok "fields get"
+         (env/ok "fields get"
                  {:data {:doc rel
                          :projection (:name proj)
                          :model (:name proj)
@@ -96,7 +96,7 @@
      {:memory true :sdk (:sdk opts)}
      (fn [{:keys [session]}]
        (let [res (:value (ws/eval-in-session session (list 'write-projection! rel {field val})))]
-         (out/ok "fields set"
+         (env/ok "fields set"
                  {:data {:doc rel
                          :projection (:projection res)
                          :model (:projection res)
@@ -123,7 +123,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `fields " sub "`") "missing subcommand for `fields`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "fields" :subcommand sub :known (vec (sort (keys commands)))}

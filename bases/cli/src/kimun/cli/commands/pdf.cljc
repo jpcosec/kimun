@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.pdf.interface.ingest :as ops-pdf]
-            [kimun.out.interface.out :as out]))
+            [kimun.envelope.interface :as env]))
 
 (defn- one-file!
   "The single FILE positional of `sub`, or a `:cli/usage` error."
@@ -27,13 +27,13 @@
 (defn- blocks-cmd
   "`pdf blocks FILE`: extract and answer the blocks; writes nothing."
   [args _opts ctx]
-  (out/ok "pdf blocks" {:data (ops-pdf/blocks (absolutize ctx (one-file! "blocks" args)))}))
+  (env/ok "pdf blocks" {:data (ops-pdf/blocks (absolutize ctx (one-file! "blocks" args)))}))
 
 (defn- ingest-cmd
   "`pdf ingest FILE [--dir DIR]`: extract and write `<name>.pdf.md`."
   [args opts ctx]
   (let [f (absolutize ctx (one-file! "ingest" args))]
-    (out/ok "pdf ingest"
+    (env/ok "pdf ingest"
             {:data (if (:dir opts)
                      (ops-pdf/ingest! f :out-dir (absolutize ctx (:dir opts)))
                      (ops-pdf/ingest! f))})))

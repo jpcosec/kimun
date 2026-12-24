@@ -4,7 +4,7 @@
    `{:env env :cwd cwd}`."
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (def spec
@@ -23,9 +23,9 @@
    :check {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}})
 
 (defn- answer
-  "The `out/ok` envelope of `command` for operation body `b`, keeping the body's metadata."
+  "The `env/ok` envelope of `command` for operation body `b`, keeping the body's metadata."
   [command b]
-  (vary-meta (out/ok command b) merge (meta b)))
+  (vary-meta (env/ok command b) merge (meta b)))
 
 (defn read-files
   "`declare read`: see `kimun.declaration-files.core/read-files`."
@@ -70,12 +70,12 @@
         files (:files data)
         bad (remove #(= :same (:status %)) files)]
     (if (and check? (seq bad))
-      (out/failure :declare/generated-differs
+      (env/failure :declare/generated-differs
                    (str (count bad) " of " (count files)
                         " generated files differ from what their recipes give today: "
                         (str/join ", " (map #(str (:path %) " " (name (:status %))) bad)))
                    data 3)
-      (out/ok (if check? "declare generate --check" "declare generate") {:data data}))))
+      (env/ok (if check? "declare generate --check" "declare generate") {:data data}))))
 
 (defn preview-of
   "`declare preview`: see `kimun.declaration-files.core/preview`."

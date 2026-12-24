@@ -4,6 +4,7 @@
    and the `kimun pkg init` plugin repository cookiecutter."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
+            [kimun.host.interface :as host]
             [kimun.cli.main :as main]
             [kimun.pkg.manifest :as manifest]
             [kimun.pkg.resolver :as resolver]
@@ -51,8 +52,8 @@
                         "(defn public-fn [x] x)\n"
                         "(reading (files \"*.md\") (fn [d] nil))\n")
             ui-src (str "(ns bad.ui \"Governed UI.\")\n")
-            r1-sha (manifest/sha256-str r1-src)
-            ui-sha (manifest/sha256-str ui-src)]
+            r1-sha (host/sha256-str r1-src)
+            ui-sha (host/sha256-str ui-src)]
         (spit (str (fs/path r1-dir "src" "bad" "onto.clj")) r1-src)
         (spit (str (fs/path r4-dir "src" "bad" "ui.clj")) ui-src)
         (spit (str (fs/path root "src" "legacy.ts")) "import x from 'htm'\n")

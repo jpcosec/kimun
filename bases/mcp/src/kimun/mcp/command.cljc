@@ -5,7 +5,7 @@
    own output and anything a tool prints are sent to stderr). At end of input it returns
    normally, and the envelope is not printed (it is marked `:streamed`)."
   (:require [clojure.string :as str]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.plugin.interface :as plugin]
             [kimun.mcp.extension :as extension]
             [kimun.mcp.mcp :as mcp]
@@ -47,12 +47,12 @@
                  (.flush ^java.io.Writer stdout)))
              (recur))))
        (finally (extension/stop! exts)))
-     (with-meta (out/ok "mcp" {:data {:stopped "end of input"}}) {:streamed true}))))
+     (with-meta (env/ok "mcp" {:data {:stopped "end of input"}}) {:streamed true}))))
 
 (defn dispatch
   "Runs `mcp` (no subcommand) with the injected `run` and `version`; a subcommand is `cli/usage`."
   [run version sub _args opts ctx]
   (if (nil? sub)
     (serve! run version ctx (or opts {}))
-    (out/failure :cli/usage (str "`mcp` takes no subcommand, got `" sub "`")
+    (env/failure :cli/usage (str "`mcp` takes no subcommand, got `" sub "`")
                  {:group "mcp" :subcommand sub :known []} 6)))

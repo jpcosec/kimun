@@ -30,25 +30,6 @@
   "64 lowercase hex characters."
   #"^[0-9a-f]{64}$")
 
-(defn sha256-bytes
-  "Lowercase hex SHA-256 digest of byte array `bs`."
-  [bs]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        digest (.digest md bs)]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) digest))))
-
-(defn sha256-str
-  "Lowercase hex SHA-256 digest of UTF-8 string `s`."
-  [s]
-  (sha256-bytes (.getBytes (str s) "UTF-8")))
-
-(defn sha256-file
-  "Lowercase hex SHA-256 digest of the file at `path`."
-  [path]
-  (sha256-bytes
-   (java.nio.file.Files/readAllBytes
-    (java.nio.file.Paths/get (str path) (make-array String 0)))))
-
 (defn read-manifest
   "Safely reads a `pkg.edn` string `source-str`. Returns `{:ok map}` or
    `{:error {:code :pkg/invalid-manifest :message ...}}`."

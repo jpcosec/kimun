@@ -8,7 +8,7 @@
             [babashka.process :as process]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.include.interface :as ops-include]))
 
@@ -35,8 +35,8 @@
   (let [staged? (:staged opts)
         {:keys [ok? findings]} (ops-include/drift ctx staged?)]
     (if ok?
-      (out/ok "include check" {:data {:ok true :staged? (boolean staged?) :findings (ops-include/findings-summary findings)}})
-      (out/failure :include/drift
+      (env/ok "include check" {:data {:ok true :staged? (boolean staged?) :findings (ops-include/findings-summary findings)}})
+      (env/failure :include/drift
                    (str "the declaration and ops-include/git disagree: "
                         (str/join ", " (map (fn [[k v]] (str (count v) " " (name k))) (remove (comp empty? val) findings))))
                    {:staged? (boolean staged?) :findings (ops-include/findings-summary findings) :paths findings}
@@ -51,16 +51,10 @@
         f (fs/path root ".gitignore")
         existing (if (fs/regular-file? f) (slurp (str f)) "")]
     (when (:write opts) (spit (str f) (ops-include/merge-block existing block)))
-    (out/ok "include gitignore" {:data {:path ".gitignore"
+    (env/ok "include gitignore" {:data {:path ".gitignore"
                                         :written? (boolean (:write opts))
                                         :block (str/join "\n" block)
                                         :lines block}})))
-
-(defn- hook-path
-  "Path to ops-include/git's `hooks/pre-commit` for `root`."
-  [root]
-  (let [p (str/trim (ops-include/git-out root ["rev-parse" "--git-path" "hooks/pre-commit"]))]
-    (str (if (fs/absolute? p) p (fs/path root p)))))
 
 (defn- prev-path
   "Backup path for a chained pre-existing hook."
@@ -97,7 +91,7 @@
 (defn- install-hook!
   "Installs the managed pre-commit hook in `root`, chaining any existing foreign hook."
   [root]
-  (let [hp (hook-path root)
+  (let [hp (ops-include/hook-path root)
         content (when (fs/regular-file? hp) (slurp hp))
         prev (prev-path hp)]
     (when (and content (not (str/includes? content hook-marker)))
@@ -110,23 +104,23 @@
     (some-> (fs/parent hp) fs/create-dirs)
     (spit hp (hook-script))
     (fs/set-posix-file-permissions hp "rwxr-xr-x")
-    (out/ok "include hook" {:data {:path hp :installed true :chained (fs/exists? prev)}})))
+    (env/ok "include hook" {:data {:path hp :installed true :chained (fs/exists? prev)}})))
 
 (defn- uninstall-hook!
   "Removes the managed pre-commit hook from `root` and restores any chained hook."
   [root]
-  (let [hp (hook-path root)
+  (let [hp (ops-include/hook-path root)
         prev (prev-path hp)
         ours? (and (fs/regular-file? hp) (str/includes? (slurp hp) hook-marker))]
     (cond
-      (not (fs/exists? hp)) (out/ok "include hook" {:data {:path hp :installed false :restored false}})
-      (not ours?) (out/ok "include hook" {:data {:path hp :installed false :ours? false
+      (not (fs/exists? hp)) (env/ok "include hook" {:data {:path hp :installed false :restored false}})
+      (not ours?) (env/ok "include hook" {:data {:path hp :installed false :ours? false
                                                  :note "the existing pre-commit hook is not managed by kimun; left untouched"}})
       :else (do (fs/delete hp)
                 (if (fs/exists? prev)
                   (do (fs/move prev hp {:replace-existing true})
-                      (out/ok "include hook" {:data {:path hp :installed false :restored true}}))
-                  (out/ok "include hook" {:data {:path hp :installed false :restored false}}))))))
+                      (env/ok "include hook" {:data {:path hp :installed false :restored true}}))
+                  (env/ok "include hook" {:data {:path hp :installed false :restored false}}))))))
 
 (defn hook
   "`include hook --install|--uninstall`: installs or removes the pre-commit hook."
@@ -150,7 +144,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `include " sub "`") "missing subcommand for `include`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "include" :subcommand sub :known (vec (sort (keys commands)))}

@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.cli.launch :as launch]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.code-mode.interface.code-mode :as code-mode])
   (:import [java.io BufferedReader InputStream InputStreamReader OutputStreamWriter]
            [java.lang ProcessBuilder ProcessHandle]
@@ -123,7 +123,7 @@
       (= ::starting (deref ready startup-timeout-ms ::starting))
       (do
         (kill-process-tree! proc)
-        (out/failure :code-mode/worker-failed
+        (env/failure :code-mode/worker-failed
                      (str "code worker did not start within " startup-timeout-ms " ms")
                      {:startup-timeout-ms startup-timeout-ms}
                      3))
@@ -131,7 +131,7 @@
       (not (.waitFor proc timeout-ms TimeUnit/MILLISECONDS))
       (do
         (kill-process-tree! proc)
-        (out/failure :code-mode/timeout
+        (env/failure :code-mode/timeout
                      (str "code evaluation exceeded " timeout-ms " ms timeout and was terminated")
                      {:timeout-ms timeout-ms}
                      3))
@@ -144,7 +144,7 @@
                           (catch Throwable _ nil)))]
         (if (and (map? parsed) (contains? parsed :ok))
           parsed
-          (out/failure :code-mode/worker-failed
+          (env/failure :code-mode/worker-failed
                        (str "code worker failed with exit " (.exitValue proc)
                             (when (seq err-s) (str ": " err-s)))
                        {:exit (.exitValue proc) :stderr err-s}
@@ -155,7 +155,7 @@
   [args _opts _ctx]
   (when (seq args)
     (args/usage! "code" "catalog" "`kimun code catalog` takes no positional arguments" {:extra args}))
-  (out/ok "code catalog" {:data code-mode/catalog}))
+  (env/ok "code catalog" {:data code-mode/catalog}))
 
 (defn eval-cmd
   "`kimun code eval CODE`: evaluates Clojure `CODE` in an isolated read-only SCI

@@ -2,7 +2,7 @@
   "The `kimun doctor` CLI command: runs unified diagnostics over declarations,
    anchors, packages, include boundary, models/SCXML/types, Markdown links, and
    generated documents, classifying findings into `expected | repairable | error`."
-  (:require [kimun.out.interface.out :as out]
+  (:require [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.doctor.interface :as doctor]))
 
@@ -28,8 +28,8 @@
         {:keys [error repairable]} (:summary rep)
         fail? (or (pos? error) (and (:strict opts) (pos? repairable)))]
     (if fail?
-      (out/failure :doctor/failed
+      (env/failure :doctor/failed
                    (str "doctor found " error " error(s) and " repairable " repairable issue(s)")
                    rep
                    3)
-      (out/ok "doctor" {:data rep}))))
+      (env/ok "doctor" {:data rep}))))

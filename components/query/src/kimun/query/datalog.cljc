@@ -6,6 +6,7 @@
    `kimun.datalevin.core`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
@@ -102,12 +103,10 @@
   "Hashes `s` deterministically under `<prefix>sha256:<hex>` when UTF-8 length
    exceeds 200 bytes so Datalevin LMDB never hits the 511-byte key limit."
   [prefix s]
-  (let [bs (.getBytes (str s) "UTF-8")]
+  (let [bs (host/utf8-bytes (str s))]
     (if (<= (alength bs) 200)
       s
-      (let [md (java.security.MessageDigest/getInstance "SHA-256")
-            dig (.digest md bs)]
-        (str prefix "sha256:" (apply str (map #(format "%02x" (bit-and % 0xff)) dig)))))))
+      (str prefix "sha256:" (host/sha256-hex bs)))))
 
 (defn node-entity-id
   "Returns the deterministic Datomic `:entity/id` string for normalized `node`;

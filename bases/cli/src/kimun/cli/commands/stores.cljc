@@ -6,7 +6,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.cli.errors :as errors]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.author :as author]
             [kimun.detector.interface :as detector]
@@ -24,7 +24,7 @@
     (when (or (seq args) (> (count setv) 1))
       (err/raise :cli/usage "`stores seen` takes no positional argument and at most one --set COMMIT"
                  {:group "stores" :subcommand "seen"}))
-    (out/ok "stores seen" {:data (if setv
+    (env/ok "stores seen" {:data (if setv
                                    (ops-stores/set-pointer! root sdir (first setv))
                                    (ops-stores/pointer root sdir))})))
 
@@ -37,7 +37,7 @@
             (err/raise :cli/usage "`stores changed --since` needs a COMMIT" {:group "stores" :subcommand "changed"}))
         root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
-    (out/ok "stores changed" {:data (ops-stores/changed-data (:sdk opts) root sdir since)})))
+    (env/ok "stores changed" {:data (ops-stores/changed-data (:sdk opts) root sdir since)})))
 
 (defn- sense-data
   "Computes Sostén `{:mode :once :observed-at :certainty :consequences}` (+ `:changed` when in git)."
@@ -56,7 +56,7 @@
   [_args opts {:keys [env cwd]}]
   (let [root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
-    (out/ok "stores sense" {:data (sense-data (:sdk opts) root sdir)})))
+    (env/ok "stores sense" {:data (sense-data (:sdk opts) root sdir)})))
 
 (defn health
   "`stores health [--full]`: Sostén anchor health verdict `{:verdict :status
@@ -77,7 +77,7 @@
                   (seq missing) "needs-human"
                   (or (seq moved) (seq loose)) "degraded"
                   :else "ok")]
-    (out/ok "stores health" {:data {:verdict verdict
+    (env/ok "stores health" {:data {:verdict verdict
                                     :status verdict
                                     :moved moved
                                     :loose loose
@@ -164,12 +164,12 @@
           (if (or (realized? stop) (and beats (>= n beats)))
             (do
               (emit-line! {:event "stopped" :stopped-at (author/now-iso) :beats n :errors errors :reason "completed"})
-              (with-meta (out/ok "stores heartbeat" {:data {:beats n :errors errors}})
+              (with-meta (env/ok "stores heartbeat" {:data {:beats n :errors errors}})
                 {:streamed true}))
             (let [b-box (atom nil)
                   res (errors/wrap #(let [b (beat-data (:sdk opts) det root sdir full?)]
                                       (reset! b-box b)
-                                      (out/ok "stores sense" {:data (:data b)})))
+                                      (env/ok "stores sense" {:data (:data b)})))
                   ok? (:ok res)
                   _ (emit-line! (if ok?
                                   {:event "beat"
@@ -211,7 +211,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `stores " sub "`") "missing subcommand for `stores`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "stores" :subcommand sub :known (vec (sort (keys commands)))}

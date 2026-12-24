@@ -17,11 +17,11 @@
    opts; anything else raises `:write/outside-roots` and writes nothing."
   (:refer-clojure :exclude [revert!])
   (:require [babashka.fs :as fs]
-            [babashka.process :as process]
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
+            [kimun.git.interface :as git]
             [kimun.host.interface :as host]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.engine :as engine]
@@ -37,29 +37,6 @@
   "This instant as an ISO-8601 string (an activity's `:at`)."
   []
   (str (java.time.Instant/now)))
-
-(defn- git-run
-  "Runs `git args` in `dir` with optional `:in` bytes/string and `:env`;
-   returns `{:exit :out :err}` with `:out` bytes when `:out-bytes` is set."
-  [dir args & {:keys [in env out-bytes]}]
-  (try
-    (let [r (-> (apply process/process (cond-> {:dir (str dir) :continue true
-                                                :out (if out-bytes :bytes :string)
-                                                :err :string
-                                                :extra-env (merge {"GIT_OPTIONAL_LOCKS" "0"} env)}
-                                         in (assoc :in in))
-                       "git" args)
-                deref)]
-      {:exit (:exit r) :out (:out r) :err (:err r)})
-    (catch java.io.IOException e {:exit -1 :out nil :err (ex-message e)})))
-
-(defn repo-root*
-  "`git rev-parse --show-toplevel` of `root`, or nil outside a repository."
-  [root]
-  (let [r (git-run root ["rev-parse" "--show-toplevel"])]
-    (when (zero? (:exit r))
-      (let [s (str/trim (or (:out r) ""))]
-        (when (seq s) s)))))
 
 (defn- real-root [root]
   (fs/real-path (fs/absolutize root)))
@@ -224,12 +201,12 @@
 
 (defn- fallback-dir [root] (fs/path root ".kimun" "activities"))
 
-(defn- git-mode? [root] (boolean (repo-root* root)))
+(defn- git-mode? [root] (boolean (git/repo-root root)))
 
 (defn- hash-object!
   "Stores `bs` in `root`'s object database (`git hash-object -w`); returns the blob sha."
   [root ^bytes bs]
-  (let [r (git-run root ["hash-object" "-w" "--stdin"] :in bs)]
+  (let [r (git/run root ["hash-object" "-w" "--stdin"] :in bs)]
     (when-not (zero? (:exit r))
       (err/raise :write/git-error (str "git hash-object failed: " (str/trim (str (:err r)))) {}))
     (str/trim (str (:out r)))))
@@ -239,7 +216,7 @@
    as the next commit of `refs/kimun/activities`, chained to its previous tip.
    Returns the record with `:git-blob`s filled."
   [root record]
-  (let [repo (repo-root* root)
+  (let [repo (git/repo-root root)
         filled (vec (map-indexed
                      (fn [i e]
                        (cond-> e
@@ -252,7 +229,7 @@
         record (update record :entries (fn [es] (mapv #(dissoc % :before-bytes :after-bytes) es)))
         edn-str (str (pr-str record) "\n")
         edn-blob (hash-object! repo (.getBytes edn-str "UTF-8"))]
-    (let [gd (let [r (git-run repo ["rev-parse" "--git-dir"])]
+    (let [gd (let [r (git/run repo ["rev-parse" "--git-dir"])]
                (if (zero? (:exit r))
                  (let [sv (str/trim (str (:out r)))]
                    (if (fs/absolute? (fs/path sv)) sv (str (fs/path repo sv))))
@@ -261,12 +238,12 @@
       (write-seen/with-write-lock! lock {:timeout-ms 10000}
         (fn []
           (letfn [(attempt []
-                    (let [prev-r (git-run repo ["rev-parse" "--verify" "-q" (str ref-name "^{commit}")])
+                    (let [prev-r (git/run repo ["rev-parse" "--verify" "-q" (str ref-name "^{commit}")])
                           prev (when (zero? (:exit prev-r)) (str/trim (str (:out prev-r))))
                           tmp-idx (fs/create-temp-file {:prefix "kimun-act-idx-"})]
                       (try
                         (let [env {"GIT_INDEX_FILE" (str tmp-idx)}
-                              run (fn [args] (git-run repo args :env env))
+                              run (fn [args] (git/run repo args :env env))
                               _ (run ["read-tree" "--empty"])
                               infos (vec (concat [["activity.edn" edn-blob]]
                                                  (mapcat (fn [i e]
@@ -294,11 +271,11 @@
                               cargs (cond-> ["commit-tree" tree]
                                       prev (into ["-p" prev])
                                       true (into ["-m" (str "kimun activity " (:id record) " (" (name (or (:op record) :write)) ")")]))
-                              cr (git-run repo cargs :env cenv)
+                              cr (git/run repo cargs :env cenv)
                               _ (when-not (zero? (:exit cr))
                                   (err/raise :write/git-error (str "git commit-tree failed: " (str/trim (str (:err cr)))) {}))
                               new-commit (str/trim (str (:out cr)))
-                              ur (git-run repo (if prev
+                              ur (git/run repo (if prev
                                                  ["update-ref" ref-name new-commit prev]
                                                  ["update-ref" ref-name new-commit]))]
                           (when (zero? (:exit ur))
@@ -350,11 +327,11 @@
    there is no log yet."
   [root]
   (if (git-mode? root)
-    (let [repo (repo-root* root)
-          r (git-run repo ["rev-list" "--reverse" ref-name])]
+    (let [repo (git/repo-root root)
+          r (git/run repo ["rev-list" "--reverse" ref-name])]
       (if (zero? (:exit r))
         (vec (keep (fn [commit]
-                     (let [s (git-run repo ["show" (str commit ":activity.edn")])]
+                     (let [s (git/run repo ["show" (str commit ":activity.edn")])]
                        (when (zero? (:exit s))
                          (try (edn/read-string (:out s)) (catch Exception _ nil)))))
                    (remove str/blank? (str/split-lines (str (:out r))))))
@@ -377,7 +354,7 @@
         v (get e version)]
     (when (not= :absent v)
       (if-let [sha (:git-blob v)]
-        (let [r (git-run root ["cat-file" "blob" sha] :out-bytes true)]
+        (let [r (git/run root ["cat-file" "blob" sha] :out-bytes true)]
           (when-not (zero? (:exit r))
             (err/raise :write/git-error (str "git cat-file blob " sha " failed") {}))
           (:out r))

@@ -1,13 +1,11 @@
 (ns kimun.workspace-io.io-oracle-test
   "Differential oracle tests for T10a (`rg --json` vs pure Clojure grep,
-   `git merge-file` vs `projection/merge3`, and lossless `rewrite-clj` edits)."
+   `git merge-file` vs `projection/merge3`)."
   (:require [babashka.fs :as fs]
-            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.projection.interface.merge :as merge-lib]
-            [kimun.workspace-io.interface.clj-edit :as clj-edit]
             [kimun.workspace-io.interface.grep :as grep]
-            [kimun.workspace-io.interface.provider :as provider]))
+            [kimun.workspace-io.provider :as provider]))
 
 (deftest grep-rg-vs-clojure-differential-oracle-test
   (if-not (fs/which "rg")
@@ -49,27 +47,3 @@
       (is (true? (:conflict? g)))
       (is (seq (:conflicts c)))
       (is (seq (:conflicts g))))))
-
-(deftest rewrite-clj-lossless-edit-test
-  (let [src (str ";; header comment kept\n"
-                 "(ns demo.core \"Demo\")\n\n"
-                 ";; keep this note\n"
-                 "(isa alpha Beta)\n\n"
-                 "^{:by \"jp\"} (isa gamma Delta)\n")]
-    (testing "append preserves comments and existing forms"
-      (let [out (clj-edit/append-top-level-form src "(isa eps Zeta)")]
-        (is (str/includes? out ";; header comment kept"))
-        (is (str/includes? out ";; keep this note"))
-        (is (str/includes? out "(isa eps Zeta)"))))
-
-    (testing "remove strips target form even with metadata and preserves comments"
-      (let [{:keys [text removed?]} (clj-edit/remove-top-level-form src '(isa gamma Delta))]
-        (is (true? removed?))
-        (is (str/includes? text ";; keep this note"))
-        (is (not (str/includes? text "gamma Delta")))))
-
-    (testing "replace swaps matched form cleanly"
-      (let [{:keys [text replaced?]} (clj-edit/replace-top-level-form src '(isa alpha Beta) "(isa alpha Omega)")]
-        (is (true? replaced?))
-        (is (str/includes? text "(isa alpha Omega)"))
-        (is (str/includes? text ";; keep this note"))))))

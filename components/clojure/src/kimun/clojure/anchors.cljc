@@ -93,15 +93,6 @@
         [er ec] (:end_point node)]
     [sr (if (zero? ec) er (inc er))]))
 
-(defn- utf8-bytes
-  "The UTF-8 bytes of `text`. CLJS uses `TextEncoder` when the host has it and
-   otherwise the existing Node helper; it never falls back to character indexes."
-  [text]
-  #?(:clj (.getBytes ^String text java.nio.charset.StandardCharsets/UTF_8)
-     :cljs (if (exists? js/TextEncoder)
-             (.encode (js/TextEncoder.) text)
-             (hash/utf8-bytes text))))
-
 (defn- utf8-slice
   "The substring of `bytes` covering UTF-8 bytes `[start end)`."
   [bytes start end]
@@ -245,7 +236,7 @@
 (defn- raw-elements
   "Extracts top-level direct elements (without `:hash`) from `text` and `cst`."
   [text cst]
-  (let [bytes (utf8-bytes text)]
+  (let [bytes (hash/utf8-bytes text)]
     (into [] (mapcat #(form-elements bytes %)) (root-children cst))))
 
 (defn elements

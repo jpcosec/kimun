@@ -6,6 +6,7 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
@@ -22,23 +23,6 @@
   "Positional argument `i` of `args`, or a `:cli/usage` error naming the `what` `sub` needs."
   [args i what sub]
   (or (get args i) (usage! sub (str "`vocab " sub "` needs " what) {})))
-
-(defn- sha256-bytes
-  "Lowercase hex SHA-256 of byte array `bs`."
-  [bs]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        digest (.digest md bs)]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) digest))))
-
-(defn- sha256-file
-  "Lowercase hex SHA-256 of file `path`."
-  [path]
-  (sha256-bytes (java.nio.file.Files/readAllBytes (java.nio.file.Paths/get (str path) (make-array String 0)))))
-
-(defn- sha256-str
-  "Lowercase hex SHA-256 of UTF-8 string `s`."
-  [s]
-  (sha256-bytes (.getBytes (str s) "UTF-8")))
 
 (defn- read-manifest
   "Reads `resources/kimun/vocab/sources.edn` from `cwd` (or classpath fallback)."
@@ -165,13 +149,13 @@
         _ (when-not (fs/regular-file? clj-path)
             (err/raise :vocab/missing (str "compiled vocabulary not found: resources/kimun/vocab/" p ".clj") {:prefix p}))
         clj-text (slurp (str clj-path))
-        out-sha (sha256-str clj-text)
+        out-sha (host/sha256-str clj-text)
         meta-m (ns-meta-of clj-text)
         entry (get manifest (keyword p))
         src-rel (or (:source meta-m) (:file entry))
         src-path (when src-rel (let [fp (fs/path src-rel)] (if (fs/absolute? fp) fp (fs/path cwd src-rel))))
         expected-sha (:source-sha256 meta-m)
-        actual-sha (when (and src-path (fs/regular-file? src-path)) (sha256-file src-path))
+        actual-sha (when (and src-path (fs/regular-file? src-path)) (host/sha256-file src-path))
         stale? (or (nil? expected-sha) (nil? actual-sha) (not= expected-sha actual-sha))]
     (if stale?
       {:prefix p
@@ -244,7 +228,7 @@
         out-path (let [p (fs/path out-arg)] (if (fs/absolute? p) p (fs/path cwd out-arg)))
         vocab-dir (fs/parent out-path)
         fmt (rdf-format-of (:rdf-format opts) entry src-path)
-        src-sha (sha256-file src-path)
+        src-sha (host/sha256-file src-path)
         src-rel (rel-path cwd src-path)
         out-rel (rel-path cwd out-path)
         src-text (slurp (str src-path))
@@ -262,7 +246,7 @@
     (when-let [parent (fs/parent out-path)]
       (fs/create-dirs parent))
     (spit (str out-path) (:source-text compiled))
-    (let [out-sha (sha256-str (:source-text compiled))]
+    (let [out-sha (host/sha256-str (:source-text compiled))]
       {:prefix prefix
                       :ns (:ns compiled)
                       :iri iri

@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [kimun.cli.errors :as errors]
             [kimun.cli.main :as main]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.code-mode.interface.code-mode :as code-mode]))
 
@@ -223,7 +223,7 @@
         cwd' (str (or cwd (System/getProperty "user.dir")))
         result (code-mode/eval-code {:code code
                                      :sdk-fns (sdk-fns-for env' cwd')})]
-    (out/ok "code eval" {:data result})))
+    (env/ok "code eval" {:data result})))
 
 (defn namespaces-for
   "The command namespaces the `sdk/*` functions named in `code` run, which the CLI loads on first use."
@@ -253,7 +253,7 @@
                        (let [payload (read-payload (slurp *in*))]
                          (when (map? payload)
                            (run! require (namespaces-for (:code payload))))
-                         (out/ok "code eval" {:data payload}))))
+                         (env/ok "code eval" {:data payload}))))
             _ (do (.write ^java.io.Writer stdout "ready\n")
                   (.flush ^java.io.Writer stdout))
             envelope (if (:ok request)
@@ -261,4 +261,4 @@
                        request)]
         (.write ^java.io.Writer stdout (str (pr-str envelope) "\n"))
         (.flush ^java.io.Writer stdout)
-        (System/exit (out/exit-code envelope))))))
+        (System/exit (env/exit-code envelope))))))

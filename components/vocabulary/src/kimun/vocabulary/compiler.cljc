@@ -12,6 +12,7 @@
    `:lost` with its source triple so roundtrip checks verify zero silent loss."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [kimun.graph.interface.types :as types]))
@@ -91,9 +92,7 @@
 (defn- sha256-hex20
   "First 20 lowercase hex digits of SHA-256 of UTF-8 string `s`."
   [s]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        bs (.digest md (.getBytes (str s) "UTF-8"))]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 10 bs)))))
+  (subs (host/sha256-str s) 0 20))
 
 (defn- canon-string
   "Canonical printable representation matching `kimun.kernel.base.canon` for

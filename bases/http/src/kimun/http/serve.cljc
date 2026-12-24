@@ -4,7 +4,7 @@
    it blocks until the process is interrupted, so it never returns an envelope
    in normal use. The bearer token comes from `--token`, else `KIMUN_SERVE_TOKEN`."
   (:require [clojure.string :as str]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.http.core :as http]
             [kimun.base.interface.err :as err]))
 
@@ -50,7 +50,7 @@
     (flush)
     (try @(promise)
          (finally (http/stop! server)))
-    (out/ok "serve" {:data {:host (:host server) :port (:port server)}})))
+    (env/ok "serve" {:data {:host (:host server) :port (:port server)}})))
 
 (def commands
   "Subcommand name → command fn `(fn [args opts ctx] envelope)`."
@@ -61,5 +61,5 @@
   [sub args opts ctx]
   (if (or (nil? sub) (= "start" sub))
     (start (vec args) opts ctx)
-    (out/failure :cli/usage (str "unknown subcommand `serve " sub "`; use `serve [start]`")
+    (env/failure :cli/usage (str "unknown subcommand `serve " sub "`; use `serve [start]`")
                  {:group "serve" :subcommand sub :known ["start"]} 6)))

@@ -15,7 +15,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.tree-sitter.interface :as ops-pod]
-            [kimun.out.interface.out :as out]))
+            [kimun.envelope.interface :as env]))
 
 (def spec
   "Options of the `pod` group (merged by `kimun.cli.main`)."
@@ -51,7 +51,7 @@
   (let [opts' (cond-> (lookup-opts ctx)
                 (version-of opts) (assoc :version (version-of opts)))
         {:keys [path version platform sha256 asset]} (ops-pod/install-pod! opts')]
-    (out/ok "pod install"
+    (env/ok "pod install"
             {:data {:path path :version version :platform platform
                     :sha256 sha256 :asset asset
                     :hint "set KIMUN_POD to override the lookup, or see `kimun pod path`"}})))
@@ -62,7 +62,7 @@
   (when (seq args)
     (usage! "`pod path` takes no arguments" {:args args}))
   (let [r (ops-pod/resolved-pod (lookup-opts ctx))]
-    (out/ok "pod path"
+    (env/ok "pod path"
             {:data {:path (:path r)
                     :source (some-> (:source r) name)
                     :found? (:found? r)

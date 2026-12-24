@@ -4,6 +4,7 @@
    and minimal executable contract tests using `kimun.package-contract.core`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
+            [kimun.host.interface :as hash]
             [kimun.base.interface.err :as err]
             [kimun.pkg.interface.manifest :as manifest]))
 
@@ -43,7 +44,7 @@
                        "            [vocab.dcterms :as dcterms]))\n\n"
                        "(relation item-note \"Domain note attached to item A.\" {:kind :datatype})\n\n"
                        "(rdf/type " vocab-ns "/Item rdfs/Class)\n")
-        sha (manifest/sha256-str entry-src)
+        sha (hash/sha256-str entry-src)
         manifest-map {:id id
                       :ring 1
                       :version "0.1.0"
@@ -80,7 +81,7 @@
                        "  \"Instantiates a disposable Ring 2 `DerivedEngine` backed by Datalog.\"\n"
                        "  []\n"
                        "  (contracts/make-datalog-engine))\n")
-        sha (manifest/sha256-str entry-src)
+        sha (hash/sha256-str entry-src)
         manifest-map {:id id
                       :ring 2
                       :version "0.1.0"
@@ -142,7 +143,7 @@
                        "   :check-roundtrip (fn [db out opts]\n"
                        "                      {:ok (= (:data out) (:data (project db opts)))\n"
                        "                       :lost (:lost out)})})\n")
-        sha (manifest/sha256-str entry-src)
+        sha (hash/sha256-str entry-src)
         manifest-map {:id id
                       :ring 3
                       :version "0.1.0"
@@ -181,7 +182,7 @@
                        "  (if fail?\n"
                        "    (envelope/failure :pkg/bad-input \"rejected invalid input\" {:pkg " (pr-str (str id)) "} 2)\n"
                        "    (envelope/ok " (pr-str (str id)) " {:data {:status \"ok\"}})))\n")
-        sha (manifest/sha256-str entry-src)
+        sha (hash/sha256-str entry-src)
         manifest-map (cond-> {:id id
                               :ring 4
                               :version "0.1.0"
@@ -415,7 +416,7 @@
                                         :commands [(symbol raw-name "info")]}
                              :governance ui-gov
                              :entry (str "src/" clj-pkg "/ui.clj")
-                             :sha256 (manifest/sha256-str ui-src)}]
+                             :sha256 (hash/sha256-str ui-src)}]
             {(str "packages/" raw-name "/ui/pkg.edn") (str (pr-str ui-manifest) "\n")
              (str "packages/" raw-name "/ui/src/" clj-pkg "/ui.clj") ui-src
              "kimun.lock.edn" (str "[{:id " raw-name "/ui :path \"packages/" raw-name "/ui\"}]\n")
@@ -458,7 +459,7 @@
                                        :governance (cond-> {:lint base-lint}
                                                      lean? (assoc :lean lean-cfg))
                                        :entry (str "src/" clj-pkg "/onto.clj")
-                                       :sha256 (manifest/sha256-str onto-src)})
+                                       :sha256 (hash/sha256-str onto-src)})
                 readers-manifest {:id (symbol raw-name "readers")
                                   :ring 3
                                   :version "0.1.0"
@@ -466,7 +467,7 @@
                                   :provides {:views [(symbol raw-name "items")]}
                                   :governance {:lint base-lint}
                                   :entry (str "src/" clj-pkg "/readers.clj")
-                                  :sha256 (manifest/sha256-str readers-src)}
+                                  :sha256 (hash/sha256-str readers-src)}
                 cli-manifest {:id (symbol raw-name "cli")
                               :ring 4
                               :version "0.1.0"
@@ -475,7 +476,7 @@
                               :provides {:commands [(symbol raw-name "status")]}
                               :governance {:lint base-lint}
                               :entry (str "src/" clj-pkg "/cli.clj")
-                              :sha256 (manifest/sha256-str cli-src)}
+                              :sha256 (hash/sha256-str cli-src)}
                 test-py (str "\"\"\"End-to-end verification test for `kimun-plugin-" raw-name "`.\"\"\"\n\n"
                              "from __future__ import annotations\n\n"
                              "import json\n"

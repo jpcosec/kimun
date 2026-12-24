@@ -15,16 +15,11 @@
    that occurs twice (a repeated key, or the same path in two documents of the
    stream) is ambiguous and nothing is chosen."
   (:require [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.tree-sitter.interface :as ts]
             [kimun.trees.interface.language :as language]
             [kimun.code.interface.anchors :as code]))
-
-(defn- utf8-bytes
-  "The UTF-8 bytes of `text` (CLJS: `TextEncoder`)."
-  [text]
-  #?(:clj (.getBytes ^String text java.nio.charset.StandardCharsets/UTF_8)
-     :cljs (.encode (js/TextEncoder.) text)))
 
 (defn- scalar-key
   "The key text of the CST node `n` (a `flow_node` in field `key`): its scalar
@@ -85,7 +80,7 @@
   ([host text] (parts host text (ts/parse-lang text "yaml")))
   ([host text cst]
    (let [root (if (vector? cst) (first cst) cst)
-         bytes (utf8-bytes text)]
+         bytes (host/utf8-bytes text)]
      (vec (mapcat (fn [doc] (when-let [c (collection doc)] (walk host bytes c [])))
                   (filter #(= "document" (:type %)) (code/named-children root)))))))
 

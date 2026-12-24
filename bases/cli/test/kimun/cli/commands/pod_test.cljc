@@ -8,6 +8,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.host.interface :as host]
             [kimun.cli.commands.pod :as pod]
             [kimun.cli.main :as main]
             [kimun.tree-sitter.interface :as ts]
@@ -29,14 +30,14 @@
     (spit (str pod-file) "fake pod binary\n")
     (spit (str (fs/path bundle "MANIFEST.edn"))
           (pr-str {:version "9.9.9" :platform :linux-amd64
-                   :pod {:bin "pod-kimun-treesitter" :sha256 (ts/sha256-file pod-file)
+                   :pod {:bin "pod-kimun-treesitter" :sha256 (host/sha256-file pod-file)
                          :origin :local-build :pinned false :smoked false}}))
     (let [rel (fs/path work "release")
           archive (fs/path rel "kimun-9.9.9-linux-amd64.tar.gz")]
       (fs/create-dirs rel)
       (process/shell "tar" "-czf" (str archive) "-C" (str (fs/path work "src")) "kimun-9.9.9-linux-amd64")
       (spit (str (fs/path rel "SHA256SUMS"))
-            (str (ts/sha256-file archive) "  kimun-9.9.9-linux-amd64.tar.gz\n"))
+            (str (host/sha256-file archive) "  kimun-9.9.9-linux-amd64.tar.gz\n"))
       (str rel))))
 
 (deftest pod-path-reports-the-lookup

@@ -266,9 +266,7 @@
 (defn- sha256-hex16
   "First 16 lowercase hex chars of SHA-256 of UTF-8 string `s`."
   [s]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        bs (.digest md (.getBytes (str s) "UTF-8"))]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 8 bs)))))
+  (subs (default-host/sha256-str s) 0 16))
 
 (defn- subject-of
   "The RDF subject term `{:iri …}` or `{:bnode …}` of `node`, or nil."

@@ -103,7 +103,7 @@
                ttl (:text compiled)]
            (clojure.core/reset! state {:trig ttl
                                        :triples (:triples compiled)
-                                       :sha256 (manifest/sha256-str ttl)})
+                                       :sha256 (host/sha256-str ttl)})
            this))
        (query [_ sparql-str]
          (let [{:keys [trig]} @state]
@@ -114,7 +114,7 @@
        (verify [_ db]
          (let [{:keys [sha256 triples]} @state
                fresh (:text (turtle/compile-db db {:format :trig}))]
-           {:ok (boolean (and sha256 (= sha256 (manifest/sha256-str fresh))))
+           {:ok (boolean (and sha256 (= sha256 (host/sha256-str fresh))))
             :triples triples
             :sha256 sha256}))
        (reset! [this]
@@ -209,7 +209,7 @@
         undeclared-err (when-not (:ok load-res)
                          [(:error load-res)])
         det-fn (or compile-fn
-                   #(manifest/sha256-str (pr-str (mapv (juxt :file :text) sources))))
+                   #(host/sha256-str (pr-str (mapv (juxt :file :text) sources))))
         sha-1 (det-fn)
         sha-2 (det-fn)
         det-err (when (not= sha-1 sha-2)

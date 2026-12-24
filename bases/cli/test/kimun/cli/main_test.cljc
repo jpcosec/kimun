@@ -7,6 +7,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.cli.main :as main]
+            [kimun.envelope.interface :as env]
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]
             [kimun.test-util.interface :as ktu]))
@@ -39,7 +40,7 @@
   (let [{:keys [envelope]} (run "no-such-group" "task")]
     (is (false? (:ok envelope)))
     (is (= 6 (:exit envelope)))
-    (is (= 6 (out/exit-code envelope)))
+    (is (= 6 (env/exit-code envelope)))
     (is (= "eval/not-available" (get-in envelope [:error :type])))
     (is (str/includes? (get-in envelope [:error :message]) "kimun no-such-group task"))
     (is (= ["no-such-group" "task"] (get-in envelope [:error :data :tokens])))))

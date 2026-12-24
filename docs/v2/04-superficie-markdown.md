@@ -2,7 +2,7 @@
 estado: vigente
 posee: perfil SLDB-MD: CST, AST neutro y render canónico
 fuentes: [tests/promises.md]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # SLDB v2 — Superficie Markdown (perfil SLDB-MD)
@@ -403,9 +403,7 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
 
 **Decisión 13: «usemos treesitter en todo lo que se pueda».** Markdown se lee **solo** con el pod: `kimun.markdown.ast/parse` es
 `kimun.markdown.cst-ast/parse`, y sin pod leer Markdown es `:markdown/parser-unavailable`
-(dice dónde buscó el pod y cómo apuntar `KIMUN_POD`). No hay respaldo nativo. El contrato de
-lectura (`kimun.parse-contract.core`) registra siempre `kimun.surface.markdown/treesitter`
-con la versión del pod.
+(dice dónde buscó el pod y cómo apuntar `KIMUN_POD`). No hay respaldo nativo.
 
 `kimun.markdown.cst-ast` segmenta con el CST de bloques del pod (`parse-block`) y aplica
 las reglas del perfil (`kimun.markdown.profile`) *después* del parse, así que `_` nunca es

@@ -129,37 +129,6 @@
     (vec (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root))))
     (walk-files root)))
 
-(defn project-propositions
-  "Evaluates `<root>/kimun/**/*.clj` declarations and (unless `:declared-only`)
-   runs `(reading ...)` readers over project files, returning
-   `{:root :files :results :propositions :reading-errors}`."
-  ([cwd] (project-propositions cwd {}))
-  ([cwd {:keys [declared-only]}]
-   (let [root (project-root cwd)
-         sources (project-sources root)]
-     (if (empty? sources)
-       {:root (str root) :files [] :results [] :propositions [] :reading-errors []}
-       (let [results (declare/read-project host/host sources {})
-             declared (vec (mapcat :propositions results))
-             rs (declare/readers results)]
-         (if (or declared-only (empty? rs))
-           {:root (str root)
-            :files (mapv :file sources)
-            :results results
-            :propositions declared
-            :reading-errors []}
-           (let [ps (repo-files root)
-                 rcache (reading-cache/open-cache root sources)
-                 {:keys [emitted errors]} (reading/run rs ps {:read-now (project-reader root)
-                                                             :exclude (into #{} (map :path) (declare/recipes results))
-                                                             :cache (:cache-opt rcache)})]
-             ((:flush! rcache))
-             {:root (str root)
-              :files (mapv :file sources)
-              :results results
-              :propositions (reading/combine declared emitted)
-              :reading-errors errors})))))))
-
 (defn- ops-from-emitted
   "Converts emitted `(reading ...)` propositions into `:assert` transaction ops."
   [emitted]

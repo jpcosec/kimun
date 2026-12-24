@@ -8,7 +8,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.seen.interface :as ops-stores]))
 
 (defn- positive-int
@@ -64,7 +64,7 @@
         [g] (ops-stores/eval-ro (:sdk opts) cwd sexpr)
         nodes (:nodes g)
         edges (:edges g)]
-    (out/ok "graph data"
+    (env/ok "graph data"
             {:data {:nodes nodes
                     :edges edges
                     :stats (or (:stats g) {:nodes (count nodes) :edges (count edges)})
@@ -78,7 +78,7 @@
   (let [o (dissoc (opts-> opts) :kind)
         sexpr (if (seq o) (list 'graph-cycles o) '(graph-cycles))
         [c] (ops-stores/eval-ro (:sdk opts) cwd sexpr)]
-    (out/ok "graph cycles" {:data c})))
+    (env/ok "graph cycles" {:data c})))
 
 (def ^:private traversal-limit
   "Edges read when a traversal walks the graph: `(graph-data …)` caps what it
@@ -111,7 +111,7 @@
   (let [id (node-id "edges-from" args)
         [_ edges] (walk-graph (:sdk opts) cwd)
         hits (filter #(= id (:source %)) edges)]
-    (out/ok "graph edges-from"
+    (env/ok "graph edges-from"
             {:data {:node id
                     :count (count hits)
                     :edges (mapv #(edge->view % :from) hits)}})))
@@ -123,7 +123,7 @@
   (let [id (node-id "edges-to" args)
         [_ edges] (walk-graph (:sdk opts) cwd)
         hits (filter #(= id (:target %)) edges)]
-    (out/ok "graph edges-to"
+    (env/ok "graph edges-to"
             {:data {:node id
                     :count (count hits)
                     :edges (mapv #(edge->view % :to) hits)}})))
@@ -137,8 +137,8 @@
         [nodes edges] (walk-graph (:sdk opts) cwd)
         n (first (filter #(= id (:id %)) nodes))]
     (if-not n
-      (out/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1)
-      (out/ok "graph node"
+      (env/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1)
+      (env/ok "graph node"
               {:data {:node n
                       :out (mapv #(edge->view % :from) (filter #(= id (:source %)) edges))
                       :in (mapv #(edge->view % :to) (filter #(= id (:target %)) edges))}}))))
@@ -152,7 +152,7 @@
         [_ edges] (walk-graph (:sdk opts) cwd)
         touching (filter #(or (= id (:source %)) (= id (:target %))) edges)
         picked (if rel (filter #(= rel (:relation %)) touching) touching)]
-    (out/ok "graph neighbors"
+    (env/ok "graph neighbors"
             {:data {:node id
                     :relation rel
                     :count (count picked)
@@ -182,7 +182,7 @@
       (loop [seen [id] seen-set #{id} level [id]]
         (let [found (vec (distinct (remove seen-set (mapcat #(get next-of % []) level))))]
           (if (empty? found)
-            (out/ok "graph descendants"
+            (env/ok "graph descendants"
                     {:data {:node id :relation rel :count (dec (count seen))
                             :descendants (vec (rest seen))}})
             (recur (into seen found) (into seen-set found) found)))))))
@@ -223,7 +223,7 @@
                        (map #(edge->view % :to))
                        (sort-by (comp str :node))
                        vec)]
-      (out/ok "graph parent"
+      (env/ok "graph parent"
               {:data {:node id :relation rel :count (count parents) :parents parents}}))))
 
 (defn roots-cmd
@@ -242,7 +242,7 @@
           reaching (set (map :source of-r))
           reached (set (map :target of-r))
           roots (->> (remove reached reaching) sort vec)]
-      (out/ok "graph roots"
+      (env/ok "graph roots"
               {:data {:relation rel :count (count roots) :roots roots}}))))
 
 (defn export-cmd
@@ -260,11 +260,11 @@
       ;; the written file stays inside the project, as every file this CLI writes: `..`, an
       ;; absolute path or `.git`/`.kimun` are `path/forbidden`, not a place to write (2026-12-14).
       (let [rel (ops-stores/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
-        (out/ok "graph export"
+        (env/ok "graph export"
                 {:data {:path rel
                         :nodes (count (get nl "nodes"))
                         :links (count (get nl "links"))}}))
-      (out/ok "graph export"
+      (env/ok "graph export"
               {:data {:nodes (get nl "nodes")
                       :links (get nl "links")
                       :graph (dissoc nl "nodes" "links")}}))))
@@ -284,7 +284,7 @@
                    (sort-by (juxt ::rank (comp str :id)))
                    (take limit)
                    (mapv #(dissoc % ::rank)))]
-    (out/ok "graph find"
+    (env/ok "graph find"
             {:data {:query query
                     :kind kind
                     :count (count found)
@@ -304,7 +304,7 @@
             (:directed opts) (assoc :directed true))
         form (if (seq o) (list 'graph-path from to o) (list 'graph-path from to))
         [path] (ops-stores/eval-ro (:sdk opts) cwd form)]
-    (out/ok "graph path"
+    (env/ok "graph path"
             {:data {:from from :to to :path path
                     :length (when path (dec (count path)))}})))
 
@@ -316,7 +316,7 @@
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-order o) '(graph-order))
         [layers] (ops-stores/eval-ro (:sdk opts) cwd form)]
-    (out/ok "graph order"
+    (env/ok "graph order"
             {:data {:layers layers :order (vec (mapcat identity layers))}})))
 
 (defn components-cmd
@@ -327,7 +327,7 @@
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-components o) '(graph-components))
         [res] (ops-stores/eval-ro (:sdk opts) cwd form)]
-    (out/ok "graph components" {:data res})))
+    (env/ok "graph components" {:data res})))
 
 (defn similar-cmd
   "`graph similar ID [--relation R] [--limit N]`: nodes that share targets with
@@ -337,7 +337,7 @@
         o (dissoc (opts-> opts) :kind)
         form (if (seq o) (list 'graph-similar id o) (list 'graph-similar id))
         [pairs] (ops-stores/eval-ro (:sdk opts) cwd form)]
-    (out/ok "graph similar"
+    (env/ok "graph similar"
             {:data {:node id
                     :similar (mapv (fn [[i n]] {:id i :shared n}) pairs)}})))
 
@@ -370,7 +370,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `graph " sub "`") "missing subcommand for `graph`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "graph" :subcommand sub :known (vec (sort (keys commands)))}

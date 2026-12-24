@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws]))
@@ -66,4 +66,4 @@
         (let [res (ws/sparql session q (cond-> {}
                                          contexts (assoc :contexts contexts)
                                          limit (assoc :limit limit)))]
-          (out/ok "sparql" {:data res}))))))
+          (env/ok "sparql" {:data res}))))))

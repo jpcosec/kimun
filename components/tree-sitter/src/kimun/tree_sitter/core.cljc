@@ -20,14 +20,14 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.err :as err]
             [kimun.contract.interface :as contracts]
             #?(:clj [babashka.pods :as pods])))
 
 (def parser-version
-  "Version of the parser/extractor whose output the cache holds. Bump it to
-   change every parse contract (`kimun.parse-contract.core`) when the
-   structure produced for the same file+class changes (docs/v2/14 §18.6)."
+  "Version of the parser/extractor whose output the cache holds. Bump it when
+   the structure produced for the same file+class changes (docs/v2/14 §18.6)."
   "1")
 
 (def known-platforms
@@ -194,15 +194,6 @@
       :looked (:candidates r)
       :hint (install-hint)})))
 
-(defn sha256-file
-  "Lower-case hex SHA-256 of the file at `f`."
-  [f]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")]
-    (with-open [in (io/input-stream (fs/file f))]
-      (let [buf (byte-array 65536)]
-        (loop [] (let [n (.read in buf)] (when (pos? n) (.update md buf 0 n) (recur))))))
-    (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md)))))
-
 (defn- bundle-asset
   "Release bundle asset name of `version` for `platform`."
   [version platform]
@@ -340,7 +331,7 @@
                (err/raise :pod/verify-failed
                           (str "SHA256SUMS does not list " asset ": the release cannot be verified")
                           {:asset asset}))
-             (let [actual (sha256-file archive)]
+             (let [actual (host/sha256-file archive)]
                (when-not (= expected actual)
                  (err/raise :pod/verify-failed
                             (str "sha256 mismatch for " asset ": SHA256SUMS says " expected ", the download hashes " actual)
@@ -363,7 +354,7 @@
                                                 (str "MANIFEST.edn is not readable EDN: " (ex-message e))
                                                 {:asset asset})))
                      expected (get-in manifest [:pod :sha256])
-                     actual (sha256-file pod)]
+                     actual (host/sha256-file pod)]
                  (when-not expected
                    (err/raise :pod/verify-failed
                               (str "MANIFEST.edn records no pod sha256 (:pod is " (pr-str (:pod manifest)) "): the pod cannot be verified")

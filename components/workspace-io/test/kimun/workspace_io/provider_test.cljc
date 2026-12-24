@@ -4,7 +4,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.package-contract.interface :as contracts]
             [kimun.contract.interface :as port-contracts]
-            [kimun.workspace-io.interface.provider :as provider]))
+            [kimun.workspace-io.provider :as provider]))
 
 (deftest workspace-io-conformance-test
   (let [dir (str (fs/create-temp-dir {:prefix "kimun-wsio-"}))]

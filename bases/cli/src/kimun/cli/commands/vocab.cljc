@@ -3,13 +3,13 @@
    deterministic `vocab.<p>` Clojure context) and `check` (sha256 freshness +
    roundtrip isomorphism against source with categorized losses)."
   (:require [clojure.string :as str]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.vocabulary.interface.vocabulary :as ops-vocab]))
 
 (defn compile-cmd
   "`vocab compile SOURCE --prefix P [--iri I] [--out F]`: see `kimun.vocabulary.core/compile!`."
   [args opts ctx]
-  (out/ok "vocab compile" {:data (ops-vocab/compile! args opts ctx)}))
+  (env/ok "vocab compile" {:data (ops-vocab/compile! args opts ctx)}))
 
 (defn check-cmd
   "`vocab check [PREFIX]`: see `kimun.vocabulary.core/check-all`. A stale compiled vocabulary is
@@ -18,19 +18,19 @@
   (let [{:keys [results stale mismatches]} (ops-vocab/check-all args opts ctx)]
     (cond
       (seq stale)
-      (out/failure :vocab/stale
+      (env/failure :vocab/stale
                    (str "stale compiled vocabularies: " (str/join ", " (map :prefix stale)))
                    {:stale (mapv :prefix stale) :results results}
                    2)
 
       (seq mismatches)
-      (out/failure :vocab/roundtrip-mismatch
+      (env/failure :vocab/roundtrip-mismatch
                    (str "roundtrip isomorphism mismatch in: " (str/join ", " (map :prefix mismatches)))
                    {:mismatches (mapv :prefix mismatches) :results results}
                    3)
 
       :else
-      (out/ok "vocab check"
+      (env/ok "vocab check"
               {:data {:checked (count results)
                       :stale 0
                       :mismatches 0
@@ -55,7 +55,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `vocab " sub "`") "missing subcommand for `vocab`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "vocab" :subcommand sub :known (vec (sort (keys commands)))}

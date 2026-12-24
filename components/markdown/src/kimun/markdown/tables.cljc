@@ -16,16 +16,11 @@
      `kimun.kernel.base.canon/digest` of that text. A header that occurs twice
      makes its cells ambiguous."
   (:require [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.tree-sitter.interface :as ts]
             [kimun.trees.interface.language :as language]
             [kimun.code.interface.anchors :as code]))
-
-(defn- utf8-bytes
-  "The UTF-8 bytes of `text` (CLJS: `TextEncoder`)."
-  [text]
-  #?(:clj (.getBytes ^String text java.nio.charset.StandardCharsets/UTF_8)
-     :cljs (.encode (js/TextEncoder.) text)))
 
 (defn- find-table
   "The first `pipe_table` node under `node`, depth first, or nil."
@@ -46,7 +41,7 @@
    `text`), or nil when `text` holds no pipe table. Needs the pod."
   [text]
   (let [text (ts/with-final-newline text)
-        bytes (utf8-bytes text)]
+        bytes (host/utf8-bytes text)]
     (when-let [t (find-table (first (ts/parse-block text)))]
       (let [kids (:children t)
             header (some #(when (= "pipe_table_header" (:type %)) %) kids)]

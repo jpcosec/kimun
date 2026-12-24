@@ -22,11 +22,6 @@
   [& args]
   (apply impl/governed-mcp-tools args))
 
-(defn plugin-catalog
-  "Returns sorted plugin descriptors merged from `base-plugins` and governed plugins loaded in `db`."
-  [& args]
-  (apply impl/plugin-catalog args))
-
 (defn plugins-dispatch
   "Dispatches `kimun plugins [list|show NAME]`."
   [& args]

@@ -10,7 +10,7 @@
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.project-session.interface :as project-session]))
 
@@ -115,7 +115,7 @@
         written (write-out opts cwd (if (and o (re-find #"\.ya?ml$" o))
                                       (yaml/generate-string payload :dumper-options {:flow-style :block})
                                       (json/generate-string payload {:pretty true})))]
-    (out/ok "extract" {:data (cond-> {:model (:model/name d) :payload payload}
+    (env/ok "extract" {:data (cond-> {:model (:model/name d) :payload payload}
                                written (assoc :output written))})))
 
 (defn render-cmd
@@ -125,7 +125,7 @@
         data (or (:data opts) (err/raise :cli/usage "`render` needs --data FILE" {:command "render"}))
         md (ops-models/render d (read-data data cwd))
         written (write-out opts cwd (str md "\n"))]
-    (out/ok "render" {:data (if written {:model (:model/name d) :output written} md)})))
+    (env/ok "render" {:data (if written {:model (:model/name d) :output written} md)})))
 
 (defn validate-cmd
   "`validate [MODEL] (--input doc.md | --data FILE) [--mode M]`: validates round-trip conformance."
@@ -142,8 +142,8 @@
                 :else (err/raise :cli/usage "`validate` needs --input FILE or --data FILE" {:command "validate"}))
         r (ops-models/validate d input mode)]
     (if (:ok r)
-      (out/ok "validate" {:data {:ok true :model (:model/name d) :mode mode :errors []}})
-      (out/failure :validate/invalid
+      (env/ok "validate" {:data {:ok true :model (:model/name d) :mode mode :errors []}})
+      (env/failure :validate/invalid
                    (str "document does not round-trip under " (:model/name d))
                    {:model (:model/name d) :mode mode :errors (:errors r)}
                    3))))

@@ -9,7 +9,7 @@
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.cli.args :as args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.seen.interface :as ops-stores]))
 
 (defn- positive-int
@@ -50,7 +50,7 @@
         ranker (ranker-of opts)
         o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
         [res] (ops-stores/eval-ro (:sdk opts) cwd (list 'search-eval questions o))]
-    (out/ok "search eval" {:data (assoc res :file file :options o)})))
+    (env/ok "search eval" {:data (assoc res :file file :options o)})))
 
 (defn dispatch
   "Runs `kimun search QUERY… [--k N] [--class C]`: `sub` is the first query
@@ -70,6 +70,6 @@
           o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
           sexpr (if (seq o) (list 'search-terms query o) (list 'search-terms query))
           [hits] (ops-stores/eval-ro (:sdk opts) cwd sexpr)]
-      (out/ok "search" {:data {:query query
+      (env/ok "search" {:data {:query query
                                 :hits (vec hits)
                                 :options o}})))))

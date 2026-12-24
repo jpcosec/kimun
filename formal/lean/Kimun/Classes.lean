@@ -1,7 +1,7 @@
 /-
   Kimun.Classes: Formalization of pure EDN class/mixin slot stripping (`compact-instance`)
   and default hydration (`expand-instance` / `match-class`) bounds & lossless roundtrip
-  (`components/triple-class/src/kimun/triple_class/core.cljc`).
+  (the Clojure component `triple-class`, removed: see git history).
 -/
 
 namespace Kimun.Classes

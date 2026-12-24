@@ -57,7 +57,7 @@
 (defn- raised-types
   "Every namespaced error keyword the sources name as a failure, read from the sources."
   []
-  (let [pattern #"(?:fail|raise|failure|err/raise|err/fail|out/failure)\s+(:[a-z-]+/[a-z-]+)"
+  (let [pattern #"(?:fail|raise|failure|err/raise|err/fail|env/failure)\s+(:[a-z-]+/[a-z-]+)"
         files (->> (concat (file-seq (java.io.File. "components"))
                            (file-seq (java.io.File. "bases")))
                    (filter #(and (.isFile %)

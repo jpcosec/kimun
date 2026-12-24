@@ -29,14 +29,6 @@
       (code/table-for p) (:id (code/table-for p))
       :else :other)))
 
-(defn- utf8-bytes
-  "Encodes string `s` as UTF-8 bytes."
-  [s]
-  #?(:clj (.getBytes ^String s java.nio.charset.StandardCharsets/UTF_8)
-     :cljs (if (exists? js/TextEncoder)
-             (.encode (js/TextEncoder.) s)
-             (hash/utf8-bytes s))))
-
 (defn- utf8-slice
   "Decodes UTF-8 byte slice `[start end)` from `bytes`."
   [bytes start end]
@@ -50,8 +42,7 @@
 (defn- byte-len
   "UTF-8 byte length of string `s`."
   [s]
-  #?(:clj (alength (.getBytes ^String s java.nio.charset.StandardCharsets/UTF_8))
-     :cljs (alength (utf8-bytes s))))
+  (alength (hash/utf8-bytes s)))
 
 (defn- unquote-key
   "Strips matching surrounding single or double quotes from YAML key string `k`."
@@ -168,7 +159,7 @@
   [host text]
   (if-not (ts/available?)
     (line-blocks host text)
-    (let [bytes (utf8-bytes text)
+    (let [bytes (hash/utf8-bytes text)
           root (first (ts/parse-lang text "clojure"))]
       (into []
             (keep (fn [node]

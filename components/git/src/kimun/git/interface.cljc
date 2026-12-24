@@ -18,6 +18,8 @@
 
 (defn resolve-commit "Delegates to `kimun.git.core/resolve-commit`; see the component interface." [& args] (apply impl/resolve-commit args))
 
+(defn run "Delegates to `kimun.git.core/run`; see the component interface." [& args] (apply impl/run args))
+
 (defn show "Delegates to `kimun.git.core/show`; see the component interface." [& args] (apply impl/show args))
 
 (defn user-name "Delegates to `kimun.git.core/user-name`; see the component interface." [& args] (apply impl/user-name args))

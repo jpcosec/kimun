@@ -8,6 +8,7 @@
             [kimun.cli.args :as args]
             [kimun.cli.client :as client]
             [kimun.cli.errors :as errors]
+            [kimun.envelope.interface :as env]
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]))
 
@@ -189,10 +190,10 @@
   (let [[group sub] args]
     (cond
       (or (empty? argv) (:help opts) (= "help" group))
-      (out/ok "help" {:data {:usage usage}})
+      (env/ok "help" {:data {:usage usage}})
 
       (or (:version opts) (= "version" group))
-      (out/ok "version" {:data (version-data)})
+      (env/ok "version" {:data (version-data)})
 
       (contains? groups group)
       ((groups group) sub (vec (drop 2 args)) opts ctx)
@@ -202,7 +203,7 @@
 
       :else
       (or (lazy-call 'kimun.plugin.interface/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
-          (out/failure :eval/not-available
+          (env/failure :eval/not-available
                        (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
                        {:tokens (vec args)}
                        6)))))
@@ -273,4 +274,4 @@
         (when-let [t (and debug (:throwable (meta envelope)))]
           (binding [*out* *err*] (.printStackTrace ^Throwable t (java.io.PrintWriter. *out* true))))
         (flush)
-        (System/exit (out/exit-code envelope))))))
+        (System/exit (env/exit-code envelope))))))

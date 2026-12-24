@@ -7,7 +7,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.workspace-io.interface.activity :as activity]
             [kimun.project-session.interface :as project-session]
-            [kimun.out.interface.out :as out]))
+            [kimun.envelope.interface :as env]))
 
 (def usage
   "Usage lines of the `history` group."
@@ -35,7 +35,7 @@
     (usage! "list" "`history list` takes no arguments" {:args (vec args)}))
   (let [root (str (project-session/project-root (or cwd ".")))
         acts (activity/filter-activities root (filters-of opts))]
-    (out/ok "history list" {:data {:root root :count (count acts) :activities acts}})))
+    (env/ok "history list" {:data {:root root :count (count acts) :activities acts}})))
 
 (defn show-cmd
   "`history show ID`: one recorded activity."
@@ -45,10 +45,10 @@
       (usage! "show" "`history show` needs exactly one ID" {:args (vec args)}))
     (let [root (str (project-session/project-root (or cwd ".")))]
       (try
-        (out/ok "history show" {:data {:root root :activity (activity/activity root (str id))}})
+        (env/ok "history show" {:data {:root root :activity (activity/activity root (str id))}})
         (catch clojure.lang.ExceptionInfo e
           (if (= :write/not-found (:type (ex-data e)))
-            (out/failure :write/not-found (ex-message e) {:id (str id)} 1)
+            (env/failure :write/not-found (ex-message e) {:id (str id)} 1)
             (throw e)))))))
 
 (defn revert-cmd
@@ -67,10 +67,10 @@
                                              :reason (some-> (:reason opts) str)})
               (catch clojure.lang.ExceptionInfo e
                 (if (= :write/conflict (:type (ex-data e)))
-                  (out/failure :write/conflict (ex-message e) {:conflicts (:conflicts (ex-data e))} 4)
+                  (env/failure :write/conflict (ex-message e) {:conflicts (:conflicts (ex-data e))} 4)
                   (throw e))))]
     (if (false? (:ok res))
-      (out/ok "history revert" {:data {:root root
+      (env/ok "history revert" {:data {:root root
                                        :status (:status res)
                                        :reverted (:reverted res)
                                        :already-reverted (:already-reverted res)
@@ -94,7 +94,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `history " sub "`") "missing subcommand for `history`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "history" :subcommand sub :known (vec (sort (keys commands)))}

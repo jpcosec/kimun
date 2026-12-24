@@ -8,12 +8,12 @@
             [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.cli.launch :as launch])
   (:import [java.io BufferedReader BufferedWriter File]
            [java.lang ProcessBuilder$Redirect]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
-           [java.nio.channels Channels SocketChannel]
-           [java.security MessageDigest]))
+           [java.nio.channels Channels SocketChannel]))
 
 (def default-idle-ms
   "Default inactivity timeout (5 minutes) before a resident exits."
@@ -53,9 +53,7 @@
 (defn- sha256-hex16
   "First 16 hex characters of SHA-256 of UTF-8 string `s`."
   [s]
-  (let [md (MessageDigest/getInstance "SHA-256")
-        bs (.digest md (.getBytes (str s) "UTF-8"))]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 8 bs)))))
+  (subs (host/sha256-str s) 0 16))
 
 (def ^:private resident-env
   "The variables a resident reads from its own start, not from each request: with other

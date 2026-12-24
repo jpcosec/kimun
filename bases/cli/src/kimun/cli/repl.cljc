@@ -6,7 +6,6 @@
    against the evolving session DB, and emits one response line per form."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.out.interface.out :as out]
             [kimun.envelope.interface :as envelope]
             [kimun.plugin.interface :as plugin]
             [kimun.project-session.interface :as project-session]
@@ -59,7 +58,7 @@
 
                 (not (:ok form))
                 (let [ex (:error form)
-                      env-err (out/failure :session/syntax (or (ex-message ex) (str (class ex))) (or (ex-data ex) {}) 3)]
+                      env-err (envelope/failure :session/syntax (or (ex-message ex) (str (class ex))) (or (ex-data ex) {}) 3)]
                   (println (format-line env-err fmt))
                   (flush)
                   (when-not (str/includes? (str/lower-case (or (ex-message ex) "")) "eof")
@@ -73,23 +72,23 @@
                   (let [env-res (try
                                   (let [{:keys [value summary]} (ws/eval-in-session session (:form form))]
                                     (swap! evaluated inc)
-                                    (out/ok "repl"
+                                    (envelope/ok "repl"
                                             {:data {:root (str root)
                                                     :backend backend
                                                     :value (envelope/safe-data value)
                                                     :summary summary}}))
                                   (catch clojure.lang.ExceptionInfo ex
-                                    (out/failure (or (:type (ex-data ex)) :session/eval)
+                                    (envelope/failure (or (:type (ex-data ex)) :session/eval)
                                                  (ex-message ex)
                                                  (dissoc (or (ex-data ex) {}) :type)
                                                  3))
                                   (catch Throwable t
-                                    (out/failure :session/eval (or (ex-message t) (str (class t))) {} 3)))]
+                                    (envelope/failure :session/eval (or (ex-message t) (str (class t))) {} 3)))]
                     (println (format-line env-res fmt))
                     (flush))
                   (recur)))))
           (with-meta
-            (out/ok "repl"
+            (envelope/ok "repl"
                     {:data {:root (str root)
                             :backend backend
                             :evaluated @evaluated
@@ -101,7 +100,7 @@
   [sub args opts ctx]
   (if (or (nil? sub) (= "start" sub))
     (start (vec args) opts ctx)
-    (out/failure :cli/usage
+    (envelope/failure :cli/usage
                  (str "unknown subcommand `repl " sub "`; expected: start")
                  {:group "repl" :subcommand sub :known ["start"]}
                  6)))

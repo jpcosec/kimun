@@ -1,8 +1,6 @@
 (ns kimun.envelope.core-test
-  "Pure result envelopes in Ring 0 (`kimun.envelope.core`, docs/v2/06 §1)
-   and delegation from `kimun.face.cli.out`."
+  "Pure result envelopes in Ring 0 (`kimun.envelope.core`, docs/v2/06 §1)."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.out.interface.out :as out]
             [kimun.envelope.core :as env]))
 
 (deftest type-name-normalizes-keywords-and-strings
@@ -45,9 +43,3 @@
   (is (= 0 (env/exit-code (env/ok "version" {:data {:version "2"}}))))
   (is (= 4 (env/exit-code (env/failure :store/stale "stale" {} 4))))
   (is (= 70 (env/exit-code {:ok false :error {:type "x" :message "m" :data {}}}))))
-
-(deftest cli-out-delegates-to-kernel-envelope
-  (is (= (env/type-name :serve/no-runner) (out/type-name :serve/no-runner)))
-  (is (= (env/ok "stores show" {:data {:a 1}}) (out/ok "stores show" {:data {:a 1}})))
-  (is (= (env/failure :cli/usage "bad" {:k 1} 6) (out/failure :cli/usage "bad" {:k 1} 6)))
-  (is (= 6 (out/exit-code (out/failure :cli/usage "bad" {} 6)))))

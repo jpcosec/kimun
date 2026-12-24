@@ -4,6 +4,7 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [kimun.base.interface.schema :as schema]
+            [kimun.base.schema :as impl]
             [kimun.base.test-util :refer [defspec]]))
 
 (deftest primitives-test
@@ -33,7 +34,7 @@
            [:id {:optional? true} [:or :int :string]]]]
     (is (schema/valid? s {:name "grep" :effect :read}))
     (is (schema/valid? s {:name "grep" :effect :read :tags [:search] :meta nil :range [1 5] :flags #{:ro} :id "g1"}))
-    (let [bad (schema/validate s {:name "" :effect :boom :extra 123})]
+    (let [bad (impl/validate s {:name "" :effect :boom :extra 123})]
       (is (false? (:ok? bad)))
       (is (= #{[:name] [:effect] [:extra]} (set (map :path (:errors bad))))))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"schema validation failed"

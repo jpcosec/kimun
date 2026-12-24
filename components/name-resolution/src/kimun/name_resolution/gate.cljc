@@ -4,6 +4,7 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [sci.core :as sci]))
@@ -388,9 +389,7 @@
 (defn sha256-hex20
   "First 20 lowercase hex chars of SHA-256 of UTF-8 string `s`."
   [s]
-  (let [md (java.security.MessageDigest/getInstance "SHA-256")
-        bs (.digest md (.getBytes (str s) "UTF-8"))]
-    (apply str (map #(format "%02x" (bit-and % 0xff)) (take 10 bs)))))
+  (subs (host/sha256-str s) 0 20))
 
 (defn expand-shape-key
   "Resolves a key in `(sh/NodeShape S spec-map)` to a SHACL relation name string."

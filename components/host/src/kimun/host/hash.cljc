@@ -28,10 +28,31 @@
      :cljs (let [crypto (js/require "crypto")]
              (-> (.createHash crypto "sha256") (.update bs) (.digest "hex")))))
 
+(defn sha256-str
+  "Lower-case hex SHA-256 of a string as UTF-8."
+  [s]
+  (sha256-hex (utf8-bytes s)))
+
+#?(:clj
+   (defn sha256-file
+     "Lower-case hex SHA-256 of the file at `path`, read in chunks."
+     [path]
+     (let [md (MessageDigest/getInstance "SHA-256")]
+       (with-open [in (java.nio.file.Files/newInputStream
+                       (java.nio.file.Paths/get (str path) (make-array String 0))
+                       (make-array java.nio.file.OpenOption 0))]
+         (let [buf (byte-array 65536)]
+           (loop []
+             (let [n (.read in buf)]
+               (when (pos? n)
+                 (.update md buf 0 n)
+                 (recur))))))
+       (hex (.digest md)))))
+
 (defrecord Sha256 []
   ports/Hasher
   (algorithm [_] :sha-256)
-  (digest-str [_ s] (sha256-hex (utf8-bytes s))))
+  (digest-str [_ s] (sha256-str s)))
 
 (def sha-256
   "The standard Hasher: SHA-256 over UTF-8."

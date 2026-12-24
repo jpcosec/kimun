@@ -2,8 +2,8 @@
   "CLI and SDK tests for `kimun pkg check`, `kimun pkg list`, and `(pkg-check)`."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
+            [kimun.host.interface :as host]
             [kimun.cli.main :as main]
-            [kimun.pkg.interface.manifest :as manifest]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
@@ -85,7 +85,7 @@
                         "(relation widget-title \"Widget title\" {:kind :property})\n")
           _ (fs/create-dirs ext-src)
           _ (spit (str (fs/path ext-src "onto.clj")) onto-clj)
-          ext-sha (manifest/sha256-str onto-clj)]
+          ext-sha (host/sha256-str onto-clj)]
       (spit (str (fs/path ext-pkg "pkg.edn"))
             (pr-str {:id 'ext/onto
                      :ring 1
@@ -131,7 +131,7 @@
                        "  (fn [args _opts _ctx] {:hello (or (first args) \"world\")}))\n")
           _ (fs/create-dirs ext-src)
           _ (spit (str (fs/path ext-src "cli.clj")) cli-clj)
-          cli-sha (manifest/sha256-str cli-clj)]
+          cli-sha (host/sha256-str cli-clj)]
       (spit (str (fs/path ext-cli "pkg.edn"))
             (pr-str {:id 'greeter/cli
                      :ring 4

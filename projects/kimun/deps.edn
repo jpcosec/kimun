@@ -32,8 +32,6 @@
         kimun/renderer {:local/root "../../components/renderer"}
         kimun/typed-document {:local/root "../../components/typed-document"}
         kimun/document-model {:local/root "../../components/document-model"}
-        kimun/triple-class {:local/root "../../components/triple-class"}
-        kimun/parse-contract {:local/root "../../components/parse-contract"}
         kimun/notation     {:local/root "../../components/notation"}
         kimun/contributor  {:local/root "../../components/contributor"}
         kimun/declaration-files {:local/root "../../components/declaration-files"}

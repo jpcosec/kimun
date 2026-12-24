@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.cli.commands.graph :as graph]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.declaration-files.interface.declaration-files :as ops-declare]
             [kimun.seen.interface :as ops-stores]))
 
@@ -24,11 +24,11 @@
     (cond
       (nil? bad) {:terms (mapv :term rs) :resolutions rs}
       (= :ambiguous (:status bad))
-      {:failure (out/failure :eval/ambiguous
+      {:failure (env/failure :eval/ambiguous
                              (str "`" (:symbol bad) "` names several terms: " (str/join ", " (:candidates bad)))
                              (select-keys bad [:symbol :candidates]) 2)}
       :else
-      {:failure (out/failure :eval/missing
+      {:failure (env/failure :eval/missing
                              (str "no term is named `" (:symbol bad) "`"
                                   (when (seq (:suggestions bad))
                                     (str "; did you mean " (str/join ", " (:suggestions bad)) "?")))
@@ -49,7 +49,7 @@
   (arity! "related" args 1 "one symbol A")
   (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
-        (out/ok "related" {:data {:term (first terms) :neighbors (neighbors-of (first terms) opts ctx)}}))))
+        (env/ok "related" {:data {:term (first terms) :neighbors (neighbors-of (first terms) opts ctx)}}))))
 
 (defn rel-cmd
   "`kimun rel A B`: the relations between A and B, in both directions."
@@ -58,7 +58,7 @@
   (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [[a b] terms]
-          (out/ok "rel" {:data {:a a :b b
+          (env/ok "rel" {:data {:a a :b b
                                 :relations (filterv #(= b (:node %)) (neighbors-of a opts ctx))}})))))
 
 (defn common-cmd
@@ -70,7 +70,7 @@
         (let [[a b] terms
               na (set (map :node (neighbors-of a opts ctx)))
               nb (set (map :node (neighbors-of b opts ctx)))]
-          (out/ok "common" {:data {:a a :b b :common (vec (sort (set/intersection na nb)))}})))))
+          (env/ok "common" {:data {:a a :b b :common (vec (sort (set/intersection na nb)))}})))))
 
 (defn- anchors-about
   "The `declare anchors` rows (the existing anchor states) of the propositions
@@ -102,7 +102,7 @@
                                                (list 'select-keys 'p [:id :r :b])
                                                (list 'try (list 'select-keys (list 'operational-value (list :id 'p) (select-keys opts [:context])) [:value :shapes :results])
                                                      (list 'catch 'Exception '_ {:value :unavailable})))))))]
-          (out/ok "check" {:data {:term a :facts facts :anchors (anchors-about a ctx)}})))))
+          (env/ok "check" {:data {:term a :facts facts :anchors (anchors-about a ctx)}})))))
 
 (defn- advance!
   "`next A --advance [EVENT]`: evaluates the transition with the existing
@@ -113,12 +113,12 @@
   [sdk cwd a hit events event]
   (let [event (or event (when (= 1 (count events)) (first events)))]
     (if-not event
-      (out/failure :eval/ambiguous
+      (env/failure :eval/ambiguous
                    (str "`" a "` in state `" (:state hit) "` accepts " (count events) " events; name one: kimun next " a " --advance --event E")
                    {:term a :events events} 2)
       (let [[t] (ops-stores/eval-ro sdk cwd (list 'scxml-transition (:machine hit) a event))]
         (if-not (:allowed? t)
-          (out/failure :action/rejected (str "transition `" event "` is not allowed: " (name (or (:reason t) :blocked)))
+          (env/failure :action/rejected (str "transition `" event "` is not allowed: " (name (or (:reason t) :blocked)))
                        (select-keys t [:reason :blocked :from :event]) 3)
           (let [forms (vec (for [m (:mutations t)
                                  [v rid] (map vector (:values m) (concat (:replaces m) (repeat nil)))]
@@ -126,7 +126,7 @@
                                    (cond-> {:reason (str "kimun next --advance: " event " (" (:from t) " -> " (:target t) ")")}
                                      rid (assoc :replaces rid)))))
                 res (apply ops-stores/eval-rw sdk cwd forms)]
-            (out/ok "next" {:data {:term a :machine (:machine hit) :from (:from t) :to (:target t)
+            (env/ok "next" {:data {:term a :machine (:machine hit) :from (:from t) :to (:target t)
                                    :event event :written (count res)}})))))))
 
 (defn next-cmd
@@ -148,12 +148,12 @@
               hit (first (keep (fn [[mid s]] (when (and (map? s) (:state s)) {:machine mid :state (:state s)}))
                                (map vector ms states)))]
           (if-not hit
-            (out/failure :eval/missing (str "`" a "` has no state in any state machine") {:term a} 1)
+            (env/failure :eval/missing (str "`" a "` has no state in any state machine") {:term a} 1)
             (let [m (first (filter #(= (:machine hit) (:id %)) machines))
                   events (vec (distinct (mapcat :event (filter #(= (:state hit) (:source %)) (:transitions m)))))]
               (if (:advance opts)
                 (advance! (:sdk opts) cwd a hit events (some-> (:event opts) str))
-                (out/ok "next" {:data {:term a :machine (:machine hit) :state (:state hit) :events events}}))))))))
+                (env/ok "next" {:data {:term a :machine (:machine hit) :state (:state hit) :events events}}))))))))
 
 (def ^:private retired
   "The stub subcommands the redesign retires, with what replaces each."
@@ -165,5 +165,5 @@
   "Answers `cli/usage` naming the replacement of a retired evaluator stub."
   [verb]
   (fn [_args _opts _ctx]
-    (out/failure :cli/usage (str "`kimun " verb "` was retired; use " (get retired verb))
+    (env/failure :cli/usage (str "`kimun " verb "` was retired; use " (get retired verb))
                  {:group verb :replacement (get retired verb)} 6)))

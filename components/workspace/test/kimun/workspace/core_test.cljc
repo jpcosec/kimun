@@ -7,6 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.declaration-files.interface.declaration-files :as declaration-files]
             [kimun.project-session.interface :as project-session]
+            [kimun.session.interface.session :as session]
             [kimun.session.interface.session]
             [kimun.workspace.core :as ws]
             [kimun.test-util.interface :as ktu]))
@@ -90,8 +91,11 @@
                  (spit (str f) text)))
         contexts (fn [state] (set (keys (:files (ws/ensure-decl-graph! (str tmp) state)))))
         reads (fn []
-                (let [{:keys [propositions]} (project-session/project-propositions (str tmp))]
-                  (set (map #(get-in % [:a :term]) propositions))))]
+                (project-session/with-project-session (str tmp) {}
+                  (fn [{:keys [session]}]
+                    (set (for [p (:propositions (:db (session/snapshot session)))
+                               :when (= "model/says" (:r p))]
+                           (get-in p [:a :term]))))))]
     (try
       (process/shell {:dir (str tmp)} "git init -q")
       (put! ".gitignore" "kimun/out/\ndata/\n")

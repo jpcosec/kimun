@@ -5,4 +5,3 @@
 
 (defn grep-project "Delegates to `kimun.workspace-io.grep/grep-project`." [& args] (apply impl/grep-project args))
 (defn project-root-for "Delegates to `kimun.workspace-io.grep/project-root-for`." [& args] (apply impl/project-root-for args))
-(defn search-docs "Delegates to `kimun.workspace-io.grep/search-docs`." [& args] (apply impl/search-docs args))

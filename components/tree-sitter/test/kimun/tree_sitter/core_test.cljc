@@ -8,6 +8,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
             [kimun.test-util.interface :as ktu]))
 
@@ -103,7 +104,7 @@
       (spit (str (fs/path bundle-dir "MANIFEST.edn"))
             (pr-str {:version version :platform (keyword platform)
                      :pod (when with-pod?
-                            {:bin exe :sha256 (or manifest-sha (:sha256 (meta pod-content)) (ts/sha256-file pod))
+                            {:bin exe :sha256 (or manifest-sha (:sha256 (meta pod-content)) (host/sha256-file pod))
                              :origin :local-build :pinned false :smoked false})})))
     (let [rel (fs/path work "release")
           archive-name (str bundle-name (if (str/starts-with? platform "windows") ".zip" ".tar.gz"))
@@ -113,7 +114,7 @@
         (fs/zip archive [(str bundle-dir)] {:root (str (fs/path work "src"))})
         (process/shell "tar" "-czf" (str archive) "-C" (str (fs/path work "src")) bundle-name))
       (spit (str (fs/path rel "SHA256SUMS"))
-            (str (or sums (ts/sha256-file archive)) "  " archive-name "\n"))
+            (str (or sums (host/sha256-file archive)) "  " archive-name "\n"))
       {:release-dir (str rel) :archive-name archive-name :pod-content pod-content :exe exe})))
 
 (deftest install-from-a-local-fake-release
@@ -126,7 +127,7 @@
         (is (= dest (:path r)))
         (is (= "9.9.9" (:version r)))
         (is (= "fake pod binary\n" (slurp dest)))
-        (is (= (ts/sha256-file dest) (:sha256 r)))
+        (is (= (host/sha256-file dest) (:sha256 r)))
         (is (fs/executable? dest))))
     (testing "and the lookup then resolves it from the cache"
       (is (= (ts/cache-pod-path {:home home :version "9.9.9" :platform "linux-amd64"})

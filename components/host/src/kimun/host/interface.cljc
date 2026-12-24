@@ -22,3 +22,9 @@
 (def host "Delegates to `kimun.host.default/host`; see the component interface." default/host)
 
 (defn sha256-hex "Delegates to `kimun.host.hash/sha256-hex`; see the component interface." [& args] (apply hash/sha256-hex args))
+
+(defn sha256-str "Delegates to `kimun.host.hash/sha256-str`; see the component interface." [& args] (apply hash/sha256-str args))
+
+(defn sha256-file "Delegates to `kimun.host.hash/sha256-file`; see the component interface." [& args] (apply hash/sha256-file args))
+
+(defn utf8-bytes "Delegates to `kimun.host.hash/utf8-bytes`; see the component interface." [& args] (apply hash/utf8-bytes args))

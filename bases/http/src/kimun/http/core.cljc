@@ -19,6 +19,7 @@
    `:status`), passed through. Anything that escapes is a failure envelope."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.envelope.interface :as env]
             [kimun.errors.interface.errors :as errors]
             [kimun.http.guard :as guard]
@@ -64,7 +65,7 @@
   "Equality of two strings in time independent of where they differ and of
    their lengths (the SHA-256 digests are compared)."
   [a b]
-  #?(:clj (let [sha (fn [^String x] (.digest (java.security.MessageDigest/getInstance "SHA-256") (.getBytes x "UTF-8")))]
+  #?(:clj (let [sha (fn [x] (host/utf8-bytes (host/sha256-str x)))]
             (java.security.MessageDigest/isEqual (sha a) (sha b)))
      :cljs (= a b)))
 

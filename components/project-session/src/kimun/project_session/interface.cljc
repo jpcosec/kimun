@@ -7,15 +7,6 @@
   [& args]
   (apply impl/apply-incremental-files! args))
 
-(def base-plugins
-  "Declarative descriptors for Kimun's baseline CLI groups and core kernel plugins."
-  impl/base-plugins)
-
-(defn declaration-or-lock-path?
-  "True when relative path `rel` is a governed `.clj` declaration, `kimun.edn`, or `kimun.lock.edn` whose change requires reloading project declarations."
-  [& args]
-  (apply impl/declaration-or-lock-path? args))
-
 (defn has-project-sources?
   "True when `root` has local `kimun/**/*.clj` files or `.clj` entries pinned via `kimun.lock.edn`."
   [& args]
@@ -25,20 +16,6 @@
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed declarations and plugins under `<root>/kimun/`, `(reading ...)` facts (unless `:no-reading` option is set), and the SDK functions `:sdk` builds (`kimun.sdk.interface/compose`; none without it)."
   [& args]
   (apply impl/open-project-session args))
-
-(def project-dir
-  "Convention directory holding governed declarations and plugins (`kimun/`)."
-  impl/project-dir)
-
-(defn project-files
-  "Sorted `*.clj` relative paths under `<root>/kimun/` (`[]` when absent)."
-  [& args]
-  (apply impl/project-files args))
-
-(defn project-propositions
-  "Evaluates `<root>/kimun/**/*.clj` declarations and (unless `:declared-only`) runs `(reading ...)` readers over project files, returning `{:root :files :results :propositions :reading-errors}`."
-  [& args]
-  (apply impl/project-propositions args))
 
 (defn project-reader
   "Returns `(fn [relative-path] text-or-nil)` safely scoped under `root`."

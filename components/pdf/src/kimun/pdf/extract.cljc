@@ -15,9 +15,9 @@
   (:require [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.java.io :as io]
-            [clojure.string :as str])
-  #?(:clj (:import [java.io File]
-                   [java.security MessageDigest]))) 
+            [clojure.string :as str]
+            [kimun.host.interface :as host])
+  #?(:clj (:import [java.io File])))
 
 (defn- fail!
   "Raises an ex-info with `:type` and `data`."
@@ -56,21 +56,6 @@
   "True when the extractor pod resolves (`extractor-path`)."
   []
   (some? (extractor-path)))
-
-#?(:clj
-   (defn- sha256-hex
-     "The SHA-256 hex of the file at `path`: the identity of the extracted-from
-      PDF a projection is derived from."
-     [path]
-     (let [digest (MessageDigest/getInstance "SHA-256")]
-       (with-open [in (io/input-stream path)]
-         (let [buf (byte-array 65536)]
-           (loop []
-             (let [n (.read in buf)]
-               (when (pos? n)
-                 (.update digest buf 0 n)
-                 (recur))))))
-       (apply str (map #(format "%02x" %) (.digest digest))))))
 
 #?(:clj
    (defn- python-for
@@ -122,7 +107,7 @@
        (let [parsed (run-extractor (extractor-path) path)]
          {:pdf (str path)
           :backend (keyword (or (:backend parsed) "unknown"))
-          :sha256 (sha256-hex path)
+          :sha256 (host/sha256-file path)
           :pages (long (or (:pages parsed) 0))
           :blocks (mapv (fn [b]
                           {:page (long (:page b))

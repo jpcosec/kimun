@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # kimun — Superficies y CLI
@@ -23,7 +23,7 @@ al: 2026-12-21
 
 ## 1. Envelope, opciones globales y códigos de salida
 
-Todo comando escribe **un** valor en stdout, construido por `kimun.out.interface.out`, salvo los dos
+Todo comando escribe **un** valor en stdout, construido por `kimun.envelope.interface` y escrito con `kimun.out.interface.out`, salvo los dos
 que transmiten en flujo (`stores heartbeat`: NDJSON; `mcp`: una línea JSON-RPC por respuesta, ver
 §3):
 

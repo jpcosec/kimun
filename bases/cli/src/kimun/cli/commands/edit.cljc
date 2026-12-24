@@ -13,7 +13,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.plugin.interface :as plugin]
             [kimun.project-session.interface :as project-session]
-            [kimun.out.interface.out :as out]))
+            [kimun.envelope.interface :as env]))
 
 (def usage
   "Usage lines of the `edit` command."
@@ -74,6 +74,6 @@
                                   (select-keys opts [:sdk :memory :datalevin :engine :tolerant :no-reading])
                                   {:cwd cwd})]
     (if (:ok env)
-      (out/ok "edit" {:data (assoc (:value (:data env))
+      (env/ok "edit" {:data (assoc (:value (:data env))
                                    :root (str (project-session/project-root cwd)))})
       env)))

@@ -4,7 +4,7 @@
    and `list` (list resolved packages, optionally filtered by `--ring N`)."
   (:require [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.package-scaffold.interface.package-scaffold :as ops-pkg]))
 
 (defn- parse-ring-opt
@@ -19,8 +19,8 @@
   (let [r (parse-ring-opt "check" opts)
         final-res (ops-pkg/check-packages cwd r (boolean (:lean opts)))]
     (if (:ok final-res)
-      (out/ok "pkg check" {:data final-res})
-      (out/failure :pkg/check-failed
+      (env/ok "pkg check" {:data final-res})
+      (env/failure :pkg/check-failed
                    (str (count (:findings final-res)) " package violation(s) found")
                    final-res
                    1))))
@@ -33,14 +33,14 @@
   (let [r (parse-ring-opt "list" opts)
         res (ops-pkg/check-packages cwd r false)]
     (if (:ok res)
-      (out/ok "pkg list"
+      (env/ok "pkg list"
               {:data {:count (count (:packages res))
                       :ring-filter r
                       :by-ring (:by-ring res)
                       :by-origin (:by-origin res)
                       :order (:order res)
                       :packages (:packages res)}})
-      (out/failure :pkg/check-failed
+      (env/failure :pkg/check-failed
                    (str (count (:findings res)) " package violation(s) found")
                    res
                    1))))
@@ -65,7 +65,7 @@
                                           :quarantine? (boolean (:quarantine opts))
                                           :retire-when (:retire-when opts)
                                           :force? (boolean (:overwrite opts))})]
-    (out/ok "pkg new" {:data res})))
+    (env/ok "pkg new" {:data res})))
 
 (defn init-cmd
   "`pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]`: generates a complete
@@ -81,7 +81,7 @@
                                             :dir (:dir opts)
                                             :lean? (not (:no-lean opts))
                                             :force? (boolean (:overwrite opts))})]
-    (out/ok "pkg init" {:data res})))
+    (env/ok "pkg init" {:data res})))
 
 (def spec
   "Options of the `pkg` command group."
@@ -108,7 +108,7 @@
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `pkg " sub "`") "missing subcommand for `pkg`")
                       "; expected one of: " (str/join ", " (sort (keys commands))))
                  {:group "pkg" :subcommand sub :known (vec (sort (keys commands)))}

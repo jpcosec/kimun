@@ -7,7 +7,7 @@
             [babashka.process :as p]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.pkg.manifest :as manifest]
+            [kimun.host.interface :as host]
             [kimun.pkg.resolver :as resolver]
             [kimun.test-util.interface :as ktu]))
 
@@ -90,7 +90,7 @@
     (fs/create-dirs docs-dir)
     (fs/create-dirs ext-dir)
     (let [onto-clj "(ns demo.onto {:iri \"https://example.org/demo#\"})\n"
-          onto-sha (manifest/sha256-str onto-clj)
+          onto-sha (host/sha256-str onto-clj)
           ext-sha (apply str (repeat 64 "b"))]
       (spit (str (fs/path onto-dir "onto.clj")) onto-clj)
       (spit (str (fs/path onto-dir "pkg.edn"))

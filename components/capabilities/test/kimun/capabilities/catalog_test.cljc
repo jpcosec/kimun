@@ -1,15 +1,20 @@
 (ns kimun.capabilities.catalog-test
-  "Unified `CapabilityProvider` catalog tests (T7, D5, D8): contract conformance,
-   dynamic plug-in exposure across MCP and Code Mode without editing `mcp.cljc`,
-   and read-only write-guard enforcement."
+  "A `CapabilityProvider` plug-in shows up in MCP without editing `mcp.cljc`
+   (T7, D5, D8), with the read-only write guard."
   (:require [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
-            [kimun.capabilities.interface :as catalog]
-            [kimun.code-mode.code-mode :as code-mode]
+            [kimun.contract.interface :as contracts]
             [kimun.mcp.mcp :as mcp]))
 
-(deftest dynamic-plugin-appears-in-mcp-and-code-mode-without-editing-mcp-test
-  (let [plugin (catalog/make-catalog-provider
+(defn- provider
+  "A `CapabilityProvider` over `caps`, answering each call with its function in `handlers`."
+  [caps handlers]
+  (reify contracts/CapabilityProvider
+    (provider-capabilities [_] caps)
+    (invoke-capability [_ cap-name args ctx] ((get handlers cap-name) args ctx))))
+
+(deftest dynamic-plugin-appears-in-mcp-without-editing-mcp-test
+  (let [plugin (provider
                 [{:name "demo_ping"
                   :doc "Read-only ping capability"
                   :read-only? true
@@ -37,12 +42,6 @@
       (is (= ["msg"] (get-in (by-name "demo_ping") [:inputSchema :required])))
       (is (true? (get-in (by-name "demo_ping") [:annotations :readOnlyHint])))
       (is (false? (get-in (by-name "demo_write") [:annotations :readOnlyHint]))))
-
-    (testing "Code Mode catalog includes only read-only plugin capabilities (D5)"
-      (let [cm (code-mode/catalog-with-entries (catalog/provider->code-mode-entries plugin))
-            cm-names (set (map :name (:functions cm)))]
-        (is (contains? cm-names "sdk/demo_ping"))
-        (is (not (contains? cm-names "sdk/demo_write")))))
 
     (testing "read-only MCP call invokes plugin and write call is blocked when :read-only? true"
       (let [ping-res (mcp/handle-message

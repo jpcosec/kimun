@@ -1,7 +1,6 @@
 (ns kimun.capabilities.what-if-test
-  "End-to-end REPL `what-if` and `accept-what-if!` cycle tests (`T8`):
-   non-mutation on disk / `git status`, rejection of invalid proposals,
-   acceptance via `activity/record-write!`, and clean LIFO `revert!`."
+  "REPL `what-if` tests (`T8`): non-mutation on disk / `git status`, rejection of
+   invalid proposals and a valid bridge proposal with zero loss."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
@@ -9,12 +8,11 @@
             [kimun.capabilities.interface :as caps]
             [kimun.graph.interface.db :as db]
             [kimun.ontology-bridge.interface :as bridge]
-            [kimun.host.interface :as default-host]
-            [kimun.workspace-io.interface.activity :as activity]))
+            [kimun.host.interface :as default-host]))
 
 (def ^:private host default-host/host)
 
-(deftest what-if-non-mutation-and-full-cycle-test
+(deftest what-if-judges-in-memory-without-touching-disk-test
   (let [dir (str (fs/create-temp-dir {:prefix "kimun-whatif-"}))]
     (try
       ;; Init minimal git repo to assert zero mutation during what-if
@@ -53,23 +51,11 @@
 
         (testing "invalid specir.core proposal is rejected without touching disk"
           (is (false? (:conforms bad-res)))
-          (is (seq (:violations bad-res)))
-          (is (thrown-with-msg? clojure.lang.ExceptionInfo #"non-conforming"
-                                (caps/accept-what-if!
-                                 dir bad-res [{:path "note.md" :content "# Bad\n"}] {:actor "test"})))
-          (is (= "# Initial\n" (slurp (str (fs/path dir "note.md"))))))
+          (is (seq (:violations bad-res))))
 
-        (testing "valid bridge proposal passes with zero loss, persists via activity, and reverts cleanly"
+        (testing "valid bridge proposal passes with zero loss"
           (is (true? (:conforms good-res)))
           (is (= [] (:lost good-res)))
-          (is (= 1 (get-in good-res [:diff :added-count])))
-          (let [acc (caps/accept-what-if!
-                     dir good-res [{:path "note.md" :content "# Accepted\n"}] {:actor "test"})
-                act-id (get-in acc [:activity :id])]
-            (is (true? (:accepted acc)))
-            (is (some? act-id))
-            (is (= "# Accepted\n" (slurp (str (fs/path dir "note.md")))))
-            (activity/revert! dir act-id {:actor "test"})
-            (is (= "# Initial\n" (slurp (str (fs/path dir "note.md"))))))))
+          (is (= 1 (get-in good-res [:diff :added-count])))))
       (finally
         (fs/delete-tree dir)))))

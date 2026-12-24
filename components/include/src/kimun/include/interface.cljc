@@ -17,7 +17,7 @@
 
 (defn visible-files "Delegates to `kimun.include.core/visible-files`; see the component interface." [& args] (apply impl/visible-files args))
 
-(defn git-out "Delegates to `kimun.include.core/git-out`; see the component interface." [& args] (apply impl/git-out args))
+(defn hook-path "Delegates to `kimun.include.core/hook-path`; see the component interface." [& args] (apply impl/hook-path args))
 
 (def include-file "Delegates to `kimun.include.core/include-file`; see the component interface." impl/include-file)
 
@@ -30,8 +30,6 @@
 (defn compile-glob "Delegates to `kimun.include.config/compile-glob`; see the component interface." [& args] (apply config/compile-glob args))
 
 (defn diff "Delegates to `kimun.include.config/diff`; see the component interface." [& args] (apply config/diff args))
-
-(defn managed-globs "Delegates to `kimun.include.config/managed-globs`; see the component interface." [& args] (apply config/managed-globs args))
 
 (defn normalize-path "Delegates to `kimun.include.config/normalize-path`; see the component interface." [& args] (apply config/normalize-path args))
 

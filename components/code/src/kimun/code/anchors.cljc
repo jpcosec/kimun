@@ -32,14 +32,6 @@
 
 ;; --- text --------------------------------------------------------------------------
 
-(defn- utf8-bytes
-  "The UTF-8 bytes of `text` (CLJS: `TextEncoder` or the Node helper)."
-  [text]
-  #?(:clj (.getBytes ^String text java.nio.charset.StandardCharsets/UTF_8)
-     :cljs (if (exists? js/TextEncoder)
-             (.encode (js/TextEncoder.) text)
-             (hash/utf8-bytes text))))
-
 (defn- utf8-slice
   "The text of UTF-8 bytes `[start end)` of `bytes`."
   [bytes start end]
@@ -288,14 +280,14 @@
    `parse`."
   ([table text] (symbols table text (parse table text)))
   ([table text cst]
-   (mapv #(dissoc % ::node) (walk table (utf8-bytes text) (named-children (root-of cst)) nil))))
+   (mapv #(dissoc % ::node) (walk table (hash/utf8-bytes text) (named-children (root-of cst)) nil))))
 
 (defn imports
   "The module names the top-level imports of `text` name, in source order,
    distinct. `cst` defaults to `parse`."
   ([table text] (imports table text (parse table text)))
   ([table text cst]
-   (let [bytes (utf8-bytes text)]
+   (let [bytes (hash/utf8-bytes text)]
      (->> (named-children (root-of cst))
           (mapcat (fn [n]
                     (when-let [{:keys [fields module]} (get-in table [:imports (:type n)])]
@@ -315,7 +307,7 @@
   ([table text] (module-docstring table text (parse table text)))
   ([table text cst]
    (when (= :first-string (get-in table [:docstring :strategy]))
-     (:text (first-string-doc table (utf8-bytes text) (root-of cst))))))
+     (:text (first-string-doc table (hash/utf8-bytes text) (root-of cst))))))
 
 (defn elements
   "The anchorable parts of `text` under `table`: one `{:locator {:symbol path}
@@ -354,7 +346,7 @@
   "The top-level nodes of `text` as `{:kind :lines :hash :bytes}` (`:kind` the
    symbol kind, `:import`, `:comment` or `:form`), for `kimun.lib.analysis.ast-compact`."
   [host table text]
-  (let [bytes (utf8-bytes text)]
+  (let [bytes (hash/utf8-bytes text)]
     (mapv (fn [n]
             {:kind (cond
                      (unwrap table n) (:kind (:spec (unwrap table n)))

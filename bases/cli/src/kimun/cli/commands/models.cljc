@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.out.interface.out :as out]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.activity :as activity]
             [kimun.seen.interface :as ops-stores]))
@@ -38,7 +38,7 @@
                            (cond-> (summary-of p)
                              c (assoc :documents (:files c) :read (:read c) :unreadable (:unreadable c))))))
                   (sort-by (comp str :name)) vec)]
-    (out/ok "models list"
+    (env/ok "models list"
             {:data (cond-> {:count (count rows) :models rows}
                      (:counts opts) (assoc :counts true))})))
 
@@ -58,11 +58,11 @@
         names (mapv (comp str :name) ps)
         found (first (filter #(= name (str (:name %))) ps))]
     (if-not found
-      (out/failure :models/unknown
+      (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str name))
                    {:projection name :known (vec (sort names))} 1)
       (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules name))]
-        (out/ok "models show"
+        (env/ok "models show"
                 {:data (assoc rules :template (get-in found [:spec :template]))})))))
 
 (defn- map-end
@@ -152,7 +152,7 @@
         [ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found
-      (out/failure :models/unknown
+      (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str model))
                    {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
       (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
@@ -182,11 +182,11 @@
                                                     (throw check))))})}
                              (catch clojure.lang.ExceptionInfo e {:error e}))]
                 (if-let [check (:error res)]
-                  (out/failure (or (:type (ex-data check)) "models/invalid")
+                  (env/failure (or (:type (ex-data check)) "models/invalid")
                                (str "the field was not added, the model stays as it was: "
                                     (or (ex-message check) "the project stopped reading"))
                                {:model model :field term :file file} 3)
-                  (out/ok "models add-field"
+                  (env/ok "models add-field"
                           {:data {:root (str cwd) :file file :model model :field term
                                   :placement (name placement) :key k :title title
                                   :added true :activity (:activity (:ok res))}}))))))))))
@@ -238,7 +238,7 @@
         [ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found
-      (out/failure :models/unknown
+      (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str model))
                    {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
       (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
@@ -274,13 +274,13 @@
                              (catch clojure.lang.ExceptionInfo e {:error e}))
                     check (:error res)]
                 (if check
-                  (out/failure (or (:type (ex-data check)) "models/invalid")
+                  (env/failure (or (:type (ex-data check)) "models/invalid")
                                    (str "the field was not removed, the model stays as it was: "
                                         (if (instance? Throwable check)
                                           (or (ex-message check) "the project stopped reading")
                                           "a shape needs it and no other projection reads it"))
                                    {:model model :field term :file file} 3)
-                  (out/ok "models remove-field"
+                  (env/ok "models remove-field"
                           {:data {:root (str cwd) :file file :model model :field term
                                   :removed true :activity (:activity (:ok res))}}))))))))))
 
@@ -301,7 +301,7 @@
               (let [[names] (ops-stores/eval-ro (:sdk opts) cwd '(vec (map (fn [p] (get p :name)) (projections))))]
                 (if (some #{name} names)
                   (first (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-report name)))
-                  (out/failure :models/unknown
+                  (env/failure :models/unknown
                                (str "the project declares no projection named " (pr-str name))
                                {:projection name :known (vec (sort (map str names)))} 1)))
               (first (ops-stores/eval-ro (:sdk opts) cwd '(projection-report))))
@@ -319,19 +319,19 @@
     (cond
       (and (map? rep) (false? (:ok rep))) rep
       (seq (:findings rep))
-      (out/failure :models/unreadable
+      (env/failure :models/unreadable
                    (str (count (:findings rep)) " document(s) cannot be read under their model")
                    data 3)
       (seq violations)
-      (out/failure :models/shape
+      (env/failure :models/shape
                    (str (count violations) " shape violation(s) in the documents of the declared models")
                    data 3)
       (seq broken)
-      (out/failure :models/roundtrip
+      (env/failure :models/roundtrip
                    (str (count broken) " document(s) cannot be read or written under their model")
                    data 3)
       :else
-      (out/ok "models check"
+      (env/ok "models check"
               {:data (assoc data :exact (- (count (:roundtrips rep)) (count inexact)))
                :warnings (mapv (fn [rt] {:path (:path rt) :losses (:losses rt)}) inexact)}))))
 
@@ -344,7 +344,7 @@
     "add-field" (add-field-cmd (vec args) opts ctx)
     "remove-field" (remove-field-cmd (vec args) opts ctx)
     "check" (check-cmd (vec args) opts ctx)
-    (out/failure :cli/usage
+    (env/failure :cli/usage
                  (str (if sub (str "unknown subcommand `models " sub "`") "missing subcommand for `models`")
                       "; expected one of: add-field, check, list, remove-field, show")
                  {:group "models" :subcommand sub :known ["add-field" "check" "list" "remove-field" "show"]}

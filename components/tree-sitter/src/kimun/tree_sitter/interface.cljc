@@ -34,8 +34,6 @@
 
 (defn resolved-pod "Delegates to `kimun.tree-sitter.core/resolved-pod`; see the component interface." [& args] (apply impl/resolved-pod args))
 
-(defn sha256-file "Delegates to `kimun.tree-sitter.core/sha256-file`; see the component interface." [& args] (apply impl/sha256-file args))
-
 (defn source-lines "Delegates to `kimun.tree-sitter.core/source-lines`; see the component interface." [& args] (apply impl/source-lines args))
 
 (defn unavailable-data "Delegates to `kimun.tree-sitter.core/unavailable-data`; see the component interface." [& args] (apply impl/unavailable-data args))

@@ -1,45 +1,16 @@
 (ns kimun.out.out
-  "Result envelopes of the `kimun` CLI and their rendering (docs/v2/06 §1):
-   envelope constructors live in `kimun.envelope.core` (re-exported here),
-   and `emit` renders one envelope value as json, edn, text, md, yaml or ast
-   (the `:markdown` projection of the data when the command provides one, else
-   the text form). Building or rendering an envelope never performs I/O;
-   printing is the caller's job."
+  "Writes a result envelope of the `kimun` CLI (`kimun.envelope.interface` builds it):
+   `emit` renders one envelope value as json, edn, text, md, yaml or ast (the `:markdown`
+   projection of the data when the command provides one, else the text form). Rendering
+   never performs I/O; printing is the caller's job."
   (:require [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.envelope.interface :as env]))
 
-(defn type-name
-  "The wire form of an error type (`kimun.envelope.core/type-name`): a
-   keyword `:store/error` becomes the string \"store/error\"; strings pass
-   through."
-  [t]
-  (env/type-name t))
-
-(defn ok
-  "A success envelope (`kimun.envelope.core/ok`) for `command` (a string
-   such as \"stores check\"). `extra` may carry `:store {:name :path}`,
-   `:revision` (head or nil), `:data` and `:warnings` (default [])."
-  [command extra]
-  (env/ok command extra))
-
-(defn failure
-  "A failure envelope (`kimun.envelope.core/failure`): `type` (keyword or
-   string), a human `message`, the reproducing `data` (never a stacktrace) and
-   the process `exit` code."
-  [type message data exit]
-  (env/failure type message data exit))
-
-(defn exit-code
-  "Process exit code of an envelope (`kimun.envelope.core/exit-code`): 0 for
-   success, its `:exit` otherwise."
-  [envelope]
-  (env/exit-code envelope))
-
 (defn- value-str [v]
   (cond (string? v) v
-        (keyword? v) (type-name v)
+        (keyword? v) (env/type-name v)
         (nil? v) "nil"
         :else (pr-str v)))
 

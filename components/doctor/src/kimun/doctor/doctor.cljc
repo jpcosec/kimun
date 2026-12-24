@@ -5,7 +5,6 @@
    SCXML machines), Markdown `[[links]]`, and `(generated ...)` freshness, classifying
    every finding as `:expected`, `:repairable`, or `:error`."
   (:require [babashka.fs :as fs]
-            [babashka.process :as process]
             [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
@@ -47,13 +46,9 @@
 (defn- git-tracked-files
   "Tracked files relative to `root` when inside a git work tree, else nil."
   [root]
-  (let [inside (try
-                 (process/shell {:out :string :err :string :continue true :dir (str root)}
-                                "git" "rev-parse" "--is-inside-work-tree")
-                 (catch Exception _ nil))]
-    (when (and inside (zero? (:exit inside)) (= "true" (str/trim (str (:out inside)))))
-      (let [r (process/shell {:out :string :err :string :continue true :dir (str root)}
-                             "git" "ls-files" "-z")]
+  (let [inside (git/run root ["rev-parse" "--is-inside-work-tree"])]
+    (when (and (zero? (:exit inside)) (= "true" (str/trim (str (:out inside)))))
+      (let [r (git/run root ["ls-files" "-z"])]
         (when (zero? (:exit r))
           (->> (str/split (str (:out r)) #"\u0000")
                (remove str/blank?)

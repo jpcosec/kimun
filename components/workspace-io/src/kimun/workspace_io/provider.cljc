@@ -2,10 +2,10 @@
   "Default `kimun.contract.interface/WorkspaceIO` implementation backed by
    `workspace-io` (`files`, `grep`, `edit`, `activity`) and `kimun.projection.interface.merge`."
   (:require [babashka.fs :as fs]
-            [babashka.process :as process]
             [kimun.base.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.contract.interface :as contracts]
+            [kimun.git.interface :as git]
             [kimun.host.interface :as host]
             [kimun.projection.interface.merge :as merge-lib]
             [kimun.projection.interface.write :as write-seen]
@@ -22,8 +22,8 @@
   (let [base-s (or base "")
         ours-s (or ours "")
         theirs-s (or theirs "")
-        git-bin (some-> (fs/which "git") str)]
-    (if-not git-bin
+        git? (some? (fs/which "git"))]
+    (if-not git?
       (let [res (merge-lib/merge3 base-s ours-s theirs-s)]
         (if-let [cs (seq (:conflicts res))]
           {:text nil :conflict? true :conflicts (vec cs) :engine :clojure}
@@ -36,8 +36,7 @@
           (spit f-ours ours-s)
           (spit f-base base-s)
           (spit f-theirs theirs-s)
-          (let [r @(process/process {:out :string :err :string :continue true}
-                                    git-bin "merge-file" "-p" "--quiet" f-ours f-base f-theirs)]
+          (let [r (git/run dir ["merge-file" "-p" "--quiet" f-ours f-base f-theirs])]
             (cond
               (zero? (:exit r))
               {:text (:out r) :conflict? false :conflicts [] :engine :git}

@@ -1,22 +1,32 @@
 (ns kimun.git.core
-  "Host adapter that asks git what changed (docs/v2/drafts/diseno-declaraciones.md §3, level
-   \"up to the file\"). Read-only: it runs only `rev-parse`, `diff`, `ls-files`, `show` and
-   `config user.name`,
-   with `GIT_OPTIONAL_LOCKS=0` so not even the index is refreshed. It never opens or hashes a
-   project file itself. Paths are relative to the project directory handed in."
+  "The only place that runs git: `run` for whoever needs a command of its own, and the
+   questions about what changed (docs/v2/drafts/diseno-declaraciones.md §3, level
+   \"up to the file\"). Those are read-only (`rev-parse`, `diff`, `ls-files`, `show`,
+   `config user.name`), never open or hash a project file, and take paths relative to the
+   project directory handed in."
   (:require [babashka.process :as process]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]))
 
-(defn- git
-  "Runs `git args` in `dir`: `{:exit :out}`; `:exit` -1 when git cannot be started."
-  [dir & args]
-  (try (let [r (-> (apply process/process {:dir (str dir) :out :string :err :string
-                                           :extra-env {"GIT_OPTIONAL_LOCKS" "0"}}
+(defn run
+  "Runs `git args` in `dir` with optional `:in` bytes/string and `:env`:
+   `{:exit :out :err}`, `:out` as bytes when `:out-bytes`; `:exit` -1 when git cannot be
+   started. Always with `GIT_OPTIONAL_LOCKS=0`."
+  [dir args & {:keys [in env out-bytes]}]
+  (try (let [r (-> (apply process/process (cond-> {:dir (str dir) :continue true
+                                                  :out (if out-bytes :bytes :string)
+                                                  :err :string
+                                                  :extra-env (merge {"GIT_OPTIONAL_LOCKS" "0"} env)}
+                                           in (assoc :in in))
                           "git" args)
                    deref)]
          {:exit (:exit r) :out (:out r) :err (:err r)})
-       (catch java.io.IOException e {:exit -1 :out "" :err (ex-message e)})))
+       (catch java.io.IOException e {:exit -1 :out (when-not out-bytes "") :err (ex-message e)})))
+
+(defn- git
+  "`run` with the arguments spread."
+  [dir & args]
+  (run dir args))
 
 (defn- rel-prefix
   "`exclude` (relative paths, e.g. the store directory) as prefixes `\"p/\"`."
