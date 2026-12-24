@@ -143,3 +143,15 @@
         r (render a)]
     (is (= r (render (parse r))) "render is idempotent")
     (is (= a (parse r)) "and the paragraph reads back as a paragraph")))
+
+(deftest an-item-is-never-read-as-a-thematic-break
+  ;; Shrunk from parse-render-identity, seed 1798085140795: `- --` reads as a break.
+  (let [para (fn [t] {:type :paragraph :attrs {:marks []} :text t})
+        lst (fn [ordered? & kids]
+              {:type :list :attrs (if ordered? {:ordered true :start 1} {:ordered false})
+               :children [{:type :item :attrs {} :children (vec kids)}]})]
+    (doseq [text ["--" "-- --" "---" "-"]
+            block [(lst false (para text)) (lst true (para text))
+                   (lst false (para "a") (lst false (para text)))]
+            :let [a {:type :document :attrs {} :children [block]}]]
+      (is (= a (parse (render a))) (pr-str (render a))))))

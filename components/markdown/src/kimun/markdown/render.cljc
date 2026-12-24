@@ -71,11 +71,20 @@
   [blocks-lines]
   (vec (apply concat (interpose [""] blocks-lines))))
 
+(defn- item-line
+  "The first line of an item: `marker` and `line`, escaped when both together would read as
+   a thematic break (`- --`)."
+  [marker line]
+  (let [joined (str marker " " line)]
+    (if (= :thematic-break (md-lines/classify joined))
+      (str marker " \\" line)
+      joined)))
+
 (defn- render-item [host item w marker]
   (let [kids (map #(render-block host %) (:children item))
         first-lines (first kids)
         rest-lines (rest kids)
-        head (into [(str marker " " (first first-lines))] (indent (vec (rest first-lines)) w))]
+        head (into [(item-line marker (first first-lines))] (indent (vec (rest first-lines)) w))]
     (into head (indent (join-blocks (cons [] rest-lines)) w))))
 
 (defn- render-list
