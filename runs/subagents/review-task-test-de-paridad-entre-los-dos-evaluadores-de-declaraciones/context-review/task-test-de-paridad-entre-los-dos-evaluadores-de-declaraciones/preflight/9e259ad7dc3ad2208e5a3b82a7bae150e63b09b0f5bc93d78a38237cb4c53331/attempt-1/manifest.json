@@ -1,0 +1,28 @@
+{
+  "key": "task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones",
+  "kind": "preflight",
+  "input_sha256": "9e259ad7dc3ad2208e5a3b82a7bae150e63b09b0f5bc93d78a38237cb4c53331",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T19:55:35+00:00",
+  "finished": "2026-12-24T19:55:46+00:00"
+}

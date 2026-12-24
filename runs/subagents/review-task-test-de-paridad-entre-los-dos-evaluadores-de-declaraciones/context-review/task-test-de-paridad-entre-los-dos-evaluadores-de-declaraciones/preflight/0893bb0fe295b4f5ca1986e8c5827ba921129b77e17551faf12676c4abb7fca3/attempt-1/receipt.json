@@ -1,0 +1,9 @@
+{
+  "key": "task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0893bb0fe295b4f5ca1986e8c5827ba921129b77e17551faf12676c4abb7fca3",
+  "output_sha256": "eee4b8148bee38d8ddcddb27fd6311e870884c15c386ee6d822ceacbf9f65000",
+  "start": "2026-12-24T19:58:22+00:00",
+  "end": "2026-12-24T19:58:37+00:00"
+}

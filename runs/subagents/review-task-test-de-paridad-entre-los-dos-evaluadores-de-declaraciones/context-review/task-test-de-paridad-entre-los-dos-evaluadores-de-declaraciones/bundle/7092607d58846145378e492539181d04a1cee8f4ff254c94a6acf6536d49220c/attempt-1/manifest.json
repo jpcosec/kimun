@@ -1,0 +1,33 @@
+{
+  "key": "task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones",
+  "kind": "bundle",
+  "input_sha256": "7092607d58846145378e492539181d04a1cee8f4ff254c94a6acf6536d49220c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones.md",
+      "sha256": "05327a82cfdffbc1ac8ac841b1f28dc6d3f778b6e5ed7d9f5f3ada0be6c441ad"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T20:06:39+00:00",
+  "finished": "2026-12-24T20:06:56+00:00"
+}

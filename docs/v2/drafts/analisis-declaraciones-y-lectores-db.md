@@ -19,7 +19,8 @@ script temporal en la JVM, **[S]** supuesto. Rutas cortas: `decl` =
   con las dos: primero `declaration` (para obtener los `reading` y las recetas) y después `session`
   (para llenar la base) [L: `project_session/core.cljc`, `reading-assert-ops` y `open-project-session`].
 - **Sobre este repo dan lo mismo**: 7 archivos, 461 proposiciones, 0 de diferencia en id, posición,
-  `:how`, `:by`, notas y `:also-at` [C].
+  `:how`, `:by`, notas y `:also-at`. En las definiciones difiere el `:by` de las dos proyecciones
+  (tabla de abajo) [C].
 - **Puede quedar en un solo lugar**: `declaration` evalúa y `session` aplica el resultado. No hay ciclo:
   `declaration` no llega a `session` por ninguna dependencia [C, sobre los `require` de `src`].
 - **Lo que obliga a pensar es una cosa:** qué ve una declaración que consulta la base mientras se carga.
@@ -58,6 +59,7 @@ Además `declaration` repite validaciones que `graph` hace al transactar: R/A/B 
 |---|---|---|---|
 | consulta durante la carga (`q`, `d-q`, `about`) | respuestas vacías o fijas | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición que `declaration` no ve |
 | `(relations)` durante la carga | claves locales (`dep`) | claves con contexto (`p/dep`) | [C]: el mismo `when` da una proposición solo en `declaration` |
+| `:how` y `:by` del `ns` en tipos, plugins, comandos, vistas, proyecciones y hooks | los ignora: `:declared` y el autor de la forma | los hereda | [C] en tipos, vistas y proyecciones; [L] en el resto |
 | `^{:reason ""}` | error | la acepta | [C] |
 | proposición repetida con `:reason` | la pierde | la guarda en `:also-at` | [C] |
 | `(generated "../x" …)` | error | la acepta | [C] |
@@ -83,7 +85,7 @@ Ningún test compara las dos sobre la misma entrada [L: búsqueda en los tests].
 ## Propuesta: `declaration` evalúa, `session` aplica
 
 1. **`evaluate-file` devuelve también lo que hoy pierde**: las `:run` de los hooks (como ya hace con
-   `command-handlers`, en metadata) y la `:reason` de las repetidas.
+   `command-handlers`, en metadata) y la `:reason` de las repetidas; y sus definiciones heredan `:how` y `:by` del `ns`.
 2. **Las funciones de consulta se pasan a `make-ctx`** en vez de los valores fijos de `decl` 845-884.
    `session` pasa las suyas; con eso los handlers y hooks siguen viendo la base viva.
 3. **`results->ops`**: los resultados de `read-project` se convierten en las ops que `graph/transact` ya
