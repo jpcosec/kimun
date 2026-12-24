@@ -8,16 +8,22 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
-            [kimun.http.support :refer [req with-server]]
             [kimun.anchoring.interface.declared :as declared]
-            [kimun.host.interface :as host]
-            [kimun.languages.interface.languages :as languages]
-            [kimun.rdf.interface.turtle :as turtle]
-            [kimun.project-session.interface :as project-session]
-            [kimun.session.interface.session :as session]
+            [kimun.cli.main :as main]
             [kimun.doctor.doctor :as doctor]
+            [kimun.host.interface :as host]
+            [kimun.http.support :refer [req with-server]]
+            [kimun.languages.interface.languages :as languages]
+            [kimun.project-session.interface :as project-session]
+            [kimun.rdf.interface.turtle :as turtle]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [shacl-sdk/group] []))
 
 (defn- git! [dir & args]
   (let [r (apply process/shell {:out :string :err :string :continue true :dir (str dir)} "git" args)]
@@ -46,7 +52,7 @@
 
 (deftest doctor-reports-ok-on-healthy-git-project
   (let [dir (make-healthy-project)
-        rep (doctor/diagnose dir)
+        rep (doctor/diagnose dir {:sdk test-sdk})
         cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
     (is (= "ok" (:verdict rep)))
     (is (true? (:ok? rep)))
@@ -67,7 +73,7 @@
     ;; Change the anchored paragraph -> its only support no longer resolves the
     ;; same, the node is :loose (:repairable); out/summary.md missing -> :repairable
     (spit (str (fs/path dir "docs" "spec.md")) "# Spec\n\n## Status\n\nclosed\n")
-    (let [rep (doctor/diagnose dir)
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
           rep-codes (set (map :code (get-in rep [:by-severity :repairable])))
           cli-default (:envelope (main/run ["doctor"] {"USER" "tester"} dir))
           cli-strict (:envelope (main/run ["doctor" "--strict"] {"USER" "tester"} dir))]
@@ -94,7 +100,7 @@
     (spit (str (fs/path dir "docs" "gamma.md")) "# Gamma\n\ndos\n")
     (init-git! dir)
     (spit (str (fs/path dir "docs" "beta.md")) "# Beta\n\notro\n")
-    (let [rep (doctor/diagnose dir)
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
           anchor-docs (->> (get-in rep [:by-severity :repairable])
                            (filter #(str/starts-with? (:code %) "anchors/"))
                            (map :doc))]
@@ -105,8 +111,8 @@
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "broken.md")) "# Broken\n\nLink to [[does-not-exist]].\n")
     (spit (str (fs/path dir "kimun" "broken.clj")) "(ns s.broken\n(relation bad")
-    (let [rep (doctor/diagnose dir)
-          only-err (doctor/diagnose dir {:only :error})
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+          only-err (doctor/diagnose dir {:sdk test-sdk :only :error})
           err-cats (set (map :category (get-in rep [:by-severity :error])))
           cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
       (is (= "error" (:verdict rep)))
@@ -127,7 +133,7 @@
     (spit (str (fs/path dir "docs" "archive" "old.md")) "# Old\n\nVer [[no-existe]].\n")
     (spit (str (fs/path dir "runs" "subagents" "2026-01-01-x" "REPORT.md")) "# R\n\nVer [[tampoco]].\n")
     (spit (str (fs/path dir "docs" "v2" "live.md")) "# Live\n\nVer [[falta]].\n")
-    (let [rep (doctor/diagnose dir)
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
           link-errs (filter #(= :links (:category %)) (get-in rep [:by-severity :error]))]
       (is (= [["docs/v2/live.md" "falta"]] (mapv (juxt :doc :target) link-errs))
           "only the live document's link is reported")
@@ -137,7 +143,7 @@
   (let [dir (make-healthy-project)]
     (spit (str (fs/path dir "docs" "code.md"))
           "# Code\n\nEl ejemplo `` `[[x]]` `` y una valla:\n\n```\n[[y]]\n```\n")
-    (let [rep (doctor/diagnose dir)]
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})]
       (is (= [] (filter #(= :links (:category %)) (get-in rep [:by-severity :error])))))))
 
 (deftest http-lint-includes-broken-links-and-doctor-route-responds
@@ -195,7 +201,7 @@
                "(type-of (at \"docs/good.md\") DirectDoc)\n"
                "(type-of (at \"docs/short.md\") DirectDoc)\n"))
     (init-git! dir)
-    (let [rep (doctor/diagnose dir)
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
           shacl (filterv #(= :shapes (:category %)) (:findings rep))]
       (is (= "error" (:verdict rep)))
       (is (= 1 (count shacl)))
@@ -214,11 +220,11 @@
                   "  {sh/targetSubjectsOf estado\n"
                   "   sh/property [{sh/path estado sh/maxCount 1}]})\n"
                   "(estado op-ok por-implementar)\n")
-        shapes #(filterv (fn [f] (= :shapes (:category f))) (:findings (doctor/diagnose dir)))]
+        shapes #(filterv (fn [f] (= :shapes (:category f))) (:findings (doctor/diagnose dir {:sdk test-sdk})))]
     (fs/create-dirs (fs/path dir "kimun"))
     (spit file base)
     (init-git! dir)
-    (let [s (:session (project-session/open-project-session dir {:memory true}))
+    (let [s (:session (project-session/open-project-session dir {:sdk test-sdk :memory true}))
           old (try (->> (:propositions (:db (session/snapshot s)))
                         (filter #(= {:term "por-implementar"} (:b %)))
                         first :id)
@@ -241,11 +247,11 @@
     (init-git! dir)
     (fs/create-dirs (fs/path dir "docs" "sub"))
     (git! dir "mv" "docs/a.md" "docs/sub/a.md")
-    (let [missing (doctor/diagnose dir)]
+    (let [missing (doctor/diagnose dir {:sdk test-sdk})]
       (is (contains? (set (map :code (get-in missing [:by-severity :error]))) "anchors/file-missing")))
     (let [moved (:envelope (main/run ["eval" "(reanchor! {:node \"claim\" :at \"at:docs/sub/a.md\" :reason \"moved\"})"]
                                      {"USER" "tester"} dir))
-          rep (doctor/diagnose dir)]
+          rep (doctor/diagnose dir {:sdk test-sdk})]
       (is (true? (:ok moved)) (pr-str moved))
       (is (empty? (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))) (pr-str (:findings rep)))
       (is (true? (:ok? rep))))))

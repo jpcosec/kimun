@@ -5,7 +5,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as default-host]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.specir-rdf.interface :as proj]
             [kimun.specir-core.interface :as specir]))
 

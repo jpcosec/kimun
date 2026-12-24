@@ -5,14 +5,14 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host]
             [kimun.action.interface.executor :as exec]
-            [kimun.semantic-engine.interface :as semantic]
-            [kimun.shacl.interface :as shacl]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
+            [kimun.shacl.interface.shacl :as shacl]
             [kimun.session.interface.session :as session]
-            [kimun.vocabulary.interface :as grammar]
+            [kimun.vocabulary.interface.vocabulary :as grammar]
             [kimun.workspace-io.interface.activity :as activity]
             [kimun.workspace-io.interface.files :as sdk-files]))
 

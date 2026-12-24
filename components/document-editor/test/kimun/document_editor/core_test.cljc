@@ -11,7 +11,7 @@
             [kimun.amendment.interface.amend :as amend]
             [kimun.document-editor.core :as authoring]
             [kimun.declaration.interface :as declare]
-            [kimun.doc-generator.interface :as generate]
+            [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.amendment.interface.propagate :as propagate]
             [kimun.languages.interface.languages :as languages]
             [kimun.test-util.interface :as ktu]))

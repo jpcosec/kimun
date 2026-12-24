@@ -8,9 +8,15 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.ref :as ref]
             [kimun.package-contract.interface :as contracts]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [shacl-sdk/group] []))
 
 (def ^:private pkg-root "kimun/packages/sldb/addresses")
 
@@ -61,7 +67,7 @@
        "(a/names-concept (symbol \"se/UI..view\") UI.view)\n"))
 
 (defn- validate [dir]
-  (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+  (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
     (try
       (:value (session/eval! s "(validate-shapes)"))
       (finally (session/close! s)))))

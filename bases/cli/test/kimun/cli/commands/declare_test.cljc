@@ -3,7 +3,7 @@
    metadata, and the `generate --check` failure on files that differ."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.declare :as declare-cmd]
-            [kimun.declaration-files.interface :as ops]))
+            [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

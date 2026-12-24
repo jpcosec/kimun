@@ -13,7 +13,7 @@
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.package-contract.core :as contracts]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
             [kimun.envelope.interface :as envelope]

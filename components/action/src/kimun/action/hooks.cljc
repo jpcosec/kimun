@@ -26,7 +26,7 @@
    explicit `react`).
 
    A person in the middle, without standing in the way: a proposal waits until
-   someone declares it (`accept-proposal` in `kimun.sdk.core`) or dismisses it
+   someone declares it (`accept-proposal` in `kimun.contributor.sdk`) or dismisses it
    (`dismissal`); `proposals` lists the pending ones of a db. Nothing is deleted.
    The SDK keeps proposals and decisions in the contribution log
    (`kimun.kernel.action.contributions`), which survives a reload.

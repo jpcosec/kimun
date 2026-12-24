@@ -22,6 +22,7 @@
   (when (seq args)
     (err/raise :cli/usage "`doctor` takes no positional arguments" {:group "doctor" :args args}))
   (let [rep (doctor/diagnose (or cwd ".") (cond-> {}
+                                           (:sdk opts) (assoc :sdk (:sdk opts))
                                            (:only opts) (assoc :only (:only opts))
                                            (:compact opts) (assoc :compact true)))
         {:keys [error repairable]} (:summary rep)

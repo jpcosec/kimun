@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.vocab :as cmd]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private ttl

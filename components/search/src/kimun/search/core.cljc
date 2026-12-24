@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.analysis.interface.search :as text-search]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as graph-db]
             [kimun.base.interface.err :as err]
@@ -367,10 +367,10 @@
 ;; -------------------------------------- end graph analysis and text links
 
 (defn fns
-  "The `corpus` entries of the SDK map (`kimun.sdk.core/make-sdk-fns`). `ctx` holds the
-   project `:root`, `:current-db` (live db thunk), `:read-now`, `:ensure-writable!`,
-   `:session-box` and `:repo-files` (project file list thunk)."
-  [{:keys [root current-db read-now ensure-writable! session-box repo-files]}]
+  "The functions of the `corpus` group (`kimun.search.sdk`). `ctx` holds the project
+   `:root`, `:current-db` (live db thunk), `:read-now` and `:repo-files` (project file
+   list thunk)."
+  [{:keys [root current-db read-now repo-files]}]
   (let [_ nil]
     {'links-recover
      (fn

@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.vocabulary.core :as vocab]
             [kimun.test-util.interface :as ktu]))
 

@@ -5,7 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
             [kimun.declaration.core :as declare]
-            [kimun.doc-generator.interface :as generate]
+            [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.source-reading.interface.reading :as reading]))
 
 (def lib-file

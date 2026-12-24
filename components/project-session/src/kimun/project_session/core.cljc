@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
             [kimun.source-reading.interface.reading :as reading]
             [kimun.source-reading.interface.cache :as reading-cache]
@@ -14,7 +14,6 @@
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
-            [kimun.sdk.interface :as sexpr-sdk]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))
 
@@ -546,8 +545,9 @@
 (defn open-project-session
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
-   (unless `:no-reading` option is set), and the full Ring 3 S-expression SDK
-   (`kimun.sdk.core`). Chooses persistent Datalevin warm/incremental open when
+   (unless `:no-reading` option is set), and the SDK functions `:sdk` builds: the
+   function `kimun.sdk.interface/compose` answers for the groups the caller offers
+   (none without it). Chooses persistent Datalevin warm/incremental open when
    `--datalevin`, `--engine datalevin`, or existing `.kimun/datalevin` is active;
    `:memory` when `--memory` / `--engine memory` is passed; else `:auto`."
   ([cwd] (open-project-session cwd {}))
@@ -596,11 +596,12 @@
                             (swap! synced-files into paths)
                             (db/summary (:db (session/snapshot s))))
                           (full-reload!)))))
-         extra-fns (sexpr-sdk/make-sdk-fns {:root root
-                                            :session-box session-box
-                                            :allow-writes? allow-writes?
-                                            :reload-fn reload-fn
-                                            :cache-opts cache-opts})
+         extra-fns (when-let [sdk (:sdk opts)]
+                     (sdk {:root root
+                           :session-box session-box
+                           :allow-writes? allow-writes?
+                           :reload-fn reload-fn
+                           :cache-opts cache-opts}))
          base-opts {:host host/host
                     :root (str root)
                     :base-plugins base-plugins

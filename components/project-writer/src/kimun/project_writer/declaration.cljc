@@ -7,7 +7,7 @@
             [clojure.tools.reader.reader-types :as reader-types]
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
             [kimun.graph.interface.db :as db]
             [kimun.pkg.interface.resolver :as pkg-resolver]
@@ -248,3 +248,35 @@
      :relations new-rels
      :content-hash (write-seen/file-hash abs)
      :summary (db/summary (:db (session/snapshot session)))})))
+
+(defn context-file
+  "The `kimun/*.clj` file whose ns is `ctx`, else the path that ns names."
+  [root read-now ctx]
+  (or (first (filter #(= ctx (file-context % (read-now %))) (sdk-files/kimun-files root)))
+      (str (str/replace (str/replace ctx "." "/") "-" "_") ".clj")))
+
+(defn target-context
+  "The context of declaration target `to`, a `*.clj` file under `kimun/`."
+  [root read-now to]
+  (let [{:keys [rel]} (authoring/safe-project-path root to {:must-exist? false})]
+    (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
+      (err/raise :declare/bad-target "declaration target must be a *.clj file under kimun/" {:to rel}))
+    (file-context rel (read-now rel))))
+
+;; Declares (r a b) of `p` in `to` as add-declaration! does, keeping what
+;; lived only in the session (hooks' propositions, closing facts) across
+;; the reload, and requiring the relation's context when it is another.
+(defn declare-keeping!
+  "Declares (r a b) of `p` in `to` as `add-declaration!` does, keeping what lived\n   only in the session."
+  [root session-box reload-fn to p note extra-ops]
+  (let [db (session/box-db session-box)
+        tctx (target-context root (sdk-files/project-reader root) to)
+        rctx (get-in (db/relations db) [(:r p) :context])
+        kept (vec (for [q (:propositions db) :when (nil? (:at q))]
+                    (-> q (dissoc :id :also-at) (assoc :op :assert))))
+        res (add-declaration! root @session-box reload-fn to
+                              (hooks/proposal-form (assoc p :context tctx))
+                              (cond-> note
+                                (and rctx (not= rctx tctx)) (assoc :require-context rctx)))]
+    (session/transact! @session-box (into kept extra-ops))
+    res))

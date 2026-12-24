@@ -8,7 +8,7 @@
             [kimun.action.contributions :as contributions]
             [kimun.action.hooks :as hooks]
             [kimun.graph.interface.db :as db]
-            [kimun.contributor.interface :as contributor]
+            [kimun.contributor.interface.contributor :as contributor]
             [kimun.host.interface :as host]))
 
 (defn- policy-op

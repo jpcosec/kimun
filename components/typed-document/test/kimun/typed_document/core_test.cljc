@@ -4,13 +4,19 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.host.interface :as host]
             [kimun.declaration.interface :as declare]
             [kimun.extractor.interface :as extractor]
-            [kimun.typed-document.core :as projection]
-            [kimun.session.interface.session :as session]
+            [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.test-util.interface :as ktu]
+            [kimun.typed-document.core :as projection]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group] []))
 
 (def ^:private fixture-root
   "Path to the projection test fixture project."
@@ -40,13 +46,13 @@
          (let [p (fs/path tmp rel)]
            (fs/create-dirs (fs/parent p))
            (spit (str p) txt)))
-       (let [{:keys [session]} (project-session/open-project-session (str tmp) (merge {:memory true} session-opts))]
+       (let [{:keys [session]} (project-session/open-project-session (str tmp) (assoc (merge {:memory true} session-opts) :sdk test-sdk))]
          (f tmp session))
        (finally
          (fs/delete-tree tmp))))))
 
 (deftest fields-from-shape-derives-facets
-  (let [{:keys [session]} (project-session/open-project-session fixture-root {:memory true})
+  (let [{:keys [session]} (project-session/open-project-session fixture-root {:sdk test-sdk :memory true})
         db (:db (session/snapshot session))
         fields (projection/fields-from-shape db "note.model/NoteShape")
         by-name (into {} (map (juxt :name identity)) fields)]

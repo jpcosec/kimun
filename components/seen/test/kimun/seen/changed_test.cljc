@@ -5,8 +5,14 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.sdk.interface :as sdk-compose]
             [kimun.seen.core :as stores]
+            [kimun.source-reading.interface.sdk :as support-sdk]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private sdk
+  "The SDK of the sessions under test: the functions the evaluated forms name."
+  (sdk-compose/compose [support-sdk/group] {}))
 
 (defn- git! [d & args]
   (let [r (apply process/shell {:out :string :err :string :continue true :dir (str d)} "git" args)]
@@ -69,16 +75,16 @@
     (git! root "add" "-A")
     (git! root "commit" "-qm" "second")
     (testing "no pointer and no --since is a usage error"
-      (is (= :cli/usage (err-type #(stores/changed-data root sdir nil)))))
+      (is (= :cli/usage (err-type #(stores/changed-data sdk root sdir nil)))))
     (testing "with --since, the changed path comes with its anchors"
-      (let [d (stores/changed-data root sdir first-sha)
+      (let [d (stores/changed-data sdk root sdir first-sha)
             row (first (filter #(= "docs/a.md" (:path %)) (:files d)))]
         (is (= first-sha (:since d)))
         (is (some? row))
         (is (seq (:anchors row)) "the changed file comes with its anchored row")))
     (testing "safe-git-changed answers nil outside a git repo and a map inside"
-      (is (nil? (stores/safe-git-changed (str (ktu/temp-dir "kimun-nogit-")) sdir)))
-      (is (map? (stores/safe-git-changed root sdir))))))
+      (is (nil? (stores/safe-git-changed sdk (str (ktu/temp-dir "kimun-nogit-")) sdir)))
+      (is (map? (stores/safe-git-changed sdk root sdir))))))
 
 (deftest write-project-file-stays-inside-the-project
   (let [root (str (ktu/temp-dir "kimun-write-"))]
@@ -92,4 +98,4 @@
 
 (deftest eval-ro-evaluates-in-a-read-only-session
   (let [root (str (ktu/temp-dir "kimun-evalro-"))]
-    (is (= [3] (stores/eval-ro root '(+ 1 2))))))
+    (is (= [3] (stores/eval-ro sdk root '(+ 1 2))))))

@@ -58,12 +58,12 @@
 (defn get-field
   "`fields get DOC FIELD`: reads field `FIELD` from document `DOC` using its
    matching `(def-projection ...)` in the live project session."
-  [args _opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
   (let [[rel field] (doc-field-target args "get")
         root (project-session/project-root (or cwd "."))]
     (project-session/with-project-session
      (str root)
-     {:memory true :read-only true}
+     {:memory true :read-only true :sdk (:sdk opts)}
      (fn [{:keys [session]}]
        (let [db (ops-models/session-db session)
              proj (or (ops-models/linked-projection db root rel)
@@ -86,14 +86,14 @@
 
 (defn set-field
   "`fields set DOC FIELD VALUE`: updates field `FIELD` of `DOC` via SDK `(write-projection! ...)`."
-  [args _opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
   (let [[rel field] (doc-field-target args "set")
         raw-val (or (get args 2) (usage! "set" "needs a VALUE after DOC and FIELD"))
         val (parse-value raw-val "set")
         root (project-session/project-root (or cwd "."))]
     (project-session/with-project-session
      (str root)
-     {:memory true}
+     {:memory true :sdk (:sdk opts)}
      (fn [{:keys [session]}]
        (let [res (:value (ws/eval-in-session session (list 'write-projection! rel {field val})))]
          (out/ok "fields set"

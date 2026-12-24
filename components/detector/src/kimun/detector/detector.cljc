@@ -242,13 +242,14 @@
    - `:tolerant?` isolate broken declarations (default `true`)
    - `:memory?` / `:memory` force in-memory engine (default inherits project auto)
    - `:execute?` whether matched rule actions execute on `tick!` (default `true`)
-   - `:seal-path` / `:persist-seals?` control on-disk idempotency seal persistence"
+   - `:seal-path` / `:persist-seals?` control on-disk idempotency seal persistence
+   - `:sdk` the SDK of its session (`project-session/open-project-session`)"
   ([cwd] (open-detector cwd {}))
   ([cwd opts]
    (let [root (project-session/project-root (or cwd "."))
          rules (mapv rules/check-rule (or (:rules opts) []))
          tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) true)
-         sess-opts (cond-> {:tolerant? tol?}
+         sess-opts (cond-> {:tolerant? tol? :sdk (:sdk opts)}
                      (or (:memory? opts) (:memory opts)) (assoc :memory true)
                      (:engine opts) (assoc :engine (:engine opts)))
          info (project-session/open-project-session (str root) sess-opts)

@@ -15,7 +15,7 @@
             [kimun.query.interface.datalog :as datalog]
             [kimun.declaration.interface :as declare]
             [kimun.pkg.interface.manifest :as manifest]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.turtle :as turtle]))
 
 ;; ---------------------------------------------------------------------------

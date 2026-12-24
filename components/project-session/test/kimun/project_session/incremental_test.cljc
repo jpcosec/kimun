@@ -6,9 +6,17 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.core :as project-session]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.source-reading.interface.sdk :as source-reading-sdk]
+            [kimun.test-util.interface :as ktu]
+            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group source-reading-sdk/group workspace-io-sdk/group] []))
 
 (defn- facts
   "The propositions of `session` as a set of `[r a b how by]`, order aside."
@@ -24,14 +32,14 @@
   (let [tmp (ktu/temp-dir "kimun-incr-proj-")
         _ (fs/copy-tree "test/fixtures/projection" tmp {:replace-existing true})
         note (str (fs/path tmp "notes" "note-alpha.md"))
-        info (project-session/open-project-session tmp engine-opts)
+        info (project-session/open-project-session tmp (assoc engine-opts :sdk test-sdk))
         s (:session info)
         decl-before (:declarations (session/snapshot s))]
     (try
       (spit note (str/replace (slurp note) "# Alpha Note" "# Alpha Renamed"))
       (project-session/apply-incremental-files! tmp s #{"notes/note-alpha.md"} ["notes/note-alpha.md"]
                                         {:readers-cache (:readers-cache info)})
-      (let [fresh (:session (project-session/open-project-session tmp {:memory true}))
+      (let [fresh (:session (project-session/open-project-session tmp {:sdk test-sdk :memory true}))
             titles (fn [ss]
                      (set (for [[_ _ b] (facts ss)
                                 :let [v (if (map? b) (:value b) b)]
@@ -65,7 +73,7 @@
 (deftest projection-sync-reads-only-what-changed
   (let [tmp (ktu/temp-dir "kimun-incr-proj2-")
         _ (fs/copy-tree "test/fixtures/projection" tmp {:replace-existing true})
-        info (project-session/open-project-session tmp {:memory true})
+        info (project-session/open-project-session tmp {:sdk test-sdk :memory true})
         s (:session info)
         path #(str (fs/path tmp "notes" %))
         sync! (fn [retract changed]
@@ -73,7 +81,7 @@
                                                                  {:readers-cache (:readers-cache info)})))
         reason #(get-in @(:state s) [:last-sync :full-ingest])
         same-as-fresh? (fn []
-                         (let [fresh (:session (project-session/open-project-session tmp {:memory true}))]
+                         (let [fresh (:session (project-session/open-project-session tmp {:sdk test-sdk :memory true}))]
                            (and (= (facts fresh) (facts s))
                                 (= (engine-ids fresh) (engine-ids s)))))]
     (try
@@ -119,7 +127,7 @@
                     "\n---\n\n# " title "\n\n## Body\n\nNote " i ".\n"))
         _ (fs/create-dirs (fs/path tmp "notes"))
         _ (doseq [i (range n)] (spit (str (fs/path tmp (note i))) (text i (str "Note " i))))
-        info (project-session/open-project-session tmp {:memory true})
+        info (project-session/open-project-session tmp {:sdk test-sdk :memory true})
         s (:session info)]
     (try
       (is (pos? (count (filter #(str/starts-with? (str (:by %)) "projection ")

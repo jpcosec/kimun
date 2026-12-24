@@ -225,24 +225,40 @@
                                      :sdk-fns (sdk-fns-for env' cwd')})]
     (out/ok "code eval" {:data result})))
 
+(defn namespaces-for
+  "The command namespaces the `sdk/*` functions named in `code` run, which the CLI loads on first use."
+  [code]
+  (let [named (set (map second (re-seq #"sdk/([a-z-]+)" (str code))))]
+    (cond-> []
+      (named "grep") (conj 'kimun.cli.commands.grep)
+      (some named ["read" "anchors" "terms" "about" "about-path" "members"]) (conj 'kimun.cli.commands.declare)
+      (some named ["changed" "seen" "health"]) (conj 'kimun.cli.commands.stores 'kimun.cli.sdk))))
+
+(defn- read-payload
+  "Decodes the EDN request `raw`."
+  [raw]
+  (try
+    (edn/read-string raw)
+    (catch Throwable e
+      (err/raise :code-mode/syntax (str "invalid worker EDN payload: " (ex-message e)) {}))))
+
 (defn -main
-  "Worker CLI entry point: writes the line `ready` once its code is loaded (the caller's timeout
-   counts from there), reads one EDN request from stdin, writes one EDN envelope to stdout."
+  "Worker CLI entry point: reads one EDN request from stdin, loads the code it needs, writes the
+   line `ready` (the caller's timeout counts from there) and then one EDN envelope to stdout."
   [& _args]
   (let [stdout *out*]
-    (.write ^java.io.Writer stdout "ready\n")
-    (.flush ^java.io.Writer stdout)
     (binding [*out* *err*]
-      (let [envelope (errors/wrap
-                      (fn []
-                        (let [raw (slurp *in*)
-                              payload (try
-                                        (edn/read-string raw)
-                                        (catch Throwable e
-                                          (err/raise :code-mode/syntax
-                                                     (str "invalid worker EDN payload: " (ex-message e))
-                                                     {})))]
-                          (evaluate-payload payload))))]
+      (let [request (errors/wrap
+                     (fn []
+                       (let [payload (read-payload (slurp *in*))]
+                         (when (map? payload)
+                           (run! require (namespaces-for (:code payload))))
+                         (out/ok "code eval" {:data payload}))))
+            _ (do (.write ^java.io.Writer stdout "ready\n")
+                  (.flush ^java.io.Writer stdout))
+            envelope (if (:ok request)
+                       (errors/wrap #(evaluate-payload (:data request)))
+                       request)]
         (.write ^java.io.Writer stdout (str (pr-str envelope) "\n"))
         (.flush ^java.io.Writer stdout)
         (System/exit (out/exit-code envelope))))))

@@ -1,0 +1,52 @@
+(ns kimun.cli.sdk
+  "The groups of SDK functions the CLI offers to the sessions it opens."
+  (:require [kimun.amendment.interface.sdk :as amendment-sdk]
+            [kimun.analysis.interface.sdk :as analysis-sdk]
+            [kimun.base.interface.sdk :as base-sdk]
+            [kimun.contributor.interface.sdk :as contributor-sdk]
+            [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
+            [kimun.doc-generator.interface.sdk :as doc-generator-sdk]
+            [kimun.document-editor.interface.sdk :as document-editor-sdk]
+            [kimun.notation.interface.sdk :as notation-sdk]
+            [kimun.package-scaffold.interface.sdk :as package-scaffold-sdk]
+            [kimun.pkg.interface.sdk :as pkg-sdk]
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.reference.interface.sdk :as reference-sdk]
+            [kimun.sdk.interface :as sdk]
+            [kimun.search.interface.sdk :as search-sdk]
+            [kimun.semantic-engine.interface.sdk :as semantic-engine-sdk]
+            [kimun.session.interface.repl :as repl]
+            [kimun.shacl.interface.sdk :as shacl-sdk]
+            [kimun.source-reading.interface.sdk :as source-reading-sdk]
+            [kimun.sparql.interface.sdk :as sparql-sdk]
+            [kimun.typing.interface.sdk :as typing-sdk]
+            [kimun.vocabulary.interface.sdk :as vocabulary-sdk]
+            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+
+(def groups
+  "The groups of functions the CLI offers."
+  [base-sdk/group
+   workspace-io-sdk/group
+   search-sdk/group
+   source-reading-sdk/group
+   project-writer-sdk/group
+   document-editor-sdk/group
+   declaration-files-sdk/group
+   amendment-sdk/group
+   doc-generator-sdk/group
+   contributor-sdk/group
+   reference-sdk/group
+   pkg-sdk/group
+   package-scaffold-sdk/group
+   analysis-sdk/group
+   notation-sdk/group
+   typing-sdk/group
+   shacl-sdk/group
+   sparql-sdk/group
+   semantic-engine-sdk/group
+   vocabulary-sdk/group])
+
+(def fns
+  "The SDK of the sessions of the CLI: context -> symbol -> function (`:sdk` of
+   `kimun.project-session.interface/open-project-session`)."
+  (sdk/compose groups repl/help-entries))

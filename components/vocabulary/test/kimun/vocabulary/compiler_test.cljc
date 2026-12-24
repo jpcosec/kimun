@@ -4,7 +4,7 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.vocabulary.compiler :as vocab]
             [kimun.session.interface.session :as session]))

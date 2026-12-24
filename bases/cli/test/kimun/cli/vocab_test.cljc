@@ -7,7 +7,7 @@
             [kimun.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.declaration.interface :as declare]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
 

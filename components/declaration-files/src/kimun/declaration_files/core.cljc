@@ -16,7 +16,7 @@
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
             [kimun.declaration.interface :as declare]
-            [kimun.doc-generator.interface :as generate]
+            [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.proposition.interface :as props]
             [kimun.source-reading.interface.reading :as reading]
             [kimun.source-reading.interface.cache :as reading-cache]

@@ -8,9 +8,16 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.session.interface.session :as session]
+            [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.project-session.interface :as project-session]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.test-util.interface :as ktu]
+            [kimun.vocabulary.interface.sdk :as vocabulary-sdk]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [contributor-sdk/group vocabulary-sdk/group] []))
 
 (defn- eval-cli [dir expr]
   (:envelope (main/run ["eval" "--format" "json" "--" expr] {} (str dir))))
@@ -25,7 +32,7 @@
                "(relation writes \"A writes B.\")\n"
                "(rdfs/domain writes Author)\n"
                "(writes ana book)\n"))
-    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
       (try
         (testing "rdfs:domain + use deduces (vocab.rdf/type ana Author) as :calculated"
           (let [r (:value (session/eval! s "(reason)"))
@@ -61,7 +68,7 @@
                      "(writes ana book)\n"))
           (when (fs/regular-file? (fs/path dir "kimun/corrections.clj"))
             (fs/delete (fs/path dir "kimun/corrections.clj")))
-          (let [s2 (:session (project-session/open-project-session (str dir) {:memory true}))]
+          (let [s2 (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
             (try
               (let [r (:value (session/eval! s2 "(reason)"))]
                 (is (= 0 (:added r))))
@@ -79,7 +86,7 @@
                "(relation writes \"A writes B.\")\n"
                "(rdfs/domain writes Author)\n"
                "(writes ana book)\n"))
-    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
       (try
         (let [r1 (:value (session/eval! s "(reason)"))
               declared-p (first (filter #(and (= :declared (:how %))

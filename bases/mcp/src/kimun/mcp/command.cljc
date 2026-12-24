@@ -8,7 +8,8 @@
             [kimun.out.interface.out :as out]
             [kimun.plugin.interface :as plugin]
             [kimun.mcp.extension :as extension]
-            [kimun.mcp.mcp :as mcp]))
+            [kimun.mcp.mcp :as mcp]
+            [kimun.mcp.sdk :as mcp-sdk]))
 
 (def spec
   "Options of the `mcp` group: `--extension 'CMD ARGS'` (repeatable), an MCP server
@@ -23,7 +24,7 @@
   ([run version {:keys [env cwd]} opts]
    (let [stdout *out*
          stdin (java.io.BufferedReader. (java.io.InputStreamReader. System/in "UTF-8"))
-         governed (plugin/governed-mcp-tools cwd)
+         governed (plugin/governed-mcp-tools cwd mcp-sdk/fns)
          exts (reduce (fn [acc cmd]
                         (let [taken (into (set (map :name (concat mcp/tools governed)))
                                           (comp (mapcat :tools) (map :name)) acc)]

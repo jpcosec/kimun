@@ -5,7 +5,7 @@
    validation, the text's heading blocks and its digest. One place for the flow
    find-linked-projection → extract → render/validate that each face repeated."
   (:require [kimun.host.interface :as ports]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.markdown.interface.blocks :as blocks]
             [kimun.template.interface :as template]
             [kimun.extractor.interface :as extractor]

@@ -86,7 +86,7 @@
       (let [root (project-session/project-root (or cwd "."))]
         (project-session/with-project-session
          (str root)
-         {:memory true :read-only true :no-reading true}
+         {:memory true :read-only true :no-reading true :sdk (:sdk opts)}
          (fn [{:keys [session]}]
            (let [db (ops-models/session-db session)
                  proj (get-in db [:projections m])]

@@ -4,7 +4,7 @@
    roundtrip isomorphism against source with categorized losses)."
   (:require [clojure.string :as str]
             [kimun.out.interface.out :as out]
-            [kimun.vocabulary.interface :as ops-vocab]))
+            [kimun.vocabulary.interface.vocabulary :as ops-vocab]))
 
 (defn compile-cmd
   "`vocab compile SOURCE --prefix P [--iri I] [--out F]`: see `kimun.vocabulary.core/compile!`."

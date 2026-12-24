@@ -3,20 +3,21 @@
    and `eval` execution, stateful `kimun repl`, `plugins list|show`, `types list|check|compact`,
    governed CLI + dynamic MCP plugin tools, and HTTP `/plugins`, `/types/check`,
    `/db/summary`, and `POST /db/query` endpoints."
-  (:require [kimun.plugin.interface :as plugin]
-            [babashka.fs :as fs]
+  (:require [babashka.fs :as fs]
             [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.mcp.command :as cmd-mcp]
             [kimun.cli.main :as main]
+            [kimun.cli.sdk :as cli-sdk]
             [kimun.datalevin.interface :as datalevin]
-            [kimun.tree-sitter.interface :as ts]
-            [kimun.semantic-engine.interface :as semantic]
             [kimun.http.core :as h]
+            [kimun.mcp.command :as cmd-mcp]
             [kimun.mcp.mcp :as mcp]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.plugin.interface :as plugin]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
+            [kimun.test-util.interface :as ktu]
+            [kimun.tree-sitter.interface :as ts]))
 
 (def env {"USER" "tester"})
 
@@ -101,7 +102,7 @@
                  :env env
                  :cwd (str dir)
                  :version "2.0"
-                 :extra-tools (plugin/governed-mcp-tools (str dir))}
+                 :extra-tools (plugin/governed-mcp-tools (str dir) cli-sdk/fns)}
             listed (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}" ctx))
             tool-names (mapv #(get % "name") (get-in listed ["result" "tools"]))
             called (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"kimun_audit_stats\",\"arguments\":{\"label\":\"mcp-run\"}}}" ctx))

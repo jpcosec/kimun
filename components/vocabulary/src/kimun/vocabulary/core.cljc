@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.vocabulary.compiler :as vocab]
             [kimun.session.interface.session :as session]))

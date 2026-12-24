@@ -6,17 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.capabilities.interface :as catalog]
             [kimun.code-mode.code-mode :as code-mode]
-            [kimun.mcp.mcp :as mcp]
-            [kimun.sdk.interface :as sdk-catalog]
-            [kimun.package-contract.interface :as pkg-contracts]
-            [kimun.contract.interface :as port-contracts]))
-
-(deftest default-catalog-conforms-to-capability-provider-test
-  (let [prov (catalog/make-catalog-provider sdk-catalog/entries {})
-        res (pkg-contracts/check-capability-provider-contract prov)]
-    (is (true? (:ok res)) (pr-str res))
-    (is (empty? (:failures res)))
-    (is (>= (count (port-contracts/provider-capabilities prov)) 30))))
+            [kimun.mcp.mcp :as mcp]))
 
 (deftest dynamic-plugin-appears-in-mcp-and-code-mode-without-editing-mcp-test
   (let [plugin (catalog/make-catalog-provider

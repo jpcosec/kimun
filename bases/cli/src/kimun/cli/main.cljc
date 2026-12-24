@@ -18,6 +18,11 @@
   [sym & call-args]
   (apply (requiring-resolve sym) call-args))
 
+(defn sdk
+  "The SDK of the sessions this CLI opens (`kimun.cli.sdk/fns`), loaded on first use."
+  [ctx]
+  (lazy-call 'kimun.cli.sdk/fns ctx))
+
 (def groups
   "First token → group dispatch `(fn [subcommand args opts ctx] envelope)`,
    where `args` are the positional tokens after the subcommand. Command
@@ -232,7 +237,7 @@
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}
       (let [ctx {:env env :cwd cwd}
-            envelope (errors/wrap #(route parsed ctx argv))
+            envelope (errors/wrap #(route (assoc-in parsed [:opts :sdk] sdk) ctx argv))
             help? (= "help" (:command envelope))]
         {:envelope envelope
          :fmt (if help? "text" (get-in parsed [:opts :format]))

@@ -10,8 +10,8 @@
             [kimun.base.interface.err :as err]
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
-            [kimun.sdk.interface :as sdk]
-            [kimun.search.interface :as sdk-corpus]))
+            [kimun.http.sdk :as http-sdk]
+            [kimun.search.interface.search :as sdk-corpus]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -92,7 +92,7 @@
   (let [root (project-root-of ctx)]
     (project-session/with-project-session
      root
-     {:memory true :read-only true}
+     {:memory true :read-only true :sdk http-sdk/fns}
      (fn [{:keys [session]}]
        (f (ops-models/session-db session) root)))))
 

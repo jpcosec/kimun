@@ -5,7 +5,7 @@
   (:require [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
-            [kimun.package-scaffold.interface :as ops-pkg]))
+            [kimun.package-scaffold.interface.package-scaffold :as ops-pkg]))
 
 (defn- parse-ring-opt
   "Validates optional `--ring` option as an integer in `{1 2 3 4}`."

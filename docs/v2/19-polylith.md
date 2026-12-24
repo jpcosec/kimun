@@ -23,6 +23,9 @@ clojure -M:poly deps brick:rdf    # de quién depende un brick y quién depende 
 - **Interface:** `kimun.<nombre>.interface`, o `kimun.<nombre>.interface.<sub>` si tiene varias, nunca
   las dos formas. Son funciones que pasan a la implementación. Si dan ganas de partir la interface, lo
   que hay que partir es el componente.
+  El grupo de funciones que un componente ofrece a una sesión (`{:name :catalog :fns}`) es su
+  `interface.sdk`. `sdk` define y compone los grupos sin conocer ninguno, cada base nombra los suyos
+  (`kimun.<base>.sdk`) y `project-session` recibe el compuesto en la opción `:sdk`.
 - **Base** (`bases/<nombre>/`): el puente a una API pública (`cli`, `http`, `mcp`). Lee la entrada,
   delega en componentes y responde. Nadie la requiere; `cli` alcanza a `http` y `mcp` con `lazy-call`.
 - **Project** (`projects/<nombre>/deps.edn`): lo que se despliega. Es la lista de bricks que lleva,

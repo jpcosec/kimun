@@ -53,12 +53,10 @@
         kimun/reasoner     {:local/root "../../components/reasoner"}
         kimun/sparql       {:local/root "../../components/sparql"}
         kimun/embeddings   {:local/root "../../components/embeddings"}
-        kimun/specir-rdf   {:local/root "../../components/specir-rdf"}
         kimun/document-fields {:local/root "../../components/document-fields"}
         kimun/project-session {:local/root "../../components/project-session"}
         kimun/scxml        {:local/root "../../components/scxml"}
         kimun/session      {:local/root "../../components/session"}
-        kimun/specir-core  {:local/root "../../components/specir-core"}
         kimun/support      {:local/root "../../components/support"}
         kimun/trees        {:local/root "../../components/trees"}
         kimun/typing       {:local/root "../../components/typing"}

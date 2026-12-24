@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.base.interface.err :as err]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.envelope.interface :as envelope]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
@@ -299,7 +299,7 @@
                             6)
 
           :else
-          (let [res (session/dispatch! session group chosen-sub (vec args) opts ctx)]
+          (let [res (session/dispatch! session group chosen-sub (vec args) (dissoc opts :sdk) ctx)]
             (if (and (map? res) (boolean? (:ok res)) (contains? res :command))
               res
               (envelope/ok (str group " " chosen-sub)
@@ -345,13 +345,14 @@
 (defn governed-mcp-tools
   "Discovers governed plugin commands under `<cwd>/kimun/` or `kimun.lock.edn`
    marked `:mcp` truthy and returns MCP tool table entries
-   `{:name :read-only :description :inputSchema :argv}`."
-  [cwd]
+   `{:name :read-only :description :inputSchema :argv}`. `sdk` is the SDK of the
+   session that reads them."
+  [cwd sdk]
   (let [root (project-session/project-root cwd)]
     (if-not (project-session/has-project-sources? root)
       []
       (try
-        (project-session/with-project-session cwd {:no-reading true :memory true}
+        (project-session/with-project-session cwd {:no-reading true :memory true :sdk sdk}
           (fn [{:keys [session]}]
             (let [db (:db (session/snapshot session))]
               (vec (for [[_ {:keys [plugin name spec context]}] (sort-by key (db/commands db))

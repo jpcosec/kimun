@@ -175,7 +175,8 @@
                           :fmt (let [v (second (drop-while #(not= "--format" %) argv))]
                                  (if (contains? args/formats v) v "json"))
                           :debug false})
-      (let [{:keys [args opts]} parsed
+      (let [{:keys [args]} parsed
+            opts (assoc (:opts parsed) :sdk main/sdk)
             [group sub] args
             ctx {:env env-m :cwd cwd-str}
             res (errors/wrap

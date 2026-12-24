@@ -71,7 +71,7 @@
                 (:group opts) (assoc :group (str (:group opts))))
         code (str "(edit-file! " (pr-str (str sub)) " " (pr-str edits) " " (pr-str eopts) ")")
         env (plugin/eval-command [code]
-                                  (select-keys opts [:memory :datalevin :engine :tolerant :no-reading])
+                                  (select-keys opts [:sdk :memory :datalevin :engine :tolerant :no-reading])
                                   {:cwd cwd})]
     (if (:ok env)
       (out/ok "edit" {:data (assoc (:value (:data env))

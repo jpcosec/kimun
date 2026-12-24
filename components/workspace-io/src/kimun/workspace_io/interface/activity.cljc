@@ -17,3 +17,5 @@
 (defn rebuild-mirror! "Delegates to `kimun.workspace-io.activity/rebuild-mirror!`." [& args] (apply impl/rebuild-mirror! args))
 (defn unified-diff "Delegates to `kimun.workspace-io.activity/unified-diff`." [& args] (apply impl/unified-diff args))
 (defn include-external-roots "Delegates to `kimun.workspace-io.activity/include-external-roots`." [& args] (apply impl/include-external-roots args))
+
+(defn mirrored-reload "Delegates to `kimun.workspace-io.activity/mirrored-reload`." [& args] (apply impl/mirrored-reload args))

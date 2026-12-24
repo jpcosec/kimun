@@ -7,7 +7,7 @@
             [babashka.process]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.test-util.interface :as ktu]))
 
 (defn- run [dir & argv] (:envelope (main/run (vec argv) {"USER" "tester"} (str dir))))

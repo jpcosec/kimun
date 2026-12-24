@@ -7,8 +7,8 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.sdk.interface :as catalog]
-            [kimun.workspace-io.grep :as grep]))
+            [kimun.workspace-io.grep :as grep]
+            [kimun.workspace-io.interface.sdk :as files-sdk]))
 
 (defn- err-of
   "Runs `f`, returning the ex-data of the ExceptionInfo it raises (or ::no-error)."
@@ -147,7 +147,7 @@
       (finally (fs/delete-tree dir)))))
 
 (deftest grep-is-in-the-sdk-catalog
-  (let [entry (first (filter #(= "grep" (:name %)) catalog/entries))]
+  (let [entry (first (filter #(= "grep" (:name %)) (:catalog files-sdk/group)))]
     (is (some? entry))
     (is (true? (:read-only entry)))
     (is (str/includes? (:signature entry) "grep"))))

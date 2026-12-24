@@ -61,7 +61,7 @@
   (no-args! "data" args)
   (let [o (opts-> opts)
         sexpr (if (seq o) (list 'graph-data o) '(graph-data))
-        [g] (ops-stores/eval-ro cwd sexpr)
+        [g] (ops-stores/eval-ro (:sdk opts) cwd sexpr)
         nodes (:nodes g)
         edges (:edges g)]
     (out/ok "graph data"
@@ -77,7 +77,7 @@
   (no-args! "cycles" args)
   (let [o (dissoc (opts-> opts) :kind)
         sexpr (if (seq o) (list 'graph-cycles o) '(graph-cycles))
-        [c] (ops-stores/eval-ro cwd sexpr)]
+        [c] (ops-stores/eval-ro (:sdk opts) cwd sexpr)]
     (out/ok "graph cycles" {:data c})))
 
 (def ^:private traversal-limit
@@ -88,8 +88,8 @@
 (defn- walk-graph
   "`[nodes edges]` of the whole graph of the project: the same `(graph-data …)`
    `graph data` shows, read without the display cap."
-  [cwd]
-  (let [[g] (ops-stores/eval-ro cwd (list 'graph-data {:limit traversal-limit}))]
+  [sdk cwd]
+  (let [[g] (ops-stores/eval-ro sdk cwd (list 'graph-data {:limit traversal-limit}))]
     [(or (:nodes g) []) (or (:edges g) [])]))
 
 (defn- node-id
@@ -109,7 +109,7 @@
    `sldb.api.graph.edges_from` lists them, each with its object and relation."
   [args opts {:keys [cwd]}]
   (let [id (node-id "edges-from" args)
-        [_ edges] (walk-graph cwd)
+        [_ edges] (walk-graph (:sdk opts) cwd)
         hits (filter #(= id (:source %)) edges)]
     (out/ok "graph edges-from"
             {:data {:node id
@@ -121,7 +121,7 @@
    subject and relation."
   [args opts {:keys [cwd]}]
   (let [id (node-id "edges-to" args)
-        [_ edges] (walk-graph cwd)
+        [_ edges] (walk-graph (:sdk opts) cwd)
         hits (filter #(= id (:target %)) edges)]
     (out/ok "graph edges-to"
             {:data {:node id
@@ -134,7 +134,7 @@
    snapshot), or `graph/missing` (1) when the declarations name no such node."
   [args opts {:keys [cwd]}]
   (let [id (node-id "node" args)
-        [nodes edges] (walk-graph cwd)
+        [nodes edges] (walk-graph (:sdk opts) cwd)
         n (first (filter #(= id (:id %)) nodes))]
     (if-not n
       (out/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1)
@@ -149,7 +149,7 @@
   [args opts {:keys [cwd]}]
   (let [id (node-id "neighbors" args)
         rel (:relation (opts-> opts))
-        [_ edges] (walk-graph cwd)
+        [_ edges] (walk-graph (:sdk opts) cwd)
         touching (filter #(or (= id (:source %)) (= id (:target %))) edges)
         picked (if rel (filter #(= rel (:relation %)) touching) touching)]
     (out/ok "graph neighbors"
@@ -173,7 +173,7 @@
       (cli-args/usage! "graph" "descendants"
                        "`graph descendants` needs --relation R: the relation to walk"
                        {:args (vec args)}))
-    (let [[_ edges] (walk-graph cwd)
+    (let [[_ edges] (walk-graph (:sdk opts) cwd)
           next-of (reduce (fn [acc e]
                             (if (= rel (:relation e))
                               (update acc (:source e) (fnil conj []) (:target e))
@@ -217,7 +217,7 @@
       (cli-args/usage! "graph" "parent"
                        "`graph parent` needs --relation R: the relation to walk"
                        {:args (vec args)}))
-    (let [[_ edges] (walk-graph cwd)
+    (let [[_ edges] (walk-graph (:sdk opts) cwd)
           parents (->> edges
                        (filter #(and (= rel (:relation %)) (= id (:target %))))
                        (map #(edge->view % :to))
@@ -237,7 +237,7 @@
       (cli-args/usage! "graph" "roots"
                        "`graph roots` needs --relation R: the relation whose tops are asked for"
                        {:args []}))
-    (let [[_ edges] (walk-graph cwd)
+    (let [[_ edges] (walk-graph (:sdk opts) cwd)
           of-r (filter #(= rel (:relation %)) edges)
           reaching (set (map :source of-r))
           reached (set (map :target of-r))
@@ -252,7 +252,7 @@
   [args opts {:keys [cwd]}]
   (no-args! "export" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
-        [nl] (ops-stores/eval-ro cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
+        [nl] (ops-stores/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
         out-file (or (:output opts) (:out opts))
         _ (when (and (some? out-file) (str/blank? (str out-file)))
             (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {}))]
@@ -277,7 +277,7 @@
   (let [query (single-arg! "find" args "text to look for")
         kind (:kind (opts-> opts))
         limit (or (:limit (opts-> opts)) 20)
-        [nodes _] (walk-graph cwd)
+        [nodes _] (walk-graph (:sdk opts) cwd)
         found (->> nodes
                    (keep (fn [n] (when-let [r (rank n query)] (assoc n ::rank r))))
                    (filter #(or (nil? kind) (= kind (name (or (:kind %) "")))))
@@ -303,7 +303,7 @@
         o (cond-> (dissoc (opts-> opts) :kind :limit)
             (:directed opts) (assoc :directed true))
         form (if (seq o) (list 'graph-path from to o) (list 'graph-path from to))
-        [path] (ops-stores/eval-ro cwd form)]
+        [path] (ops-stores/eval-ro (:sdk opts) cwd form)]
     (out/ok "graph path"
             {:data {:from from :to to :path path
                     :length (when path (dec (count path)))}})))
@@ -315,7 +315,7 @@
   (no-args! "order" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-order o) '(graph-order))
-        [layers] (ops-stores/eval-ro cwd form)]
+        [layers] (ops-stores/eval-ro (:sdk opts) cwd form)]
     (out/ok "graph order"
             {:data {:layers layers :order (vec (mapcat identity layers))}})))
 
@@ -326,7 +326,7 @@
   (no-args! "components" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-components o) '(graph-components))
-        [res] (ops-stores/eval-ro cwd form)]
+        [res] (ops-stores/eval-ro (:sdk opts) cwd form)]
     (out/ok "graph components" {:data res})))
 
 (defn similar-cmd
@@ -336,7 +336,7 @@
   (let [id (single-arg! "similar" args "node ID")
         o (dissoc (opts-> opts) :kind)
         form (if (seq o) (list 'graph-similar id o) (list 'graph-similar id))
-        [pairs] (ops-stores/eval-ro cwd form)]
+        [pairs] (ops-stores/eval-ro (:sdk opts) cwd form)]
     (out/ok "graph similar"
             {:data {:node id
                     :similar (mapv (fn [[i n]] {:id i :shared n}) pairs)}})))

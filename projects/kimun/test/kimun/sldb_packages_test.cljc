@@ -10,9 +10,15 @@
             [kimun.host.interface :as host]
             [kimun.package-contract.interface :as contracts]
             [kimun.pkg.interface.resolver :as resolver]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group] []))
 
 (load-file "kimun/packages/sldb/docs/src/sldb/docs.cljc")
 (load-file "kimun/packages/sldb/cli/src/sldb/cli.cljc")
@@ -117,7 +123,7 @@
 (deftest sldb-synthetic-corpus-ingestion-shacl-and-roundtrip
   (let [dir (ktu/temp-dir "kimun-sldb-eval-")
         _ (write-synthetic-corpus! dir)
-        {:keys [session]} (project-session/open-project-session (str dir) {:memory true})
+        {:keys [session]} (project-session/open-project-session (str dir) {:sdk test-sdk :memory true})
         snap-db (:db (session/snapshot session))
         eval-fn (ns-resolve 'sldb.docs 'evaluate-corpus)
         cli-check (ns-resolve 'sldb.cli 'check-cmd)

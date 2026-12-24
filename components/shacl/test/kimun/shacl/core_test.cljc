@@ -6,9 +6,16 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group shacl-sdk/group] []))
 
 (deftest def-type-and-direct-nodeshape-validate-with-pyshacl
   (let [dir (ktu/temp-dir "kimun-shapes-")]
@@ -27,7 +34,7 @@
                "   sh/property [{sh/path kimun/text sh/minCount 1 sh/pattern \"^# \"}]})\n"
                "(type-of (at \"docs/good.md\") DirectDoc)\n"
                "(type-of (at \"docs/short.md\") DirectDoc)\n"))
-    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
       (try
         (testing "validate-shapes reports pyshacl ValidationResult findings with Kimun refs"
           (let [res (:value (session/eval! s "(validate-shapes)"))
@@ -75,7 +82,7 @@
                "(type-of (at \"docs/task.md\") TaskShape)\n"))
 
     (testing "without a :reject hook, SHACL shapes never block writes"
-      (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+      (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
         (try
           (session/eval! s "(write-file! \"docs/task.md\" \"bad\")")
           (is (= "bad" (slurp (str (fs/path dir "docs/task.md")))))
@@ -94,7 +101,7 @@
                  "   :run (fn [ctx]\n"
                  "          (when-let [v (seq (shape-violations ctx \"TaskShape\"))]\n"
                  "            {:reject (str (count v) \" violaciones\")}))})\n"))
-      (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+      (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
         (try
           (let [err (try (session/eval! s "(write-file! \"docs/task.md\" \"bad\")") nil
                          (catch clojure.lang.ExceptionInfo e (ex-data e)))]
@@ -119,7 +126,7 @@
                "   sh/property [{sh/path depends-on sh/node PieceNotDeprecated}]})\n"
                "(depends-on piece-backend piece-legacy)\n"
                "(owl/deprecated piece-legacy true)\n"))
-    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
       (try
         (let [res (:value (session/eval! s "(validate-shapes)"))]
           (is (false? (:conforms res)))
@@ -140,7 +147,7 @@
                   "   sh/property [{sh/path estado sh/maxCount 1}]})\n"
                   "(estado op-ok por-implementar)\n")
         in-session (fn [f]
-                     (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+                     (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
                        (try (f s) (finally (session/close! s)))))]
     (fs/create-dirs (fs/path dir "kimun"))
     (spit file base)
@@ -172,7 +179,7 @@
                                "(rdf/type ambos Cosa)\n(codigo ambos \"c2\")\n(nombre ambos \"n2\")\n"
                                "(apoda ana nada)\n"
                                "(sh/NodeShape S {sh/targetClass Cosa " shape "})\n"))
-                    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
+                    (let [s (:session (project-session/open-project-session (str dir) {:sdk test-sdk :memory true}))]
                       (try (set (map :focus (:results (:value (session/eval! s "(validate-shapes)")))))
                            (finally (session/close! s))))))
         two "[{sh/property [{sh/path nombre sh/minCount 1}]} {sh/property [{sh/path codigo sh/minCount 1}]}]"]

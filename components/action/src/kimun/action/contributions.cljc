@@ -9,7 +9,7 @@
    contribution log, the learning data.
 
    This namespace is pure: it checks a contribution, builds events, renders and
-   reads the log text (`kimun/contributions.edn`, written by `kimun.sdk.core`)
+   reads the log text (`kimun/contributions.edn`, written by `kimun.contributor.sdk`)
    and answers which proposals are pending. The log is a vector of events in the
    order they arrived, one per line with sorted keys:
    `{:event :proposed|:auto-accepted|:auto-discarded|:accepted|:dismissed|:replaced

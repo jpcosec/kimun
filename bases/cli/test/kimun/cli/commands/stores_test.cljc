@@ -40,7 +40,7 @@
   (let [call (atom nil)]
     (with-redefs [project-session/project-root identity
                   ops-stores/seen-dir (fn [_ _ _] "/seen")
-                  ops-stores/changed-data (fn [root sdir since] (reset! call [root sdir since])
+                  ops-stores/changed-data (fn [_ root sdir since] (reset! call [root sdir since])
                                             {:since since :files []})]
       (let [e (stores-cmd/dispatch "changed" [] {:since "HEAD~1"} {:cwd "/p" :env {}})]
         (is (true? (:ok e)))

@@ -5,11 +5,18 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.action.hooks :as hooks]
+            [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [contributor-sdk/group project-writer-sdk/group] []))
 
 (defn- decide-hook
   "Builds a `:def-hook` `:decide` op with optional `:class` / `:projection` scope."
@@ -119,7 +126,7 @@
                "   :run (fn [_] {:decision :discard :reason \"notes ignored\"})})\n"
                "(isa T1 demo.tasks/TaskDoc)\n"
                "(isa N1 NoteDoc)\n"))
-    (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
+    (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
       (try
         (testing "SDK `policy-for`, `projection-rules`, and `contribute!` honor `:edit-policy` and `:class` hooks"
           (let [pf (:value (session/eval! session "(policy-for {:a 'T1})"))

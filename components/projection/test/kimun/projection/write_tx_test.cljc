@@ -4,12 +4,19 @@
    mid-apply/after-commit failures, and `prov:Activity` logging via SDK."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
+            [kimun.document-editor.interface.document-editor :as authoring]
+            [kimun.project-session.interface :as project-session]
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.projection.write :as write]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.sdk.interface :as sdk-compose]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.project-session.interface :as project-session]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.test-util.interface :as ktu]
+            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group workspace-io-sdk/group] []))
 
 (deftest save-many-atomic-commit-and-validation-isolation
   (let [root (ktu/temp-dir "kimun-write-tx-")
@@ -104,7 +111,7 @@
                "   :run (fn [{:keys [text]}]\n"
                "          (when (.contains (str text) \"FORBIDDEN\") {:reject \"forbidden marker rejected\"}))})\n"))
     (testing "Read-only session blocks `save-many!`"
-      (let [{:keys [session]} (project-session/open-project-session root {:memory true :read-only true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true :read-only true})]
         (try
           (is (= :eval/read-only
                  (try
@@ -113,7 +120,7 @@
           (finally (session/close! session)))))
 
     (testing "Hook rejection on second file keeps first file untouched"
-      (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
         (try
           (is (thrown? clojure.lang.ExceptionInfo
                        (session/eval! session "(save-many! [{:path \"docs/a.md\" :content \"ok\"} {:path \"docs/b.md\" :content \"FORBIDDEN\"}])")))
@@ -122,7 +129,7 @@
           (finally (session/close! session)))))
 
     (testing "Successful `save-many!` commits atomically and logs `prov:Activity`"
-      (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
         (try
           (let [res (:value (session/eval! session
                                            "(save-many! [{:path \"docs/a.md\" :content \"v2\\n\"} {:path \"docs/b.md\" :content \"created\\n\"}] {:actor \"alice\"})"))

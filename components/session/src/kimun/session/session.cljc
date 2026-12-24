@@ -1722,3 +1722,8 @@
           (if (str/includes? (or (ex-message e) "") "Wrong number of args (3)")
             (handler (merge {:args args-v :opts opts-m :db db} ctx-m))
             (throw e)))))))
+
+(defn box-db
+  "The live db of the session held in the atom `session-box`."
+  [session-box]
+  (:db (snapshot @session-box)))

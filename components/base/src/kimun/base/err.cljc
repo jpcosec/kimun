@@ -26,3 +26,11 @@
   `(try ~@body
         (catch #?(:clj Exception :cljs :default) e#
           (~handler e#))))
+
+(defn ensure-writable!
+  "Raises `:eval/read-only` for operation `op` unless `allow-writes?`."
+  [allow-writes? op]
+  (when-not allow-writes?
+    (raise :eval/read-only
+           (str "`" op "` is blocked in --read-only mode")
+           {:op op})))

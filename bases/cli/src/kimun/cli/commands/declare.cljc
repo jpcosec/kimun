@@ -5,7 +5,7 @@
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.out.interface.out :as out]
-            [kimun.declaration-files.interface :as ops]))
+            [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (def spec
   "Options of the `declare` group (merged by `kimun.cli.main`): `--context`,

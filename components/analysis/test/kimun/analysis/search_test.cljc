@@ -4,9 +4,15 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.analysis.search :as search]
-            [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.search.interface.sdk :as search-sdk]
+            [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [search-sdk/group] []))
 
 (def ^:private sample-docs
   [{:path "docs/alpha.md"
@@ -52,7 +58,7 @@
       (spit (str (fs/path dir "docs" "ref.md")) "# Reference\n\nSee guide details.\n")
       (spit (str (fs/path dir "kimun" "links.clj"))
             "(ns demo.links)\n(relation cites \"Cites\" {:kind :object})\n(cites (at \"docs/ref.md\") (at \"docs/guide.md\"))\n")
-      (let [{:keys [session]} (project-session/open-project-session dir {:memory true :read-only true})]
+      (let [{:keys [session]} (project-session/open-project-session dir {:sdk test-sdk :memory true :read-only true})]
         (try
           (let [secs (:value (session/eval! session "(sections-find \"Compact Layout\")"))
                 hits (:value (session/eval! session "(text-search \"LMDB\")"))

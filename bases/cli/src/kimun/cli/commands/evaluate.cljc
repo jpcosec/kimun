@@ -12,14 +12,14 @@
             [kimun.cli.args :as cli-args]
             [kimun.cli.commands.graph :as graph]
             [kimun.out.interface.out :as out]
-            [kimun.declaration-files.interface :as ops-declare]
+            [kimun.declaration-files.interface.declaration-files :as ops-declare]
             [kimun.seen.interface :as ops-stores]))
 
 (defn- resolve-all
   "Resolves `symbols` in one read-only session: the terms, or a failure envelope
    (`eval/ambiguous` exit 2, `eval/missing` exit 1) for the first that does not resolve."
-  [cwd symbols]
-  (let [rs (apply ops-stores/eval-ro cwd (map #(list 'resolve-symbol %) symbols))
+  [sdk cwd symbols]
+  (let [rs (apply ops-stores/eval-ro sdk cwd (map #(list 'resolve-symbol %) symbols))
         bad (first (remove #(= :resolved (:status %)) rs))]
     (cond
       (nil? bad) {:terms (mapv :term rs) :resolutions rs}
@@ -40,36 +40,36 @@
 
 (defn- neighbors-of
   "The `graph neighbors` answer for term `t` (the existing traversal, reused)."
-  [t ctx]
-  (get-in (graph/neighbors-cmd [t] {} ctx) [:data :neighbors]))
+  [t opts ctx]
+  (get-in (graph/neighbors-cmd [t] (select-keys opts [:sdk]) ctx) [:data :neighbors]))
 
 (defn related-cmd
   "`kimun related A`: the terms A is joined to, by any relation."
-  [args _opts {:keys [cwd] :as ctx}]
+  [args opts {:keys [cwd] :as ctx}]
   (arity! "related" args 1 "one symbol A")
-  (let [{:keys [terms failure]} (resolve-all cwd args)]
+  (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
-        (out/ok "related" {:data {:term (first terms) :neighbors (neighbors-of (first terms) ctx)}}))))
+        (out/ok "related" {:data {:term (first terms) :neighbors (neighbors-of (first terms) opts ctx)}}))))
 
 (defn rel-cmd
   "`kimun rel A B`: the relations between A and B, in both directions."
-  [args _opts {:keys [cwd] :as ctx}]
+  [args opts {:keys [cwd] :as ctx}]
   (arity! "rel" args 2 "two symbols A B")
-  (let [{:keys [terms failure]} (resolve-all cwd args)]
+  (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [[a b] terms]
           (out/ok "rel" {:data {:a a :b b
-                                :relations (filterv #(= b (:node %)) (neighbors-of a ctx))}})))))
+                                :relations (filterv #(= b (:node %)) (neighbors-of a opts ctx))}})))))
 
 (defn common-cmd
   "`kimun common A B`: the terms both A and B are joined to."
-  [args _opts {:keys [cwd] :as ctx}]
+  [args opts {:keys [cwd] :as ctx}]
   (arity! "common" args 2 "two symbols A B")
-  (let [{:keys [terms failure]} (resolve-all cwd args)]
+  (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [[a b] terms
-              na (set (map :node (neighbors-of a ctx)))
-              nb (set (map :node (neighbors-of b ctx)))]
+              na (set (map :node (neighbors-of a opts ctx)))
+              nb (set (map :node (neighbors-of b opts ctx)))]
           (out/ok "common" {:data {:a a :b b :common (vec (sort (set/intersection na nb)))}})))))
 
 (defn- anchors-about
@@ -88,10 +88,10 @@
    state of A's anchors (the existing `declare anchors`)."
   [args opts {:keys [cwd] :as ctx}]
   (arity! "check" args 1 "one symbol A")
-  (let [{:keys [terms failure]} (resolve-all cwd args)]
+  (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [a (first terms)
-              [facts] (ops-stores/eval-ro
+              [facts] (ops-stores/eval-ro (:sdk opts)
                        cwd
                        (list 'let ['rows (list :results (list 'about a {:exact true}))]
                              (list 'vec
@@ -110,13 +110,13 @@
    the existing `assert!` (persisted declaration, through the activity log, so
    `kimun history revert` undoes it), each new value replacing the standing one
    (`:replaces`, append-only). With no EVENT the state must accept exactly one."
-  [cwd a hit events event]
+  [sdk cwd a hit events event]
   (let [event (or event (when (= 1 (count events)) (first events)))]
     (if-not event
       (out/failure :eval/ambiguous
                    (str "`" a "` in state `" (:state hit) "` accepts " (count events) " events; name one: kimun next " a " --advance --event E")
                    {:term a :events events} 2)
-      (let [[t] (ops-stores/eval-ro cwd (list 'scxml-transition (:machine hit) a event))]
+      (let [[t] (ops-stores/eval-ro sdk cwd (list 'scxml-transition (:machine hit) a event))]
         (if-not (:allowed? t)
           (out/failure :action/rejected (str "transition `" event "` is not allowed: " (name (or (:reason t) :blocked)))
                        (select-keys t [:reason :blocked :from :event]) 3)
@@ -125,7 +125,7 @@
                              (list 'assert! (:property m) {:term (:node m)} v
                                    (cond-> {:reason (str "kimun next --advance: " event " (" (:from t) " -> " (:target t) ")")}
                                      rid (assoc :replaces rid)))))
-                res (apply ops-stores/eval-rw cwd forms)]
+                res (apply ops-stores/eval-rw sdk cwd forms)]
             (out/ok "next" {:data {:term a :machine (:machine hit) :from (:from t) :to (:target t)
                                    :event event :written (count res)}})))))))
 
@@ -135,16 +135,16 @@
    without a machine is `eval/missing` (exit 1)."
   [args opts {:keys [cwd]}]
   (arity! "next" args 1 "one symbol A")
-  (let [{:keys [terms failure]} (resolve-all cwd args)]
+  (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [a (first terms)
               ;; the machine where A has a real state ({:state s}); not-target, none,
               ;; ambiguous or unbound answers are no state (the session exposes only
               ;; the two-argument scxml-current-state)
-              [machines] (ops-stores/eval-ro cwd '(scxml-machines))
+              [machines] (ops-stores/eval-ro (:sdk opts) cwd '(scxml-machines))
               ms (vec (map :id machines))
               states (when (seq ms)
-                       (apply ops-stores/eval-ro cwd (map #(list 'scxml-current-state % a) ms)))
+                       (apply ops-stores/eval-ro (:sdk opts) cwd (map #(list 'scxml-current-state % a) ms)))
               hit (first (keep (fn [[mid s]] (when (and (map? s) (:state s)) {:machine mid :state (:state s)}))
                                (map vector ms states)))]
           (if-not hit
@@ -152,7 +152,7 @@
             (let [m (first (filter #(= (:machine hit) (:id %)) machines))
                   events (vec (distinct (mapcat :event (filter #(= (:state hit) (:source %)) (:transitions m)))))]
               (if (:advance opts)
-                (advance! cwd a hit events (some-> (:event opts) str))
+                (advance! (:sdk opts) cwd a hit events (some-> (:event opts) str))
                 (out/ok "next" {:data {:term a :machine (:machine hit) :state (:state hit) :events events}}))))))))
 
 (def ^:private retired

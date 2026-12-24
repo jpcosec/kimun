@@ -4,7 +4,7 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.git.interface :as git]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]))
 
@@ -18,11 +18,11 @@
 
 (defn eval-ro
   "Opens a read-only in-memory project session at `root`, evaluates `forms`, and
-   returns the vector of unwrapped `:value`s."
-  [root & forms]
+   returns the vector of unwrapped `:value`s. `sdk` is the SDK of the session."
+  [sdk root & forms]
   (project-session/with-project-session
    (str root)
-   {:memory true :read-only true}
+   {:memory true :read-only true :sdk sdk}
    (fn [{:keys [session]}]
      (mapv #(:value (session/eval! session %)) forms))))
 
@@ -30,17 +30,17 @@
   "Like `eval-ro` but writable: opens a project session at `root` that may write
    (through the SDK writers, the activity log), evaluates `forms`, returns their
    unwrapped `:value`s."
-  [root & forms]
+  [sdk root & forms]
   (project-session/with-project-session
    (str root)
-   {:memory true}
+   {:memory true :sdk sdk}
    (fn [{:keys [session]}]
      (mapv #(:value (session/eval! session %)) forms))))
 
 (defn changed-data
   "Computes git-changed paths since `sha` (or pointer) and fetches `(anchors {:path p :since sha})`
    per changed path via SDK. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."
-  [root sdir since]
+  [sdk root sdir since]
   (let [pointer (if since (git/raw sdir) (git/read-pointer sdir root))
         _ (when-not (or since pointer)
             (err/raise :cli/usage
@@ -58,7 +58,7 @@
                        []
                        (project-session/with-project-session
                         (str root)
-                        {:memory true :read-only true}
+                        {:memory true :read-only true :sdk sdk}
                         (fn [{:keys [session]}]
                           (mapv (fn [p]
                                   {:path p
@@ -72,10 +72,10 @@
 
 (defn safe-git-changed
   "Best-effort `changed-data` relative to pointer or HEAD when inside a git repo; nil otherwise."
-  [root sdir]
+  [sdk root sdir]
   (try
     (when (or (git/raw sdir) (git/repo-head root))
-      (changed-data root sdir (when-not (git/raw sdir) "HEAD")))
+      (changed-data sdk root sdir (when-not (git/raw sdir) "HEAD")))
     (catch clojure.lang.ExceptionInfo _ nil)))
 
 (defn pointer

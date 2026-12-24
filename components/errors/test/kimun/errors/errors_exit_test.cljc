@@ -50,7 +50,9 @@
   "Types the sources raise on purpose with 70: nothing the caller can fix."
   ;; :query/unknown-proposition (operational-value on an unknown id): the query
   ;; family stays retired from the table by design, so it lands in 70 on purpose
-  #{:action/failed :cli/unexpected :datalevin/missing-fn :detector/closed :query/unknown-proposition})
+  ;; :sdk/duplicate-name: two groups a base offers clash, a mistake in kimun's own code
+  #{:action/failed :cli/unexpected :datalevin/missing-fn :detector/closed :query/unknown-proposition
+    :sdk/duplicate-name})
 
 (defn- raised-types
   "Every namespaced error keyword the sources name as a failure, read from the sources."

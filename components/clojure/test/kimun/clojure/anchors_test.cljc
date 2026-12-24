@@ -10,7 +10,7 @@
             [kimun.declaration.interface :as declare]
             [kimun.anchoring.interface.declared :as da]
             [kimun.languages.interface.languages :as languages]
-            [kimun.doc-generator.interface :as generate]
+            [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.source-reading.interface.reading :as reading]))
 
 (defmacro ^:private with-pod

@@ -7,3 +7,5 @@
 (defmacro rescue "Delegates to `kimun.base.err/rescue`; see the component interface." [& args] `(impl/rescue ~@args))
 
 (defmacro rescue-any "Delegates to `kimun.base.err/rescue-any`; see the component interface." [& args] `(impl/rescue-any ~@args))
+
+(defn ensure-writable! "Delegates to `kimun.base.err/ensure-writable!`; see the component interface." [& args] (apply impl/ensure-writable! args))

@@ -26,7 +26,7 @@
                                  :fields {:body {:key :body} :title {:key :title}}}}
             {:name 'Doc :spec {:class "Doc" :shape "DocShape" :fields {}}}]
         counts [{:projection "Note" :files 3 :read 2 :unreadable 1}]]
-    (with-redefs [ops-stores/eval-ro (fn [cwd sexpr]
+    (with-redefs [ops-stores/eval-ro (fn [_ cwd sexpr]
                                        (swap! seen conj [cwd sexpr])
                                        (if (= sexpr '(vec (projections))) [ps] [counts]))]
       (let [e (models-cmd/dispatch "list" [] {} {:cwd "/p"})]
@@ -46,7 +46,7 @@
           (is (= 1 (:unreadable note))))))))
 
 (deftest show-cmd-finds-one-projection-and-fails-unknown-or-bad-args
-  (with-redefs [ops-stores/eval-ro (fn [_ sexpr]
+  (with-redefs [ops-stores/eval-ro (fn [_ _ sexpr]
                                      (if (= sexpr '(vec (projections)))
                                        [[{:name 'Note :spec {:template "T"}}]]
                                        [{:class "Note" :shape "NoteShape" :fields {}}]))]

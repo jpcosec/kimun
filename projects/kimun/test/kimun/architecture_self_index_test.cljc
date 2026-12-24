@@ -4,11 +4,11 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.host.interface :as host]
+            [kimun.cli.sdk :as cli-sdk]
             [kimun.declaration.interface :as declare]
-            [kimun.source-reading.interface.reading :as reading]
+            [kimun.host.interface :as host]
             [kimun.session.interface.session :as session]
-            [kimun.sdk.interface :as sdk]))
+            [kimun.source-reading.interface.reading :as reading]))
 
 (defn- open-architecture-session
   "Evaluates `kimun/architecture.clj` against `components/*/src/**/*.cljc` and `bases/*/src/**/*.cljc` in memory."
@@ -22,7 +22,7 @@
         box (atom nil)
         sess (session/open {:sources [src]
                             :post-source-ops ops
-                            :extra-fns (sdk/make-sdk-fns {:root "." :session-box box :allow-writes? false})})]
+                            :extra-fns (cli-sdk/fns {:root "." :session-box box :allow-writes? false})})]
     (reset! box sess)
     {:session sess :files files :emitted emitted :errors errors}))
 

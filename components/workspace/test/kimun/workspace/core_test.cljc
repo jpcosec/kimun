@@ -5,7 +5,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.declaration-files.interface :as declaration-files]
+            [kimun.declaration-files.interface.declaration-files :as declaration-files]
             [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session]
             [kimun.workspace.core :as ws]

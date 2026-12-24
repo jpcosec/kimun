@@ -13,17 +13,23 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
-            [kimun.http.support :refer [req with-server]]
             [kimun.action.interface.rules :as rules]
+            [kimun.cli.main :as main]
+            [kimun.detector.detector :as detector]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.typed-document.interface :as typed-document]
-            [kimun.scxml.interface :as sm]
-            [kimun.session.interface.session :as session]
-            [kimun.detector.detector :as detector]
+            [kimun.http.support :refer [req with-server]]
             [kimun.plugin.interface :as plugin]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.scxml.interface :as sm]
+            [kimun.sdk.interface :as sdk-compose]
+            [kimun.session.interface.session :as session]
+            [kimun.test-util.interface :as ktu]
+            [kimun.typed-document.interface :as typed-document]))
+
+(def ^:private test-sdk
+  "The SDK of the sessions under test: the groups whose functions they name."
+  (sdk-compose/compose [project-writer-sdk/group] []))
 
 (defn- git! [dir & args]
   (let [r (apply process/shell {:out :string :err :string :continue true :dir (str dir)} "git" args)]
@@ -109,11 +115,11 @@
       (fs/create-dirs (fs/path root "notes"))
       (spit (str (fs/path root "notes" "a.md")) "# Alpha\n\n## Summary\n\nTemporary summary.\n")
       (let [res (plugin/eval-command ["(fields-remove! \"notes/a.md\" \"summary\")"]
-                                      {:memory true}
+                                      {:sdk test-sdk :memory true}
                                       {:cwd root})]
         (is (true? (:ok res)))
         (is (not (str/includes? (slurp (str (fs/path root "notes" "a.md"))) "Temporary summary"))))
-      (let [res2 (plugin/eval-command ["(scxml-machines)"] {:memory true} {:cwd root})]
+      (let [res2 (plugin/eval-command ["(scxml-machines)"] {:sdk test-sdk :memory true} {:cwd root})]
         (is (true? (:ok res2)))))))
 
 (deftest projection-ingest-uses-and-invalidates-git-blob-cache

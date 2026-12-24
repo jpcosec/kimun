@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.pkg.interface.resolver :as pkg-resolver]))
 
 (defn kimun-files

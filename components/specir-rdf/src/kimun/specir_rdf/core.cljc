@@ -5,7 +5,7 @@
    unmapped terms are emitted into `:lost`."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.specir-core.interface :as specir]))
 
 (def specir-ns

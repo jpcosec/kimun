@@ -6,12 +6,11 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.graph.interface.db :as db]
             [kimun.declaration.interface :as declare]
+            [kimun.graph.interface.db :as db]
             [kimun.rdf.iri :as iri]
             [kimun.rdf.turtle :as turtle]
             [kimun.session.interface.session :as session]
-            [kimun.sdk.interface :as sdk]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))

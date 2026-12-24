@@ -755,3 +755,14 @@
                :reverted ids
                :already-reverted (mapv :id skipped)
                :activity stored})))))))
+
+(defn mirrored-reload
+  "`reload-fn` wrapped to rebuild the activity mirror of the session in
+   `session-box` after it runs; nil without a `reload-fn`."
+  [root session-box reload-fn]
+  (when reload-fn
+    (fn [& args]
+      (let [r (apply reload-fn args)]
+        (when @session-box
+          (rebuild-mirror! root @session-box))
+        r))))

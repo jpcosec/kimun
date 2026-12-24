@@ -3,7 +3,7 @@
    engine (the Python adapter process) without requiring `kimun.semantic-engine.engine`."
   (:require [clojure.test :refer [deftest is]]
             [kimun.semantic-engine.engine :as impl]
-            [kimun.semantic-engine.interface :as semantic]))
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]))
 
 (deftest close-is-public-and-calls-the-protocol-method
   (let [closed (atom 0)

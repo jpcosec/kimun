@@ -14,7 +14,7 @@
             [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.java.io :as io]
-            [kimun.semantic-engine.interface :as semantic]))
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]))
 
 (def ^:private lock (Object.))
 

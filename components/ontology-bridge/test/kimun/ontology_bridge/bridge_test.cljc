@@ -7,7 +7,7 @@
             [kimun.ontology-bridge.interface :as bridge]
             [kimun.package-contract.interface :as contracts]
             [kimun.host.interface :as default-host]
-            [kimun.semantic-engine.interface :as semantic]))
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]))
 
 (def ^:private host default-host/host)
 

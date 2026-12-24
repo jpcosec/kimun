@@ -4,7 +4,7 @@
    mapping of `new`/`init`. `kimun.package-scaffold.create` is replaced at the boundary."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.pkg :as pkg-cmd]
-            [kimun.package-scaffold.interface :as ops-pkg]))
+            [kimun.package-scaffold.interface.package-scaffold :as ops-pkg]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

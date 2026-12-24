@@ -9,6 +9,7 @@
             [kimun.http.views :as v :refer [command-route run-command param]]
             [kimun.workspace-io.interface.author :as author]
             [kimun.detector.interface :as detector]
+            [kimun.http.sdk :as http-sdk]
             [kimun.envelope.interface :as env]))
 
 (defn- fields
@@ -283,10 +284,10 @@
     (if (instance? clojure.lang.IAtom box)
       (locking (:lock ctx)
         (or @box
-            (let [det (detector/open-detector (v/project-root-of ctx) {:tolerant? true})]
+            (let [det (detector/open-detector (v/project-root-of ctx) {:tolerant? true :sdk http-sdk/fns})]
               (reset! box det)
               det)))
-      (detector/open-detector (v/project-root-of ctx) {:tolerant? true}))))
+      (detector/open-detector (v/project-root-of ctx) {:tolerant? true :sdk http-sdk/fns}))))
 
 (defn- detector-status
   "`GET /detector/status`: snapshot of the server's resident mutation detector."

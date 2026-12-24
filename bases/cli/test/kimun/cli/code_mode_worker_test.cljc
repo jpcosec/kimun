@@ -15,3 +15,11 @@
     (is (true? (:ok e)))
     (is (= "code eval" (:command e)))
     (is (some? (:data e)))))
+
+(deftest every-sdk-function-of-the-catalog-names-the-code-it-loads
+  (doseq [k (keys (worker/sdk-fns-for {} "."))
+          :when (not= :catalog k)
+          :let [nss (worker/namespaces-for (str "(sdk/" (name k) ")"))]]
+    (is (seq nss) (str k))
+    (doseq [n nss] (is (nil? (require n)) (str n))))
+  (is (= [] (worker/namespaces-for "(+ 1 2)")) "plain code loads nothing more"))

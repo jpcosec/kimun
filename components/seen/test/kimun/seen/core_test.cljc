@@ -6,8 +6,14 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.sdk.interface :as sdk-compose]
             [kimun.seen.core :as stores]
+            [kimun.source-reading.interface.sdk :as support-sdk]
             [kimun.test-util.interface :as ktu]))
+
+(def ^:private sdk
+  "The SDK of the sessions under test: the functions the evaluated forms name."
+  (sdk-compose/compose [support-sdk/group] {}))
 
 (defn- git!
   [dir & args]
@@ -63,29 +69,29 @@
 (deftest what-git-says-changed-since-the-pointer
   (let [[dir sha] (repo! (ktu/temp-dir "kimun-ops-changed-"))
         sdir (stores/seen-dir dir {} {})]
-    (is (= :cli/usage (err-of #(stores/changed-data dir sdir nil))) "no pointer and no --since is usage")
+    (is (= :cli/usage (err-of #(stores/changed-data sdk dir sdir nil))) "no pointer and no --since is usage")
     (stores/set-pointer! dir sdir nil)
     (write! dir "kimun/app.clj" "(ns app)\n(relation depends-on \"A depends on B.\")\n(depends-on svc.web svc.db)\n")
     (git! dir "add" "-A")
     (git! dir "commit" "-qm" "change")
-    (let [{:keys [since head files]} (stores/changed-data dir sdir nil)]
+    (let [{:keys [since head files]} (stores/changed-data sdk dir sdir nil)]
       (is (= sha since) "default reference is the pointer")
       (is (not= sha head))
       (is (some #(= "kimun/app.clj" (:path %)) files))
       (is (vector? (:anchors (first files))) "each changed file carries the anchors of its path"))
     (testing "`--since` wins over the pointer"
-      (is (= (:head (stores/pointer dir sdir)) (:since (stores/changed-data dir sdir "HEAD")))))))
+      (is (= (:head (stores/pointer dir sdir)) (:since (stores/changed-data sdk dir sdir "HEAD")))))))
 
 (deftest safe-git-changed-is-nil-outside-git
   (let [plain (ktu/temp-dir "kimun-ops-plain-")]
-    (is (nil? (stores/safe-git-changed plain (stores/seen-dir plain {} {})))))
+    (is (nil? (stores/safe-git-changed sdk plain (stores/seen-dir plain {} {})))))
   (let [[dir _] (repo! (ktu/temp-dir "kimun-ops-safe-"))]
-    (is (map? (stores/safe-git-changed dir (stores/seen-dir dir {} {}))))))
+    (is (map? (stores/safe-git-changed sdk dir (stores/seen-dir dir {} {}))))))
 
 (deftest eval-ro-reads-the-project-and-writes-nothing
   (let [[dir _] (repo! (ktu/temp-dir "kimun-ops-evalro-"))]
-    (is (= [3] (stores/eval-ro dir '(+ 1 2))))
-    (is (= {:term "svc.api"} (-> (stores/eval-ro dir '(about "svc.web")) first :results first :other))
+    (is (= [3] (stores/eval-ro sdk dir '(+ 1 2))))
+    (is (= {:term "svc.api"} (-> (stores/eval-ro sdk dir '(about "svc.web")) first :results first :other))
         "the project's declarations are what the evaluation reads")
     (is (not (fs/exists? (fs/path dir ".kimun"))) "no pointer is created by reading")))
 

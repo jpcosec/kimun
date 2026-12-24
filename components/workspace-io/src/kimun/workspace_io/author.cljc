@@ -20,3 +20,9 @@
   "The current instant as ISO-8601 UTC text to the second: `2026-11-28T10:00:00Z`."
   []
   (str (.truncatedTo (java.time.Instant/now) java.time.temporal.ChronoUnit/SECONDS)))
+
+(defn sdk-author
+  "The author of a write made through the SDK: `by`, else what `resolve-author`
+   finds in the environment and `root`, else \"kimun-sdk\"."
+  [root by]
+  (resolve-author by (into {} (System/getenv)) (str root) "kimun-sdk"))

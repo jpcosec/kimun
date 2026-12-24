@@ -16,7 +16,7 @@
             [kimun.declaration.interface :as declare]
             [kimun.include.interface :as include]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.sparql.interface :as sparql]
+            [kimun.sparql.interface.sparql :as sparql]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session])
   (:import [java.io File]))

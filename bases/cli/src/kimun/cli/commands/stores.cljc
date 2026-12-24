@@ -37,13 +37,13 @@
             (err/raise :cli/usage "`stores changed --since` needs a COMMIT" {:group "stores" :subcommand "changed"}))
         root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
-    (out/ok "stores changed" {:data (ops-stores/changed-data root sdir since)})))
+    (out/ok "stores changed" {:data (ops-stores/changed-data (:sdk opts) root sdir since)})))
 
 (defn- sense-data
   "Computes Sostén `{:mode :once :observed-at :certainty :consequences}` (+ `:changed` when in git)."
-  [root sdir]
-  (let [[cert cons] (ops-stores/eval-ro root '(certainty) '(consequences))
-        chg (ops-stores/safe-git-changed root sdir)]
+  [sdk root sdir]
+  (let [[cert cons] (ops-stores/eval-ro sdk root '(certainty) '(consequences))
+        chg (ops-stores/safe-git-changed sdk root sdir)]
     (cond-> {:mode :once
              :observed-at (author/now-iso)
              :certainty cert
@@ -56,18 +56,18 @@
   [_args opts {:keys [env cwd]}]
   (let [root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
-    (out/ok "stores sense" {:data (sense-data root sdir)})))
+    (out/ok "stores sense" {:data (sense-data (:sdk opts) root sdir)})))
 
 (defn health
   "`stores health [--full]`: Sostén anchor health verdict `{:verdict :status
    :moved :loose :missing}` (`needs-human` when any anchor fails to resolve,
    `degraded` when any supported node is `:moved` or `:loose`, else `ok`)."
-  [args _opts {:keys [cwd]}]
+  [args opts {:keys [cwd]}]
   (when (seq args)
     (err/raise :cli/usage "`stores health` takes no positional arguments"
                {:group "stores" :subcommand "health" :args (vec args)}))
   (let [root (project-session/project-root (or cwd "."))
-        [cert ancs] (ops-stores/eval-ro root '(certainty) '(anchors))
+        [cert ancs] (ops-stores/eval-ro (:sdk opts) root '(certainty) '(anchors))
         moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))
         loose (vec (sort (for [[k st] cert :when (= :loose st)] k)))
         missing (vec (distinct (sort (for [row ancs
@@ -119,9 +119,9 @@
 (defn- beat-data
   "Computes one heartbeat observation from the resident `detector` (`tick!`)
    plus optional git change summary, keeping `stores sense` `:data` identical."
-  [detector root sdir full?]
+  [sdk detector root sdir full?]
   (let [t (detector/tick! detector {:full? full?})
-        chg (ops-stores/safe-git-changed root sdir)]
+        chg (ops-stores/safe-git-changed sdk root sdir)]
     {:data (cond-> {:mode :once
                     :observed-at (:observed-at t)
                     :certainty (:certainty t)
@@ -158,7 +158,7 @@
     (.addShutdownHook runtime hook)
     (try
       (emit-line! {:event "started" :started-at (author/now-iso) :interval-ms interval-ms :beats beats})
-      (let [det (detector/open-detector root {:tolerant? true :memory? true})]
+      (let [det (detector/open-detector root {:tolerant? true :memory? true :sdk (:sdk opts)})]
         (reset! detector-box det)
         (loop [n 0 errors 0]
           (if (or (realized? stop) (and beats (>= n beats)))
@@ -167,7 +167,7 @@
               (with-meta (out/ok "stores heartbeat" {:data {:beats n :errors errors}})
                 {:streamed true}))
             (let [b-box (atom nil)
-                  res (errors/wrap #(let [b (beat-data det root sdir full?)]
+                  res (errors/wrap #(let [b (beat-data (:sdk opts) det root sdir full?)]
                                       (reset! b-box b)
                                       (out/ok "stores sense" {:data (:data b)})))
                   ok? (:ok res)

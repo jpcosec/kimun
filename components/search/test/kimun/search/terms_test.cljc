@@ -88,8 +88,8 @@
 
 (deftest the-public-interface-takes-a-db-or-a-session
   ;; legos (2026-12-16) consumes only kimun.<c>.interface.*
-  (let [iface-db (requiring-resolve 'kimun.search.interface/search-terms-in-db)
-        iface-s (requiring-resolve 'kimun.search.interface/search-terms)
+  (let [iface-db (requiring-resolve 'kimun.search.interface.search/search-terms-in-db)
+        iface-s (requiring-resolve 'kimun.search.interface.search/search-terms)
         open (requiring-resolve 'kimun.session.interface.session/open)
         s (open {:host @(requiring-resolve 'kimun.host.interface/host)})]
     (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3 :ranker :bm25})))))

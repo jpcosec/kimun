@@ -12,23 +12,23 @@
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
             [kimun.support.interface.support :as support]
-            [kimun.document-editor.interface :as authoring]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
-            [kimun.doc-generator.interface :as generate]
+            [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.include.interface :as include]
             [kimun.proposition.interface :as props]
             [kimun.languages.interface.languages :as languages]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.pkg.interface.resolver :as resolver]
-            [kimun.shacl.interface :as shacl]
+            [kimun.shacl.interface.shacl :as shacl]
             [kimun.scxml.interface :as scxml]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
             [kimun.project-session.interface :as project-session]
-            [kimun.sdk.interface :as sdk]
-            [kimun.vocabulary.interface :as grammar]))
+            [kimun.source-reading.interface.project :as source-project]
+            [kimun.vocabulary.interface.vocabulary :as grammar]))
 
 (def severities
   "Closed ordered set of diagnostic severity keywords returned by `diagnose`."
@@ -76,7 +76,7 @@
 
 (defn- check-anchors
   "Sostén anchor findings over the propositions `ps` of the tolerant session,
-   measured as `kimun stores health` measures them (`sdk/anchor-standing`, the
+   measured as `kimun stores health` measures them (`source-project/anchor-standing`, the
    input of `(certainty)`, and the anchor rows of `(anchors)`), without reading
    the declarations again: a node `:moved` or `:loose` is `:repairable`, an
    anchor whose inner locator its language does not support is `:expected`, and
@@ -91,7 +91,7 @@
                            ps)]
     (if (empty? anchor-ps)
       []
-      (let [standing (sdk/anchor-standing root anchor-ps)
+      (let [standing (source-project/anchor-standing root anchor-ps)
             cert (support/certainty standing)
             rows (declared-anchors/states host/host anchor-ps
                                           {:read-now read-now :languages languages/default})
@@ -397,7 +397,8 @@
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
    hint), or `:error`. Option `:only` filters `:findings` to one severity;
-   `:compact` compacts `.kimun/datalevin` atomically into v3 before diagnosing."
+   `:compact` compacts `.kimun/datalevin` atomically into v3 before diagnosing;
+   `:sdk` is the SDK of the session it opens (`project-session/open-project-session`)."
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
@@ -406,7 +407,7 @@
                        (engine/compact-dir! {:dir (str (fs/path root ".kimun" "datalevin"))}))
          read-now (project-session/project-reader root)
          repo-paths (project-session/repo-files root)
-         info (project-session/open-project-session (str root) {:memory true :read-only true :tolerant? true})]
+         info (project-session/open-project-session (str root) {:memory true :read-only true :tolerant? true :sdk (:sdk opts)})]
      (try
        (let [sess (:session info)
              snap (session/snapshot sess)

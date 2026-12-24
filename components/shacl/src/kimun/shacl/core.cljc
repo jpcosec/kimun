@@ -9,7 +9,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]
-            [kimun.semantic-engine.interface :as semantic]
+            [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.iri :as iri]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.support.interface.support :as support]
