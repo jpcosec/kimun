@@ -269,8 +269,6 @@ include:
   paths:
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
-  - desk/tasks/task-partir-rdf-por-lo-que-cada-parte-es.md
-  - desk/tasks/task-partir-pkg-por-lo-que-cada-parte-es.md
   - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
   - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
   - desk/tasks/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido.md
@@ -279,16 +277,8 @@ include:
   paths:
   - path: desk/reviews/task-partir-rdf-por-lo-que-cada-parte-es/preflight-1.md
     name: review-task-partir-rdf-por-lo-que-cada-parte-es-preflight-1
-  - path: desk/reviews/task-partir-pkg-por-lo-que-cada-parte-es/preflight-1.md
-    name: review-task-partir-pkg-por-lo-que-cada-parte-es-preflight-1
-  - path: desk/reviews/task-partir-models-por-lo-que-cada-parte-es/preflight-1.md
-    name: review-task-partir-models-por-lo-que-cada-parte-es-preflight-1
-  - path: desk/reviews/task-partir-pkg-por-lo-que-cada-parte-es/bundle-1.md
-    name: review-task-partir-pkg-por-lo-que-cada-parte-es-bundle-1
   - path: desk/reviews/task-partir-rdf-por-lo-que-cada-parte-es/bundle-1.md
     name: review-task-partir-rdf-por-lo-que-cada-parte-es-bundle-1
-  - path: desk/reviews/task-partir-models-por-lo-que-cada-parte-es/bundle-1.md
-    name: review-task-partir-models-por-lo-que-cada-parte-es-bundle-1
   - path: desk/reviews/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo/preflight-1.md
     name: review-task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo-preflight-1
   - path: desk/reviews/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo/bundle-1.md
