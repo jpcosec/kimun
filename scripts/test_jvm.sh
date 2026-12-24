@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # The test suite on the JVM, split among parallel processes.
 #   scripts/test_jvm.sh [FILTER…]     PARTS=2 processes by default
+#   ON=bb scripts/test_jvm.sh [FILTER…]     the same suite on Babashka
 # Prints failures and one TOTAL per part; exits 1 when any part is red.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 parts=${PARTS:-2}
 logs=$(mktemp -d)
-clojure -P -M:dev:test >/dev/null || exit 1
+run=(clojure -J-Xmx1500m -M:dev:test)
+if [ "${ON:-jvm}" = bb ]; then run=(bb); else clojure -P -M:dev:test >/dev/null || exit 1; fi
 pids=()
 for ((i = 0; i < parts; i++)); do
-  clojure -J-Xmx1500m -M:dev:test scripts/test_jvm.clj "$i" "$parts" "$@" >"$logs/$i.log" 2>&1 &
+  "${run[@]}" scripts/test_jvm.clj "$i" "$parts" "$@" >"$logs/$i.log" 2>&1 &
   pids+=($!)
 done
 status=0

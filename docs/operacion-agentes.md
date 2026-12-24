@@ -18,6 +18,8 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 - La JVM va con el mismo candado: `flock /tmp/kimun-bb.lock ~/bin/memcap 5 clojure -M:poly test`, o
   `PARTS=3 … ~/bin/memcap 6 scripts/test_jvm.sh` para la suite completa. `KIMUN_SEMANTIC_PYTHON`
   apunta un worktree al venv de `adapters/semantic` del checkout principal.
+- La suite completa en Babashka se reparte igual y suelta el candado antes que `bb test`:
+  `ON=bb PARTS=3 … ~/bin/memcap 4 scripts/test_jvm.sh`, más `bb lint`.
 - Todo `bb` o script que pueda crecer pasa por `~/bin/memcap [GB] cmd…` (3 GB por defecto). Dos OOM
   el 2026-10-08 tiraron el escritorio; los corpus grandes se procesan de a un ítem.
 - Nunca `git stash` con worktrees abiertos: el stash es común a todos. Para comparar contra el
