@@ -75,7 +75,7 @@
    metadata of the form, `^{:by \"jp\" :at \"2026-11-28T10:00:00Z\"} (explica a b)`, and nil
    without it (shown as «sin autor»). What a reader of `(reading …)` emits is
    `:how :observed` with `:by \"reading <file>:<line>\"`, the position of that `reading`. Each
-   `:also-at` entry is its position plus its own `:how` and `:by`. Relations, types, type
+   `:also-at` entry is its position plus its own `:how`, `:by`, `:reason` and `:replaces`. Relations, types, type
    bindings, views, plugins and commands carry `:how :declared` and `:by` the same way. A
    `:by` that is not a string is `:declare/bad-arg`. A relation use may also say why it was
    written and which proposition it stands in for, `^{:by \"jp\" :at \"…\" :reason \"el
@@ -221,7 +221,8 @@
    `b'` are already in tagged canonical node form, said by `by`: `:declared` (or
    the namespace's `:how`, e.g. `:observed`), or `:observed` by `*observer*` when
    it goes to a `collect` sink. Enforces R/A/B on `r` and `b'`. A declared one
-   carries the `:reason` and `:replaces` of its form (`note`, not part of `:id`)."
+   carries the `:reason` and `:replaces` of its form (`note`, not part of `:id`), also when it
+   repeats an earlier one (in its `:also-at` entry)."
   ([st r line a' b' by] (emit-nodes! st r line a' b' by nil))
   ([st r line a' b' by note]
   (let [{:keys [context file host ns-how ns-by]} @st
@@ -235,7 +236,8 @@
                   (fail :declare/bad-node (str "`" r "`: cannot be hashed: " (ex-message e)) line {:relation r})))
         at {:file file :line line}]
     (if-let [i (get-in @tgt [:index id])]
-      (do (swap! tgt update-in [:props i :also-at] (fnil conj []) (assoc at :how how :by by))
+      (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
+                 (merge (assoc at :how how :by by) (when-not *sink* note)))
           (nth (:props @tgt) i))
       (let [p (with-meta (cond-> {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by}
                            (and note (not *sink*)) (merge note))
@@ -638,7 +640,7 @@
 
 (defn- def-hook!
   "Validates and registers a declared `(def-hook name \"doc\" spec)` on `st`
-   (spec without its `:run` function); raises `:declare/bad-hook` (with `:file`
+   (spec without its `:run` function, which goes to `:hook-fns`); raises `:declare/bad-hook` (with `:file`
    and `:line`) on a blank docstring or an invalid spec
    (`kimun.kernel.graph.db/check-hook-spec`)."
   [st nm doc spec line by]
@@ -650,7 +652,7 @@
       (bad "needs a non-empty docstring: (def-hook name \"doc\" {:on #{:manual} ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-hook-spec spec))
     (let [entry {:name hook-str :doc doc :spec (dissoc spec :run) :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
-      (swap! st assoc-in [:hooks hook-str] entry)
+      (swap! st #(-> % (assoc-in [:hooks hook-str] entry) (assoc-in [:hook-fns hook-str] (:run spec))))
       entry)))
 
 (defn- expand-def-hook
@@ -1209,7 +1211,7 @@
                                     [(str c "/" r-name) k])))
          st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
                    :generated [] :generated-sets [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
-                   :commands {} :command-handlers {} :referred referred :referred-helpers referred-helpers
+                   :commands {} :command-handlers {} :hook-fns {} :referred referred :referred-helpers referred-helpers
                    :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
                    :active-canon active-canon :scope scope
                    :ns-how (:ns-how info) :ns-by (:ns-by info)})
@@ -1261,7 +1263,7 @@
                                             [sym @v])))
                                   pubs))))
            (catch Throwable e (rethrow e file 1)))]
-     (let [{:keys [relations props generated generated-sets readings types type-bindings plugins commands command-handlers views projections hooks store-namespace store-links]} @st
+     (let [{:keys [relations props generated generated-sets readings types type-bindings plugins commands command-handlers hook-fns views projections hooks store-namespace store-links]} @st
            recipes (reduce (fn [acc e] (if (some #(and (= (:path e) (:path %)) (identical? (:fn e) (:fn %))) acc) acc (conj acc e)))
                            [] generated)
            warnings (mapv (fn [nm] {:code :canon/shadowed :name nm :file file}) (:shadowed canon-info))]
@@ -1288,6 +1290,7 @@
           ::readers readings
           ::helpers helpers
           ::command-handlers command-handlers
+          ::hook-fns hook-fns
           :command-handlers command-handlers})))))
 
 (defn- check-generated-conflicts!
@@ -1334,6 +1337,11 @@
    of evaluated file `results`."
   [results]
   (into {} (map #(or (::command-handlers (meta %)) (:command-handlers (meta %))) results)))
+
+(defn hook-fns
+  "Merged map of hook name -> its `:run` function, from the metadata of file `results`."
+  [results]
+  (into {} (map #(::hook-fns (meta %))) results))
 
 (defn collect
   "Runs `f` (a call of a reader, made AFTER its file finished evaluating) on a limited thread

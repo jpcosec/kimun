@@ -87,7 +87,7 @@
                      "(near x (files \"docs/*.md\"))"
                      "(near x (generated \"out/a.md\" (fn [_] \"\")))"
                      "(assert-prop b/dep y z)"
-                     "(b/dep x y)"
+                     "^{:reason \"again\"} (b/dep x y)"
                      "(b/label x (b/twice \"equis\"))"
                      "(doseq [n [\"p\" \"q\"]] (near (symbol n) x))"
                      "(type-of x b/Module)"
@@ -128,9 +128,6 @@
    ["a blank :reason"
     (str header "^{:reason \"\"} (dep a b)")
     subjects :declare/bad-arg ["a"]]
-   ["the :reason of a repeated proposition"
-    (str header "(dep a b)\n^{:reason \"r\"} (dep a b)")
-    #(mapv :reason (:also-at (first %))) [nil] ["r"]]
    ["a generated path outside the project"
     (str header "(dep a (generated \"../x\" (fn [_] \"\")))")
     subjects :declare/bad-generated ["a"]]

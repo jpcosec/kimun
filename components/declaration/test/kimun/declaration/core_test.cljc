@@ -292,3 +292,13 @@
     (is (= 1 (count (of "vocab.sh/or"))) "one list")
     (is (= 2 (count (:b (first (of "vocab.sh/or"))))))
     (is (= (set (map :id props)) session-ids) "the session reads the same propositions")))
+
+(deftest a-repeated-proposition-keeps-the-reason-of-each-use
+  (let [r (declare/read-declarations "(ns r)\n(relation dep \"D.\")\n(dep a b)\n^{:by \"ana\" :reason \"seen again\"} (dep a b)" "r.clj")]
+    (is (= [{:file "r.clj" :line 4 :how :declared :by "ana" :reason "seen again"}]
+           (:also-at (first (:propositions r)))))))
+
+(deftest the-function-of-a-hook-travels-in-the-metadata
+  (let [results (declare/read-project [{:file "h.clj" :text "(ns h)\n(def-hook noted \"N.\" {:on #{:manual} :effect :calculate :scope :calculate :run (fn [x] [:ran x])})"}])]
+    (is (= [:ran 1] ((get (declare/hook-fns results) "noted") 1)))
+    (is (not (contains? (get-in (first results) [:hooks "noted" :spec]) :run)))))

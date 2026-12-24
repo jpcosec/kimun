@@ -27,6 +27,8 @@
 
 (defn generated-sets "Delegates to `kimun.declaration.core/generated-sets`; see the component interface." [& args] (apply impl/generated-sets args))
 
+(defn hook-fns "Delegates to `kimun.declaration.core/hook-fns`; see the component interface." [& args] (apply impl/hook-fns args))
+
 (defn strip-matching-form "Delegates to `kimun.declaration.core/strip-matching-form`; see the component interface." [& args] (apply impl/strip-matching-form args))
 
 (defn validate-file-in-graph "Delegates to `kimun.declaration.core/validate-file-in-graph`; see the component interface." [& args] (apply impl/validate-file-in-graph args))
