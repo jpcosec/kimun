@@ -13,7 +13,7 @@
             [kimun.cli.main :as main]
             [kimun.datalevin.interface :as datalevin]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.http.core :as h]
             [kimun.mcp.mcp :as mcp]
             [kimun.test-util.interface :as ktu]))
@@ -194,7 +194,7 @@
         (is (fs/exists? (fs/path dir "docs" "live-note.md")))))))
 
 (deftest a-plugin-command-asks-for-the-shacl-verdict
-  (if-not (fs/exists? (rdf-process/python-path))
+  (if-not (fs/exists? (semantic/python-path))
     (is true "semantic adapter not installed here; pySHACL path skipped")
     (let [dir (ktu/temp-dir "kimun-plugin-shacl-")]
       (fs/create-dirs (fs/path dir "kimun"))

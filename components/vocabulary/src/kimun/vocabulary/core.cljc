@@ -8,10 +8,9 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
-            [kimun.rdf.interface.engine :as engine]
-            [kimun.rdf.interface.process :as process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.rdf.interface.turtle :as turtle]
-            [kimun.rdf.interface.vocab :as vocab]
+            [kimun.vocabulary.compiler :as vocab]
             [kimun.session.interface.session :as session]))
 
 (defn- usage!
@@ -183,7 +182,7 @@
        :actual-sha256 actual-sha}
       (let [fmt (rdf-format-of nil entry src-path)
             src-text (slurp (str src-path))
-            triples (:triples (engine/triples en src-text fmt))
+            triples (:triples (semantic/triples en src-text fmt))
             compiled (vocab/compile-vocab triples {:prefix p
                                                    :iri (:iri meta-m)
                                                    :source src-rel
@@ -202,10 +201,10 @@
             lost-triples (set (keep :triple (:lost compiled)))
             kept-triples (remove lost-triples triples)
             expected-nt (triples->nt kept-triples)
-            iso-minus (engine/isomorphic en {:text (:text exported) :format :turtle} {:text expected-nt :format :nt})
+            iso-minus (semantic/isomorphic en {:text (:text exported) :format :turtle} {:text expected-nt :format :nt})
             iso-full (if (empty? lost-triples)
                        iso-minus
-                       (engine/isomorphic en {:text (:text exported) :format :turtle} {:text src-text :format fmt}))]
+                       (semantic/isomorphic en {:text (:text exported) :format :turtle} {:text src-text :format fmt}))]
         {:prefix p
          :ns (:ns meta-m)
          :iri (:iri meta-m)
@@ -250,8 +249,8 @@
         out-rel (rel-path cwd out-path)
         src-text (slurp (str src-path))
         {:keys [vocabs relations]} (scan-compiled-dir vocab-dir manifest prefix)
-        en (process/engine)
-        triples (:triples (engine/triples en src-text fmt))
+        en (semantic/engine)
+        triples (:triples (semantic/triples en src-text fmt))
         compiled (vocab/compile-vocab triples {:prefix prefix
                                                :iri iri
                                                :source src-rel
@@ -312,7 +311,7 @@
                               "); add them to the manifest or run `vocab check PREFIX`")
                          "no compiled vocabularies found in resources/kimun/vocab/")
                        {:compiled (vec compiled)}))
-        en (process/engine)
+        en (semantic/engine)
         known (scan-compiled-dir vocab-dir manifest nil)
         results (mapv #(check-one cwd vocab-dir manifest en known %) prefixes)
         stale (filterv #(= :stale (:status %)) results)

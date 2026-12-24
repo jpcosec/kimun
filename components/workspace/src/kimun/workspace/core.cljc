@@ -16,7 +16,7 @@
             [kimun.declaration.interface :as declare]
             [kimun.include.interface :as include]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.rdf.interface.sparql :as rdf-sparql]
+            [kimun.sparql.interface :as sparql]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session])
   (:import [java.io File]))
@@ -502,6 +502,6 @@
 
 (defn sparql
   "Read-only SPARQL `query` over the live db of `session`
-   (`kimun.lib.rdf.sparql/query`; `opts` `:contexts`, `:limit`)."
+   (`kimun.sparql.core/query`; `opts` `:contexts`, `:limit`)."
   [session query opts]
-  (rdf-sparql/query (:db (session/snapshot session)) query opts))
+  (sparql/query (:db (session/snapshot session)) query opts))

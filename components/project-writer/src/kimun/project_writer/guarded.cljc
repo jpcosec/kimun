@@ -9,8 +9,8 @@
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host]
             [kimun.action.interface.executor :as exec]
-            [kimun.rdf.interface.process :as rdf-process]
-            [kimun.rdf.interface.shapes :as rdf-shapes]
+            [kimun.semantic-engine.interface :as semantic]
+            [kimun.shacl.interface :as shacl]
             [kimun.session.interface.session :as session]
             [kimun.vocabulary.interface :as grammar]
             [kimun.workspace-io.interface.activity :as activity]
@@ -68,10 +68,10 @@
                               s (session/open {:root (str root) :sources srcs})]
                           (:db (session/snapshot s)))
                         (:db (session/snapshot session)))]
-        (:results (rdf-shapes/validate-shapes
+        (:results (shacl/validate-shapes
                    host/host
                    target-db
-                   (rdf-process/engine)
+                   (semantic/engine)
                    {:shape (when shape-name (str shape-name))
                     :read-now overlaid
                     :grammar-db (grammar/grammar-db)}))))))

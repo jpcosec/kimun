@@ -7,7 +7,7 @@
             [kimun.ontology-bridge.interface :as bridge]
             [kimun.package-contract.interface :as contracts]
             [kimun.host.interface :as default-host]
-            [kimun.rdf.interface.process :as rdf-process]))
+            [kimun.semantic-engine.interface :as semantic]))
 
 (def ^:private host default-host/host)
 
@@ -82,7 +82,7 @@
 
 (deftest bridge-pyshacl-conformance-and-violation-test
   (let [semantic-ok? (try
-                       (boolean (rdf-process/python-path))
+                       (boolean (semantic/python-path))
                        (catch Throwable _ false))]
     (if-not semantic-ok?
       (println "SKIP bridge-pyshacl-conformance-and-violation-test: semantic adapter unavailable")

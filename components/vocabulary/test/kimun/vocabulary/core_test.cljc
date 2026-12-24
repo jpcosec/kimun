@@ -5,8 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.rdf.interface.engine :as engine]
-            [kimun.rdf.interface.process :as process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.vocabulary.core :as vocab]
             [kimun.test-util.interface :as ktu]))
 
@@ -42,7 +41,7 @@
   (try (f) nil (catch Exception e (or (:type (ex-data e)) (ex-message e)))))
 
 (defn- adapter? []
-  (try (engine/health (process/engine)) true (catch Exception _ false)))
+  (try (semantic/health (semantic/engine)) true (catch Exception _ false)))
 
 (deftest usage-declared-and-missing-are-errors
   (let [dir (project!)]

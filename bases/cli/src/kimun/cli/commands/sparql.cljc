@@ -1,7 +1,7 @@
 (ns kimun.cli.commands.sparql
   "The `kimun sparql` command group: evaluates read-only SPARQL queries (SELECT,
    ASK, CONSTRUCT, DESCRIBE) over the project's TriG projection using
-   `kimun.lib.rdf.sparql`."
+   `kimun.sparql.core`."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]

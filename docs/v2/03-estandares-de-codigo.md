@@ -36,8 +36,8 @@ Decisiones que siguen valiendo sobre bricks concretos:
   aislado de las declaraciones vive en `kimun.sdk.core/session-executor`; `action` no
   requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
   función `:fingerprint` que recibe `run!` (el hash de `kimun.anchoring.declared/states`).
-- **`kimun.rdf` habla con los motores semánticos por un puerto** (2026-12-01):
-  `kimun.rdf.engine/SemanticEngine` y su implementación `kimun.rdf.process`, que
+- **`kimun.semantic-engine` habla con los motores semánticos por un puerto** (2026-12-01):
+  `kimun.semantic-engine.engine/SemanticEngine` y su implementación `kimun.semantic-engine.process`, que
   arranca una vez por proceso bb el adaptador Python de `adapters/semantic/` (stdio, una
   línea JSON por petición; nada escucha en un puerto) y guarda su estado en un átomo de la
   librería. De fuera usa `clojure.*`, `babashka.*` y `cheshire.*`.

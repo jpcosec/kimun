@@ -21,7 +21,7 @@
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
             [kimun.pkg.interface.resolver :as resolver]
-            [kimun.rdf.interface.shapes :as rdf-shapes]
+            [kimun.shacl.interface :as shacl]
             [kimun.scxml.interface :as scxml]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
@@ -144,7 +144,7 @@
    `:error`; `sh:Warning` and `sh:Info` are `:expected` (reported, they do not
    block). A project without shapes yields nothing."
   [sess db]
-  (if-not (str/includes? (str (rdf-shapes/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
+  (if-not (str/includes? (str (shacl/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
     []
     (try
       (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))]

@@ -9,8 +9,8 @@
             [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.document-editor.interface :as authoring]
             [kimun.proposition.interface :as props]
-            [kimun.rdf.interface.process :as rdf-process]
-            [kimun.rdf.interface.shapes :as rdf-shapes]
+            [kimun.semantic-engine.interface :as semantic]
+            [kimun.shacl.interface :as shacl]
             [kimun.typing.interface.typing :as typing]
             [kimun.vocabulary.interface :as grammar]))
 
@@ -81,10 +81,10 @@
                       p (first (filter #(= id (:id %)) (:propositions db)))]
                   (when-not p
                     (err/raise :query/unknown-proposition (str "no proposition with id " id) {:id id}))
-                  (when-not (fs/exists? (rdf-process/python-path))
+                  (when-not (fs/exists? (semantic/python-path))
                     (err/raise :semantic/unavailable "the operational value needs the SHACL engine; create it with `bb semantic-env`" {}))
                   (operational-value-in db p
-                                        (rdf-shapes/validate-shapes host/host db (rdf-process/engine)
+                                        (shacl/validate-shapes host/host db (semantic/engine)
                                                                     {:read-now read-now :grammar-db (grammar/grammar-db)})
                                         :context (:context opts))))]
        (fn
@@ -95,16 +95,16 @@
      (fn []
        (let [db (current-db)
              base (typing/validate host/host db {:read-now read-now})]
-         (if (fs/exists? (rdf-process/python-path))
-           (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
+         (if (fs/exists? (semantic/python-path))
+           (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
            base)))
 
      'type-report
      (fn []
        (let [db (current-db)
              base (typing/validate host/host db {:read-now read-now})
-             val-res (if (fs/exists? (rdf-process/python-path))
-                       (assoc base :shacl (rdf-shapes/validate-shapes host/host db (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
+             val-res (if (fs/exists? (semantic/python-path))
+                       (assoc base :shacl (shacl/validate-shapes host/host db (semantic/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
                        base)]
          {:types (db/types db)
           :bindings (db/typed-nodes db)

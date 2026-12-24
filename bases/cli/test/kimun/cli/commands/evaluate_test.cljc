@@ -7,7 +7,7 @@
             [babashka.process]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.test-util.interface :as ktu]))
 
 (defn- run [dir & argv] (:envelope (main/run (vec argv) {"USER" "tester"} (str dir))))
@@ -56,7 +56,7 @@
 ;; Facts read in one context and shapes declared in another: only --context judges
 ;; the facts against those shapes.
 (deftest check-judges-the-facts-against-the-shapes-of-another-context
-  (if-not (fs/exists? (rdf-process/python-path))
+  (if-not (fs/exists? (semantic/python-path))
     (is true "semantic adapter not installed here; pySHACL path skipped")
     (let [dir (ktu/temp-dir "kimun-eval-context-")
           data (str (fs/path dir "kimun" "datos.clj"))
@@ -107,7 +107,7 @@
         (is (= "lifecycle/active" (get-in (run dir "next" "lifecycle/item-a") [:data :state])))))))
 
 (deftest next-refuses-to-advance-a-subject-that-violates-its-shapes
-  (if-not (fs/exists? (rdf-process/python-path))
+  (if-not (fs/exists? (semantic/python-path))
     (is true "semantic adapter not installed here; pySHACL path skipped")
     (let [dir (ktu/temp-dir "kimun-eval-guard-")
           file (str (fs/path dir "kimun" "piezas.clj"))

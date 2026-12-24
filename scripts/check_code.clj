@@ -94,7 +94,6 @@
   {"declare" 5250
    "models"  3100
    "ops"     4650
-   "rdf"     2850
    "session" 2900})
 
 (def requiring-resolve-allowlist

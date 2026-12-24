@@ -4,19 +4,17 @@
             [kimun.base.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
-            [kimun.rdf.interface.engine :as rdf-engine]
-            [kimun.rdf.interface.overlaps :as rdf-overlaps]
-            [kimun.rdf.interface.process :as rdf-process]
-            [kimun.rdf.interface.reason :as rdf-reason]
-            [kimun.rdf.interface.shapes :as rdf-shapes]
-            [kimun.rdf.interface.sparql :as rdf-sparql]
+            [kimun.semantic-engine.interface :as semantic]
+            [kimun.reasoner.interface :as reasoner]
+            [kimun.shacl.interface :as shacl]
+            [kimun.sparql.interface :as sparql]
             [kimun.rdf.interface.turtle :as rdf]
             [kimun.session.interface.session :as session]
-            [kimun.vocabulary.interface :as grammar]))
+            [kimun.vocabulary.interface :as vocabulary]))
 
 (defn- anchor-resolution
   "The resolution of the anchors of `db` as the RDF export takes it (option
-   `:anchors`, `kimun.lib.rdf.turtle/resolved-anchors`): their states now
+   `:anchors`, `kimun.rdf.turtle/resolved-anchors`): their states now
    (`kimun.kernel.anchoring.declared/states` with `languages/default` over
    `read-now`) and the text of their files. A declaration whose locator does
    not read leaves every anchor without selectors (the export lists them in
@@ -32,7 +30,7 @@
     (rdf/resolved-anchors rows texts)))
 
 (defn- rdf-opts
-  "The options of `kimun.lib.rdf.turtle/compile-db` from SDK `opts`: `:format`
+  "The options of `kimun.rdf.turtle/compile-db` from SDK `opts`: `:format`
    as a keyword (a string from JSON clients too), `:contexts` as a set, and
    `:anchors` the resolution of the anchors of `db` over `read-now`
    (`anchor-resolution`), so each one carries its Web Annotation selectors."
@@ -47,7 +45,7 @@
   [db opts]
   (let [out (rdf/compile-db db opts)
         ref-out (rdf/compile-nquads db opts)
-        r (rdf-engine/isomorphic (rdf-process/engine)
+        r (semantic/isomorphic (semantic/engine)
                                  {:text (:text out) :format (:format out)}
                                  {:text (:text ref-out) :format :nquads})]
     {:isomorphic (:isomorphic r)
@@ -64,10 +62,10 @@
   (let [_ nil]
     {'validate-shapes
      (fn
-       ([] (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine) {:read-now read-now :grammar-db (grammar/grammar-db)}))
+       ([] (shacl/validate-shapes host/host (current-db) (semantic/engine) {:read-now read-now :grammar-db (vocabulary/grammar-db)}))
        ([shape-name]
-        (rdf-shapes/validate-shapes host/host (current-db) (rdf-process/engine)
-                                    {:read-now read-now :shape (when shape-name (str shape-name)) :grammar-db (grammar/grammar-db)})))
+        (shacl/validate-shapes host/host (current-db) (semantic/engine)
+                                    {:read-now read-now :shape (when shape-name (str shape-name)) :grammar-db (vocabulary/grammar-db)})))
 
      'export-rdf
      (fn
@@ -80,25 +78,25 @@
        ([opts] (let [d (current-db)] (rdf-check d (rdf-opts d read-now opts)))))
 
      'semantic-health
-     (fn [] (rdf-engine/health (rdf-process/engine)))
+     (fn [] (semantic/health (semantic/engine)))
 
      'sparql
      (fn
-       ([q] (rdf-sparql/query (current-db) q {}))
-       ([q opts] (rdf-sparql/query (current-db) q (or opts {}))))
+       ([q] (sparql/query (current-db) q {}))
+       ([q opts] (sparql/query (current-db) q (or opts {}))))
 
      'reason
      (fn
        ([] (let [_ (ensure-writable! "reason")
-                 {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) {:grammar-db (grammar/grammar-db)})]
+                 {:keys [ops result]} (reasoner/reason-ops host/host (current-db) (semantic/engine) {:grammar-db (vocabulary/grammar-db)})]
              (when (seq ops) (session/transact! @session-box ops))
              result))
        ([opts] (let [_ (ensure-writable! "reason")
-                     {:keys [ops result]} (rdf-reason/reason-ops host/host (current-db) (rdf-process/engine) (assoc (or opts {}) :grammar-db (grammar/grammar-db)))]
+                     {:keys [ops result]} (reasoner/reason-ops host/host (current-db) (semantic/engine) (assoc (or opts {}) :grammar-db (vocabulary/grammar-db)))]
                  (when (seq ops) (session/transact! @session-box ops))
                  result)))
 
      'vocab-overlaps
      (fn
-       ([] (rdf-overlaps/compute-overlaps {}))
-       ([opts] (rdf-overlaps/compute-overlaps (or opts {}))))}))
+       ([] (vocabulary/compute-overlaps {}))
+       ([opts] (vocabulary/compute-overlaps (or opts {}))))}))

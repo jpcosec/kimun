@@ -9,3 +9,9 @@
 (defn nt-term "Delegates to `kimun.rdf.turtle/nt-term`; see the component interface." [& args] (apply impl/nt-term args))
 
 (defn resolved-anchors "Delegates to `kimun.rdf.turtle/resolved-anchors`; see the component interface." [& args] (apply impl/resolved-anchors args))
+
+(defn compile-quads "Delegates to `kimun.rdf.turtle/compile-quads`; see the component interface." [& args] (apply impl/compile-quads args))
+
+(defn quads "Delegates to `kimun.rdf.turtle/quads`; see the component interface." [& args] (apply impl/quads args))
+
+(defn type-shape-quads "Delegates to `kimun.rdf.turtle/type-shape-quads`; see the component interface." [& args] (apply impl/type-shape-quads args))

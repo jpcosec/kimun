@@ -37,7 +37,7 @@
 
 (def primitives
   "Authoritative manifest of all `specir.core` primitive kinds and relations.
-   Downstream projections (e.g. `kimun.rdf.specir-project`) must cover every
+   Downstream projections (e.g. `kimun.specir-rdf.core`) must cover every
    entry here with `:lost []`."
   {:context context-name
    :kinds primitive-kinds

@@ -5,7 +5,7 @@
    `{:conforms bool :violations [...] :lost [...] :diff {...} :dry-run true :candidate ...}`."
   (:require [kimun.graph.interface.db :as db]
             [kimun.ontology-bridge.bridge :as bridge]
-            [kimun.rdf.interface.specir-project :as specir-rdf]
+            [kimun.specir-rdf.interface :as specir-rdf]
             [kimun.specir-core.interface :as specir]))
 
 (defn- prop-ids

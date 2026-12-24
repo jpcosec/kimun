@@ -9,7 +9,6 @@
         kimun/git          {:local/root "../../components/git"}
         kimun/host         {:local/root "../../components/host"}
         kimun/tree-sitter  {:local/root "../../components/tree-sitter"}
-        kimun/specir-core {:local/root "../../components/specir-core"}
         kimun/trees       {:local/root "../../components/trees"}}
  :aliases {:test {:extra-paths []
                   :extra-deps {}}}}

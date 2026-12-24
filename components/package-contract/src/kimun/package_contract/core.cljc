@@ -15,8 +15,7 @@
             [kimun.query.interface.datalog :as datalog]
             [kimun.declaration.interface :as declare]
             [kimun.pkg.interface.manifest :as manifest]
-            [kimun.rdf.interface.engine :as rdf-engine]
-            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.rdf.interface.turtle :as turtle]))
 
 ;; ---------------------------------------------------------------------------
@@ -94,7 +93,7 @@
 
 (defn make-rdf-engine
   "Creates a Ring 2 `DerivedEngine` projecting canonical `db` to TriG via
-   `kimun.lib.rdf.turtle/compile-db` and querying with `SemanticEngine/sparql`."
+   `kimun.rdf.turtle/compile-db` and querying with `SemanticEngine/sparql`."
   ([] (make-rdf-engine nil))
   ([eng]
    (let [state (atom {:trig nil :triples 0 :sha256 nil})]
@@ -110,8 +109,8 @@
          (let [{:keys [trig]} @state]
            (when-not trig
              (err/raise :pkg/engine-not-synced "RDF derived engine must be synced before query" {}))
-           (let [e (or eng (rdf-process/engine))]
-             (rdf-engine/sparql e {:text trig :format :trig} (str sparql-str)))))
+           (let [e (or eng (semantic/engine))]
+             (semantic/sparql e {:text trig :format :trig} (str sparql-str)))))
        (verify [_ db]
          (let [{:keys [sha256 triples]} @state
                fresh (:text (turtle/compile-db db {:format :trig}))]

@@ -7,13 +7,12 @@
             [kimun.cli.main :as main]
             [kimun.graph.interface.db :as db]
             [kimun.declaration.interface :as declare]
-            [kimun.rdf.interface.engine :as engine]
-            [kimun.rdf.interface.process :as process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
 
 (defn- available? []
-  (try (engine/health (process/engine)) true
+  (try (semantic/health (semantic/engine)) true
        (catch clojure.lang.ExceptionInfo e
          (when (System/getenv "CI") (throw e))
          false)))

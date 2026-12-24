@@ -6,8 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.vocab :as cmd]
-            [kimun.rdf.interface.engine :as engine]
-            [kimun.rdf.interface.process :as process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private ttl
@@ -21,7 +20,7 @@
   "{:mini {:iri \"urn:kimun:test:mini:\" :format :turtle :url \"https://example.invalid/mini\"}}\n")
 
 (defn- adapter? []
-  (try (engine/health (process/engine)) true (catch Exception _ false)))
+  (try (semantic/health (semantic/engine)) true (catch Exception _ false)))
 
 (defn- project!
   []

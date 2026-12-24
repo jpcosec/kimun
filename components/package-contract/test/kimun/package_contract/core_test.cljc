@@ -13,7 +13,7 @@
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.package-contract.core :as contracts]
-            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
             [kimun.envelope.interface :as envelope]
@@ -60,7 +60,7 @@
       (is (= #{"term:UI.view.dashboard" "term:UI.view.panel"} (set (:result res))))))
 
   (testing "RDF/TriG derived engine rebuilds cleanly after reset!"
-    (when (fs/exists? (rdf-process/python-path))
+    (when (fs/exists? (semantic/python-path))
       (let [eng (contracts/make-rdf-engine)
             res (contracts/verify-ring2-engine
                  eng sample-db "SELECT ?s WHERE { ?s ?p ?o } ORDER BY ?s")]

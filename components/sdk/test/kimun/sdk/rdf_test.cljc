@@ -3,11 +3,11 @@
    `export-rdf` (read-only, deterministic, `:contexts`), `export-rdf-check`
    (isomorphism through the semantic adapter, with the keys the task fixes) and
    `semantic-health`. The adapter-backed ones skip as
-   `kimun.lib.rdf.process-test/available?` says."
+   `kimun.semantic-engine.process-test/available?` says."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.rdf.process-test :as pt]
+            [kimun.semantic-engine.process-test :as pt]
             [kimun.plugin.interface :as plugin]
             [kimun.test-util.interface :as tu]))
 

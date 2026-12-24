@@ -48,6 +48,12 @@
         kimun/projection   {:local/root "../../components/projection"}
         kimun/query        {:local/root "../../components/query"}
         kimun/rdf          {:local/root "../../components/rdf"}
+        kimun/semantic-engine {:local/root "../../components/semantic-engine"}
+        kimun/shacl        {:local/root "../../components/shacl"}
+        kimun/reasoner     {:local/root "../../components/reasoner"}
+        kimun/sparql       {:local/root "../../components/sparql"}
+        kimun/embeddings   {:local/root "../../components/embeddings"}
+        kimun/specir-rdf   {:local/root "../../components/specir-rdf"}
         kimun/plugin       {:local/root "../../components/plugin"}
         kimun/project-session {:local/root "../../components/project-session"}
         kimun/scxml        {:local/root "../../components/scxml"}

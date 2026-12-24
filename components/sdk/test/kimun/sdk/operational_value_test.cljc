@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.project-session.interface :as project-session]
             [kimun.sdk.types :as types]
-            [kimun.rdf.interface.process :as rdf-process]
+            [kimun.semantic-engine.interface :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
 
@@ -41,7 +41,7 @@
                                         :source-shape "PersonShape"}]})))))))
 
 (deftest operational-value-through-the-session-with-pyshacl
-  (if-not (fs/exists? (rdf-process/python-path))
+  (if-not (fs/exists? (semantic/python-path))
     (is true "semantic adapter not installed here; pySHACL path skipped")
     (let [dir (ktu/temp-dir "kimun-opval-")]
       (fs/create-dirs (fs/path dir "kimun"))

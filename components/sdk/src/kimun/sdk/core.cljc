@@ -35,8 +35,8 @@
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.extractor.interface :as extractor]
             [kimun.typed-document.interface :as typed-document]
-            [kimun.rdf.interface.process :as rdf-process]
-            [kimun.rdf.interface.shapes :as rdf-shapes]
+            [kimun.semantic-engine.interface :as semantic]
+            [kimun.shacl.interface :as shacl]
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.package-scaffold.interface :as ops-pkg]
             [kimun.sdk.graph :as sdk-graph]
@@ -317,9 +317,9 @@
                 all-rts (or cached-rts
                             (when computed (mapv :roundtrip (:docs computed)))
                             [])
-                shape-res (when (and (seq projs) (fs/exists? (rdf-process/python-path)))
-                            (rdf-shapes/validate-shapes
-                             host/host db (rdf-process/engine)
+                shape-res (when (and (seq projs) (fs/exists? (semantic/python-path)))
+                            (shacl/validate-shapes
+                             host/host db (semantic/engine)
                              {:read-now read-now
                               :shape (when target (get-in target [:spec :shape]))
                               :grammar-db (grammar/grammar-db)}))

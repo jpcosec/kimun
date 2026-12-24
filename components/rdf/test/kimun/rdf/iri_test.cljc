@@ -1,5 +1,5 @@
 (ns kimun.rdf.iri-test
-  "Tests for `kimun.lib.rdf.iri`: percent-encoding, the IRI of every kind of
+  "Tests for `kimun.rdf.iri`: percent-encoding, the IRI of every kind of
    thing, its inverse `iri->ref`, and the literal rules."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.ref :as ref]

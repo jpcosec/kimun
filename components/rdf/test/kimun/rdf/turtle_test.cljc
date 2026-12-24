@@ -1,5 +1,5 @@
 (ns kimun.rdf.turtle-test
-  "Tests for `kimun.lib.rdf.turtle`: a golden of bytes for a fixed session that
+  "Tests for `kimun.rdf.turtle`: a golden of bytes for a fixed session that
    goes through every rule of `rules` (typed literals `#xsd`, `#lang`, `#inst`,
    a proposition as a term, `:replaces`, the four `:how`, a context with an
    `:iri`), determinism, `:lost`, the `:contexts` filter and the N-Quads

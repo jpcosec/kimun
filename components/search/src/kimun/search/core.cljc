@@ -7,7 +7,7 @@
             [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as graph-db]
             [kimun.base.interface.err :as err]
-            [kimun.rdf.interface.embeddings :as embeddings]
+            [kimun.embeddings.interface :as embeddings]
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]

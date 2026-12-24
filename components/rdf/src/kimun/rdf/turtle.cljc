@@ -6,10 +6,10 @@
    It says its rules (`rules`, a public table of data), gives the same bytes for
    the same input, and is checked back: `compile-nquads` writes the same triples
    one per line, the plain reference the Turtle/TriG is compared with by graph
-   isomorphism (`kimun.lib.rdf.engine`, rdflib). What has no rule goes to
+   isomorphism (`kimun.semantic-engine.engine`, rdflib). What has no rule goes to
    `:lost` as `{:what :id :reason}`; nothing is dropped in silence.
 
-   Determinism: `@prefix` lines sorted by prefix (all of `kimun.lib.rdf.iri/namespaces`,
+   Determinism: `@prefix` lines sorted by prefix (all of `kimun.rdf.iri/namespaces`,
    always); the default graph first, then the named graphs sorted by IRI;
    subjects, predicates and objects sorted by their N-Triples form; strings
    escaped as Turtle 1.1 §6.4 (`\\t \\b \\n \\r \\f \\\" \\\\`, other control
@@ -34,8 +34,8 @@
   "The projection rules, as data: `{:id :from :to :reversible}`. `:from` is the
    kimun form, `:to` the triples it becomes (`[subject predicate object graph]`,
    a graph of nil is the graph of the context, or the default graph without
-   one); `:reversible` says whether `kimun.lib.rdf.iri/iri->ref` and the triples
-   give the form back. `<x>` is the IRI of `x` (`kimun.lib.rdf.iri`), `P` is
+   one); `:reversible` says whether `kimun.rdf.iri/iri->ref` and the triples
+   give the form back. `<x>` is the IRI of `x` (`kimun.rdf.iri`), `P` is
    `urn:kimun:prop:<id>` and `G` the graph `urn:kimun:context:kimun.provenance`."
   [{:id :proposition
     :from '(R A B)
@@ -175,7 +175,7 @@
 
 (defn nt-term
   "The N-Triples form of the RDF term `t` (`{:iri}`, `{:bnode}`, or a literal of
-   `kimun.lib.rdf.iri/literal`)."
+   `kimun.rdf.iri/literal`)."
   [t]
   (cond
     (:iri t) (nt-iri (:iri t))
@@ -351,7 +351,7 @@
       (nil? s) {:lost [{:what :proposition :id (:id p)
                         :reason (str "its A " (pr-str (:a p)) " is a literal; an RDF subject is an IRI")}]}
       (nil? obj) {:lost [{:what :proposition :id (:id p)
-                          :reason (str "its B " (pr-str (:b p)) " is a literal with no rule (kimun.lib.rdf.iri/literal)")}]}
+                          :reason (str "its B " (pr-str (:b p)) " is a literal with no rule (kimun.rdf.iri/literal)")}]}
       :else
       (let [{o :term extra :extra} obj
             base (into [[s pred o g]] (map #(conj % g) extra))]

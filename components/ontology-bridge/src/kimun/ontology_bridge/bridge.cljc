@@ -8,8 +8,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.package-contract.interface :as contracts]
-            [kimun.rdf.interface.engine :as rdf-engine]
-            [kimun.rdf.interface.process :as rdf-process]))
+            [kimun.semantic-engine.interface :as semantic]))
 
 (defn make-bridge
   "Constructs a normalized declarative bridge map:
@@ -157,8 +156,8 @@
              tgt-props (vec (:propositions target-db))
              turtle (props->turtle to tgt-props)
              shacl-res (when (and validate-shacl? target-shapes-turtle)
-                         (let [eng (or engine (rdf-process/engine))]
-                           (rdf-engine/validate eng
+                         (let [eng (or engine (semantic/engine))]
+                           (semantic/validate eng
                                                 {:text turtle :format :turtle}
                                                 {:text target-shapes-turtle :format :turtle})))]
          (cond-> (contracts/ring3-envelope
