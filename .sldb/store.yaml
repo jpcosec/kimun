@@ -273,6 +273,14 @@ include:
   - desk/tasks/task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias.md
   - desk/tasks/task-poly-test-repl-de-development-y-poly-check-en-ci.md
   - desk/tasks/task-sacar-las-capas-y-anillos-las-dependencias-entre-bricks-las-revisa-poly.md
+- model: ReviewDoc
+  paths:
+  - path: desk/reviews/task-kimun-corre-en-la-jvm-con-su-suite-en-verde/preflight-1.md
+    name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-preflight-1
+  - path: desk/reviews/task-kimun-corre-en-la-jvm-con-su-suite-en-verde/preflight-2.md
+    name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-preflight-2
+  - path: desk/reviews/task-kimun-corre-en-la-jvm-con-su-suite-en-verde/bundle-1.md
+    name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:

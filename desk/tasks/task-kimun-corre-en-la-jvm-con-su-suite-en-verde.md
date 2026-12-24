@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T03:44:27Z'
+  at: '2026-12-24T03:47:00Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-kimun-corre-en-la-jvm-con-su-suite-en-verde
 status: draft
 summary: ''
@@ -48,7 +48,7 @@ Dentro: components/graph/src/kimun/graph/literal.cljc (iri-str? privada usada de
 
 _Outline the expected implementation route or affected surface._
 
-
+Rama feat/jvm. (1) iri-str? pasa a pública en kimun.graph.literal: su interface ya la expone. (2) Namespace nuevo kimun.cli.launch: arma el comando para abrir otro proceso de kimun según el host (java -cp … clojure.main -m NS en la JVM; bb como hoy en Babashka); lo usan commands/code.cljc (worker de code eval) y client.cljc (resident). (3) kimun.errors/wrap: un :sci/error cuya causa trae :type se informa con el tipo de la causa (:eval/read-only), igual que en Babashka. (4) release_test compara la versión del paquete sin suponer que el proceso del test es bb. (5) Corredor: scripts/test_jvm.sh reparte los namespaces en procesos paralelos (clojure -M:dev:test); las librerías que bb trae incluidas se declaran en versions.edn y en el deps.edn raíz. Fallan hoy: code2-test, grep-test, code-mode-mcp-test, release-test y repl-plugins-test. El servicio no entra.
 
 ## Validation
 

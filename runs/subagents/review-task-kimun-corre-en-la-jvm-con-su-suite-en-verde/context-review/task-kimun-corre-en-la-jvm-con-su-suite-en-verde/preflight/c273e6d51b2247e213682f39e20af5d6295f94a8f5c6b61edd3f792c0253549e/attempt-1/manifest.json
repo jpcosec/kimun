@@ -1,0 +1,28 @@
+{
+  "key": "task-kimun-corre-en-la-jvm-con-su-suite-en-verde",
+  "kind": "preflight",
+  "input_sha256": "c273e6d51b2247e213682f39e20af5d6295f94a8f5c6b61edd3f792c0253549e",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T03:45:51+00:00",
+  "finished": "2026-12-24T03:46:03+00:00"
+}

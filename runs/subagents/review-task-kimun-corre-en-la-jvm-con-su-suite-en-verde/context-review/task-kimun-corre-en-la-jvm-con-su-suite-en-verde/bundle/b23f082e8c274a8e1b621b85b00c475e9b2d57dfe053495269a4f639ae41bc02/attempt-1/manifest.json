@@ -1,0 +1,33 @@
+{
+  "key": "task-kimun-corre-en-la-jvm-con-su-suite-en-verde",
+  "kind": "bundle",
+  "input_sha256": "b23f082e8c274a8e1b621b85b00c475e9b2d57dfe053495269a4f639ae41bc02",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-kimun-corre-en-la-jvm-con-su-suite-en-verde.md",
+      "sha256": "c48c681135ceb39c595e65f927d8be38eb90fffd2161caaeb58398b2fb67fced"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T03:54:48+00:00",
+  "finished": "2026-12-24T03:55:07+00:00"
+}
