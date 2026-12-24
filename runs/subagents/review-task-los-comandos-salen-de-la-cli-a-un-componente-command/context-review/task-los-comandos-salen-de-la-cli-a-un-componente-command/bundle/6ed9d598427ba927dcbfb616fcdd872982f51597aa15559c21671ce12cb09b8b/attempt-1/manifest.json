@@ -1,0 +1,33 @@
+{
+  "key": "task-los-comandos-salen-de-la-cli-a-un-componente-command",
+  "kind": "bundle",
+  "input_sha256": "6ed9d598427ba927dcbfb616fcdd872982f51597aa15559c21671ce12cb09b8b",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md",
+      "sha256": "99305c0c8de1f0e386579483daa32527d295d34a03da22ea225a78cf37a0bcfc"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:48:00+00:00",
+  "finished": "2026-12-24T15:48:13+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "key": "task-los-comandos-salen-de-la-cli-a-un-componente-command",
+  "kind": "preflight",
+  "input_sha256": "9aae6969a00397a8347b86d1fd348c752c367e34dfdb82525139a27d4e973530",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:48:00+00:00",
+  "finished": "2026-12-24T15:48:07+00:00"
+}
