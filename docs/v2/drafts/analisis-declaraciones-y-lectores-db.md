@@ -59,6 +59,7 @@ Además `declaration` repite validaciones que `graph` hace al transactar: R/A/B 
 |---|---|---|---|
 | consulta durante la carga (`q`, `d-q`, `about`) | respuestas vacías o fijas | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición que `declaration` no ve |
 | proposición que emite una función auxiliar de otro archivo | **se pierde sin aviso** | queda en el contexto que la usa, con el archivo del uso y la línea de la definición | [C] |
+| nombre sin comillas en una consulta, `(q {:r dep})`, y reglas de `d-q` | las acepta desde 2026-12-24; antes rechazaba el archivo | las acepta | [C] |
 | `(relations)` durante la carga | claves locales (`dep`) | claves con contexto (`p/dep`) | [C]: el mismo `when` da una proposición solo en `declaration` |
 | `:how` y `:by` del `ns` en tipos, plugins, comandos, vistas, proyecciones y hooks | los ignora: `:declared` y el autor de la forma | los hereda | [C] en tipos, vistas y proyecciones; [L] en el resto |
 | `^{:reason ""}` | error | la acepta | [C] |

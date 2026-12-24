@@ -93,7 +93,7 @@
                      "(type-of x b/Module)"
                      "(isa y Thing)"
                      "(def-plugin tool {:doc \"A tool.\"})"
-                     "(def-command tool run {:doc \"Runs.\"} (fn [_ _ _] nil))"
+                     "(def-command tool run {:doc \"Runs.\"} (fn [_ _ _] (q {:r dep})))"
                      "(def-view around \"Around x.\" {:focus \"x\"})"
                      "(def-hook noted \"Notes.\" {:on #{:manual} :effect :calculate :scope :calculate :run (fn [_] nil)})"
                      "(sh/NodeShape S {:targetClass Module})"])}])

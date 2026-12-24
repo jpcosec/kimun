@@ -788,6 +788,43 @@
           p-form (if (symbol? p) (list 'quote p) p)]
       (list fn-sym st p-form opts line (form-by form line)))))
 
+(defn- quote-datalog
+  "`a` quoted when it is a Datalog query or a set of rules, else as written."
+  [a]
+  (if (and (vector? a)
+           (or (some #{:find} a)
+               (and (vector? (first a)) (seq? (ffirst a)))))
+    (list 'quote a)
+    a))
+
+(defn- quote-criteria
+  "The criteria map `m` of a `q` with the bare names of `:vocab`, `:r`, `:context` and
+   `:requires` quoted, except those bound in `env`."
+  [env m]
+  (let [qsym (fn [x] (if (and (symbol? x) (not (contains? env x))) (list 'quote x) x))]
+    (cond-> m
+      (symbol? (:vocab m)) (update :vocab qsym)
+      (symbol? (:r m)) (update :r qsym)
+      (symbol? (:context m)) (update :context qsym)
+      (vector? (:requires m)) (update :requires #(mapv qsym %)))))
+
+(defn- expand-q
+  "The form a `(q …)` with `args` becomes, its names and Datalog quoted."
+  [env args]
+  (list* 'kimun.declare.impl/ro-q (map #(if (map? %) (quote-criteria env %) (quote-datalog %)) args)))
+
+(defn- expand-d-q
+  "The form a `(d-q …)` with `args` becomes, its Datalog quoted."
+  [args]
+  (list* 'kimun.declare.impl/ro-dq (map quote-datalog args)))
+
+(defn- expand-d-pull
+  "The form a `(d-pull pattern id)` becomes; a pattern with `*` is quoted."
+  [[pattern id]]
+  (list 'kimun.declare.impl/ro-dpull
+        (if (and (vector? pattern) (some #{'*} pattern)) (list 'quote pattern) pattern)
+        id))
+
 (defn- vocab-macros-src
   "Sci source defining `def-type`, `type-of`, `def-plugin`, `def-command`, `q`,
    `d-q`, and `d-pull` macros in the file's context namespace so they receive
@@ -805,9 +842,9 @@
     "(defmacro def-hook [& args] (kimun.declare.impl/expand-def-hook &form &env args resolve))"
     "(defmacro store-namespace [& args] (kimun.declare.impl/expand-store-namespace &form args))"
     "(defmacro store-link [& args] (kimun.declare.impl/expand-store-link &form args))"
-    "(defmacro q [& args] (list* 'kimun.declare.impl/ro-q (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
-    "(defmacro d-q [& args] (list* 'kimun.declare.impl/ro-dq (if (and (vector? (first args)) (some #{:find} (first args))) (cons (list 'quote (first args)) (rest args)) args)))"
-    "(defmacro d-pull [& args] (let [[p e] args] (list 'kimun.declare.impl/ro-dpull (if (and (vector? p) (some #{'*} p)) (list 'quote p) p) e)))"]))
+    "(defmacro q [& args] (kimun.declare.impl/expand-q &env args))"
+    "(defmacro d-q [& args] (kimun.declare.impl/expand-d-q args))"
+    "(defmacro d-pull [& args] (kimun.declare.impl/expand-d-pull args))"]))
 
 (defn- node-shape!
   "Registers `(sh/NodeShape S spec-map)` as `(vocab.rdf/type S vocab.sh/NodeShape)`
@@ -842,8 +879,10 @@
   "A fresh isolated sci context; nothing of the host is exposed. The
    vocabulary lives in the namespace of the file's `context` (sci evaluates in
    the namespace of the calling process unless told otherwise, so the
-   evaluation is pinned to this one by `read-declarations`)."
-  [st context extra-namespaces]
+   evaluation is pinned to this one by `read-declarations`). `query-fns`
+   (`{symbol fn}`, `q`, `d-q` and `d-pull` included) replaces the queries that
+   answer from this file alone; the words that declare always win."
+  [st context extra-namespaces query-fns]
   (let [ro-query-fns
         {'d-schema  (fn [] {})
          'd-backend (fn [] :declare)
@@ -888,6 +927,7 @@
       :namespaces (merge extra-namespaces
                          {'clojure.core {'parse-long parse-long}
                           context (merge ro-query-fns
+                                         (dissoc query-fns 'q 'd-q 'd-pull)
                                          {'relation  (relation-macro st)
                                           'at        at-fn
                                           'files     files-fn
@@ -907,9 +947,12 @@
                                                'def-hook               (fn [st' nm doc spec line by] (def-hook! st' nm doc spec line by))
                                                'store-namespace        (fn [st' p opts line by] (store-namespace! st' p opts line by))
                                                'store-link             (fn [st' p opts line by] (store-link! st' p opts line by))
-                                               'ro-q                   (fn [& _] (:props @st))
-                                               'ro-dq                  (fn [& _] #{})
-                                               'ro-dpull               (fn [_ _] nil)
+                                               'ro-q                   (get query-fns 'q (fn [& _] (:props @st)))
+                                               'ro-dq                  (get query-fns 'd-q (fn [& _] #{}))
+                                               'ro-dpull               (get query-fns 'd-pull (fn [_ _] nil))
+                                               'expand-q               expand-q
+                                               'expand-d-q             expand-d-q
+                                               'expand-d-pull          expand-d-pull
                                                'expand-assert-prop     (fn [form env args resolver] (expand-assert-prop st form env args resolver))
                                                'expand-def-type        (fn [form env args resolver] (expand-def-type st form env args resolver))
                                                'expand-type-of         (fn [form env args resolver] (expand-type-of st form env args resolver))
@@ -1146,7 +1189,7 @@
    helpers by context symbol."
   ([host text file info imports timeout-ms]
    (evaluate-file host text file info imports timeout-ms {}))
-  ([host text file info imports timeout-ms {:keys [canon-kinds]}]
+  ([host text file info imports timeout-ms {:keys [canon-kinds query-fns]}]
    (let [extra-ns (or (::helpers (meta imports)) {})
          canon-info (if (gate/vocab-context? (:context info))
                       {:shadowed [] :active-canon #{} :uses-canon? false}
@@ -1216,7 +1259,7 @@
                    :active-canon active-canon :scope scope
                    :ns-how (:ns-how info) :ns-by (:ns-by info)})
          context (:context info)
-         ctx (make-ctx st context extra-ns)
+         ctx (make-ctx st context extra-ns query-fns)
          helpers
          (try
            (run-limited file timeout-ms
@@ -1258,6 +1301,7 @@
                             (into {}
                                   (keep (fn [[sym v]]
                                           (when (and (not (contains? gate/vocabulary-symbols sym))
+                                                     (not (contains? query-fns sym))
                                                      (not (:macro (meta v)))
                                                      (fn? @v))
                                             [sym @v])))
@@ -1536,7 +1580,7 @@
 (defn- evaluate-seq
   "Evaluates `eval-seq` in topological order using `eval-cache` (when supplied or
    using `eval-cache*` for `host-default/host`), returning `{:results-by-ctx :dep-keys}`."
-  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom]
+  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom query-fns]
   (reduce
    (fn [{:keys [results-by-ctx dep-keys]} {:keys [file text info]}]
      (let [ctx (:context info)
@@ -1550,7 +1594,7 @@
            cached (when ckey (eval-cache-get cache-atom ckey))
            res (or cached
                    (let [imports (build-imports results-by-ctx by-ctx vocab-sigs file info)
-                         evaluated (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
+                         evaluated (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds :query-fns query-fns})
                                           :file file)]
                      (when ckey
                        (eval-cache-put! cache-atom ckey evaluated))
@@ -1576,11 +1620,15 @@
    (an own relation named like one imported with `:refer`), `declare/reserved-context`,
    `declare/timeout`. `host` defaults to the standard host; `opts` accepts
    `{:timeout-ms n :eval-cache atom-or-false}`, `:timeout-ms` being the limit for
-   EACH file (default `default-timeout-ms`)."
+   EACH file (default `default-timeout-ms`), and `:query-fns`, `{symbol fn}`, the
+   queries the files see (`make-ctx`). With `:query-fns` nothing is cached: a
+   handler keeps the functions it was evaluated with, and another project must
+   not receive them."
   ([files] (read-project host-default/host files {}))
   ([host files] (read-project host files {}))
-  ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
+  ([host files {:keys [timeout-ms eval-cache query-fns] :or {timeout-ms default-timeout-ms}}]
    (let [cache-atom (cond
+                      (seq query-fns) nil
                       (true? eval-cache) eval-cache*
                       (some? eval-cache) (when-not (false? eval-cache) eval-cache)
                       :else nil)
@@ -1591,7 +1639,7 @@
                           vocab)
          eval-seq (concat vocab (order-user by-ctx user))
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)]
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom query-fns)]
      (let [out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
            sns (keep :store-namespace out)]
        (when (> (count sns) 1)
@@ -1641,12 +1689,12 @@
          needed (transitive-closure req-adj (into target-ctxs downstream))
          all-seq (concat vocab ordered-user)
          affected-seq (filterv #(contains? needed (get-in % [:info :context])) all-seq)
-         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom nil)
          scanned-by-file (into {} (map (fn [e] [(:file e) e])) scanned)
          target-results (mapv #(get results-by-ctx (get-in (get scanned-by-file %) [:info :context])) changed-files)
          needs-global-check? (some #(or (:store-namespace %) (seq (:generated %))) target-results)]
      (when needs-global-check?
-       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom))
+       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom nil))
              out (mapv #(get full-by-ctx (get-in % [:info :context])) scanned)
              sns (keep :store-namespace out)]
          (when (> (count sns) 1)
@@ -1717,7 +1765,7 @@
          ordered-user (order-user by-ctx user)
          eval-seq (concat vocab ordered-user)
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         {:keys [results-by-ctx dep-keys]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)
+         {:keys [results-by-ctx dep-keys]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom nil)
          out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
          sns (keep :store-namespace out)]
      (when (> (count sns) 1)

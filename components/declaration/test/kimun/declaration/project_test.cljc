@@ -146,3 +146,24 @@
       (is (= :declare/relation-redefined
              (:type (try (declare/validate-file-in-graph host/host graph "kimun/a.clj" (str (:text a-file) "\n(relation isa \"conflict\")") {})
                          (catch clojure.lang.ExceptionInfo e (ex-data e)))))))))
+
+(deftest the-caller-supplies-the-queries-a-file-sees
+  (let [src [{:file "c.clj" :text "(ns c)\n(def-plugin p {})\n(def-command p ask {} (fn [_] [(terms) (q {}) (d-q [:find ?e :where [?e :a]]) (d-pull [:a] 1)]))"}]
+        ask (fn [results] ((get (declare/command-handlers results) "p/ask") {}))
+        fns (fn [who] {'terms (fn [] [who]) 'q (fn [& _] [:q who]) 'd-q (fn [& _] [:d-q who]) 'd-pull (fn [_ _] [:d-pull who])})
+        cache (atom {})]
+    (testing "without them each query answers from the file alone"
+      (is (= [[] [] #{} nil] (ask (declare/read-project host/host src {:eval-cache cache})))))
+    (testing "with them the handler calls those of its own caller, whatever the cache holds"
+      (doseq [who ["one" "two"]]
+        (is (= [[who] [:q who] [:d-q who] [:d-pull who]]
+               (ask (declare/read-project host/host src {:eval-cache cache :query-fns (fns who)}))))))
+    (testing "and the cache still holds only the evaluation without them"
+      (is (= 1 (count (filter #(= "c.clj" (first %)) (keys @cache)))))
+      (is (= [[] [] #{} nil] (ask (declare/read-project host/host src {:eval-cache cache})))))))
+
+(deftest a-query-takes-bare-names-and-datalog
+  (let [src [{:file "c.clj" :text "(ns c)\n(relation dep \"D.\")\n(def-plugin p {})\n(def-command p ask {} (fn [{:keys [r]}] [(q {:r dep :requires [other.ctx]}) (q {:r r}) (d-q [:find ?e :in $ % :where (up ?e)] [[(up ?e) [?e :a]]])]))"}]
+        results (declare/read-project host/host src {:query-fns {'q vector 'd-q vector}})]
+    (is (= '[[{:r dep :requires [other.ctx]}] [{:r "x"}] [[:find ?e :in $ % :where (up ?e)] [[(up ?e) [?e :a]]]]]
+           ((get (declare/command-handlers results) "p/ask") {:r "x"})))))
