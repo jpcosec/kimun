@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 1, :fallback nil, :optional? false, :requires ["code"], :layer :lib, :id kimun/yaml, :kind :component, :implements [], :provides [kimun.yaml.interface]}

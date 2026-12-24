@@ -119,8 +119,7 @@ operación de kimun, y cada entrada solo la expone.
   encima el hecho del descarte, sin borrar nada. Observar y proponer solo calculan (`:scope
   :calculate`). Fuera de este corte: el disparo por cambio de estado, persistir las propuestas
   pendientes y los comandos externos.
-  `scripts/check_rings.clj` hace cumplir las reglas de dependencia entre
-  módulos (`bb lint`).
+  `poly check` hace cumplir que un brick use a otro solo por su interface y sin ciclos.
 
 ## Criterios para revisar una pieza de kimun
 
@@ -144,4 +143,4 @@ de este nivel o es técnica? Cada criterio dice qué rechaza y cómo está kimun
 | Editar | Rechazar un guardado porque otro tocó otra parte del archivo | se cumple: fusión en tres vías por líneas (f37bde7e) |
 | Editar | Una entrada que escribe sin pasar por una operación que comprueba | se cumple en el bridge y en HTTP; las escrituras a `kimun/**/*.clj` se comprueban antes (faa22f2d) |
 | 9 | Monolitizar un anillo o forzar a un producto a cargar bricks que no usa | se cumple en parte (2026-12-21): `projects/core` ensambla solo el núcleo (`base`, `ports`, `graph`, `trees`, `anchoring`, `specir-core`) y `ops` se partió en `workspace-io`, `runtime`, `detector`, `doctor` y `capabilities`; pero los conos de `cli`, `http` y `mcp` siguen abarcando casi todo el repo (`19-polylith.md`; análisis en `bitacora.md`) |
-| 9 | Que un nivel inferior de abstracción dependa de uno más externo | en parte: `bb lint` impone `kernel < lib < ops < face` y monotonía `:ring` en `pkg.edn`, y el `:ring` de cada `brick.edn` guarda la monotonía; falta alinear `D3` con los manifiestos: `query`, `support` y `action` quedan fuera del núcleo estricto (`projects/core`) pero figuran en `:ring 0` (`bitacora.md`) |
+| 9 | Que un nivel inferior de abstracción dependa de uno más externo | entre paquetes de datos, `bb lint` impone la monotonía de `:ring` en `pkg.edn`; entre bricks no hay niveles desde el 2026-12-24: `poly check` impide los ciclos (`19-polylith.md`) |

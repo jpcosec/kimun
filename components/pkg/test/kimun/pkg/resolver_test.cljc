@@ -186,16 +186,16 @@
         (is (false? (:ok gone)))
         (is (some #(= :pkg/lock-missing (:code %)) (:findings gone)))))))
 
-(deftest check-rings-script-validates-packages
+(deftest the-lint-validates-packages
   (let [root (ktu/temp-dir "kimun-lint-pkg-")
         bad-dir (fs/path root "kimun" "packages" "bad")]
     (fs/create-dirs bad-dir)
     (spit (str (fs/path bad-dir "pkg.edn"))
           (pr-str {:id 'bad/p :ring 1 :version "0.1.0" :provides {:faces ['bad/f]}}))
     (let [{:keys [exit out]} (p/shell {:out :string :err :string :continue true :dir repo}
-                                      "bb" (str (fs/path repo "scripts" "check_rings.clj")) (str root))]
+                                      "bb" (str (fs/path repo "scripts" "check_code.clj")) (str root))]
       (is (= 1 exit) out)
-      (is (re-find #"RING/PKG:.*disallowed" out)))))
+      (is (re-find #"CODE:.*disallowed" out)))))
 
 (deftest live-repository-bundled-vocab-packages-pass
   (let [res (resolver/check-project repo)]

@@ -1,1 +1,0 @@
-{:external-libs ["babashka." "clojure."], :ring 0, :fallback nil, :optional? false, :requires ["anchoring" "base" "graph" "ports" "trees"], :layer :kernel, :id kimun/projection, :kind :component, :implements [], :provides [kimun.projection.interface.merge kimun.projection.interface.write]}

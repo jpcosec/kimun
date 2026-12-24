@@ -31,8 +31,10 @@ genera o se enlaza, nunca se copia.
 
 | Clase de hecho | Fuente única (hoy) | Derivados |
 |---|---|---|
-| Estructura física: qué bricks hay, capa, dependencias, opcionalidad | `components/*/brick.edn`, `bases/*/brick.edn` | tablas de componentes, conos, `projects/*/deps.edn`, conteos |
-| Reglas ejecutables (L1–L8 y las decisiones que se hacen cumplir) | `scripts/check_rings.clj`, `bb arch`, `bb kondo`, tests | listas de reglas en docs: se citan por id, no se copian |
+| Estructura física: qué bricks hay y quién usa a quién | el código, leído por `poly` (`clojure -M:poly info`, `deps`) | tablas de componentes, conteos |
+| Qué bricks lleva cada artefacto | `projects/*/deps.edn` | el jar, los classpaths |
+| Librerías de cada brick | su `deps.edn`; la versión, `versions.edn` | — |
+| Reglas ejecutables (las decisiones que se hacen cumplir) | `poly check`, `scripts/check_code.clj`, `bb arch`, `bb kondo`, tests | listas de reglas en docs: se citan por id, no se copian |
 | Estado de lo implementado | tests y gates (`bb test`, `bb lint`, `bb arch`, `poly check`) y git | «qué hay hoy»: se enlaza al comando que lo reproduce |
 | Trabajo pendiente | `desk/` (`deskops list tasks`, drawer) | backlogs en docs |
 | Principios y palabras del dueño | `docs/v2/principios.md`, `00-nucleo.md`, `drafts/sesion-*.md` (citas textuales) | resúmenes |
@@ -41,8 +43,8 @@ genera o se enlaza, nunca se copia.
 | Análisis, cambios y planificación en curso | `bitacora.md` | — |
 | Evidencia (salidas y análisis con fecha) | `runs/` | — |
 
-Cuando un hecho cambia de dueño (por ejemplo, `brick.edn` pasa a ser una proyección de una
-declaración `specir.core`), solo cambia la columna «fuente única» de esta tabla.
+Cuando un hecho cambia de dueño (por ejemplo, un `deps.edn` pasa a ser una proyección de una
+declaración), solo cambia la columna «fuente única» de esta tabla.
 
 ### Principios de trabajo
 

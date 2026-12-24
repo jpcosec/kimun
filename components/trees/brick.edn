@@ -1,1 +1,0 @@
-{:external-libs [], :ring 0, :fallback nil, :optional? false, :requires ["base" "graph" "ports"], :layer :kernel, :id kimun/trees, :kind :component, :implements [], :provides [kimun.trees.interface.language]}

@@ -1,1 +1,0 @@
-{:external-libs ["babashka." "clojure." "sci."], :ring 1, :fallback nil, :optional? false, :requires ["declare" "models" "pkg" "scxml"], :layer :lib, :id kimun/session, :kind :component, :implements [], :provides [kimun.session.interface.engine kimun.session.interface.repl kimun.session.interface.session]}

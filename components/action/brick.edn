@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 0, :fallback nil, :optional? false, :requires ["anchoring" "base" "graph" "ports" "query" "support"], :layer :kernel, :id kimun/action, :kind :component, :implements [], :provides [kimun.action.interface.contributions kimun.action.interface.hooks kimun.action.interface.rules]}

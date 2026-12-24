@@ -61,6 +61,10 @@ Consecuencia: el legacy que ya está en el repo contradice los principios. Inven
 
 ### Planificación
 
+> **2026-12-24:** JP decidió que entre bricks no hay capas ni anillos y que las dependencias las lee
+> `poly` del código (`docs/v2/19-polylith.md`). Con eso quedan sin objeto los puntos 4 y 5, y del 1 la
+> parte de `brick.edn` (ya no existe), conos y reglas de anillo.
+
 Ya no hay punto 0 aquí: se ejecutó (abajo).
 
 ### Cambios (borrado del legacy, rama `docs-sin-legacy`)

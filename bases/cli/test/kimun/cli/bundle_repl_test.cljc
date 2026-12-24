@@ -4,7 +4,8 @@
    REPL, Datomic Datalog queries, stateful piped REPL, project-governed CLI
    plugins, universal typing with the bundled Tree-sitter pod, and (when locally
    present) offline `--with-datalevin` execution outside the repo."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.test-util.interface :as ktu]
+            [babashka.fs :as fs]
             [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.edn :as edn]
@@ -34,7 +35,7 @@
           empty-home (str (fs/path tmp "empty-home"))
           pod-flag (when-not (ts/available?) ["--without-pod"])
           jar-res (p/shell {:dir root :out :string :err :string :continue true}
-                           "bb" "--classpath" "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/capabilities/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/detector/src:components/doctor/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/runtime/src:components/scxml/src:components/session/src:components/specir-core/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/workspace-io/src:components/yaml/src" "uberjar" tmp-jar "-m" "kimun.cli.main")
+                           "bb" "--classpath" (ktu/project-classpath) "uberjar" tmp-jar "-m" "kimun.cli.main")
           _ (is (zero? (:exit jar-res)) (:err jar-res))
           rel-args (into ["bb" "scripts/release.clj" "--local-bb" "--platforms" "linux-amd64"
                           "--out" out-dir "--jar" tmp-jar]

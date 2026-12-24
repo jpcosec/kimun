@@ -3,7 +3,8 @@
    the extracted tarball runs without `bb` on PATH, its `--version` equals the
    in-process one, and `stores init` works from it. Builds target/kimun.jar
    once if absent; spawns one bb at a time."
-  (:require [clojure.test :refer [deftest is testing]]
+  (:require [kimun.test-util.interface :as ktu]
+            [clojure.test :refer [deftest is testing]]
             [babashka.fs :as fs]
             [babashka.process :as p]
             [cheshire.core :as json]
@@ -68,7 +69,7 @@
   "Builds a fresh uberjar at `dest` (outside the worktree)."
   [dest]
   (let [r (p/shell {:dir root :out :string :err :string :continue true}
-                   "bb" "--classpath" "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" "uberjar" dest "-m" "kimun.cli.main")]
+                   "bb" "--classpath" (ktu/project-classpath) "uberjar" dest "-m" "kimun.cli.main")]
     (is (zero? (:exit r)) (:err r))
     dest))
 

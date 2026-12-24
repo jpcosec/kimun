@@ -1,1 +1,0 @@
-{:external-libs ["babashka." "clojure."], :ring 3, :fallback nil, :optional? false, :requires ["ops" "runtime"], :layer :ops, :id kimun/doctor, :kind :component, :implements [], :provides [kimun.doctor.interface]}

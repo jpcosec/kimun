@@ -401,17 +401,17 @@
 (deftest resolve-ref-over-the-repo-and-a-sample-project
   (testing "this repository: a term, an anchor of components/graph/src/kimun/graph/db.cljc and a doc"
     (let [env (:envelope (main/run ["eval" "--read-only" "--"
-                                    (str "[(resolve-ref \"RingZeroNamespace\")"
+                                    (str "[(resolve-ref \"PureNamespace\")"
                                          " (resolve-ref \"at:components/graph/src/kimun/graph/db.cljc#[{:ns \\\"kimun.graph.db\\\"}]\")"
                                          " (resolve-ref \"doc:README.md\")"
                                          " (resolve-ref \"rel:requires-ns\")]")]
                                    {} "."))
           [term anchor doc rel] (get-in env [:data :value])]
       (is (true? (:ok env)) (pr-str (:error env)))
-      (is (= {:ref "RingZeroNamespace" :kind :term :origin :own :views ["graph"]}
+      (is (= {:ref "PureNamespace" :kind :term :origin :own :views ["graph"]}
              (select-keys term [:ref :kind :origin :views])))
       (is (not (contains? term :status)))
-      (is (= {:kind :anchor :origin :source :status :resolved :types ["RingZeroNamespace"]
+      (is (= {:kind :anchor :origin :source :status :resolved :types ["PureNamespace"]
               :views ["graph" "document" "ide"]}
              (select-keys anchor [:kind :origin :status :types :views])))
       (is (= {:ref "doc:README.md" :kind :doc :origin :source :views ["graph" "document" "ide"]}

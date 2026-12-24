@@ -81,16 +81,16 @@
                        (catch clojure.lang.ExceptionInfo e (ex-data e))))))))
 
 (deftest cross-store-resolve-ref
-  (testing "Live repo resolves dcterms:creator, canon:creator, kimun:RingZeroNamespace, and linked desk:*"
+  (testing "Live repo resolves dcterms:creator, canon:creator, kimun:PureNamespace, and linked desk:*"
     (let [r-dc (run-cli repo "eval" "--read-only" "--" "(resolve-ref \"dcterms:creator\")")
           v-dc (get-in r-dc [:data :value])
-          r-local (run-cli repo "eval" "--read-only" "--" "(resolve-ref \"kimun:RingZeroNamespace\")")
+          r-local (run-cli repo "eval" "--read-only" "--" "(resolve-ref \"kimun:PureNamespace\")")
           v-local (get-in r-local [:data :value])]
       (is (true? (:ok r-dc)) (pr-str r-dc))
       (is (= "creator" (:canonical v-dc)))
       (is (some #(= {:ref "canon:creator" :relation "skos:exactMatch"} %) (:matches v-dc)))
       (is (true? (:ok r-local)) (pr-str r-local))
-      (is (= "kimun:RingZeroNamespace" (:ref v-local)))
+      (is (= "kimun:PureNamespace" (:ref v-local)))
       (is (true? (:exists v-local)))))
 
   (testing "External store-link term resolves with :exists false until linked by SKOS, and unknown ns raises"

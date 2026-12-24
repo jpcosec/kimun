@@ -1,1 +1,0 @@
-{:external-libs ["cheshire." "clojure."], :ring 1, :fallback nil, :optional? false, :requires ["code" "markdown" "views"], :layer :lib, :id kimun/analysis, :kind :component, :implements [], :provides [kimun.analysis.interface.analysis kimun.analysis.interface.ast-compact kimun.analysis.interface.io kimun.analysis.interface.search]}

@@ -24,7 +24,7 @@ ingiere un proyecto avanzado como deskops.
 |---|---|
 | entender qué es y por qué | `docs/v2/00-nucleo.md`, `docs/v2/principios.md` |
 | saber qué manda y el estado | `docs/v2/README.md` (autoridad), `docs/v2/05-estado.md` |
-| tocar la arquitectura o un brick | `docs/v2/19-polylith.md`, `components/*/brick.edn`, `scripts/check_rings.clj` |
+| tocar la arquitectura o un brick | `docs/v2/19-polylith.md`, `clojure -M:poly info`, `clojure -M:poly deps` |
 | trabajar una tarea | `deskops list tasks`, `desk/tasks/Board.md`, `docs/operacion-agentes.md` |
 | cambiar documentación | `docs/README.md` (principios de fuente única), `bitacora.md` |
 | ver qué se hizo y por qué | `bitacora.md`, `runs/` |

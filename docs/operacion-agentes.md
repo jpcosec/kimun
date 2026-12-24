@@ -53,7 +53,7 @@ manifiesto a mano hace fallar `bb lint`.
 
 ## Validación y cierre
 
-Invariantes: `clojure -M:poly check`, `scripts/test_jvm.sh`, `bb lint` (`scripts/check_rings.clj` y `bb versions check`), `bb test`, `bb oracle`, `bin/kimun include check`,
+Invariantes: `clojure -M:poly check`, `scripts/test_jvm.sh`, `bb lint` (`scripts/check_code.clj` y `bb versions check`), `bb test`, `bb oracle`, `bin/kimun include check`,
 `bb lean` y `bb budget`. Un avance se declara solo con evidencia en `runs/subagents/<fecha>-<tema>/`
 (salida de la validación y `REPORT.md`) y un commit: una tarea, un commit, con el mensaje de qué
 cambió y por qué,. `main` es la línea de trabajo; una

@@ -11,7 +11,7 @@
 
 (def table
   "Canonical string → parsed map, one row per kind (two for anchors)."
-  [["RingZeroNamespace" {:kind :term :name "RingZeroNamespace"}]
+  [["PureNamespace" {:kind :term :name "PureNamespace"}]
    ["UI.view" {:kind :term :name "UI.view"}]
    ["at:src/kimun/kernel/graph/db.cljc#[{:ns \"kimun.kernel.graph.db\"}]"
     {:kind :anchor :path "src/kimun/kernel/graph/db.cljc" :locator [{:ns "kimun.kernel.graph.db"}]}]
@@ -41,7 +41,7 @@
 (deftest namespaced-terms-parse-render-and-preserve-prefixes
   (is (= {:kind :term :ns "dcterms" :name "creator"} (ref/parse "dcterms:creator")))
   (is (= "dcterms:creator" (ref/render {:kind :term :ns "dcterms" :name "creator"})))
-  (is (= "kimun:RingZeroNamespace" (ref/label (ref/parse "kimun:RingZeroNamespace"))))
+  (is (= "kimun:PureNamespace" (ref/label (ref/parse "kimun:PureNamespace"))))
   (testing "built-in ref prefixes win over ns:name"
     (is (= :anchor (:kind (ref/parse "at:README.md"))))
     (is (= :relation (:kind (ref/parse "rel:requires-ns"))))

@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 1, :fallback nil, :optional? false, :requires ["clojure" "languages" "markdown"], :layer :lib, :id kimun/typing, :kind :component, :implements [], :provides [kimun.typing.interface.members kimun.typing.interface.typing]}

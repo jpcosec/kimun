@@ -4,7 +4,6 @@
 ;; Requires the tree-sitter pod (exits 7 when unavailable).
 (ns check-arch
   (:require [babashka.fs :as fs]
-            [clojure.string :as str]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.reading :as reading]
             [kimun.ops.interface.sdk :as sdk]
@@ -23,17 +22,6 @@
        distinct
        sort
        vec))
-
-(defn- forbidden-cross-ring?
-  "True when ring `rf` may not depend on ring `rt` in the self-indexed graph."
-  [rf rt]
-  (and rf rt
-       (or (and (str/starts-with? rf "kernel.")
-                (not (str/starts-with? rt "kernel.")))
-           (and (str/starts-with? rf "lib.")
-                (contains? #{"ops" "face"} rt))
-           (and (= "ops" rf)
-                (= "face" rt)))))
 
 (defn -main
   "Evaluates `kimun/architecture.clj` over all productive namespaces and exits
@@ -57,38 +45,20 @@
     (reset! box sess)
     (try
       (let [ev (fn [code] (:value (session/eval! sess code)))
-            ring-rows (ev "(q {:r \"kimun.architecture/in-ring\"})")
-            ns->ring (into {}
-                           (for [p ring-rows]
-                             [(get-in p [:a :term]) (get-in p [:b :term])]))
-            req-rows (ev "(q {:r \"kimun.architecture/requires-ns\"})")
+            brick-rows (ev "(q {:r \"kimun.architecture/in-brick\"})")
             layers (ev "(graph-order {:relation \"kimun.architecture/requires-ns\"})")
-            module-other (sort (for [[ns-name r] ns->ring :when (= "module.other" r)] ns-name))
-            bad-edges (vec (for [p req-rows
-                                 :let [from (get-in p [:a :term])
-                                       to (get-in p [:b :term])
-                                       rf (get ns->ring from)
-                                       rt (get ns->ring to)]
-                                 :when (forbidden-cross-ring? rf rt)]
-                             [from rf to rt]))
             problems (cond-> []
                        (seq errors) (into (map #(str "read error: " (pr-str %)) errors))
-                       (not= (count files) (count ns->ring))
-                       (conj (str "classification mismatch: " (count files) " files vs " (count ns->ring) " in-ring entries"))
-                       (seq module-other)
-                       (into (map #(str "module.other: " %) module-other))
+                       (not= (count files) (count brick-rows))
+                       (conj (str "classification mismatch: " (count files) " files vs " (count brick-rows) " in-brick entries"))
                        (not (and (vector? layers) (seq layers)))
-                       (conj (str "requires-ns graph is cyclic or empty: " (pr-str layers)))
-                       (seq bad-edges)
-                       (into (map (fn [[from rf to rt]]
-                                    (str "cross-ring violation: " from " (" rf ") -> " to " (" rt ")"))
-                                  bad-edges)))]
+                       (conj (str "requires-ns graph is cyclic or empty: " (pr-str layers))))]
         (if (seq problems)
           (do
             (doseq [p problems] (println "ARCH:" p))
             (println (count problems) "architecture violation(s)")
             (System/exit 1))
-          (println (str "arch ok: " (count files) " files, 0 module.other, 0 cycles, 0 cross-ring violations"))))
+          (println (str "arch ok: " (count files) " files, 0 cycles"))))
       (finally
         (session/close! sess)))))
 

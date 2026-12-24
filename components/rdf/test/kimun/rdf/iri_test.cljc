@@ -22,7 +22,7 @@
   (is (= "http://www.w3.org/ns/prov#Agent" (iri/term-iri iris "vocab.prov/Agent")))
   (is (= "urn:kimun:term:Decision" (iri/term-iri iris "Decision")))
   (is (= "urn:kimun:term:other%2FX" (iri/term-iri iris "other/X")))
-  (is (= "urn:kimun:term:kimun.architecture%2Fin-ring" (iri/term-iri {} "kimun.architecture/in-ring")))
+  (is (= "urn:kimun:term:kimun.architecture%2Fin-brick" (iri/term-iri {} "kimun.architecture/in-brick")))
   (is (= "urn:kimun:prop:abc" (iri/prop-iri "abc")))
   (is (= "urn:kimun:agent:reading%20kimun%2Fa.clj%3A3" (iri/agent-iri "reading kimun/a.clj:3")))
   (is (= "urn:kimun:context:kimun.provenance" (iri/context-iri "kimun.provenance")))
@@ -36,7 +36,7 @@
 
 (deftest iri->ref-inverts-every-rule
   (testing "terms, with and without a context IRI"
-    (doseq [t ["Decision" "vocab.prov/Agent" "other/X" "kimun.architecture/in-ring" "ñandú y más"]]
+    (doseq [t ["Decision" "vocab.prov/Agent" "other/X" "kimun.architecture/in-brick" "ñandú y más"]]
       (is (= {:kind :term :name t} (iri/iri->ref iris (iri/term-iri iris t))) t))
     (testing "the longest namespace wins"
       (is (= {:kind :term :name "vocab.ex.deep/Y"} (iri/iri->ref iris "http://example.org/deep/Y")))

@@ -22,19 +22,16 @@ tabla de autoridad como punto 0), y son lo vigente para la dirección: donde un 
 
 ## Arquitectura vigente
 
-Tres ejes, y lo que los hace cumplir:
+Dos ejes, y lo que los hace cumplir:
 
-- **Código, por capas:** `kernel` → `lib` → `ops` → `face` (`drafts/diseno-kernel-en-modulos.md`,
-  2026-11-29). Lo cumple `scripts/check_rings.clj` (`bb lint`).
-- **Código, por conos (físico):** el repo es un workspace Polylith de componentes y bases con un
-  manifiesto `brick.edn` cada uno; un producto (`projects/*`) ensambla el núcleo más el cono de
-  dependencias de su base. Es el modelo de `19-polylith.md`; el campo `:ring` de los `brick.edn`
-  es solo una guarda de monotonía de ese eje, **no** los anillos de dato.
+- **Código: Polylith** (`19-polylith.md`; JP, 2026-12-23): componentes, bases y projects, sin capas ni
+  anillos entre bricks. Lo cumple `poly check`. Los borradores que describen capas del código
+  (`drafts/diseno-kernel-en-modulos.md`, `drafts/diseno-polylith-bricks-y-paquetes.md`) ya no valen en eso.
 - **Dato, por anillos:** 0 núcleo canónico → 1 gramática y ontologías → 2 motores derivados sin
   autoridad → 3 proyecciones → 4 caras; con contrato y tests mínimos por anillo:
   `drafts/diseno-anillos-templates-y-paquetes.md` (2026-12-01).
-- **Lo que se hace cumplir:** `bb lint` (dependencias, dueños únicos y trinquetes que solo se
-  achican), `bb lean` (`formal/lean/`: teoremas de canonicalización, certeza, proyección, clases,
+- **Lo que se hace cumplir:** `poly check` (interfaces, ciclos y projects), `bb lint` (docstrings,
+  librerías declaradas, dueños únicos y trinquetes que solo se achican), `bb lean` (`formal/lean/`: teoremas de canonicalización, certeza, proyección, clases,
   anillos y equivalencia incremental), `bb test` y `bb budget` (costo de trabajo sobre un desk).
 
 `AGENTS.md` es solo una puerta de entrada; no es autoridad.
@@ -70,7 +67,7 @@ De mayor a menor. Ante contradicción gana el número menor.
 | `00-nucleo.md` | vigente | el núcleo de kimun en una página (Claude y Astra, 2026-10-09; borradores en `drafts/nucleo-*.md`) |
 | `01-orden-filosofico.md` | vigente | qué es el objeto persistido, las capas S/M/G y las garantías |
 | `02-sustrato-computacional.md` | vigente | contenido canónico, direcciones stand-off, capas de superficie, runtime e invariantes |
-| `03-estandares-de-codigo.md` | vigente | anillos de dependencia (`bb lint`), compartimentación, docstrings y tests |
+| `03-estandares-de-codigo.md` | vigente | reglas de código (`bb lint`), compartimentación, docstrings y tests |
 | `04-superficie-markdown.md` | vigente | perfil SLDB-MD: CST, AST neutro, render canónico, opacos |
 | `05-estado.md` | vigente | estado actual y la tabla de decisiones (las del dueño del 2026-11-15 y las elecciones del coordinador del 2026-11-16) |
 | `06-superficies-y-cli.md` | vigente | inventario de la CLI vigente, envelope, códigos de salida y rutas de `serve` |
@@ -97,7 +94,7 @@ Por intención (la tabla corta de entrada está en `AGENTS.md`):
   del dueño), `drafts/diseno-declaraciones.md`, `drafts/diseno-evaluar.md`, `drafts/diseno-generar.md`
   y `drafts/plan-producto.md` (borradores, pero lo vigente).
 - **Tocar el código o la arquitectura:** `19` (modelo físico, conos, cómo se agrega un brick) →
-  `03` (capas y reglas de dependencia) → `components/*/brick.edn` y `scripts/check_rings.clj`.
+  `19` (Polylith) y `03` (reglas de código) → el código, `poly check` y `scripts/check_code.clj`.
 - **Usar o extender la CLI y los consumidores:** `06` (la CLI), `18` (consumidores),
   `13` si vas a versionar un repo con kimun; `tests/promises.md` para la evidencia.
 - **Saber el estado y lo que falta:** `05` (estado y decisiones), `12` (pendientes, leídos a través

@@ -1,8 +1,8 @@
 #!/usr/bin/env bb
-;; Audits namespace and public-var test coverage per architectural ring across
+;; Audits namespace and public-var test coverage per brick across
 ;; `src/kimun/**/*.cljc`, `components/*/src/**/*.cljc`, `test/**/*_test.cljc` and
 ;; `components/*/test/**/*_test.cljc` using `clojure.tools.reader`
-;; (reusing the same pure reader conventions as `scripts/check_rings.clj`).
+;; (reusing the same pure reader conventions as `scripts/check_code.clj`).
 (ns check-coverage
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
@@ -62,25 +62,10 @@
      :public-vars pub-vars
      :has-deftest? has-deftest?}))
 
-(def kernel-components #{"action" "support" "projection" "anchoring" "trees" "query" "graph" "ports" "base"})
-
-(def lib-components #{"declare" "session" "markdown" "rdf" "models" "pkg" "languages" "views" "analysis" "typing" "code" "notation" "links" "yaml" "scxml" "clojure"})
-
-(defn- ring-of
-  "Maps `ns-name` to its architectural ring key (`kernel.<mod>`, `lib.<mod>`, `ops`, `face`)."
+(defn- brick-of
+  "The brick of `ns-name`: its second segment, or \"other\"."
   [ns-name]
-  (cond
-    (nil? ns-name) "other"
-    :else
-    (if-let [[_ top sub] (re-find #"^kimun\.(kernel|lib)\.([a-z0-9\-]+)(?:\.|$)" ns-name)]
-      (str top "." sub)
-      (if-let [[_ top] (re-find #"^kimun\.(ops|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
-        (if (#{"ops"} top) top "face")
-        (if-let [[_ component] (re-find #"^kimun\.([a-z0-9\-]+)\." ns-name)]
-          (cond (contains? kernel-components component) (str "kernel." component)
-                (contains? lib-components component) (str "lib." component)
-                :else "other")
-          "other")))))
+  (or (second (re-find #"^kimun\.([a-z0-9\-]+)\." (str ns-name))) "other"))
 
 (defn- transitive-closure
   "Computes transitive internal `kimun.*` closure from seed set `seeds` over `adj`."
@@ -94,7 +79,7 @@
         (recur (into seen nxt) (into (pop queue) nxt))))))
 
 (defn -main
-  "Prints a per-ring and total test coverage audit (text or `--json`) and checks `--fail-under N`."
+  "Prints a per-brick and total test coverage audit (text or `--json`) and checks `--fail-under N`."
   [& args]
   (let [json? (some #{"--json"} args)
         fail-under (when-let [idx (some (fn [[i a]] (when (= a "--fail-under") i))
@@ -123,21 +108,21 @@
                          covered? (contains? all-tested ns)]]
                {:ns ns
                 :path path
-                :ring (ring-of ns)
+                :brick (brick-of ns)
                 :public-vars public-vars
                 :unit-test? unit-test?
                 :direct? direct?
                 :covered? covered?})
-        by-ring (->> rows
-                     (group-by :ring)
+        by-brick (->> rows
+                     (group-by :brick)
                      (sort-by key)
-                     (mapv (fn [[ring xs]]
+                     (mapv (fn [[brick xs]]
                              (let [n (count xs)
                                    cov (count (filter :covered? xs))
                                    dir (count (filter :direct? xs))
                                    vtot (reduce + (map :public-vars xs))
                                    vcov (reduce + (map :public-vars (filter :covered? xs)))]
-                               {:ring ring
+                               {:brick brick
                                 :namespaces n
                                 :covered cov
                                 :direct dir
@@ -161,16 +146,16 @@
                 :total-public-vars total-vars
                 :covered-public-vars total-cov-vars
                 :test-files (count test-infos)
-                :by-ring by-ring
+                :by-brick by-brick
                 :uncovered uncovered}]
     (if json?
       (println (json/generate-string report {:pretty true}))
       (do
         (println (format "Kimun coverage audit: %d/%d namespaces covered (%.1f%%), %d direct, %d dedicated *_test, %d/%d public vars, %d test files"
                          total-cov total pct total-dir total-unit total-cov-vars total-vars (count test-infos)))
-        (doseq [{:keys [ring namespaces covered direct pct public-vars]} by-ring]
+        (doseq [{:keys [brick namespaces covered direct pct public-vars]} by-brick]
           (println (format "  %-20s %2d/%2d (%5.1f%%)  direct=%2d  vars=%d"
-                           ring covered namespaces pct direct public-vars)))
+                           brick covered namespaces pct direct public-vars)))
         (when (seq uncovered)
           (println "Uncovered namespaces:" (str/join ", " uncovered)))))
     (when (and fail-under (< pct fail-under))

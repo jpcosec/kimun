@@ -1,1 +1,0 @@
-{:external-libs ["babashka." "clojure."], :ring 3, :fallback nil, :optional? false, :requires ["ops" "workspace-io"], :layer :ops, :id kimun/runtime, :kind :component, :implements [], :provides [kimun.runtime.interface.models kimun.runtime.interface.plugins kimun.runtime.interface.pod kimun.runtime.interface.stores kimun.runtime.interface.workspace]}

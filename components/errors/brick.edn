@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 4, :fallback nil, :optional? false, :requires [], :layer :face, :id kimun/errors, :kind :component, :implements [], :provides [kimun.errors.interface.errors]}

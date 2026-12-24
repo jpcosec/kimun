@@ -168,7 +168,7 @@
                     (get a "reason") (into ["--reason" (get a "reason")])))}
    {:name "kimun_eval" :read-only true :raw true
     :description "Evaluate read-only Clojure S-expressions, Datomic Datalog queries, and SDK read primitives (`sdk-catalog`, `graph-data`, `decompose-doc`, `anchors`, `check-types`, `compact-ast`) against the live kernel DB session (`--read-only`)."
-    :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-ring\"]])`"}}
+    :inputSchema (obj {:code {:type "string" :description "Clojure / Datalog expression to evaluate, e.g. `(q [:find ?e :where [?e :prop/r \"in-brick\"]])`"}}
                       ["code"])
     :argv (fn [a] ["eval" "--read-only" "--" (get a "code")])}
    {:name "kimun_eval_write" :read-only false :raw true

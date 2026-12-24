@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 0, :fallback nil, :optional? false, :requires ["base" "graph"], :layer :kernel, :id kimun/query, :kind :component, :implements [], :provides [kimun.query.interface.datalog]}

@@ -6,7 +6,9 @@
    root for the process under the system temp dir and deletes it when the
    process exits, so ad-hoc runs leave nothing behind; `KIMUN_TEST_TMP`
    overrides it (and is then the caller's to delete)."
-  (:require [babashka.fs :as fs]))
+  (:require [babashka.fs :as fs]
+            [babashka.process :as p]
+            [clojure.string :as str]))
 
 (def ^:private process-root
   "A temp root owned by this process, created on first use and deleted when the
@@ -35,3 +37,9 @@
   "A fresh file inside this run's temp root: `prefix` and optional `suffix`."
   ([prefix] (str (fs/create-temp-file {:dir (root) :prefix prefix})))
   ([prefix suffix] (str (fs/create-temp-file {:dir (root) :prefix prefix :suffix suffix}))))
+
+(defn project-classpath
+  "Classpath of the sources project `kimun` includes, for tests that start or pack a `bb` of
+   their own."
+  []
+  (str/trim (:out (p/shell {:out :string} "bb" "scripts/project_paths.clj" "kimun"))))

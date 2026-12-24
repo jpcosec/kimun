@@ -1,1 +1,0 @@
-{:external-libs [], :ring 3, :fallback :degraded-lexical-only, :optional? true, :requires [], :layer :runtime-adapter, :id kimun/adapter-embeddings, :kind :adapter, :implements [], :provides [:embeddings]}

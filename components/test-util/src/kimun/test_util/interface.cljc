@@ -16,3 +16,9 @@
   "A fresh file inside this run's temp root: `prefix` and optional `suffix`."
   ([prefix] (core/temp-file prefix))
   ([prefix suffix] (core/temp-file prefix suffix)))
+
+(defn project-classpath
+  "Classpath of the sources project `kimun` includes, for tests that start or pack a `bb` of
+   their own."
+  []
+  (core/project-classpath))

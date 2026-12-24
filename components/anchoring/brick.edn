@@ -1,1 +1,0 @@
-{:external-libs ["clojure."], :ring 0, :fallback nil, :optional? false, :requires ["base" "graph" "ports" "trees"], :layer :kernel, :id kimun/anchoring, :kind :component, :implements [], :provides [kimun.anchoring.interface.declared kimun.anchoring.interface.marks]}

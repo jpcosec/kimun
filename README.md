@@ -129,7 +129,7 @@ kimun stores health --format text       # verdict: ok | degraded | needs-human
 ## Build and test
 
 ```bash
-bb lint && bb test && bb oracle   # rings/docstrings, suite, canonical-bytes oracle (needs Python 3)
+bb lint && bb test && bb oracle   # code rules, suite, canonical-bytes oracle (needs Python 3)
 bb test-python                    # Python tests under tests/ (e.g. scripts/deskops_compare.py)
 bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 ```
@@ -146,11 +146,11 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 
 ## Layout
 
-- `components/` — Polylith components (`ls components`), each with a `brick.edn` manifest that declares its layer (kernel, lib, ops, face) and its dependencies; the list is not repeated here because it changes (`docs/v2/19-polylith.md`). Callers outside a component require only its `kimun.<name>.interface.*` namespaces (`docs/v2/19-polylith.md`); `bb lint` enforces the layer rules kernel < lib < ops < face
+- `components/`, `bases/` — Polylith bricks; `clojure -M:poly info` lists them, `clojure -M:poly deps` shows who uses whom
 - `bases/{cli,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
 - `projects/kimun/` — the published bundle: the 3 bases + every component they need; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
 - `projects/kimun/test/`, `test/fixtures/` — repo-wide tests; fixtures and golden envelopes
-- `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
+- `scripts/` — `check_code.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)
 - `release.edn` — pinned Babashka version, platform matrix and asset digests
 - `kimun.include.edn` — what this repo versions in git

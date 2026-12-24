@@ -1,1 +1,0 @@
-{:external-libs ["babashka." "clojure."], :ring 1, :fallback nil, :optional? false, :requires [], :layer :lib, :id kimun/test-util, :kind :component, :implements [], :provides [kimun.test-util.interface]}

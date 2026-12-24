@@ -1,7 +1,6 @@
 (ns kimun.architecture-self-index-test
   "Verifies that Kimun self-indexes its own namespaces via `kimun/architecture.clj`
-   and answers architectural layers, cycles, and cross-ring boundaries over
-   propositions without invoking `scripts/check_rings.clj`."
+   and answers which brick each belongs to and that their dependencies have no cycle."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
@@ -39,50 +38,27 @@
                        i))
                    layers))))
 
-(deftest kimun-self-indexes-rings-layers-and-acyclic-dependencies
+(deftest kimun-self-indexes-bricks-and-acyclic-dependencies
   (let [{:keys [session files errors]} (open-architecture-session)]
     (try
       (is (empty? errors) (pr-str errors))
       (let [ev (fn [code] (:value (session/eval! session code)))
-            ring-rows (ev "(q {:r \"kimun.architecture/in-ring\"})")
-            ns->ring (into {}
-                           (for [p ring-rows]
-                             [(get-in p [:a :term]) (get-in p [:b :term])]))
-            req-rows (ev "(q {:r \"kimun.architecture/requires-ns\"})")
+            ns->brick (into {}
+                            (for [p (ev "(q {:r \"kimun.architecture/in-brick\"})")]
+                              [(get-in p [:a :term]) (get-in p [:b :term])]))
             layers (ev "(graph-order {:relation \"kimun.architecture/requires-ns\"})")]
-        (testing "all component/base namespaces carry an architectural ring"
-          (is (= (count files) (count ns->ring)))
-          (is (empty? (filter #(= "module.other" (val %)) ns->ring)))
-          (is (= "kernel.base" (get ns->ring "kimun.base.err")))
-          (is (= "lib.declare" (get ns->ring "kimun.declare.declare")))
-          (is (= "lib.models" (get ns->ring "kimun.models.projection")))
-          (is (= "lib.rdf" (get ns->ring "kimun.rdf.turtle")))
-          (is (= "face" (get ns->ring "kimun.cli.main"))))
-
-        (testing "requires-ns graph is acyclic with kernel.base strictly before face.cli.main"
+        (testing "every component/base namespace belongs to a brick"
+          (is (= (count files) (count ns->brick)))
+          (is (= "base" (get ns->brick "kimun.base.err")))
+          (is (= "rdf" (get ns->brick "kimun.rdf.turtle")))
+          (is (= "cli" (get ns->brick "kimun.cli.main"))))
+        (testing "requires-ns is acyclic, with base.err before cli.main"
           (is (vector? layers))
           (is (> (count layers) 5))
           (let [base-idx (layer-index-of layers "kimun.base.err")
                 cli-idx (layer-index-of layers "kimun.cli.main")]
             (is (some? base-idx))
             (is (some? cli-idx))
-            (is (< base-idx cli-idx))))
-
-        (testing "zero forbidden cross-ring requires exist in the self-indexed graph"
-          (let [bad-edges
-                (for [p req-rows
-                      :let [from (get-in p [:a :term])
-                            to (get-in p [:b :term])
-                            rf (get ns->ring from)
-                            rt (get ns->ring to)]
-                      :when (and rf rt
-                                 (or (and (str/starts-with? rf "kernel.")
-                                          (not (str/starts-with? rt "kernel.")))
-                                     (and (str/starts-with? rf "lib.")
-                                          (#{"ops" "face"} rt))
-                                     (and (= "ops" rf)
-                                          (= "face" rt))))]
-                  [from rf to rt])]
-            (is (empty? bad-edges) (pr-str bad-edges)))))
+            (is (< base-idx cli-idx)))))
       (finally
         (session/close! session)))))

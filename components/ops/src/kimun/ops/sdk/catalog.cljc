@@ -282,13 +282,13 @@
     :category "refs"
     :read-only true
     :doc "Resolve a reference against the live session: {:ref :kind :label :origin :exists :types :views} plus :status (:resolved|:changed|:missing) for anchors and :doc for a declared view; fails with ref/unknown when it names nothing."
-    :example "(resolve-ref \"RingZeroNamespace\")"}
+    :example "(resolve-ref \"PureNamespace\")"}
    {:name "view-data"
     :signature "(view-data spec) | (view-data name)"
     :category "views"
     :read-only true
     :doc "Subgraph of a view: spec {:focus ref :depth n :direction :out|:in|:both}, {:query datalog} or {:hierarchy prefix}, with optional :relations, :types and :limit (default 200); or the name of a (def-view ...). Returns {:spec :nodes :edges :groups :truncated} (+ :rows for a query); each node has its :parent in the dotted hierarchy and each edge its :relation-ancestors."
-    :example "(view-data {:focus \"RingZeroNamespace\" :depth 1})"}
+    :example "(view-data {:focus \"PureNamespace\" :depth 1})"}
    {:name "views"
     :signature "(views)"
     :category "views"

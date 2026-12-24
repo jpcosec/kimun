@@ -1,1 +1,0 @@
-{:external-libs [], :ring 3, :fallback :degraded-no-pdf, :optional? true, :requires [], :layer :runtime-adapter, :id kimun/adapter-pdf, :kind :adapter, :implements [], :provides [:pdf-extract]}

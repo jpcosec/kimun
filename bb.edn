@@ -11,11 +11,11 @@
   pod {:doc "Build the tree-sitter pod (pods/treesitter, `cargo build --release`); the pod is loaded once per process by kimun.kernel.ports.treesitter."
        :task (let [p (shell {:dir "pods/treesitter" :continue true} "cargo" "build" "--release")]
                (System/exit (:exit p)))}
-  jar {:doc "Build target/kimun.jar with the built-in `bb uberjar` (src + resources, main kimun.cli.main); stamps resources/git-sha. Named `jar` on purpose: a task named `uberjar` would shadow the built-in it calls and recurse."
+  jar {:doc "Build target/kimun.jar with the built-in `bb uberjar` (what projects/kimun includes, main kimun.cli.main); stamps resources/git-sha. Named `jar` on purpose: a task named `uberjar` would shadow the built-in it calls and recurse."
        :task (let [sha (-> (shell {:out :string :continue true} "git" "rev-parse" "--short" "HEAD") :out str/trim)]
                    (spit "resources/git-sha" (str (if (str/blank? sha) "dev" sha) "\n"))
                    (fs/create-dirs "target")
-                   (shell "bb" "--classpath" "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/capabilities/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/detector/src:components/doctor/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/runtime/src:components/scxml/src:components/session/src:components/specir-core/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/workspace-io/src:components/yaml/src" "uberjar" "target/kimun.jar" "-m" "kimun.cli.main")
+                   (shell "bb" "--classpath" (str/trim (:out (shell {:out :string} "bb" "scripts/project_paths.clj" "kimun"))) "uberjar" "target/kimun.jar" "-m" "kimun.cli.main")
                    (println "built target/kimun.jar" (if (str/blank? sha) "(git sha: dev)" (str "(git sha: " sha ")"))))}
   release {:doc "Build distributable bundles: bb release --platforms linux-amd64 [--local-bb] (scripts/release.clj)."
            :task (let [p (apply shell {:continue true} "bb" "scripts/release.clj" *command-line-args*)]
@@ -28,8 +28,8 @@
                   :task (do (shell "uv" "venv" "--allow-existing" "adapters/embeddings/.venv")
                             (shell "uv" "pip" "install" "--python" "adapters/embeddings/.venv/bin/python"
                                    "-r" "adapters/embeddings/requirements.txt"))}
-  lint {:doc "Dependency rings + docstrings (docs/v2/03 §1, §3): scripts/check_rings.clj; and every manifest agrees with versions.edn (scripts/versions.clj check)."
-        :task (do (shell "bb" "scripts/check_rings.clj")
+  lint {:doc "Docstrings, declared libraries and the other code rules `poly check` does not cover (docs/v2/03): scripts/check_code.clj; and every manifest agrees with versions.edn (scripts/versions.clj check)."
+        :task (do (shell "bb" "scripts/check_code.clj")
                   (shell "bb" "scripts/versions.clj" "check"))}
   arch {:doc "Self-index and validate Kimun architecture via kimun/architecture.clj (requires tree-sitter pod; separate from fast bb lint)."
         :task (let [p (apply shell {:continue true} "bb" "scripts/check_arch.clj" *command-line-args*)]
@@ -59,7 +59,7 @@
                                              (System/exit 1)))
                     p (shell {:dir "formal/lean" :continue true} lake-bin "build")]
                 (System/exit (:exit p)))}
-  coverage {:doc "Audit namespace/var test coverage per architectural ring across components/*/src/**/*.cljc and bases/*/src/**/*.cljc."
+  coverage {:doc "Audit namespace/var test coverage per brick across components/*/src/**/*.cljc and bases/*/src/**/*.cljc."
             :task (let [p (apply shell {:continue true} "bb" "scripts/check_coverage.clj" *command-line-args*)]
                     (System/exit (:exit p)))}
   test {:doc "Run the kernel test suite (or matching namespaces when args are passed) on Babashka after lint."
