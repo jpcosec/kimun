@@ -27,8 +27,8 @@
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.ops.interface.sdk :as sdk]
-            [kimun.ops.interface.grammar :as grammar]))
+            [kimun.sdk.interface :as sdk]
+            [kimun.vocabulary.interface :as grammar]))
 
 (def severities
   "Closed ordered set of diagnostic severity keywords returned by `diagnose`."

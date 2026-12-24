@@ -4,15 +4,15 @@
    roundtrip isomorphism against source with categorized losses)."
   (:require [clojure.string :as str]
             [kimun.out.interface.out :as out]
-            [kimun.ops.interface.vocab :as ops-vocab]))
+            [kimun.vocabulary.interface :as ops-vocab]))
 
 (defn compile-cmd
-  "`vocab compile SOURCE --prefix P [--iri I] [--out F]`: see `kimun.ops.vocab/compile!`."
+  "`vocab compile SOURCE --prefix P [--iri I] [--out F]`: see `kimun.vocabulary.core/compile!`."
   [args opts ctx]
   (out/ok "vocab compile" {:data (ops-vocab/compile! args opts ctx)}))
 
 (defn check-cmd
-  "`vocab check [PREFIX]`: see `kimun.ops.vocab/check-all`. A stale compiled vocabulary is
+  "`vocab check [PREFIX]`: see `kimun.vocabulary.core/check-all`. A stale compiled vocabulary is
    `:vocab/stale` (2); a roundtrip mismatch is `:vocab/roundtrip-mismatch` (3)."
   [args opts ctx]
   (let [{:keys [results stale mismatches]} (ops-vocab/check-all args opts ctx)]

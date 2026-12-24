@@ -1,6 +1,6 @@
 (ns kimun.cli.commands.history
   "The `kimun history` command group (K1): `list`, `show` and `revert` over the
-   provenance activities every write records (`kimun.ops.activity`). The log
+   provenance activities every write records (`kimun.workspace-io.activity`). The log
    lives in `refs/kimun/activities` (or `.kimun/activities/` without git), never
    in the working tree."
   (:require [clojure.string :as str]

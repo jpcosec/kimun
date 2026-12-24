@@ -2,7 +2,7 @@
 
 Read-only by construction: the command never writes to the store it reads. Every input
 document is either in `documents` or in `lost` with one of the closed reasons the
-command documents (`kimun.ops.ingest`): `unmappable-model`, `unknown-field`,
+command documents (`kimun.sldb-v1.core`): `unmappable-model`, `unknown-field`,
 `missing-payload`, `unsupported-field-type`.
 """
 
@@ -13,7 +13,7 @@ from typing import Any, Iterable, Mapping, Optional
 
 from .cli import KimunResult, run
 
-#: The closed vocabulary of loss reasons (`kimun.ops.ingest`).
+#: The closed vocabulary of loss reasons (`kimun.sldb-v1.core`).
 LOSS_REASONS = ("unmappable-model", "unknown-field", "missing-payload", "unsupported-field-type")
 
 

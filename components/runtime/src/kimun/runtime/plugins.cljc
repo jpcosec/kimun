@@ -13,8 +13,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.authoring :as authoring]
-            [kimun.ops.interface.sdk :as sexpr-sdk]
-            [kimun.ops.interface.envelope :as envelope]
+            [kimun.sdk.interface :as sexpr-sdk]
+            [kimun.envelope.interface :as envelope]
             [kimun.typing.interface.typing :as typing]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.propositions :as props]
@@ -569,7 +569,7 @@
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
    (unless `:no-reading` option is set), and the full Ring 3 S-expression SDK
-   (`kimun.ops.sdk`). Chooses persistent Datalevin warm/incremental open when
+   (`kimun.sdk.core`). Chooses persistent Datalevin warm/incremental open when
    `--datalevin`, `--engine datalevin`, or existing `.kimun/datalevin` is active;
    `:memory` when `--memory` / `--engine memory` is passed; else `:auto`."
   ([cwd] (open-project-session cwd {}))

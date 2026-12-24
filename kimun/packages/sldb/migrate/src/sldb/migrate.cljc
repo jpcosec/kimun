@@ -2,9 +2,9 @@
   "Quarantined Ring 4 migrator package for retired legacy SLDB JSON formats
    (`sldb_kgdb_semantic_export` v1/v2 and native `KnowledgeNode` snapshots).
    Emits canonical Ring 0 `:assert` ops over `sldb.onto` and `dcterms` with
-   explicit `:lost` catalog inside standard `kimun.ops.envelope` responses."
+   explicit `:lost` catalog inside standard `kimun.envelope.core` responses."
   (:require [clojure.string :as str]
-            [kimun.ops.interface.envelope :as envelope]))
+            [kimun.envelope.interface :as envelope]))
 
 (def supported-export-versions
   "Supported versions of the legacy `sldb_kgdb_semantic_export` contract."
@@ -35,7 +35,7 @@
 
 (defn migrate-semantic-export
   "Translates an `sldb_kgdb_semantic_export` v1 or v2 map `payload` into
-   canonical Ring 0 `:assert` operations wrapped in `kimun.ops.envelope`.
+   canonical Ring 0 `:assert` operations wrapped in `kimun.envelope.core`.
    Rejects unknown contracts/versions via `envelope/failure`."
   [payload]
   (let [contract (when (map? payload) (get payload "contract"))
@@ -120,7 +120,7 @@
 
 (defn migrate-knowledge-node
   "Translates a legacy `KnowledgeNode` native snapshot (`{\"nodes\" [...]}`)
-   into canonical Ring 0 `:assert` operations wrapped in `kimun.ops.envelope`."
+   into canonical Ring 0 `:assert` operations wrapped in `kimun.envelope.core`."
   [snapshot]
   (let [nodes (when (map? snapshot) (get snapshot "nodes"))]
     (if-not (and (sequential? nodes) (every? #(and (map? %) (map? (get % "identity"))) nodes))

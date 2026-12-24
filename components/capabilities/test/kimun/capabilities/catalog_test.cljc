@@ -7,7 +7,7 @@
             [kimun.capabilities.interface :as catalog]
             [kimun.code-mode.code-mode :as code-mode]
             [kimun.mcp.mcp :as mcp]
-            [kimun.ops.sdk.catalog :as sdk-catalog]
+            [kimun.sdk.interface :as sdk-catalog]
             [kimun.pkg.interface.contracts :as pkg-contracts]
             [kimun.ports.interface.contracts :as port-contracts]))
 

@@ -1,6 +1,6 @@
 (ns kimun.detector.detector
   "Resident incremental mutation detector and closed rule planner/dispatcher
-   (`kimun.ops.detector`, Point 10).
+   (`kimun.detector`, Point 10).
 
    Keeps one warm `kimun.lib.session.session` open alongside a git-blob
    watermark (`kimun.lib.session.engine/compute-watermark`), previous declaration

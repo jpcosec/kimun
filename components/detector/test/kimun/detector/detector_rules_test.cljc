@@ -4,7 +4,7 @@
    - SCXML functions exposed inside bare `session/open` + SDK `'fields-remove!`
    - projection git-blob cache hit & invalidation
    - closed `(mutation x class) -> action` rules + SHA-256 idempotency seals
-   - resident `kimun.ops.detector` (`:noop`, `:doc-edited`, `:file-changed` + `on_delete`,
+   - resident `kimun.detector` (`:noop`, `:doc-edited`, `:file-changed` + `on_delete`,
      `:contract-changed`, `:declaration-broken`, `:anchor-changed`)
    - HTTP `/detector/status` & `/detector/tick` and CLI `stores heartbeat`"
   (:require [babashka.fs :as fs]

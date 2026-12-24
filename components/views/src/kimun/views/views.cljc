@@ -303,7 +303,7 @@
    must not lose relations between nodes at the same distance. `opts` may
    also carry `:exists?`, a function of a project path that tells whether
    the file is there. It does not annotate certainty: the operation that
-   answers a view (`kimun.ops.sdk`, `view-data`) adds `:certainty` to
+   answers a view (`kimun.sdk.core`, `view-data`) adds `:certainty` to
    the nodes and to `:looked` (principle 7).
 
    Every answer says what it looked at in `:looked` (`looked`): the mode,

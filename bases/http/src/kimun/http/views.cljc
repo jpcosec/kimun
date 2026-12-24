@@ -8,10 +8,10 @@
             [kimun.runtime.interface.models :as ops-models]
             [cheshire.core :as json]
             [kimun.base.interface.err :as err]
-            [kimun.ops.interface.envelope :as env]
+            [kimun.envelope.interface :as env]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.ops.interface.sdk :as sdk]
-            [kimun.ops.interface.sdk.corpus :as sdk-corpus]))
+            [kimun.sdk.interface :as sdk]
+            [kimun.search.interface :as sdk-corpus]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -230,7 +230,7 @@
 
 (defn lint
   "`GET /lint`: `stores health` anchor findings merged with unresolved Markdown
-   `[[links]]` from `kimun.ops.sdk.corpus/lint-links-project`, formatted as `{:count :problems
+   `[[links]]` from `kimun.search.core/lint-links-project`, formatted as `{:count :problems
    [{:kind :severity :doc :detail}]}`."
   [_request ctx]
   (let [e (run-command ctx ["stores" "health"])

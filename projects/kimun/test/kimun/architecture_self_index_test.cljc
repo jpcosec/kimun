@@ -8,7 +8,7 @@
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.reading :as reading]
             [kimun.session.interface.session :as session]
-            [kimun.ops.interface.sdk :as sdk]))
+            [kimun.sdk.interface :as sdk]))
 
 (defn- open-architecture-session
   "Evaluates `kimun/architecture.clj` against `components/*/src/**/*.cljc` and `bases/*/src/**/*.cljc` in memory."

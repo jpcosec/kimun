@@ -33,7 +33,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   `kimun.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
   devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
   "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci
-  aislado de las declaraciones vive en `kimun.ops.sdk/session-executor`; `action` no
+  aislado de las declaraciones vive en `kimun.sdk.core/session-executor`; `action` no
   requiere `sci`. Tampoco lee archivos: la huella de lo que observa un hook `:observe` la da la
   función `:fingerprint` que recibe `run!` (el hash de `kimun.anchoring.declared/states`).
 - **`kimun.rdf` habla con los motores semánticos por un puerto** (2026-12-01):

@@ -86,7 +86,7 @@ Envelope = KimunResult
 def envelope_to_exit(envelope: Mapping[str, Any]) -> int:
     """The exit code an envelope stands for: 0 when `ok`, its `exit` otherwise (70 if absent).
 
-    Mirrors `kimun.ops.envelope/exit-code`, so a caller gets the same number the process
+    Mirrors `kimun.envelope.core/exit-code`, so a caller gets the same number the process
     would have exited with.
     """
     if envelope.get("ok"):

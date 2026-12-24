@@ -173,8 +173,8 @@
   "Builds starter Ring 4 face/quarantine command source + envelope test for Ring 4."
   [{:keys [id clj-ns entry-path test-path quarantine? retire-when]}]
   (let [entry-src (str "(ns " clj-ns "\n"
-                       "  \"Ring 4 face/quarantine package " id " returning `kimun.ops.envelope` values.\"\n"
-                       "  (:require [kimun.ops.interface.envelope :as envelope]))\n\n"
+                       "  \"Ring 4 face/quarantine package " id " returning `kimun.envelope.core` values.\"\n"
+                       "  (:require [kimun.envelope.interface :as envelope]))\n\n"
                        "(defn run-command\n"
                        "  \"Executes Ring 4 command returning an `ops.envelope` map.\"\n"
                        "  [{:keys [fail?]}]\n"

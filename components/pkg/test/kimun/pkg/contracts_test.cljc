@@ -16,7 +16,7 @@
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
-            [kimun.ops.interface.envelope :as envelope]
+            [kimun.envelope.interface :as envelope]
             [kimun.runtime.interface.plugins :as plugins]))
 
 (def ^:private sample-db

@@ -10,7 +10,7 @@
      db. Bridge: `incremental-indexes-equal-a-full-rebuild`
      (`components/query/test/kimun/query/datalog_test.cljc`).
 
-  2. Projection ingest (`kimun.ops.plugins/refresh-projections`): a projected
+  2. Projection ingest (`kimun.runtime.plugins/refresh-projections`): a projected
      document's output depends only on its own text and on the project's
      `id → path` map. With the same map, re-reading only the changed documents
      and keeping the previous output of the rest equals re-reading all of them.

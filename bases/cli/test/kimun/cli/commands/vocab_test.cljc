@@ -1,10 +1,10 @@
 (ns kimun.cli.commands.vocab-test
   "Direct tests of `kimun.face.cli.commands.vocab`: the `vocab` dispatch and the three
-   outcomes of `check` (stale → 2, roundtrip mismatch → 3, clean → 0), with `kimun.ops.vocab`
+   outcomes of `check` (stale → 2, roundtrip mismatch → 3, clean → 0), with `kimun.vocabulary.core`
    replaced at the boundary so the branch logic is tested without the semantic adapter."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.vocab :as vocab-cmd]
-            [kimun.ops.interface.vocab :as ops-vocab]))
+            [kimun.vocabulary.interface :as ops-vocab]))
 
 (deftest dispatch-answers-unknown-and-missing-subcommands
   (testing "missing subcommand"

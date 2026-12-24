@@ -1,0 +1,250 @@
+(ns kimun.project-writer.declaration
+  "Appending one declaration to a file of `kimun/`: it is validated against the rest of
+   the project before `guarded-save!` writes it, and the open session gains it."
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
+            [clojure.tools.reader :as tools-reader]
+            [clojure.tools.reader.reader-types :as reader-types]
+            [kimun.action.interface.hooks :as hooks]
+            [kimun.base.interface.err :as err]
+            [kimun.declare.interface.authoring :as authoring]
+            [kimun.declare.interface.declare :as declare]
+            [kimun.graph.interface.db :as db]
+            [kimun.pkg.interface.resolver :as pkg-resolver]
+            [kimun.ports.interface.default :as host]
+            [kimun.project-writer.guarded :as guarded]
+            [kimun.projection.interface.write :as write-seen]
+            [kimun.session.interface.session :as session]
+            [kimun.workspace-io.interface.author :as author]
+            [kimun.workspace-io.interface.files :as sdk-files]))
+
+(defn default-decl-context
+  "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
+  [rel-path]
+  (let [stem (-> rel-path
+                 (str/replace #"^kimun/" "kimun.")
+                 (str/replace #"\.clj$" "")
+                 (str/replace "/" ".")
+                 (str/replace "_" "-"))]
+    (if (str/blank? stem) "kimun.declared" stem)))
+
+(defn- authored
+  "`form-str` preceded by the metadata `^{:by by :at <now-iso>}` (plus the
+   `:reason`/`:replaces` of `note` when given) when `by` is given (it must be a
+   non-blank string, else `:cli/usage`); `form-str` itself otherwise."
+  ([form-str by] (authored form-str by nil))
+  ([form-str by note]
+   (cond
+     (nil? by) form-str
+     (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso) note)
+     :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by}))))
+
+(defn- ns-form-span
+  "`[form end]` of the first form of the declaration `text` (of `rel`, for
+   messages), which must be `(ns name ...)`: the form read and the offset just
+   after its closing paren; else `:declare/ns-clauses`."
+  [rel text]
+  (let [rdr (reader-types/indexing-push-back-reader text)
+        form (err/rescue-any (fn [_] nil) (tools-reader/read {:eof nil :read-cond :allow} rdr))
+        line (reader-types/get-line-number rdr)
+        col (reader-types/get-column-number rdr)]
+    (when-not (and (seq? form) (= 'ns (first form)) (symbol? (second form)))
+      (err/raise :declare/ns-clauses (str rel ": the first form must be (ns context.name)") {:file rel :line 1}))
+    [form (+ (reduce + (map #(inc (count %)) (take (dec line) (str/split text #"\n" -1)))) (dec col))]))
+
+(defn file-context
+  "The context (`ns` name) of the declaration file `rel` whose text is `text`,
+   or the one `default-decl-context` gives it when it does not exist yet (nil)."
+  [rel text]
+  (if (some? text)
+    (str (second (first (ns-form-span rel text))))
+    (default-decl-context rel)))
+
+(defn- with-require
+  "The declaration `text` of `rel` with `(:require [ctx])` added at the end of its
+   `ns` form, unless that context is the file's own or is already required."
+  [text rel ctx]
+  (let [[form end] (ns-form-span rel text)
+        own (str (second form))
+        required (into #{} (for [c (drop 2 form)
+                                 :when (and (seq? c) (= :require (first c)))
+                                 spec (rest c)]
+                             (str (if (vector? spec) (first spec) spec))))]
+    (if (or (= own (str ctx)) (contains? required (str ctx)))
+      text
+      (str (subs text 0 (dec end)) " (:require [" ctx "])" (subs text (dec end))))))
+
+(def ^:private decl-graph-cache*
+  "Per-root cache of declaration dependency graphs `{root {:stats :graph}}`
+   so `declare-add!` validates locally without re-reading sibling `.clj` files."
+  (atom {}))
+
+(defn- kimun-decl-stats
+  "Returns `{:stats {rel [mtime-ms size]} :paths {rel abs-path}}` for all
+   `*.clj` under `<root>/kimun/` plus pinned `kimun.lock.edn` `.clj` entries."
+  [root]
+  (let [local-entries (for [rel (sdk-files/kimun-files root)
+                            :let [p (fs/path root rel)]]
+                        [rel p [(fs/file-time->millis (fs/last-modified-time p)) (fs/size p)]])
+        locked-entries (for [{:keys [abs rel]} (pkg-resolver/locked-clj-entries root)
+                             :when (fs/regular-file? abs)]
+                         [rel abs [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]])
+        all (concat local-entries locked-entries)]
+    {:stats (into {} (map (fn [[rel _ st]] [rel st])) all)
+     :paths (into {} (map (fn [[rel p _]] [rel p])) all)}))
+
+(defn- sdk-decl-graph!
+  "Returns an up-to-date declaration graph for `root` from `decl-graph-cache*`."
+  [root]
+  (let [rkey (str root)
+        {:keys [stats paths]} (kimun-decl-stats root)
+        cur-stats stats
+        cached (get @decl-graph-cache* rkey)]
+    (if (and cached (= cur-stats (:stats cached)))
+      {:graph (:graph cached) :stats cur-stats}
+      (let [old-g (:graph cached)
+            old-stats (:stats cached)
+            changed (when old-g
+                      (vec (for [[rel st] cur-stats :when (not= st (get old-stats rel))] rel)))
+            deleted (when old-g
+                      (vec (remove #(contains? cur-stats %) (keys old-stats))))
+            build-all (fn []
+                        (let [srcs (mapv (fn [f] {:file f :text (slurp (str (get paths f)))}) (keys cur-stats))]
+                          (declare/build-decl-graph host/host srcs {:eval-cache declare/eval-cache*})))
+            g (if (and old-g (empty? deleted) (<= (count changed) 2))
+                (try
+                  (reduce (fn [ga rel]
+                            (:graph (declare/validate-file-in-graph
+                                     host/host ga rel (slurp (str (get paths rel)))
+                                     {:eval-cache declare/eval-cache*})))
+                          old-g
+                          (sort changed))
+                  (catch Throwable _
+                    (build-all)))
+                (build-all))]
+        (swap! decl-graph-cache*
+               (fn [m]
+                 (let [m' (if (>= (count m) 32) (dissoc m (first (keys m))) m)]
+                   (assoc m' rkey {:stats cur-stats :graph g}))))
+        {:graph g :stats cur-stats}))))
+
+(defn add-declaration!
+  "Validates and atomically appends Clojure form string/data to `to-file` under
+   `<root>/kimun/*.clj`, reloading `session` afterward. A missing `to-file` is
+   created with an `(ns ...)` named after its path (or `:context`). With
+   `:expected-hash` and `to-file` changed on disk since (docs/v2/principios.md,
+   \"Editar\"), adding is still only appending: the file is read again and the
+   form appended to what it holds now, keeping the other changes, and the
+   answer says `:merged true`; if the current file no longer reads, that
+   `declare/*` error propagates and nothing is written. With `:by` the form is written after the metadata
+   `^{:by by :at <now>}` (principle 6: what an entry writes says who wrote it),
+   plus `:reason` and `:replaces` when given (principle 7, `reanchor!`);
+   without it, as given; a `:probability` (a model's) is written in that metadata
+   too. With `:require-context` (a context name) the `ns` form of `to-file` is
+   made to require it when it does not (`with-require`), so a relation of another
+   context can be used there. The answer's `:content-hash` is the hash of `to-file`
+   after the call (nil if it still does not exist), so a second write can chain
+   on it."
+  [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring]}]
+  (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
+        stale? (boolean (and (some? expected-hash)
+                             (not= (str expected-hash) (write-seen/file-hash abs))))
+        _ (when-not (and (str/ends-with? rel ".clj") (str/starts-with? rel "kimun/"))
+            (err/raise :declare/bad-target
+                       "declaration target must be a *.clj file under kimun/"
+                       {:to rel}))
+        bare (str/trim (if (string? form) form (pr-str form)))
+        _ (when (str/blank? bare)
+            (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+        by (or by actor)
+        form-str (authored bare by (not-empty (into {} (filter (comp some? val)) {:reason reason :replaces replaces :probability probability})))
+        n (declare/count-forms form-str "FORM")
+        _ (when-not (= 1 n)
+            (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
+        exists? (fs/regular-file? abs)
+        ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
+                     (when-not exists? (default-decl-context rel)))
+        {:keys [graph stats]} (sdk-decl-graph! root)
+        current (cond-> (if exists? (slurp (str abs))
+                            (if (and (string? ns-docstring) (not (str/blank? ns-docstring)))
+                              (str "(ns " ctx-name " " (pr-str ns-docstring) ")\n")
+                              (str "(ns " ctx-name ")\n")))
+                  require-context (with-require rel require-context))
+        appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
+        graph-res (declare/validate-file-in-graph host/host graph rel appended {:eval-cache declare/eval-cache*})
+        before (:before graph-res)
+        after (:after graph-res)
+        updated-graph (:graph graph-res)
+        prev-ids (into #{} (map :id) (:propositions before))
+        prev-rels (set (keys (:relations before)))
+        new-props (vec (remove #(contains? prev-ids (:id %)) (:propositions after)))
+        new-rels (vec (sort (remove prev-rels (keys (:relations after)))))
+        added? (boolean (or (seq new-props) (seq new-rels)))
+        leaf-inc? (boolean
+                   (and added?
+                        session
+                        exists?
+                        (= #{rel} (:affected-files graph-res))
+                        (let [db (:db (session/snapshot session))]
+                          (and (empty? (hooks/select db :before-write))
+                               (not-any? #(= :calculated (:how %)) (:propositions db))))
+                        (empty? (:readings after))
+                        (empty? (:projections after))
+                        (empty? (:hooks after))
+                        (empty? (:commands after))
+                        (empty? (:plugins after))
+                        (empty? (:views after))
+                        (empty? (:types after))
+                        (empty? (:generated after))
+                        (nil? (:store-namespace after))
+                        (empty? (:store-links after))
+                        (empty? (get-in updated-graph [:rev-adj (symbol (:context after))]))))]
+    (let [saved-activity (atom nil)]
+      (when added?
+        (reset! saved-activity
+                (if leaf-inc?
+        (let [ctx-str (:context after)
+              rel-ops (mapv (fn [r-name]
+                              (let [spec (get-in after [:relations r-name])]
+                                {:op :def-relation
+                                 :relation r-name
+                                 :doc (:doc spec)
+                                 :kind (or (:kind spec) :property)
+                                 :context ctx-str
+                                 :at {:file rel :line 1}
+                                 :how (:how spec)
+                                 :by (:by spec)}))
+                            new-rels)
+              prop-ops (mapv (fn [p]
+                               (cond-> {:op :assert
+                                        :r (:r p)
+                                        :a (:a p)
+                                        :b (:b p)
+                                        :context (:context p)
+                                        :at (:at p)
+                                        :how (:how p)
+                                        :by (:by p)}
+                                 (:reason p) (assoc :reason (:reason p))
+                                 (:replaces p) (assoc :replaces (:replaces p))
+                                 (some? (:probability p)) (assoc :probability (:probability p))))
+                             new-props)]
+          (let [saved (guarded/guarded-save! session nil root rel {:content appended :declarations-checked true}
+                                     {:op (or op :declare-add!) :actor by :reason reason :group group})]
+            (session/transact! session (into rel-ops prop-ops))
+            saved))
+        (guarded/guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
+                       {:op (or op :declare-add!) :actor by :reason reason :group group})))
+      (let [new-st [(fs/file-time->millis (fs/last-modified-time abs)) (fs/size abs)]]
+        (swap! decl-graph-cache* assoc (str root)
+               {:stats (assoc stats rel new-st)
+                :graph updated-graph})))
+    {:root (str root)
+     :file rel
+     :added added?
+     :activity (:activity @saved-activity)
+     :merged stale?
+     :form form-str
+     :propositions new-props
+     :relations new-rels
+     :content-hash (write-seen/file-hash abs)
+     :summary (db/summary (:db (session/snapshot session)))})))

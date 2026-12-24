@@ -1,13 +1,13 @@
 (ns kimun.cli.commands.pdf
   "The `kimun pdf` group: PDF extraction as a derived projection (the work
-   is `kimun.ops.interface.pdf`; this namespace is the face — envelope,
+   is `kimun.pdf.interface.ingest`; this namespace is the face — envelope,
    usage). `pdf blocks FILE` extracts without writing; `pdf ingest FILE
    [--dir DIR]` writes `<name>.pdf.md` next to FILE (or under DIR) through
    the activity funnel. The PDF stays the authority and is never modified."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.cli.args :as args]
-            [kimun.ops.interface.pdf :as ops-pdf]
+            [kimun.pdf.interface.ingest :as ops-pdf]
             [kimun.out.interface.out :as out]))
 
 (defn- one-file!

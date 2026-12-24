@@ -117,7 +117,7 @@ Lookup determinista del pod, el mismo en todo lector (`kimun.ports.interface.tre
 
 > `stores ingest --from-v1 PATH` lee un store SLDB v1 (`.sldb`) y devuelve sus documentos como
 > registros kimun, con cada documento o campo descartado en `:lost` y su motivo
-> (`components/ops/src/kimun/ops/ingest.cljc`); no escribe nada bajo PATH.
+> (`components/sldb-v1/src/kimun/sldb_v1/core.cljc`); no escribe nada bajo PATH.
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|

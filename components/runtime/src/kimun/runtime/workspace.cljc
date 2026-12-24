@@ -2,7 +2,7 @@
   "The warm workspace of one project root: stat signatures of its files (Merkle
    trees over `[mtime len]`, so a change is seen without hashing contents), the
    declaration dependency graph, and the live sessions keyed by backend and flags,
-   kept in sync with the files through `kimun.ops.plugins/apply-incremental-files!`
+   kept in sync with the files through `kimun.runtime.plugins/apply-incremental-files!`
    or a reload when declarations change. State lives in a caller-owned atom
    (`{:sessions :decl-graph :decl-graph-stats :declare-read-cache :eval-cache
    :reading-mem-cache}`); the CLI resident is its first face."
@@ -297,7 +297,7 @@
 (defn sessions-status
   "One row per live session of `state-atom`: its key and how it was last brought up to
    date (`:last-sync`: `:path` `:incremental` with the work counts of
-   `kimun.ops.plugins/apply-incremental-files!`, or `:reopen` with its `:reason`)."
+   `kimun.runtime.plugins/apply-incremental-files!`, or `:reopen` with its `:reason`)."
   [state-atom]
   (vec (for [[k e] (:sessions @state-atom)]
          {:session k :last-sync (:last-sync e)})))

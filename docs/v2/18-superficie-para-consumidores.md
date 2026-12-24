@@ -14,7 +14,7 @@ en `runs/research/2026-11-15/reemplazo-sldb/superficie-consumidores.md` (527 sit
 deskops 330, pron 75, graph_ui 56, IR 37, spec2viz 29), no contra la API interna de sldb.
 
 Fila `RS2` de `12-ecosistema-y-pendientes.md`; `RS1` (leer el sldb de hoy, sin reemplazarlo) está
-en `kimun.ops.interface.ingest` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
+en `kimun.sldb-v1.interface` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
 códigos de salida y el envelope son de `06 §1` y siguen valiendo tal cual.
 
 ## 0. Regla de anillo para el consumidor
@@ -37,7 +37,7 @@ pasar por una superficie (ver §5).
 |---|---|---|---|
 | `stores check --store .sldb --format json` leído como `models[].documents[].{path,name,note}`, `errors[].{code,subject,document,what}` (`inventario §5`) | `kimun pkg check` (paquetes) + `kimun doctor` (hallazgos del desk) + `kimun include check` (deriva git) — **no** hay un `stores check` con esa forma de `:data` | CLI | alpha (forma de `:data` distinta; ver §5) |
 | `extract_model_data`, `render_model_markdown`, `validate_model_input_roundtrip` (75 refs, `inventario §2.1`) | `kimun extract`, `kimun render`, `kimun validate` (`bases/cli/src/kimun/cli/commands/direct.cljc`; núcleo en `components/runtime/src/kimun/runtime/models.cljc`) | CLI | estable |
-| `doc_status`, `track_document_file`, `untrack_document`, `documents_hash`, transacciones de documento (fachada, `inventario §2.3`) | `kimun stores ingest --from-v1 PATH` lee el store v1 **sin trackearlo** (`components/ops/src/kimun/ops/ingest.cljc`, CLI en `bases/cli/src/kimun/cli/commands/stores.cljc`) | CLI (lectura) | alpha (sólo lectura; no hay escritura a v1, por diseño) |
+| `doc_status`, `track_document_file`, `untrack_document`, `documents_hash`, transacciones de documento (fachada, `inventario §2.3`) | `kimun stores ingest --from-v1 PATH` lee el store v1 **sin trackearlo** (`components/sldb-v1/src/kimun/sldb_v1/core.cljc`, CLI en `bases/cli/src/kimun/cli/commands/stores.cljc`) | CLI (lectura) | alpha (sólo lectura; no hay escritura a v1, por diseño) |
 | lecturas crudas de `.sldb/core/*.yaml`, `store_index.yaml`, mtime como firma (`inventario §6`) | `kimun stores ingest --from-v1` devuelve `{:documents :lost :summary}` con `path`/`hashes` por documento; el motivo de cada pérdida está en `:lost` con vocabulario cerrado | CLI | alpha |
 | `load_runtime_documents`, `find_structural`, `where_matches`, `DocumentFilter` (`inventario §2.1`, pron y graph_ui también) | `kimun declare read` (proposiciones del proyecto), `kimun sparql`, `kimun view` | CLI | alpha |
 | `bootstrap.py` invoca el CLI sólo si sldb no se puede importar: `models add`, `stores update`, `models list --format json` (`inventario §5`) | `models list` **sí** contesta (`{count, models}`, exit 0); `models add` y `stores update` no existen (exit 6), y la superficie de kimun es declarativa (`declare`), no un espejo | — | **ninguna (gap)** |
@@ -81,7 +81,7 @@ pasar por una superficie (ver §5).
 ## 5. El contrato común: envelope, códigos de salida, errores
 
 Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
-`components/ops/src/kimun/ops/envelope.cljc`):
+`components/envelope/src/kimun/envelope/core.cljc`):
 
 ```clojure
 {:ok true  :command "stores ingest" :data {…} :warnings []}
@@ -95,9 +95,9 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 - **Errores son datos, nunca stacktraces**: `:type` es un keyword con namespace, el `:message`
   es el texto de la excepción tal cual (`ex-message`, `components/errors/src/kimun/errors/errors.cljc`) y `:data`
   es el ex-data reproductor sin `:type` (`cli-data`, `components/errors/src/kimun/errors/errors.cljc`); el
-  envelope lo arma `components/ops/src/kimun/ops/envelope.cljc`.
+  envelope lo arma `components/envelope/src/kimun/envelope/core.cljc`.
 - **`:lost` en vez de silencio**: lo que una lectura no mapea se informa con documento y motivo
-  (vocabulario cerrado en `components/ops/src/kimun/ops/ingest.cljc`), y nunca aborta la lectura entera.
+  (vocabulario cerrado en `components/sldb-v1/src/kimun/sldb_v1/core.cljc`), y nunca aborta la lectura entera.
 - Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
   y `:exit`.
 
@@ -151,7 +151,7 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
 
 ## 7. Lo que este contrato NO garantiza
 
-- **Nombres internos.** Ni la implementación de un componente ni `kimun.ops.*` sin interfaz son superficie:
+- **Nombres internos.** Ni la implementación de un componente ni `kimun.*` sin interfaz son superficie:
   cambian sin aviso. Lo único estable son los nombres de grupo/subcomando, las rutas HTTP, las
   herramientas MCP y los nombres de §6.
 - **Forma exacta de `:data`.** Es estable por comando en lo que la tabla marca *estable*; en lo

@@ -49,7 +49,7 @@
    required) to Turtle text."
   [host db opts]
    (let [db (standing db)
-         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
+         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          {base-qs :quads} (turtle/quads export-db {:provenance? false :relation-meta? false :shapes? false})
@@ -125,7 +125,7 @@
    (the grammar vocabularies) is required."
   [db opts]
    (let [shape-name (:shape opts)
-         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
+         g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
          export-db (update db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          sname (when (and (some? shape-name) (not (str/blank? (str shape-name))))
@@ -176,7 +176,7 @@
    vocabularies, required)."
   ([host db opts] (validate-shapes host db (or (:engine opts) (process/engine)) opts))
   ([host db eng opts]
-   (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
+   (let [g-db (or (:grammar-db opts) (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
          iris (iri/context-iris (update db :contexts #(merge (:contexts g-db) %)))
          data-ttl (data-graph host db opts)
          shapes-ttl (shapes-graph db opts)

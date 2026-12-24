@@ -134,7 +134,7 @@
                         {:profile profile}))
          [base-db removed] (strip-owlrl db)
          g-db (or (:grammar-db opts)
-                  (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.ops.grammar/grammar-db) is required" {}))
+                  (err/raise :rdf/no-grammar "the grammar vocabularies db (`:grammar-db`, kimun.vocabulary.grammar/grammar-db) is required" {}))
          export-db (update base-db :contexts #(merge (:contexts g-db) %))
          iris (iri/context-iris export-db)
          trig (:text (turtle/compile-db export-db {:format :trig :provenance? false}))

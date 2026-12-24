@@ -1,6 +1,6 @@
 (ns kimun.cli.commands.doctor-test
   "Direct tests of `kimun.face.cli.commands.doctor`: dispatch rules, the exit-3 failure on
-   errors or --strict + repairable, and the options/cwd it hands to `kimun.ops.doctor`."
+   errors or --strict + repairable, and the options/cwd it hands to `kimun.doctor`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.doctor :as doc-cmd]
             [kimun.doctor.interface :as doctor]))

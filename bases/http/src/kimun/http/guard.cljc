@@ -4,11 +4,11 @@
    (`check-inputs`: files confined to the project, document names without path
    separators) and what a request may come from (`check-origin`, `check-host`,
    `check-content-type`). Every check returns nil when the request passes, or a
-   failure envelope (`kimun.ops.envelope`) the handler answers; none touches
+   failure envelope (`kimun.envelope.core`) the handler answers; none touches
    the disk except the symlink resolution of `confine`, which only reads."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.ops.interface.envelope :as env]
+            [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]))
 
 ;; ------------------------------------------------------------------ startup

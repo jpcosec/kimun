@@ -1,10 +1,10 @@
 (ns kimun.cli.commands.pkg2-test
   "Direct tests of `kimun.cli.commands.pkg`: dispatch, `--ring` validation, the ok and
    `:pkg/check-failed` (exit 1) answers of `check`/`list`, and the usage rules and option
-   mapping of `new`/`init`. `kimun.ops.pkg` is replaced at the boundary."
+   mapping of `new`/`init`. `kimun.pkg.create` is replaced at the boundary."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.pkg :as pkg-cmd]
-            [kimun.ops.interface.pkg :as ops-pkg]))
+            [kimun.pkg.interface.create :as ops-pkg]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

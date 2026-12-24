@@ -1,5 +1,5 @@
 (ns kimun.workspace-io.grep-test
-  "Tests of the SDK `grep` (kimun.ops.sdk.grep): regex vs literal, ignore-case,
+  "Tests of the SDK `grep` (kimun.workspace-io.grep): regex vs literal, ignore-case,
    context at the file edges, kimun globs, gitignore and binary skipping over a
    real git project, :limit/:truncated, empty results and the typed usage
    error on a bad regex; plus its presence in the SDK catalog."
@@ -7,7 +7,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ops.sdk.catalog :as catalog]
+            [kimun.sdk.interface :as catalog]
             [kimun.workspace-io.grep :as grep]))
 
 (defn- err-of

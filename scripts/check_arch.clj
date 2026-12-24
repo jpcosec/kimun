@@ -6,7 +6,7 @@
   (:require [babashka.fs :as fs]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.reading :as reading]
-            [kimun.ops.interface.sdk :as sdk]
+            [kimun.sdk.interface :as sdk]
             [kimun.ports.interface.default :as host]
             [kimun.ports.interface.treesitter :as ts]
             [kimun.session.interface.session :as session]))

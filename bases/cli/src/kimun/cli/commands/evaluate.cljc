@@ -12,7 +12,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.cli.commands.graph :as graph]
             [kimun.out.interface.out :as out]
-            [kimun.ops.interface.declare :as ops-declare]
+            [kimun.declaration-files.interface :as ops-declare]
             [kimun.runtime.interface.stores :as ops-stores]))
 
 (defn- resolve-all

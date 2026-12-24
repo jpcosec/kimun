@@ -1,7 +1,7 @@
 (ns kimun.workspace-io.grep
   "Content search over the project files (the SDK `grep`): a pure-Clojure
    `rg` over the files kimun already lists (tracked plus untracked
-   non-ignored, via `kimun.ops.sdk.files/repo-file-list`, which shells git
+   non-ignored, via `kimun.workspace-io.files/repo-file-list`, which shells git
    `ls-files` and falls back to a walk), skipping binary files. Read-only:
    nothing here writes."
   (:require [babashka.fs :as fs]

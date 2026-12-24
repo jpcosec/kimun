@@ -12,7 +12,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.capabilities.interface :as catalog]
-            [kimun.ops.interface.envelope :as envelope]))
+            [kimun.envelope.interface :as envelope]))
 
 (def supported-versions
   "Protocol versions the server answers to as asked; others get `default-version`."

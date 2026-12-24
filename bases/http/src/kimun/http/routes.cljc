@@ -9,7 +9,7 @@
             [kimun.http.views :as v :refer [command-route run-command param]]
             [kimun.workspace-io.interface.author :as author]
             [kimun.detector.interface :as detector]
-            [kimun.ops.interface.envelope :as env]
+            [kimun.envelope.interface :as env]
             [kimun.runtime.interface.plugins :as plugins]))
 
 (defn- fields
@@ -278,7 +278,7 @@
                                   :message (get-in e [:error :message])}]}}))))
 
 (defn- ensure-detector!
-  "Lazily opens and caches one resident `kimun.ops.detector` in `(:detector-box ctx)`."
+  "Lazily opens and caches one resident `kimun.detector` in `(:detector-box ctx)`."
   [ctx]
   (let [box (:detector-box ctx)]
     (if (instance? clojure.lang.IAtom box)

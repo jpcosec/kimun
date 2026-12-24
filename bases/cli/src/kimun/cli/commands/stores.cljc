@@ -10,7 +10,7 @@
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.ops.interface.ingest :as ingest]
+            [kimun.sldb-v1.interface :as ingest]
             [kimun.detector.interface :as detector]
             [kimun.runtime.interface.plugins :as plugins]
             [kimun.runtime.interface.stores :as ops-stores]))
@@ -204,7 +204,7 @@
 (defn ingest-v1
   "`stores ingest --from-v1 PATH`: reads an SLDB v1 store (`.sldb`) and emits its documents as
    kimun document records, with every dropped document or field in `:lost` and its reason
-   (docs/v2/12 `RS1`; `kimun.ops.ingest`). Read-only: nothing under PATH is written."
+   (docs/v2/12 `RS1`; `kimun.sldb-v1.core`). Read-only: nothing under PATH is written."
   [_args opts {:keys [cwd]}]
   (let [from (or (:from-v1 opts)
                  (err/raise :cli/usage

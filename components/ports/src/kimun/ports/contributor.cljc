@@ -3,9 +3,9 @@
    LLM) is asked for contributions (docs/v2/drafts/decisiones-pendientes.md,
    «Respuestas con los principios del dueño», 9). The kernel never talks to a
    model: an adapter implements `Contributor`, and what it answers enters only
-   as contributions through the policy (`kimun.ops.sdk` `contribute!`). This
+   as contributions through the policy (`kimun.sdk.core` `contribute!`). This
    namespace holds no client of any kind; the only adapter today is the fixed
-   one of `kimun.ops.contrib`, for tests and demos."
+   one of `kimun.contributor.core`, for tests and demos."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]))
 

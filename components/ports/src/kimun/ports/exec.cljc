@@ -4,7 +4,7 @@
    \"hace correr lo ejecutable por Puertos\"). The kernel never evaluates code
    itself: `kimun.kernel.action.hooks/run!` receives an `Executor` and calls
    it. Where and how the code runs (today the isolated sci of the declarations,
-   `kimun.ops.sdk/session-executor`) is the adapter's business.")
+   `kimun.sdk.core/session-executor`) is the adapter's business.")
 
 (defprotocol Executor
   "Runs the executable part of a declared hook."

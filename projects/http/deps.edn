@@ -17,9 +17,16 @@
         kimun/markdown     {:local/root "../../components/markdown"}
         kimun/models       {:local/root "../../components/models"}
         kimun/notation     {:local/root "../../components/notation"}
-        kimun/ops          {:local/root "../../components/ops"}
+        kimun/contributor  {:local/root "../../components/contributor"}
+        kimun/declaration-files {:local/root "../../components/declaration-files"}
+        kimun/envelope     {:local/root "../../components/envelope"}
+        kimun/include      {:local/root "../../components/include"}
+        kimun/project-writer {:local/root "../../components/project-writer"}
+        kimun/reference    {:local/root "../../components/reference"}
+        kimun/sdk          {:local/root "../../components/sdk"}
+        kimun/search       {:local/root "../../components/search"}
+        kimun/vocabulary   {:local/root "../../components/vocabulary"}
         kimun/out          {:local/root "../../components/out"}
-        kimun/pdf          {:local/root "../../components/pdf"}
         kimun/pkg          {:local/root "../../components/pkg"}
         kimun/ports        {:local/root "../../components/ports"}
         kimun/projection   {:local/root "../../components/projection"}

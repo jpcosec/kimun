@@ -1,0 +1,11 @@
+(ns kimun.envelope.interface
+  "Public interface: delegates to the implementation of this component."
+  (:require [kimun.envelope.core :as impl]))
+
+(defn exit-code "Delegates to `kimun.envelope.core/exit-code`; see the component interface." [& args] (apply impl/exit-code args))
+
+(defn failure "Delegates to `kimun.envelope.core/failure`; see the component interface." [& args] (apply impl/failure args))
+
+(defn ok "Delegates to `kimun.envelope.core/ok`; see the component interface." [& args] (apply impl/ok args))
+
+(defn type-name "Delegates to `kimun.envelope.core/type-name`; see the component interface." [& args] (apply impl/type-name args))

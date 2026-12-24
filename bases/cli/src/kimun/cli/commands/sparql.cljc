@@ -48,7 +48,7 @@
         q))))
 
 (def spec
-  "Options of the `sparql` group (`-f`/`--file` lives in `kimun.ops.plugins/spec`)."
+  "Options of the `sparql` group (`-f`/`--file` lives in `kimun.runtime.plugins/spec`)."
   {:limit {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}})
 
 (defn dispatch

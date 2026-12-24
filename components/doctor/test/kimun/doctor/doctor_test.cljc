@@ -1,6 +1,6 @@
 (ns kimun.doctor.doctor-test
   "Tests for Point 6 and follow-up fixes #6-#7:
-   - unified `kimun.ops.doctor/diagnose` classifying `:expected | :repairable | :error`
+   - unified `kimun.doctor/diagnose` classifying `:expected | :repairable | :error`
    - CLI `kimun doctor [--strict] [--only ...]` and HTTP `GET /doctor`
    - HTTP `GET /lint` merging `links-lint` unresolved `[[links]]`
    - Markdown `:span` Web Annotation `oa:TextQuoteSelector` via `markdown/span-anchor`"

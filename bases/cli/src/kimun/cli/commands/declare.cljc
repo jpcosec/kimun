@@ -1,11 +1,11 @@
 (ns kimun.cli.commands.declare
   "The `kimun declare` group: option table, dispatch and answers. The operations are
-   `kimun.ops.declare`; every command is `(fn [args opts ctx] envelope)`, `ctx` being
+   `kimun.declaration-files.core`; every command is `(fn [args opts ctx] envelope)`, `ctx` being
    `{:env env :cwd cwd}`."
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.out.interface.out :as out]
-            [kimun.ops.interface.declare :as ops]))
+            [kimun.declaration-files.interface :as ops]))
 
 (def spec
   "Options of the `declare` group (merged by `kimun.cli.main`): `--context`,
@@ -28,42 +28,42 @@
   (vary-meta (out/ok command b) merge (meta b)))
 
 (defn read-files
-  "`declare read`: see `kimun.ops.declare/read-files`."
+  "`declare read`: see `kimun.declaration-files.core/read-files`."
   [files opts ctx]
   (answer "declare read" (ops/read-files files opts ctx)))
 
 (defn anchors-of
-  "`declare anchors`: see `kimun.ops.declare/anchors`."
+  "`declare anchors`: see `kimun.declaration-files.core/anchors`."
   [files opts ctx]
   (answer "declare anchors" (ops/anchors files opts ctx)))
 
 (defn add-form
-  "`declare add`: see `kimun.ops.declare/add-form!`."
+  "`declare add`: see `kimun.declaration-files.core/add-form!`."
   [argv opts ctx]
   (answer "declare add" (ops/add-form! argv opts ctx)))
 
 (defn remove-form
-  "`declare remove`: see `kimun.ops.declare/remove-form!`."
+  "`declare remove`: see `kimun.declaration-files.core/remove-form!`."
   [argv opts ctx]
   (answer "declare remove" (ops/remove-form! argv opts ctx)))
 
 (defn terms-of
-  "`declare terms`: see `kimun.ops.declare/terms`."
+  "`declare terms`: see `kimun.declaration-files.core/terms`."
   [files opts ctx]
   (answer "declare terms" (ops/terms files opts ctx)))
 
 (defn about-of
-  "`declare about`: see `kimun.ops.declare/about`."
+  "`declare about`: see `kimun.declaration-files.core/about`."
   [argv opts ctx]
   (answer "declare about" (ops/about argv opts ctx)))
 
 (defn members-of
-  "`declare members`: see `kimun.ops.declare/members`."
+  "`declare members`: see `kimun.declaration-files.core/members`."
   [argv opts ctx]
   (answer "declare members" (ops/members argv opts ctx)))
 
 (defn generate-of
-  "`declare generate [--check]`: see `kimun.ops.declare/generate!`. With `--check`, any file
+  "`declare generate [--check]`: see `kimun.declaration-files.core/generate!`. With `--check`, any file
    that differs from what its recipe gives today is the failure `declare/generated-differs` (3)."
   [argv opts ctx]
   (let [{:keys [data check?]} (ops/generate! argv opts ctx)
@@ -78,7 +78,7 @@
       (out/ok (if check? "declare generate --check" "declare generate") {:data data}))))
 
 (defn preview-of
-  "`declare preview`: see `kimun.ops.declare/preview`."
+  "`declare preview`: see `kimun.declaration-files.core/preview`."
   [argv opts ctx]
   (answer "declare preview" (ops/preview argv opts ctx)))
 

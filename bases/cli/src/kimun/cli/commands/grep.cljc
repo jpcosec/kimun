@@ -1,6 +1,6 @@
 (ns kimun.cli.commands.grep
   "The `kimun grep` command: content search over the project files (the SDK
-   `grep`, `kimun.ops.sdk.grep/grep-project`), the pure-Clojure replacement
+   `grep`, `kimun.workspace-io.grep/grep-project`), the pure-Clojure replacement
    for a consumer's `rg` call. `kimun grep PATTERN [--glob G]... [--literal]
    [--ignore-case] [--context N] [--limit N]`; the pattern is a regex unless
    `--literal`, files are the project's (git tracked plus untracked

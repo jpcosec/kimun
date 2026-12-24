@@ -1,5 +1,5 @@
 (ns kimun.workspace-io.edit-test
-  "K3: `edit-file!` — the pure engine (`kimun.ops.edit`, ported from legos
+  "K3: `edit-file!` — the pure engine (`kimun.workspace-io.edit`, ported from legos
    fs-edit: exact, then trimmed/whitespace/indentation/typographic
    fallbacks, unique or :replace-all?, non-overlapping, span guard) and
    its SDK surface: required :expected-hash, atomicity over one snapshot,
