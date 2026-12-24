@@ -267,17 +267,12 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md
   - desk/tasks/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio.md
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-declaration-conserva-la-razon-de-una-proposicion-repetida-y-la-funcion-de-un-hook.md
   - desk/tasks/task-la-huella-de-las-fuentes-sale-de-session-a-un-componente-watermark.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion/bundle-1.md
-    name: review-task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion-bundle-1
-  - path: desk/reviews/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion/preflight-1.md
-    name: review-task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion-preflight-1
   - path: desk/reviews/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio/preflight-1.md
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-preflight-1
   - path: desk/reviews/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio/bundle-1.md
