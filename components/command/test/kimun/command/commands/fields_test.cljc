@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.command.commands.fields :as fields-cmd]
-            [kimun.document-fields.interface :as ops-models]
+            [kimun.document-fields.core :as models]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws]
             [kimun.test-util.interface :as ktu]))
@@ -55,9 +55,9 @@
     (spit (str doc) "---\ntitle: T\n---\n# X\n")
     (with-redefs [project-session/project-root (fn [_] root)
                   project-session/with-project-session (session nil)
-                  ops-models/session-db identity
-                  ops-models/linked-projection (fn [_ _ rel] {:name (if (= rel "sub/x.md") "Note" "Other")})
-                  ops-models/raw-fields (fn [_ _] {"title" "T"})]
+                  models/session-db identity
+                  models/linked-projection (fn [_ _ rel] {:name (if (= rel "sub/x.md") "Note" "Other")})
+                  models/raw-fields (fn [_ _] {"title" "T"})]
       (testing "DOC FIELD"
         (let [e (fields-cmd/dispatch "get" ["sub/x.md" "title"] {} {:cwd root})]
           (is (true? (:ok e)) (pr-str e))
@@ -77,19 +77,19 @@
     (spit (str (fs/path root "docs" "x.md")) "---\ntitle: T\n---\n")
     (with-redefs [project-session/project-root (fn [_] root)
                   project-session/with-project-session (session nil)
-                  ops-models/session-db identity]
+                  models/session-db identity]
       (testing "no args at all is usage"
         (is (= :cli/usage (err-type #(fields-cmd/dispatch "get" [] {} {:cwd root}))))
         (is (= :cli/usage (err-type #(fields-cmd/dispatch "get" ["docs/x.md"] {} {:cwd root})))))
-      (with-redefs [ops-models/linked-projection (fn [_ _ _] {:name "Note"})
-                    ops-models/raw-fields (fn [_ _] {"title" "T"})]
+      (with-redefs [models/linked-projection (fn [_ _ _] {:name "Note"})
+                    models/raw-fields (fn [_ _] {"title" "T"})]
         (testing "a file that does not exist"
           (is (= :docs/missing
                  (err-type #(fields-cmd/dispatch "get" ["docs/nope.md" "title"] {} {:cwd root})))))
         (testing "a field the projection does not read"
           (is (= :fields/missing
                  (err-type #(fields-cmd/dispatch "get" ["docs/x.md" "nope"] {} {:cwd root}))))))
-      (with-redefs [ops-models/linked-projection (fn [_ _ _] nil)]
+      (with-redefs [models/linked-projection (fn [_ _ _] nil)]
         (testing "a document with no linked projection"
           (is (= :docs/missing
                  (err-type #(fields-cmd/dispatch "get" ["docs/x.md" "title"] {} {:cwd root})))))))))

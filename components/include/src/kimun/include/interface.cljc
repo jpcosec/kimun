@@ -1,7 +1,8 @@
 (ns kimun.include.interface
   "Public interface: delegates to the implementation of this component."
   (:require [kimun.include.config :as config]
-            [kimun.include.core :as impl]))
+            [kimun.include.core :as impl]
+            [kimun.include.hook :as hook]))
 
 (defn config-plan "Delegates to `kimun.include.core/config-plan`; see the component interface." [& args] (apply impl/config-plan args))
 
@@ -36,3 +37,9 @@
 (defn parse "Delegates to `kimun.include.config/parse`; see the component interface." [& args] (apply config/parse args))
 
 (defn plan "Delegates to `kimun.include.config/plan`; see the component interface." [& args] (apply config/plan args))
+
+(defn install-hook! "Delegates to `kimun.include.hook/install-hook!`; see the component interface." [& args] (apply hook/install-hook! args))
+
+(defn uninstall-hook! "Delegates to `kimun.include.hook/uninstall-hook!`; see the component interface." [& args] (apply hook/uninstall-hook! args))
+
+(defn update-gitignore! "Delegates to `kimun.include.hook/update-gitignore!`; see the component interface." [& args] (apply hook/update-gitignore! args))

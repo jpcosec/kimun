@@ -6,11 +6,10 @@
    asks `(search-terms \"datalevin compact\")` instead of guessing an exact id
    for `about`. Read-only; takes the same live session `eval` takes."
   (:require [babashka.fs :as fs]
-            [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.command.args :as args]
             [kimun.envelope.interface :as env]
-            [kimun.project-session.interface :as project-session]))
+            [kimun.search.interface.search :as search]))
 
 (defn- positive-int
   "`raw` as a positive integer, or a `:cli/usage` error naming `--k`."
@@ -33,23 +32,23 @@
         (args/usage! "search" nil (str "--ranker is bm25, embedding or hybrid, got `" r "`") {:option :ranker :value r}))
       (keyword r))))
 
+(defn- search-options
+  "The `(search-terms …)` options of `--k`, `--class` and `--ranker`, dropping the absent ones."
+  [opts]
+  (let [k (positive-int (:k opts))
+        klass (when (string? (:class opts)) (let [c (str/trim (:class opts))] (when-not (str/blank? c) c)))
+        ranker (ranker-of opts)]
+    (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))))
+
 (defn- eval-cmd
-  "`kimun search --eval FILE [--k N] [--class C]`: reads the YAML question set
-   (`questions: [{id, question, expected_atom_ids, expected_tags}]`) and
-   answers the SDK `(search-eval questions opts)`."
+  "`kimun search --eval FILE [--k N] [--class C]`: answers the SDK `(search-eval questions opts)`
+   over the YAML question set in FILE."
   [file opts cwd]
   (let [path (if (fs/absolute? file) file (str (fs/path (or cwd ".") file)))
         _ (when-not (fs/regular-file? path)
             (args/usage! "search" nil (str "no question file " file) {:option :eval :value file}))
-        data (yaml/parse-string (slurp path) :keywords false)
-        ;; plain maps/vectors: the YAML parser's ordered maps do not survive as an S-expression
-        questions (mapv (fn [q] (into {} (map (fn [[k v]] [(str k) (if (sequential? v) (vec v) v)])) q))
-                        (get data "questions"))
-        k (positive-int (:k opts))
-        klass (when (string? (:class opts)) (let [c (str/trim (:class opts))] (when-not (str/blank? c) c)))
-        ranker (ranker-of opts)
-        o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
-        [res] (project-session/eval-ro (:sdk opts) cwd (list 'search-eval questions o))]
+        o (search-options opts)
+        res (search/eval-questions (:sdk opts) cwd path o)]
     (env/ok "search eval" {:data (assoc res :file file :options o)})))
 
 (defn dispatch
@@ -59,17 +58,10 @@
   [sub args opts {:keys [cwd]}]
   (if (string? (:eval opts))
     (eval-cmd (:eval opts) opts cwd)
-  (let [query (str/trim (str/join " " (remove nil? (cons sub args))))]
-    (when (str/blank? query)
-      (args/usage! "search" sub "`kimun search` needs a QUERY" {:args (vec args)}))
-    (let [k (positive-int (:k opts))
-          klass (when (string? (:class opts))
-                  (let [c (str/trim (:class opts))]
-                    (when-not (str/blank? c) c)))
-          ranker (ranker-of opts)
-          o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
-          sexpr (if (seq o) (list 'search-terms query o) (list 'search-terms query))
-          [hits] (project-session/eval-ro (:sdk opts) cwd sexpr)]
-      (env/ok "search" {:data {:query query
-                                :hits (vec hits)
-                                :options o}})))))
+    (let [query (str/trim (str/join " " (remove nil? (cons sub args))))]
+      (when (str/blank? query)
+        (args/usage! "search" sub "`kimun search` needs a QUERY" {:args (vec args)}))
+      (let [o (search-options opts)]
+        (env/ok "search" {:data {:query query
+                                 :hits (search/search-project (:sdk opts) cwd query o)
+                                 :options o}})))))

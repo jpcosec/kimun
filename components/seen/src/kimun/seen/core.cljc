@@ -76,3 +76,15 @@
     (git/write-pointer! sdir sha)
     (cond-> {:commit sha :head head :behind (not= sha head)}
       (some? previous) (assoc :previous previous))))
+
+(defn sense
+  "Sostén observation `{:mode :once :observed-at :certainty :consequences}` of the project at
+   `root`, plus `:changed` when it is in git."
+  [sdk root sdir]
+  (let [[cert cons] (project-session/eval-ro sdk root '(certainty) '(consequences))
+        chg (safe-git-changed sdk root sdir)]
+    (cond-> {:mode :once
+             :observed-at (git/now-iso)
+             :certainty cert
+             :consequences cons}
+      (some? chg) (assoc :changed chg))))

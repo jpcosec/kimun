@@ -8,7 +8,6 @@
             [kimun.command.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
-            [kimun.git.interface :as git]
             [kimun.detector.interface :as detector]
             [kimun.project-session.interface :as project-session]
             [kimun.seen.interface :as ops-stores]))
@@ -39,24 +38,13 @@
         sdir (ops-stores/seen-dir root opts env)]
     (env/ok "stores changed" {:data (ops-stores/changed-data (:sdk opts) root sdir since)})))
 
-(defn- sense-data
-  "Computes Sostén `{:mode :once :observed-at :certainty :consequences}` (+ `:changed` when in git)."
-  [sdk root sdir]
-  (let [[cert cons] (project-session/eval-ro sdk root '(certainty) '(consequences))
-        chg (ops-stores/safe-git-changed sdk root sdir)]
-    (cond-> {:mode :once
-             :observed-at (git/now-iso)
-             :certainty cert
-             :consequences cons}
-      (some? chg) (assoc :changed chg))))
-
 (defn sense
   "`stores sense [--once] [--full]`: read-only Sostén observation combining
    `(certainty)`, `(consequences)`, and git/anchor changes since baseline."
   [_args opts {:keys [env cwd]}]
   (let [root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
-    (env/ok "stores sense" {:data (sense-data (:sdk opts) root sdir)})))
+    (env/ok "stores sense" {:data (ops-stores/sense (:sdk opts) root sdir)})))
 
 (defn health
   "`stores health [--full]`: Sostén anchor health verdict `{:verdict :status
@@ -66,22 +54,7 @@
   (when (seq args)
     (err/raise :cli/usage "`stores health` takes no positional arguments"
                {:group "stores" :subcommand "health" :args (vec args)}))
-  (let [root (project-session/project-root (or cwd "."))
-        [cert ancs] (project-session/eval-ro (:sdk opts) root '(certainty) '(anchors))
-        moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))
-        loose (vec (sort (for [[k st] cert :when (= :loose st)] k)))
-        missing (vec (distinct (sort (for [row ancs
-                                           :when (not (contains? #{:resolved :anchored} (:status row)))]
-                                       (:ref row)))))
-        verdict (cond
-                  (seq missing) "needs-human"
-                  (or (seq moved) (seq loose)) "degraded"
-                  :else "ok")]
-    (env/ok "stores health" {:data {:verdict verdict
-                                    :status verdict
-                                    :moved moved
-                                    :loose loose
-                                    :missing missing}})))
+  (env/ok "stores health" {:data (detector/health (:sdk opts) cwd)}))
 
 (defn- parse-interval
   "Parses `--interval SECONDS` (default 30, allowed 0.1..86400) to milliseconds, or nil."
@@ -116,21 +89,12 @@
     (not (.checkError System/out))
     (catch java.io.IOException _ false)))
 
-(defn- beat-data
-  "Computes one heartbeat observation from the resident `detector` (`tick!`)
-   plus optional git change summary, keeping `stores sense` `:data` identical."
-  [sdk detector root sdir full?]
-  (let [t (detector/tick! detector {:full? full?})
-        chg (ops-stores/safe-git-changed sdk root sdir)]
-    {:data (cond-> {:mode :once
-                    :observed-at (:observed-at t)
-                    :certainty (:certainty t)
-                    :consequences (:consequences t)}
-             (some? chg) (assoc :changed chg))
-     :detector {:mode (:mode t)
-                :ticks (:ticks t)
-                :events (:events t)
-                :actions (:actions t)}}))
+(defn- guard
+  "Runs one observation `thunk`: `{:value v}`, or `{:error e}` as the error contract reports it."
+  [thunk]
+  (let [value (atom nil)
+        res (errors/wrap #(do (reset! value (thunk)) (env/ok "stores sense" {})))]
+    (if (:ok res) {:value @value} {:error (:error res)})))
 
 (defn heartbeat
   "`stores heartbeat [--interval SECONDS] [--beats N] [--full]`: repeats resident
@@ -150,44 +114,11 @@
         root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)
         full? (boolean (:full opts))
-        detector-box (atom nil)
-        stop (promise)
-        done (promise)
-        hook (Thread. (fn [] (deliver stop true) (deref done 2000 nil)))
-        runtime (Runtime/getRuntime)]
-    (.addShutdownHook runtime hook)
-    (try
-      (emit-line! {:event "started" :started-at (git/now-iso) :interval-ms interval-ms :beats beats})
-      (let [det (detector/open-detector root {:tolerant? true :memory? true :sdk (:sdk opts)})]
-        (reset! detector-box det)
-        (loop [n 0 errors 0]
-          (if (or (realized? stop) (and beats (>= n beats)))
-            (do
-              (emit-line! {:event "stopped" :stopped-at (git/now-iso) :beats n :errors errors :reason "completed"})
-              (with-meta (env/ok "stores heartbeat" {:data {:beats n :errors errors}})
-                {:streamed true}))
-            (let [b-box (atom nil)
-                  res (errors/wrap #(let [b (beat-data (:sdk opts) det root sdir full?)]
-                                      (reset! b-box b)
-                                      (env/ok "stores sense" {:data (:data b)})))
-                  ok? (:ok res)
-                  _ (emit-line! (if ok?
-                                  {:event "beat"
-                                   :beat (inc n)
-                                   :at (git/now-iso)
-                                   :data (:data res)
-                                   :detector (:detector @b-box)}
-                                  {:event "error" :beat (inc n) :at (git/now-iso) :error (:error res)}))
-                  errs' (if ok? errors (inc errors))
-                  n' (inc n)]
-              (when-not (and beats (>= n' beats))
-                (deref stop interval-ms false))
-              (recur n' errs')))))
-      (finally
-        (when-let [d @detector-box]
-          (try (detector/close-detector! d) (catch Throwable _ nil)))
-        (deliver done true)
-        (try (.removeShutdownHook runtime hook) (catch IllegalStateException _ nil))))))
+        data (detector/run-heartbeat! {:sdk (:sdk opts) :root root :sdir sdir
+                                       :interval-ms interval-ms :beats beats :full? full?
+                                       :emit! emit-line! :guard guard})]
+    (with-meta (env/ok "stores heartbeat" {:data data})
+      {:streamed true})))
 
 (def spec
   "Options of the `stores` group."

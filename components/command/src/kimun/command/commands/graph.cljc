@@ -9,6 +9,7 @@
             [clojure.string :as str]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]
+            [kimun.graph-analysis.interface.traversal :as traversal]
             [kimun.project-session.interface :as project-session]
             [kimun.project-files.interface.project-files :as project-files]))
 
@@ -81,87 +82,48 @@
         [c] (project-session/eval-ro (:sdk opts) cwd sexpr)]
     (env/ok "graph cycles" {:data c})))
 
-(def ^:private traversal-limit
-  "Edges read when a traversal walks the graph: `(graph-data …)` caps what it
-   returns, and a traversal that walked a truncated graph would answer wrong."
-  1000000)
-
-(defn- walk-graph
-  "`[nodes edges]` of the whole graph of the project: the same `(graph-data …)`
-   `graph data` shows, read without the display cap."
-  [sdk cwd]
-  (let [[g] (project-session/eval-ro sdk cwd (list 'graph-data {:limit traversal-limit}))]
-    [(or (:nodes g) []) (or (:edges g) [])]))
-
 (defn- node-id
   "The ID argument of a traversal subcommand, or `cli/usage`."
   [sub args]
   (single-arg! sub args "node ID"))
 
-(defn- edge->view
-  "An edge as the traversal answers show it: the node at `side` and the rest."
-  [edge side]
-  (let [other (if (= side :from) (:target edge) (:source edge))]
-    {:node other :relation (:relation edge) :context (:context edge) :at (:at edge)
-     :proposition (:id edge)}))
+(defn- relation!
+  "`--relation`, or `cli/usage` for `sub`, which needs it to `why`."
+  [sub opts args why]
+  (or (:relation (opts-> opts))
+      (cli-args/usage! "graph" sub (str "`graph " sub "` needs --relation R: " why) {:args (vec args)})))
 
 (defn edges-from-cmd
   "`graph edges-from NODE`: the propositions whose subject is NODE, as
    `sldb.api.graph.edges_from` lists them, each with its object and relation."
   [args opts {:keys [cwd]}]
-  (let [id (node-id "edges-from" args)
-        [_ edges] (walk-graph (:sdk opts) cwd)
-        hits (filter #(= id (:source %)) edges)]
-    (env/ok "graph edges-from"
-            {:data {:node id
-                    :count (count hits)
-                    :edges (mapv #(edge->view % :from) hits)}})))
+  (let [id (node-id "edges-from" args)]
+    (env/ok "graph edges-from" {:data (traversal/edges-from (:sdk opts) cwd id)})))
 
 (defn edges-to-cmd
   "`graph edges-to NODE`: the propositions whose object is NODE, each with its
    subject and relation."
   [args opts {:keys [cwd]}]
-  (let [id (node-id "edges-to" args)
-        [_ edges] (walk-graph (:sdk opts) cwd)
-        hits (filter #(= id (:target %)) edges)]
-    (env/ok "graph edges-to"
-            {:data {:node id
-                    :count (count hits)
-                    :edges (mapv #(edge->view % :to) hits)}})))
+  (let [id (node-id "edges-to" args)]
+    (env/ok "graph edges-to" {:data (traversal/edges-to (:sdk opts) cwd id)})))
 
 (defn node-cmd
   "`graph node ID`: the node as `graph data` shows it, with what leaves it and
    what reaches it (the `parent`/`sources`/`targets` a consumer asks of a
    snapshot), or `graph/missing` (1) when the declarations name no such node."
   [args opts {:keys [cwd]}]
-  (let [id (node-id "node" args)
-        [nodes edges] (walk-graph (:sdk opts) cwd)
-        n (first (filter #(= id (:id %)) nodes))]
-    (if-not n
-      (env/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1)
-      (env/ok "graph node"
-              {:data {:node n
-                      :out (mapv #(edge->view % :from) (filter #(= id (:source %)) edges))
-                      :in (mapv #(edge->view % :to) (filter #(= id (:target %)) edges))}}))))
+  (let [id (node-id "node" args)]
+    (if-let [found (traversal/node-detail (:sdk opts) cwd id)]
+      (env/ok "graph node" {:data found})
+      (env/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1))))
 
 (defn neighbors-cmd
   "`graph neighbors NODE [--relation R]`: the nodes NODE is joined to by any
    relation (or by that one), each with the relation that joins it."
   [args opts {:keys [cwd]}]
   (let [id (node-id "neighbors" args)
-        rel (:relation (opts-> opts))
-        [_ edges] (walk-graph (:sdk opts) cwd)
-        touching (filter #(or (= id (:source %)) (= id (:target %))) edges)
-        picked (if rel (filter #(= rel (:relation %)) touching) touching)]
-    (env/ok "graph neighbors"
-            {:data {:node id
-                    :relation rel
-                    :count (count picked)
-                    :neighbors (mapv (fn [e]
-                                       {:node (if (= id (:source e)) (:target e) (:source e))
-                                        :relation (:relation e)
-                                        :direction (if (= id (:source e)) "out" "in")})
-                                     picked)}})))
+        rel (:relation (opts-> opts))]
+    (env/ok "graph neighbors" {:data (traversal/neighbors (:sdk opts) cwd id rel)})))
 
 (defn descendants-cmd
   "`graph descendants NODE --relation R`: the transitive closure of NODE over
@@ -169,63 +131,16 @@
    snapshot; a cycle is walked once and never loops."
   [args opts {:keys [cwd]}]
   (let [id (node-id "descendants" args)
-        rel (:relation (opts-> opts))]
-    (when-not rel
-      (cli-args/usage! "graph" "descendants"
-                       "`graph descendants` needs --relation R: the relation to walk"
-                       {:args (vec args)}))
-    (let [[_ edges] (walk-graph (:sdk opts) cwd)
-          next-of (reduce (fn [acc e]
-                            (if (= rel (:relation e))
-                              (update acc (:source e) (fnil conj []) (:target e))
-                              acc))
-                          {} edges)]
-      (loop [seen [id] seen-set #{id} level [id]]
-        (let [found (vec (distinct (remove seen-set (mapcat #(get next-of % []) level))))]
-          (if (empty? found)
-            (env/ok "graph descendants"
-                    {:data {:node id :relation rel :count (dec (count seen))
-                            :descendants (vec (rest seen))}})
-            (recur (into seen found) (into seen-set found) found)))))))
-
-(defn- label-of
-  "The text a node shows: its `:label`, else its `:semantics` `term` or `label`, else its `:id`."
-  [n]
-  (or (:label n) (get-in n [:semantics :term]) (get-in n [:semantics :label]) (:id n)))
-
-(defn- rank
-  "How well a node matches `query` (lower is better): 0 the label is the query, 1 it starts
-   with it, 2 the id is the query, 3 the label holds it, 4 the id holds it, nil no match."
-  [n query]
-  (let [q (str/lower-case query)
-        label (str/lower-case (str (label-of n)))
-        id (str/lower-case (str (:id n)))]
-    (cond
-      (= label q) 0
-      (str/starts-with? label q) 1
-      (= id q) 2
-      (str/includes? label q) 3
-      (str/includes? id q) 4
-      :else nil)))
+        rel (relation! "descendants" opts args "the relation to walk")]
+    (env/ok "graph descendants" {:data (traversal/descendants (:sdk opts) cwd id rel)})))
 
 (defn parent-cmd
   "`graph parent NODE --relation R`: the nodes that reach NODE in one step over R
    (`descendants` walked backwards), nearest first; a node nobody reaches over R has none."
   [args opts {:keys [cwd]}]
   (let [id (node-id "parent" args)
-        rel (:relation (opts-> opts))]
-    (when-not rel
-      (cli-args/usage! "graph" "parent"
-                       "`graph parent` needs --relation R: the relation to walk"
-                       {:args (vec args)}))
-    (let [[_ edges] (walk-graph (:sdk opts) cwd)
-          parents (->> edges
-                       (filter #(and (= rel (:relation %)) (= id (:target %))))
-                       (map #(edge->view % :to))
-                       (sort-by (comp str :node))
-                       vec)]
-      (env/ok "graph parent"
-              {:data {:node id :relation rel :count (count parents) :parents parents}}))))
+        rel (relation! "parent" opts args "the relation to walk")]
+    (env/ok "graph parent" {:data (traversal/parents (:sdk opts) cwd id rel)})))
 
 (defn roots-cmd
   "`graph roots --relation R`: the tops of relation R, the nodes that reach another node
@@ -233,18 +148,8 @@
    and a cycle with no entrance has no root). Ordered by node."
   [args opts {:keys [cwd]}]
   (let [_ (no-args! "roots" args)
-        rel (:relation (opts-> opts))]
-    (when-not rel
-      (cli-args/usage! "graph" "roots"
-                       "`graph roots` needs --relation R: the relation whose tops are asked for"
-                       {:args []}))
-    (let [[_ edges] (walk-graph (:sdk opts) cwd)
-          of-r (filter #(= rel (:relation %)) edges)
-          reaching (set (map :source of-r))
-          reached (set (map :target of-r))
-          roots (->> (remove reached reaching) sort vec)]
-      (env/ok "graph roots"
-              {:data {:relation rel :count (count roots) :roots roots}}))))
+        rel (relation! "roots" opts [] "the relation whose tops are asked for")]
+    (env/ok "graph roots" {:data (traversal/roots (:sdk opts) cwd rel)})))
 
 (defn export-cmd
   "`graph export [-o FILE] [--relation R]`: the whole graph as the portable node-link map
@@ -278,13 +183,7 @@
   (let [query (single-arg! "find" args "text to look for")
         kind (:kind (opts-> opts))
         limit (or (:limit (opts-> opts)) 20)
-        [nodes _] (walk-graph (:sdk opts) cwd)
-        found (->> nodes
-                   (keep (fn [n] (when-let [r (rank n query)] (assoc n ::rank r))))
-                   (filter #(or (nil? kind) (= kind (name (or (:kind %) "")))))
-                   (sort-by (juxt ::rank (comp str :id)))
-                   (take limit)
-                   (mapv #(dissoc % ::rank)))]
+        found (traversal/find-nodes (:sdk opts) cwd query kind limit)]
     (env/ok "graph find"
             {:data {:query query
                     :kind kind

@@ -12,33 +12,12 @@
             [kimun.envelope.interface :as env]
             [kimun.code-mode.interface.code-mode :as code-mode])
   (:import [java.io BufferedReader InputStream InputStreamReader OutputStreamWriter]
-           [java.lang ProcessBuilder ProcessHandle]
+           [java.lang ProcessBuilder]
            [java.util.concurrent TimeUnit]))
 
 (def spec
   "Options of the `code` group: none."
   {})
-
-(def ^:private timeout-env-var
-  "Environment variable overriding the default Code Mode worker timeout (ms)."
-  "KIMUN_CODE_MODE_TIMEOUT_MS")
-
-(def ^:private startup-timeout-ms
-  "Milliseconds the worker may take to load its code, before the evaluation timeout starts."
-  60000)
-
-(defn- timeout-ms-of
-  "Resolves timeout in ms from `env` (`KIMUN_CODE_MODE_TIMEOUT_MS`), defaulting
-   to `kimun.face.code-mode/default-timeout-ms`."
-  [env]
-  (if-let [v (get env timeout-env-var)]
-    (let [n (try (Long/parseLong (str/trim (str v))) (catch NumberFormatException _ nil))]
-      (if (and n (pos? n))
-        n
-        (args/usage! "code"
-                     (str timeout-env-var " must be a positive integer in ms, got " (pr-str v))
-                     {:value v})))
-    code-mode/default-timeout-ms))
 
 (defn- clean-env
   "Converts `env` into a plain `{string string}` map for EDN serialization."
@@ -88,17 +67,6 @@
       (.start))
     {:ready ready :out out}))
 
-(defn- kill-process-tree!
-  "Forcibly destroys all descendants of `proc` and `proc` itself, waiting for exit."
-  [^Process proc]
-  (let [descendants (vec (iterator-seq (.iterator (.descendants (.toHandle proc)))))]
-    (doseq [^ProcessHandle h descendants]
-      (try (.destroyForcibly h) (catch Throwable _ nil)))
-    (.destroyForcibly proc)
-    (try (.waitFor proc 2000 TimeUnit/MILLISECONDS) (catch Throwable _ nil))
-    (doseq [^ProcessHandle h descendants]
-      (try (.get (.onExit h) 200 TimeUnit/MILLISECONDS) (catch Throwable _ nil)))))
-
 (defn- write-payload!
   "Writes the EDN request map to child stdin and closes the stream."
   [^Process proc payload]
@@ -112,7 +80,11 @@
   "Evaluates `code` in a terminable `kimun.command.code-mode-worker` child process."
   [code {:keys [env cwd sdk-var]}]
   (let [env' (clean-env env)
-        timeout-ms (timeout-ms-of env')
+        timeout-ms (or (code-mode/timeout-ms-of env')
+                       (let [v (get env' code-mode/timeout-env-var)]
+                         (args/usage! "code"
+                                      (str code-mode/timeout-env-var " must be a positive integer in ms, got " (pr-str v))
+                                      {:value v})))
         pb (ProcessBuilder. ^java.util.List (launch/command 'kimun.command.code-mode-worker []))
         _ (configure-env! pb env')
         proc (.start pb)
@@ -120,17 +92,17 @@
         err-p (drain-stream (.getErrorStream proc))]
     (write-payload! proc {:code code :cwd (str cwd) :env env' :sdk sdk-var})
     (cond
-      (= ::starting (deref ready startup-timeout-ms ::starting))
+      (= ::starting (deref ready code-mode/startup-timeout-ms ::starting))
       (do
-        (kill-process-tree! proc)
+        (code-mode/kill-process-tree! proc)
         (env/failure :code-mode/worker-failed
-                     (str "code worker did not start within " startup-timeout-ms " ms")
-                     {:startup-timeout-ms startup-timeout-ms}
+                     (str "code worker did not start within " code-mode/startup-timeout-ms " ms")
+                     {:startup-timeout-ms code-mode/startup-timeout-ms}
                      3))
 
       (not (.waitFor proc timeout-ms TimeUnit/MILLISECONDS))
       (do
-        (kill-process-tree! proc)
+        (code-mode/kill-process-tree! proc)
         (env/failure :code-mode/timeout
                      (str "code evaluation exceeded " timeout-ms " ms timeout and was terminated")
                      {:timeout-ms timeout-ms}

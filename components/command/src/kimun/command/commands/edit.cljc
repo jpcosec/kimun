@@ -11,6 +11,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.command.args :as cli-args]
+            [kimun.project-writer.interface.edit-code :as writer]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.envelope.interface :as env]))
@@ -69,7 +70,7 @@
                 (:actor opts) (assoc :actor (str (:actor opts)))
                 (:reason opts) (assoc :reason (str (:reason opts)))
                 (:group opts) (assoc :group (str (:group opts))))
-        code (str "(edit-file! " (pr-str (str sub)) " " (pr-str edits) " " (pr-str eopts) ")")
+        code (writer/edit-code sub edits eopts)
         env (plugin/eval-command [code]
                                   (select-keys opts [:sdk :memory :datalevin :engine :tolerant :no-reading])
                                   {:cwd cwd})]

@@ -2,16 +2,12 @@
   "Projection-backed `kimun fields` commands (`get` / `set`, with v1 aliases
    `show`, `create`, `update`): reads and updates document fields declared via
    `(def-projection ...)` and `(isa (files ...) Class)` without a legacy store."
-  (:require [babashka.fs :as fs]
-            [kimun.document-fields.interface :as ops-models]
-            [kimun.workspace.interface :as ws]
+  (:require [kimun.document-fields.interface :as ops-models]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.command.args :as cli-args]
-            [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
-            [kimun.project-session.interface :as project-session]))
+            [kimun.envelope.interface :as env]))
 
 (def usage
   "Usage lines of the `fields` group."
@@ -60,29 +56,14 @@
    matching `(def-projection ...)` in the live project session."
   [args opts {:keys [cwd]}]
   (let [[rel field] (doc-field-target args "get")
-        root (project-session/project-root (or cwd "."))]
-    (project-session/with-project-session
-     (str root)
-     {:memory true :read-only true :sdk (:sdk opts)}
-     (fn [{:keys [session]}]
-       (let [db (ops-models/session-db session)
-             proj (or (ops-models/linked-projection db root rel)
-                      (err/raise :docs/missing (str "no projection linked to document `" rel "`") {:path rel}))
-             abs (fs/path root rel)
-             _ (when-not (fs/regular-file? abs)
-                 (err/raise :docs/missing (str "document file not found: " rel) {:path rel}))
-             raw (ops-models/raw-fields proj (slurp (str abs)))]
-         (when-not (contains? raw field)
-           (err/raise :fields/missing
-                      (str "field `" field "` not present on `" rel "` under projection `" (:name proj) "`")
-                      {:path rel :field field :projection (:name proj)}))
-         (env/ok "fields get"
-                 {:data {:doc rel
-                         :projection (:name proj)
-                         :model (:name proj)
-                         :field field
-                         :path field
-                         :value (get raw field)}}))))))
+        {:keys [projection value]} (ops-models/read-field (:sdk opts) cwd rel field)]
+    (env/ok "fields get"
+            {:data {:doc rel
+                    :projection projection
+                    :model projection
+                    :field field
+                    :path field
+                    :value value}})))
 
 (defn set-field
   "`fields set DOC FIELD VALUE`: updates field `FIELD` of `DOC` via SDK `(write-projection! ...)`."
@@ -90,21 +71,16 @@
   (let [[rel field] (doc-field-target args "set")
         raw-val (or (get args 2) (usage! "set" "needs a VALUE after DOC and FIELD"))
         val (parse-value raw-val "set")
-        root (project-session/project-root (or cwd "."))]
-    (project-session/with-project-session
-     (str root)
-     {:memory true :sdk (:sdk opts)}
-     (fn [{:keys [session]}]
-       (let [res (:value (ws/eval-in-session session (list 'write-projection! rel {field val})))]
-         (env/ok "fields set"
-                 {:data {:doc rel
-                         :projection (:projection res)
-                         :model (:projection res)
-                         :field field
-                         :path field
-                         :value val
-                         :written true
-                         :content-hash (:content-hash res)}}))))))
+        res (ops-models/write-field! (:sdk opts) cwd rel field val)]
+    (env/ok "fields set"
+            {:data {:doc rel
+                    :projection (:projection res)
+                    :model (:projection res)
+                    :field field
+                    :path field
+                    :value val
+                    :written true
+                    :content-hash (:content-hash res)}})))
 
 (def spec
   "Options of the `fields` group."

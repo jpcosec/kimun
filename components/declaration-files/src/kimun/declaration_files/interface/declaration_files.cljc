@@ -19,3 +19,5 @@
 (defn remove-form! "Delegates to `kimun.declaration-files.core/remove-form!`; see the component interface." [& args] (apply impl/remove-form! args))
 
 (defn terms "Delegates to `kimun.declaration-files.core/terms`; see the component interface." [& args] (apply impl/terms args))
+
+(defn anchors-about "Delegates to `kimun.declaration-files.core/anchors-about`; see the component interface." [& args] (apply impl/anchors-about args))

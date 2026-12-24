@@ -1,14 +1,13 @@
 (ns kimun.command.commands.sparql
   "The `kimun sparql` command group: evaluates read-only SPARQL queries (SELECT,
    ASK, CONSTRUCT, DESCRIBE) over the project's TriG projection using
-   `kimun.sparql.core`."
+   the `sparql` component."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
-            [kimun.project-session.interface :as project-session]
-            [kimun.workspace.interface :as ws]))
+            [kimun.sparql.interface.sparql :as sparql]))
 
 (defn- parse-contexts
   "Parses `--context` string or sequence into a set of non-blank context strings, or nil."
@@ -61,9 +60,6 @@
                 (:datalevin opts) (assoc :datalevin true :memory false)
                 (:engine opts) (assoc :engine (:engine opts) :memory false)
                 (:no-reading opts) (assoc :no-reading true))]
-    (project-session/with-project-session cwd sopts
-      (fn [{:keys [session]}]
-        (let [res (ws/sparql session q (cond-> {}
-                                         contexts (assoc :contexts contexts)
-                                         limit (assoc :limit limit)))]
-          (env/ok "sparql" {:data res}))))))
+    (env/ok "sparql" {:data (sparql/query-project cwd sopts q (cond-> {}
+                                                               contexts (assoc :contexts contexts)
+                                                               limit (assoc :limit limit)))})))

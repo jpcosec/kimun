@@ -91,7 +91,7 @@
   "Shrinking per-brick LOC baselines for components currently above
    `brick-loc-limit`. Raising a baseline or dropping below `brick-loc-limit`
    without removing the entry fails `bb lint`."
-  {"command" 3138
+  {"command" 2581
    "declare" 5250
    "models"  3100
    "ops"     4650

@@ -11,3 +11,5 @@
 (defn seen-dir "Delegates to `kimun.seen.core/seen-dir`; see the component interface." [& args] (apply impl/seen-dir args))
 
 (defn set-pointer! "Delegates to `kimun.seen.core/set-pointer!`; see the component interface." [& args] (apply impl/set-pointer! args))
+
+(defn sense "Delegates to `kimun.seen.core/sense`; see the component interface." [& args] (apply impl/sense args))

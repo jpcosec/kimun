@@ -255,6 +255,15 @@
                      (seq required) (assoc :required required)
                      (seq reading-errors) (assoc :reading-errors reading-errors))}))
 
+
+(defn anchors-about
+  "The `anchors` rows of the propositions whose other endpoint is term `a`: where its anchors
+   stand today."
+  [a ctx]
+  (let [rows (get-in (anchors [] {} ctx) [:data :anchors])]
+    (vec (for [r rows
+               :when (= a (get-in r [:other :term]))]
+           (select-keys r [:proposition :r :anchor :status :ref])))))
 (def ^:private named-declarations
   "Keys of a declaration result that map a name to what the form declares."
   [:types :plugins :commands :views :projections :hooks])
