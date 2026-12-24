@@ -73,6 +73,9 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
       - run: bb pod
+      # Before the parallel test processes: two of them downloading it at once collide.
+      - name: Fetch the Datalevin pod
+        run: bb -e "(require 'kimun.datalevin.core) (kimun.datalevin.core/ensure-pod!) nil"
       - run: bb semantic-env
       - uses: leanprover/lean-action@v1
         with:
