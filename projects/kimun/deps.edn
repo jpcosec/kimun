@@ -1,2 +1,43 @@
-{:paths ["../../bases/cli/src" "../../bases/http/src" "../../bases/mcp/src" "../../components/action/src" "../../components/analysis/src" "../../components/anchoring/src" "../../components/base/src" "../../components/capabilities/src" "../../components/clojure/src" "../../components/code/src" "../../components/code-mode/src" "../../components/declare/src" "../../components/detector/src" "../../components/doctor/src" "../../components/errors/src" "../../components/graph/src" "../../components/languages/src" "../../components/links/src" "../../components/markdown/src" "../../components/models/src" "../../components/notation/src" "../../components/ops/src" "../../components/out/src" "../../components/pdf/src" "../../components/pkg/src" "../../components/ports/src" "../../components/projection/src" "../../components/query/src" "../../components/rdf/src" "../../components/runtime/src" "../../components/scxml/src" "../../components/session/src" "../../components/specir-core/src" "../../components/support/src" "../../components/trees/src" "../../components/typing/src" "../../components/views/src" "../../components/workspace-io/src" "../../components/yaml/src"]
- :deps {org.clojure/clojure {:mvn/version "1.12.8"}}}
+{:paths ["../../resources"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        kimun/cli          {:local/root "../../bases/cli"}
+        kimun/http         {:local/root "../../bases/http"}
+        kimun/mcp          {:local/root "../../bases/mcp"}
+        kimun/action       {:local/root "../../components/action"}
+        kimun/analysis     {:local/root "../../components/analysis"}
+        kimun/anchoring    {:local/root "../../components/anchoring"}
+        kimun/base         {:local/root "../../components/base"}
+        kimun/capabilities {:local/root "../../components/capabilities"}
+        kimun/clojure      {:local/root "../../components/clojure"}
+        kimun/code         {:local/root "../../components/code"}
+        kimun/code-mode    {:local/root "../../components/code-mode"}
+        kimun/declare      {:local/root "../../components/declare"}
+        kimun/detector     {:local/root "../../components/detector"}
+        kimun/doctor       {:local/root "../../components/doctor"}
+        kimun/errors       {:local/root "../../components/errors"}
+        kimun/graph        {:local/root "../../components/graph"}
+        kimun/languages    {:local/root "../../components/languages"}
+        kimun/links        {:local/root "../../components/links"}
+        kimun/markdown     {:local/root "../../components/markdown"}
+        kimun/models       {:local/root "../../components/models"}
+        kimun/notation     {:local/root "../../components/notation"}
+        kimun/ops          {:local/root "../../components/ops"}
+        kimun/out          {:local/root "../../components/out"}
+        kimun/pdf          {:local/root "../../components/pdf"}
+        kimun/pkg          {:local/root "../../components/pkg"}
+        kimun/ports        {:local/root "../../components/ports"}
+        kimun/projection   {:local/root "../../components/projection"}
+        kimun/query        {:local/root "../../components/query"}
+        kimun/rdf          {:local/root "../../components/rdf"}
+        kimun/runtime      {:local/root "../../components/runtime"}
+        kimun/scxml        {:local/root "../../components/scxml"}
+        kimun/session      {:local/root "../../components/session"}
+        kimun/specir-core  {:local/root "../../components/specir-core"}
+        kimun/support      {:local/root "../../components/support"}
+        kimun/trees        {:local/root "../../components/trees"}
+        kimun/typing       {:local/root "../../components/typing"}
+        kimun/views        {:local/root "../../components/views"}
+        kimun/workspace-io {:local/root "../../components/workspace-io"}
+        kimun/yaml         {:local/root "../../components/yaml"}}
+ :aliases {:test {:extra-paths []
+                  :extra-deps {}}}}

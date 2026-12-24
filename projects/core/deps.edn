@@ -1,7 +1,10 @@
-{:paths ["../../components/anchoring/src"
-         "../../components/base/src"
-         "../../components/graph/src"
-         "../../components/ports/src"
-         "../../components/specir-core/src"
-         "../../components/trees/src"]
- :deps {org.clojure/clojure {:mvn/version "1.12.8"}}}
+{:paths ["../../resources"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        kimun/anchoring   {:local/root "../../components/anchoring"}
+        kimun/base        {:local/root "../../components/base"}
+        kimun/graph       {:local/root "../../components/graph"}
+        kimun/ports       {:local/root "../../components/ports"}
+        kimun/specir-core {:local/root "../../components/specir-core"}
+        kimun/trees       {:local/root "../../components/trees"}}
+ :aliases {:test {:extra-paths []
+                  :extra-deps {}}}}

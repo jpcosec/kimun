@@ -51,11 +51,25 @@
   (replace-one text #"(\(def pod-version\s+\"[^\"]*\"\s+\")([^\"]+)(\"\))" (:datalevin-pod d)
                "datalevin.cljc pod-version"))
 
-(defn- deps-edn [text d]
-  (reduce (fn [t [coord v]]
-            (replace-one t (re-pattern (str "(" (quote-re (str coord)) "\\s+\\{:mvn/version \")([^\"]+)(\")"))
-                         v (str "deps.edn " coord)))
-          text (:maven d)))
+(defn- deps-edn
+  "Renders a deps.edn: every `coord {:mvn/version \"…\"}` in it takes its version from
+   `:maven`; a coordinate versions.edn does not declare is an error."
+  [file]
+  (fn [text d]
+    (str/replace text #"([\w.\-]+/[\w.\-]+)(\s+\{:mvn/version \")([^\"]+)(\")"
+                 (fn [[_ coord pre _ post]]
+                   (let [v (get-in d [:maven (symbol coord)])]
+                     (when-not v
+                       (throw (ex-info (str "versions: " file " uses " coord ", which versions.edn does not declare")
+                                       {:file file :coord coord})))
+                     (str coord pre v post))))))
+
+(defn- deps-edn-files
+  "Every deps.edn of the workspace, relative to `root`."
+  []
+  (sort (map #(str (fs/relativize root %))
+             (cons (path "deps.edn")
+                   (mapcat #(fs/glob (path %) "*/deps.edn") ["components" "bases" "projects"])))))
 
 (defn- cargo-toml [dir]
   (fn [text d]
@@ -100,8 +114,8 @@
   (concat
    [{:file "bb.edn" :render bb-edn}
     {:file "release.edn" :render release-edn}
-    {:file "components/ports/src/kimun/ports/datalevin.cljc" :render datalevin-port}
-    {:file "deps.edn" :render deps-edn}]
+    {:file "components/ports/src/kimun/ports/datalevin.cljc" :render datalevin-port}]
+   (for [f (deps-edn-files)] {:file f :render (deps-edn f)})
    (for [dir (keys (:cargo d))]
      {:file (str dir "/Cargo.toml") :render (cargo-toml dir)
       ;; Resolves the lock for the new requirements without upgrading the rest.
