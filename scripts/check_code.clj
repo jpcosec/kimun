@@ -91,17 +91,14 @@
   "Shrinking per-brick LOC baselines for components currently above
    `brick-loc-limit`. Raising a baseline or dropping below `brick-loc-limit`
    without removing the entry fails `bb lint`."
-  {"command" 2581
-   "declare" 5250
+  {"declare" 5250
    "models"  3100
    "ops"     4650
    "session" 2900})
 
 (def requiring-resolve-allowlist
   "Namespaces permitted to invoke `(requiring-resolve ...)`."
-  #{"kimun.cli.local"
-    "kimun.cli.main"
-    "kimun.command.code-mode-worker"
+  #{"kimun.command.code-mode-worker"
     "kimun.command.core"
     "kimun.command.interface"
     "kimun.mcp.mcp"

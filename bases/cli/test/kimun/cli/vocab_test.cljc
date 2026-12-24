@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.graph.interface.db :as db]
             [kimun.declaration.interface :as declare]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]

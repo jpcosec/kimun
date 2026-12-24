@@ -52,13 +52,15 @@ pods; `v2.0.0-alpha.2` came on 2026-12-13 and `v2.0.0-alpha.1` on 2026-12-12, bo
 `.github/workflows/release.yml` (tag `v*` → pod matrix → `bb lint`/`test`/`oracle` → reviewer
 in `environment: release`). Since 2026-12-13 the workflow also runs `python/tests`; the Python
 wrapper (`python/kimun`, `docs/v2/18 §6`) talks to the CLI and `serve` by subprocess.
-From a checkout, `bin/kimun` is a development launcher (needs `bb` ≥ 1.13 on PATH, and the
+From a checkout, `bin/kimun` is a development launcher (needs `bb` ≥ 1.13 on PATH, Java and the
+Clojure CLI for its service, and the
 tree-sitter pod built with `bb pod` for the tree-sitter parser).
 
 `bb release --local-bb --platforms linux-amd64` builds a local bundle
-(`dist/kimun-<ver>-linux-amd64.tar.gz`: `bin/kimun`, `lib/bb`, `lib/kimun.jar`,
-`lib/pod-kimun-treesitter`, `MANIFEST.edn` with the sha256 of the packed pod). It needs the pod
-(`bb pod`) and is not a distribution channel. Only **linux-amd64** is built and tested. A bundle
+(`dist/kimun-<ver>-linux-amd64.tar.gz`: `bin/kimun`, `lib/bb`, `lib/kimun.jar` (the client),
+`lib/kimun-service.jar` (the service), `lib/pod-kimun-treesitter`, `MANIFEST.edn` with the sha256
+of the packed pod). Building it needs the pod (`bb pod`) and the Clojure CLI; running it needs Java
+(`docs/v2/08 §4`). It is not a distribution channel. Only **linux-amd64** is built and tested. A bundle
 never carries another platform's pod: without a pod compiled for its platform the build fails,
 unless `--without-pod` asks for a bundle with no pod (declared in `MANIFEST.edn`). Since
 2026-12-01 Markdown is read only with the pod (decision 13, `docs/v2/04 §11.2`), so a bundle
@@ -131,7 +133,6 @@ kimun stores health --format text       # verdict: ok | degraded | needs-human
 ```bash
 bb lint && bb test && bb oracle   # code rules, suite, canonical-bytes oracle (needs Python 3)
 bb test-python                    # Python tests under tests/ (e.g. scripts/deskops_compare.py)
-bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 ```
 
 ## Read next
@@ -147,8 +148,8 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 ## Layout
 
 - `components/`, `bases/` — Polylith bricks; `clojure -M:poly info` lists them, `clojure -M:poly deps` shows who uses whom
-- `bases/{cli,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
-- `projects/kimun/` — the published bundle: the 3 bases + every component they need; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
+- `bases/{cli,service,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*` (the client), `kimun.service.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
+- `projects/cli/`, `projects/service/` — what a bundle packs: the client jar and the service jar; `projects/kimun/` holds every brick, for the tests; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
 - `projects/kimun/test/`, `test/fixtures/` — repo-wide tests; fixtures and golden envelopes
 - `scripts/` — `check_code.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)

@@ -6,7 +6,7 @@
             [clojure.walk :as walk]
             [clojure.edn :as edn]
             [cheshire.core :as json]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.command.interface :as command]
             [kimun.out.interface.out :as out]))
 

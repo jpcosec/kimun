@@ -2,7 +2,7 @@
 estado: vigente
 posee: topología de repos, toolchain, bundles e instalación
 fuentes: [bb.edn, release.edn, versions.edn]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # kimun — Distribución y topología
@@ -37,11 +37,11 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 
 | hecho | valor |
 |---|---|
-| host del CLI | **Babashka, definitivo** (`05` decisión 14). El kernel sigue siendo `.cljc`; la paridad Node queda en el drawer para la UI |
+| host del CLI | **Babashka** para el cliente (`05` decisión 14); el servicio que corre los comandos, en la **JVM** (JP, 2026-12-23, mientras sea experimental). El kernel sigue siendo `.cljc`; la paridad Node queda en el drawer para la UI |
 | política de lenguajes | decisión 19 (`05`): la lógica de alto nivel en Clojure (kernel `.cljc`, superficies, CLI); servicios nativos (Rust, C, Zig, Go…) solo si son portables y empaquetables por plataforma; plugins en cualquier lenguaje. Frontera documentada: procesos aparte con protocolo (pods) |
 | versión pinada | `bb 1.13.219` (la instalada localmente; `release.edn` la fija) |
-| JVM | **no necesaria** ni para construir ni para ejecutar: `bb uberjar` y `bb --jar` existen en esa versión y están verificados localmente |
-| dependencias externas | ninguna: `babashka.cli`, `cheshire`, `clj-yaml`, `http-kit` vienen embebidos en bb |
+| JVM | **se exige** para ejecutar y no va en el paquete; la versión mínima es la que prueba CI (`kimun.service-link/min-java`). Para construir el jar del servicio hace falta además la CLI de Clojure |
+| dependencias externas | Java (arriba). El cliente no trae otras: `cheshire`, `clj-yaml` y `babashka.fs` vienen en bb; las del servicio van dentro de su jar |
 | Python | solo para `scripts/canon_oracle.py` (`bb oracle`) y el envoltorio `python/kimun` (`18 §6`) |
 
 ## 3. Tareas de `bb.edn`
@@ -62,12 +62,13 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb embeddings-env` | crea el venv del adaptador opcional de embeddings (`adapters/embeddings/.venv`, fastembed + modelo multilingüe); con él activo `search-terms` rankea por embeddings (`:ranker "embedding"`), `KIMUN_EMBEDDINGS=0` lo apaga |
 | `bb lean` | compila las pruebas Lean 4 de `formal/lean` (invariantes de los compiladores deterministas; sin `sorry`) |
 | `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
-| `bb jar` | llama al `bb uberjar` **nativo** con el classpath del proyecto `projects/kimun` (`resources` + `bases/*/src` + `components/*/src`, main `kimun.cli.main`) y estampa `resources/git-sha`; la task no puede llamarse `uberjar`: sombrearía el builtin y recursaría |
 | `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); en runtime lo resuelve el lookup de §4 (`KIMUN_POD` → caché de usuario → dev → `lib/` del bundle) |
 | `kimun pod install [--version V]` · `kimun pod path` | instala el pod de la release en la caché de usuario `~/.kimun/pods/<versión>/<plataforma>/` (verificado contra `SHA256SUMS` y `MANIFEST.edn`) o dice qué pod resuelve el lookup y por qué (§4); es la vía de un proyecto que vendoriza kimun |
-| `bb release [--platforms p…] [--out d] [--jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye el jar (`bb jar`) salvo con `--jar`; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn` |
+| `bb release [--platforms p…] [--out d] [--jar j] [--service-jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye los dos jars salvo el que se le pase; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn`. `bb release --build-jars DIR` solo arma los jars |
 
-El jar se construye desde el ensamblado del proyecto Polylith `projects/kimun` (las 3 bases y los componentes de su cono; `19-polylith.md`): `bb jar` usa ese mismo classpath y `scripts/release.clj` empaqueta ese jar sin cambios.
+Los jars salen de dos projects de Polylith y estampan `resources/git-sha`. `lib/kimun.jar` es el `bb uberjar` de
+`projects/cli` (el cliente, sin componentes del dominio). `lib/kimun-service.jar` junta en un solo jar los fuentes,
+recursos y librerías de `projects/service` (su `clojure -Spath`) y se corre con `java -jar`.
 
 ## 4. Layout de release y launcher
 
@@ -76,7 +77,9 @@ dist/kimun-2.0.0-alpha.1-linux-amd64/
   bin/kimun          ; launcher POSIX
   bin/kimun.cmd      ; launcher Windows
   lib/bb                 ; babashka pinado (bb.exe en windows)
-  lib/kimun.jar      ; uberjar
+  lib/kimun.jar          ; uberjar del cliente, lo corre lib/bb
+  lib/kimun-service.jar  ; el servicio, lo corre el Java de la máquina
+  lib/kimun-service.jar.sha256 ; identidad de su build, la que compara el cliente
   lib/pod-kimun-treesitter   ; pod tree-sitter de la capa M (.exe en windows)
   adapters/semantic/     ; código Python del adaptador semántico y sus requirements, sin venv
   VERSION                ; 2.0.0-alpha.1
@@ -136,9 +139,12 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
   Sin él, `:semantic/unavailable` dice si falta el código o el intérprete. Cambiar la variable vale
   desde la llamada siguiente: cada intérprete tiene su propio residente.
 - Instalación típica: `ln -s <bundle>/bin/kimun ~/.local/bin/kimun`; el launcher resuelve el enlace (test `release_test`, caso symlink).
+- El cliente arranca el servicio de `lib/kimun-service.jar` con el `java` de `JAVA_HOME`, o si no está
+  definido el del `PATH`. Sin él, o si es anterior al mínimo, el comando falla con `resident/no-java`
+  (`06`). `--version`, `--help` y `resident` no lo necesitan.
 - El `--` es obligatorio: sin él `bb` se queda con `--version`, `--help` y `version` y responde por sí mismo.
 - El launcher no toca `PATH` ni variables: un tarball descomprimido en cualquier ruta
-  funciona en una máquina sin `bb` (test `release_test/tarball-runs-without-bb-on-path`).
+  funciona en una máquina sin `bb` (con Java) (test `release_test/tarball-runs-without-bb-on-path`).
 - `resources/VERSION` es la única fuente de la versión: `kimun --version` la lee del
   classpath y `bb release` la copia a `VERSION`; un desajuste con `release.edn` aborta el release.
 - Arranque medido en `release_test`: < 500 ms para `--version`.
@@ -173,10 +179,9 @@ se revisan en el diff del commit; un asset cuyo digest no coincide aborta el bui
 
 - `.github/workflows/ci.yml` (push y PR): compila el pod (`bb pod`), crea el entorno del
   adaptador semántico (`bb semantic-env`) y corre sus tests pytest; luego `bb lint`,
-  `bb test`, `bb test-python` y `bb oracle`; smoke del uberjar (`bb jar` y
-  `bb --jar target/kimun.jar -- --version | grep '"command" *: *"version"'`, que exige el
-  envelope de kimun) y del bundle local (`bb release --local-bb --platforms linux-amd64`,
-  descomprimir y correr `bin/kimun --version` sin `bb` en `PATH`).
+  `bb test`, `bb test-python` y `bb oracle`; smoke del bundle local
+  (`bb release --local-bb --platforms linux-amd64`, descomprimir y, sin `bb` en `PATH`, correr
+  `bin/kimun --version` y un comando contra su servicio).
 - `.github/workflows/release.yml` (tag `v*` y `workflow_dispatch` con `platforms`):
   - job `pod`: matriz de las 5 plataformas (`linux-amd64`, `linux-aarch64`, `macos-amd64`,
     `macos-aarch64`, `windows-amd64`) compila el pod de cada una y lo sube como artefacto.

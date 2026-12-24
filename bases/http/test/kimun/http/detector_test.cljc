@@ -4,7 +4,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.http.support :refer [req with-server]]))
 
 (deftest http-detector-routes-and-heartbeat-work-with-resident-detector

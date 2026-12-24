@@ -1,8 +1,8 @@
-(ns kimun.command.specs
+(ns kimun.surface.specs
   "Merged babashka.cli option specifications for all `kimun` CLI command groups.
    Kept pure data with no command namespace requires so `kimun.command.core`
-   parses options and renders `--help` / `--version` without loading command
-   implementations.")
+   parses options without loading command implementations, and the client finds the
+   group of a command line without them.")
 
 (def group-specs
   "Union of option specs for all CLI command groups, matching each group's

@@ -54,7 +54,7 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   solo lectura en un subproceso). Cliente Python en `python/kimun` (`bb wheel`).
 - **Monitoreo con git** — `stores seen|changed|sense|health|heartbeat` y el puntero opcional
   `.kimun/seen.edn`: git dice qué archivo cambió; dentro de un archivo solo importa lo anclado.
-- **Inclusión y empaquetado** — `kimun.include.edn` (`include check|gitignore|hook`), `bb jar`,
+- **Inclusión y empaquetado** — `kimun.include.edn` (`include check|gitignore|hook`),
   `bb release` (última publicada: `v2.0.0-alpha.3`) y el launcher; el bundle lleva el pod de su
   plataforma, y `kimun pod install|path` lo resuelve para un proyecto que vendoriza kimun.
 - **No implementado** — el evaluador anclado (rediseño en tarea), los embeddings opcionales

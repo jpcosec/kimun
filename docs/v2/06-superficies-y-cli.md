@@ -331,15 +331,17 @@ Lo que supone del protocolo (sin poder contrastarlo con la especificación): `to
 `resident [status|stop|start]` inspecciona, detiene o arranca el servicio del proyecto (socket y lock
 en `/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). Los demás comandos se le
 reenvían, también `serve`, `mcp`, `repl`, `eval --stdin` y `stores heartbeat`: su respuesta llega en
-partes, y `mcp` y `repl` retransmiten la entrada del cliente. Corren en el cliente `help`, `--help`,
-`version`, `resident` y `pod`. El servicio atiende una conexión por hilo con un solo turno de
+partes, y `mcp` y `repl` retransmiten la entrada del cliente. El cliente contesta solo `help`,
+`--help`, `version`, `--version` y `resident`, sin levantar el servicio; no corre ningún otro comando. El servicio atiende una conexión por hilo con un solo turno de
 ejecución: un comando lo toma entero, un flujo por cada mensaje y `code eval` lo suelta mientras espera
 a su proceso, que le pregunta al servicio. No se apaga por inactividad con un flujo abierto; al
 detenerlo, los flujos terminan. `serve` escucha mientras su cliente siga conectado.
 
 El cliente reemplaza al servicio de otro build o de otro protocolo. Una petición enviada que queda sin
-respuesta es `resident/interrupted` y no se repite; si no hay servicio, avisa por stderr y corre en
-proceso (`KIMUN_NO_RESIDENT=1` lo hace siempre). El contrato está en `kimun.service-link`.
+respuesta es `resident/interrupted` y no se repite. Sin servicio el comando falla: `resident/no-java`
+(salida 7: no hay Java o es anterior al mínimo, `kimun.service-link/min-java`) o `resident/unavailable`
+(salida 70: no arrancó, con el porqué y el final de su salida de error). El contrato está en
+`kimun.service-link`.
 
 ### Recorrido observable de una mutación
 

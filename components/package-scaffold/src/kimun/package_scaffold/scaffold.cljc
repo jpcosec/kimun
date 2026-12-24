@@ -301,7 +301,7 @@
        "  exit 1\n"
        "fi\n"
        "cd \"$ROOT\"\n"
-       "KIMUN_NO_RESIDENT=1 \"$KIMUN_BIN\" pkg check --lean >/dev/null\n"))
+       "\"$KIMUN_BIN\" pkg check --lean >/dev/null\n"))
 
 (defn- plugin-ci-workflow
   "GitHub Actions CI workflow verifying manifests, architectural lints, Lean 4, and tests."
@@ -480,17 +480,16 @@
                 test-py (str "\"\"\"End-to-end verification test for `kimun-plugin-" raw-name "`.\"\"\"\n\n"
                              "from __future__ import annotations\n\n"
                              "import json\n"
-                             "import os\n"
-                             "import shutil\n"
+                                                          "import shutil\n"
                              "import subprocess\n"
                              "from pathlib import Path\n\n"
                              "REPO_ROOT = Path(__file__).resolve().parents[1]\n\n\n"
                              "def test_governance_and_cli() -> None:\n"
                              "    kimun = str(Path.home() / '.local' / 'bin' / 'kimun') if (Path.home() / '.local' / 'bin' / 'kimun').is_file() else shutil.which('kimun')\n"
                              "    assert kimun is not None\n"
-                             "    chk = subprocess.run([kimun, 'pkg', 'check', '--lean'], cwd=str(REPO_ROOT), env={**os.environ, 'KIMUN_NO_RESIDENT': '1'}, capture_output=True, text=True)\n"
+                             "    chk = subprocess.run([kimun, 'pkg', 'check', '--lean'], cwd=str(REPO_ROOT), capture_output=True, text=True)\n"
                              "    assert chk.returncode == 0, chk.stdout + chk.stderr\n"
-                             "    st = subprocess.run([kimun, '" raw-name "', 'status', '--memory'], cwd=str(REPO_ROOT), env={**os.environ, 'KIMUN_NO_RESIDENT': '1'}, capture_output=True, text=True)\n"
+                             "    st = subprocess.run([kimun, '" raw-name "', 'status', '--memory'], cwd=str(REPO_ROOT), capture_output=True, text=True)\n"
                              "    assert st.returncode == 0, st.stdout + st.stderr\n"
                              "    assert json.loads(st.stdout)['ok'] is True\n")]
             {(str "packages/" raw-name "/onto/pkg.edn") (str (pr-str onto-manifest) "\n")
@@ -512,7 +511,7 @@
                            "Standalone governed Kimun plugin (`" (name k) "`).\n\n"
                            "## Governance\n\n"
                            "```bash\n"
-                           "KIMUN_NO_RESIDENT=1 kimun pkg check --lean\n"
+                           "kimun pkg check --lean\n"
                            "python3 scripts/refresh_manifests.py\n"
                            "```\n")
           "AGENTS.md" (str "# Repository Guidelines\n\n"
@@ -521,7 +520,7 @@
                            "- Keep `:governance` active in `pkg.edn` (`:lint` + " (if lean? "Lean 4 proofs under `formal/lean/`" "lint rules") ").\n"
                            "- After editing `.clj` entries, run `python3 scripts/refresh_manifests.py` to update `:sha256`.\n\n"
                            "## Verification\n\n"
-                           "- Run `KIMUN_NO_RESIDENT=1 kimun pkg check --lean` before committing.\n")
+                           "- Run `kimun pkg check --lean` before committing.\n")
           "scripts/refresh_manifests.py" (plugin-refresh-script)
           "scripts/pre-commit.sh" (plugin-precommit-script)
           ".github/workflows/ci.yml" (plugin-ci-workflow k lean?)}

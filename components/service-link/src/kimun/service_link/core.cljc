@@ -1,18 +1,18 @@
 (ns kimun.service-link.core
   "The link between a client and the service (docs/v2/drafts/diseno-servicio-y-cli.md): the
    framing of requests and responses, sending one, the identity of a build and the command
-   that launches the service. A request is one JSON line, followed by `:input-chars` raw
+   that launches the service. It needs no other brick, so the client carries none of the
+   domain. A request is one JSON line, followed by `:input-chars` raw
    characters of input when it says so. A response is any number of parts, each a
    `{:part \"out\"|\"err\" :output-chars n}` line and its raw text, and one closing line.
-   In a checkout the service runs on the JVM with the classpath of `projects/service`; in an
-   installed bundle, with the runtime and jar of the client."
+   The service runs on the JVM: in a checkout with the classpath of `projects/service`; in an
+   installed bundle, from the service jar that sits next to the jar of the client."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
-            [clojure.string :as str]
-            [kimun.host.interface :as host])
+            [clojure.string :as str])
   (:import [java.io BufferedReader InputStream]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio ByteBuffer]
@@ -130,6 +130,38 @@
        (finally
          (try (.close ch) (catch Throwable _ nil)))))))
 
+(def min-java
+  "The oldest Java that runs the service: the one CI tests with."
+  21)
+
+(def service-jar-name
+  "The file name of the service jar in the `lib/` of a bundle; its digest is next to it,
+   with `.sha256` appended."
+  "kimun-service.jar")
+
+(defn- hex
+  "Lower-case hex of the bytes `b`."
+  [^bytes b]
+  (str/join (map #(format "%02x" (bit-and % 0xff)) b)))
+
+(defn sha256-str
+  "Lower-case hex SHA-256 of the UTF-8 encoding of `s`."
+  [^String s]
+  (hex (.digest (java.security.MessageDigest/getInstance "SHA-256") (.getBytes s "UTF-8"))))
+
+(defn- sha256-file
+  "Lower-case hex SHA-256 of the bytes of file `f`."
+  [f]
+  (let [md (java.security.MessageDigest/getInstance "SHA-256")]
+    (with-open [in (io/input-stream (fs/file f))]
+      (let [buf (byte-array 65536)]
+        (loop []
+          (let [n (.read in buf)]
+            (when (pos? n)
+              (.update md buf 0 n)
+              (recur))))))
+    (hex (.digest md))))
+
 (defn- checkout-root
   "The checkout these sources are read from, or nil when they come from a jar."
   []
@@ -156,9 +188,9 @@
 (defn- digest
   "One digest of `files`: their paths relative to `root` and their contents."
   [root files]
-  (host/sha256-str
+  (sha256-str
    (str/join "\n" (for [f (sort (map str files))]
-                    (str (fs/relativize root f) " " (host/sha256-file f))))))
+                    (str (fs/relativize root f) " " (sha256-file f))))))
 
 (defn- source-files
   "Every file the service of checkout `root` is made of."
@@ -174,17 +206,27 @@
               :when (fs/regular-file? f)]
           (fs/normalize f))))
 
+(defn- service-jar
+  "The service jar of the installed bundle this client runs from, or nil: it sits next to
+   the jar of the client."
+  []
+  (let [own (System/getProperty "java.class.path")]
+    (when (and own (fs/regular-file? own))
+      (str (fs/path (fs/parent (fs/absolutize own)) service-jar-name)))))
+
 (defn build-id
   "The identity of the build of the service this process would launch: the digest of the
-   sources of `projects/service` in a checkout, of the jar when installed. \"unknown\" for a
-   classpath that is neither."
+   sources of `projects/service` in a checkout, of the service jar when installed (read from
+   the file the release writes next to it). \"unknown\" for a classpath that is neither."
   []
   (if-let [root (checkout-root)]
     (digest root (source-files root))
-    (let [jar (System/getProperty "java.class.path")]
-      (if (and jar (fs/regular-file? jar))
-        (host/sha256-file jar)
-        "unknown"))))
+    (let [jar (service-jar)
+          kept (some-> jar (str ".sha256"))]
+      (cond
+        (and kept (fs/exists? kept)) (str/trim (slurp kept))
+        (and jar (fs/regular-file? jar)) (sha256-file jar)
+        :else "unknown"))))
 
 (defn- classpath
   "The classpath of `projects/service` in checkout `root`, as `clojure -Spath` gives it,
@@ -196,21 +238,62 @@
         kept (when (fs/exists? cached) (str/trim (slurp (str cached))))]
     (if (and kept (usable kept))
       kept
-      (let [{:keys [exit out err]} (process/shell {:dir (str (fs/path root "projects" "service"))
-                                                   :out :string :err :string :continue true}
-                                                  "clojure" "-Spath")]
+      (let [{:keys [exit out err]}
+            (try (process/shell {:dir (str (fs/path root "projects" "service"))
+                                 :out :string :err :string :continue true}
+                                "clojure" "-Spath")
+                 (catch java.io.IOException e
+                   {:exit 127 :err (str "a checkout needs the Clojure CLI: " (ex-message e))}))]
         (when-not (zero? exit)
           (throw (ex-info (str "`clojure -Spath` of projects/service failed: " (str/trim err)) {:exit exit})))
         (fs/create-dirs (fs/parent cached))
         (spit (str cached) out)
         (str/trim out)))))
 
+(defn- java-major
+  "The major version of the java at `java`, or nil when it does not say."
+  [java]
+  (try
+    (let [{:keys [err out]} (process/shell {:out :string :err :string :continue true} java "-version")]
+      (some-> (re-find #"version \"(\d+)" (str err out)) second parse-long))
+    (catch Exception _ nil)))
+
+(defn java-executable
+  "The java that runs the service under the environment `env`: the one of `JAVA_HOME` when
+   set, else the one on `PATH`. Throws `:resident/no-java` when there is none or it is older
+   than `min-java`."
+  [env]
+  (let [home (not-empty (get env "JAVA_HOME"))
+        path (not-empty (get env "PATH"))
+        java (if home
+               (let [j (fs/path home "bin" "java")]
+                 (when (fs/executable? j) (str j)))
+               (some-> (fs/which "java" (if path {:paths (str/split path (re-pattern java.io.File/pathSeparator))} {}))
+                       str))
+        need (str "kimun needs Java " min-java " or newer to run its service")]
+    (when-not java
+      (throw (ex-info (str need ": "
+                           (if home
+                             (str "JAVA_HOME=" home " has no bin/java")
+                             "there is no `java` on PATH and JAVA_HOME is not set"))
+                      {:type :resident/no-java})))
+    (let [major (java-major java)]
+      (when (and major (< major min-java))
+        (throw (ex-info (str need ": " java " is Java " major) {:type :resident/no-java}))))
+    java))
+
 (defn service-command
-  "The command vector that runs the service with the arguments `args`."
-  [args]
-  (if-let [root (checkout-root)]
-    ;; babashka.config is how the components find the pod of the checkout
-    (into ["java" (str "-Dbabashka.config=" (fs/path root "bb.edn"))
-           "-cp" (classpath root) "clojure.main" "-m" "kimun.service.core"]
-          args)
-    (host/launch-command "kimun.service.core" args {:config? true})))
+  "The command vector that runs the service with the arguments `args` under the environment
+   `env`."
+  [args env]
+  (let [java (java-executable env)]
+    (if-let [root (checkout-root)]
+      ;; babashka.config is how the components find the pod of the checkout
+      (into [java (str "-Dbabashka.config=" (fs/path root "bb.edn"))
+             "-cp" (classpath root) "clojure.main" "-m" "kimun.service.core"]
+            args)
+      (let [jar (service-jar)]
+        (when-not (and jar (fs/regular-file? jar))
+          (throw (ex-info (str "this installation has no service jar: " (or jar service-jar-name))
+                          {:type :resident/unavailable})))
+        (into [java "-jar" jar "-m" "kimun.service.core"] args)))))

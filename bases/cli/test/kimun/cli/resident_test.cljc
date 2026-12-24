@@ -1,7 +1,7 @@
 (ns kimun.cli.resident-test
   "End-to-end tests of the CLI client (`kimun.cli.client`) and the service it launches on
    the JVM (`kimun.service.core`): forwarding, single-instance lock, external file edit
-   invalidation, idle shutdown, `resident status|stop`, `KIMUN_NO_RESIDENT=1` bypass,
+   invalidation, idle shutdown, `resident status|stop`, the failures when there is no service,
    storeless invariants, non-inheritance of caller file locks, replacement of a service of
    another build and a sent request that is not run twice. Every service started here uses
    a `KIMUN_RESIDENT_DIR` of its own and is stopped."
@@ -136,12 +136,6 @@
               st (run-cli root env "resident" "status")]
           (is (= 0 (:exit stop)))
           (is (true? (get-in stop [:json :data :stopped])))
-          (is (false? (get-in st [:json :data :running])))))
-
-      (testing "KIMUN_NO_RESIDENT=1 bypasses resident spawning"
-        (let [r (run-cli root (assoc env "KIMUN_NO_RESIDENT" "1") "declare" "read" "--format" "json")
-              st (run-cli root env "resident" "status")]
-          (is (= 0 (:exit r)))
           (is (false? (get-in st [:json :data :running])))))
 
       (finally
@@ -295,17 +289,64 @@
       (finally
         (tear-down! root rdir)))))
 
-(deftest resident-status-names-the-groups-the-resident-does-not-know
+(deftest resident-status-says-when-the-service-is-of-another-build
   (with-fake-service
     (fn [_] nil)
     (fn [{:keys [root env]}]
       (let [st (run-cli root env "resident" "status")
             data (get-in st [:json :data])]
         (is (= 0 (:exit st)) (pr-str st))
-        (is (true? (:stale? data)) (pr-str data))
-        (is (some #{"graph"} (:missing-groups data)) (pr-str data))
-        (is (not (some #{"declare"} (:missing-groups data))) (pr-str data))))
-    {:groups ["declare" "eval"]}))
+        (is (true? (:running data)) (pr-str data))
+        (is (true? (:stale? data)) (pr-str data))))
+    {:build "another-build"})
+  (with-fake-service
+    (fn [_] nil)
+    (fn [{:keys [root env]}]
+      (let [data (get-in (run-cli root env "resident" "status") [:json :data])]
+        (is (true? (:running data)) (pr-str data))
+        (is (not (contains? data :stale?)) (pr-str data))))))
+
+(defn- fake-java!
+  "A `JAVA_HOME` under `dir` whose `java` says it is `version` and, asked to run anything,
+   writes `complaint` to stderr and ends with code 3."
+  [dir version complaint]
+  (let [java (fs/path dir "bin" "java")]
+    (fs/create-dirs (fs/parent java))
+    (spit (str java)
+          (str "#!/bin/sh\n"
+               "if [ \"$1\" = -version ]; then echo 'openjdk version \"" version "\"' >&2; exit 0; fi\n"
+               "echo '" complaint "' >&2\nexit 3\n"))
+    (fs/set-posix-file-permissions java "rwxr-xr-x")
+    (str dir)))
+
+(deftest without-a-service-the-command-fails-and-says-why
+  (let [{:keys [root rdir env]} (setup-project!)
+        add ["declare" "add" "--to" "kimun/notes.clj" "--context" "desk.notes" "(relation note \"A note.\")"]
+        run-with (fn [java-home] (apply run-cli root (assoc env "JAVA_HOME" java-home) add))]
+    (try
+      (testing "no java"
+        (let [res (run-with (str (fs/path rdir "nowhere")))]
+          (is (= 7 (:exit res)) (pr-str res))
+          (is (= "resident/no-java" (get-in res [:json :error :type])) (pr-str res))
+          (is (str/includes? (str (get-in res [:json :error :message])) "needs Java"))))
+      (testing "an older java"
+        (let [res (run-with (fake-java! (fs/path rdir "old") "17.0.1" "unused"))]
+          (is (= "resident/no-java" (get-in res [:json :error :type])) (pr-str res))
+          (is (str/includes? (str (get-in res [:json :error :message])) "is Java 17"))))
+      (testing "a service that does not start: its error output is told"
+        (let [res (run-with (fake-java! (fs/path rdir "broken") "21.0.1" "the jvm said no"))
+              message (str (get-in res [:json :error :message]))]
+          (is (= 70 (:exit res)) (pr-str res))
+          (is (= "resident/unavailable" (get-in res [:json :error :type])) (pr-str res))
+          (is (str/includes? message "it ended with code 3") message)
+          (is (str/includes? message "the jvm said no") message)))
+      (testing "nothing ran locally, and help, version and resident still answer"
+        (is (not (fs/exists? (fs/path root "kimun" "notes.clj"))))
+        (doseq [argv [["--version"] ["--help"] ["resident" "status"]]]
+          (let [res (apply run-cli root (assoc env "JAVA_HOME" "/nonexistent") argv)]
+            (is (= 0 (:exit res)) (pr-str res)))))
+      (finally
+        (tear-down! root rdir)))))
 
 (deftest clients-that-start-together-share-one-service
   (let [{:keys [root rdir env]} (setup-project!)]
@@ -315,6 +356,6 @@
                       (mapv deref))]
         (doseq [r runs]
           (is (= 0 (:exit r)) (:err r))
-          (is (= "" (cli-stderr r)) "none gave up and ran locally"))
+          (is (= "" (cli-stderr r)) "none gave up"))
         (is (= 1 (count (ktu/service-processes rdir))) "the ones that lost the lock are gone"))
       (finally (tear-down! root rdir)))))

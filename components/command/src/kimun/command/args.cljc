@@ -4,22 +4,17 @@
    usage errors."
   (:require [babashka.cli :as cli]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.base.interface.err :as err]
+            [kimun.surface.interface :as surface]))
 
 (def formats
   "Accepted values of `--format`."
-  #{"json" "edn" "text" "md" "yaml" "ast"})
+  surface/formats)
 
 (def spec
   "babashka.cli spec of the global options; each command group adds its own
    through the `extra` argument of `parse` (`kimun.command.core/group-specs`)."
-  {:store   {:ref "PATH" :desc "Store directory (.kimun or its project dir)"}
-   :format  {:ref "FMT" :desc "Output format: json | edn | text | md | yaml | ast" :default "json" :validate formats}
-   :actor   {:ref "NAME" :desc "Actor recorded in transactions (default human/$USER)"}
-   :debug   {:desc "Print the stacktrace of an unexpected error to stderr" :coerce :boolean}
-   :wait    {:desc "When another process is writing the store, wait for it instead of failing with store/busy" :coerce :boolean}
-   :help    {:desc "Show usage" :coerce :boolean}
-   :version {:desc "Show version" :coerce :boolean}})
+  surface/global-specs)
 
 (defn default-actor
   "`human/<USER>` from the environment map `env`, or `human/unknown`."

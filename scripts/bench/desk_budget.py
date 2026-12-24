@@ -12,8 +12,7 @@ measured is the one of this checkout (`bin/kimun`, including uncommitted changes
 
 Steps, each timed in wall-clock seconds:
 
-- `cold_local`      `declare read` without a resident (KIMUN_NO_RESIDENT=1), empty caches
-- `resident_first`  first `declare read` through the resident (starts it)
+- `resident_first`  first `declare read` through the resident (starts it), empty caches
 - `resident_warm`   median of three more `declare read`
 - `query_warm`      median of three `eval --memory` Datalog queries (count of propositions)
 - `edit_read`       `declare read` after appending one line to one desk file
@@ -47,7 +46,6 @@ EDITED = "desk/tasks/Board.md"
 
 # Absolute budgets (seconds) are loose: wall-clock doubles when the machine is busy.
 DEFAULT_BUDGETS = {
-    "cold_local": 40.0,
     "resident_first": 50.0,
     "resident_warm": 6.0,
     "query_warm": 8.0,
@@ -104,7 +102,6 @@ def median_of(n: int, f) -> tuple[float, list[float]]:
 def run(root: Path, edited_rel: str = EDITED) -> dict:
     report: dict = {"steps": {}, "samples": {}}
     steps = report["steps"]
-    steps["cold_local"], _ = kimun(root, ["declare", "read"], {"KIMUN_NO_RESIDENT": "1"})
     steps["resident_first"], _ = kimun(root, ["declare", "read"])
     steps["resident_warm"], report["samples"]["resident_warm"] = median_of(
         3, lambda: kimun(root, ["declare", "read"])[0])

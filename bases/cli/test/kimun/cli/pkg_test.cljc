@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))

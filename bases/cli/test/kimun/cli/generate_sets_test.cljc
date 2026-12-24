@@ -8,7 +8,7 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private env {"USER" "tester"})

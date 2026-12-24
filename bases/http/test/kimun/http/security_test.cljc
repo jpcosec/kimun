@@ -8,7 +8,7 @@
             [babashka.http-client :as http]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.http.core :as h]
             [kimun.http.support :refer [req with-server]]))
 

@@ -9,7 +9,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.ref :as ref]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.reference.interface.reference :as reference]

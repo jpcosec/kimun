@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.test-util.interface :as ktu]))
 
 (defn- fixture-project

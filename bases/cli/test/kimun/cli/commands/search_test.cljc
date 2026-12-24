@@ -6,7 +6,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.http.core :as http]
             [kimun.http.routes :as routes]
             [kimun.mcp.mcp :as mcp]

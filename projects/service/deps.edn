@@ -56,6 +56,7 @@
         kimun/package-contract {:local/root "../../components/package-contract"}
         kimun/package-scaffold {:local/root "../../components/package-scaffold"}
         kimun/ontology-bridge {:local/root "../../components/ontology-bridge"}
+        kimun/surface      {:local/root "../../components/surface"}
         kimun/command      {:local/root "../../components/command"}
         kimun/contract     {:local/root "../../components/contract"}
         kimun/datalevin    {:local/root "../../components/datalevin"}

@@ -1,6 +1,6 @@
 (ns kimun.cli.bundle-repl-test
   "End-to-end integration tests verifying that the compiled standalone Babashka
-   bundle (`target/kimun.jar` + `bb release --local-bb`) executes direct S-expr
+   bundle (`bb release --local-bb`) executes direct S-expr
    REPL, Datomic Datalog queries, stateful piped REPL, project-governed CLI
    plugins, universal typing with the bundled Tree-sitter pod, and (when locally
    present) offline `--with-datalevin` execution outside the repo."
@@ -37,16 +37,17 @@
 (deftest compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin
   (fs/with-temp-dir [tmp {:prefix "kimun-bundle-repl-"}]
     (let [tmp-jar (str (fs/path tmp "kimun.jar"))
+          tmp-service-jar (str (fs/path tmp "kimun-service.jar"))
           out-dir (str (fs/path tmp "dist"))
           ext-dir (str (fs/path tmp "ext"))
           proj (fs/path tmp "proj")
           empty-home (str (fs/path tmp "empty-home"))
           pod-flag (when-not (ts/available?) ["--without-pod"])
           jar-res (p/shell {:dir root :out :string :err :string :continue true}
-                           "bb" "--classpath" (ktu/project-classpath) "uberjar" tmp-jar "-m" "kimun.cli.main")
+                           "bb" "scripts/release.clj" "--build-jars" (str tmp))
           _ (is (zero? (:exit jar-res)) (:err jar-res))
           rel-args (into ["bb" "scripts/release.clj" "--local-bb" "--platforms" "linux-amd64"
-                          "--out" out-dir "--jar" tmp-jar]
+                          "--out" out-dir "--jar" tmp-jar "--service-jar" tmp-service-jar]
                          pod-flag)
           rel-res (apply p/shell {:dir root :out :string :err :string :continue true} rel-args)
           _ (is (zero? (:exit rel-res)) (:err rel-res))
@@ -120,7 +121,8 @@
                 dtlv-ext (str (fs/path tmp "ext-dtlv"))
                 rel2 (apply p/shell {:dir root :out :string :err :string :continue true}
                             (into ["bb" "scripts/release.clj" "--local-bb" "--platforms" "linux-amd64"
-                                   "--out" dtlv-out "--jar" tmp-jar "--with-datalevin"]
+                                   "--out" dtlv-out "--jar" tmp-jar "--service-jar" tmp-service-jar
+                                   "--with-datalevin"]
                                   pod-flag))
                 _ (is (zero? (:exit rel2)) (:err rel2))
                 [b2] (:bundles (edn/read-string (:out rel2)))

@@ -4,7 +4,7 @@
   (:require [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.http.core :as h]
             [kimun.test-util.interface :as ktu]))
 

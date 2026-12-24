@@ -24,6 +24,13 @@
   [socket op]
   (try (client/send-request socket {:op op}) (catch Throwable _ nil)))
 
+(defn- stale?
+  "True when the service at `socket` is of another build or protocol than the one this
+   client would launch: the next command replaces it."
+  [socket]
+  (when-let [p (ask socket "ping")]
+    (not= [link/protocol-version (link/build-id)] [(:protocol p) (:build p)])))
+
 (defn- serve-in-foreground
   "Runs the service of `paths` until it ends and returns its exit code. Killing this
    process kills it."
@@ -34,8 +41,7 @@
     (.waitFor proc)))
 
 (defn dispatch
-  "Dispatches `kimun resident [status|stop|start]`; `ctx` `:groups` are the client's groups, to
-   tell which ones a running service lacks."
+  "Dispatches `kimun resident [status|stop|start]`."
   [sub args opts ctx]
   (let [action (or sub "status")
         {:keys [root socket lock] :as paths} (resolve-paths opts ctx)]
@@ -48,11 +54,8 @@
         (let [resp (ask socket "status")]
           (envelope/ok "resident status"
                        {:data (if resp
-                                (let [rg (set (:groups resp))
-                                      missing (when (seq rg)
-                                                (vec (sort (remove rg (:groups ctx)))))]
-                                  (cond-> (assoc resp :running true :socket socket)
-                                    (seq missing) (assoc :missing-groups missing :stale? true)))
+                                (cond-> (assoc resp :running true :socket socket)
+                                  (stale? socket) (assoc :stale? true))
                                 {:running false :root root :socket socket})}))
 
         "stop"

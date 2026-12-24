@@ -22,3 +22,15 @@
 (defn read-input "Delegates to `kimun.service-link.core/read-input`; see the component interface." [& args] (apply impl/read-input args))
 
 (defn send-request "Delegates to `kimun.service-link.core/send-request`; see the component interface." [& args] (apply impl/send-request args))
+
+(def min-java
+  "The oldest Java that runs the service."
+  impl/min-java)
+
+(def service-jar-name
+  "The file name of the service jar in a bundle."
+  impl/service-jar-name)
+
+(defn sha256-str "Delegates to `kimun.service-link.core/sha256-str`; see the component interface." [& args] (apply impl/sha256-str args))
+
+(defn java-executable "Delegates to `kimun.service-link.core/java-executable`; see the component interface." [& args] (apply impl/java-executable args))

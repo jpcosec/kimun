@@ -243,7 +243,7 @@
 
 (def spec
   "Option of the `graph` command group that no other group owns; `--kind` and
-   `--limit` are the shared options of `kimun.command.specs`."
+   `--limit` are the shared options of `kimun.surface.specs`."
   {:relation {:ref "R" :desc "Only this relation, as its context writes it (graph data, graph cycles)"}
    :directed  {:desc "Follow the graph directed (graph path)" :coerce :boolean}})
 

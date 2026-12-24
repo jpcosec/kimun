@@ -8,7 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The CLI launches its service on the JVM, also when the suite runs on Babashka.
+      # The CLI launches its service on the JVM, also when the suite runs on Babashka, and
+      # packaging its jar needs the Clojure CLI.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,15 +49,15 @@ jobs:
       - run: bb test
       - run: bb test-python
       - run: bb oracle
-      - name: Build uberjar and smoke-test it
-        run: |
-          bb jar
-          cd /tmp && bb --jar "$GITHUB_WORKSPACE/target/kimun.jar" -- --version | grep -q '"command" *: *"version"'
-      - name: Local bundle (linux-amd64) runs without bb on PATH
+      - name: Local bundle (linux-amd64) runs without bb on PATH, on its own service jar
         run: |
           bb release --local-bb --platforms linux-amd64 --out /tmp/dist
           tar -xzf /tmp/dist/kimun-*-linux-amd64.tar.gz -C /tmp
-          PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version
+          mkdir -p /tmp/smoke/kimun && cd /tmp/smoke
+          export PATH="$(dirname "$(command -v java)"):/usr/bin:/bin"
+          /tmp/kimun-*-linux-amd64/bin/kimun --version
+          /tmp/kimun-*-linux-amd64/bin/kimun declare read
+          /tmp/kimun-*-linux-amd64/bin/kimun resident stop
   # The same suite on the JVM, where kimun is moving (JP, 2026-12-23), and Polylith's own check.
   jvm:
     runs-on: ubuntu-latest

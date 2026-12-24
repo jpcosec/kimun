@@ -2,6 +2,7 @@
   "The framing of a response (its output travels raw after a JSON header, whatever its
    size or characters) and the identity of a build."
   (:require [cheshire.core :as json]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.service-link.interface :as link])
   (:import [java.io BufferedReader ByteArrayOutputStream StringReader]
@@ -43,6 +44,17 @@
   (is (= (link/build-id) (link/build-id))))
 
 (deftest a-checkout-launches-the-service-on-the-jvm
-  (let [cmd (link/service-command ["--root" "/p"])]
-    (is (= "java" (first cmd)))
+  (let [cmd (link/service-command ["--root" "/p"] (into {} (System/getenv)))]
+    (is (str/ends-with? (first cmd) "java"))
     (is (= ["-m" "kimun.service.core" "--root" "/p"] (vec (take-last 4 cmd))))))
+
+(defn- failure-type [env]
+  (try (link/java-executable env) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+
+(deftest there-is-no-service-without-java
+  (is (= :resident/no-java (failure-type {"JAVA_HOME" "/nonexistent"})))
+  (is (= :resident/no-java (failure-type {"PATH" "/nonexistent"}))))
+
+(deftest sha256-is-the-one-of-the-utf-8-bytes
+  (is (= "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" (link/sha256-str "")))
+  (is (str/starts-with? (link/sha256-str "ñ") "024b")))

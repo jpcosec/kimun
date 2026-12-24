@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.http.serve :as serve]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.http.core :as h]
             [kimun.http.guard :as guard]
             [kimun.http.support :as s :refer [req with-server]]

@@ -1,8 +1,8 @@
 (ns kimun.cli.release-test
   "Packaging (docs/v2/08 §4): `bb release --local-bb` produces the bundle layout,
    the extracted tarball runs without `bb` on PATH, its `--version` equals the
-   in-process one, and `stores init` works from it. Builds target/kimun.jar
-   once if absent; spawns one bb at a time."
+   in-process one, its commands run on the service jar it carries, and without Java the
+   error says so. Builds target/kimun.jar and target/kimun-service.jar once if absent."
   (:require [kimun.test-util.interface :as ktu]
             [clojure.test :refer [deftest is testing use-fixtures]]
             [babashka.fs :as fs]
@@ -11,10 +11,11 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.cli.main :as main]))
+            [kimun.service.in-process :as main]))
 
 (def root (str (fs/absolutize ".")))
 (def jar (str (fs/path root "target" "kimun.jar")))
+(def service-jar (str (fs/path root "target" "kimun-service.jar")))
 ;; HOME points at an empty temp dir: without it the bundle's pod lookup falls
 ;; back to the passwd user.home and finds a pod a developer cached there
 ;; (`kimun pod install`), so a --without-pod bundle stops being pod-less.
@@ -50,29 +51,29 @@
           (cons (fs/path root "resources")
                 (fs/glob root "{bases,components}/*/{src,resources}")))))
 
+(defn- build-jars!
+  "Builds the client and service jars under `dir` and returns `dir`."
+  [dir]
+  (let [r (p/shell {:dir root :out :string :err :string :continue true}
+                   "bb" "scripts/release.clj" "--build-jars" dir)]
+    (is (zero? (:exit r)) (:err r))
+    dir))
+
 (defn- ensure-jar! []
-  (when (or (not (fs/exists? jar)) (jar-stale?))
-    (p/shell {:dir root :out :string :err :string} "bb" "jar")))
+  (when (or (not (fs/exists? jar)) (not (fs/exists? service-jar)) (jar-stale?))
+    (build-jars! (str (fs/path root "target")))))
 
 ;; Without the development pod (`bb pod` not run) the releases below are built with
 ;; --without-pod and the pod assertions are skipped (printed); CI builds the pod first.
 (defn- release!
-  ([out] (release! out jar nil))
-  ([out the-jar extra-env]
+  ([out] (release! out jar service-jar nil))
+  ([out the-jar the-service-jar extra-env]
    (let [r (apply p/shell {:dir root :out :string :err :string :continue true :extra-env extra-env}
                   "bb" "scripts/release.clj" "--local-bb" "--platforms" "linux-amd64"
-                  "--out" out "--jar" the-jar
+                  "--out" out "--jar" the-jar "--service-jar" the-service-jar
                   (when-not pod? ["--without-pod"]))]
     (is (zero? (:exit r)) (str "release failed: " (:err r)))
     (edn/read-string (:out r)))))
-
-(defn- build-jar!
-  "Builds a fresh uberjar at `dest` (outside the worktree)."
-  [dest]
-  (let [r (p/shell {:dir root :out :string :err :string :continue true}
-                   "bb" "--classpath" (ktu/project-classpath) "uberjar" dest "-m" "kimun.cli.main")]
-    (is (zero? (:exit r)) (:err r))
-    dest))
 
 (def ^:private service-dir
   "The `KIMUN_RESIDENT_DIR` of the running test: what a bundle launches is stopped after it."
@@ -107,7 +108,8 @@
         (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= "linux-amd64" (:platform bundle)))
-        (doseq [f ["bin/kimun" "bin/kimun.cmd" "lib/bb" "lib/kimun.jar" "VERSION" "LICENSE"
+        (doseq [f ["bin/kimun" "bin/kimun.cmd" "lib/bb" "lib/kimun.jar" "lib/kimun-service.jar"
+                   "lib/kimun-service.jar.sha256" "VERSION" "LICENSE"
                    "adapters/semantic/kimun_semantic/__main__.py" "adapters/semantic/requirements.txt"]]
           (is (fs/exists? (fs/path dir f)) f))
         (is (fs/executable? (fs/path dir "bin" "kimun")))
@@ -156,7 +158,27 @@
                   hl (run-bundle launcher proj "stores" "health")]
               (is (zero? (:exit rd)) (:err rd))
               (is (zero? (:exit hl)) (:err hl))
-              (is (= "ok" (get-in (json/parse-string (:out hl) true) [:data :verdict])))))
+              (is (= "ok" (get-in (json/parse-string (:out hl) true) [:data :verdict])))
+              (testing "they ran on the service of the bundle's jar"
+                (let [bdir (str (fs/path ext (fs/file-name dir)))
+                      st (:data (json/parse-string (:out (run-bundle launcher proj "resident" "status")) true))]
+                  (is (true? (:running st)) (pr-str st))
+                  (is (not (contains? st :stale?)) (pr-str st))
+                  (is (= (sha256 (fs/path bdir "lib" "kimun-service.jar"))
+                         (str/trim (slurp (str (fs/path bdir "lib" "kimun-service.jar.sha256"))))))))))
+          (testing "without Java the error says so"
+            (let [proj (str (fs/path tmp "proj-no-java"))
+                  bin (fs/path tmp "no-java-bin")
+                  _ (fs/create-dirs (fs/path proj "kimun"))
+                  _ (fs/create-dirs bin)
+                  ;; what the launcher needs, and no java
+                  _ (doseq [tool ["dirname" "readlink"]]
+                      (fs/create-sym-link (fs/path bin tool) (fs/which tool)))
+                  r (run-bundle-env launcher proj (assoc clean-env "PATH" (str bin)) "declare" "read")
+                  error (:error (json/parse-string (:out r) true))]
+              (is (= 7 (:exit r)) (pr-str r))
+              (is (= "resident/no-java" (:type error)) (pr-str r))
+              (is (str/includes? (str (:message error)) "needs Java"))))
           (testing "the bundle carries the semantic adapter; its Python is the user's"
             (let [proj (str (fs/path tmp "proj-semantic"))
                   _ (fs/create-dirs (fs/path proj "kimun"))
@@ -204,19 +226,22 @@
   (fs/with-temp-dir [tmp {:prefix "kimun-release-neg"}]
     (let [r (p/shell {:dir root :out :string :err :string :continue true}
                      "bb" "scripts/release.clj" "--local-bb" "--platforms" "amiga-68k"
-                     "--out" (str tmp) "--jar" jar)]
+                     "--out" (str tmp) "--jar" jar "--service-jar" service-jar)]
       (is (= 2 (:exit r)))
       (is (str/includes? (:err r) "unknown platform")))))
 
 (deftest release-archives-are-byte-identical-across-builds
   (fs/with-temp-dir [tmp {:prefix "kimun-release-det"}]
-    (let [jar-a (build-jar! (str (fs/path tmp "a.jar")))
+    (let [jars-a (build-jars! (str (fs/path tmp "a")))
           _ (Thread/sleep 2500)             ; zip entries carry 2 s timestamps
-          jar-b (build-jar! (str (fs/path tmp "b.jar")))
-          a (first (:bundles (release! (str (fs/path tmp "out-a")) jar-a nil)))
+          jars-b (build-jars! (str (fs/path tmp "b")))
+          release-of (fn [out jars]
+                       (release! (str (fs/path tmp out)) (str (fs/path jars "kimun.jar"))
+                                 (str (fs/path jars "kimun-service.jar")) nil))
+          a (first (:bundles (release-of "out-a" jars-a)))
           _ (Thread/sleep 1100)
           _ (doseq [f (fs/glob (:dir a) "**")] (fs/set-last-modified-time f (java.nio.file.attribute.FileTime/fromMillis 1e12)))
-          b (first (:bundles (release! (str (fs/path tmp "out-b")) jar-b nil)))]
+          b (first (:bundles (release-of "out-b" jars-b)))]
       (is (= (:sha256 a) (:sha256 b)) "same tree, two builds (and two uberjars) -> same tar.gz")
       (is (= (slurp (str (fs/path tmp "out-a" "SHA256SUMS")))
              (slurp (str (fs/path tmp "out-b" "SHA256SUMS")))))
@@ -227,7 +252,7 @@
   (fs/with-temp-dir [tmp {:prefix "kimun-release-meta"}]
     (ensure-jar!)
     (let [listing (fn [env]
-                    (let [b (first (:bundles (release! (str (fs/path tmp (str "o" (hash env)))) jar env)))]
+                    (let [b (first (:bundles (release! (str (fs/path tmp (str "o" (hash env)))) jar service-jar env)))]
                       {:sha (:sha256 b)
                        :lines (str/split-lines
                                (:out (p/shell {:out :string :extra-env {"TZ" "UTC"}} "tar" "--numeric-owner" "-tvzf" (:archive b))))}))
@@ -270,7 +295,7 @@
           dummy-pod (fn [& parts] (fs/create-dirs (fs/parent (apply fs/path rt parts)))
                       (spit (str (apply fs/path rt parts)) "not a pod") parts)]
       (testing "no pod for the platform: the build fails and says what is missing"
-        (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar)]
+        (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar "--service-jar" service-jar)]
           (is (= 2 (:exit r)))
           (is (str/includes? (:err r) "no tree-sitter pod compiled for linux-amd64"))
           (is (str/includes? (:err r) "bb pod"))
@@ -279,19 +304,19 @@
       (testing "a development pod and a staged pod of OTHER platforms are not this platform's pod"
         (dummy-pod "pods" "treesitter" "target" "release" "pod-kimun-treesitter")
         (dummy-pod "target" "pods" "linux-aarch64" "pod-kimun-treesitter")
-        (let [r (script! script "--local-bb" "--platforms" "macos-aarch64" "--out" out "--jar" jar)]
+        (let [r (script! script "--local-bb" "--platforms" "macos-aarch64" "--out" out "--jar" jar "--service-jar" service-jar)]
           (is (= 2 (:exit r)))
           (is (str/includes? (:err r) "no tree-sitter pod compiled for macos-aarch64") (:err r))
           (is (str/includes? (:err r) "does not count"))
           (is (empty? (fs/glob out "*.tar.gz")) "no bundle of macos carries the linux pod")))
       (testing "--local-bb copies this machine's bb: it never fits another platform"
         (dummy-pod "target" "pods" "macos-aarch64" "pod-kimun-treesitter")
-        (let [r (script! script "--local-bb" "--platforms" "macos-aarch64" "--out" out "--jar" jar)]
+        (let [r (script! script "--local-bb" "--platforms" "macos-aarch64" "--out" out "--jar" jar "--service-jar" service-jar)]
           (is (= 2 (:exit r)))
           (is (str/includes? (:err r) "only fits that platform") (:err r))
           (is (empty? (fs/glob out "*.tar.gz")))))
       (testing "--without-pod: explicit, declared in MANIFEST.edn; such a bundle runs but cannot read Markdown"
-        (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar "--without-pod")
+        (let [r (script! script "--local-bb" "--platforms" "linux-amd64" "--out" out "--jar" jar "--service-jar" service-jar "--without-pod")
               dir (str (fs/path out (str "kimun-" (str/trim (slurp (io/resource "VERSION"))) "-linux-amd64")))
               manifest (edn/read-string (slurp (str (fs/path dir "MANIFEST.edn"))))
               launcher (str (fs/path dir "bin" "kimun"))

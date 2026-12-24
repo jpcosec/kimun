@@ -1,15 +1,14 @@
 (ns kimun.cli.client
   "Thin forwarding client of the kimun service: computes the project root without
    spawning git, locates the service of the project over a Unix domain socket or
-   starts it (replacing one of another build), forwards the command (relaying stdin
-   and the parts of the answer of a stream one), and runs in process when the service
-   cannot be reached."
+   starts it (replacing one of another build), and forwards the command (relaying stdin
+   and the parts of the answer of a stream one). Without a service there is no answer but
+   the failure that says why."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.command.interface :as command]
+            [kimun.cli.line :as line]
             [kimun.envelope.interface :as envelope]
-            [kimun.host.interface :as host]
             [kimun.out.interface.out :as out]
             [kimun.service-link.interface :as link])
   (:import [java.io File]
@@ -49,7 +48,7 @@
 (defn- sha256-hex16
   "First 16 hex characters of SHA-256 of UTF-8 string `s`."
   [s]
-  (subs (host/sha256-str s) 0 16))
+  (subs (link/sha256-str s) 0 16))
 
 (def ^:private resident-env
   "The variables a resident reads from its own start, not from each request: with other
@@ -73,34 +72,11 @@
      :lock (str (fs/path dir "lock"))
      :meta (str (fs/path dir "meta.edn"))}))
 
-(def ^:private non-forwardable-groups
-  "Command groups that must execute locally rather than through the resident."
-  #{"help" "version" "resident" "pod"})
-
-(defn- parsed
-  "`argv` as `{:args :opts}`, or nil when it does not parse."
-  [argv env]
-  (try (command/parse-args argv env command/group-specs) (catch Exception _ nil)))
-
-(defn forwardable?
-  "True when CLI `argv` under `env` should be forwarded to a per-project
-   resident process."
-  [argv env]
-  (let [argv (vec argv)
-        ;; the group is the first positional, wherever the options are
-        [g] (or (:args (parsed argv env)) argv)
-        before-dash (take-while #(not= "--" %) argv)]
-    (boolean
-     (and (not= "1" (get env "KIMUN_NO_RESIDENT"))
-          (seq argv)
-          (not (contains? non-forwardable-groups g))
-          (not-any? #{"--help" "-h" "--version"} before-dash)))))
-
 (defn- stream-of
   "Nil for a command that answers once; else `{:stdin bool}`: its answer arrives in parts
    while it runs and, with `:stdin`, it reads the input as it arrives."
-  [argv env]
-  (let [[g sub] (:args (parsed argv env))]
+  [{[g sub] :args opts :opts}]
+  (when-not (or (:help opts) (:version opts))
     (cond
       (contains? #{"mcp" "repl"} g) {:stdin true}
       (or (= "serve" g) (and (= "stores" g) (= "heartbeat" sub))) {:stdin false})))
@@ -122,8 +98,9 @@
 (defn spawn-service!
   "Starts the service process for `root` with environment `env`, closing all
    inherited file descriptors > 2 before `exec` so caller locks are never held.
-   `opts`: `:idle-ms`, `:meta` (the file it describes itself in) and `:inherit-err?`."
-  [root paths env {:keys [idle-ms meta inherit-err? build]}]
+   `opts`: `:idle-ms`, `:meta` (the file it describes itself in), `:inherit-err?` and
+   `:err-file` (where its error output goes; discarded without either)."
+  [root paths env {:keys [idle-ms meta inherit-err? err-file build]}]
   (fs/create-dirs (:dir paths))
   (let [cmd (into ["sh" "-c"
                    "for fd in /proc/$$/fd/*; do n=${fd##*/}; case \"$n\" in ''|*[!0-9]*) ;; *) [ \"$n\" -gt 2 ] && eval \"exec ${n}>&-\" 2>/dev/null || true ;; esac; done; exec \"$@\""
@@ -134,12 +111,16 @@
                             "--lock" (:lock paths)
                             "--idle-ms" (str idle-ms)
                             "--build" (or build (link/build-id))]
-                     meta (into ["--meta" meta]))))
+                     meta (into ["--meta" meta]))
+                   env))
         pb (ProcessBuilder. ^java.util.List cmd)]
     (.directory pb (File. (str root)))
     (.redirectInput pb (ProcessBuilder$Redirect/from (File. "/dev/null")))
     (.redirectOutput pb ProcessBuilder$Redirect/DISCARD)
-    (.redirectError pb (if inherit-err? ProcessBuilder$Redirect/INHERIT ProcessBuilder$Redirect/DISCARD))
+    (.redirectError pb (cond
+                         inherit-err? ProcessBuilder$Redirect/INHERIT
+                         err-file (ProcessBuilder$Redirect/to (File. (str err-file)))
+                         :else ProcessBuilder$Redirect/DISCARD))
     (let [pb-env (.environment pb)]
       (doseq [[k v] env]
         (when (and (string? k) (string? v))
@@ -177,10 +158,32 @@
     (.destroy proc)
     (.waitFor proc 5 java.util.concurrent.TimeUnit/SECONDS)))
 
+(def ^:private err-tail-chars
+  "How much of the end of the error output of a service that did not start is told."
+  2000)
+
+(defn- err-tail
+  "The end of the file `f`, or nil when it says nothing."
+  [f]
+  (when (fs/exists? f)
+    (let [text (str/trim (slurp (str f)))]
+      (when-not (str/blank? text)
+        (subs text (max 0 (- (count text) err-tail-chars)))))))
+
+(defn- not-started
+  "The failure of a service of `root` that did not answer: `why`, and the end of what it
+   wrote to `err-file`."
+  [root why err-file]
+  (let [tail (err-tail err-file)]
+    (ex-info (cond-> (str "the service of " root " did not start: " why)
+               tail (str "\n" tail))
+             {:type :resident/unavailable})))
+
 (defn ensure-resident!
   "Ensures a service of this build and protocol is listening at `(:socket paths)`
    for `root`: one of another is stopped, and a missing one is spawned and polled
-   until ready. Returns its `ping` map when ready, else nil."
+   until ready. Returns its `ping` map; throws the reason (`:type` in the `ex-data`) when
+   there is none."
   [root paths env]
   (let [build (link/build-id)
         socket (:socket paths)
@@ -189,32 +192,44 @@
     (if (and found (ours? found))
       found
       (let [_ (when found (stop-and-wait! socket found))
-            proc (spawn-service! root paths env {:idle-ms (idle-ms-from env) :build build})
+            ;; one per client: those that start together do not overwrite each other's
+            err-file (fs/path (:dir paths) (str "err-" (.pid (java.lang.ProcessHandle/current))))
+            proc (spawn-service! root paths env {:idle-ms (idle-ms-from env) :build build
+                                                 :err-file err-file})
             deadline (+ (System/currentTimeMillis) ready-timeout-ms)]
-        (loop []
-          (or (let [p (ping socket)]
-                (when (and p (ours? p))
-                  (drop-loser! proc p)
-                  p))
-              (cond
-                (>= (System/currentTimeMillis) deadline) nil
-                ;; 4: another client's service won the lock and is still loading; wait for it
-                (and (not (.isAlive proc)) (not= 4 (.exitValue proc))) nil
-                :else (do (Thread/sleep 20) (recur)))))))))
+        (try
+          (loop []
+            (or (let [p (ping socket)]
+                  (when (and p (ours? p))
+                    (drop-loser! proc p)
+                    p))
+                (cond
+                  (>= (System/currentTimeMillis) deadline)
+                  (throw (not-started root (str "no answer in " (quot ready-timeout-ms 1000) " s") err-file))
+                  ;; 4: another client's service won the lock and is still loading; wait for it
+                  (and (not (.isAlive proc)) (not= 4 (.exitValue proc)))
+                  (throw (not-started root (str "it ended with code " (.exitValue proc)) err-file))
+                  :else (do (Thread/sleep 20) (recur)))))
+          (finally (fs/delete-if-exists err-file)))))))
+
+(defn- failed
+  "The answer of a command that failed here, with `exit`. On a stream command stdout belongs
+   to what it was saying, so it goes to stderr."
+  [{:keys [opts bad] :as parsed} type message data exit]
+  (let [fmt (let [f (:format opts)] (if (and f (empty? bad)) f "json"))
+        text (out/emit (envelope/failure type message data exit) fmt)]
+    (if (stream-of parsed)
+      {:err (str text "\n") :exit exit}
+      {:output text :err "" :exit exit})))
 
 (defn- interrupted
-  "The forwarded answer to a request that left and got no response: it may have
-   run, so it is neither retried nor run locally. On a stream command stdout belongs
-   to what it was saying, so this goes to stderr."
-  [argv env]
-  (let [fmt (or (:format (:opts (parsed argv env))) "json")
-        envelope (envelope/failure :resident/interrupted
-                                   "the service got the command and the connection ended with no answer: it may have run; check before running it again"
-                                   {:argv (vec argv)}
-                                   70)
-        text (out/emit envelope fmt)]
-    (cond-> {:forwarded true :output text :err "" :exit 70 :streamed false}
-      (stream-of argv env) (assoc :output nil :err (str text "\n")))))
+  "The answer to a request that left and got no response: it may have run, so it is not
+   retried."
+  [argv parsed]
+  (failed parsed :resident/interrupted
+          "the service got the command and the connection ended with no answer: it may have run; check before running it again"
+          {:argv (vec argv)}
+          70))
 
 (defn- print-part!
   "Prints `text`, a part of the answer named `part`, as it arrives."
@@ -223,45 +238,47 @@
     (print text)
     (flush)))
 
-(defn try-forward
-  "Attempts to forward `argv` to the per-project service. Returns
-   `{:forwarded true :output str :err str :exit n :streamed bool}` or
-   `{:forwarded false}` when not forwardable, or `{:forwarded false :failure msg}` when
-   the service could not be reached (the caller then runs locally, and says so; `:input`
-   is what was already read of stdin). A request that was sent whole is never run a second
-   time: without an answer it is the failure `resident/interrupted`."
+(defn- service-root
+  "The directory the service of `argv` runs in: its project root, else (a `--store` that
+   names nothing) `cwd`, so the command itself says what is wrong."
+  [argv cwd]
+  (let [root (project-root-fast argv cwd)]
+    (if (fs/directory? root) root (str (fs/real-path (fs/absolutize (or cwd ".")))))))
+
+(defn forward
+  "Runs `argv` on the service of its project and returns `{:output str :err str :exit n
+   :streamed bool}`. A request that was sent whole is never run a second time: without an
+   answer it is the failure `resident/interrupted`. Without a service it is the failure
+   that says why: `resident/no-java` or `resident/unavailable`."
   [argv env cwd]
-  (if-not (forwardable? argv env)
-    {:forwarded false}
-    (let [read-input (atom nil)]
-      (try
-        (let [root (project-root-fast argv cwd)
-              paths (runtime-paths env root)
-              stream (stream-of argv env)]
-          (if-not (ensure-resident! root paths env)
-            {:forwarded false :failure "it did not start"}
-            (if-let [resp (send-request
-                           (:socket paths)
-                           (cond-> {:op "run"
-                                    :argv (vec argv)
-                                    :env (into {} env)
-                                    :cwd (str cwd)}
-                             stream (assoc :stream true :stdin (:stdin stream)))
-                           (cond
-                             stream {:on-part print-part! :stdin (when (:stdin stream) System/in)}
-                             (:stdin (:opts (parsed argv env))) {:input #(reset! read-input (slurp *in*))}
-                             :else {}))]
-              (if-not (contains? resp :exit)
-                (interrupted argv env)
-                {:forwarded true
-                 :output (:output resp)
+  (let [parsed (line/parse argv)]
+    (try
+      (let [root (service-root argv cwd)
+            paths (runtime-paths env root)
+            stream (stream-of parsed)
+            _ (ensure-resident! root paths env)
+            resp (send-request
+                  (:socket paths)
+                  (cond-> {:op "run"
+                           :argv (vec argv)
+                           :env (into {} env)
+                           :cwd (str cwd)}
+                    stream (assoc :stream true :stdin (:stdin stream)))
+                  (cond
+                    stream {:on-part print-part! :stdin (when (:stdin stream) System/in)}
+                    (:stdin (:opts parsed)) {:input #(slurp *in*)}
+                    :else {}))]
+        (cond
+          (nil? resp) (failed parsed :resident/unavailable
+                              (str "no connection to the service of " root) {:root root} 70)
+          (not (contains? resp :exit)) (interrupted argv parsed)
+          :else {:output (:output resp)
                  :err (:err resp)
                  :exit (int (:exit resp))
-                 :streamed (boolean (:streamed resp))})
-              {:forwarded false})))
-        (catch Throwable t
-          (if (:sent (ex-data t))
-            (interrupted argv env)
-            (cond-> {:forwarded false
-                     :failure (or (ex-message t) (str (class t)))}
-              @read-input (assoc :input @read-input))))))))
+                 :streamed (boolean (:streamed resp))}))
+      (catch Throwable t
+        (if (:sent (ex-data t))
+          (interrupted argv parsed)
+          (let [type (get (ex-data t) :type :resident/unavailable)]
+            (failed parsed type (or (ex-message t) (str (class t))) {:argv (vec argv)}
+                    (if (= :resident/no-java type) 7 70))))))))

@@ -6,7 +6,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.service.in-process :as main]
             [kimun.service.sdk :as service-sdk]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.host.interface :as host]

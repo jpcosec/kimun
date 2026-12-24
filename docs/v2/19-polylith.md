@@ -28,12 +28,12 @@ clojure -M:poly deps brick:rdf    # de quién depende un brick y quién depende 
   (hoy `kimun.service.sdk`; `test-sdk` tiene el de los tests de componentes) y `project-session` recibe el compuesto en la opción `:sdk`.
 - **Base** (`bases/<nombre>/`): el puente a una API pública (`cli`, `service`, `http`, `mcp`). Lee la
   entrada, delega en componentes y responde. Ningún componente la requiere. `service` requiere a `http` y
-  `mcp`, los adaptadores que enciende y que reciben de él el SDK; `kimun.cli.local` requiere a los tres
-  para lo que la CLI corre en su proceso.
+  `mcp`, los adaptadores que enciende y que reciben de él el SDK. `cli` es solo el cliente: no lleva
+  componentes del dominio ni corre comandos.
 - **Project** (`projects/<nombre>/deps.edn`): lo que se despliega. Es la lista de bricks que lleva,
   con `:local/root`, y no tiene código. Ahí se decide si algo va o no va, por ejemplo un lector de PDF.
-  `projects/kimun` los lleva todos, es de donde sale el jar (`scripts/project_paths.clj`) y tiene los
-  tests de todo el repo.
+  De `projects/cli` sale el jar del cliente (Babashka) y de `projects/service` el del servicio (JVM);
+  `projects/kimun` los lleva todos y tiene los tests de todo el repo.
 - **Development** (`:dev` y `:test` del `deps.edn` raíz): un REPL con todo el código,
   `development/src/dev/kimun.clj`.
 

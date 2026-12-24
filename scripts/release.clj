@@ -1,9 +1,11 @@
 #!/usr/bin/env bb
 ;; Builds distributable bundles of `kimun` (docs/v2/08 §3–§5):
 ;;   bb release [--platforms linux-amd64,macos-aarch64] [--out dist] [--jar target/kimun.jar]
-;;              [--local-bb] [--pin] [--without-pod]
+;;              [--service-jar target/kimun-service.jar] [--local-bb] [--pin] [--without-pod]
+;;   bb release --build-jars DIR     only build kimun.jar and kimun-service.jar under DIR
 ;; Per platform: <out>/kimun-<version>-<platform>/{bin/kimun, bin/kimun.cmd,
-;; lib/bb, lib/kimun.jar, lib/pod-kimun-treesitter, MANIFEST.edn, VERSION, LICENSE}, an
+;; lib/bb, lib/kimun.jar (the client, run by that bb), lib/kimun-service.jar (the service,
+;; run by the user's Java) and its .sha256, lib/pod-kimun-treesitter, MANIFEST.edn, VERSION, LICENSE}, an
 ;; archive (.tar.gz, .zip on windows) and <out>/SHA256SUMS. `--local-bb` copies the
 ;; babashka found on PATH instead of downloading the pinned asset (tests, offline builds)
 ;; and is only valid for the platform of this machine. `--pin` downloads every asset and
@@ -76,6 +78,84 @@
             (with-open [in (.getInputStream zf e)] (io/copy in out)))
           (.closeEntry out))))))
 
+(defn- classpath-of
+  "The classpath entries of project `project`, as `clojure -Spath` gives them."
+  [project]
+  (let [dir (fs/path root "projects" project)
+        out (str/trim (:out (shell {:dir (str dir) :out :string} "clojure" "-Spath")))]
+    (for [e (str/split out (re-pattern java.io.File/pathSeparator))]
+      (fs/normalize (.resolve dir (str e))))))
+
+(defn- entries-of
+  "`[name bytes]` of every file of the classpath entry `p`, a directory or a jar."
+  [p]
+  (if (fs/directory? p)
+    (for [f (fs/glob p "**" {:hidden true})
+          :when (fs/regular-file? f)]
+      [(str/replace (str (fs/relativize p f)) "\\" "/") (fs/read-all-bytes f)])
+    (with-open [zf (java.util.zip.ZipFile. (fs/file p))]
+      (vec (for [^java.util.zip.ZipEntry e (enumeration-seq (.entries zf))
+                 :when (not (.isDirectory e))]
+             (let [out (java.io.ByteArrayOutputStream.)]
+               (with-open [in (.getInputStream zf e)] (io/copy in out))
+               [(.getName e) (.toByteArray out)]))))))
+
+(defn- dropped-entry?
+  "True for the entries of a library that do not belong in the merged jar: its manifest,
+   its signatures (they no longer hold) and its module descriptor."
+  [entry]
+  (boolean (or (= "META-INF/MANIFEST.MF" entry)
+               (re-matches #"META-INF/[^/]+\.(SF|DSA|RSA)" entry)
+               (str/ends-with? entry "module-info.class"))))
+
+(defn- merged-entries
+  "name → bytes of the classpath `entries`, the first of a name winning; the service
+   registrations of the libraries are joined."
+  [entries]
+  (reduce (fn [acc [entry ^bytes b]]
+            (cond
+              (dropped-entry? entry) acc
+              (str/starts-with? entry "META-INF/services/")
+              (update acc entry (fn [^bytes had]
+                                  (if had
+                                    (.getBytes (str (String. had "UTF-8") "\n" (String. b "UTF-8")) "UTF-8")
+                                    b)))
+              (contains? acc entry) acc
+              :else (assoc acc entry b)))
+          (sorted-map)
+          (mapcat entries-of entries)))
+
+(defn- write-service-jar!
+  "Writes the jar of `projects/service` to `dest`: its sources, resources and libraries,
+   run with `java -jar <dest> -m kimun.service.core`."
+  [dest]
+  (fs/create-dirs (fs/parent (fs/absolutize dest)))
+  (let [manifest (.getBytes "Manifest-Version: 1.0\r\nMain-Class: clojure.main\r\nMulti-Release: true\r\n\r\n" "UTF-8")
+        t (java.time.LocalDateTime/ofEpochSecond (source-epoch) 0 java.time.ZoneOffset/UTC)]
+    (with-open [out (java.util.zip.ZipOutputStream. (io/output-stream (fs/file dest)))]
+      (doseq [[entry ^bytes b] (cons ["META-INF/MANIFEST.MF" manifest]
+                                     (merged-entries (classpath-of "service")))]
+        (let [ze (java.util.zip.ZipEntry. ^String entry)]
+          (.setTimeLocal ze t)
+          (.putNextEntry out ze)
+          (.write out b 0 (alength b))
+          (.closeEntry out))))))
+
+(defn- write-client-jar!
+  "Writes the uberjar of `projects/cli`, run by the bb of the bundle, to `dest`."
+  [dest]
+  (fs/create-dirs (fs/parent (fs/absolutize dest)))
+  (fs/delete-if-exists dest)
+  (let [paths (str/trim (:out (shell {:dir root :out :string} "bb" "scripts/project_paths.clj" "cli")))]
+    (shell {:dir root :out :string} "bb" "--classpath" paths "uberjar" (str dest) "-m" "kimun.cli.main")))
+
+(defn- stamp-git-sha!
+  "Writes the commit being packed to resources/git-sha (\"dev\" without one)."
+  []
+  (let [sha (-> (shell {:dir root :out :string :err :string :continue true} "git" "rev-parse" "--short" "HEAD")
+                :out str/trim)]
+    (spit (str (fs/path root "resources" "git-sha")) (str (if (str/blank? sha) "dev" sha) "\n"))))
+
 (defn- normalize-tree!
   "Fixes mtime and permissions of every file under `dir` (independent of umask)."
   [dir epoch]
@@ -98,7 +178,8 @@
   ([pod?] (posix-launcher pod? false))
   ([pod? dtlv?]
    (str "#!/bin/sh
-# kimun launcher: bundled babashka + uberjar, located relative to this file.
+# kimun launcher: bundled babashka + client jar, located relative to this file. The
+# client starts the service jar next to it with the Java of this machine.
 # Follows symlinks (e.g. ~/.local/bin/kimun -> <bundle>/bin/kimun).
 # `--` keeps every argument for kimun (bb would otherwise take --version/--help/version).
 SELF=\"$0\"
@@ -122,7 +203,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
    built by CI nor tested: see README Install."
   ([pod?] (cmd-launcher pod? false))
   ([pod? dtlv?]
-   (str "@echo off\r\nrem kimun launcher (Windows): bundled bb.exe + uberjar, relative to this file.\r\n"
+   (str "@echo off\r\nrem kimun launcher (Windows): bundled bb.exe + client jar, relative to this file.\r\n"
         "rem Not tested: no windows bundle is published (README Install).\r\n"
         "set \"DIR=%~dp0..\"\r\n"
         (if pod?
@@ -284,7 +365,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
       (fs/copy f (fs/path dst (fs/relativize src f)) {:replace-existing true}))))
 
 (defn- bundle!
-  [{:keys [version] :as cfg} platform {:keys [out jar local-bb pin without-pod with-datalevin]}]
+  [{:keys [version] :as cfg} platform {:keys [out jar service-jar local-bb pin without-pod with-datalevin]}]
   (let [epoch (source-epoch)
         name (str "kimun-" version "-" (clojure.core/name platform))
         dir (fs/path out name)
@@ -311,6 +392,10 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                      (extract-bb! archive (fs/path out ".cache" (str "bb-" (clojure.core/name platform))) platform)))]
       (fs/copy bb-src (fs/path lib bb-name) {:replace-existing true}))
     (normalize-jar! jar (fs/path lib "kimun.jar") epoch)
+    (let [packed (fs/path lib "kimun-service.jar")]
+      (normalize-jar! service-jar packed epoch)
+      ;; the client reads the build of its service from here instead of hashing the jar each time
+      (spit (str packed ".sha256") (str (sha256-file packed) "\n")))
     (when pod
       (when (and pod-pin (not= pod-pin pod-sha))
         (fail 3 "sha256 mismatch for pod" (str pod-name) "expected" pod-pin "got" pod-sha))
@@ -392,6 +477,12 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
     cfg'))
 
 (defn -main [& args]
+  (when (= "--build-jars" (first args))
+    (let [dir (fs/absolutize (or (second args) (fail 2 "--build-jars needs a directory")))]
+      (stamp-git-sha!)
+      (write-client-jar! (str (fs/path dir "kimun.jar")))
+      (write-service-jar! (str (fs/path dir "kimun-service.jar")))
+      (System/exit 0)))
   (let [opts (cli/parse-opts args {:coerce {:local-bb :boolean :pin :boolean :without-pod :boolean :with-datalevin :boolean}
                                    :alias {:p :platforms :o :out}})
         cfg (edn/read-string (slurp (str (fs/path root "release.edn"))))
@@ -404,7 +495,8 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                     (:platforms cfg))
         _ (doseq [p platforms] (when-not (all p) (fail 2 "unknown platform" (name p) "(known:" (str/join "," (map name (:platforms cfg))) ")")))
         out (str (fs/absolutize (or (:out opts) (fs/path root "dist"))))
-        jar (str (fs/absolutize (or (:jar opts) (fs/path root "target" "kimun.jar"))))]
+        jar (str (fs/absolutize (or (:jar opts) (fs/path root "target" "kimun.jar"))))
+        service-jar (str (fs/absolutize (or (:service-jar opts) (fs/path root "target" "kimun-service.jar"))))]
     (when-not (:without-pod opts)
       (when-let [missing (seq (remove #(pod-source cfg %) platforms))]
         (fail 2 (str/join "\n         " (map #(pod-missing-message cfg %) missing)))))
@@ -412,13 +504,17 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
       (fail 2 "--local-bb copies this machine's bb (" (some-> (host-platform) name) ") and only fits that platform; got"
             (str/join "," (map name (remove #{(host-platform)} platforms)))))
     (fs/create-dirs out)
-    ;; Without --jar the jar is always rebuilt from the working tree: a stale
-    ;; target/kimun.jar would silently ship old code. --jar means "use this one".
-    (if (:jar opts)
-      (when-not (fs/exists? jar) (fail 2 "jar not found:" jar))
-      (shell {:dir root :out :string} "bb" "jar"))
+    ;; Without --jar / --service-jar that jar is always rebuilt from the working tree: a
+    ;; stale one would silently ship old code. The option means "use this one".
+    (when-not (and (:jar opts) (:service-jar opts))
+      (stamp-git-sha!))
+    (doseq [[given path build!] [[(:jar opts) jar write-client-jar!]
+                                 [(:service-jar opts) service-jar write-service-jar!]]]
+      (cond
+        (not given) (build! path)
+        (not (fs/exists? path)) (fail 2 "jar not found:" path)))
     (let [cfg (if (:pin opts) (pin! cfg platforms out) cfg)
-          bundles (mapv #(bundle! cfg % {:out out :jar jar 
+          bundles (mapv #(bundle! cfg % {:out out :jar jar :service-jar service-jar
                                   :local-bb (:local-bb opts) :pin (:pin opts)
                                   :without-pod (:without-pod opts)
                                   :with-datalevin (:with-datalevin opts)}) platforms)]

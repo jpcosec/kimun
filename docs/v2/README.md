@@ -71,7 +71,7 @@ De mayor a menor. Ante contradicción gana el número menor.
 | `04-superficie-markdown.md` | vigente | perfil SLDB-MD: CST, AST neutro, render canónico, opacos |
 | `05-estado.md` | vigente | estado actual y la tabla de decisiones (las del dueño del 2026-11-15 y las elecciones del coordinador del 2026-11-16) |
 | `06-superficies-y-cli.md` | vigente | inventario de la CLI vigente, envelope, códigos de salida y rutas de `serve` |
-| `08-distribucion.md` | vigente | topología de repos, toolchain, `bb jar`/`bb release`, layout e instalación |
+| `08-distribucion.md` | vigente | topología de repos, toolchain, `bb release`, layout e instalación |
 | `12-ecosistema-y-pendientes.md` | vigente | pendientes de kimun, consumidores de v1 y la capa G (`wittgenstein`) |
 | `13-include.md` | vigente | `kimun.include.edn`: qué versiona un repo en git y el grupo `include` |
 | `14-juego-del-lenguaje.md` | vigente | **reordenado por tema**: separa contrato objetivo, estado implementado y decisiones abiertas (`D-G`; `D0` es desde el 2026-11-15 contrato S–M derivado); integra `P1–P15`, tres capas (`§19`), clases/anclaje vs. generación (`§18`), identidad vs. huella (`§21`, contrato `D0`; implementación `K1`) y decisiones `21–46` |

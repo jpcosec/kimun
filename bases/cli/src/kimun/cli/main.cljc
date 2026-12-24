@@ -1,60 +1,56 @@
 (ns kimun.cli.main
-  "Entry point of the `kimun` CLI (docs/v2/06 §1): takes the command line, forwards
-   it to the service of the project or runs it through `kimun.cli.local`, prints one
-   envelope on stdout and exits with its code. `run` is the pure-of-process core
-   used by the tests; `-main` adds forwarding, printing and
-   `System/exit`."
+  "Entry point of the `kimun` CLI (docs/v2/06 §1), a client: it answers `--help`, `--version`
+   and `resident` by itself and forwards everything else to the service of the project,
+   printing what comes back. It runs no command of its own."
   (:require [kimun.cli.client :as client]
-            [kimun.envelope.interface :as env]
-            [kimun.out.interface.out :as out]))
+            [kimun.cli.lifecycle :as lifecycle]
+            [kimun.cli.line :as line]
+            [kimun.envelope.interface :as envelope]
+            [kimun.out.interface.out :as out]
+            [kimun.surface.interface :as surface]))
 
-(defn- lazy-call
-  "Resolves `sym` lazily on demand and invokes it with `args`."
-  [sym & call-args]
-  (apply (requiring-resolve sym) call-args))
-
-(defn group-names
-  "Every command group of the CLI."
-  []
-  (lazy-call 'kimun.cli.local/group-names))
-
-(defn run
-  "Runs `argv` with environment map `env` and working directory `cwd`; returns
-   `{:envelope e :fmt fmt}` without printing or exiting."
+(defn answered-here
+  "`{:envelope :fmt}` for a command line that needs no service (help, version and
+   `resident`), else nil: one that does not stand goes to the service, which says why."
   [argv env cwd]
-  (lazy-call 'kimun.cli.local/run argv env cwd))
+  (let [{:keys [args opts bad]} (line/parse argv)
+        [group sub] args
+        fmt (get opts :format "json")]
+    (cond
+      (= "resident" group)
+      {:envelope (if (seq bad)
+                   (envelope/failure :cli/usage (first bad) {:group "resident"} 6)
+                   (lifecycle/dispatch sub (vec (drop 2 args)) opts {:env env :cwd cwd}))
+       :fmt (if (surface/formats fmt) fmt "json")}
+
+      (seq bad) nil
+
+      (or (empty? argv) (:help opts) (= "help" group))
+      {:envelope (envelope/ok "help" {:data {:usage surface/usage}}) :fmt "text"}
+
+      ;; in `pod`, `--version V` names a release
+      (or (and (:version opts) (not= "pod" group)) (= "version" group))
+      {:envelope (envelope/ok "version" {:data (surface/version-data)}) :fmt fmt})))
+
+(defn- finish!
+  "Prints `:output` and `:err` of `{:output :err :exit}` and exits."
+  [{:keys [output err exit streamed]}]
+  (when (and (not streamed) (some? output))
+    (println output)
+    (flush))
+  (when err
+    (binding [*out* *err*]
+      (print err)
+      (flush)))
+  (System/exit exit))
 
 (defn -main
-  "Prints the envelope of `run` to stdout and exits with its code; forwards
-   eligible commands to the per-project resident unless `KIMUN_NO_RESIDENT=1`.
-   When the resident fails, stderr says so before running locally. What a stream
-   command wrote was already printed as it arrived. With `--debug`
-   the stacktrace of a failure goes to stderr. An envelope whose
-   metadata says `:streamed` already wrote its output and is not printed."
+  "Answers `argv` here or through the service of the project, prints and exits with the code
+   of the answer. What a stream command wrote was already printed as it arrived."
   [& argv]
-  (let [env (System/getenv)
-        cwd (System/getProperty "user.dir")
-        fwd (client/try-forward argv env cwd)]
-    (if (:forwarded fwd)
-      (do
-        (when (and (not (:streamed fwd)) (some? (:output fwd)))
-          (println (:output fwd))
-          (flush))
-        (when-let [err (:err fwd)]
-          (binding [*out* *err*]
-            (print err)
-            (flush)))
-        (System/exit (:exit fwd)))
-      (let [_ (when-let [why (:failure fwd)]
-                (binding [*out* *err*]
-                  (println (str "kimun: the resident could not answer (" why "); running locally"))
-                  (flush)))
-            {:keys [envelope fmt debug]} (if-let [input (:input fwd)]
-                                           (with-in-str input (run argv env cwd))
-                                           (run argv env cwd))]
-        (when-not (:streamed (meta envelope))
-          (println (out/emit envelope fmt)))
-        (when-let [t (and debug (:throwable (meta envelope)))]
-          (binding [*out* *err*] (.printStackTrace ^Throwable t (java.io.PrintWriter. *out* true))))
-        (flush)
-        (System/exit (env/exit-code envelope))))))
+  (let [env (into {} (System/getenv))
+        cwd (System/getProperty "user.dir")]
+    (if-let [{:keys [envelope fmt]} (answered-here argv env cwd)]
+      (finish! {:output (when-not (:streamed (meta envelope)) (out/emit envelope fmt))
+                :exit (envelope/exit-code envelope)})
+      (finish! (client/forward argv env cwd)))))

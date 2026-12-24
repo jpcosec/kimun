@@ -92,6 +92,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # the service of the bundle runs on the JVM, and its jar is built with the Clojure CLI
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: DeLaGuardo/setup-clojure@13.8.0
+        with:
+          cli: "1.12.8.1691"
       - name: Read pinned babashka version
         id: bb
         run: echo "version=$(sed -n 's/.*:bb "\([^"]*\)".*/\1/p' release.edn)" >> "$GITHUB_OUTPUT"
@@ -148,6 +156,9 @@ jobs:
           grep -q ':pod {:bin "pod-kimun-treesitter"' /tmp/kimun-*-linux-amd64/MANIFEST.edn
           test -x /tmp/kimun-*-linux-amd64/lib/pod-kimun-treesitter
           PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version | grep -q '"command" *: *"version"'
+          mkdir -p /tmp/smoke/kimun && cd /tmp/smoke
+          /tmp/kimun-*-linux-amd64/bin/kimun declare read
+          /tmp/kimun-*-linux-amd64/bin/kimun resident stop
       - uses: actions/upload-artifact@v4
         with:
           name: bundles

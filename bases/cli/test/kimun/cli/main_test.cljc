@@ -6,7 +6,8 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.cli.main :as main]
+            [kimun.cli.main :as cli]
+            [kimun.service.in-process :as main]
             [kimun.envelope.interface :as env]
             [kimun.out.interface.out :as out]
             [kimun.command.interface :as command]
@@ -27,6 +28,20 @@
     (is (string? (get-in envelope [:data :bb])))
     (is (string? (get-in envelope [:data :git])))
     (is (= envelope (:envelope (run "version"))) "the bare token is an alias of --version")))
+
+(deftest the-client-answers-help-and-version-as-the-commands-do
+  (doseq [argv [[] ["--help"] ["help"] ["declare" "--help"] ["--help" "--format" "json"]
+                ["--version"] ["version"] ["version" "--format" "edn"] ["--format" "text" "--version"]
+                ["graph" "data" "--limit" "2" "--version"]]]
+    (is (= (select-keys (main/run argv env cwd) [:envelope :fmt])
+           (cli/answered-here argv env cwd))
+        (pr-str argv))))
+
+(deftest the-client-leaves-to-the-service-what-it-cannot-answer
+  (doseq [argv [["declare" "read"] ["stores" "health"] ["(q)"] ["--bogus" "--help"]
+                ["--version" "--format" "xml"] ["stores" "changed" "--since"]
+                ["graph" "find" "--" "--help"] ["pod" "install" "--version" "1.0.0"]]]
+    (is (nil? (cli/answered-here argv env cwd)) (pr-str argv))))
 
 (deftest usage-lists-every-group-and-option
   ;; --help is the surface list (README): every dispatched group and every
