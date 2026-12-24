@@ -14,7 +14,8 @@
             [kimun.session.engine-mappings :as engine-mappings]
             [kimun.session.session :as session]
             [kimun.project-session.interface :as project-session]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.test-util.interface :as ktu]
+            [kimun.watermark.interface :as watermark]))
 
 (defmacro ^:private with-datalevin
   "Runs `body` only when the local Datalevin pod binary is available."
@@ -189,7 +190,7 @@
           p0 (first (:propositions kdb0))
           kdb (db/transact kdb0 host/host
                            [{:op :assert :r "approved-by" :a {:proposition (:id p0)} :b 'jp}])
-          act (engine/prov-activity host/host {:actor "jp" :retract-sources ["docs/a.md"] :asserted-ids [(:id p0)]})
+          act (watermark/prov-activity host/host {:actor "jp" :retract-sources ["docs/a.md"] :asserted-ids [(:id p0)]})
           pg (engine-mappings/db->pg-rows kdb {:activities [act]})
           lpg (engine-mappings/db->lpg-graph kdb {:activities [act]})
           prop-nodes (filter #(some #{"Proposition"} (:labels %)) (:nodes lpg))]

@@ -25,7 +25,8 @@
             [kimun.host.interface :as host]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.engine :as engine]
-            [kimun.session.interface.session :as session])
+            [kimun.session.interface.session :as session]
+            [kimun.watermark.interface :as watermark])
   (:import [java.nio.file Files StandardCopyOption]
            [java.nio.file StandardOpenOption]))
 
@@ -418,7 +419,7 @@
 
 (defn mirror-activity!
   "Mirrors `act` as a `prov:Activity` in `session`'s engine (when it has one):
-   the existing `engine/prov-activity` record plus `:activity-id`/`:op`/
+   the existing `watermark/prov-activity` record plus `:activity-id`/`:op`/
    `:group`/`:reverts`. Returns the prov record or nil."
   [session act]
   (when-let [eng (and session (:engine @(:state session)))]
@@ -428,7 +429,7 @@
                                 (when (map? (:before e))
                                   [(str (:path e)) (:sha256 (:before e))])))
                                 (:entries act))
-          prov (engine/prov-activity host/host
+          prov (watermark/prov-activity host/host
                                      {:actor (:actor act)
                                       :at (:at act)
                                       :retract-sources paths

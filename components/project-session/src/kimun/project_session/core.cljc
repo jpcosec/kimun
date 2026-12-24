@@ -15,7 +15,8 @@
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
             [kimun.session.interface.engine :as engine]
-            [kimun.session.interface.session :as session]))
+            [kimun.session.interface.session :as session]
+            [kimun.watermark.interface :as watermark]))
 
 (def project-dir
   "Convention directory holding governed declarations and plugins (`kimun/`)."
@@ -421,9 +422,9 @@
                                {:dir dir-opt})]
     (try
       (let [all-files (repo-files root)
-            new-wm (engine/compute-watermark host/host root sources all-files)
+            new-wm (watermark/compute host/host root sources all-files)
             old-wm (engine/read-watermark eng)
-            diff (engine/diff-watermarks old-wm new-wm)
+            diff (watermark/diff old-wm new-wm)
             mode (:mode diff)
             tol? (boolean (:tolerant? base-opts))
             hdb (when (not= :rebuild mode) (engine/hydrate-db eng))]
@@ -462,7 +463,7 @@
                 db-after (db/transact db-retracted host/host delta-ops)
                 delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
                 delta-db (db/transact delta-seed host/host delta-ops)
-                activity (engine/prov-activity host/host
+                activity (watermark/prov-activity host/host
                                                {:actor (or (:actor opts) "kimun")
                                                 :retract-sources retract-set
                                                 :asserted-ids (mapv :id (:propositions delta-db))

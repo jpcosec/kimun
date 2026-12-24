@@ -83,6 +83,7 @@
         kimun/support      {:local/root "../../components/support"}
         kimun/typing       {:local/root "../../components/typing"}
         kimun/views        {:local/root "../../components/views"}
+        kimun/watermark    {:local/root "../../components/watermark"}
         kimun/yaml         {:local/root "../../components/yaml"}}
  :aliases {:test {:extra-paths ["test"]
                   :extra-deps {kimun/test-util {:local/root "../../components/test-util"}

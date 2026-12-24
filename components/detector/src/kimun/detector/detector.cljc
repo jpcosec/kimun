@@ -3,7 +3,7 @@
    (`kimun.detector`, Point 10).
 
    Keeps one warm `kimun.lib.session.session` open alongside a git-blob
-   watermark (`kimun.lib.session.engine/compute-watermark`), previous declaration
+   watermark (`kimun.watermark.interface/compute`), previous declaration
    sources, Sostén baseline, and idempotency seals so repeated `tick!` calls:
    - short-circuit to `:noop` with zero file/declaration/projection work when
      neither declarations nor tracked/untracked project files changed;
@@ -31,7 +31,7 @@
             [kimun.support.interface.support :as support]
             [kimun.languages.interface.languages :as languages]
             [kimun.scxml.interface :as scxml]
-            [kimun.session.interface.engine :as engine]
+            [kimun.watermark.interface :as watermark]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]))
 
@@ -254,7 +254,7 @@
          info (project-session/open-project-session (str root) sess-opts)
          sources (project-session/project-sources root)
          all-files (project-session/repo-files root)
-         wm (engine/compute-watermark host/host root sources all-files)
+         wm (watermark/compute host/host root sources all-files)
          spath (seal-file-path root opts)
          seals (load-seals spath)
          snap (session/snapshot (:session info))
@@ -348,8 +348,8 @@
            old-sources (:sources st)
            sources (project-session/project-sources root)
            all-files (project-session/repo-files root)
-           new-wm (engine/compute-watermark host/host root sources all-files)
-           raw-diff (engine/diff-watermarks old-wm new-wm)
+           new-wm (watermark/compute host/host root sources all-files)
+           raw-diff (watermark/diff old-wm new-wm)
            mode (if full? :rebuild (:mode raw-diff))
            sha (or (seen-baseline root) (:baseline-sha st))]
        (if (and (= :noop mode) (not full?))
@@ -387,7 +387,7 @@
                          :tol? tol?
                          :watermark new-wm
                          :activity-fn (fn [touched delta-db]
-                                        (engine/prov-activity host/host
+                                        (watermark/prov-activity host/host
                                                               {:actor (or (:actor opts) "detector")
                                                                :retract-sources touched
                                                                :asserted-ids (mapv :id (:propositions delta-db))

@@ -25,8 +25,8 @@ lentas que hoy en memoria, y el grafo de mapas tiene muchos lectores que hay que
 ```
 
 Nada más. Validar y normalizar ops (R/A/B, ids por contenido) es dominio y se queda en `graph`.
-La huella de las fuentes (`compute-watermark`, `diff-watermarks`, `prov-activity`) hoy vive en
-`session.engine` y no es base de datos: pasa a un componente propio, `watermark`.
+La huella de las fuentes no es base de datos: es del componente `watermark`
+(`kimun.watermark.interface`).
 
 ## Esquema
 
@@ -63,7 +63,7 @@ dependa de `database` en el corte 2, y manda `scripts/test_jvm.sh`.
 | # | Corte | Al terminar se borra |
 |---|---|---|
 | 1 | El residente corre en la JVM y es el único que ejecuta lo que toca el grafo | el camino que ejecuta ese trabajo en `bb`, y la gate `bb test` |
-| 2 | `database` (`open`, `publish!`, `db`) y apertura tibia de proyecto sobre él; la huella pasa a `watermark` | componente `datalevin`, pod, `--datalevin`, `--compact`, la mitad Datalevin de `engine.cljc` |
+| 2 | `database` (`open`, `publish!`, `db`) y apertura tibia de proyecto sobre él | componente `datalevin`, pod, `--datalevin`, `--compact`, la mitad Datalevin de `engine.cljc` |
 | 3 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
 | 4 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
 | 5+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
