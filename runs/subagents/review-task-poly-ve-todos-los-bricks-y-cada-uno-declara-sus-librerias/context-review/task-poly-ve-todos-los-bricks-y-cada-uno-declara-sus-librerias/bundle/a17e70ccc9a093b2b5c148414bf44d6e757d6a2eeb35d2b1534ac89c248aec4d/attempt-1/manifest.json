@@ -1,0 +1,33 @@
+{
+  "key": "task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias",
+  "kind": "bundle",
+  "input_sha256": "a17e70ccc9a093b2b5c148414bf44d6e757d6a2eeb35d2b1534ac89c248aec4d",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias.md",
+      "sha256": "942972a077188dae91ca5db915025d181ec510016f8ba03ad5cddcb8fec4c77e"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T04:13:18+00:00",
+  "finished": "2026-12-24T04:13:39+00:00"
+}

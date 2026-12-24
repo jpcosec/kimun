@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T03:44:40Z'
+  at: '2026-12-24T04:12:41Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: components/*/deps.edn, bases/*/deps.edn, deps.edn, projects/*/deps.edn, 
 
 _Outline the expected implementation route or affected surface._
 
-
+Rama feat/poly-bricks, sobre main. (1) Cada components/*/deps.edn y bases/*/deps.edn declara en :deps las librerías que requiere su src y en el alias :test las que solo requiere su test; se crean los seis que faltan (capabilities, detector, doctor, runtime, specir-core, workspace-io). (2) projects/*/deps.edn y el alias :dev del deps.edn raíz incluyen los bricks con :local/root, como el repo de poly, así las librerías llegan solas. (3) Las versiones se declaran solo en versions.edn (:maven, con polylith/clj-poly); scripts/versions.clj escribe y revisa todos los deps.edn y falla si un brick usa una coordenada no declarada. La suite en la JVM es scripts/test_jvm.sh. bb.edn no cambia.
 
 ## Validation
 

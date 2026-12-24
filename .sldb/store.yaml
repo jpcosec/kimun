@@ -269,7 +269,6 @@ include:
   paths:
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
-  - desk/tasks/task-kimun-corre-en-la-jvm-con-su-suite-en-verde.md
   - desk/tasks/task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias.md
   - desk/tasks/task-poly-test-repl-de-development-y-poly-check-en-ci.md
   - desk/tasks/task-sacar-las-capas-y-anillos-las-dependencias-entre-bricks-las-revisa-poly.md
@@ -281,6 +280,10 @@ include:
     name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-preflight-2
   - path: desk/reviews/task-kimun-corre-en-la-jvm-con-su-suite-en-verde/bundle-1.md
     name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-bundle-1
+  - path: desk/reviews/task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias/preflight-1.md
+    name: review-task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias-preflight-1
+  - path: desk/reviews/task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias/bundle-1.md
+    name: review-task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md

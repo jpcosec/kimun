@@ -1,0 +1,9 @@
+{
+  "key": "task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "27d11f15d61e8b5f5f19820e80af57d5bab862c14a84359f3fc5df42273967aa",
+  "output_sha256": "aa9a44a2dc579c4605d8cd5196ef91fff73ebab46f3308d52749140c8165fdcf",
+  "start": "2026-12-24T04:12:47+00:00",
+  "end": "2026-12-24T04:13:00+00:00"
+}

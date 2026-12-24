@@ -1,0 +1,28 @@
+{
+  "key": "task-poly-ve-todos-los-bricks-y-cada-uno-declara-sus-librerias",
+  "kind": "preflight",
+  "input_sha256": "27d11f15d61e8b5f5f19820e80af57d5bab862c14a84359f3fc5df42273967aa",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T04:12:47+00:00",
+  "finished": "2026-12-24T04:13:00+00:00"
+}
