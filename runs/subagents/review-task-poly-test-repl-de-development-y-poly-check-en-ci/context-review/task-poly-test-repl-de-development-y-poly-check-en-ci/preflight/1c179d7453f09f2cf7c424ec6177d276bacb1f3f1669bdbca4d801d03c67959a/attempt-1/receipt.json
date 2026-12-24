@@ -1,0 +1,9 @@
+{
+  "key": "task-poly-test-repl-de-development-y-poly-check-en-ci",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "1c179d7453f09f2cf7c424ec6177d276bacb1f3f1669bdbca4d801d03c67959a",
+  "output_sha256": "2e51fd605d11ac7062cb1b88398cc2697a4a8f468f1ecf744a484663cef113a2",
+  "start": "2026-12-24T04:21:35+00:00",
+  "end": "2026-12-24T04:21:48+00:00"
+}

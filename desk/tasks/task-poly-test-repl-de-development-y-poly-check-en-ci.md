@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T03:44:54Z'
+  at: '2026-12-24T04:21:30Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-poly-test-repl-de-development-y-poly-check-en-ci
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: .github/workflows/ci.yml, workspace.edn, projects/*/deps.edn, developmen
 
 _Outline the expected implementation route or affected surface._
 
-
+Rama feat/poly-test, sobre main. (1) kimun.test-util pasa a ser el componente test-util (interface kimun.test-util.interface); lo usan solo los tests: entra en :dev y en el alias :test de los projects. (2) Los tests de todo el repo (test/kimun/*_test.cljc) pasan a projects/kimun/test; test/fixtures no se mueve. (3) workspace.edn usa el corredor externo polylith-external-test-runner, porque kimun abre procesos hijos con su propio classpath; los tests corren solo desde el project kimun, que lleva todos los bricks. Se invoca con clojure -M:poly test. (4) development/src trae un namespace para abrir el REPL con todo el código (clojure -M:dev:test). (5) CI: un job nuevo corre poly check y scripts/test_jvm.sh; si todo CI pasa en main, mueve el tag stable-main. La suite completa sigue en CI; poly test es para correr lo afectado en local. (6) docs/v2/19-polylith.md y docs/operacion-agentes.md dicen cómo usarlo.
 
 ## Validation
 

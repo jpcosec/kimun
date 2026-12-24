@@ -1,0 +1,28 @@
+{
+  "key": "task-sacar-las-capas-y-anillos-las-dependencias-entre-bricks-las-revisa-poly",
+  "kind": "preflight",
+  "input_sha256": "62810c0fd3c8d9bffb14df171de951dfcc633acd35d59ff615f69cd3bf55bcb7",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T04:41:00+00:00",
+  "finished": "2026-12-24T04:41:16+00:00"
+}

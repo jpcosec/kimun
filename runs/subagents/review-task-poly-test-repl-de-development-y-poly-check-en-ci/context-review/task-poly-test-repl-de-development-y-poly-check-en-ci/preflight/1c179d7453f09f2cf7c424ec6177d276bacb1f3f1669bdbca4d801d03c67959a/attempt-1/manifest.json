@@ -1,0 +1,28 @@
+{
+  "key": "task-poly-test-repl-de-development-y-poly-check-en-ci",
+  "kind": "preflight",
+  "input_sha256": "1c179d7453f09f2cf7c424ec6177d276bacb1f3f1669bdbca4d801d03c67959a",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T04:21:35+00:00",
+  "finished": "2026-12-24T04:21:48+00:00"
+}

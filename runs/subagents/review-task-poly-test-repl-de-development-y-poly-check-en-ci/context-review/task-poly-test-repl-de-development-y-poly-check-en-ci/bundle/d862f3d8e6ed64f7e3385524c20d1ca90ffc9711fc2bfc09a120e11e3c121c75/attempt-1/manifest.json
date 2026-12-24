@@ -1,0 +1,33 @@
+{
+  "key": "task-poly-test-repl-de-development-y-poly-check-en-ci",
+  "kind": "bundle",
+  "input_sha256": "d862f3d8e6ed64f7e3385524c20d1ca90ffc9711fc2bfc09a120e11e3c121c75",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-poly-test-repl-de-development-y-poly-check-en-ci.md",
+      "sha256": "490d80cf4e240dbcb4f19543c899464f1762062f806d4e39ae1f8ddacb5d5545"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T04:22:02+00:00",
+  "finished": "2026-12-24T04:22:20+00:00"
+}

@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T03:45:09Z'
+  at: '2026-12-24T04:40:52Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-sacar-las-capas-y-anillos-las-dependencias-entre-bricks-las-revisa-poly
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: scripts/check_rings.clj (queda solo lo que poly no cubre), brick.edn de 
 
 _Outline the expected implementation route or affected surface._
 
-
+Rama feat/sin-capas, sobre la de poly test. Capas son el orden kernel < lib < ops < face y el :ring de brick.edn; los anillos de los paquetes de datos (pkg.edn) no cambian. (1) scripts/check_rings.clj pasa a scripts/check_code.clj: docstrings, librerías declaradas en el deps.edn del brick, bricks puros sin estado, tamaño, requiring-resolve, dueño del sync, :paths de bb.edn y manifiestos pkg.edn. (2) Se borran todos los brick.edn (también pods y adapters) y kimun.pkg.brick, que solo los leía. (3) scripts/project_paths.clj saca las rutas de projects/kimun/deps.edn; lo usan bb jar y los tests que arman un classpath a mano. (4) kimun/architecture.clj, bb arch y la cobertura agrupan por brick. (5) Se borra scripts/poly_move.clj, herramienta de una migración terminada, y de formal/lean/Kimun/Rings.lean la parte del kernel; queda la de paquetes. (6) Docs vigentes: 03, 19, README de docs y raíz, AGENTS.md, principios (solo la columna de cómo se cumple). Los borradores no se tocan.
 
 ## Validation
 
