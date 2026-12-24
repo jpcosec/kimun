@@ -1,0 +1,33 @@
+{
+  "key": "task-un-item-de-lista-no-se-rinde-como-linea-separadora",
+  "kind": "bundle",
+  "input_sha256": "47dbc091b851f362a7c8ed788dae21cba4e354ada310345a62321870b2895efb",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-un-item-de-lista-no-se-rinde-como-linea-separadora.md",
+      "sha256": "5f746e4170f823bdcdf43d30a4a79130c55c00789763b928fe0a1fadacce4b25"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T18:14:50+00:00",
+  "finished": "2026-12-24T18:15:04+00:00"
+}

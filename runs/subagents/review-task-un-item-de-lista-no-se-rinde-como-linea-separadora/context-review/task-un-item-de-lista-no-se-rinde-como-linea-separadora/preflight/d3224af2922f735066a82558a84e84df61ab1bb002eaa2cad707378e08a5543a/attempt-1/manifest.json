@@ -1,0 +1,28 @@
+{
+  "key": "task-un-item-de-lista-no-se-rinde-como-linea-separadora",
+  "kind": "preflight",
+  "input_sha256": "d3224af2922f735066a82558a84e84df61ab1bb002eaa2cad707378e08a5543a",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T18:14:51+00:00",
+  "finished": "2026-12-24T18:15:07+00:00"
+}

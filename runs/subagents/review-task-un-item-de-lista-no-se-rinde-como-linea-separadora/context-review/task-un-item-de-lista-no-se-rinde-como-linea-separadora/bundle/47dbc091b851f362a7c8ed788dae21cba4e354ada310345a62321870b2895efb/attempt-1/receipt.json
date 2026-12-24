@@ -1,0 +1,9 @@
+{
+  "key": "task-un-item-de-lista-no-se-rinde-como-linea-separadora",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "47dbc091b851f362a7c8ed788dae21cba4e354ada310345a62321870b2895efb",
+  "output_sha256": "328d9eb5657d51f05a81c4eaa80fcb7e4b580df2e7dfa899ef040434c2788113",
+  "start": "2026-12-24T18:14:50+00:00",
+  "end": "2026-12-24T18:15:04+00:00"
+}

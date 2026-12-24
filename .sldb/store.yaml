@@ -267,20 +267,15 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
   - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
-  - desk/tasks/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido.md
   - desk/tasks/task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero.md
   - desk/tasks/task-base-y-project-service-en-la-jvm.md
   - desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md
   - desk/tasks/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio.md
   - desk/tasks/task-la-logica-de-los-comandos-baja-a-su-componente.md
+  - desk/tasks/task-un-item-de-lista-no-se-rinde-como-linea-separadora.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/bundle-1.md
-    name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-bundle-1
-  - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/preflight-1.md
-    name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-preflight-1
   - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/preflight-1.md
     name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-preflight-1
   - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/bundle-1.md
@@ -309,6 +304,10 @@ include:
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-preflight-1
   - path: desk/reviews/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio/bundle-1.md
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-bundle-1
+  - path: desk/reviews/task-un-item-de-lista-no-se-rinde-como-linea-separadora/bundle-1.md
+    name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-bundle-1
+  - path: desk/reviews/task-un-item-de-lista-no-se-rinde-como-linea-separadora/preflight-1.md
+    name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-preflight-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md
