@@ -58,6 +58,7 @@ Además `declaration` repite validaciones que `graph` hace al transactar: R/A/B 
 | Caso | `declaration` | `session` | |
 |---|---|---|---|
 | consulta durante la carga (`q`, `d-q`, `about`) | respuestas vacías o fijas | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición que `declaration` no ve |
+| proposición que emite una función auxiliar de otro archivo | **se pierde sin aviso** | queda en el contexto que la usa, con el archivo del uso y la línea de la definición | [C] |
 | `(relations)` durante la carga | claves locales (`dep`) | claves con contexto (`p/dep`) | [C]: el mismo `when` da una proposición solo en `declaration` |
 | `:how` y `:by` del `ns` en tipos, plugins, comandos, vistas, proyecciones y hooks | los ignora: `:declared` y el autor de la forma | los hereda | [C] en tipos, vistas y proyecciones; [L] en el resto |
 | `^{:reason ""}` | error | la acepta | [C] |
@@ -78,14 +79,15 @@ En un proyecto abierto lo que `declaration` rechaza no llega a `session`, porque
 `:probability` se acepta en `sess` 206, pero `graph` no la guarda (`proposition-notes`, 155): el valor se
 pierde sin aviso [C].
 
-Ningún test compara las dos sobre la misma entrada [L: búsqueda en los tests]. Ningún test nombra
+El test `kimun.project-session.parity-test` fija la tabla. Ningún test nombra
 `:session/arity`, `:session/invalid-arg`, `:session/bad-node`, `:session/source-error` ni
 `:session/syntax` [C: `rg` sobre `*_test.cljc`]: pasar a los errores `:declare/*` no rompe tests conocidos.
 
 ## Propuesta: `declaration` evalúa, `session` aplica
 
 1. **`evaluate-file` devuelve también lo que hoy pierde**: las `:run` de los hooks (como ya hace con
-   `command-handlers`, en metadata) y la `:reason` de las repetidas; y sus definiciones heredan `:how` y `:by` del `ns`.
+   `command-handlers`, en metadata) y la `:reason` de las repetidas; y sus definiciones heredan `:how` y `:by` del `ns`. Lo que emite una
+   función auxiliar importada va al archivo que la llama, con la línea de la llamada.
 2. **Las funciones de consulta se pasan a `make-ctx`** en vez de los valores fijos de `decl` 845-884.
    `session` pasa las suyas; con eso los handlers y hooks siguen viendo la base viva.
 3. **`results->ops`**: los resultados de `read-project` se convierten en las ops que `graph/transact` ya

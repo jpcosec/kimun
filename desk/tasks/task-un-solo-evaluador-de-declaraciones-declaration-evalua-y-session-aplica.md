@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T19:58:15Z'
+  at: '2026-12-24T20:14:09Z'
   authority: generated
   via: save_document_payload
 id: task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica
@@ -51,7 +51,7 @@ Dentro: components/declaration, components/session, sus llamadores y los tests d
 
 _Outline the expected implementation route or affected surface._
 
-Pasos 2 a 5 de la sección 'Orden' del borrador. Conducta que queda en los casos donde difieren: la de kimun.declaration (errores :declare/* con archivo y línea, nombres reservados, rutas de generated y :reason en blanco rechazados), salvo tres cosas que se toman de session: conservar la :run de los hooks, conservar la :reason de una proposición repetida, y que las definiciones hereden :how y :by del ns. Primero evaluate-file conserva esas tres y recibe por parámetro las funciones de consulta (query-fns de session); luego load-sources! y ensure-vocab! pasan a read-project más ops; eval! usa los macros de declaration; se borra el evaluador de session/repl.cljc. Los llamadores son los que usan load-sources!, open, reload!, ensure-vocab! o eval! de session. El paso de load-sources! espera que el dueño decida si una declaración puede consultar la base mientras se carga.
+Pasos 2 a 5 de la sección 'Orden' del borrador. Conducta que queda en los casos donde difieren: la de kimun.declaration (errores :declare/* con archivo y línea, nombres reservados, rutas de generated y :reason en blanco rechazados), salvo cuatro cosas: conservar la :run de los hooks, conservar la :reason de una proposición repetida, que las definiciones hereden :how y :by del ns, y que lo que emite una función auxiliar importada quede en el archivo que la llama con la línea de la llamada (hoy declaration lo pierde). Primero evaluate-file hace esas cuatro y recibe por parámetro las funciones de consulta (query-fns de session); luego load-sources! y ensure-vocab! pasan a read-project más ops; eval! usa los macros de declaration; se borra el evaluador de session/repl.cljc. Los llamadores son los que usan load-sources!, open, reload!, ensure-vocab! o eval! de session. El paso de load-sources! espera que el dueño decida si una declaración puede consultar la base mientras se carga.
 
 ## Validation
 
