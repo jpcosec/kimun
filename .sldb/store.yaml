@@ -269,7 +269,6 @@ include:
   paths:
   - desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md
   - desk/tasks/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio.md
-  - desk/tasks/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones.md
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
 - model: ReviewDoc
   paths:
@@ -281,14 +280,8 @@ include:
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-preflight-1
   - path: desk/reviews/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio/bundle-1.md
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-bundle-1
-  - path: desk/reviews/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones/preflight-1.md
-    name: review-task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones-preflight-1
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-preflight-1
-  - path: desk/reviews/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones/preflight-2.md
-    name: review-task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones-preflight-2
-  - path: desk/reviews/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones/bundle-1.md
-    name: review-task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:
