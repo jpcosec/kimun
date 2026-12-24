@@ -1,0 +1,28 @@
+{
+  "key": "task-la-huella-de-las-fuentes-sale-de-session-a-un-componente-watermark",
+  "kind": "preflight",
+  "input_sha256": "3904eb5bca4c6ed39e82fcf0298387576ce6582a77a18141688f2be02a175856",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T20:51:42+00:00",
+  "finished": "2026-12-24T20:51:56+00:00"
+}
