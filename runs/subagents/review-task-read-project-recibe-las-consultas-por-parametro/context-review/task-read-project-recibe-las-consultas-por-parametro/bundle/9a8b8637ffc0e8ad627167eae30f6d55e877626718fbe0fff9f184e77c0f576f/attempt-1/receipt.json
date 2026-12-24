@@ -1,0 +1,9 @@
+{
+  "key": "task-read-project-recibe-las-consultas-por-parametro",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "9a8b8637ffc0e8ad627167eae30f6d55e877626718fbe0fff9f184e77c0f576f",
+  "output_sha256": "e3d8d1fa52ea82f6a6adb75d80a9065d0366f020c79337095e979d9adc148a2d",
+  "start": "2026-12-24T21:20:58+00:00",
+  "end": "2026-12-24T21:21:10+00:00"
+}

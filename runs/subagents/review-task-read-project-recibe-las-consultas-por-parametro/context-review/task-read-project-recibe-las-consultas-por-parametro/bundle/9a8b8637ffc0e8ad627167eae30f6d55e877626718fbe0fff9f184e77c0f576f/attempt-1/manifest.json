@@ -1,0 +1,33 @@
+{
+  "key": "task-read-project-recibe-las-consultas-por-parametro",
+  "kind": "bundle",
+  "input_sha256": "9a8b8637ffc0e8ad627167eae30f6d55e877626718fbe0fff9f184e77c0f576f",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-read-project-recibe-las-consultas-por-parametro.md",
+      "sha256": "9905468deae60f8b8e9a0f9a908f14cae977a634958506f0989a904dd93efe72"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T21:20:58+00:00",
+  "finished": "2026-12-24T21:21:10+00:00"
+}
