@@ -1,0 +1,28 @@
+{
+  "key": "task-la-logica-de-los-comandos-baja-a-su-componente",
+  "kind": "preflight",
+  "input_sha256": "864bba6470a3346d819060a1606547820cfc73019c3c12223df9ba2d0a5310ce",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:47:03+00:00",
+  "finished": "2026-12-24T17:47:15+00:00"
+}

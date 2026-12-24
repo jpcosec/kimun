@@ -1,0 +1,33 @@
+{
+  "key": "task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion",
+  "kind": "bundle",
+  "input_sha256": "5725681173b1ce2a1f1f63b6d6acb315d5b4dd5842c3aa4946eb60e8b103228f",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md",
+      "sha256": "d2153b75801f8b42eb0759b9adac1e18b36b3d7e256660baf1016e90689b23a2"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:47:48+00:00",
+  "finished": "2026-12-24T17:48:06+00:00"
+}

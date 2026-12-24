@@ -1,0 +1,28 @@
+{
+  "key": "task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion",
+  "kind": "preflight",
+  "input_sha256": "8b377d6c1b226e5dde18b386692d6344449b0b854852b9614abe2e0b358b9566",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:47:48+00:00",
+  "finished": "2026-12-24T17:48:06+00:00"
+}

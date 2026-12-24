@@ -1,0 +1,28 @@
+{
+  "key": "task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio",
+  "kind": "preflight",
+  "input_sha256": "1e00639164c1605b60f77b76a557a25bb72c9a56338f3a77cee6a1d851136a46",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:48:44+00:00",
+  "finished": "2026-12-24T17:49:00+00:00"
+}

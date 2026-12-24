@@ -1,0 +1,9 @@
+{
+  "key": "task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "8b377d6c1b226e5dde18b386692d6344449b0b854852b9614abe2e0b358b9566",
+  "output_sha256": "c6d960a888032dd886b175acdf2033ccffee6492c4bdad781d82f193a57d8c13",
+  "start": "2026-12-24T17:47:48+00:00",
+  "end": "2026-12-24T17:48:06+00:00"
+}

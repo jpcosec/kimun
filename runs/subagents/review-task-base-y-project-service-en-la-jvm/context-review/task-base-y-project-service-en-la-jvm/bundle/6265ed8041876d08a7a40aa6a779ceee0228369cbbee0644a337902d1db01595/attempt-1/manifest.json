@@ -1,0 +1,33 @@
+{
+  "key": "task-base-y-project-service-en-la-jvm",
+  "kind": "bundle",
+  "input_sha256": "6265ed8041876d08a7a40aa6a779ceee0228369cbbee0644a337902d1db01595",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-base-y-project-service-en-la-jvm.md",
+      "sha256": "b1aa7644794b0b858a0f0b092bc03578232af00090bed492ae453944f87c1baa"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:46:20+00:00",
+  "finished": "2026-12-24T17:46:33+00:00"
+}

@@ -66,6 +66,15 @@ La guía de Polylith dice que una base solo delega, sin lógica; no dice nada de
 6. Bajar lógica de `commands` a componentes, una fila de la tabla por commit (graph, models, include, code…), borrando el original. No bloquea 2-5.
 7. Que graph/models/search usen la sesión caliente (borra las aperturas por comando); después, Datomic Local.
 
+### Precisiones de los cortes 2 a 6
+- **Con qué se lanza:** en un checkout, `java` con el classpath que da `clojure -Spath` del project `service`, guardado por el digest de sus `deps.edn`; instalado, `java -jar` del release.
+- **Identidad del build:** en un checkout, el digest de los fuentes del project `service`; instalado, el del jar. `ping` la devuelve junto a la versión del protocolo, un entero.
+- **Petición cortada:** si ya salió completa y no llega respuesta, el error es `:resident/interrupted`, dice que el comando pudo haberse ejecutado y no se reintenta. No hay registro de peticiones.
+- **Turno:** un candado de ejecución por servicio. Dos peticiones simultáneas se aceptan ambas; la segunda espera. Solo quedan fuera la espera de `code eval` y los flujos (serve, mcp, heartbeat y repl), que toman el turno por cada mensaje.
+- **http y mcp** siguen siendo bases y las incluye el project `service`; solo desaparecen sus projects.
+- **Ejecución local:** sigue disponible hasta el corte 5, donde se borra.
+- **Destinos de la tabla de la sección 1:** donde dice `sdk` se lee el componente que hoy tiene esa función (`contributor`, `reference`, `graph-analysis`, `source-reading`); `sdk` solo compone.
+
 ## Riesgos
 - Arranque en frío de la JVM en el primer comando, hooks (`include check --staged`) y CI [S: varios segundos].
 - Muchos worktrees = muchas JVM de cientos de MB [S]; chocan con el tope `memcap 3`.

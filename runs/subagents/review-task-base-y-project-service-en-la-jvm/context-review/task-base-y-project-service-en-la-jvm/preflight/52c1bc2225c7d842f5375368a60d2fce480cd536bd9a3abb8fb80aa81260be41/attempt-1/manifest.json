@@ -1,0 +1,28 @@
+{
+  "key": "task-base-y-project-service-en-la-jvm",
+  "kind": "preflight",
+  "input_sha256": "52c1bc2225c7d842f5375368a60d2fce480cd536bd9a3abb8fb80aa81260be41",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:46:20+00:00",
+  "finished": "2026-12-24T17:46:32+00:00"
+}

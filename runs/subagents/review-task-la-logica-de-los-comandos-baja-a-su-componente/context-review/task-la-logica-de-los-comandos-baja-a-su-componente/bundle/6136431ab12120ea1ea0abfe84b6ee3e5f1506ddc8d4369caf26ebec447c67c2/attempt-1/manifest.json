@@ -1,0 +1,33 @@
+{
+  "key": "task-la-logica-de-los-comandos-baja-a-su-componente",
+  "kind": "bundle",
+  "input_sha256": "6136431ab12120ea1ea0abfe84b6ee3e5f1506ddc8d4369caf26ebec447c67c2",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-la-logica-de-los-comandos-baja-a-su-componente.md",
+      "sha256": "b545efb76f728e96ac88f995c2b6c63bd45b871c25824d80640df22c92fb1e3b"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T17:47:03+00:00",
+  "finished": "2026-12-24T17:47:21+00:00"
+}
