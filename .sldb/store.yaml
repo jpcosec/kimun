@@ -274,6 +274,8 @@ include:
   - desk/tasks/task-partir-pkg-por-lo-que-cada-parte-es.md
   - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
   - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
+  - desk/tasks/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido.md
+  - desk/tasks/task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/preflight-1.md
@@ -312,6 +314,14 @@ include:
     name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-preflight-1
   - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/bundle-1.md
     name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-bundle-1
+  - path: desk/reviews/task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero/preflight-1.md
+    name: review-task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero-preflight-1
+  - path: desk/reviews/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido/preflight-1.md
+    name: review-task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido-preflight-1
+  - path: desk/reviews/task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero/bundle-1.md
+    name: review-task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero-bundle-1
+  - path: desk/reviews/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido/bundle-1.md
+    name: review-task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md

@@ -1,0 +1,28 @@
+{
+  "key": "task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido",
+  "kind": "preflight",
+  "input_sha256": "93c117275c8df72a9913e523005536caf77f0ababcadfb6484f3aa1853083a43",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:51:01+00:00",
+  "finished": "2026-12-24T15:51:23+00:00"
+}

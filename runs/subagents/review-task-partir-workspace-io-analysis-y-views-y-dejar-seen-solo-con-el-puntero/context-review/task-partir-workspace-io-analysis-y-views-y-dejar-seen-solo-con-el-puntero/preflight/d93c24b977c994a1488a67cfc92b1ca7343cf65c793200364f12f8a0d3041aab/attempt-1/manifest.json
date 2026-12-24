@@ -1,0 +1,28 @@
+{
+  "key": "task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero",
+  "kind": "preflight",
+  "input_sha256": "d93c24b977c994a1488a67cfc92b1ca7343cf65c793200364f12f8a0d3041aab",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:51:01+00:00",
+  "finished": "2026-12-24T15:51:14+00:00"
+}
