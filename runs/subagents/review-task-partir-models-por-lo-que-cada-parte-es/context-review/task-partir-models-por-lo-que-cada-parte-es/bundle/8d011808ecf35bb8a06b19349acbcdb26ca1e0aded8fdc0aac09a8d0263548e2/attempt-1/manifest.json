@@ -1,0 +1,33 @@
+{
+  "key": "task-partir-models-por-lo-que-cada-parte-es",
+  "kind": "bundle",
+  "input_sha256": "8d011808ecf35bb8a06b19349acbcdb26ca1e0aded8fdc0aac09a8d0263548e2",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-partir-models-por-lo-que-cada-parte-es.md",
+      "sha256": "fd7e27eac5a404c4af54b78148a0805050415a9e9ad1a6e62434a946ac539a0b"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:40:01+00:00",
+  "finished": "2026-12-24T14:40:19+00:00"
+}

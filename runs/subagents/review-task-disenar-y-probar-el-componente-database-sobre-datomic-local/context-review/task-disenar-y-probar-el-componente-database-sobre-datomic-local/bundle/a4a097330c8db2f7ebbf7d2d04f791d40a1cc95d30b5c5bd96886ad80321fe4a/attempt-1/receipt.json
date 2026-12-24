@@ -1,0 +1,9 @@
+{
+  "key": "task-disenar-y-probar-el-componente-database-sobre-datomic-local",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "a4a097330c8db2f7ebbf7d2d04f791d40a1cc95d30b5c5bd96886ad80321fe4a",
+  "output_sha256": "8355089fe940ac0b55c6c943b43f3e0c69ccdf114ced07d616c3a31ab562df10",
+  "start": "2026-12-24T14:40:02+00:00",
+  "end": "2026-12-24T14:40:14+00:00"
+}

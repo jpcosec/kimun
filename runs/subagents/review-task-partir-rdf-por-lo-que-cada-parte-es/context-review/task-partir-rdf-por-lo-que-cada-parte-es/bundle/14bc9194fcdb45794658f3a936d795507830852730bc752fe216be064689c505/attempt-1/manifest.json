@@ -1,0 +1,33 @@
+{
+  "key": "task-partir-rdf-por-lo-que-cada-parte-es",
+  "kind": "bundle",
+  "input_sha256": "14bc9194fcdb45794658f3a936d795507830852730bc752fe216be064689c505",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-partir-rdf-por-lo-que-cada-parte-es.md",
+      "sha256": "9535c403bce79119bbebe8767bf86590057f0470f8573031069e94f40f30a5c9"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:40:01+00:00",
+  "finished": "2026-12-24T14:40:15+00:00"
+}

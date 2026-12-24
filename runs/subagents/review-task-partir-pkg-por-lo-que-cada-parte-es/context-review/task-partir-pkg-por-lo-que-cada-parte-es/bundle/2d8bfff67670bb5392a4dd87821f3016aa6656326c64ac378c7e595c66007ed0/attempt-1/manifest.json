@@ -1,0 +1,33 @@
+{
+  "key": "task-partir-pkg-por-lo-que-cada-parte-es",
+  "kind": "bundle",
+  "input_sha256": "2d8bfff67670bb5392a4dd87821f3016aa6656326c64ac378c7e595c66007ed0",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-partir-pkg-por-lo-que-cada-parte-es.md",
+      "sha256": "508a3ff19633acfccade4454b8267f95f571b83d23225b27ca3d22c21c995e16"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:40:02+00:00",
+  "finished": "2026-12-24T14:40:20+00:00"
+}

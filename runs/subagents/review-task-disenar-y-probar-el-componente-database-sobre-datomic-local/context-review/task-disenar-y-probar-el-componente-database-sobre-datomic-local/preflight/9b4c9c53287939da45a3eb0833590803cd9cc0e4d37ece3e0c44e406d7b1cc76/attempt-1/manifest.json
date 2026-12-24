@@ -1,0 +1,28 @@
+{
+  "key": "task-disenar-y-probar-el-componente-database-sobre-datomic-local",
+  "kind": "preflight",
+  "input_sha256": "9b4c9c53287939da45a3eb0833590803cd9cc0e4d37ece3e0c44e406d7b1cc76",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:39:02+00:00",
+  "finished": "2026-12-24T14:39:18+00:00"
+}

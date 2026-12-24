@@ -1,0 +1,28 @@
+{
+  "key": "task-partir-models-por-lo-que-cada-parte-es",
+  "kind": "preflight",
+  "input_sha256": "4b13b7158584f344464efa0c79e168c9ea234b64a743da5242268e4bea8e316c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:39:02+00:00",
+  "finished": "2026-12-24T14:39:18+00:00"
+}

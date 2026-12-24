@@ -1,0 +1,28 @@
+{
+  "key": "task-partir-pkg-por-lo-que-cada-parte-es",
+  "kind": "preflight",
+  "input_sha256": "07cdaa55e8f3e32815bb27bbb84854387bd9934387e979433a152d6a1c9c0a9c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T14:39:02+00:00",
+  "finished": "2026-12-24T14:39:19+00:00"
+}
