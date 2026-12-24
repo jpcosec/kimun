@@ -281,6 +281,9 @@ include:
     name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-preflight-2
   - path: desk/reviews/task-kimun-corre-en-la-jvm-con-su-suite-en-verde/bundle-1.md
     name: review-task-kimun-corre-en-la-jvm-con-su-suite-en-verde-bundle-1
+- model: InboxNoteDoc
+  paths:
+  - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md
 graph_backend: networkx
 policy: {}
 project_graph:
