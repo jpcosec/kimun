@@ -2,8 +2,11 @@
   "`kimun.workspace.core/stat-signature` over the previous signature: reusing trees
    and leaf hashes gives exactly the signature computed from scratch."
   (:require [babashka.fs :as fs]
+            [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.declaration-files.interface :as declaration-files]
+            [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session]
             [kimun.workspace.core :as ws]
             [kimun.test-util.interface :as ktu]))
@@ -78,3 +81,37 @@
       (finally
         (some-> (get-in @st [:sessions sess-key :session]) kimun.session.interface.session/close!)
         (fs/delete-tree tmp)))))
+
+(deftest what-git-ignores-counts-only-when-marked-generated
+  (let [tmp (ktu/temp-dir "kimun-generated-")
+        put! (fn [rel text]
+               (let [f (fs/path tmp rel)]
+                 (fs/create-dirs (fs/parent f))
+                 (spit (str f) text)))
+        contexts (fn [state] (set (keys (:files (ws/ensure-decl-graph! (str tmp) state)))))
+        reads (fn []
+                (let [{:keys [propositions]} (project-session/project-propositions (str tmp))]
+                  (set (map #(get-in % [:a :term]) propositions))))]
+    (try
+      (process/shell {:dir (str tmp)} "git init -q")
+      (put! ".gitignore" "kimun/out/\ndata/\n")
+      (put! "kimun/model.clj" (str "(ns model)\n(relation says \"Says\" {:kind :datatype})\n(says base \"b\")\n"
+                                   "(reading (files \"data/*.txt\") (fn [f] (says (symbol (clojure.string/trim (:text f))) \"t\")))\n"))
+      (put! "kimun/out/facts.clj" "(ns facts (:require [model]))\n(model/says extracted \"e\")\n")
+      (put! "data/one.txt" "readfact")
+      (let [state (atom {})
+            before (contexts state)]
+        (is (not (contains? before "kimun/out/facts.clj")) (pr-str before))
+        (is (= #{"base"} (reads)))
+        (testing "an edit of the hidden file does not bring it in"
+          (put! "kimun/out/facts.clj" "(ns facts (:require [model]))\n(model/says extracted \"edited\")\n")
+          (is (= before (contexts state))))
+        (testing "marking it does, for the declarations and for the readers"
+          (put! "kimun.include.edn" (pr-str {:include/version 1 :models [] :documents []
+                                             :generated ["kimun/out/*.clj" "data/*.txt"]}))
+          (is (contains? (contexts state) "kimun/out/facts.clj"))
+          (is (= #{"base" "extracted" "readfact"} (reads)))
+          (doseq [term ["extracted" "readfact"]]
+            (is (= 1 (get-in (declaration-files/about [term] {} {:cwd (str tmp) :env {}}) [:data :summary :results]))
+                term))))
+      (finally (fs/delete-tree tmp)))))

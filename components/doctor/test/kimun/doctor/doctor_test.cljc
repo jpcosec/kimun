@@ -293,3 +293,16 @@
     (is (re-find #"done_when" (:detail (first roundtrip))))
     (is (not-any? #(= "desk/reviews/r.md" (:doc %)) roundtrip)
         "a loss the model declares is not a finding")))
+
+(deftest doctor-names-the-ignored-declarations-and-the-marks-no-longer-needed
+  (let [dir (make-healthy-project)
+        found (fn [] (->> (vals (:by-severity (doctor/diagnose dir))) (apply concat)
+                          (filter #(#{"include/ignored-declaration" "include/generated-unused"} (:code %)))
+                          (map (juxt :severity :code :doc)) set))]
+    (spit (str (fs/path dir ".gitignore")) "kimun/out/\n")
+    (fs/create-dirs (fs/path dir "kimun/out"))
+    (spit (str (fs/path dir "kimun/out/x.clj")) "(ns out.x)\n")
+    (is (= #{[:repairable "include/ignored-declaration" "kimun/out/x.clj"]} (found)) "without kimun.include.edn")
+    (spit (str (fs/path dir "kimun.include.edn"))
+          (pr-str {:include/version 1 :models [] :documents [] :generated ["kimun/out/*.clj" "gone/*.edn"]}))
+    (is (= #{[:expected "include/generated-unused" "gone/*.edn"]} (found)))))

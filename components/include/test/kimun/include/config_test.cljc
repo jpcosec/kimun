@@ -130,3 +130,13 @@
             p (inc/plan cfg files)]
         (is (= [] (:models p)))
         (is (= [] (:documents p)))))))
+
+(deftest generated-is-a-vector-of-globs
+  (let [parse #(inc/parse (pr-str (merge {:include/version 1 :models [] :documents []} %)))]
+    (is (= [] (:generated (parse {}))))
+    (is (= ["kimun/out/*.clj"] (:generated (parse {:generated ["kimun/out/*.clj"]}))))
+    (doseq [bad ["kimun/out" [""] [1]]]
+      (is (= :include/invalid
+             (try (parse {:generated bad}) nil
+                  (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+          (pr-str bad)))))

@@ -1,8 +1,8 @@
 ---
 estado: vigente
-posee: kimun.include.edn: qué versiona un repo en git
+posee: kimun.include.edn: qué versiona un repo en git y qué lee kimun aunque git lo ignore
 fuentes: [kimun.include.edn, bin/kimun include check]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # SLDB v2 — Fichero de inclusión (`kimun.include.edn`)
@@ -32,7 +32,25 @@ Cada repo tiene su propio fichero: nada del código fija la elección de este re
 | `:documents` | reglas `{:glob … :model …}`, **gana la primera coincidencia**; `:force` marca un documento que no ida-vuelta. Hoy `check` solo usa los globs para saber qué está gestionado. |
 | `:force` | conjunto de rutas que no ida-vuelta (o `:force true` en una regla). |
 | `:exclude` | globs que la declaración **no** gestiona: un camino excluido no produce hallazgo aunque git lo siga. |
+| `:generated` | globs de lo que git ignora y kimun lee igual (abajo). |
 | `:store` | el formato lo acepta y valida (`{:path "…" :git :ignore|:track}`); no se construye ningún store, solo `include gitignore` usa `:path` si está. |
+
+### Lo generado que git ignora
+
+kimun no lee lo que git ignora, salvo lo que `:generated` marca:
+
+```clojure
+:generated ["kimun/specir/extraido.clj" "data/extraido/**/*.md"]
+```
+
+Sirve para lo que se recalcula y no se versiona, como lo extraído del código. Vale igual para las
+declaraciones (`kimun/**/*.clj`) y para los archivos que lee un `(reading …)`. Lo versionado y lo
+nuevo que git no ignora no necesitan marca, y fuera de un repositorio git nada se oculta.
+
+La marca se quita a mano cuando deja de hacer falta. `kimun doctor` avisa por los dos lados:
+`include/ignored-declaration` es una declaración ignorada y sin marcar, que nadie lee;
+`include/generated-unused` es un glob que no casa con ningún archivo ignorado: aquí todavía no se
+generó, o la marca ya sobra.
 
 ### Globs
 

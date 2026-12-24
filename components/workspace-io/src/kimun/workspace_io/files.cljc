@@ -3,6 +3,7 @@
    `kimun.lock.edn`), a confined reader and the repo file list."
   (:require [babashka.fs :as fs]
             [kimun.git.interface :as git]
+            [kimun.include.interface :as include]
             [kimun.document-editor.interface :as authoring]
             [kimun.pkg.interface.resolver :as pkg-resolver]))
 
@@ -45,10 +46,11 @@
         nil))))
 
 (defn repo-file-list
-  "Sorted regular files inside `root`, excluding `.git` and `.kimun`."
+  "Sorted regular files inside `root`, excluding `.git` and `.kimun`; in a repository, what
+   git ignores counts only when `kimun.include.edn` marks it `:generated`."
   [root]
   (let [candidates (if-let [l (git/list-files root [".kimun"])]
-                     l
+                     (into l (include/generated-files root))
                      (->> (fs/glob root "**" {:hidden true})
                           (remove #(or (fs/directory? %)
                                        (re-find #"(^|/)(\.git|\.kimun)(/|$)" (str (fs/relativize root %)))))

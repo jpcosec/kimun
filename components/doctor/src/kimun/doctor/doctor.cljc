@@ -178,6 +178,30 @@
              :detail (or (:message f) (pr-str f))})
           (:findings res))))
 
+(defn- check-ignored
+  "The two sides of `:generated` in `kimun.include.edn`: declarations git ignores that no glob
+   marks, so nothing reads them, and globs that no ignored file matches any more."
+  [root]
+  (let [decls (->> (fs/glob root "kimun/**.clj") (filter fs/regular-file?)
+                   (map #(include/normalize-path (str (fs/relativize root %)))) sort vec)
+        visible (set (include/visible-files root decls))
+        files (include/generated-files root)]
+    (into (vec (for [p decls :when (not (visible p))]
+                 {:severity :repairable
+                  :category :include
+                  :code "include/ignored-declaration"
+                  :doc p
+                  :detail (str p " is ignored by git and not marked in kimun.include.edn, so it is not read")
+                  :repair "add its glob to :generated in kimun.include.edn, or stop ignoring it"}))
+          (for [g (include/generated-globs root)
+                :let [rx (include/compile-glob g)]
+                :when (not-any? #(re-matches rx %) files)]
+            {:severity :expected
+             :category :include
+             :code "include/generated-unused"
+             :doc g
+             :detail (str ":generated " (pr-str g) " matches no ignored file: not generated here yet, or no longer needed")}))))
+
 (defn- check-include
   "Evaluates `kimun.include.edn` against git tracked & working tree files."
   [root]
@@ -192,11 +216,12 @@
         :detail "project is not inside a git repository; include boundary skipped"}]
 
       (not (fs/regular-file? inc-file))
-      [{:severity :expected
-        :category :include
-        :code "include/absent"
-        :doc nil
-        :detail "no kimun.include.edn at project root"}]
+      (into [{:severity :expected
+              :category :include
+              :code "include/absent"
+              :doc nil
+              :detail "no kimun.include.edn at project root"}]
+            (check-ignored root))
 
       :else
       (try
@@ -208,7 +233,8 @@
               repair-cmd {"declared-missing" "kimun include check"
                           "declared-not-tracked" "kimun include check --staged"
                           "tracked-undeclared" "kimun include gitignore --write"}]
-          (vec (for [[k paths] (:findings d)
+          (into (check-ignored root)
+                (for [[k paths] (:findings d)
                      :when (seq paths)
                      p paths
                      :let [kname (name k)]]

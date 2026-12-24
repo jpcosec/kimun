@@ -64,11 +64,59 @@
 (defn- glob-dir
   "Directory prefix of `glob` before its first wildcard."
   [glob]
-  (let [idxs (keep (fn [c] (str/index-of glob c)) ["*" "?"])
+  (let [idxs (keep (fn [c] (str/index-of glob c)) ["*" "?" "[" "{"])
         idx (when (seq idxs) (apply min idxs))
         cut (if (number? idx) (subs glob 0 idx) glob)
         slash (str/last-index-of cut "/")]
     (if slash (subs cut 0 slash) "")))
+
+(defn generated-globs
+  "The `:generated` globs of `<root>/kimun.include.edn`: what kimun reads although git
+   ignores it. [] without that file."
+  [root]
+  (if (fs/regular-file? (fs/path root include-file)) (:generated (load-config root)) []))
+
+(defn may-hold-generated?
+  "True when the path `rel` (a file or a directory) can be, hold or lie under something one
+   of `globs` matches, by the literal directory each glob starts with."
+  [globs rel]
+  (boolean (some (fn [g]
+                   (let [d (glob-dir g)]
+                     (or (= "" d) (= d rel) (str/starts-with? d (str rel "/")) (str/starts-with? rel (str d "/")))))
+                 globs)))
+
+(defn- matches-any? [globs]
+  (let [rxs (mapv inc/compile-glob globs)]
+    (fn [p] (boolean (some #(re-matches % p) rxs)))))
+
+(defn- ignored-files
+  "The untracked files git ignores under `dirs` (relative to `root`); nil outside git."
+  [root dirs]
+  (let [r (git root (into ["ls-files" "-z" "--others" "--ignored" "--exclude-standard" "--"] (distinct dirs)))]
+    (when (zero? (:exit r)) (split-z (:out r)))))
+
+(defn visible-files
+  "`rels` (paths relative to `root`) without those git ignores, unless a `:generated` glob
+   marks them. A versioned file is never ignored; outside git nothing is, nor is a path
+   outside `root`."
+  [root rels]
+  (let [inside (remove #(or (str/starts-with? % "../") (fs/absolute? %)) rels)
+        ignored (when (seq inside)
+                  (set (ignored-files root (map #(first (str/split % #"/")) inside))))]
+    (if (some #(contains? ignored %) rels)
+      (let [marked? (matches-any? (generated-globs root))]
+        (vec (remove #(and (contains? ignored %) (not (marked? %))) rels)))
+      (vec rels))))
+
+(defn generated-files
+  "The files git ignores under `root` that a `:generated` glob marks, sorted: what the readers
+   see besides git's own list. [] outside git; git is not asked when nothing is marked."
+  [root]
+  (let [globs (generated-globs root)]
+    (if (empty? globs)
+      []
+      (->> (ignored-files root (map #(let [d (glob-dir %)] (if (= "" d) "." d)) globs))
+           (filter (matches-any? globs)) distinct sort vec))))
 
 (defn- workspace-files
   "Working-tree paths of `root` matching a managed glob of `cfg`."

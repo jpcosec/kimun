@@ -13,6 +13,7 @@
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
+            [kimun.include.interface :as include]
             [kimun.sdk.interface :as sexpr-sdk]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))
@@ -74,7 +75,8 @@
     (or with-kimun top abs)))
 
 (defn project-files
-  "Sorted `*.clj` relative paths under `<root>/kimun/` (`[]` when absent)."
+  "Sorted `*.clj` relative paths under `<root>/kimun/` (`[]` when absent), without those git
+   ignores and `kimun.include.edn` does not mark `:generated`."
   [root]
   (let [dir (fs/path root project-dir)]
     (if (fs/directory? dir)
@@ -82,7 +84,7 @@
            (filter fs/regular-file?)
            (map #(str/replace (str (fs/relativize root %)) "\\" "/"))
            sort
-           vec)
+           (include/visible-files root))
       [])))
 
 (defn project-sources
@@ -121,11 +123,11 @@
        vec))
 
 (defn repo-files
-  "Lists candidate project files using git tracked+untracked files when inside a
-   repository, otherwise walking the directory tree."
+  "Lists candidate project files using git tracked+untracked files and the ignored ones
+   marked `:generated` when inside a repository, otherwise walking the directory tree."
   [root]
   (if-let [l (git/list-files root [".kimun"])]
-    (vec (filter #(fs/regular-file? (fs/path root %)) l))
+    (vec (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root))))
     (walk-files root)))
 
 (defn project-propositions

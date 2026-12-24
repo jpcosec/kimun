@@ -126,7 +126,7 @@
 
 (def ^:private allowed-keys
   "The only keys a kimun.include.edn may carry."
-  #{:include/version :store :models :documents :force :exclude :include/external-roots})
+  #{:include/version :store :models :documents :force :exclude :generated :include/external-roots})
 
 (defn- glob-string? [x] (and (string? x) (not (str/blank? x))))
 
@@ -161,7 +161,10 @@
       (invalid! ":exclude must be a vector of globs" {}))
     (when-not (or (nil? (:include/external-roots cfg)) (and (sequential? (:include/external-roots cfg)) (every? glob-string? (:include/external-roots cfg))))
       (invalid! ":include/external-roots must be a vector of root path strings" {}))
+    (when-not (or (nil? (:generated cfg)) (and (sequential? (:generated cfg)) (every? glob-string? (:generated cfg))))
+      (invalid! ":generated must be a vector of globs" {}))
     (-> cfg
+        (update :generated #(vec (map normalize-path (or % []))))
         (update :models #(vec (map normalize-path %)))
         (update :documents #(vec (map (fn [r] (update r :glob normalize-path)) %)))
         (update :force #(set (map normalize-path (or % []))))

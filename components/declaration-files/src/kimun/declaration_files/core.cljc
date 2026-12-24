@@ -14,6 +14,7 @@
             [kimun.base.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
+            [kimun.include.interface :as include]
             [kimun.declaration.interface :as declare]
             [kimun.doc-generator.interface :as generate]
             [kimun.proposition.interface :as props]
@@ -42,14 +43,15 @@
 
 (defn- project-files
   "The `*.clj` files under the project folder of `root`, as paths relative to `root`
-   (always with `/`), sorted by path; [] when the folder does not exist."
+   (always with `/`), sorted by path; [] when the folder does not exist. What git ignores
+   and `kimun.include.edn` does not mark `:generated` is left out."
   [root]
   (let [dir (fs/path root project-dir)]
     (if (fs/directory? dir)
       (->> (fs/glob dir "**.clj")
            (filter fs/regular-file?)
            (map #(str/replace (str (fs/relativize root %)) "\\" "/"))
-           sort vec)
+           sort (include/visible-files root))
       [])))
 
 (defn- project-root
@@ -430,11 +432,11 @@
        sort vec))
 
 (defn- repo-files
-  "`{:files [path…] :from :git|:walk}`: git's list (tracked and not ignored untracked,
-   those that exist) when `root` is in a repository, the directory walk otherwise."
+  "`{:files [path…] :from :git|:walk}`: git's list (tracked, not ignored untracked
+   and ignored but marked `:generated`, those that exist) when `root` is in a repository, the directory walk otherwise."
   [root]
   (if-let [l (git/list-files root [".kimun"])]
-    {:files (vec (filter #(fs/regular-file? (fs/path root %)) l)) :from :git}
+    {:files (vec (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))) :from :git}
     {:files (walk-files root) :from :walk}))
 
 (defn- gather

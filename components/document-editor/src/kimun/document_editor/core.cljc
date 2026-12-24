@@ -12,6 +12,7 @@
             [kimun.base.interface.err :as err]
             [kimun.clojure.interface :as clojure-anchors]
             [kimun.declaration.interface :as declare]
+            [kimun.include.interface :as include]
             [kimun.projection.interface.write :as write-seen]
             [kimun.markdown.interface.cst-ast :as cst-ast]
             [kimun.markdown.interface.lines :as md-lines]))
@@ -480,7 +481,8 @@
 
 (defn declaration-files
   "Sorted relative paths of every `*.clj` under `<root>/kimun/` (any depth),
-   the set a project session loads its declarations from."
+   the set a project session loads its declarations from: without those git ignores and
+   `kimun.include.edn` does not mark `:generated`."
   [root]
   (let [dir (fs/path root "kimun")]
     (if (fs/directory? dir)
@@ -488,7 +490,7 @@
            (filter fs/regular-file?)
            (map #(normalize-rel-path (str (fs/relativize root %))))
            sort
-           vec)
+           (include/visible-files root))
       [])))
 
 (defn declaration-target?

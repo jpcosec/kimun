@@ -36,7 +36,7 @@
   "What the declarations of `session` read: the pattern of every reader
    (`readers-cache`) and of every `{:files pattern}` target, and every anchored path,
    minus what git ignores under `root` (the readers' candidates are `git ls-files`, so
-   they never see it). A superset: a file outside it is read by no declaration, so its
+   they never see it) and cannot hold anything `kimun.include.edn` marks `:generated`. A superset: a file outside it is read by no declaration, so its
    changes need no sync. nil when there is no session yet (everything counts).
 
    `{:paths #{rel} :ignored #{rel} :by-ext {\".md\" true-or-Pattern} :any Pattern}`: when
@@ -64,7 +64,8 @@
                                    [ext (if (some #(= % (str "**/*" ext)) gs) true (combined-regex gs))]))
                          (group-by ext-of globs)))]
       {:paths paths
-       :ignored (or (git/ignored-paths (str root)) #{})
+       :ignored (let [marked (include/generated-globs root)]
+                  (into #{} (remove #(include/may-hold-generated? marked %)) (git/ignored-paths (str root))))
        :by-ext by-ext
        :any (when (and (nil? by-ext) (seq globs)) (combined-regex globs))})))
 
@@ -80,8 +81,12 @@
                  (boolean (some-> (:any scope) (re-matches rel))))))))
 
 (defn- locked-decl-stats!
-  "Records mtime/len stats for `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
+  "Records mtime/len stats for `kimun.include.edn` (it says which ignored declarations count),
+   `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
   [root acc!]
+  (let [include-file (File. (str root) include/include-file)]
+    (when (.isFile include-file)
+      (vswap! acc! assoc! include/include-file [(.lastModified include-file) (.length include-file)])))
   (let [lock-file (File. (str root) "kimun.lock.edn")]
     (when (.isFile lock-file)
       (vswap! acc! assoc! "kimun.lock.edn" [(.lastModified lock-file) (.length lock-file)])
@@ -118,7 +123,8 @@
 
 (defn ensure-decl-graph!
   "Returns an up-to-date declaration dependency graph for `root` from
-   `state-atom`, rebuilding or patching only when `kimun/**/*.clj` stats changed."
+   `state-atom`, rebuilding or patching only when `kimun/**/*.clj` stats changed (always
+   rebuilding when `kimun.include.edn` or `kimun.lock.edn` did)."
   [root state-atom]
   (let [cur-stats (decl-dir-stats root)
         {:keys [decl-graph decl-graph-stats eval-cache]} @state-atom]
@@ -133,14 +139,15 @@
                             (into []
                                   (remove #(contains? cur-stats %))
                                   (keys decl-graph-stats)))
-            g (if (and decl-graph (empty? deleted-files) (<= (count changed-files) 2))
+            g (if (and decl-graph (empty? deleted-files) (<= (count changed-files) 2)
+                       (every? #(str/ends-with? % ".clj") changed-files))
                 (try
                   (reduce (fn [g-acc rel]
                             (:graph (declare/validate-file-in-graph
                                      host/host g-acc rel (slurp (str (fs/path root rel)))
                                      {:eval-cache eval-cache})))
                           decl-graph
-                          (sort changed-files))
+                          (include/visible-files root (sort changed-files)))
                   (catch Throwable _
                     (let [srcs (project-session/project-sources root)]
                       (declare/build-decl-graph host/host srcs {:eval-cache eval-cache}))))

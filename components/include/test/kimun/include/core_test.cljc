@@ -128,3 +128,29 @@
       (let [{:keys [ok? findings]} (inc-ops/drift ctx true)]
         (is (true? ok?))
         (is (empty? (filter seq (vals findings))))))))
+
+(deftest an-ignored-file-is-read-only-when-marked-generated
+  (let [dir (repo! (ktu/temp-dir "kimun-ops-gen-"))
+        rels ["kimun/a.clj" "kimun/out/x.clj" "kimun/tmp.clj"]
+        include! (fn [generated]
+                   (write! dir "kimun.include.edn"
+                           (pr-str (cond-> {:include/version 1 :models [] :documents []}
+                                     generated (assoc :generated generated)))))]
+    (write! dir ".gitignore" "kimun/out/\nkimun/tmp.clj\ndata/\n")
+    (doseq [f (conj rels "data/deep/facts.md" "data/other.txt")] (write! dir f "x"))
+    (testing "unmarked: hidden, and nothing generated"
+      (include! nil)
+      (is (= ["kimun/a.clj"] (inc-ops/visible-files dir rels)))
+      (is (= [] (inc-ops/generated-files dir))))
+    (testing "marked: what the globs match, inside an ignored directory too"
+      (include! ["kimun/out/**/*.clj" "data/**/*.md"])
+      (is (= ["kimun/a.clj" "kimun/out/x.clj"] (inc-ops/visible-files dir rels)))
+      (is (= ["data/deep/facts.md" "kimun/out/x.clj"] (inc-ops/generated-files dir))))
+    (testing "a versioned file is never hidden, whatever .gitignore says"
+      (include! nil)
+      (git! dir "add" "-f" "kimun/tmp.clj")
+      (is (= ["kimun/a.clj" "kimun/tmp.clj"] (inc-ops/visible-files dir rels)))))
+  (testing "outside git nothing is hidden"
+    (let [dir (ktu/temp-dir "kimun-ops-gen-nogit-")]
+      (is (= ["kimun/a.clj"] (inc-ops/visible-files dir ["kimun/a.clj"])))
+      (is (= [] (inc-ops/generated-files dir))))))
