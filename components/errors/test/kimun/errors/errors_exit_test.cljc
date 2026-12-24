@@ -30,17 +30,18 @@
                :vocab/roundtrip-mismatch :vocab/bad-args]]
       (is (= 3 (errors/exit-for t)) (str t))))
   (testing "a capability or a missing dependency is 7"
-    (doseq [t [:sparql/read-only :datalevin/unavailable :engine/unsupported
+    (doseq [t [:sparql/read-only :engine/unsupported
                :pkg/engine-not-synced :authoring/locked-sources-required :rdf/no-grammar]]
       (is (= 7 (errors/exit-for t)) (str t))))
   (testing "a conflict or a name that is not there is 4 and 1"
-    (doseq [t [:pkg/exists :resident/already-running :write/duplicate-path :write/lock-timeout]]
+    (doseq [t [:pkg/exists :resident/already-running :write/duplicate-path :write/lock-timeout
+               :database/locked :database/conflict]]
       (is (= 4 (errors/exit-for t)) (str t)))
     (is (= 1 (errors/exit-for :scxml/unknown-machine))))
   (testing "the machinery failing is 5, and the deliberate internal ones stay 70"
     
     (is (= 5 (errors/exit-for :store/corrupt)))
-    (doseq [t [:action/failed :cli/unexpected :datalevin/missing-fn :detector/closed]]
+    (doseq [t [:action/failed :cli/unexpected :database/closed :detector/closed]]
       (is (= 70 (errors/exit-for t)) (str t))))
   (testing "the retired namespaces are gone from the table"
     (doseq [t [:query/x :edges/x :store/x :find/x :sections/x :links/x :index/x :route/x]]
@@ -53,7 +54,7 @@
   ;; :resident/interrupted: a sent command got no answer and may have run; :resident/failed:
   ;; the service ended with a code of its own
   ;; :sdk/duplicate-name: two groups a base offers clash, a mistake in kimun's own code
-  #{:action/failed :cli/unexpected :datalevin/missing-fn :detector/closed :query/unknown-proposition
+  #{:action/failed :cli/unexpected :database/closed :detector/closed :query/unknown-proposition
     :resident/failed :resident/interrupted :sdk/duplicate-name})
 
 (defn- raised-types

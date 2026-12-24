@@ -80,7 +80,7 @@
 
 (defn- eval-session-envelope
   "Evaluates `code` against live `session` and builds the exact `eval` envelope."
-  [root session declaration-errors opts code]
+  [root {:keys [session declaration-errors warnings]} opts code]
   (let [{:keys [value mutated? backend summary]} (ws/eval-in-session session code)]
     (if (and (:read-only opts) mutated?)
       (envelope/failure :eval/read-only
@@ -88,7 +88,8 @@
                    {:backend backend}
                    3)
       (envelope/ok "eval"
-              {:data (cond-> {:root (str root)
+              {:warnings warnings
+               :data (cond-> {:root (str root)
                               :backend backend
                               :value (envelope/safe-data value)
                               :summary summary}
@@ -105,7 +106,7 @@
             stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
             _ (when-let [sf (:synced-files entry)] (reset! sf #{}))
-            env (eval-session-envelope root (:session entry) (:declaration-errors entry) opts code)
+            env (eval-session-envelope root entry opts code)
             after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))

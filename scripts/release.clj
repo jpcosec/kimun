@@ -72,7 +72,7 @@
                 out (java.util.zip.ZipOutputStream. (io/output-stream (fs/file dest)))]
       (doseq [e (sort-by #(.getName ^java.util.zip.ZipEntry %) (enumeration-seq (.entries zf)))]
         (let [ne (java.util.zip.ZipEntry. (.getName ^java.util.zip.ZipEntry e))]
-          (.setTimeLocal ne t)
+          (.setTimeLocal ne (if (str/ends-with? (.getName ne) ".class") (.plusSeconds t 2) t))
           (.putNextEntry out ne)
           (when-not (.isDirectory ^java.util.zip.ZipEntry e)
             (with-open [in (.getInputStream zf e)] (io/copy in out)))
@@ -136,7 +136,9 @@
       (doseq [[entry ^bytes b] (cons ["META-INF/MANIFEST.MF" manifest]
                                      (merged-entries (classpath-of "service")))]
         (let [ze (java.util.zip.ZipEntry. ^String entry)]
-          (.setTimeLocal ze t)
+          ;; Clojure loads a .class only when it is newer than its source: with the same
+          ;; time it compiles the source again, and libraries shipping both break
+          (.setTimeLocal ze (if (str/ends-with? entry ".class") (.plusSeconds t 2) t))
           (.putNextEntry out ze)
           (.write out b 0 (alength b))
           (.closeEntry out))))))
@@ -173,11 +175,10 @@
 (defn- posix-launcher
   "bin/kimun of a bundle: with a pod it points KIMUN_POD at lib/; without one it
    unsets KIMUN_POD (reading Markdown then raises `:markdown/parser-unavailable`).
-   When `dtlv?` is true, exports KIMUN_DATALEVIN_POD pointing at lib/dtlv. The semantic
+   The semantic
    adapter's code travels in adapters/semantic; its Python is the user's, KIMUN_SEMANTIC_PYTHON."
-  ([pod?] (posix-launcher pod? false))
-  ([pod? dtlv?]
-   (str "#!/bin/sh
+  [pod?]
+  (str "#!/bin/sh
 # kimun launcher: bundled babashka + client jar, located relative to this file. The
 # client starts the service jar next to it with the Java of this machine.
 # Follows symlinks (e.g. ~/.local/bin/kimun -> <bundle>/bin/kimun).
@@ -193,26 +194,21 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
         (if pod?
           "KIMUN_POD=\"$DIR/lib/pod-kimun-treesitter\"; export KIMUN_POD\n"
           "unset KIMUN_POD\n")
-        (when dtlv?
-          "KIMUN_DATALEVIN_POD=\"$DIR/lib/dtlv\"; export KIMUN_DATALEVIN_POD\n")
         "KIMUN_SEMANTIC_ADAPTER=\"$DIR/adapters/semantic\"; export KIMUN_SEMANTIC_ADAPTER\n"
-        "exec \"$DIR/lib/bb\" --jar \"$DIR/lib/kimun.jar\" -- \"$@\"\n")))
+        "exec \"$DIR/lib/bb\" --jar \"$DIR/lib/kimun.jar\" -- \"$@\"\n"))
 
 (defn- cmd-launcher
   "bin/kimun.cmd of a bundle (same contract as `posix-launcher`). Windows is not
    built by CI nor tested: see README Install."
-  ([pod?] (cmd-launcher pod? false))
-  ([pod? dtlv?]
-   (str "@echo off\r\nrem kimun launcher (Windows): bundled bb.exe + client jar, relative to this file.\r\n"
+  [pod?]
+  (str "@echo off\r\nrem kimun launcher (Windows): bundled bb.exe + client jar, relative to this file.\r\n"
         "rem Not tested: no windows bundle is published (README Install).\r\n"
         "set \"DIR=%~dp0..\"\r\n"
         (if pod?
           "set \"KIMUN_POD=%DIR%\\lib\\pod-kimun-treesitter.exe\"\r\n"
           "set \"KIMUN_POD=\"\r\n")
-        (when dtlv?
-          "set \"KIMUN_DATALEVIN_POD=%DIR%\\lib\\dtlv.exe\"\r\n")
         "set \"KIMUN_SEMANTIC_ADAPTER=%DIR%\\adapters\\semantic\"\r\n"
-        "\"%DIR%\\lib\\bb.exe\" --jar \"%DIR%\\lib\\kimun.jar\" -- %*\r\n")))
+        "\"%DIR%\\lib\\bb.exe\" --jar \"%DIR%\\lib\\kimun.jar\" -- %*\r\n"))
 
 (defn host-platform
   "Keyword of the platform this machine runs (:linux-amd64 …), or nil when it is not
@@ -246,39 +242,6 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
     (cond
       (fs/exists? staged) {:path staged :origin :ci-staging}
       (and (= platform (host-platform)) (fs/exists? local)) {:path local :origin :local-build})))
-
-(defn- dtlv-bin [platform]
-  (if (windows? platform) "dtlv.exe" "dtlv"))
-
-(defn- datalevin-pod-version
-  "The Datalevin pod version kimun pins, read from `kimun.datalevin.core`
-   (`pod-version`) so it is written in one place."
-  []
-  (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
-                   (slurp (str (fs/path root "components" "datalevin" "src" "kimun" "datalevin" "core.cljc"))))))
-
-(defn- dtlv-source
-  "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`
-   is requested for `platform`, or nil."
-  [platform]
-  (let [bin (dtlv-bin platform)
-        staged (fs/path root "target" "pods" (clojure.core/name platform) bin)]
-    (cond
-      (fs/regular-file? staged) {:path staged :origin :ci-staging}
-      (= platform (host-platform))
-      (let [env (System/getenv "KIMUN_DATALEVIN_POD")
-            home (System/getProperty "user.home")
-            cached (when-not (str/blank? home)
-                     (let [base (fs/path home ".babashka" "pods" "repository" "huahaiy" "datalevin")]
-                       (when (fs/directory? base)
-                         ;; Only the pinned version (kimun.datalevin.core/pod-version):
-                         ;; packing whatever was cached shipped 1.1.0, which corrupts stores.
-                         (->> (when (fs/directory? (fs/path base (datalevin-pod-version)))
-                                (fs/glob (fs/path base (datalevin-pod-version)) (str "**/" bin)))
-                              (filter fs/regular-file?)
-                              first))))
-            src (first (filter #(and % (fs/regular-file? %)) [env cached]))]
-        (when src {:path (fs/path src) :origin :local-pod})))))
 
 (defn- pod-missing-message
   "What is missing for `platform`'s pod, and the ways to provide it."
@@ -340,7 +303,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
 (defn- manifest
   "Text of MANIFEST.edn, one key per line, in a fixed order (the archive stays
    reproducible): what was packed, with the sha256 of the binaries."
-  [{:keys [version platform bb-version bb-source bb-sha256 pod datalevin-pod]}]
+  [{:keys [version platform bb-version bb-source bb-sha256 pod]}]
   (str "{:version " (pr-str version) "\n"
        " :platform " platform "\n"
        " :bb {:version " (pr-str bb-version) " :source " bb-source " :sha256 " (pr-str bb-sha256) "}\n"
@@ -348,10 +311,6 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                   (str "{:bin " (pr-str (:bin pod)) " :sha256 " (pr-str (:sha256 pod))
                        " :origin " (:origin pod) " :pinned " (:pinned pod) " :smoked " (:smoked pod) "}")
                   "nil")
-       (when datalevin-pod
-         (str "\n :datalevin-pod {:bin " (pr-str (:bin datalevin-pod))
-              " :sha256 " (pr-str (:sha256 datalevin-pod))
-              " :origin " (:origin datalevin-pod) "}"))
        "}\n"))
 
 (defn- copy-semantic-adapter!
@@ -365,7 +324,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
       (fs/copy f (fs/path dst (fs/relativize src f)) {:replace-existing true}))))
 
 (defn- bundle!
-  [{:keys [version] :as cfg} platform {:keys [out jar service-jar local-bb pin without-pod with-datalevin]}]
+  [{:keys [version] :as cfg} platform {:keys [out jar service-jar local-bb pin without-pod]}]
   (let [epoch (source-epoch)
         name (str "kimun-" version "-" (clojure.core/name platform))
         dir (fs/path out name)
@@ -374,13 +333,6 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
         pod-name (pod-bin cfg platform)
         {pod :path pod-origin :origin} (when-not without-pod (pod-source cfg platform))
         _ (when-not (or pod without-pod) (fail 2 (pod-missing-message cfg platform)))
-        {dtlv :path dtlv-origin :origin} (when with-datalevin (dtlv-source platform))
-        _ (when (and with-datalevin (not dtlv))
-            (fail 2 (str "no Datalevin pod binary found for " (clojure.core/name platform)
-                         ": expected target/pods/" (clojure.core/name platform) "/" (dtlv-bin platform)
-                         " or cached huahaiy/datalevin pod")))
-        dtlv-name (dtlv-bin platform)
-        dtlv-sha (when dtlv (sha256-file dtlv))
         pod-sha (when pod (sha256-file pod))
         pod-pin (get-in cfg [:pods platform :sha256])
         smoke? (and pod (= platform (host-platform)))]
@@ -400,10 +352,8 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
       (when (and pod-pin (not= pod-pin pod-sha))
         (fail 3 "sha256 mismatch for pod" (str pod-name) "expected" pod-pin "got" pod-sha))
       (fs/copy pod (fs/path lib pod-name) {:replace-existing true}))
-    (when dtlv
-      (fs/copy dtlv (fs/path lib dtlv-name) {:replace-existing true}))
-    (spit (str (fs/path bin "kimun")) (posix-launcher (boolean pod) (boolean dtlv)))
-    (spit (str (fs/path bin "kimun.cmd")) (cmd-launcher (boolean pod) (boolean dtlv)))
+    (spit (str (fs/path bin "kimun")) (posix-launcher (boolean pod)))
+    (spit (str (fs/path bin "kimun.cmd")) (cmd-launcher (boolean pod)))
     (spit (str (fs/path dir "VERSION")) (str version "\n"))
     (spit (str (fs/path dir "MANIFEST.edn"))
           (manifest {:version version :platform platform :bb-version (if local-bb
@@ -412,13 +362,11 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                      :bb-source (if local-bb :local-path :pinned)
                      :bb-sha256 (sha256-file (fs/path lib bb-name))
                      :pod (when pod {:bin pod-name :sha256 pod-sha :origin pod-origin
-                                     :pinned (some? pod-pin) :smoked (boolean smoke?)})
-                     :datalevin-pod (when dtlv {:bin dtlv-name :sha256 dtlv-sha :origin dtlv-origin})}))
+                                     :pinned (some? pod-pin) :smoked (boolean smoke?)})}))
     (copy-semantic-adapter! dir)
     (fs/copy (fs/path root "LICENSE") (fs/path dir "LICENSE") {:replace-existing true})
     (doseq [f (cond-> [(fs/path bin "kimun") (fs/path lib bb-name)]
-                pod (conj (fs/path lib pod-name))
-                dtlv (conj (fs/path lib dtlv-name)))]
+                pod (conj (fs/path lib pod-name)))]
       (try (fs/set-posix-file-permissions f "rwxr-xr-x") (catch Exception _ nil)))
     (when smoke? (smoke-pod! (fs/path lib pod-name)))
     (when (and pod (not smoke?))
@@ -483,7 +431,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
       (write-client-jar! (str (fs/path dir "kimun.jar")))
       (write-service-jar! (str (fs/path dir "kimun-service.jar")))
       (System/exit 0)))
-  (let [opts (cli/parse-opts args {:coerce {:local-bb :boolean :pin :boolean :without-pod :boolean :with-datalevin :boolean}
+  (let [opts (cli/parse-opts args {:coerce {:local-bb :boolean :pin :boolean :without-pod :boolean}
                                    :alias {:p :platforms :o :out}})
         cfg (edn/read-string (slurp (str (fs/path root "release.edn"))))
         version (str/trim (slurp (str (fs/path root "resources" "VERSION"))))
@@ -516,8 +464,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
     (let [cfg (if (:pin opts) (pin! cfg platforms out) cfg)
           bundles (mapv #(bundle! cfg % {:out out :jar jar :service-jar service-jar
                                   :local-bb (:local-bb opts) :pin (:pin opts)
-                                  :without-pod (:without-pod opts)
-                                  :with-datalevin (:with-datalevin opts)}) platforms)]
+                                  :without-pod (:without-pod opts)}) platforms)]
       (spit (str (fs/path out "SHA256SUMS"))
             (str/join "" (for [{:keys [archive sha256]} bundles] (str sha256 "  " (fs/file-name archive) "\n"))))
       (prn {:version version :out out :local-bb (boolean (:local-bb opts))

@@ -21,13 +21,13 @@
     (spit (str (fs/path dir "kimun" "p.clj"))
           (str "(ns p)\n"
                "(relation knows \"d\")\n"
-               "(knows store/datalevin store/compact)\n"
+               "(knows store/lmdbstore store/compact)\n"
                "(knows ui/dashboard ui/view)\n"))
     dir))
 
 (deftest search-ranks-graph-terms
   (let [dir (project)
-        e (run-cli dir "search" "datalevin" "compact")]
+        e (run-cli dir "search" "lmdbstore" "compact")]
     (is (true? (:ok e)) (pr-str e))
     (is (= "search" (:command e)))
     (let [hits (get-in e [:data :hits])]
@@ -37,22 +37,22 @@
         (is (contains? h :title))
         (is (contains? h :score))
         (is (contains? h :tags)))
-      (is (some #(str/includes? (str (:id %)) "datalevin") hits)
-          "the datalevin term is found without guessing its exact id"))))
+      (is (some #(str/includes? (str (:id %)) "lmdbstore") hits)
+          "the lmdbstore term is found without guessing its exact id"))))
 
 (deftest http-and-mcp-search-are-the-same-answer
   (let [dir (project)
         h (http/handler routes/routes {:cwd (str dir) :env {} :sdk 'kimun.service.sdk/fns})
         r (h {:request-method :get :uri "/api/search"
               :headers {"host" "127.0.0.1"}
-              :query-string "q=datalevin%20compact&k=2"})
+              :query-string "q=lmdbstore%20compact&k=2"})
         body (json/parse-string (:body r) true)
         mcp-res (json/parse-string
                  (mcp/handle-line
                   (json/generate-string
                    {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
                     "params" {"name" "kimun_search"
-                              "arguments" {"query" "datalevin compact" "k" 2}}})
+                              "arguments" {"query" "lmdbstore compact" "k" 2}}})
                   {:env {} :cwd (str dir) :version "test" :sdk 'kimun.service.sdk/fns}))]
     (is (= 200 (:status r)) (str (:body r)))
     (is (seq (get-in body [:data :hits])))
@@ -70,7 +70,7 @@
   (let [dir (project)]
     (spit (str (fs/path dir "qs.yaml"))
           (str "questions:\n"
-               "  - id: q1\n    question: \"datalevin compact\"\n    expected_atom_ids: [store/datalevin]\n"
+               "  - id: q1\n    question: \"lmdbstore compact\"\n    expected_atom_ids: [store/lmdbstore]\n"
                "  - id: out\n    question: \"unrelated\"\n    expected_atom_ids: []\n"))
     (let [e (run-cli dir "search" "--eval" "qs.yaml" "--k" "3")]
       (is (true? (:ok e)) (pr-str e))

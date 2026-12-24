@@ -143,9 +143,6 @@ jobs:
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint && bb test && bb test-python && bb oracle
       # The whole suite, as ci.yml's jvm job: `bb test` only runs the CLI client's tests.
-      # The pod is fetched first: two test processes downloading it at once collide.
-      - name: Fetch the Datalevin pod
-        run: bb -e "(require 'kimun.datalevin.core) (kimun.datalevin.core/ensure-pod!) nil"
       - run: clojure -M:poly check
       - run: scripts/test_jvm.sh
       - name: Verify tag matches resources/VERSION (on tag push)

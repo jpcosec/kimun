@@ -101,7 +101,7 @@ Los números no se reutilizan: los que faltan describían el store retirado el 2
 | 26 | cada `W_i` se evalúa como matrices booleanas por relación; índices derivados; nunca `p×p` global; motor = implementación | `14 §8` |
 | 28 | modelo = símbolo-tipo + selector + proyecciones; el template de v1 es un caso especial; la paridad v1 es su regresión | `14 §9` |
 | 29 | tree-sitter como pod es el parser de la capa M, por fases; SLDB-MD sigue como perfil cerrado; `blocks.cljc` como oráculo hasta paridad byte a byte | `14 §11`, spike R2 |
-| 30 | Datalog para la consulta de G; Datalevin (pod) candidato con respaldo in-process; índice G derivado | `14 §8`, spike R1 |
+| 30 | Datalog para la consulta de G; índice G derivado. Se cumple con **Datomic Local** (JP, 2026-12-24): componente `database` | `14 §8`, `drafts/diseno-database-datomic.md` |
 | 31 | **(EN REVISIÓN, ver `drafts/capa-g-dudas.md`)** salida de prompt = `proposed` por defecto; políticas de promoción por store/contexto (harness) | `14 §7` |
 | 32 | unidad de anclaje = hoja + grafemas NFC | `14 §7` |
 | 33 | unidad de escritura = revisión por acción + log de hechos en flujo consolidado | `14 §12` |

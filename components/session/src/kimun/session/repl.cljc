@@ -21,7 +21,7 @@
    {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact} or Datomic [:find ... :where ...]."}
    {:form "(d-q query & inputs)" :doc "Evaluate a Datomic Datalog query against the kernel DB."}
    {:form "(d-pull pattern eid)" :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."}
-   {:form "(d-schema)" :doc "Return Kimun's canonical Datomic/Datalevin schema map."}
+   {:form "(d-schema)" :doc "Return Kimun's canonical Datomic-style schema map."}
    {:form "(about target [opts])" :doc "Inspect a term or {:proposition id}."}
    {:form "(about-path path)" :doc "Inspect anchors, files patterns, generated paths, and sources for path."}
    {:form "(terms)" :doc "List all terms and implicit dotted ancestors."}

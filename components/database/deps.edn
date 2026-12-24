@@ -1,0 +1,4 @@
+{:paths ["src"]
+ :deps {com.datomic/local {:mvn/version "1.0.301"}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {}}}}

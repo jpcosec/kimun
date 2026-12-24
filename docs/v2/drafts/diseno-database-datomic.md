@@ -166,3 +166,32 @@ de muchas publicaciones, y el arranque del residente completo en la JVM.
 2. ¿`bb` deja de ejecutar kimun desde el corte 1? Afecta el bundle de `bb release`.
 3. ¿Se guarda en la base la historia de lo `:observed` desde el principio, o empieza en el corte 2?
 4. ¿Los worktrees comparten almacén (vía residente) o cada uno tiene el suyo (recomendado)?
+
+## Medidas del corte 2 (2026-12-24)
+
+Este repo (commit `a9f37327`), `bin/kimun eval` contando relaciones con `d-q`, contra el servicio,
+en una máquina compartida y con el candado tomado. «Reapertura» es la mediana de tres con el
+servicio recién reiniciado; las demás filas son una corrida (dos cuando hay dos cifras).
+`main` sin opciones ya usa el pod (`:datalevin` efímero).
+
+| | main | main `--datalevin` | `--engine database` | `--memory` |
+|---|---|---|---|---|
+| primera apertura, s | 19,9 / 18,5 | 19,9 / 18,3 | 31,2 / 24,9 | 19,8 / 16,7 |
+| reapertura, s | 17,9 | 17,5 | 21,2 | 22,6 |
+| segunda consulta, s | 1,1 / 1,0 | 1,5 / 1,1 | 0,28 / 0,19 | 0,26 / 0,19 |
+| tras editar un archivo, s | 1,3 | 2,3 | 1,4 | 0,5 |
+| RSS del servicio, MB | 795–908 | 906–931 | 1019–1052 | 869–948 |
+| `.kimun` en disco, MB | — | 8,4–9,7 | 13–19 | — |
+
+**Reabrir desde disco no es más rápido que hoy, así que la opción por defecto es la memoria**
+(`default-engine` en `project-session`); la base se pide con `--engine database`.
+
+Hidratar 11595 proposiciones y 11569 anclajes, en una JVM ya arrancada: cargar el cliente de
+Datomic 2,4 s, conectar 0,5 s, consultar 4,9–5,2 s (`pull` de proposiciones 3,5–3,8 s, de anclajes
+1,3–1,4 s) y reconstruir el mapa 0,1 s. El costo está en los `pull`.
+
+Desvíos del esquema propuesto: se guarda `:prop/seq` (sin orden no sale el mismo `db`); lo que los
+atributos no dicen va en `:prop/extra-edn` y `:anchoring/extra-edn` como diferencia; el resto del
+`db`, la huella y las actividades van como EDN en trozos (`:blob/*`); no hay `:term/ancestor` ni
+`:entity/types`, que el corte 3 decidirá; una publicación de más de 4000 elementos se escribe en
+varias transacciones marcadas `publishing` hasta la última.

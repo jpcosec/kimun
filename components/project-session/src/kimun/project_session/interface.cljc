@@ -48,7 +48,7 @@
   (apply impl/repo-files args))
 
 (defn session-backend
-  "Returns keyword `:datalevin`, `:memory`, or active engine kind describing the session DB."
+  "Returns keyword `:database`, `:memory`, or active engine kind describing the session DB."
   [& args]
   (apply impl/session-backend args))
 

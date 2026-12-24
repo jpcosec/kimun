@@ -41,9 +41,9 @@
   (let [seen (atom nil)
         rep {:ok? true :summary {:error 0 :repairable 0} :findings []}]
     (with-redefs [doctor/diagnose (fn [cwd opts] (reset! seen [cwd opts]) rep)]
-      (let [e (doc-cmd/dispatch nil [] {:only "error" :compact true} {:cwd "/proj"})]
+      (let [e (doc-cmd/dispatch nil [] {:only "error"} {:cwd "/proj"})]
         (is (= "/proj" (first @seen)))
-        (is (= {:only "error" :compact true} (second @seen)))
+        (is (= {:only "error"} (second @seen)))
         (is (true? (:ok e)))
         (is (= "doctor" (:command e)))
         (is (= rep (:data e))))

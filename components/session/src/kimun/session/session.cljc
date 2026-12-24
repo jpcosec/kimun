@@ -880,21 +880,9 @@
           (swap! target-state merge state-extra))))))
 
 (defn- resolve-engine
-  "Selects and opens an `EngineStore` for `session/open` from `:engine`,
-   `:engine-kind`, `:datalevin-dir`, or `:backend` (`:memory`, `:datalevin`, `:auto`)."
-  [host {:keys [engine engine-kind datalevin-dir backend]}]
-  (let [eff-kind (or engine-kind
-                     (when (some? datalevin-dir) :datalevin)
-                     backend
-                     :memory)
-        eng (cond
-              engine engine
-              (or (= :datalevin eff-kind)
-                  (and (= :auto eff-kind) (engine/datalevin-available?)))
-              (engine/make-datalevin-engine {:dir datalevin-dir :host host})
-              :else
-              (engine/make-memory-engine host))]
-    (engine/open-warm! eng (when datalevin-dir {:dir (str datalevin-dir)}))))
+  "The `EngineStore` of `session/open`: `:engine` when given, else in memory."
+  [host {:keys [engine]}]
+  (engine/open-warm! (or engine (engine/make-memory-engine host)) nil))
 
 (defn- hydrate-closures!
   "Registers runtime handler and hook closures into `state` from `base-plugins`
@@ -927,13 +915,11 @@
    `:sources`, `:include-files`, `:post-source-ops`, `:post-db-fn`, `:extra-fns`
    (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
    `:tolerant?` (default false — isolate broken declarations and missing
-   `:include-files` into `:declaration-errors`), `:engine` (`EngineStore`),
-   `:engine-kind` (`:memory` default, `:datalevin`, `:auto`), `:datalevin-dir`,
-   `:backend`, `:hydrated-db`, `:watermark`, `:skip-sync?`."
+   `:include-files` into `:declaration-errors`), `:engine` (`EngineStore`, in
+   memory by default), `:hydrated-db`, `:watermark`, `:skip-sync?`."
   ([] (open {}))
   ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn
-            extra-fns allow-writes? datalevin-dir backend engine engine-kind
-            hydrated-db watermark skip-sync? state-extra tolerant?]
+            extra-fns allow-writes? hydrated-db watermark skip-sync? state-extra tolerant?]
      :or {allow-writes? true tolerant? false}
      :as opts}]
    (let [h (or host host-default/host)
@@ -944,8 +930,7 @@
                               :hook-fns {}
                               :declaration-errors []
                               :tolerant? (boolean tolerant?)
-                              :engine (when hydrated-db eng)
-                              :datalevin-dir (when datalevin-dir (str datalevin-dir))}
+                              :engine (when hydrated-db eng)}
                        (seq state-extra) (merge state-extra)))
          active-ctx (atom "kimun.session")
          active-at (atom nil)
@@ -1015,7 +1000,7 @@
      :declaration-errors (vec (or declaration-errors []))}))
 
 (defn- unwrap-error
-  "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:datalevin/*`,
+  "Re-throws domain `:db/*`, `:repl/*`, `:session/*`, `:datalog/*`, `:database/*`,
    `:eval/*`, `:path/*`, `:file/*`, `:author/*`, `:authoring/*`, `:declare/*`, `:cli/*`,
    `:types/*`, `:plugins/*`, `:ref/*`, `:view/*`, `:notation/*`, `:export/*`, `:support/*`, `:action/*`, `:graph/*`, `:semantic/*` or `:edit/*` ex-info if present in cause chain, otherwise
    raises `:session/eval` or `:session/syntax`."
@@ -1024,7 +1009,7 @@
                  (cond
                    (nil? x) nil
                    (some-> (ex-data x) :type namespace
-                           (#{"db" "repl" "session" "datalog" "datalevin"
+                           (#{"db" "repl" "session" "datalog" "database"
                               "eval" "path" "file" "author" "authoring" "declare"
                               "cli" "types" "plugins" "ref" "view" "projection" "notation" "export" "support"
                               "action" "graph" "semantic" "edit" "persist"})) x

@@ -22,7 +22,6 @@
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.shacl.interface.shacl :as shacl]
             [kimun.scxml.interface :as scxml]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
             [kimun.project-session.interface :as project-session]
@@ -372,12 +371,16 @@
                    {:only only}))
       k)))
 
-(defn compact!
-  "Compacts `.kimun/datalevin` under project `cwd` via `engine/compact-dir!`."
-  [cwd]
-  (let [root (project-session/project-root (or cwd "."))
-        dtlv-dir (str (fs/path root ".kimun" "datalevin"))]
-    (engine/compact-dir! {:dir dtlv-dir})))
+(defn- check-old-store
+  "Says that the store of the engine before the database can be deleted."
+  [root]
+  (if (fs/directory? (fs/path root ".kimun" "datalevin"))
+    [{:severity :expected
+      :category :store
+      :code "store/obsolete"
+      :doc ".kimun/datalevin"
+      :detail ".kimun/datalevin is no longer used and can be deleted; the database is rebuilt from the files"}]
+    []))
 
 (defn diagnose
   "Runs unified diagnostics across project directory `cwd` without mutating disk:
@@ -392,14 +395,11 @@
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
    hint), or `:error`. Option `:only` filters `:findings` to one severity;
-   `:compact` compacts `.kimun/datalevin` atomically into v3 before diagnosing;
    `:sdk` is the SDK of the session it opens (`project-session/open-project-session`)."
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
          root (project-session/project-root (or cwd "."))
-         compact-res (when (:compact opts)
-                       (engine/compact-dir! {:dir (str (fs/path root ".kimun" "datalevin"))}))
          read-now (project-session/project-reader root)
          repo-paths (project-session/repo-files root)
          info (project-session/open-project-session (str root) {:memory true :read-only true :tolerant? true :sdk (:sdk opts)})]
@@ -430,6 +430,7 @@
                                        (check-shapes sess db)
                                        (check-packages root)
                                        (check-include root)
+                                       (check-old-store root)
                                        (check-models db read-now proj-report)
                                        (check-links read-now repo-paths)
                                        (check-generated root read-now repo-paths)))
@@ -447,12 +448,11 @@
                        (pos? (:error summary)) "error"
                        (pos? (:repairable summary)) "repairable"
                        :else "ok")]
-         (cond-> {:root (str root)
-                  :verdict verdict
-                  :ok? (zero? (:error summary))
-                  :summary summary
-                  :by-severity grouped
-                  :findings filtered}
-           compact-res (assoc :compact compact-res)))
+         {:root (str root)
+          :verdict verdict
+          :ok? (zero? (:error summary))
+          :summary summary
+          :by-severity grouped
+          :findings filtered})
        (finally
          (session/close! (:session info)))))))

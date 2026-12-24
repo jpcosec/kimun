@@ -1,6 +1,6 @@
 (ns kimun.session-command.repl
   "Ring 4 stateful S-expression REPL command (`kimun repl`): opens a live
-   `kimun.project-session.core/open-project-session` (backed by Datalevin when
+   `kimun.project-session.core/open-project-session` (backed by the database when
    available or Ring 0 Datalog in memory), reads Clojure forms from `*in*` until
    EOF or `:quit`/`(quit)`/`(exit)`, evaluates each expression persistently
    against the evolving session DB, and emits one response line per form. In the service it

@@ -5,7 +5,6 @@
         kimun/base        {:local/root "../../components/base"}
         kimun/graph       {:local/root "../../components/graph"}
         kimun/contract     {:local/root "../../components/contract"}
-        kimun/datalevin    {:local/root "../../components/datalevin"}
         kimun/host         {:local/root "../../components/host"}
         kimun/language-contract {:local/root "../../components/language-contract"}
         kimun/tree-sitter  {:local/root "../../components/tree-sitter"}}

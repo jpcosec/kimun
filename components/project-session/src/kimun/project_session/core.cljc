@@ -1,6 +1,6 @@
 (ns kimun.project-session.core
-  "Opening the session of a project: its declarations, readers and projections, over Datalevin
-   when it is available or in memory, and keeping it current when files change."
+  "Opening the session of a project: its declarations, readers and projections, over the
+   project's database or in memory, and keeping it current when files change."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
@@ -373,53 +373,73 @@
                         :projection-ids (:id->path ing)
                         :projection-linked (:linked ing)}})))))
 
+(def ^:private default-engine
+  "Where a session keeps its db when nothing says. In memory while reopening from
+   disk is not faster (docs/v2/drafts/diseno-database-datomic.md, medidas)."
+  :memory)
+
+(defn- database-dir [root]
+  (str (fs/path root ".kimun" "database")))
+
+(defn- branch
+  "The name of the database: the git branch of `root`, `main` without one."
+  [root]
+  (let [{:keys [exit out]} (git/run root ["symbolic-ref" "--short" "-q" "HEAD"])]
+    (if (and (zero? exit) (not (str/blank? out))) (str/trim out) "main")))
+
 (defn- resolve-engine-choice
-  "Resolves Ring 2 engine selection from `opts` (`:engine`, `:memory`,
-   `:datalevin`) and existing `<root>/.kimun/datalevin` state."
+  "The engine `opts` asks for (`:memory`, `:engine`): `{:kind :memory}`,
+   `{:kind :database :dir d}` or `{:engine-obj e :kind k}`."
   [root opts]
   (let [raw-eng (:engine opts)
-        dtlv-dir (fs/path root ".kimun" "datalevin")]
+        chosen (fn [kind dir] (if (= :memory kind) {:kind :memory} {:kind kind :dir (or dir (database-dir root))}))]
     (cond
       (satisfies? engine/EngineStore raw-eng)
       {:engine-obj raw-eng
-       :kind (engine/engine-kind raw-eng)
-       :dir nil}
+       :kind (engine/engine-kind raw-eng)}
 
       (or (keyword? raw-eng) (and (string? raw-eng) (not (str/blank? raw-eng))))
       (let [ename (if (keyword? raw-eng) (name raw-eng) (str/trim (str raw-eng)))
             ekey (keyword (str/lower-case ename))]
         (case ekey
-          :memory {:kind :memory :dir nil}
-          :datalevin {:kind :datalevin :dir (str dtlv-dir)}
-          :auto {:kind (if (engine/datalevin-available?) :datalevin :memory) :dir nil}
+          :memory (chosen :memory nil)
+          :database (chosen :database nil)
+          :auto (chosen default-engine nil)
           (let [cfgs (engine/load-engine-configs)
                 cfg (or (get cfgs ekey) (get cfgs ename))]
-            (case (:kind cfg)
-              :datalevin {:kind :datalevin :dir (or (:dir cfg) (str dtlv-dir))}
-              :memory {:kind :memory :dir nil}
+            (if (#{:database :memory} (:kind cfg))
+              (chosen (:kind cfg) (:dir cfg))
               (err/raise :engine/unsupported
                          (if cfg
                            (str "Engine `" ename "` has kind " (:kind cfg) " with no runtime adapter registered in this build")
-                           (str "Unknown engine `" ename "`. Use memory, datalevin, auto, or configure ~/.config/kimun/engines.edn"))
+                           (str "Unknown engine `" ename "`. Use memory, database, auto, or configure ~/.config/kimun/engines.edn"))
                          {:engine ename :config cfg})))))
 
       (:memory opts)
-      {:kind :memory :dir nil}
-
-      (or (:datalevin opts) (fs/directory? dtlv-dir))
-      {:kind :datalevin :dir (str dtlv-dir)}
+      (chosen :memory nil)
 
       :else
-      {:kind :auto :dir nil})))
+      (chosen default-engine nil))))
 
-(defn- open-warm-datalevin-session!
-  "Opens a persistent Datalevin session under `dir-opt`, comparing the current
+(defn- database-engine
+  "`{:engine e}` over the database at `dir`, or `{:warning w}` when another process
+   holds it: that session works in memory, without waiting."
+  [root dir]
+  (try
+    {:engine (engine/make-database-engine {:dir dir :branch (branch root) :host host/host})}
+    (catch clojure.lang.ExceptionInfo e
+      (if (= :database/locked (:type (ex-data e)))
+        (let [w (str "working in memory: " (ex-message e))]
+          (binding [*out* *err*] (println (str "kimun: " w)))
+          {:warning w})
+        (throw e)))))
+
+(defn- open-stored-session!
+  "Opens a session over the database engine `eng`, comparing the current
    git-blob watermark against the stored watermark to short-circuit on `:noop`,
    update only changed/deleted files on `:incremental-files`, or perform a full
    `:rebuild`."
-  [root sources dir-opt opts session-box base-opts]
-  (let [eng (engine/open-warm! (engine/make-datalevin-engine {:dir dir-opt :host host/host})
-                               {:dir dir-opt})]
+  [root sources eng opts session-box base-opts]
     (try
       (let [all-files (repo-files root)
             new-wm (watermark/compute host/host root sources all-files)
@@ -432,7 +452,7 @@
           (and (= :noop mode) hdb)
           (let [s (session/open (assoc base-opts
                                        :engine eng
-                                       :datalevin-dir dir-opt
+                                       :sources sources
                                        :hydrated-db hdb
                                        :skip-sync? true
                                        :state-extra {:engine-mode :noop
@@ -481,7 +501,7 @@
                               ing (assoc :projection-report (dissoc ing :ops :docs)))
                 s (session/open (assoc base-opts
                                        :engine eng
-                                       :datalevin-dir dir-opt
+                                       :sources sources
                                        :hydrated-db db-after
                                        :skip-sync? true
                                        :state-extra state-extra))]
@@ -496,7 +516,6 @@
                 rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 s (session/open (assoc base-opts
                                        :engine eng
-                                       :datalevin-dir dir-opt
                                        :sources sources
                                        :post-source-ops (:ops rdata)
                                        :post-db-fn (projection-post-db-fn root sources cache-opts)
@@ -510,21 +529,21 @@
              :session s})))
       (catch Throwable t
         (try (engine/close-engine! eng) (catch Throwable _ nil))
-        (throw t)))))
+        (throw t))))
 
 (defn open-project-session
   "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
    (unless `:no-reading` option is set), and the SDK functions `:sdk` builds: the
    function `kimun.sdk.interface/compose` answers for the groups the caller offers
-   (none without it). Chooses persistent Datalevin warm/incremental open when
-   `--datalevin`, `--engine datalevin`, or existing `.kimun/datalevin` is active;
-   `:memory` when `--memory` / `--engine memory` is passed; else `:auto`."
+   (none without it). Keeps the db in memory; `--engine database` keeps it in
+   `.kimun/database`, one per git branch, and reopens it reading only what changed,
+   or in memory when another process holds it (said in `:warnings`)."
   ([cwd] (open-project-session cwd {}))
   ([cwd opts]
    (let [root (project-root cwd)
          sources (project-sources root)
-         {:keys [engine-obj kind dir]} (resolve-engine-choice root opts)
+         {:keys [engine-obj dir]} (resolve-engine-choice root opts)
          allow-writes? (not (:read-only opts))
          tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
          cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
@@ -578,28 +597,31 @@
                     :extra-fns extra-fns
                     :allow-writes? allow-writes?
                     :tolerant? tol?}]
-     (if (and (= :datalevin kind) dir (not engine-obj) (not (:no-reading opts)))
-       (assoc (open-warm-datalevin-session! root sources dir opts session-box base-opts)
+     (let [{:keys [engine warning]} (when (and dir (not (:no-reading opts)))
+                                      (database-engine root dir))
+           info
+           (if engine
+             (open-stored-session! root sources engine opts session-box base-opts)
+             (let [reading-data (when-not (:no-reading opts)
+                                  (reading-assert-ops root sources nil tol? cache-opts))
+                   _ (when reading-data
+                       (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
+                   session (session/open (cond-> (assoc base-opts
+                                                        :sources sources
+                                                        :post-source-ops (:ops reading-data)
+                                                        :post-db-fn post-db-fn)
+                                           engine-obj (assoc :engine engine-obj)))]
+               (reset! session-box session)
+               {:root root
+                :reading-errors (vec (or (:reading-errors reading-data) []))
+                :declaration-errors (:declaration-errors (session/snapshot session))
+                :session session}))
+           warnings (vec (concat (when warning [warning])
+                                 (when engine (engine/engine-warnings engine))))]
+       (assoc info
+              :warnings warnings
               :readers-cache readers-cache
-              :synced-files synced-files)
-       (let [reading-data (when-not (:no-reading opts)
-                            (reading-assert-ops root sources nil tol? cache-opts))
-             _ (when reading-data
-                 (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
-             session (session/open (cond-> (assoc base-opts
-                                                  :sources sources
-                                                  :post-source-ops (:ops reading-data)
-                                                  :post-db-fn post-db-fn
-                                                  :datalevin-dir dir
-                                                  :backend kind)
-                                     engine-obj (assoc :engine engine-obj)))]
-         (reset! session-box session)
-         {:root root
-          :reading-errors (vec (or (:reading-errors reading-data) []))
-          :declaration-errors (:declaration-errors (session/snapshot session))
-          :readers-cache readers-cache
-          :synced-files synced-files
-          :session session})))))
+              :synced-files synced-files)))))
 
 (defn with-project-session
   "Opens a project session via `open-project-session`, invokes `(f info)`, and
@@ -618,7 +640,7 @@
                (seq (pkg-resolver/locked-clj-entries root)))))
 
 (defn session-backend
-  "Returns keyword `:datalevin`, `:memory`, or active engine kind describing
+  "Returns keyword `:database`, `:memory`, or active engine kind describing
    the session DB."
   [session]
   (if-let [eng (:engine @(:state session))]

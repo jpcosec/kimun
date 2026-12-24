@@ -60,7 +60,7 @@
 
 (deftest projection-documents-sync-incrementally
   (testing "memory engine" (check-incremental-projection-sync {:memory true}))
-  (testing "datalevin engine" (check-incremental-projection-sync {:datalevin true})))
+  (testing "database engine" (check-incremental-projection-sync {:engine :database})))
 
 (defn- full-ingests
   "Runs `f` counting the full projection re-ingests it triggers."

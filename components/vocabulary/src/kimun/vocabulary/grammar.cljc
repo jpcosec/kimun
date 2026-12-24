@@ -7,7 +7,7 @@
             [kimun.session.interface.session :as session]))
 
 (def ^:private grammar-cache
-  "Lazy cached in-memory grammar vocabulary db (avoids Datalevin 511B limit)."
+  "Lazy cached in-memory grammar vocabulary db (never stored)."
   (delay
     (let [s (session/open)]
       (try
@@ -18,6 +18,6 @@
 
 (defn grammar-db
   "A cached in-memory `kimun.kernel.graph.db` holding the grammar vocabularies
-   (`kimun.reasoner.core/grammar-prefixes`), without touching disk or Datalevin."
+   (`kimun.reasoner.core/grammar-prefixes`), without touching disk."
   []
   @grammar-cache)

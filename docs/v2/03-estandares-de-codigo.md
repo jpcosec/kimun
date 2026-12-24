@@ -51,9 +51,8 @@ Decisiones que siguen valiendo sobre bricks concretos:
   `kimun.clojure.interface/language`) y quien llama pasa `kimun.languages/default`.
   Agregar un lenguaje no los toca.
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
-  `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
-  seen, exec…); `kimun.host.default` compone la implementación estándar del host
-  Babashka/JVM.
+  `LazyMaps` en `kimun.host.core`); `kimun.host.interface` expone la implementación
+  estándar del host Babashka/JVM.
 
 ## 2. Compartimentación
 
@@ -61,7 +60,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   docstring del `ns`). Si hace falta un "y", son dos namespaces.
 - Tamaño orientativo: ≤ 300 líneas por namespace; ≤ 40 líneas por función.
 - Los bricks puros exponen funciones sobre **valores**: reciben el store/árbol/nodo y devuelven
-  uno nuevo. Las únicas funciones con efectos viven en los bricks de integración (`git`, `tree-sitter`, `datalevin`…) y terminan en `!`.
+  uno nuevo. Las únicas funciones con efectos viven en los bricks de integración (`git`, `tree-sitter`, `database`…) y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
   `:store/error`, `:store/stale`, `:graph/bad-literal`) y datos suficientes para reproducir el fallo. Nunca
@@ -107,8 +106,8 @@ Decisiones que siguen valiendo sobre bricks concretos:
   que cubren cada clase, cada relación y los casos borde (referencia rota, campo opcional
   ausente, documento fuera de perfil). Es la misma regla que el principio 1 de
   `sldb/docs/spec/mecanismos/disciplina-de-tests.md`.
-- Un test no deja nada fuera de su directorio temporal: las bases efímeras
-  (Datalevin) se borran al cerrarse (`kimun.datalevin.core/close-conn`).
+- Un test no deja nada fuera de su directorio temporal: las bases usan `:mem`; las de
+  reapertura viven en ese directorio y se borran con él.
 
 ## 6. Aplicación
 

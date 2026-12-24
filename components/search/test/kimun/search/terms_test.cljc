@@ -7,15 +7,15 @@
             [kimun.search.core :as corpus]))
 
 (def ^:private db
-  {:propositions [{:r "p/knows" :a {:term "store/datalevin"} :b {:term "store/compact-dir"}}
-                  {:r "p/uses" :a {:term "store/compact-dir"} :b {:term "store/datalevin"}}
-                  {:r "rdfs/subClassOf" :a {:term "store/datalevin"} :b {:term "store/Engine"}}
+  {:propositions [{:r "p/knows" :a {:term "store/lmdbstore"} :b {:term "store/compact-dir"}}
+                  {:r "p/uses" :a {:term "store/compact-dir"} :b {:term "store/lmdbstore"}}
+                  {:r "rdfs/subClassOf" :a {:term "store/lmdbstore"} :b {:term "store/Engine"}}
                   {:r "p/isa" :a {:term "ui/dashboard"} :b {:term "store/Engine"}}
-                  {:r "vocab.dcterms/title" :a {:term "store/datalevin"} :b {:literal "Datalevin store" :lang "en"}}
+                  {:r "vocab.dcterms/title" :a {:term "store/lmdbstore"} :b {:literal "Lmdbstore store" :lang "en"}}
                   {:r "p/knows" :a {:term "ui/dashboard"} :b {:term "ui/view"}}]})
 
 (deftest search-terms-ranks-terms-not-files
-  (let [hits (corpus/search-terms-in-db db "datalevin compact" {:k 10 :ranker :bm25})]
+  (let [hits (corpus/search-terms-in-db db "lmdbstore compact" {:k 10 :ranker :bm25})]
     (is (seq hits))
     (testing "hit shape is exactly the K6 contract"
       (doseq [h hits]
@@ -23,14 +23,14 @@
         (is (= "bm25" (:ranker h)))
         (is (number? (:score h)))))
     (testing "both store terms rank above the unrelated ui terms"
-      (is (= #{"store/datalevin" "store/compact-dir"}
+      (is (= #{"store/lmdbstore" "store/compact-dir"}
              (set (map :id (take 2 hits))))))
-    (is (= hits (corpus/search-terms-in-db db "datalevin compact" {:k 10 :ranker :bm25}))
+    (is (= hits (corpus/search-terms-in-db db "lmdbstore compact" {:k 10 :ranker :bm25}))
         "deterministic: same query, same order")))
 
 (deftest search-terms-title-tags-and-class-filter
-  (let [hits (corpus/search-terms-in-db db "datalevin" {:ranker :bm25})]
-    (is (= "Datalevin store" (:title (first hits)))
+  (let [hits (corpus/search-terms-in-db db "lmdbstore" {:ranker :bm25})]
+    (is (= "Lmdbstore store" (:title (first hits)))
         "title is the declared dcterms:title when there is one")
     (is (some #{"store/Engine"} (:tags (first hits)))
         "tags are the term's ancestors (declared subClassOf)")
@@ -40,7 +40,7 @@
     (let [hits (corpus/search-terms-in-db db "engine"
                                           {:class "store/Engine" :ranker :bm25})]
       (is (seq hits))
-      (is (every? #{"store/datalevin" "store/Engine" "ui/dashboard"} (map :id hits)))
+      (is (every? #{"store/lmdbstore" "store/Engine" "ui/dashboard"} (map :id hits)))
       (is (contains? (set (map :id hits)) "ui/dashboard")
           "an instance of the class is kept, not only the class and subclasses")))
   (testing ":k caps the hits"
@@ -66,7 +66,7 @@
 
 (deftest search-eval-gives-rank-hit-and-mrr
   ;; tutor_apoe (2026-12-15): evaluate the search against a question set
-  (let [qs [{"id" "q1" "question" "datalevin" "expected_atom_ids" ["datalevin"]
+  (let [qs [{"id" "q1" "question" "lmdbstore" "expected_atom_ids" ["lmdbstore"]
              "expected_tags" ["store/Engine"]}
             {"id" "q2" "question" "dashboard" "expected_atom_ids" ["ui/dashboard"]}
             {"id" "q3" "question" "nothing matches this" "expected_atom_ids" ["missing"]}
@@ -92,28 +92,28 @@
         iface-s (requiring-resolve 'kimun.search.interface.search/search-terms)
         open (requiring-resolve 'kimun.session.interface.session/open)
         s (open {:host @(requiring-resolve 'kimun.host.interface/host)})]
-    (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3 :ranker :bm25})))))
+    (is (= "store/lmdbstore" (:id (first (iface-db db "lmdbstore" {:k 3 :ranker :bm25})))))
     (is (vector? (iface-s s "anything" {:k 3 :ranker :bm25})) "the session variant answers over the session's db")))
 
 (deftest embeddings-rank-when-active-and-bm25-otherwise
   ;; owner (2026-12-16): optional embeddings, offered and used once active
   (let [fake (fn [texts]
-               ;; a 2-d embedding: "datalevin" texts point along x, the rest along y
-               (mapv (fn [s] (if (re-find #"(?i)datalevin|almac" s) [1.0 0.0] [0.0 1.0])) texts))]
+               ;; a 2-d embedding: "lmdbstore" texts point along x, the rest along y
+               (mapv (fn [s] (if (re-find #"(?i)lmdbstore|almac" s) [1.0 0.0] [0.0 1.0])) texts))]
     (testing ":ranker :embedding ranks purely by the embedder and says so"
       (let [hits (corpus/search-terms-in-db db "almacén" {:k 2 :embed-fn fake :ranker :embedding})]
-        (is (= "store/datalevin" (:id (first hits))) "semantic match with no lexical overlap")
+        (is (= "store/lmdbstore" (:id (first hits))) "semantic match with no lexical overlap")
         (is (every? #(= "embedding" (:ranker %)) hits))))
     (testing "by default, with an active embedder, BM25 and embeddings are fused (RRF)"
       (let [hits (corpus/search-terms-in-db db "almacén" {:k 2 :embed-fn fake})]
-        (is (= "store/datalevin" (:id (first hits))))
+        (is (= "store/lmdbstore" (:id (first hits))))
         (is (every? #(= "hybrid" (:ranker %)) hits))))
     (testing "an embedder that fails falls back to BM25"
-      (let [hits (corpus/search-terms-in-db db "datalevin" {:k 2 :embed-fn (constantly nil)})]
+      (let [hits (corpus/search-terms-in-db db "lmdbstore" {:k 2 :embed-fn (constantly nil)})]
         (is (every? #(= "bm25" (:ranker %)) hits))))
     (testing ":ranker :bm25 forces the lexical ranker even with an embedder"
       (is (every? #(= "bm25" (:ranker %))
-                  (corpus/search-terms-in-db db "datalevin" {:k 2 :embed-fn fake :ranker :bm25}))))))
+                  (corpus/search-terms-in-db db "lmdbstore" {:k 2 :embed-fn fake :ranker :bm25}))))))
 
 (deftest vocabulary-terms-are-out-unless-asked
   ;; legos (2026-12-16): imported vocab.* terms crowded out the project's pieces

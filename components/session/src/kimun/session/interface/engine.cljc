@@ -8,10 +8,6 @@
 
 (defn close-engine! "Delegates to `kimun.session.engine/close-engine!`; see the component interface." [& args] (apply impl/close-engine! args))
 
-(defn compact-dir! "Delegates to `kimun.session.engine/compact-dir!`; see the component interface." [& args] (apply impl/compact-dir! args))
-
-(defn datalevin-available? "Delegates to `kimun.session.engine/datalevin-available?`; see the component interface." [& args] (apply impl/datalevin-available? args))
-
 (defn engine-kind "Delegates to `kimun.session.engine/engine-kind`; see the component interface." [& args] (apply impl/engine-kind args))
 
 (defn hydrate-db "Delegates to `kimun.session.engine/hydrate-db`; see the component interface." [& args] (apply impl/hydrate-db args))
@@ -20,10 +16,12 @@
 
 (defn load-engine-configs "Delegates to `kimun.session.engine/load-engine-configs`; see the component interface." [& args] (apply impl/load-engine-configs args))
 
-(defn make-datalevin-engine "Delegates to `kimun.session.engine/make-datalevin-engine`; see the component interface." [& args] (apply impl/make-datalevin-engine args))
+(defn make-database-engine "Delegates to `kimun.session.engine/make-database-engine`; see the component interface." [& args] (apply impl/make-database-engine args))
 
 (defn open-warm! "Delegates to `kimun.session.engine/open-warm!`; see the component interface." [& args] (apply impl/open-warm! args))
 
 (defn read-watermark "Delegates to `kimun.session.engine/read-watermark`; see the component interface." [& args] (apply impl/read-watermark args))
 
 (defn query-engine "Delegates to `kimun.session.engine/query-engine` (EngineStore protocol method); see the component interface. Used by the multiprocess session fixture." [& args] (apply impl/query-engine args))
+
+(defn engine-warnings "Delegates to `kimun.session.engine/engine-warnings`; see the component interface." [& args] (apply impl/engine-warnings args))

@@ -229,7 +229,7 @@
   [root opts]
   (let [kind (cond
                (:memory opts) :memory
-               (or (:datalevin opts) (fs/directory? (fs/path root ".kimun" "datalevin"))) :datalevin
+               (:engine opts) (name (:engine opts))
                :else :auto)]
     {:kind kind
      :read-only (boolean (:read-only opts))
@@ -294,6 +294,7 @@
                                                                   :reading-mem-cache reading-mem-cache))
               fresh {:session (:session info)
                      :declaration-errors (:declaration-errors info)
+                     :warnings (:warnings info)
                      :readers-cache (:readers-cache info)
                      :synced-files (:synced-files info)
                      :stat-sig stat-sig
@@ -331,7 +332,7 @@
         (get-in st' [:sessions sess-key])))))
 
 (defn ensure-session!
-  "Returns cached `{:session :declaration-errors :readers-cache :synced-files :stat-sig}`
+  "Returns cached `{:session :declaration-errors :warnings :readers-cache :synced-files :stat-sig}`
    entry for `sess-key`, updating incrementally when files changed or opening one via
    `eval-cache` and `reading-mem-cache`."
   [root state-atom sess-key stat-sig opts]
@@ -344,6 +345,7 @@
                                                                           :reading-mem-cache reading-mem-cache))
                       fresh {:session (:session info)
                              :declaration-errors (:declaration-errors info)
+                             :warnings (:warnings info)
                              :readers-cache (:readers-cache info)
                              :synced-files (:synced-files info)
                              :stat-sig stat-sig}]
@@ -483,7 +485,7 @@
         (reload-session! root state-atom sess-key session eval-cache reading-mem-cache)))))
 
 (defn close-sessions!
-  "Closes every open session held in `state-atom` (Datalevin included)."
+  "Closes every open session held in `state-atom` (databases included)."
   [state-atom]
   (let [sessions (:sessions @state-atom)]
     (swap! state-atom assoc :sessions {})

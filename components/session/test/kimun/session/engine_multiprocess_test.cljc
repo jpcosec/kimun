@@ -1,42 +1,38 @@
 (ns kimun.session.engine-multiprocess-test
-  "Two processes on one durable Datalevin store, as the resident and a cold `kimun` on
-   the same repo: A opens it, B rebuilds it, then A writes a delta on its open
-   connection; a third process must see A's write. With the old rebuild (a sibling
-   directory swapped by rename) A wrote into the moved environment and the write was
-   lost (C saw 1 proposition), or the store was left unreadable (`MDB_PROBLEM`)."
-  (:require [kimun.test-util.interface :as ktu]
+  "Two processes on one project: Datomic Local lets only one hold the store, so the
+   other works in memory and says so, without waiting."
+  (:require [kimun.project-session.interface :as project-session]
+            [kimun.session.interface.session :as session]
+            [kimun.test-util.interface :as ktu]
             [babashka.fs :as fs]
             [babashka.process :as p]
-            [clojure.string :as str]
             [clojure.test :refer [deftest is]]))
 
-(defn- role [r store sig]
-  (p/process ["bb" "-cp" (ktu/project-classpath) "-f" "test/fixtures/engine/two_processes.clj" r store sig]
-             {:out :string :err :string}))
-
-(deftest a-write-after-another-process-rebuilt-the-store-is-kept
-  (let [tmp (str (fs/create-temp-dir {:prefix "kimun-two-proc-"}))
-        store (str tmp "/store")]
+(deftest a-held-database-leaves-the-session-in-memory
+  (let [proj (str (ktu/temp-dir "kimun-two-proc-"))
+        sig (str (ktu/temp-dir "kimun-two-proc-sig-"))]
     (try
-      (let [a (role "a" store tmp)
-            b (role "b" store tmp)
-            out-b (:out @b)
-            out-a (:out @a)
-            out-c (:out @(role "c" store tmp))]
-        (is (str/includes? out-b "B rebuilt") out-b)
-        (is (not (str/includes? out-a "FAILED")) out-a)
-        (is (str/includes? out-c "C sees 2 propositions") out-c)
-        (is (= ["store"] (map fs/file-name (filter fs/directory? (fs/list-dir tmp "store*"))))
-            "no sibling store directories are left behind"))
-      (finally (fs/delete-tree tmp)))))
-
-(deftest processes-creating-the-store-at-once-all-succeed
-  ;; Three processes open a store that does not exist yet. Without the open lock one
-  ;; created it and the others failed with "Database requires migration" (2026-12-10).
-  (let [tmp (str (fs/create-temp-dir {:prefix "kimun-create-race-"}))
-        store (str tmp "/store")]
-    (try
-      (let [outs (mapv deref (mapv (fn [_] (role "w" store tmp)) (range 3)))]
-        (doseq [o outs]
-          (is (str/includes? (:out o) "W ok") (str (:out o) (:err o)))))
-      (finally (fs/delete-tree tmp)))))
+      (fs/create-dirs (fs/path proj "kimun"))
+      (spit (str (fs/path proj "kimun" "m.clj")) "(ns two.m)\n(relation r \"R\")\n(r a b)\n")
+      (let [holder (p/process [(str (fs/path (System/getProperty "java.home") "bin" "java"))
+                               "-cp" (System/getProperty "java.class.path") "clojure.main"
+                               "test/fixtures/engine/two_processes.clj"
+                               (str (fs/path proj ".kimun" "database")) "main" sig]
+                              {:out :string :err :string})]
+        (loop [n 0]
+          (when (and (< n 600) (not (fs/exists? (fs/path sig "ready"))) (.isAlive (:proc holder)))
+            (Thread/sleep 100)
+            (recur (inc n))))
+        (is (fs/exists? (fs/path sig "ready")))
+        (try
+          (let [{:keys [session warnings]} (project-session/open-project-session proj {:engine :database})]
+            (try
+              (is (= :memory (project-session/session-backend session)))
+              (is (re-find #"working in memory" (str (first warnings))) (pr-str warnings))
+              (finally (session/close! session))))
+          (finally
+            (spit (str (fs/path sig "done")) "")
+            (is (zero? (:exit @holder)) (:err @holder)))))
+      (finally
+        (fs/delete-tree proj)
+        (fs/delete-tree sig)))))

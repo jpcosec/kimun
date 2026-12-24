@@ -59,7 +59,7 @@
         kimun/surface      {:local/root "../../components/surface"}
         kimun/command      {:local/root "../../components/command"}
         kimun/contract     {:local/root "../../components/contract"}
-        kimun/datalevin    {:local/root "../../components/datalevin"}
+        kimun/database     {:local/root "../../components/database"}
         kimun/git          {:local/root "../../components/git"}
         kimun/host         {:local/root "../../components/host"}
         kimun/tree-sitter  {:local/root "../../components/tree-sitter"}

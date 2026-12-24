@@ -26,6 +26,7 @@
    "clj-yaml." 'clj-commons/clj-yaml
    "clojure.test.check" 'org.clojure/test.check
    "clojure.tools.reader" 'org.clojure/tools.reader
+   "datomic." 'com.datomic/local
    "org.httpkit." 'http-kit/http-kit
    "rewrite-clj." 'rewrite-clj/rewrite-clj
    "sci." 'org.babashka/sci})
@@ -93,14 +94,15 @@
    without removing the entry fails `bb lint`."
   {"declare" 5250
    "models"  3100
-   "ops"     4650
-   "session" 2900})
+   "ops"     4650})
 
 (def requiring-resolve-allowlist
   "Namespaces permitted to invoke `(requiring-resolve ...)`."
   #{"kimun.command.code-mode-worker"
     "kimun.command.core"
     "kimun.command.interface"
+    ;; Datomic Local does not load in Babashka: it is resolved on first use
+    "kimun.database.core"
     "kimun.mcp.mcp"
     "kimun.service.core"})
 

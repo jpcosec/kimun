@@ -43,7 +43,7 @@
                    :when '[:find ?p :where [?p :prop/r "demo/explica"]]}}
            (dissoc h :at)))
     (is (= #{["h"]} (datalog/datalog-q d '[:find ?n :where [?e :hook/name ?n]]))
-        "Datalevin gets :hook/name")
+        "Lmdbstore gets :hook/name")
     (testing "an invalid spec or a blank doc is action/invalid-hook"
       (doseq [bad [{:on #{:after}} {:on #{}} {:effect :notify} {:scope :write-outside}
                    {:when "x"} {:run nil} {:extra 1}]]
