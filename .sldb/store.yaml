@@ -270,7 +270,6 @@ include:
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
   - desk/tasks/task-partir-rdf-por-lo-que-cada-parte-es.md
-  - desk/tasks/task-partir-models-por-lo-que-cada-parte-es.md
   - desk/tasks/task-partir-pkg-por-lo-que-cada-parte-es.md
   - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
   - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
@@ -278,20 +277,12 @@ include:
   - desk/tasks/task-partir-workspace-io-analysis-y-views-y-dejar-seen-solo-con-el-puntero.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/preflight-1.md
-    name: review-task-partir-declare-por-lo-que-cada-parte-es-preflight-1
-  - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/bundle-1.md
-    name: review-task-partir-declare-por-lo-que-cada-parte-es-bundle-1
-  - path: desk/reviews/task-disenar-y-probar-el-componente-database-sobre-datomic-local/preflight-1.md
-    name: review-task-disenar-y-probar-el-componente-database-sobre-datomic-local-preflight-1
   - path: desk/reviews/task-partir-rdf-por-lo-que-cada-parte-es/preflight-1.md
     name: review-task-partir-rdf-por-lo-que-cada-parte-es-preflight-1
   - path: desk/reviews/task-partir-pkg-por-lo-que-cada-parte-es/preflight-1.md
     name: review-task-partir-pkg-por-lo-que-cada-parte-es-preflight-1
   - path: desk/reviews/task-partir-models-por-lo-que-cada-parte-es/preflight-1.md
     name: review-task-partir-models-por-lo-que-cada-parte-es-preflight-1
-  - path: desk/reviews/task-disenar-y-probar-el-componente-database-sobre-datomic-local/bundle-1.md
-    name: review-task-disenar-y-probar-el-componente-database-sobre-datomic-local-bundle-1
   - path: desk/reviews/task-partir-pkg-por-lo-que-cada-parte-es/bundle-1.md
     name: review-task-partir-pkg-por-lo-que-cada-parte-es-bundle-1
   - path: desk/reviews/task-partir-rdf-por-lo-que-cada-parte-es/bundle-1.md
@@ -325,9 +316,6 @@ include:
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md
-- model: TaskDocsDoc
-  paths:
-  - desk/tasks/task-disenar-y-probar-el-componente-database-sobre-datomic-local.md
 graph_backend: networkx
 policy: {}
 project_graph:

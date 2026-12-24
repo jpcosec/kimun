@@ -52,6 +52,8 @@ lectores, vistas) no son bricks: los carga el componente `pkg` al correr.
 - **`clojure -M:poly test`** corre solo los tests de lo que cambió desde el tag `stable-main` y de lo
   que depende de eso. CI mueve ese tag cuando `main` queda en verde: antes, `git fetch --tags --force`.
   Los tests corren desde el project `kimun`, en un proceso aparte (`workspace.edn`).
+  Si el cambio toca `.github/workflows/`, GitHub no deja que CI mueva el tag y el job `stable` falla:
+  con los otros jobs en verde, se mueve a mano (`git tag -f stable-main SHA && git push -f origin stable-main`).
 - **`scripts/test_jvm.sh [FILTRO…]`** corre la suite completa en la JVM, repartida en procesos.
 - **`clojure -M:dev:test`** abre el REPL con todo el código.
 - **`bb lint`** revisa lo que `poly` no cubre (`03`); `bb arch`, que kimun se lee a sí mismo sin ciclos;
