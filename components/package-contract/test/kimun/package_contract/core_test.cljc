@@ -7,7 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.analysis.interface.io :as analysis-io]
+            [kimun.graph-analysis.interface.graph-analysis :as analysis-io]
             [kimun.declaration.interface :as declare]
             [kimun.typed-document.interface :as typed-document]
             [kimun.notation.interface.spec-export :as spec-export]

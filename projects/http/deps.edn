@@ -3,8 +3,8 @@
         kimun/resources {:local/root "../../resources"}
         kimun/http         {:local/root "../../bases/http"}
         kimun/action       {:local/root "../../components/action"}
-        kimun/analysis     {:local/root "../../components/analysis"}
         kimun/anchoring    {:local/root "../../components/anchoring"}
+        kimun/ast-compact  {:local/root "../../components/ast-compact"}
         kimun/base         {:local/root "../../components/base"}
         kimun/clojure      {:local/root "../../components/clojure"}
         kimun/code         {:local/root "../../components/code"}
@@ -12,8 +12,14 @@
         kimun/declaration  {:local/root "../../components/declaration"}
         kimun/doc-generator {:local/root "../../components/doc-generator"}
         kimun/document-editor {:local/root "../../components/document-editor"}
+        kimun/graph-analysis {:local/root "../../components/graph-analysis"}
+        kimun/graph-model  {:local/root "../../components/graph-model"}
+        kimun/journal      {:local/root "../../components/journal"}
+        kimun/language-contract {:local/root "../../components/language-contract"}
         kimun/name-resolution {:local/root "../../components/name-resolution"}
+        kimun/project-files {:local/root "../../components/project-files"}
         kimun/proposition  {:local/root "../../components/proposition"}
+        kimun/session-command {:local/root "../../components/session-command"}
         kimun/source-reading {:local/root "../../components/source-reading"}
         kimun/detector     {:local/root "../../components/detector"}
         kimun/errors       {:local/root "../../components/errors"}
@@ -25,6 +31,7 @@
         kimun/selector {:local/root "../../components/selector"}
         kimun/extractor {:local/root "../../components/extractor"}
         kimun/renderer {:local/root "../../components/renderer"}
+        kimun/text-edit    {:local/root "../../components/text-edit"}
         kimun/typed-document {:local/root "../../components/typed-document"}
         kimun/notation     {:local/root "../../components/notation"}
         kimun/contributor  {:local/root "../../components/contributor"}
@@ -58,10 +65,8 @@
         kimun/scxml        {:local/root "../../components/scxml"}
         kimun/session      {:local/root "../../components/session"}
         kimun/support      {:local/root "../../components/support"}
-        kimun/trees        {:local/root "../../components/trees"}
         kimun/typing       {:local/root "../../components/typing"}
         kimun/views        {:local/root "../../components/views"}
-        kimun/workspace-io {:local/root "../../components/workspace-io"}
         kimun/yaml         {:local/root "../../components/yaml"}}
  :aliases {:test {:extra-paths []
                   :extra-deps {}}}}

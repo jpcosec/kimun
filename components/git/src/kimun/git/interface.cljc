@@ -1,7 +1,8 @@
 (ns kimun.git.interface
-  "What git knows of a repo: its files, commits and changes, and the pointer to the last
-   commit looked at (`.kimun/seen.edn`)."
-  (:require [kimun.git.core :as impl]
+  "What git knows of a repo: its files, commits and changes, the pointer to the last commit
+   looked at (`.kimun/seen.edn`) and who writes and when."
+  (:require [kimun.git.author :as author]
+            [kimun.git.core :as impl]
             [kimun.git.pointer :as pointer]))
 
 (defn blob-hashes "Delegates to `kimun.git.core/blob-hashes`; see the component interface." [& args] (apply impl/blob-hashes args))
@@ -29,3 +30,9 @@
 (defn read-pointer "Delegates to `kimun.git.pointer/read-pointer`; see the component interface." [& args] (apply pointer/read-pointer args))
 
 (defn write-pointer! "Delegates to `kimun.git.pointer/write-pointer!`; see the component interface." [& args] (apply pointer/write-pointer! args))
+
+(defn now-iso "Delegates to `kimun.git.author/now-iso`; see the component interface." [& args] (apply author/now-iso args))
+
+(defn resolve-author "Delegates to `kimun.git.author/resolve-author`; see the component interface." [& args] (apply author/resolve-author args))
+
+(defn sdk-author "Delegates to `kimun.git.author/sdk-author`; see the component interface." [& args] (apply author/sdk-author args))

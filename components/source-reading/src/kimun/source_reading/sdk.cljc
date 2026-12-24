@@ -11,7 +11,7 @@
             [kimun.source-reading.interface.project :as project]
             [kimun.support.interface.support :as support]
             [kimun.views.interface.views :as views]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- with-certainty
   "Annotates the answer `vd` of `views/view-data` with the certainty map `cert`

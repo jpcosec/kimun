@@ -12,7 +12,7 @@
             [kimun.host.interface :as host]
             [kimun.http.core :as http]
             [kimun.mcp.mcp :as mcp]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))

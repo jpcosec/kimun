@@ -27,7 +27,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as hash]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.trees.interface.language :as language]
+            [kimun.language-contract.interface :as language]
             [kimun.code.grammars :as grammars]))
 
 ;; --- text --------------------------------------------------------------------------

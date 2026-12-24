@@ -8,7 +8,7 @@
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.sparql.interface.sparql :as sparql]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- anchor-resolution
   "The resolution of the anchors of `db` as the RDF export takes it (option

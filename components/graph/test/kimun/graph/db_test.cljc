@@ -6,7 +6,7 @@
             [kimun.graph.db :as db]
             [kimun.graph.hierarchy :as hierarchy]
             [kimun.graph.types :as types]
-            [kimun.views.interface.graph :as graph-db]))
+            [kimun.graph-model.interface :as graph-db]))
 
 (def h host/host)
 

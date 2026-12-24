@@ -6,7 +6,7 @@
    atomically saves edited blocks back to disk."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.analysis.interface.ast-compact :as ast-compact]
+            [kimun.ast-compact.interface :as ast-compact]
             [kimun.tree-sitter.interface :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]

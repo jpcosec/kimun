@@ -50,13 +50,13 @@
       (is (= :cli/usage (err-type #(stores-cmd/dispatch "changed" [] {:since 42} {:cwd "/p" :env {}})))))))
 
 (defn- health-eval
-  "An `ops-stores/eval-ro` stub returning `[certainty anchors]`."
+  "An `project-session/eval-ro` stub returning `[certainty anchors]`."
   [cert ancs]
   (fn [_ & _] [cert ancs]))
 
 (deftest health-verdict-from-certainty-and-anchors
   (with-redefs [project-session/project-root identity
-                ops-stores/eval-ro (health-eval {:a :moved :b :loose :c :ok}
+                project-session/eval-ro (health-eval {:a :moved :b :loose :c :ok}
                                                  [{:ref "x" :status :stale}
                                                   {:ref "a" :status :moved}])]
     (let [e (stores-cmd/dispatch "health" [] {} {:cwd "/p"})]
@@ -65,13 +65,13 @@
       (is (= {:verdict "needs-human" :status "needs-human"
               :moved [:a] :loose [:b] :missing ["a" "x"]} (:data e)))))
   (with-redefs [project-session/project-root identity
-                ops-stores/eval-ro (health-eval {:b :loose :c :ok}
+                project-session/eval-ro (health-eval {:b :loose :c :ok}
                                                  [{:ref "c" :status :resolved}])]
     (let [e (stores-cmd/health [] {} {:cwd "/p"})]
       (is (= "degraded" (get-in e [:data :verdict])))
       (is (= [:b] (get-in e [:data :loose])))))
   (with-redefs [project-session/project-root identity
-                ops-stores/eval-ro (health-eval {:c :ok} [{:ref "c" :status :resolved}])]
+                project-session/eval-ro (health-eval {:c :ok} [{:ref "c" :status :resolved}])]
     (let [e (stores-cmd/health [] {} {:cwd "/p"})]
       (is (= "ok" (get-in e [:data :verdict]))))))
 

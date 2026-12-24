@@ -8,15 +8,16 @@
             [kimun.project-session.interface :as project-session]
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.projection.write :as write]
+            [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.sdk.interface :as sdk-compose]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]
-            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+            [kimun.project-files.interface.sdk :as project-files-sdk]))
 
 (def ^:private test-sdk
   "The SDK of the sessions under test: the groups whose functions they name."
-  (sdk-compose/compose [project-writer-sdk/group workspace-io-sdk/group] []))
+  (sdk-compose/compose [project-writer-sdk/group project-files-sdk/group journal-sdk/group] []))
 
 (deftest save-many-atomic-commit-and-validation-isolation
   (let [root (ktu/temp-dir "kimun-write-tx-")

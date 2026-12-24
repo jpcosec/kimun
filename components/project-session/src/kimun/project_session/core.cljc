@@ -623,3 +623,24 @@
   (if-let [eng (:engine @(:state session))]
     (engine/engine-kind eng)
     :memory))
+
+(defn eval-ro
+  "Opens a read-only in-memory project session at `root`, evaluates `forms`, and
+   returns the vector of unwrapped `:value`s. `sdk` is the SDK of the session."
+  [sdk root & forms]
+  (with-project-session
+   (str root)
+   {:memory true :read-only true :sdk sdk}
+   (fn [{:keys [session]}]
+     (mapv #(:value (session/eval! session %)) forms))))
+
+(defn eval-rw
+  "Like `eval-ro` but writable: opens a project session at `root` that may write
+   (through the SDK writers, the activity log), evaluates `forms`, returns their
+   unwrapped `:value`s."
+  [sdk root & forms]
+  (with-project-session
+   (str root)
+   {:memory true :sdk sdk}
+   (fn [{:keys [session]}]
+     (mapv #(:value (session/eval! session %)) forms))))

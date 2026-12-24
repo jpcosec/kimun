@@ -6,9 +6,9 @@
             [kimun.declaration-files.interface.declaration-files :as ops-decl]
             [kimun.project-writer.interface.project-writer :as writer]
             [kimun.session.interface.session :as session]
-            [kimun.workspace-io.interface.activity :as activity]
-            [kimun.workspace-io.interface.author :as author]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.git.interface :as git]
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (def ^:private catalog
   [{:name "retract!"
@@ -25,7 +25,7 @@
         ensure-writable! (fn [op] (err/ensure-writable! allow-writes? op))
         read-now (sdk-files/project-reader root)
         current-db #(session/box-db session-box)
-        author-of (fn [by] (author/sdk-author root by))
+        author-of (fn [by] (git/sdk-author root by))
         target-context (fn [to] (writer/target-context root read-now to))
         retract-impl! (fn [prop-id opts]
                         (ensure-writable! "retract!")

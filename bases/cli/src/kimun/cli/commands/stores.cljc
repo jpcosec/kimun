@@ -8,7 +8,7 @@
             [kimun.cli.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
-            [kimun.workspace-io.interface.author :as author]
+            [kimun.git.interface :as git]
             [kimun.detector.interface :as detector]
             [kimun.project-session.interface :as project-session]
             [kimun.seen.interface :as ops-stores]))
@@ -42,10 +42,10 @@
 (defn- sense-data
   "Computes Sostén `{:mode :once :observed-at :certainty :consequences}` (+ `:changed` when in git)."
   [sdk root sdir]
-  (let [[cert cons] (ops-stores/eval-ro sdk root '(certainty) '(consequences))
+  (let [[cert cons] (project-session/eval-ro sdk root '(certainty) '(consequences))
         chg (ops-stores/safe-git-changed sdk root sdir)]
     (cond-> {:mode :once
-             :observed-at (author/now-iso)
+             :observed-at (git/now-iso)
              :certainty cert
              :consequences cons}
       (some? chg) (assoc :changed chg))))
@@ -67,7 +67,7 @@
     (err/raise :cli/usage "`stores health` takes no positional arguments"
                {:group "stores" :subcommand "health" :args (vec args)}))
   (let [root (project-session/project-root (or cwd "."))
-        [cert ancs] (ops-stores/eval-ro (:sdk opts) root '(certainty) '(anchors))
+        [cert ancs] (project-session/eval-ro (:sdk opts) root '(certainty) '(anchors))
         moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))
         loose (vec (sort (for [[k st] cert :when (= :loose st)] k)))
         missing (vec (distinct (sort (for [row ancs
@@ -157,13 +157,13 @@
         runtime (Runtime/getRuntime)]
     (.addShutdownHook runtime hook)
     (try
-      (emit-line! {:event "started" :started-at (author/now-iso) :interval-ms interval-ms :beats beats})
+      (emit-line! {:event "started" :started-at (git/now-iso) :interval-ms interval-ms :beats beats})
       (let [det (detector/open-detector root {:tolerant? true :memory? true :sdk (:sdk opts)})]
         (reset! detector-box det)
         (loop [n 0 errors 0]
           (if (or (realized? stop) (and beats (>= n beats)))
             (do
-              (emit-line! {:event "stopped" :stopped-at (author/now-iso) :beats n :errors errors :reason "completed"})
+              (emit-line! {:event "stopped" :stopped-at (git/now-iso) :beats n :errors errors :reason "completed"})
               (with-meta (env/ok "stores heartbeat" {:data {:beats n :errors errors}})
                 {:streamed true}))
             (let [b-box (atom nil)
@@ -174,10 +174,10 @@
                   _ (emit-line! (if ok?
                                   {:event "beat"
                                    :beat (inc n)
-                                   :at (author/now-iso)
+                                   :at (git/now-iso)
                                    :data (:data res)
                                    :detector (:detector @b-box)}
-                                  {:event "error" :beat (inc n) :at (author/now-iso) :error (:error res)}))
+                                  {:event "error" :beat (inc n) :at (git/now-iso) :error (:error res)}))
                   errs' (if ok? errors (inc errors))
                   n' (inc n)]
               (when-not (and beats (>= n' beats))

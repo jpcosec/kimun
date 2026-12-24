@@ -19,7 +19,7 @@
             [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.trees.interface.language :as language]
+            [kimun.language-contract.interface :as language]
             [kimun.code.interface.anchors :as code]))
 
 (defn- find-table

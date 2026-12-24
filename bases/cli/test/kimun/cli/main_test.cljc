@@ -104,7 +104,7 @@
               'kimun.cli.commands.vocab
               'kimun.cli.commands.fields
               'kimun.cli.commands.declare
-              'kimun.plugin.interface
+              'kimun.session-command.interface
               'kimun.cli.repl]
         merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
     (doseq [[k v] merged]

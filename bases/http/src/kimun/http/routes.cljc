@@ -7,7 +7,7 @@
             [kimun.document-fields.interface :as ops-models]
             [babashka.fs :as fs]
             [kimun.http.views :as v :refer [command-route run-command param]]
-            [kimun.workspace-io.interface.author :as author]
+            [kimun.git.interface :as git]
             [kimun.detector.interface :as detector]
             [kimun.http.sdk :as http-sdk]
             [kimun.envelope.interface :as env]))
@@ -241,7 +241,7 @@
       (or (not (string? to)) (str/blank? to)) (v/missing-parameter :to)
       (or (not (string? form)) (str/blank? form)) (v/missing-parameter :form)
       :else
-      (let [opts (cond-> {:by (author/resolve-author nil (:env ctx) (:cwd ctx) "kimun-http")}
+      (let [opts (cond-> {:by (git/resolve-author nil (:env ctx) (:cwd ctx) "kimun-http")}
                    (and (string? context) (seq context)) (assoc :context context))]
         (run-command ctx ["eval" "--" (str "(declare-add! " (pr-str to) " " (pr-str form) " " (pr-str opts) ")")])))))
 

@@ -41,7 +41,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   arranca una vez por proceso bb el adaptador Python de `adapters/semantic/` (stdio, una
   línea JSON por petición; nada escucha en un puerto) y guarda su estado en un átomo de la
   librería. De fuera usa `clojure.*`, `babashka.*` y `cheshire.*`.
-- **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.trees.language`
+- **Árboles y Anclaje no conocen ningún lenguaje** (2026-11-30): `kimun.language-contract.core`
   define el contrato (un mapa `:id :accepts? :locator :parts :find`, `:states` y
   `:unsupported` opcionales) y `kimun.anchoring.declared` ancla con los `:languages`
   que recibe. Markdown y Clojure son librerías (`kimun.markdown.anchors/language`,

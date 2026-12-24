@@ -1,6 +1,5 @@
 (ns kimun.seen.changed-test
-  "Tests of `kimun.seen.core`: the `.kimun/seen.edn` pointer, `changed-data` over git,
-   `write-project-file!` confinement and `eval-ro`."
+  "Tests of `kimun.seen.core`: the `.kimun/seen.edn` pointer, `changed-data` over git."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
@@ -85,17 +84,3 @@
     (testing "safe-git-changed answers nil outside a git repo and a map inside"
       (is (nil? (stores/safe-git-changed sdk (str (ktu/temp-dir "kimun-nogit-")) sdir)))
       (is (map? (stores/safe-git-changed sdk root sdir))))))
-
-(deftest write-project-file-stays-inside-the-project
-  (let [root (str (ktu/temp-dir "kimun-write-"))]
-    (is (= "docs/out.md" (stores/write-project-file! root "docs/out.md" "# Out\n")))
-    (is (= "# Out\n" (slurp (str (fs/path root "docs" "out.md")))))
-    (is (= :path/forbidden (err-type #(stores/write-project-file! root "../x.md" "x"))))
-    (is (= :path/forbidden (err-type #(stores/write-project-file! root "/tmp/x.md" "x"))))
-    (is (= :path/forbidden (err-type #(stores/write-project-file! root ".git/x" "x"))))
-    (fs/create-dirs (fs/path root "docs" "dir"))
-    (is (= :path/not-a-file (err-type #(stores/write-project-file! root "docs/dir" "x"))))))
-
-(deftest eval-ro-evaluates-in-a-read-only-session
-  (let [root (str (ktu/temp-dir "kimun-evalro-"))]
-    (is (= [3] (stores/eval-ro sdk root '(+ 1 2))))))

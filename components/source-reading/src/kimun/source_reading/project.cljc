@@ -10,7 +10,7 @@
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.source-reading.interface.reading :as reading]
             [kimun.support.interface.support :as support]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn read-all-propositions
   "Evaluates project declarations and optional `(reading ...)` assertions for

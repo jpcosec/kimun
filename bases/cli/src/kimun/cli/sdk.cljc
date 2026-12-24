@@ -1,32 +1,36 @@
 (ns kimun.cli.sdk
   "The groups of SDK functions the CLI offers to the sessions it opens."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
-            [kimun.analysis.interface.sdk :as analysis-sdk]
             [kimun.base.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
             [kimun.doc-generator.interface.sdk :as doc-generator-sdk]
             [kimun.document-editor.interface.sdk :as document-editor-sdk]
+            [kimun.graph-analysis.interface.sdk :as graph-analysis-sdk]
+            [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.notation.interface.sdk :as notation-sdk]
             [kimun.package-scaffold.interface.sdk :as package-scaffold-sdk]
             [kimun.pkg.interface.sdk :as pkg-sdk]
+            [kimun.project-files.interface.sdk :as project-files-sdk]
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.reference.interface.sdk :as reference-sdk]
             [kimun.sdk.interface :as sdk]
             [kimun.search.interface.sdk :as search-sdk]
             [kimun.semantic-engine.interface.sdk :as semantic-engine-sdk]
             [kimun.session.interface.repl :as repl]
+            [kimun.session.interface.sdk :as session-sdk]
             [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.source-reading.interface.sdk :as source-reading-sdk]
             [kimun.sparql.interface.sdk :as sparql-sdk]
             [kimun.typing.interface.sdk :as typing-sdk]
-            [kimun.vocabulary.interface.sdk :as vocabulary-sdk]
-            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+            [kimun.views.interface.sdk :as views-sdk]
+            [kimun.vocabulary.interface.sdk :as vocabulary-sdk]))
 
 (def groups
   "The groups of functions the CLI offers."
   [base-sdk/group
-   workspace-io-sdk/group
+   project-files-sdk/group
+   journal-sdk/group
    search-sdk/group
    source-reading-sdk/group
    project-writer-sdk/group
@@ -35,10 +39,12 @@
    amendment-sdk/group
    doc-generator-sdk/group
    contributor-sdk/group
+   views-sdk/group
+   session-sdk/group
    reference-sdk/group
    pkg-sdk/group
    package-scaffold-sdk/group
-   analysis-sdk/group
+   graph-analysis-sdk/group
    notation-sdk/group
    typing-sdk/group
    shacl-sdk/group

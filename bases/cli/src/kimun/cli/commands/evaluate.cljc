@@ -13,13 +13,13 @@
             [kimun.cli.commands.graph :as graph]
             [kimun.envelope.interface :as env]
             [kimun.declaration-files.interface.declaration-files :as ops-declare]
-            [kimun.seen.interface :as ops-stores]))
+            [kimun.project-session.interface :as project-session]))
 
 (defn- resolve-all
   "Resolves `symbols` in one read-only session: the terms, or a failure envelope
    (`eval/ambiguous` exit 2, `eval/missing` exit 1) for the first that does not resolve."
   [sdk cwd symbols]
-  (let [rs (apply ops-stores/eval-ro sdk cwd (map #(list 'resolve-symbol %) symbols))
+  (let [rs (apply project-session/eval-ro sdk cwd (map #(list 'resolve-symbol %) symbols))
         bad (first (remove #(= :resolved (:status %)) rs))]
     (cond
       (nil? bad) {:terms (mapv :term rs) :resolutions rs}
@@ -91,7 +91,7 @@
   (let [{:keys [terms failure]} (resolve-all (:sdk opts) cwd args)]
     (or failure
         (let [a (first terms)
-              [facts] (ops-stores/eval-ro (:sdk opts)
+              [facts] (project-session/eval-ro (:sdk opts)
                        cwd
                        (list 'let ['rows (list :results (list 'about a {:exact true}))]
                              (list 'vec
@@ -116,7 +116,7 @@
       (env/failure :eval/ambiguous
                    (str "`" a "` in state `" (:state hit) "` accepts " (count events) " events; name one: kimun next " a " --advance --event E")
                    {:term a :events events} 2)
-      (let [[t] (ops-stores/eval-ro sdk cwd (list 'scxml-transition (:machine hit) a event))]
+      (let [[t] (project-session/eval-ro sdk cwd (list 'scxml-transition (:machine hit) a event))]
         (if-not (:allowed? t)
           (env/failure :action/rejected (str "transition `" event "` is not allowed: " (name (or (:reason t) :blocked)))
                        (select-keys t [:reason :blocked :from :event]) 3)
@@ -125,7 +125,7 @@
                              (list 'assert! (:property m) {:term (:node m)} v
                                    (cond-> {:reason (str "kimun next --advance: " event " (" (:from t) " -> " (:target t) ")")}
                                      rid (assoc :replaces rid)))))
-                res (apply ops-stores/eval-rw sdk cwd forms)]
+                res (apply project-session/eval-rw sdk cwd forms)]
             (env/ok "next" {:data {:term a :machine (:machine hit) :from (:from t) :to (:target t)
                                    :event event :written (count res)}})))))))
 
@@ -141,10 +141,10 @@
               ;; the machine where A has a real state ({:state s}); not-target, none,
               ;; ambiguous or unbound answers are no state (the session exposes only
               ;; the two-argument scxml-current-state)
-              [machines] (ops-stores/eval-ro (:sdk opts) cwd '(scxml-machines))
+              [machines] (project-session/eval-ro (:sdk opts) cwd '(scxml-machines))
               ms (vec (map :id machines))
               states (when (seq ms)
-                       (apply ops-stores/eval-ro (:sdk opts) cwd (map #(list 'scxml-current-state % a) ms)))
+                       (apply project-session/eval-ro (:sdk opts) cwd (map #(list 'scxml-current-state % a) ms)))
               hit (first (keep (fn [[mid s]] (when (and (map? s) (:state s)) {:machine mid :state (:state s)}))
                                (map vector ms states)))]
           (if-not hit

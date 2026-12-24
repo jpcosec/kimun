@@ -2,7 +2,7 @@
   "Corpus operations of the Kernel SDK over the project's files: link recovery and lint, section search, text search and BM25 ranking."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.analysis.interface.search :as text-search]
+            [kimun.search.text :as text-search]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as graph-db]
@@ -11,7 +11,7 @@
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
             [kimun.links.interface.recovery :as links-recovery]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- term-title
   "The display title of a term: its last dotted/slashed segment, underscores

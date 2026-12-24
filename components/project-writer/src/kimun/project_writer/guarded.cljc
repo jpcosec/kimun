@@ -13,8 +13,8 @@
             [kimun.shacl.interface.shacl :as shacl]
             [kimun.session.interface.session :as session]
             [kimun.vocabulary.interface.vocabulary :as grammar]
-            [kimun.workspace-io.interface.activity :as activity]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn session-executor
   "The `kimun.action.executor/Executor` of `session`: runs a hook's `:run`
@@ -139,7 +139,7 @@
    check; a rejection raises `:action/rejected` and nothing is written), then
    `reload-fn` (when given), then what those hooks calculated, observed or
    proposed added to the session. The write itself goes through the activity
-   funnel (`kimun.workspace-io.activity/record-write!`): the answer gains `:activity`,
+   funnel (`kimun.journal.core/record-write!`): the answer gains `:activity`,
    and a path outside the root goes through the funnel onto a declared
    external root (`:write/outside-roots` otherwise, nothing written)."
   ([session reload-fn root rel body] (guarded-save! session reload-fn root rel body {}))

@@ -17,7 +17,7 @@
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]
             [kimun.envelope.interface :as envelope]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws])
   (:import [java.io BufferedReader BufferedWriter File PrintWriter StringWriter]

@@ -7,7 +7,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.envelope.interface :as envelope]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws]
             [sci.core :as sci]))

@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.sdk :as cli-sdk]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.semantic-engine.process-test :as pt]
             [kimun.test-util.interface :as tu]))
 

@@ -34,13 +34,12 @@
    `:relation-ancestors` has `:ancestors-how \"calculated\"`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.views.model :as m]
+            [kimun.graph-model.interface :as m]
             [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
-            [kimun.graph.interface.hierarchy :as hierarchy]
-            [kimun.views.graph :as graph-db]))
+            [kimun.graph.interface.hierarchy :as hierarchy]))
 
 (def default-limit
   "How many nodes a view returns when its spec has no `:limit`."
@@ -316,7 +315,7 @@
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
         hidx (hierarchy/db-index db)
-        g (graph-db/db->graph db)
+        g (m/db->graph db)
         {:keys [ordered rows dist seeds]} (candidates hidx db g spec)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))

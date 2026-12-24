@@ -41,7 +41,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as ports]
-            [kimun.trees.interface.language :as language]
+            [kimun.language-contract.interface :as language]
             [kimun.anchoring.interface.marks :as mark-table]
             [kimun.markdown.ast :as ast]
             [kimun.markdown.blocks :as blocks]))

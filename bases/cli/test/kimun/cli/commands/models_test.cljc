@@ -3,7 +3,7 @@
    and `models show` for a declared projection and for an unknown one."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.models :as models-cmd]
-            [kimun.seen.interface :as ops-stores]))
+            [kimun.project-session.interface :as project-session]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
@@ -26,7 +26,7 @@
                                  :fields {:body {:key :body} :title {:key :title}}}}
             {:name 'Doc :spec {:class "Doc" :shape "DocShape" :fields {}}}]
         counts [{:projection "Note" :files 3 :read 2 :unreadable 1}]]
-    (with-redefs [ops-stores/eval-ro (fn [_ cwd sexpr]
+    (with-redefs [project-session/eval-ro (fn [_ cwd sexpr]
                                        (swap! seen conj [cwd sexpr])
                                        (if (= sexpr '(vec (projections))) [ps] [counts]))]
       (let [e (models-cmd/dispatch "list" [] {} {:cwd "/p"})]
@@ -46,7 +46,7 @@
           (is (= 1 (:unreadable note))))))))
 
 (deftest show-cmd-finds-one-projection-and-fails-unknown-or-bad-args
-  (with-redefs [ops-stores/eval-ro (fn [_ _ sexpr]
+  (with-redefs [project-session/eval-ro (fn [_ _ sexpr]
                                      (if (= sexpr '(vec (projections)))
                                        [[{:name 'Note :spec {:template "T"}}]]
                                        [{:class "Note" :shape "NoteShape" :fields {}}]))]

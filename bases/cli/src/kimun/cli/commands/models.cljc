@@ -7,8 +7,8 @@
             [kimun.cli.args :as cli-args]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
-            [kimun.workspace-io.interface.activity :as activity]
-            [kimun.seen.interface :as ops-stores]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.project-session.interface :as project-session]))
 
 (defn- summary-of
   "What `models list` says of projection `p`: its name, class and shape, and the fields its
@@ -27,9 +27,9 @@
   [args opts {:keys [cwd]}]
   (when (seq args)
     (cli-args/usage! "models" "list" "`models list` takes no arguments" {:args (vec args)}))
-  (let [[ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+  (let [[ps] (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
         [counts] (if (:counts opts)
-                   (ops-stores/eval-ro (:sdk opts) cwd '(->> (projection-report) :per-projection))
+                   (project-session/eval-ro (:sdk opts) cwd '(->> (projection-report) :per-projection))
                    [nil])
         by-name (into {} (map (juxt (comp str :projection) identity) counts))
         rows (->> ps
@@ -54,14 +54,14 @@
         _ (when-not (and (string? name) (not (str/blank? (str/trim name))))
             (cli-args/usage! "models" "show" "`models show` needs the projection name" {:args (vec args)}))
         name (str/trim name)
-        [ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+        [ps] (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
         names (mapv (comp str :name) ps)
         found (first (filter #(= name (str (:name %))) ps))]
     (if-not found
       (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str name))
                    {:projection name :known (vec (sort names))} 1)
-      (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules name))]
+      (let [[rules] (project-session/eval-ro (:sdk opts) cwd (list 'projection-rules name))]
         (env/ok "models show"
                 {:data (assoc rules :template (get-in found [:spec :template]))})))))
 
@@ -149,13 +149,13 @@
                              (str "--title names a section; a field read from " (name placement)
                                   " does not take one")
                              {:placement (name placement) :title title}))
-        [ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+        [ps] (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found
       (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str model))
                    {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
-      (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
+      (let [[rules] (project-session/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
         (if (some #(= term (str (:path %))) (:rules rules))
           (cli-args/usage! "models" "add-field"
                            (str "the model `" model "` already reads `" term "`")
@@ -176,7 +176,7 @@
                                    {:op :models/add-field
                                     :actor (str (or (:by opts) "kimun-cli"))
                                     :validate (fn []
-                                                (let [check (try (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+                                                (let [check (try (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
                                                                  (catch clojure.lang.ExceptionInfo e e))]
                                                   (when (instance? Throwable check)
                                                     (throw check))))})}
@@ -211,7 +211,7 @@
    cannot be checked (no python engine): the comparison that tells whether removing a field left
    a shape with nothing to read it."
   [sdk cwd prefix]
-  (try (count (:value (ops-stores/eval-ro sdk
+  (try (count (:value (project-session/eval-ro sdk
                        cwd
                        (list '-> (list 'validate-shapes) :results
                              (list 'filter (list 'fn '[(quote r)]
@@ -235,13 +235,13 @@
         model (str/trim (str model))
         ;; a term is a name; writing it as a Clojure keyword (`:desk/goal`) names the same one
         term (str/replace (str/trim (str term)) #"^:" "")
-        [ps] (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+        [ps] (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
         found (first (filter #(= model (str (:name %))) ps))]
     (if-not found
       (env/failure :models/unknown
                    (str "the project declares no projection named " (pr-str model))
                    {:model model :known (vec (sort (map (comp str :name) ps)))} 1)
-      (let [[rules] (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
+      (let [[rules] (project-session/eval-ro (:sdk opts) cwd (list 'projection-rules model))]
         (if-not (some #(= term (str (:path %))) (:rules rules))
           (cli-args/usage! "models" "remove-field"
                            (str "the model `" model "` does not read `" term "`")
@@ -263,7 +263,7 @@
                                    {:op :models/remove-field
                                     :actor (str (or (:by opts) "kimun-cli"))
                                     :validate (fn []
-                                                (let [check (try (ops-stores/eval-ro (:sdk opts) cwd '(vec (projections)))
+                                                (let [check (try (project-session/eval-ro (:sdk opts) cwd '(vec (projections)))
                                                                  (catch clojure.lang.ExceptionInfo e e))]
                                                   (when (instance? Throwable check)
                                                     (throw check))
@@ -298,13 +298,13 @@
               (cli-args/usage! "models" "check" "`models check` takes at most one model name" {:args (vec args)})))
         name (when (some? name) (str/trim name))
         rep (if name
-              (let [[names] (ops-stores/eval-ro (:sdk opts) cwd '(vec (map (fn [p] (get p :name)) (projections))))]
+              (let [[names] (project-session/eval-ro (:sdk opts) cwd '(vec (map (fn [p] (get p :name)) (projections))))]
                 (if (some #{name} names)
-                  (first (ops-stores/eval-ro (:sdk opts) cwd (list 'projection-report name)))
+                  (first (project-session/eval-ro (:sdk opts) cwd (list 'projection-report name)))
                   (env/failure :models/unknown
                                (str "the project declares no projection named " (pr-str name))
                                {:projection name :known (vec (sort (map str names)))} 1)))
-              (first (ops-stores/eval-ro (:sdk opts) cwd '(projection-report))))
+              (first (project-session/eval-ro (:sdk opts) cwd '(projection-report))))
         ;; A document that only loses what its model declares as `:lost` (YAML comments, style) is
         ;; not a failure: it is a warning. One that could not be read or written is.
         broken (vec (filter :error (:roundtrips rep)))

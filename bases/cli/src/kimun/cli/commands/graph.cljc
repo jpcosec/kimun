@@ -9,7 +9,8 @@
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.envelope.interface :as env]
-            [kimun.seen.interface :as ops-stores]))
+            [kimun.project-session.interface :as project-session]
+            [kimun.project-files.interface.project-files :as project-files]))
 
 (defn- positive-int
   "`raw` as a positive integer, or `cli/usage` naming `flag`."
@@ -61,7 +62,7 @@
   (no-args! "data" args)
   (let [o (opts-> opts)
         sexpr (if (seq o) (list 'graph-data o) '(graph-data))
-        [g] (ops-stores/eval-ro (:sdk opts) cwd sexpr)
+        [g] (project-session/eval-ro (:sdk opts) cwd sexpr)
         nodes (:nodes g)
         edges (:edges g)]
     (env/ok "graph data"
@@ -77,7 +78,7 @@
   (no-args! "cycles" args)
   (let [o (dissoc (opts-> opts) :kind)
         sexpr (if (seq o) (list 'graph-cycles o) '(graph-cycles))
-        [c] (ops-stores/eval-ro (:sdk opts) cwd sexpr)]
+        [c] (project-session/eval-ro (:sdk opts) cwd sexpr)]
     (env/ok "graph cycles" {:data c})))
 
 (def ^:private traversal-limit
@@ -89,7 +90,7 @@
   "`[nodes edges]` of the whole graph of the project: the same `(graph-data …)`
    `graph data` shows, read without the display cap."
   [sdk cwd]
-  (let [[g] (ops-stores/eval-ro sdk cwd (list 'graph-data {:limit traversal-limit}))]
+  (let [[g] (project-session/eval-ro sdk cwd (list 'graph-data {:limit traversal-limit}))]
     [(or (:nodes g) []) (or (:edges g) [])]))
 
 (defn- node-id
@@ -252,14 +253,14 @@
   [args opts {:keys [cwd]}]
   (no-args! "export" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
-        [nl] (ops-stores/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
+        [nl] (project-session/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
         out-file (or (:output opts) (:out opts))
         _ (when (and (some? out-file) (str/blank? (str out-file)))
             (cli-args/usage! "graph" "export" "`graph export -o FILE` needs a path, not an empty one" {}))]
     (if (some? out-file)
       ;; the written file stays inside the project, as every file this CLI writes: `..`, an
       ;; absolute path or `.git`/`.kimun` are `path/forbidden`, not a place to write (2026-12-14).
-      (let [rel (ops-stores/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
+      (let [rel (project-files/write-project-file! cwd (str/trim out-file) (json/generate-string nl))]
         (env/ok "graph export"
                 {:data {:path rel
                         :nodes (count (get nl "nodes"))
@@ -303,7 +304,7 @@
         o (cond-> (dissoc (opts-> opts) :kind :limit)
             (:directed opts) (assoc :directed true))
         form (if (seq o) (list 'graph-path from to o) (list 'graph-path from to))
-        [path] (ops-stores/eval-ro (:sdk opts) cwd form)]
+        [path] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph path"
             {:data {:from from :to to :path path
                     :length (when path (dec (count path)))}})))
@@ -315,7 +316,7 @@
   (no-args! "order" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-order o) '(graph-order))
-        [layers] (ops-stores/eval-ro (:sdk opts) cwd form)]
+        [layers] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph order"
             {:data {:layers layers :order (vec (mapcat identity layers))}})))
 
@@ -326,7 +327,7 @@
   (no-args! "components" args)
   (let [o (dissoc (opts-> opts) :kind :limit)
         form (if (seq o) (list 'graph-components o) '(graph-components))
-        [res] (ops-stores/eval-ro (:sdk opts) cwd form)]
+        [res] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph components" {:data res})))
 
 (defn similar-cmd
@@ -336,7 +337,7 @@
   (let [id (single-arg! "similar" args "node ID")
         o (dissoc (opts-> opts) :kind)
         form (if (seq o) (list 'graph-similar id o) (list 'graph-similar id))
-        [pairs] (ops-stores/eval-ro (:sdk opts) cwd form)]
+        [pairs] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph similar"
             {:data {:node id
                     :similar (mapv (fn [[i n]] {:id i :shared n}) pairs)}})))

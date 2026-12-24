@@ -1,7 +1,6 @@
 (ns kimun.seen.core-test
   "Direct tests of `kimun.seen.core` on a throwaway git repo: where the pointer lives, reading and
-   moving it, what git says changed since it, a read-only evaluation over the project, and the
-   confined write of a project file."
+   moving it, and what git says changed since it."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
@@ -87,21 +86,3 @@
     (is (nil? (stores/safe-git-changed sdk plain (stores/seen-dir plain {} {})))))
   (let [[dir _] (repo! (ktu/temp-dir "kimun-ops-safe-"))]
     (is (map? (stores/safe-git-changed sdk dir (stores/seen-dir dir {} {}))))))
-
-(deftest eval-ro-reads-the-project-and-writes-nothing
-  (let [[dir _] (repo! (ktu/temp-dir "kimun-ops-evalro-"))]
-    (is (= [3] (stores/eval-ro sdk dir '(+ 1 2))))
-    (is (= {:term "svc.api"} (-> (stores/eval-ro sdk dir '(about "svc.web")) first :results first :other))
-        "the project's declarations are what the evaluation reads")
-    (is (not (fs/exists? (fs/path dir ".kimun"))) "no pointer is created by reading")))
-
-(deftest write-project-file-stays-inside-the-project
-  (let [dir (ktu/temp-dir "kimun-ops-write-")]
-    (is (= "docs/out/n.md" (stores/write-project-file! dir "docs/out/n.md" "# N\n")))
-    (is (= "# N\n" (slurp (str (fs/path dir "docs/out/n.md")))) "creates the directories it needs")
-    (is (= :path/forbidden (err-of #(stores/write-project-file! dir "../escape.md" "x"))))
-    (is (= :path/forbidden (err-of #(stores/write-project-file! dir "/etc/passwd" "x"))))
-    (is (= :path/forbidden (err-of #(stores/write-project-file! dir ".kimun/seen.edn" "x"))))
-    (is (= :path/forbidden (err-of #(stores/write-project-file! dir ".git/x" "x"))))
-    (is (= :path/not-a-file (err-of #(stores/write-project-file! dir "docs" "x")))
-        "a directory is reported as such, not as an unexpected failure")))

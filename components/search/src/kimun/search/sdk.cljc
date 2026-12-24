@@ -3,7 +3,7 @@
    search and symbol resolution."
   (:require [kimun.search.core :as impl]
             [kimun.session.interface.session :as session]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (def ^:private catalog
   [{:name "links-recover"

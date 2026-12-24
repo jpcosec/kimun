@@ -68,7 +68,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.ref :as ref]
-            [kimun.trees.interface.language :as language]))
+            [kimun.language-contract.interface :as language]))
 
 (defn- bad
   "Raises `declare/bad-locator` for the declaration at `at`."

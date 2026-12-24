@@ -11,7 +11,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.envelope.interface :as env]))
 

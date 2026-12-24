@@ -19,10 +19,10 @@
             [kimun.typed-document.interface :as typed-document]
             [kimun.typing.interface.typing :as typing]
             [kimun.vocabulary.interface.vocabulary :as grammar]
-            [kimun.workspace-io.interface.activity :as activity]
-            [kimun.workspace-io.interface.author :as author]
-            [kimun.workspace-io.interface.edit :as edit-ops]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.git.interface :as git]
+            [kimun.text-edit.interface :as edit-ops]
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- node-has-anchor-on?
   "True when proposition node `node` (or any element inside a collection node)
@@ -141,7 +141,7 @@
         read-now (sdk-files/project-reader root)
         current-db #(session/box-db session-box)
         support-input #(project/support-input root cache-opts)
-        author-of (fn [by] (author/sdk-author root by))
+        author-of (fn [by] (git/sdk-author root by))
         target-context (fn [to] (writer/target-context root read-now to))
         decompose-fn (fn [rel-path]
                        (let [db (current-db)
@@ -398,7 +398,7 @@
        (fn [opts]
          (ensure-writable! "reanchor!")
          (let [{:keys [to form replaces]} (support/reanchor-form (first (support-input)) opts)
-               by (author/resolve-author (:by opts) (into {} (System/getenv)) (str root) "kimun-sdk")]
+               by (git/resolve-author (:by opts) (into {} (System/getenv)) (str root) "kimun-sdk")]
            (assoc (writer/add-declaration! root @session-box reload-fn to form {:by by :reason (:reason opts) :replaces replaces})
                   :replaces replaces)))
 

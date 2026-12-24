@@ -8,15 +8,16 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.project-session.core :as project-session]
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
+            [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.sdk.interface :as sdk-compose]
             [kimun.session.interface.session :as session]
             [kimun.source-reading.interface.sdk :as source-reading-sdk]
             [kimun.test-util.interface :as ktu]
-            [kimun.workspace-io.interface.sdk :as workspace-io-sdk]))
+            [kimun.project-files.interface.sdk :as project-files-sdk]))
 
 (def ^:private test-sdk
   "The SDK of the sessions under test: the groups whose functions they name."
-  (sdk-compose/compose [project-writer-sdk/group source-reading-sdk/group workspace-io-sdk/group] []))
+  (sdk-compose/compose [project-writer-sdk/group source-reading-sdk/group project-files-sdk/group journal-sdk/group] []))
 
 (defn- facts
   "The propositions of `session` as a set of `[r a b how by]`, order aside."

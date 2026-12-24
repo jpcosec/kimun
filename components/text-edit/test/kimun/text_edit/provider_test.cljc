@@ -1,0 +1,23 @@
+(ns kimun.text-edit.provider-test
+  "Conformance and confinement tests for `kimun.text-edit.provider` (`WorkspaceIO`)."
+  (:require [babashka.fs :as fs]
+            [clojure.test :refer [deftest is testing]]
+            [kimun.package-contract.interface :as contracts]
+            [kimun.contract.interface :as port-contracts]
+            [kimun.text-edit.provider :as provider]))
+
+(deftest workspace-io-conformance-test
+  (let [dir (str (fs/create-temp-dir {:prefix "kimun-wsio-"}))]
+    (try
+      (spit (str (fs/path dir "hello.txt")) "alpha\nbeta\ngamma\n")
+      (let [ws (provider/make-workspace-io dir {:actor "test"})
+            res (contracts/check-workspace-io-contract ws {:read-path "hello.txt"})]
+        (is (true? (:ok res)) (pr-str res))
+        (is (empty? (:failures res)))
+        (testing "confinement rejects traversal outside project root"
+          (is (nil? (port-contracts/io-read-file ws "../etc/passwd"))))
+        (testing "grep finds matching line"
+          (let [g (port-contracts/io-grep ws "beta" {})]
+            (is (= 1 (count (:matches g)))))))
+      (finally
+        (fs/delete-tree dir)))))

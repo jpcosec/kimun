@@ -56,3 +56,13 @@
   "Opens a project session via `open-project-session`, invokes `(f info)`, and guarantees `session/close!` in `finally`."
   [& args]
   (apply impl/with-project-session args))
+
+(defn eval-ro
+  "Evaluates `forms` in a read-only in-memory session of the project at `root` with `sdk`; returns their values."
+  [& args]
+  (apply impl/eval-ro args))
+
+(defn eval-rw
+  "Like `eval-ro` in a session that may write."
+  [& args]
+  (apply impl/eval-rw args))

@@ -1,6 +1,6 @@
 (ns kimun.cli.commands.grep
   "The `kimun grep` command: content search over the project files (the SDK
-   `grep`, `kimun.workspace-io.grep/grep-project`), the pure-Clojure replacement
+   `grep`, `kimun.project-files.grep/grep-project`), the pure-Clojure replacement
    for a consumer's `rg` call. `kimun grep PATTERN [--glob G]... [--literal]
    [--ignore-case] [--context N] [--limit N]`; the pattern is a regex unless
    `--literal`, files are the project's (git tracked plus untracked
@@ -9,7 +9,7 @@
   (:require [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.envelope.interface :as env]
-            [kimun.workspace-io.interface.grep :as ops-grep]))
+            [kimun.project-files.interface.project-files :as ops-grep]))
 
 (def spec
   "Options of the `grep` group (merged by `kimun.cli.main`): `--glob` (repeatable),

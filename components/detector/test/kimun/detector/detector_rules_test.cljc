@@ -19,7 +19,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.http.support :refer [req with-server]]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.scxml.interface :as sm]
             [kimun.sdk.interface :as sdk-compose]

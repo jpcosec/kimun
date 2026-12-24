@@ -9,7 +9,7 @@
             [kimun.reference.interface.reference :as reference]
             [kimun.session.interface.session :as session]
             [kimun.source-reading.interface.project :as project]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (def ^:private catalog
   [{:name "resolve-ref"

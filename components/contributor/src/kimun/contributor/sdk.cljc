@@ -1,6 +1,6 @@
 (ns kimun.contributor.sdk
   "SDK functions of hooks and contributions (proposals, decisions about them and corrections) and
-   of what the live session holds: its declaration errors and the state machines of its db."
+   of the state machines of the live db."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.action.interface.contributions :as contributions]
@@ -15,9 +15,9 @@
             [kimun.session.interface.session :as session]
             [kimun.source-reading.interface.project :as project]
             [kimun.support.interface.support :as support]
-            [kimun.workspace-io.interface.activity :as activity]
-            [kimun.workspace-io.interface.author :as author]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.journal.interface.journal :as activity]
+            [kimun.git.interface :as git]
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
@@ -98,13 +98,7 @@
     :category "action"
     :read-only false
     :doc "Ask the contributor registered under name (a kimun.contributor.port/Contributor; today only the fixed kimun.contributor.core/stub-contributor, no real model) and pass each contribution it answers through contribute!. Returns the contribute! answers in order. Fails with action/unknown-contributor, action/bad-request or action/bad-contributor."
-    :example "(ask-contributor! \"stub\" {:task :noul :question \"¿revisar Decision?\"})"}
-   {:name "views"
-    :signature "(views)"
-    :category "views"
-    :read-only true
-    :doc "List the views declared with (def-view name \"doc\" spec) in kimun/*.clj: [{:name :doc :spec :context :at}]."
-    :example "(views)"}])
+    :example "(ask-contributor! \"stub\" {:task :noul :question \"¿revisar Decision?\"})"}])
 
 (defn- fns
   "The functions of the `contributions` group over the session context."
@@ -114,7 +108,7 @@
         read-now (sdk-files/project-reader root)
         current-db #(session/box-db session-box)
         support-input #(project/support-input root cache-opts)
-        author-of (fn [by] (author/sdk-author root by))
+        author-of (fn [by] (git/sdk-author root by))
         context-file (fn [ctx] (writer/context-file root read-now ctx))
         target-context (fn [to] (writer/target-context root read-now to))
         declare-keeping! (fn [to p note extra-ops]
@@ -134,7 +128,7 @@
                               ;; proposal is already pending (a react that fires
                               ;; again does not repeat it)
                               (let [open (into #{} (map (juxt :id :by)) (contributions/pending (read-events)))
-                                    at (author/now-iso)]
+                                    at (git/now-iso)]
                                 (log! (vec (distinct
                                             (for [r results
                                                   :when (= :proposed (:status r))
@@ -180,7 +174,7 @@
                                 res (declare-keeping! to p {:by by :reason (str "accepted proposal " id)}
                                                       [(hooks/acceptance id by)])]
                             (log! [(contributions/event :accepted (assoc (select-keys p [:id :r :a :b :context])
-                                                                        :by by :at (author/now-iso)))])
+                                                                        :by by :at (git/now-iso)))])
                             (assoc res :accepted id :by by)))
         dismiss-proposal (fn [id reason opts]
                            (ensure-writable! "dismiss-proposal")
@@ -189,7 +183,7 @@
                                  fact (hooks/dismissal id reason by)]
                              (session/transact! @session-box [fact])
                              (log! [(contributions/event :dismissed (assoc (select-keys p [:id :r :a :b :context])
-                                                                         :by by :reason reason :at (author/now-iso)))])
+                                                                         :by by :reason reason :at (git/now-iso)))])
                              {:dismissed id :by by :reason reason}))
         replace-proposal (fn [id replacement reason opts]
                            (ensure-writable! "replace-proposal")
@@ -204,7 +198,7 @@
                                  res (declare-keeping! to q {:by by :reason reason} [])]
                              (log! [(contributions/event :replaced (assoc (select-keys p [:id :r :a :b :context])
                                                                         :by by :reason reason :replacement new-id
-                                                                        :at (author/now-iso)))])
+                                                                        :at (git/now-iso)))])
                              (assoc res :replaced id :replacement new-id :by by)))
         contribute! (fn [c opts]
                       (ensure-writable! "contribute!")
@@ -214,7 +208,7 @@
                             p (assoc checked :context (target-context to))
                             id (db/proposition-id host/host p)
                             {:keys [decision reason decided-by]} (hooks/decide db checked (writer/hook-opts @session-box root))
-                            ev (assoc p :id id :author-kind :model :at (author/now-iso)
+                            ev (assoc p :id id :author-kind :model :at (git/now-iso)
                                       :decided-by decided-by :reason reason)]
                         (case decision
                           :accept (do (declare-keeping! to p {:by (:by p) :reason (:why p) :probability (:probability p)} [])
@@ -358,11 +352,7 @@
 
        'scxml-check-change
        (fn [before after]
-         (scxml/check-changes before after))
-
-       'declaration-errors
-       (fn []
-         (vec (or (:declaration-errors @(:state @session-box)) [])))}))
+         (scxml/check-changes before after))}))
 
 (def group
   "The `contributions` functions of the SDK: `{:name :catalog :fns}`."

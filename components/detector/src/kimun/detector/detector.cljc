@@ -33,7 +33,6 @@
             [kimun.scxml.interface :as scxml]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.workspace-io.interface.author :as author]
             [kimun.project-session.interface :as project-session]))
 
 (defn- clean-rel
@@ -354,7 +353,7 @@
            mode (if full? :rebuild (:mode raw-diff))
            sha (or (seen-baseline root) (:baseline-sha st))]
        (if (and (= :noop mode) (not full?))
-         (let [now (author/now-iso)
+         (let [now (git/now-iso)
                res {:ok true
                     :mode :noop
                     :ticks (inc (:ticks st))
@@ -486,7 +485,7 @@
                             (into (:seals st) (:new-seals plan)))
                _ (when-not dry-run?
                    (persist-seals! root det-opts (:seal-path st) next-seals))
-               now (author/now-iso)
+               now (git/now-iso)
                res {:ok true
                     :mode mode
                     :ticks (inc (:ticks st))

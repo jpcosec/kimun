@@ -12,7 +12,7 @@
             [kimun.typing.interface.typing :as typing]
             [kimun.vocabulary.interface.vocabulary :as grammar]
             [kimun.vocabulary.interface.vocabulary :as vocabulary]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn- term-of [n] (when (and (map? n) (contains? n :term)) (str (:term n))))
 

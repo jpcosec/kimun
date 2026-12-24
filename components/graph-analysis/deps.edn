@@ -1,0 +1,4 @@
+{:paths ["src"]
+ :deps {cheshire/cheshire {:mvn/version "6.2.1"}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {}}}}

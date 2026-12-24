@@ -22,8 +22,7 @@
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.languages.interface.languages :as languages]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.workspace-io.interface.author :as author]
-            [kimun.workspace-io.interface.activity :as activity]))
+            [kimun.journal.interface.journal :as activity]))
 
 (defn- usage!
   "Raises `:cli/usage` for the `declare` group (and `sub` when given), as the
@@ -326,9 +325,9 @@
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
                   (usage! "add" (str "--context " context " does not match the `ns` of " rel " (" actual ")") {:file rel :context context :actual actual}))))
-          by (author/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
+          by (git/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
-                        (declare/authored (str/trim form) by (author/now-iso)) "\n")
+                        (declare/authored (str/trim form) by (git/now-iso)) "\n")
           eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
           graph-res (when graph
                       (declare/validate-file-in-graph host/host graph rel appended eval-opts))
@@ -405,7 +404,7 @@
                 diff (new-keys (or after {}) (or before {}))]
             (let [act-res (activity/record-write! root [{:path rel :content candidate}]
                                                   (cond-> {:op (or (:op opts) :declare-remove!)
-                                                           :actor (author/resolve-author (or (:by opts) (:actor opts)) env root "kimun-cli")}
+                                                           :actor (git/resolve-author (or (:by opts) (:actor opts)) env root "kimun-cli")}
                                                     (:reason opts) (assoc :reason (:reason opts))
                                                     (:group opts) (assoc :group (:group opts))))]
               (cond-> {:data {:root (str root)
@@ -754,7 +753,7 @@
                            (:activity (activity/record-write!
                                        root (cond-> (mapv (fn [{:keys [path text]}] {:path path :content text}) changed)
                                               manifest (conj manifest))
-                                       {:op :generate! :actor (author/resolve-author (:by opts) (get ctx :env) root "kimun-cli")
+                                       {:op :generate! :actor (git/resolve-author (:by opts) (get ctx :env) root "kimun-cli")
                                         :allow-protected? (boolean manifest)}))))]
     (let [files (into (mapv #(select-keys % [:path :status :bytes :declared-at]) rows) orphans)
           orphan-paths (mapv :path orphans)

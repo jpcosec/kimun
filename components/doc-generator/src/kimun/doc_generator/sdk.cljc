@@ -6,7 +6,7 @@
             [kimun.host.interface :as host]
             [kimun.project-writer.interface.project-writer :as writer]
             [kimun.source-reading.interface.project :as project]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (def ^:private catalog
   [{:name "preview"

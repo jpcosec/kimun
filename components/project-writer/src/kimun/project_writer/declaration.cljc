@@ -15,8 +15,8 @@
             [kimun.project-writer.guarded :as guarded]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
-            [kimun.workspace-io.interface.author :as author]
-            [kimun.workspace-io.interface.files :as sdk-files]))
+            [kimun.git.interface :as git]
+            [kimun.project-files.interface.project-files :as sdk-files]))
 
 (defn default-decl-context
   "Infers a declaration `(ns ...)` name from relative path under `kimun/`."
@@ -36,7 +36,7 @@
   ([form-str by note]
    (cond
      (nil? by) form-str
-     (and (string? by) (not (str/blank? by))) (declare/authored form-str by (author/now-iso) note)
+     (and (string? by) (not (str/blank? by))) (declare/authored form-str by (git/now-iso) note)
      :else (err/raise :cli/usage (str ":by must be a non-blank string (the author), got " (pr-str by)) {:by by}))))
 
 (defn- ns-form-span

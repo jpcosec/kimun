@@ -28,11 +28,11 @@
             {:op :interface :name 'WorkspaceIO :doc "Confined workspace I/O"
              :ports [{:name 'edit :direction :in :type 'EditRequest :doc "Edit input"}
                      {:name 'result :direction :out :type 'EditResult :doc "Edit outcome"}]}
-            {:op :brick :name 'workspace-io :implements 'WorkspaceIO
+            {:op :brick :name 'text-edit :implements 'WorkspaceIO
              :effects [:write :io]
              :constraints [[:map [:expected-hash :non-blank-string]]]
-             :anchor "at:components/workspace-io/src/kimun/workspace_io/provider.cljc"
-             :doc "Kimun workspace IO brick"
+             :anchor "at:components/text-edit/src/kimun/text_edit/provider.cljc"
+             :doc "Kimun text edit brick"
              :ports [{:name 'edit :direction :in :type 'EditRequest}
                      {:name 'result :direction :out :type 'EditResult}]}
             {:op :piece :name 'fs-edit :implements 'WorkspaceIO

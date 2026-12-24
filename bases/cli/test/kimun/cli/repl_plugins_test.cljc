@@ -14,7 +14,7 @@
             [kimun.http.core :as h]
             [kimun.mcp.command :as cmd-mcp]
             [kimun.mcp.mcp :as mcp]
-            [kimun.plugin.interface :as plugin]
+            [kimun.session-command.interface :as plugin]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.test-util.interface :as ktu]
             [kimun.tree-sitter.interface :as ts]))

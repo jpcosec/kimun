@@ -10,7 +10,7 @@
             [clojure.string :as str]
             [kimun.cli.args :as args]
             [kimun.envelope.interface :as env]
-            [kimun.seen.interface :as ops-stores]))
+            [kimun.project-session.interface :as project-session]))
 
 (defn- positive-int
   "`raw` as a positive integer, or a `:cli/usage` error naming `--k`."
@@ -49,7 +49,7 @@
         klass (when (string? (:class opts)) (let [c (str/trim (:class opts))] (when-not (str/blank? c) c)))
         ranker (ranker-of opts)
         o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
-        [res] (ops-stores/eval-ro (:sdk opts) cwd (list 'search-eval questions o))]
+        [res] (project-session/eval-ro (:sdk opts) cwd (list 'search-eval questions o))]
     (env/ok "search eval" {:data (assoc res :file file :options o)})))
 
 (defn dispatch
@@ -69,7 +69,7 @@
           ranker (ranker-of opts)
           o (cond-> {} k (assoc :k k) klass (assoc :class klass) ranker (assoc :ranker ranker))
           sexpr (if (seq o) (list 'search-terms query o) (list 'search-terms query))
-          [hits] (ops-stores/eval-ro (:sdk opts) cwd sexpr)]
+          [hits] (project-session/eval-ro (:sdk opts) cwd sexpr)]
       (env/ok "search" {:data {:query query
                                 :hits (vec hits)
                                 :options o}})))))
