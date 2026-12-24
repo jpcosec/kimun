@@ -98,7 +98,7 @@ AST estructural neutro              invariante: parse_f(render_f(A)) == A  para 
 | Decisión | Elección | Nota |
 |---|---|---|
 | Lenguaje del kernel | **Clojure, `.cljc` puro** (datos + funciones, sin I/O) | el host es un adaptador |
-| Host CLI | **Babashka** | binario nativo, arranque instantáneo, sin JVM para el usuario (decisión 14) |
+| Host CLI | **Babashka** para el cliente; los comandos corren en un servicio en la **JVM** | el cliente arranca al instante; el usuario necesita Java (decisión 14, `08 §2`) |
 | Pods y plugins nativos | **permitidos con frontera de proceso** | decisión 19: servicios portables y plugins en cualquier lenguaje, pocos y documentados. El pod tree-sitter (`pods/treesitter`, decisión 29) es el parser de código; `bb pod` lo construye |
 | Scripting no confiable | **SCI** con allowlist de namespaces | las declaraciones son Clojure que corre sobre SCI |
 | Hashing | **SHA-256** (`java.security.MessageDigest` en bb) | |
