@@ -267,17 +267,11 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
   - desk/tasks/task-base-y-project-service-en-la-jvm.md
   - desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md
   - desk/tasks/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio.md
-  - desk/tasks/task-la-logica-de-los-comandos-baja-a-su-componente.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/preflight-1.md
-    name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-preflight-1
-  - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/bundle-1.md
-    name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-bundle-1
   - path: desk/reviews/task-base-y-project-service-en-la-jvm/preflight-1.md
     name: review-task-base-y-project-service-en-la-jvm-preflight-1
   - path: desk/reviews/task-base-y-project-service-en-la-jvm/bundle-1.md
@@ -294,10 +288,6 @@ include:
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-preflight-1
   - path: desk/reviews/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio/bundle-1.md
     name: review-task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio-bundle-1
-  - path: desk/reviews/task-un-item-de-lista-no-se-rinde-como-linea-separadora/bundle-1.md
-    name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-bundle-1
-  - path: desk/reviews/task-un-item-de-lista-no-se-rinde-como-linea-separadora/preflight-1.md
-    name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
