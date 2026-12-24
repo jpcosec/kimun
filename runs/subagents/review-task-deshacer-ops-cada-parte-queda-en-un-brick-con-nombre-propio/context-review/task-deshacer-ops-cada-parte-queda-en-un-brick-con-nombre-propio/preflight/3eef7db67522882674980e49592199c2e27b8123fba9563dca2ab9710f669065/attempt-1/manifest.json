@@ -1,0 +1,28 @@
+{
+  "key": "task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio",
+  "kind": "preflight",
+  "input_sha256": "3eef7db67522882674980e49592199c2e27b8123fba9563dca2ab9710f669065",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T05:55:16+00:00",
+  "finished": "2026-12-24T05:55:31+00:00"
+}

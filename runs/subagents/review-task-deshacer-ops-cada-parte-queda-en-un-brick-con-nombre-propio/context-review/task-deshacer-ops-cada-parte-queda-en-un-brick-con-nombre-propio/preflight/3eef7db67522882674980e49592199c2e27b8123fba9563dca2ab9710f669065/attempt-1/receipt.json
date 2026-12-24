@@ -1,0 +1,9 @@
+{
+  "key": "task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "3eef7db67522882674980e49592199c2e27b8123fba9563dca2ab9710f669065",
+  "output_sha256": "7041f4a0f92dd45afd8a695b3a9fd4ad0e7c6c4435f50c9497546dab71502667",
+  "start": "2026-12-24T05:55:16+00:00",
+  "end": "2026-12-24T05:55:31+00:00"
+}

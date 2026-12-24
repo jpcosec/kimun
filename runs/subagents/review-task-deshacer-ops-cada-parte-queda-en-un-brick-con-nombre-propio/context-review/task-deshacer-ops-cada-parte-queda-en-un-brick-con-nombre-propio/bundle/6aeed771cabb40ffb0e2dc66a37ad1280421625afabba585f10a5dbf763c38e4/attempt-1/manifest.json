@@ -1,0 +1,33 @@
+{
+  "key": "task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio",
+  "kind": "bundle",
+  "input_sha256": "6aeed771cabb40ffb0e2dc66a37ad1280421625afabba585f10a5dbf763c38e4",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio.md",
+      "sha256": "f0994ed55caf08400a096b399a25f28dcf460891aa7114ab15c50f4c48c1b64b"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T05:55:16+00:00",
+  "finished": "2026-12-24T05:55:31+00:00"
+}
