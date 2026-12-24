@@ -303,6 +303,10 @@ include:
     name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-bundle-1
   - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/preflight-1.md
     name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-preflight-1
+  - path: desk/reviews/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir/preflight-1.md
+    name: review-task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir-preflight-1
+  - path: desk/reviews/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir/bundle-1.md
+    name: review-task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md

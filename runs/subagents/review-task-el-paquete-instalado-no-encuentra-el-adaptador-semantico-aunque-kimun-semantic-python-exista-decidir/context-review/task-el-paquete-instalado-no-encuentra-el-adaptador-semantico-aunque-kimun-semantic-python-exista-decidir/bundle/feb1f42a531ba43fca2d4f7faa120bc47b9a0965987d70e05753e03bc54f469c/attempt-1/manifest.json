@@ -1,0 +1,33 @@
+{
+  "key": "task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir",
+  "kind": "bundle",
+  "input_sha256": "feb1f42a531ba43fca2d4f7faa120bc47b9a0965987d70e05753e03bc54f469c",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md",
+      "sha256": "3c5c84ed9c91893673709c8a991bc7d267a8c9e1ff6182d72efae76702a42d87"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:28:42+00:00",
+  "finished": "2026-12-24T15:29:04+00:00"
+}
