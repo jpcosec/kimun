@@ -1,0 +1,28 @@
+{
+  "key": "task-bb-test-corre-solo-lo-que-corre-en-babashka",
+  "kind": "preflight",
+  "input_sha256": "95fcaa0df964b11966cf75a941a96bc20766481463a921d8353b21e8447b3354",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T22:16:10+00:00",
+  "finished": "2026-12-24T22:16:17+00:00"
+}
