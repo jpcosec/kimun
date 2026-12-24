@@ -267,7 +267,6 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
   - desk/tasks/task-los-comandos-salen-de-la-cli-a-un-componente-command.md
   - desk/tasks/task-borrar-los-bricks-y-funciones-que-nadie-usa-y-juntar-lo-repetido.md
@@ -278,10 +277,6 @@ include:
     name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-bundle-1
   - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/preflight-1.md
     name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-preflight-1
-  - path: desk/reviews/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir/preflight-1.md
-    name: review-task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir-preflight-1
-  - path: desk/reviews/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir/bundle-1.md
-    name: review-task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir-bundle-1
   - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/preflight-1.md
     name: review-task-los-comandos-salen-de-la-cli-a-un-componente-command-preflight-1
   - path: desk/reviews/task-los-comandos-salen-de-la-cli-a-un-componente-command/bundle-1.md
