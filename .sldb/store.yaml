@@ -283,6 +283,10 @@ include:
     name: review-task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio-preflight-1
   - path: desk/reviews/task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio/bundle-1.md
     name: review-task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio-bundle-1
+  - path: desk/reviews/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio/preflight-1.md
+    name: review-task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio-preflight-1
+  - path: desk/reviews/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio/bundle-1.md
+    name: review-task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio-bundle-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md

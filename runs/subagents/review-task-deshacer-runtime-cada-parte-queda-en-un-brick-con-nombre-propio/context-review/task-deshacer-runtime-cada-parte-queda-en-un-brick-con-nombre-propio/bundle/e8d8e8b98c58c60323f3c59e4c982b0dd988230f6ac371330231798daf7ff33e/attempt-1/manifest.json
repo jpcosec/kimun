@@ -1,0 +1,33 @@
+{
+  "key": "task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio",
+  "kind": "bundle",
+  "input_sha256": "e8d8e8b98c58c60323f3c59e4c982b0dd988230f6ac371330231798daf7ff33e",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio.md",
+      "sha256": "be5fe97d5ab05758082ed24d023b6e70be3f3aaa5e1db0d7844f5c7a718cfa6c"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T06:28:10+00:00",
+  "finished": "2026-12-24T06:28:27+00:00"
+}

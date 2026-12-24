@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T05:54:42Z'
+  at: '2026-12-24T06:28:04Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: components/runtime, sus tests y referencias. Fuera: cambiar comportamien
 
 _Outline the expected implementation route or affected surface._
 
-Se define al empezar, midiendo dependencias como en ops: plugins (cargar la sesión de un proyecto), workspace (el proyecto abierto en memoria), models, stores (lo visto en git) y pod.
+Rama refactor/sin-runtime, sobre main con ops ya repartido. runtime.plugins se parte en project-session (raíz y fuentes del proyecto, abrir la sesión, sincronización incremental, plugins de base) y plugin (eval, plugins, types, view, comandos declarados por el proyecto y sus herramientas MCP); safe-data va a envelope. runtime.workspace va a workspace, runtime.models a document-fields, runtime.stores a seen y runtime.pod a ports, de donde saldrá con tree-sitter en la tarea de ports. Los tests se mueven con su código y los projects http y mcp llevan solo los bricks que usan. Vigente es todo menos runs, desk, docs/v2/drafts y bitacora.md.
 
 ## Validation
 

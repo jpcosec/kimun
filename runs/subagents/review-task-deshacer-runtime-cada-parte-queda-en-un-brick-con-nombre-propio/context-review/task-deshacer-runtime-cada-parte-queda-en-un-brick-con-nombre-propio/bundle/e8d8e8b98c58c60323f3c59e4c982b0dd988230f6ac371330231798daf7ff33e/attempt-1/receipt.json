@@ -1,0 +1,9 @@
+{
+  "key": "task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "e8d8e8b98c58c60323f3c59e4c982b0dd988230f6ac371330231798daf7ff33e",
+  "output_sha256": "afc1e24eddf10127e4a0d6665c7965aca6e130cd37fd3aace0eb67f0da174b1c",
+  "start": "2026-12-24T06:28:10+00:00",
+  "end": "2026-12-24T06:28:27+00:00"
+}
