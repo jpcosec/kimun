@@ -10,7 +10,6 @@ import kimun
 SURFACE = {
     "cli": ["run", "envelope_to_exit", "Envelope", "KimunResult", "KimunError",
             "resolve_binary", "parse_envelope", "command_argv", "BIN_ENV"],
-    "ingest": ["ingest_v1", "Document", "Lost", "Ingest", "LOSS_REASONS"],
     "models": ["extract", "render", "validate"],
     "declare": ["read", "add", "remove", "anchors", "terms", "about", "members",
                 "generate", "preview"],

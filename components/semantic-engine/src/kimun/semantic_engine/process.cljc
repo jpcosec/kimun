@@ -6,6 +6,7 @@
 
    The process starts the first time it is used and is reused by the whole bb
    process (one per process, behind a lock); a shutdown hook stops it. The
+   package is in `$KIMUN_SEMANTIC_ADAPTER` or the checkout; the
    interpreter is `$KIMUN_SEMANTIC_PYTHON`, else `<repo>/adapters/semantic/.venv/bin/python`
    (`bb semantic-env` creates it); when it is not there every call raises
    `:semantic/unavailable` with the path looked at and the command that creates
@@ -53,9 +54,11 @@
       (System/getProperty "user.dir")))
 
 (defn adapter-dir
-  "The directory of the Python package `kimun_semantic`."
+  "The directory of the Python package `kimun_semantic`: `$KIMUN_SEMANTIC_ADAPTER` (the
+   launcher of a bundle sets it to the copy it carries), else the one of the checkout."
   []
-  (str (fs/path (repo-root) "adapters" "semantic")))
+  (or (not-empty (System/getenv "KIMUN_SEMANTIC_ADAPTER"))
+      (str (fs/path (repo-root) "adapters" "semantic"))))
 
 (defn python-path
   "The interpreter the adapter runs with: `$KIMUN_SEMANTIC_PYTHON`, else the
@@ -75,15 +78,20 @@
 
 (defn- start!
   "Starts the Python process and returns its state; raises
-   `:semantic/unavailable` when the interpreter or the package is missing."
+   `:semantic/unavailable`, saying which, when the package or the interpreter is missing."
   []
   (let [python (python-path)
         dir (adapter-dir)]
-    (when-not (and (fs/exists? python) (fs/exists? (fs/path dir "kimun_semantic")))
+    (when-not (fs/exists? (fs/path dir "kimun_semantic"))
       (err/raise :semantic/unavailable
-                 (str "the semantic adapter is not installed: no interpreter at " python
-                      "; create it with `bb semantic-env`")
-                 {:python python :adapter dir :create "bb semantic-env"}))
+                 (str "the semantic adapter is not installed: no `kimun_semantic` package in " dir)
+                 {:python python :adapter dir :missing :package}))
+    (when-not (fs/exists? python)
+      (err/raise :semantic/unavailable
+                 (str "the semantic adapter has no interpreter at " python "; create it with `bb semantic-env`"
+                      " in a checkout, or point KIMUN_SEMANTIC_PYTHON at a Python with the packages of "
+                      (fs/path dir "requirements.txt"))
+                 {:python python :adapter dir :missing :interpreter :create "bb semantic-env"}))
     (when (compare-and-set! hook-installed false true)
       (.addShutdownHook (Runtime/getRuntime) (Thread. ^Runnable (fn [] (locking lock (stop!))))))
     (let [proc (p/process {:dir dir

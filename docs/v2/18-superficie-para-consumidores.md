@@ -2,7 +2,7 @@
 estado: vigente
 posee: contrato de superficie para consumidores (RS2)
 fuentes: [bases/cli/, bases/http/, bases/mcp/, python/]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # Superficie de kimun para sus consumidores (contrato RS2)
@@ -13,8 +13,8 @@ Python), con qué garantía y qué **no** se garantiza. Se escribe contra el uso
 en `runs/research/2026-11-15/reemplazo-sldb/superficie-consumidores.md` (527 sitios de import:
 deskops 330, pron 75, graph_ui 56, IR 37, spec2viz 29), no contra la API interna de sldb.
 
-Fila `RS2` de `12-ecosistema-y-pendientes.md`; `RS1` (leer el sldb de hoy, sin reemplazarlo) está
-en `kimun.sldb-v1.interface` (`stores ingest --from-v1`). Cada mapeo cita el código de este repo; los
+Fila `RS2` de `12-ecosistema-y-pendientes.md`. Kimun no lee stores de
+sldb (decisión del dueño, 2026-12-24). Cada mapeo cita el código de este repo; los
 códigos de salida y el envelope son de `06 §1` y siguen valiendo tal cual.
 
 ## 0. Regla de anillo para el consumidor
@@ -37,13 +37,13 @@ pasar por una superficie (ver §5).
 |---|---|---|---|
 | `stores check --store .sldb --format json` leído como `models[].documents[].{path,name,note}`, `errors[].{code,subject,document,what}` (`inventario §5`) | `kimun pkg check` (paquetes) + `kimun doctor` (hallazgos del desk) + `kimun include check` (deriva git) — **no** hay un `stores check` con esa forma de `:data` | CLI | alpha (forma de `:data` distinta; ver §5) |
 | `extract_model_data`, `render_model_markdown`, `validate_model_input_roundtrip` (75 refs, `inventario §2.1`) | `kimun extract`, `kimun render`, `kimun validate` (`bases/cli/src/kimun/cli/commands/direct.cljc`; núcleo en `components/document-fields/src/kimun/document_fields/core.cljc`) | CLI | estable |
-| `doc_status`, `track_document_file`, `untrack_document`, `documents_hash`, transacciones de documento (fachada, `inventario §2.3`) | `kimun stores ingest --from-v1 PATH` lee el store v1 **sin trackearlo** (`components/sldb-v1/src/kimun/sldb_v1/core.cljc`, CLI en `bases/cli/src/kimun/cli/commands/stores.cljc`) | CLI (lectura) | alpha (sólo lectura; no hay escritura a v1, por diseño) |
-| lecturas crudas de `.sldb/core/*.yaml`, `store_index.yaml`, mtime como firma (`inventario §6`) | `kimun stores ingest --from-v1` devuelve `{:documents :lost :summary}` con `path`/`hashes` por documento; el motivo de cada pérdida está en `:lost` con vocabulario cerrado | CLI | alpha |
+| `doc_status`, `track_document_file`, `untrack_document`, `documents_hash`, transacciones de documento (fachada, `inventario §2.3`) | no hay: kimun no lee ni escribe stores de sldb | — | **ninguna (gap)** |
+| lecturas crudas de `.sldb/core/*.yaml`, `store_index.yaml`, mtime como firma (`inventario §6`) | no hay: kimun no lee stores de sldb | — | **ninguna (gap)** |
 | `load_runtime_documents`, `find_structural`, `where_matches`, `DocumentFilter` (`inventario §2.1`, pron y graph_ui también) | `kimun declare read` (proposiciones del proyecto), `kimun sparql`, `kimun view` | CLI | alpha |
 | `bootstrap.py` invoca el CLI sólo si sldb no se puede importar: `models add`, `stores update`, `models list --format json` (`inventario §5`) | `models list` **sí** contesta (`{count, models}`, exit 0); `models add` y `stores update` no existen (exit 6), y la superficie de kimun es declarativa (`declare`), no un espejo | — | **ninguna (gap)** |
 | `stores sense|health|changed|seen` vía CLI y `GET /stores/*` (`inventario §5`) | `kimun stores sense|health|changed|seen` (`bases/cli/src/kimun/cli/commands/stores.cljc`, grupos en `bases/cli/src/kimun/cli/main.cljc`) y `GET /stores/sense`, `GET /stores/health` (`bases/http/src/kimun/http/routes.cljc`) | CLI + HTTP | sense/changed estable; health alpha |
 | reglas: `rules check --format json` leído como `findings[].code` (`inventario §5`) | `kimun doctor --only` (hallazgos) y `(rules-check)`/hooks declarativos; no hay `rules check` con `findings[]` | CLI | alpha |
-| lectura/escritura de `.sldb/runtime/graphs/*.kg.json` (`inventario §6`) | **hay grupo `graph` desde el 2026-12-13**, y `kimun graph export [-o FILE]` da el node-link portable (`{"directed" "multigraph" "graph" "nodes" "links"}`) que consume una UI;: `kimun graph data [--relation R] [--kind K] [--limit N]` y `kimun graph cycles` sobre las proposiciones (`bases/cli/src/kimun/cli/commands/graph.cljc`), el mismo `{:nodes :edges :stats}` de `GET /api/graph`; `.kg.json` sigue sin lector. Más cerca: `kimun view export` para diagramas (Anillo 3) y `kimun stores ingest --from-v1` para leer el `.sldb`; `.kg.json` no tiene formato ni lector | — | **ninguna (gap)** |
+| lectura/escritura de `.sldb/runtime/graphs/*.kg.json` (`inventario §6`) | **hay grupo `graph` desde el 2026-12-13**, y `kimun graph export [-o FILE]` da el node-link portable (`{"directed" "multigraph" "graph" "nodes" "links"}`) que consume una UI;: `kimun graph data [--relation R] [--kind K] [--limit N]` y `kimun graph cycles` sobre las proposiciones (`bases/cli/src/kimun/cli/commands/graph.cljc`), el mismo `{:nodes :edges :stats}` de `GET /api/graph`; `.kg.json` sigue sin lector. Más cerca: `kimun view export` para diagramas (Anillo 3); `.kg.json` no tiene formato ni lector | — | **ninguna (gap)** |
 
 ## 2. pron (75 sitios: 65 no-test)
 
@@ -55,7 +55,7 @@ pasar por una superficie (ver §5).
 | `children`, `descendants`, `neighbors_via`, `parent`, `roots`, `sources`, `targets` sobre `GraphSnapshot` | `kimun graph node ID` (`:out`/`:in`), `graph edges-from|edges-to NODE` (`sources`/`targets`), `graph neighbors NODE [--relation R]` (`neighbors_via`), `graph descendants NODE --relation R` (`children`/`descendants`, cierre transitivo, un ciclo se anda una vez) (`bases/cli/src/kimun/cli/commands/graph.cljc`); `graph parent NODE --relation R` cubre `parent`, `graph roots --relation R` cubre `roots`, y `graph path FROM TO [--relation R] [--directed]`, `graph order [--relation R]`, `graph components [--relation R]` y `graph similar ID [--relation R] [--limit N]` cubren path/order/components/similar (cimas de la relación). Vecindad y cierre también por `kimun sparql` con property paths (`rdfs:subClassOf+`, `skos:broader*`) y `kimun view`/`view export` para verlo; no hay `GraphSnapshot` propio ni sus verbos | CLI | **ninguna (gap)** |
 | `deep_get`, `deep_set`, `deep_delete`, `WherePredicateError` | `kimun fields`, `kimun sparql`; los errores son `:declare/*`/`:query/*` | CLI | alpha |
 | `edges_from`, `edges_to`, `rebuild_edges`, `check_edges`, `load_edge_index` | `edges_from`/`edges_to` son `kimun graph edges-from NODE` y `graph edges-to NODE` (2026-12-13, `bases/cli/src/kimun/cli/commands/graph.cljc`); `rebuild_edges`/`check_edges`/`load_edge_index` siguen sin equivalente, porque no hay índice de aristas persistido que reconstruir (el grafo se deriva de las declaraciones). Tampoco hay `kimun include build` (`bin/kimun include build` → `cli/usage`, exit 6; `include` sólo tiene `check`, `gitignore`, `hook`, `bases/cli/src/kimun/cli/commands/include.cljc`). Las proposiciones viven en el grafo evaluado, no en un índice de aristas que se reconstruya | — | **ninguna (gap)** |
-| `store.yaml` commiteado con `version/links/models/predicates/generate/derived/include/graph_backend/policy` (`inventario §6`) | `.sldb/store.yaml` se **lee** (`stores ingest --from-v1`); el include propio de kimun es `kimun.include.edn` (`docs/v2/13`) | CLI | alpha |
+| `store.yaml` commiteado con `version/links/models/predicates/generate/derived/include/graph_backend/policy` (`inventario §6`) | `.sldb/store.yaml` no se lee; el include propio de kimun es `kimun.include.edn` (`docs/v2/13`) | CLI | alpha |
 
 ## 3. graph_ui (56 sitios: 36 no-test)
 
@@ -84,7 +84,7 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 `components/envelope/src/kimun/envelope/core.cljc`):
 
 ```clojure
-{:ok true  :command "stores ingest" :data {…} :warnings []}
+{:ok true  :command "stores health" :data {…} :warnings []}
 {:ok false :error {:type "pkg/check-failed" :message "…" :data {…}} :exit 1}
 ```
 
@@ -96,8 +96,6 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
   es el texto de la excepción tal cual (`ex-message`, `components/errors/src/kimun/errors/errors.cljc`) y `:data`
   es el ex-data reproductor sin `:type` (`cli-data`, `components/errors/src/kimun/errors/errors.cljc`); el
   envelope lo arma `components/envelope/src/kimun/envelope/core.cljc`.
-- **`:lost` en vez de silencio**: lo que una lectura no mapea se informa con documento y motivo
-  (vocabulario cerrado en `components/sldb-v1/src/kimun/sldb_v1/core.cljc`), y nunca aborta la lectura entera.
 - Un consumidor no debe parsear texto humano ni contar líneas: lee `:ok`, `:data`, `:error.type`
   y `:exit`.
 
@@ -127,7 +125,7 @@ lecturas mueren en `:markdown/parser-unavailable`. La vía soportada, parte de e
 ## 6. Envoltorio Python: `python/kimun` (implementado el 2026-12-13)
 
 **Ya existe**: `python/kimun/` implementa esta tabla con la biblioteca estándar y sin importar
-Clojure (`python/kimun/{cli,ingest,models,declare,graph,grep,packages,include,serve,history,edit}.py`, pruebas en
+Clojure (`python/kimun/{cli,models,declare,graph,grep,packages,include,serve,history,edit}.py`, pruebas en
 `python/tests/`; `kimun.cli.Envelope` es el mismo tipo que `KimunResult` y
 `kimun.packages.list` es el nombre que esta tabla pide). Lo que sigue es la tabla de nombres,
 derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor hace:
@@ -135,7 +133,6 @@ derivada del uso real (`inventario §2.3`), agrupada por lo que el consumidor ha
 | Módulo/entrada | Nombres | Equivale a |
 |---|---|---|
 | `kimun.cli` | `run(argv) -> envelope`, `envelope_to_exit(envelope)`, `Envelope`, `KimunError`, `KimunResult` | `kimun …` por subprocess + el contrato de §5 |
-| `kimun.ingest` | `ingest_v1(path) -> {documents, lost, summary}`, `Document`, `Lost` | `stores ingest --from-v1` |
 | `kimun.models` | `extract(document, model)`, `render(payload, model=None)`, `validate(document=None, payload=None, model=None, mode=None)` | `kimun extract|render|validate` |
 | `kimun.declare` | `read(project=None, declared_only=False)`, `add(form, to=…, context=…)`, `remove(form, to=…)`, `assert_(prop, by=…, reason=…, group=…, context=…, to=…)` (K5: `(assert! …)` por `eval`, persiste la aserción como declaración), `retract(id, by=…, reason=…, group=…)` (K5: `(retract! …)` por `eval`), `anchors(project=None, files=…)`, `terms(project=None)`, `about(term, project=None, exact=False, path=…)`, `members(pattern, project=None)`, `generate(project=None, check=False, paths=…)`, `preview(project=None, paths=…)` | grupo `declare` |
 | `kimun.packages` | `check(project)`, `list(project, ring=None)`, `mount(lock_path)` | `pkg check`, `pkg list`, montaje por `kimun.lock.edn` |
@@ -161,8 +158,7 @@ pueda divergir del desk; un solo lugar donde se traduce `:exit` a excepción de 
   de esta lista el 2026-12-15: existen, como servidores MCP montados por la base `mcp`.) Los
   gaps de las tablas son gaps decididos por el retiro del store (2026-12-02, `05-estado.md`), no
   deuda pendiente.
-- **Escritura sobre un store v1.** `stores ingest --from-v1` es de sólo lectura; ningún consumidor
-  puede esperar que kimun escriba en un `.sldb`.
+- **Stores de sldb.** Kimun no lee ni escribe un `.sldb`.
 - **`.kimun/`** como formato de datos del consumidor: no hay store propio que leer ni versionar.
 - **El envoltorio Python** (§6) existe pero es **alpha**: cubre los nombres de esa tabla sobre
   el CLI y `serve`, y su forma puede crecer; el camino estable fuera de Clojure sigue siendo el

@@ -6,11 +6,6 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.errors.errors :as errors]))
 
-(deftest a-v1-store-that-cannot-be-opened-is-a-store-error
-  (testing "`stores ingest --from-v1` on something that is not a store"
-    (is (= 5 (errors/exit-for :ingest/unreadable-store))
-        "the command names it, so the exit says `store` (5), not `unexpected` (70)")))
-
 (deftest the-documented-codes
   (is (= 0 (errors/exit-for nil)))
   (is (= 1 (errors/exit-for :declare/missing)))

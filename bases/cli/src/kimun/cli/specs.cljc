@@ -27,7 +27,6 @@
    :edits       {:ref "EDN" :desc "edit: EDN list of {:old s :new s :replace-all? bool} maps"}
    :expected-hash {:ref "H" :desc "edit: required sha256 of the file as read (:content-hash of decompose-doc)"}
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
-   :from-v1     {:ref "PATH" :desc "SLDB v1 store (a .sldb directory) to read (stores ingest)"}
    :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
    :glob        {:ref "GLOB" :desc "grep: only search files matching this glob (repeatable; kimun glob syntax)" :coerce [:string]}
    :ignore-case {:desc "grep: match case-insensitively" :coerce :boolean}

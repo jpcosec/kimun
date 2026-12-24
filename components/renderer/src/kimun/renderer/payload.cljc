@@ -1,12 +1,9 @@
 (ns kimun.renderer.payload
   "A model payload as data: the `field -> value` map a document is rendered from
-   (`--data` of `render`/`validate`, and the payloads an SLDB v1 store writes under
-   `core/documents/`). Pure: it parses text, it reads no store and writes nothing.
+   (`--data` of `render`/`validate`). Pure: it parses text, it reads no store and writes nothing.
 
    A payload is a YAML mapping. `parse` answers a map, or nil when the text is blank or is not a
-   mapping at all — the caller decides what a payloadless file means (`kimun.sldb-v1.core` reports
-   it as `:missing-payload`; nothing here raises), because the ring contract keeps the reading of
-   a file out of `ops` and the judgement about it in it."
+   mapping at all — the caller decides what that means; nothing here raises."
   (:require [clj-yaml.core :as yaml]
             [clojure.java.io :as io]
             [clojure.string :as str]))

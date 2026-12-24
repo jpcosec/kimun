@@ -1,4 +1,0 @@
-{:paths ["src"]
- :deps {babashka/fs {:mvn/version "0.5.35"}}
- :aliases {:test {:extra-paths ["test"]
-                  :extra-deps {}}}}

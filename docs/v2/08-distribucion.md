@@ -78,6 +78,7 @@ dist/kimun-2.0.0-alpha.1-linux-amd64/
   lib/bb                 ; babashka pinado (bb.exe en windows)
   lib/kimun.jar      ; uberjar
   lib/pod-kimun-treesitter   ; pod tree-sitter de la capa M (.exe en windows)
+  adapters/semantic/     ; código Python del adaptador semántico y sus requirements, sin venv
   VERSION                ; 2.0.0-alpha.1
   LICENSE
 dist/kimun-2.0.0-alpha.1-linux-amd64.tar.gz     (.zip en windows)
@@ -94,6 +95,7 @@ while [ -h "$SELF" ]; do
 done
 DIR="$(cd "$(dirname "$SELF")/.." && pwd)"
 KIMUN_POD="$DIR/lib/pod-kimun-treesitter"; export KIMUN_POD
+KIMUN_SEMANTIC_ADAPTER="$DIR/adapters/semantic"; export KIMUN_SEMANTIC_ADAPTER
 exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
 ```
 
@@ -129,6 +131,10 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
   `v2.0.0-alpha.2` ya publicó bundles con pod: sus hashes no se fijaron en `release.edn`). `bb release` hace smoke de `version` a través del pod empaquetado (solo en la
   plataforma de la máquina). `--local-bb` solo vale para la plataforma de la máquina.
 
+- SHACL, SPARQL y OWL corren en Python. El bundle trae el código del adaptador, no el intérprete: hay
+  que apuntar `KIMUN_SEMANTIC_PYTHON` a un Python con los paquetes de `adapters/semantic/requirements.txt`.
+  Sin él, `:semantic/unavailable` dice si falta el código o el intérprete. Cambiar la variable vale
+  desde la llamada siguiente: cada intérprete tiene su propio residente.
 - Instalación típica: `ln -s <bundle>/bin/kimun ~/.local/bin/kimun`; el launcher resuelve el enlace (test `release_test`, caso symlink).
 - El `--` es obligatorio: sin él `bb` se queda con `--version`, `--help` y `version` y responde por sí mismo.
 - El launcher no toca `PATH` ni variables: un tarball descomprimido en cualquier ruta

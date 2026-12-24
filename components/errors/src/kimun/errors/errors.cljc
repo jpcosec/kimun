@@ -61,10 +61,6 @@
    "include" 3 "git" 3
    "declare" 3 "code-mode" 3 "session" 3 "author" 3 "types" 3 "plugins" 3 "ref" 3 "view" 3 "notation" 3 "export" 3 "projection" 3
    "markdown" 5 "pod" 7
-   ;; A v1 store that cannot be opened is a store error, not an unexpected one: the command
-   ;; says so itself (`:ingest/unreadable-store`) and exit 70 hid it (docs/v2/06 §1: 5 =
-   ;; store errors, 70 = anything else).
-   "ingest" 5
    ;; Families a user's input can break (3, rejection) or that need something the host does
    ;; not have (7); audited 2026-12-14, they were landing in 70 (unexpected).
    "action" 3 "amend" 3 "canon" 3 "datalog" 3 "db" 3 "pkg" 3 "propagate" 3 "reason" 3

@@ -115,7 +115,6 @@
              "  stores changed [--since COMMIT]   what git says changed since COMMIT (default: the pointer) and the state of the marks in those files; read-only"
              "  stores seen [--set COMMIT]   the pointer \"looked up to this commit\" (seen.edn): read it, or move it (COMMIT; HEAD is one); writes only seen.edn"
              "  stores heartbeat [--interval SECONDS] [--beats N] [--full]   repeat that observation; NDJSON stream on stdout, writes nothing"
-             "  stores ingest --from-v1 PATH   read an SLDB v1 store (.sldb) into kimun document records, every dropped document or field in :lost with its reason; writes nothing under PATH"
              "  include check [--staged] · gitignore [--write] · hook --install|--uninstall"
              "                              what this repo versions in git, from kimun.include.edn"
              "  extract [MODEL] --input DOC.md [-o|--output FILE]   typed payload of a document (no store needed)"

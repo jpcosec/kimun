@@ -37,8 +37,8 @@
     (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md (java.nio.file.Files/readAllBytes (fs/path f)))))))
 
 (defn- jar-stale?
-  "True when any file under `src/` or `resources/` (other than generated `resources/git-sha`)
-   was modified after `jar`."
+  "True when any file under `resources/` or the `src/` and `resources/` of a brick (other than
+   generated `resources/git-sha`) was modified after `jar`."
   []
   (let [jar-mtime (.toMillis (fs/last-modified-time jar))]
     (some (fn [dir]
@@ -46,8 +46,9 @@
                     (and (fs/regular-file? p)
                          (not= (str (fs/file-name p)) "git-sha")
                          (> (.toMillis (fs/last-modified-time p)) jar-mtime)))
-                  (fs/glob (fs/path root dir) "**")))
-          ["src" "resources"])))
+                  (fs/glob dir "**")))
+          (cons (fs/path root "resources")
+                (fs/glob root "{bases,components}/*/{src,resources}")))))
 
 (defn- ensure-jar! []
   (when (or (not (fs/exists? jar)) (jar-stale?))
@@ -98,7 +99,8 @@
         (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= (str/trim (slurp (io/resource "VERSION"))) (:version summary)))
         (is (= "linux-amd64" (:platform bundle)))
-        (doseq [f ["bin/kimun" "bin/kimun.cmd" "lib/bb" "lib/kimun.jar" "VERSION" "LICENSE"]]
+        (doseq [f ["bin/kimun" "bin/kimun.cmd" "lib/bb" "lib/kimun.jar" "VERSION" "LICENSE"
+                   "adapters/semantic/kimun_semantic/__main__.py" "adapters/semantic/requirements.txt"]]
           (is (fs/exists? (fs/path dir f)) f))
         (is (fs/executable? (fs/path dir "bin" "kimun")))
         (is (fs/executable? (fs/path dir "lib" "bb")))
@@ -147,6 +149,22 @@
               (is (zero? (:exit rd)) (:err rd))
               (is (zero? (:exit hl)) (:err hl))
               (is (= "ok" (get-in (json/parse-string (:out hl) true) [:data :verdict])))))
+          (testing "the bundle carries the semantic adapter; its Python is the user's"
+            (let [proj (str (fs/path tmp "proj-semantic"))
+                  _ (fs/create-dirs (fs/path proj "kimun"))
+                  _ (spit (str (fs/path proj "kimun" "a.clj")) "(ns r.a)\n(relation supports \"s\")\n(supports a b)\n")
+                  ask (fn [env] (json/parse-string
+                                 (:out (run-bundle-env launcher proj env "sparql" "ASK { ?a ?p ?b }")) true))
+                  without (ask clean-env)
+                  python (or (not-empty (System/getenv "KIMUN_SEMANTIC_PYTHON"))
+                             (str (fs/path root "adapters" "semantic" ".venv" "bin" "python")))]
+              (is (= ["semantic/unavailable" "interpreter"]
+                     [(get-in without [:error :type]) (get-in without [:error :data :missing])]))
+              (is (str/includes? (str (get-in without [:error :message])) "KIMUN_SEMANTIC_PYTHON"))
+              (if (or (fs/exists? python) (System/getenv "CI"))
+                (let [with (ask (assoc clean-env "KIMUN_SEMANTIC_PYTHON" python))]
+                  (is (true? (:ok with)) (pr-str (:error with))))
+                (println "release_test: SKIPPED semantic smoke — no interpreter (run `bb semantic-env`)"))))
           (if-not pod?
             (println "release_test: SKIPPED pod smoke — no pods/treesitter/target/release/pod-kimun-treesitter (run `bb pod`)")
             (testing "the bundle carries its own pod and uses it: KIMUN_POD unset, no pod outside the bundle"

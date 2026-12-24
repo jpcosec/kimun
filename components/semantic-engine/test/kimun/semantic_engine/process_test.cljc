@@ -114,4 +114,11 @@
       (is (= :semantic/unavailable (:type e)))
       (is (= "/nonexistent/kimun-semantic/python" (:python e)))
       (is (= "bb semantic-env" (:create e)))
+      (is (= :interpreter (:missing e)))
       (is (str/includes? (str (:adapter e)) "adapters/semantic")))))
+
+(deftest a-missing-package-is-not-blamed-on-the-interpreter
+  (engine/close (process/engine))
+  (with-redefs [process/adapter-dir (constantly "/nonexistent/adapters/semantic")]
+    (is (= {:type :semantic/unavailable :missing :package :adapter "/nonexistent/adapters/semantic"}
+           (select-keys (error-of #(engine/health (process/engine))) [:type :missing :adapter])))))

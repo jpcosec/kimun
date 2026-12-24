@@ -211,7 +211,7 @@
   (let [root (ktu/temp-dir "kimun-fake-proj-")
         rdir (ktu/temp-dir "kr-")
         env {"KIMUN_RESIDENT_DIR" (str rdir)}
-        sock (fs/path (:socket (client/runtime-paths env (str root))))
+        sock (fs/path (:socket (client/runtime-paths (merge (into {} (System/getenv)) env) (str root))))
         srv (ServerSocketChannel/open StandardProtocolFamily/UNIX)]
     (fs/create-dirs (fs/path root "kimun"))
     (spit (str (fs/path root "kimun" "p.clj"))

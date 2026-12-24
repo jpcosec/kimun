@@ -43,7 +43,6 @@
         kimun/reference    {:local/root "../../components/reference"}
         kimun/sdk          {:local/root "../../components/sdk"}
         kimun/search       {:local/root "../../components/search"}
-        kimun/sldb-v1      {:local/root "../../components/sldb-v1"}
         kimun/vocabulary   {:local/root "../../components/vocabulary"}
         kimun/out          {:local/root "../../components/out"}
         kimun/pdf          {:local/root "../../components/pdf"}

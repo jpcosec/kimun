@@ -40,3 +40,10 @@
           (let [e (resident/dispatch "nope" [] {} {:cwd "/p" :env {}})]
             (is (= "cli/usage" (get-in e [:error :type])))
             (is (= ["status" "stop" "start"] (get-in e [:error :data :known])))))))))
+
+(deftest a-resident-serves-only-the-semantic-adapter-it-started-with
+  (let [sock (fn [env] (:socket (client/runtime-paths (merge {"KIMUN_RESIDENT_DIR" "/tmp/r"} env) "/p")))
+        plain (sock {})]
+    (is (= plain (sock {"KIMUN_SEMANTIC_PYTHON" "" "OTHER" "x"})) "unset and blank are the same")
+    (is (= 3 (count (set [plain (sock {"KIMUN_SEMANTIC_PYTHON" "/a/python"}) (sock {"KIMUN_SEMANTIC_PYTHON" "/b/python"})]))))
+    (is (not= plain (sock {"KIMUN_SEMANTIC_ADAPTER" "/bundle/adapters/semantic"})))))

@@ -9,12 +9,12 @@
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
 
-(deftest dispatch-rejects-unknown-subcommands-and-lists-the-six
+(deftest dispatch-rejects-unknown-subcommands-and-lists-the-five
   (let [e (stores-cmd/dispatch "nope" [] {} {})]
     (is (false? (:ok e)))
     (is (= 6 (:exit e)))
     (is (= "cli/usage" (get-in e [:error :type]))))
-  (is (= #{"seen" "changed" "sense" "health" "heartbeat" "ingest"}
+  (is (= #{"seen" "changed" "sense" "health" "heartbeat"}
          (set (keys stores-cmd/commands)))))
 
 (deftest seen-reads-or-sets-the-pointer-and-checks-arguments
@@ -75,5 +75,5 @@
     (let [e (stores-cmd/health [] {} {:cwd "/p"})]
       (is (= "ok" (get-in e [:data :verdict]))))))
 
-(deftest ingest-v1-needs-from-v1
-  (is (= :cli/usage (err-type #(stores-cmd/dispatch "ingest" [] {} {:cwd "/p"})))))
+(deftest ingest-is-an-unknown-subcommand
+  (is (= "cli/usage" (get-in (stores-cmd/dispatch "ingest" [] {} {:cwd "/p"}) [:error :type]))))

@@ -7,11 +7,10 @@ its own** — the project (or desk) is the only state, and `KimunError` is the s
 envelope's error becomes a Python exception.
 
 ```python
-from kimun import declare, ingest, models, serve
+from kimun import declare, models, serve
 from kimun.cli import KimunError
 
 propositions = declare.read("/path/to/project")          # kimun declare read
-store = ingest.ingest_v1("/path/to/.sldb", project="/tmp")  # kimun stores ingest --from-v1
 health = serve.client("http://127.0.0.1:8787").health()  # GET /health
 ```
 

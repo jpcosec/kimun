@@ -59,7 +59,7 @@ Opciones globales (`kimun.cli.args`):
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
-Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, ingest, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|
@@ -68,7 +68,7 @@ Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous
 | 2 | `*/ambiguous` |
 | 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
 | 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
-| 5 | namespaces `markdown` `serve` `ingest`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
+| 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
 | 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
 | 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `datalevin/missing-fn`, `detector/closed` |
@@ -114,10 +114,6 @@ Lo que una sesión afirma sobrevive a `reload!` solo si se persiste como **decla
 Lookup determinista del pod, el mismo en todo lector (`kimun.tree-sitter.interface/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de usuario `~/.kimun/pods/<versión-kimun>/<plataforma>/pod-kimun-treesitter` (donde instala `pod install`); **(c)** el build de desarrollo del checkout `pods/treesitter/target/release/…`; **(d)** el `lib/` del bundle junto al `bb` en ejecución (`<dir del bb>/../lib/…`; el launcher del bundle lo cubre además vía (a) exportando `KIMUN_POD`). Sin pod, leer Markdown sigue siendo `:markdown/parser-unavailable` (exit 5), ahora con `:looked` (cada candidato con su `:exists?`) y el `:hint` «run `kimun pod install`…» en el mensaje. Errores de `pod install`, tipados como el resto de la CLI (§1): uso ⇒ `:cli/usage` / `:pod/usage` (6); bundle o pod que no verifica ⇒ `:pod/verify-failed` (3); descarga fallida o plataforma sin pod publicado ⇒ `:pod/download-failed` / `:pod/unsupported-platform` (7). Dentro del grupo, `--version V` nombra la release a instalar (el parser lo reescribe a `--pod-version` antes de parsear; el `--version` pelado sigue siendo el de la CLI). El grupo no se reenvía al residente. Desde un `bb` propio (proyecto que vendoriza), la misma operación es `(kimun.tree-sitter.interface/install-pod! {:version "…"})`.
 
 ### stores
-
-> `stores ingest --from-v1 PATH` lee un store SLDB v1 (`.sldb`) y devuelve sus documentos como
-> registros kimun, con cada documento o campo descartado en `:lost` y su motivo
-> (`components/sldb-v1/src/kimun/sldb_v1/core.cljc`); no escribe nada bajo PATH.
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|

@@ -3,14 +3,12 @@
    monitoring (`seen`, `changed`, `sense`, `health`, `heartbeat`) over `.kimun/seen.edn`,
    `kimun.git.core`, and the read-only Kernel SDK (`anchors`, `certainty`,
    `consequences`)."
-  (:require [babashka.fs :as fs]
-            [cheshire.core :as json]
+  (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.cli.errors :as errors]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.sldb-v1.interface :as ingest]
             [kimun.detector.interface :as detector]
             [kimun.project-session.interface :as project-session]
             [kimun.seen.interface :as ops-stores]))
@@ -198,20 +196,7 @@
    :full {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
    :once {:desc "Make single observation explicit (stores sense; no daemon)" :coerce :boolean}
    :interval {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
-   :beats {:ref "N" :desc "Stop after N observations (stores heartbeat; default: until interrupted)"}
-   :from-v1 {:ref "PATH" :desc "SLDB v1 store (a .sldb directory) to read (stores ingest)"}})
-
-(defn ingest-v1
-  "`stores ingest --from-v1 PATH`: reads an SLDB v1 store (`.sldb`) and emits its documents as
-   kimun document records, with every dropped document or field in `:lost` and its reason
-   (docs/v2/12 `RS1`; `kimun.sldb-v1.core`). Read-only: nothing under PATH is written."
-  [_args opts {:keys [cwd]}]
-  (let [from (or (:from-v1 opts)
-                 (err/raise :cli/usage
-                            "`stores ingest` needs --from-v1 PATH (the .sldb directory to read)"
-                            {:group "stores" :subcommand "ingest"}))]
-    (out/ok "stores ingest"
-            {:data (ingest/ingest (str (fs/path (or cwd ".") from)))})))
+   :beats {:ref "N" :desc "Stop after N observations (stores heartbeat; default: until interrupted)"}})
 
 (def commands
   "Subcommand name -> handler fn."
@@ -219,11 +204,10 @@
    "changed" changed
    "sense" sense
    "health" health
-   "heartbeat" heartbeat
-   "ingest" ingest-v1})
+   "heartbeat" heartbeat})
 
 (defn dispatch
-  "Runs subcommand `sub` of `stores` (`seen`, `changed`, `sense`, `health`, `heartbeat`, or `ingest`)."
+  "Runs subcommand `sub` of `stores` (`seen`, `changed`, `sense`, `health`, or `heartbeat`)."
   [sub args opts ctx]
   (if-let [f (get commands sub)]
     (f (vec args) opts ctx)

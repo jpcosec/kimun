@@ -57,13 +57,23 @@
         bs (.digest md (.getBytes (str s) "UTF-8"))]
     (apply str (map #(format "%02x" (bit-and % 0xff)) (take 8 bs)))))
 
+(def ^:private resident-env
+  "The variables a resident reads from its own start, not from each request: with other
+   values the request needs another resident."
+  ["KIMUN_SEMANTIC_PYTHON" "KIMUN_SEMANTIC_ADAPTER"])
+
 (defn runtime-paths
-  "Returns `{:dir :socket :lock :meta}` outside the project tree for `root`."
+  "Returns `{:dir :socket :lock :meta}` outside the project tree for `root` and the values of
+   `resident-env` in `env`."
   [env root]
   (let [base (or (not-empty (get env "KIMUN_RESIDENT_DIR"))
                  (not-empty (get env "XDG_RUNTIME_DIR"))
                  (System/getProperty "java.io.tmpdir"))
-        dir (fs/path base "kimun-resident" (sha256-hex16 root))]
+        own (for [k resident-env
+                  :let [v (not-empty (get env k))]
+                  :when v]
+              (str k "=" v))
+        dir (fs/path base "kimun-resident" (sha256-hex16 (str/join "\n" (cons root own))))]
     {:dir (str dir)
      :socket (str (fs/path dir "s"))
      :lock (str (fs/path dir "lock"))

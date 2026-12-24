@@ -112,33 +112,3 @@ def test_extract_returns_a_payload(project):
         assert error.type.startswith("validate/"), error
         return
     assert "payload" in data
-
-
-def test_stores_ingest_reads_an_sldb_without_writing(project):
-    from kimun import ingest
-
-    store = project / ".sldb"
-    (store / "core" / "documents" / "NoteDoc").mkdir(parents=True)
-    (store / "store.yaml").write_text(
-        "version: 1\nmodels:\n- name: NoteDoc\n  model_ref: fake.models:NoteDoc\n",
-        encoding="utf-8",
-    )
-    (store / "core" / "documents" / "NoteDoc" / "n1.yaml").write_text(
-        "name: n1\npath: docs/note.md\nsource_hash: aa\ncontent_hash: bb\n"
-        "field_hashes:\n  title: cc\nsemantic_tags: []\nprovenance: null\n",
-        encoding="utf-8",
-    )
-    before = sorted(p.name for p in store.rglob("*"))
-    # Run inside the fixture project, which is outside any kimun store: a cwd that walks
-    # up to a store makes the CLI take its store surface, where this option does not exist.
-    try:
-        result = ingest.ingest_v1(str(store), project=str(project))
-    except KimunError as error:
-        if "--from-v1" in (error.message or ""):
-            pytest.skip(f"binary predates `stores ingest --from-v1`: {error.message}")
-        raise
-    after = sorted(p.name for p in store.rglob("*"))
-    assert before == after, "stores ingest is read-only"
-    assert [d.id for d in result.documents] == ["n1"]
-    assert result.lost == []
-    assert result.accounted_for() is True

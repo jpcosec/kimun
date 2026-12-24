@@ -93,7 +93,8 @@
 (defn- posix-launcher
   "bin/kimun of a bundle: with a pod it points KIMUN_POD at lib/; without one it
    unsets KIMUN_POD (reading Markdown then raises `:markdown/parser-unavailable`).
-   When `dtlv?` is true, exports KIMUN_DATALEVIN_POD pointing at lib/dtlv."
+   When `dtlv?` is true, exports KIMUN_DATALEVIN_POD pointing at lib/dtlv. The semantic
+   adapter's code travels in adapters/semantic; its Python is the user's, KIMUN_SEMANTIC_PYTHON."
   ([pod?] (posix-launcher pod? false))
   ([pod? dtlv?]
    (str "#!/bin/sh
@@ -113,6 +114,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
           "unset KIMUN_POD\n")
         (when dtlv?
           "KIMUN_DATALEVIN_POD=\"$DIR/lib/dtlv\"; export KIMUN_DATALEVIN_POD\n")
+        "KIMUN_SEMANTIC_ADAPTER=\"$DIR/adapters/semantic\"; export KIMUN_SEMANTIC_ADAPTER\n"
         "exec \"$DIR/lib/bb\" --jar \"$DIR/lib/kimun.jar\" -- \"$@\"\n")))
 
 (defn- cmd-launcher
@@ -128,6 +130,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
           "set \"KIMUN_POD=\"\r\n")
         (when dtlv?
           "set \"KIMUN_DATALEVIN_POD=%DIR%\\lib\\dtlv.exe\"\r\n")
+        "set \"KIMUN_SEMANTIC_ADAPTER=%DIR%\\adapters\\semantic\"\r\n"
         "\"%DIR%\\lib\\bb.exe\" --jar \"%DIR%\\lib\\kimun.jar\" -- %*\r\n")))
 
 (defn host-platform
@@ -270,6 +273,16 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
               " :origin " (:origin datalevin-pod) "}"))
        "}\n"))
 
+(defn- copy-semantic-adapter!
+  "Copies the Python package of the semantic adapter and its requirements (no venv, no tests)
+   to <dir>/adapters/semantic."
+  [dir]
+  (let [src (fs/path root "adapters" "semantic")
+        dst (fs/path dir "adapters" "semantic")]
+    (fs/create-dirs (fs/path dst "kimun_semantic"))
+    (doseq [f (concat (fs/glob src "kimun_semantic/*.py") (fs/glob src "requirements.{txt,lock}"))]
+      (fs/copy f (fs/path dst (fs/relativize src f)) {:replace-existing true}))))
+
 (defn- bundle!
   [{:keys [version] :as cfg} platform {:keys [out jar local-bb pin without-pod with-datalevin]}]
   (let [epoch (source-epoch)
@@ -316,6 +329,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
                      :pod (when pod {:bin pod-name :sha256 pod-sha :origin pod-origin
                                      :pinned (some? pod-pin) :smoked (boolean smoke?)})
                      :datalevin-pod (when dtlv {:bin dtlv-name :sha256 dtlv-sha :origin dtlv-origin})}))
+    (copy-semantic-adapter! dir)
     (fs/copy (fs/path root "LICENSE") (fs/path dir "LICENSE") {:replace-existing true})
     (doseq [f (cond-> [(fs/path bin "kimun") (fs/path lib bb-name)]
                 pod (conj (fs/path lib pod-name))

@@ -130,7 +130,7 @@
 
 (deftest every-subcommand-is-in-the-usage-text
   ;; `kimun --help` is the only map of the CLI (docs/v2/06 §3). A subcommand the group knows and
-  ;; the usage does not mention is invisible (`fields update`, `pkg init` and `stores ingest` were,
+  ;; the usage does not mention is invisible (`fields update` and `pkg init` were,
   ;; 2026-12-13). Asking each group for an unknown subcommand returns its `:known` list.
   (let [dir (ktu/temp-dir "kimun-usage-sync-")
         usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))
