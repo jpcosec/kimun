@@ -1,16 +1,17 @@
 (ns kimun.cli.commands.code
   "The `kimun code` group: read-only Code Mode (`catalog` and `eval`).
    `eval` runs a Clojure expression inside an isolated SCI worker subprocess
-   (`kimun.cli.code-mode-worker`) with a hard wall-clock timeout (`5000` ms by
-   default, overridden by `$KIMUN_CODE_MODE_TIMEOUT_MS`); on timeout the worker
-   and all descendants are forcibly destroyed with zero orphan CPU processes."
+   (`kimun.cli.code-mode-worker`) with a hard timeout on the evaluation, counted
+   from the moment the worker is loaded (`5000` ms by default, overridden by
+   `$KIMUN_CODE_MODE_TIMEOUT_MS`); on timeout the worker and all descendants are forcibly destroyed with zero orphan CPU processes."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.cli.args :as args]
+            [kimun.cli.launch :as launch]
             [kimun.out.interface.out :as out]
             [kimun.code-mode.interface.code-mode :as code-mode])
-  (:import [java.io InputStream OutputStreamWriter]
+  (:import [java.io BufferedReader InputStream InputStreamReader OutputStreamWriter]
            [java.lang ProcessBuilder ProcessHandle]
            [java.util.concurrent TimeUnit]))
 
@@ -21,6 +22,10 @@
 (def ^:private timeout-env-var
   "Environment variable overriding the default Code Mode worker timeout (ms)."
   "KIMUN_CODE_MODE_TIMEOUT_MS")
+
+(def ^:private startup-timeout-ms
+  "Milliseconds the worker may take to load its code, before the evaluation timeout starts."
+  60000)
 
 (defn- timeout-ms-of
   "Resolves timeout in ms from `env` (`KIMUN_CODE_MODE_TIMEOUT_MS`), defaulting
@@ -34,18 +39,6 @@
                      (str timeout-env-var " must be a positive integer in ms, got " (pr-str v))
                      {:value v})))
     code-mode/default-timeout-ms))
-
-(defn- bb-command
-  "Executable path of the current Babashka process, falling back to \"bb\"."
-  []
-  (let [cmd (.. (ProcessHandle/current) info command (orElse nil))]
-    (if (and cmd (fs/executable? cmd)) cmd "bb")))
-
-(defn- classpath-arg
-  "Classpath string passed to the child worker (`java.class.path`, else `src:resources`)."
-  []
-  (let [cp (System/getProperty "java.class.path")]
-    (if (str/blank? cp) "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src" cp)))
 
 (defn- clean-env
   "Converts `env` into a plain `{string string}` map for EDN serialization."
@@ -77,6 +70,24 @@
       (.start))
     p))
 
+(defn- read-worker
+  "Starts a daemon thread reading the worker's stdout: `:ready` is delivered
+   true at its first line (false when it ends without one), `:out` the rest."
+  [^InputStream stream]
+  (let [ready (promise)
+        out (promise)]
+    (doto (Thread. (fn []
+                     (try
+                       (let [r (BufferedReader. (InputStreamReader. stream "UTF-8"))]
+                         (deliver ready (some? (.readLine r)))
+                         (deliver out (slurp r)))
+                       (catch Throwable _ nil)
+                       (finally (deliver ready false) (deliver out ""))))
+                   "kimun-code-worker-out")
+      (.setDaemon true)
+      (.start))
+    {:ready ready :out out}))
+
 (defn- kill-process-tree!
   "Forcibly destroys all descendants of `proc` and `proc` itself, waiting for exit."
   [^Process proc]
@@ -102,19 +113,30 @@
   [code {:keys [env cwd]}]
   (let [env' (clean-env env)
         timeout-ms (timeout-ms-of env')
-        pb (ProcessBuilder. ^java.util.List [(bb-command) "-cp" (classpath-arg) "-m" "kimun.cli.code-mode-worker"])
+        pb (ProcessBuilder. ^java.util.List (launch/command 'kimun.cli.code-mode-worker []))
         _ (configure-env! pb env')
         proc (.start pb)
-        out-p (drain-stream (.getInputStream proc))
+        {ready :ready out-p :out} (read-worker (.getInputStream proc))
         err-p (drain-stream (.getErrorStream proc))]
     (write-payload! proc {:code code :cwd (str cwd) :env env'})
-    (if-not (.waitFor proc timeout-ms TimeUnit/MILLISECONDS)
+    (cond
+      (= ::starting (deref ready startup-timeout-ms ::starting))
+      (do
+        (kill-process-tree! proc)
+        (out/failure :code-mode/worker-failed
+                     (str "code worker did not start within " startup-timeout-ms " ms")
+                     {:startup-timeout-ms startup-timeout-ms}
+                     3))
+
+      (not (.waitFor proc timeout-ms TimeUnit/MILLISECONDS))
       (do
         (kill-process-tree! proc)
         (out/failure :code-mode/timeout
                      (str "code evaluation exceeded " timeout-ms " ms timeout and was terminated")
                      {:timeout-ms timeout-ms}
                      3))
+
+      :else
       (let [out-s (str/trim (or (deref out-p 1000 "") ""))
             err-s (str/trim (or (deref err-p 1000 "") ""))
             parsed (when (seq out-s)

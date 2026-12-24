@@ -7,7 +7,8 @@
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.java.io :as io]
-            [clojure.string :as str])
+            [clojure.string :as str]
+            [kimun.cli.launch :as launch])
   (:import [java.io BufferedReader BufferedWriter File]
            [java.lang ProcessBuilder$Redirect]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
@@ -133,26 +134,6 @@
       (finally
         (try (.close ch) (catch Throwable _ nil))))))
 
-(defn- bb-executable
-  "Path of the running Babashka executable, falling back to `bb`."
-  []
-  (or (try
-        (let [cmd (slurp "/proc/self/cmdline")
-              idx (str/index-of cmd "\u0000")
-              s (if idx (subs cmd 0 idx) cmd)]
-          (when-not (str/blank? s) s))
-        (catch Throwable _ nil))
-      (some-> (fs/which "bb") str)
-      "bb"))
-
-(defn- bb-launch-args
-  "Arguments prefix (`--config <bb.edn>` or `-cp <cp>`) to launch a resident bb."
-  []
-  (let [cfg (System/getProperty "babashka.config")]
-    (if (and cfg (not (str/blank? cfg)) (fs/regular-file? cfg))
-      ["--config" cfg]
-      ["-cp" (or (not-empty (System/getProperty "java.class.path")) "resources:bases/cli/src:bases/http/src:bases/mcp/src:components/action/src:components/analysis/src:components/anchoring/src:components/base/src:components/clojure/src:components/code-mode/src:components/code/src:components/declare/src:components/errors/src:components/graph/src:components/languages/src:components/links/src:components/markdown/src:components/models/src:components/notation/src:components/ops/src:components/out/src:components/pdf/src:components/pkg/src:components/ports/src:components/projection/src:components/query/src:components/rdf/src:components/scxml/src:components/session/src:components/support/src:components/trees/src:components/typing/src:components/views/src:components/yaml/src")])))
-
 (defn- idle-ms-from
   "Resolves resident idle timeout in ms from `env` (`KIMUN_RESIDENT_IDLE_MS`)."
   [env]
@@ -167,19 +148,16 @@
    inherited file descriptors > 2 before `exec` so caller locks are never held."
   [root paths env]
   (fs/create-dirs (:dir paths))
-  (let [bb (bb-executable)
-        launch (bb-launch-args)
-        idle-ms (idle-ms-from env)
+  (let [idle-ms (idle-ms-from env)
         cmd (into ["sh" "-c"
                    "for fd in /proc/$$/fd/*; do n=${fd##*/}; case \"$n\" in ''|*[!0-9]*) ;; *) [ \"$n\" -gt 2 ] && eval \"exec ${n}>&-\" 2>/dev/null || true ;; esac; done; exec \"$@\""
-                   "_"
-                   bb]
-                  (concat launch
-                          ["-m" "kimun.cli.resident"
-                           "--root" root
-                           "--socket" (:socket paths)
-                           "--lock" (:lock paths)
-                           "--idle-ms" (str idle-ms)]))
+                   "_"]
+                  (launch/command 'kimun.cli.resident
+                                  ["--root" root
+                                   "--socket" (:socket paths)
+                                   "--lock" (:lock paths)
+                                   "--idle-ms" (str idle-ms)]
+                                  {:config? true}))
         pb (ProcessBuilder. ^java.util.List cmd)]
     (.directory pb (File. (str root)))
     (.redirectInput pb (ProcessBuilder$Redirect/from (File. "/dev/null")))

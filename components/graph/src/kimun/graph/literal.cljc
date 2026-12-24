@@ -79,7 +79,7 @@
   [msg data]
   (err/raise :graph/bad-literal msg data))
 
-(defn- iri-str?
+(defn iri-str?
   "True when `s` is a non-blank absolute IRI without whitespace and not an `xsd:` curie."
   [s]
   (and (string? s)

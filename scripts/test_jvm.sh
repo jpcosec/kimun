@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# The test suite on the JVM, split among parallel processes.
+#   scripts/test_jvm.sh [FILTER…]     PARTS=2 processes by default
+# Prints failures and one TOTAL per part; exits 1 when any part is red.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+parts=${PARTS:-2}
+logs=$(mktemp -d)
+clojure -P -M:dev:test >/dev/null || exit 1
+pids=()
+for ((i = 0; i < parts; i++)); do
+  clojure -J-Xmx1500m -M:dev:test scripts/test_jvm.clj "$i" "$parts" "$@" >"$logs/$i.log" 2>&1 &
+  pids+=($!)
+done
+status=0
+for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+grep -hE -A8 '^(FAIL|ERROR) in|^CRASH' "$logs"/*.log | cut -c1-400
+for ((i = 0; i < parts; i++)); do
+  grep -hE '^(RED|TOTAL|  *[0-9]+ ms)' "$logs/$i.log" || tail -n 20 "$logs/$i.log"
+done
+rm -r "$logs"
+exit $status

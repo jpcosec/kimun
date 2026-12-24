@@ -151,19 +151,27 @@
         (is (= "code-mode/eval" (get-in envelope ["error" "type"])))))
     (is (= before (tree-digest dir)) "read-only evaluation left the project untouched")))
 
-(defn- worker-processes []
+(defn- worker-processes
+  "Live code-mode workers of the whole machine whose environment carries `marker`
+   (inherited from the MCP server under test): other runs have their own."
+  [marker]
   (->> (iterator-seq (.iterator (java.lang.ProcessHandle/allProcesses)))
        (filter (fn [^java.lang.ProcessHandle h]
                  (when (.isAlive h)
                    (let [cmd (.orElse (.commandLine (.info h)) "")]
-                     (str/includes? cmd "kimun.cli.code-mode-worker")))))
+                     (and (str/includes? cmd "kimun.cli.code-mode-worker")
+                          (str/includes? (try (slurp (str "/proc/" (.pid h) "/environ"))
+                                              (catch java.io.IOException _ ""))
+                                         marker))))))
        vec))
 
 (deftest infinite-loop-times-out-kills-worker-and-mcp-stays-responsive
   (let [dir (setup-anchored-project!)
         bin (str (fs/absolutize "bin/kimun"))
+        marker (str (random-uuid))
         proc (process/process {:dir dir
                                :extra-env {"USER" "tester"
+                                           "KIMUN_TEST_MARKER" marker
                                            "KIMUN_CODE_MODE_TIMEOUT_MS" "500"}}
                               bin "mcp")
         in-w (io/writer (:in proc))
@@ -191,7 +199,7 @@
               descendants (vec (iterator-seq (.iterator (.descendants handle))))]
           (is (empty? descendants) (str "expected zero lingering child processes, found " (count descendants))))
         (Thread/sleep 50)
-        (is (empty? (worker-processes)) "no lingering code-mode-worker process"))
+        (is (empty? (worker-processes marker)) "no lingering code-mode-worker process"))
       (testing "kimun mcp responds immediately to ping and another tools/call right after timeout"
         (let [t1 (System/currentTimeMillis)
               pong (send! {"jsonrpc" "2.0" "id" 3 "method" "ping"})

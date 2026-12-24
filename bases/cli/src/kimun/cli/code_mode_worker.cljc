@@ -226,9 +226,12 @@
     (out/ok "code eval" {:data result})))
 
 (defn -main
-  "Worker CLI entry point: reads one EDN request from stdin, writes one EDN envelope to stdout."
+  "Worker CLI entry point: writes the line `ready` once its code is loaded (the caller's timeout
+   counts from there), reads one EDN request from stdin, writes one EDN envelope to stdout."
   [& _args]
   (let [stdout *out*]
+    (.write ^java.io.Writer stdout "ready\n")
+    (.flush ^java.io.Writer stdout)
     (binding [*out* *err*]
       (let [envelope (errors/wrap
                       (fn []

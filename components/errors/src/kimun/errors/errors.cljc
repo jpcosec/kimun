@@ -117,6 +117,16 @@
     (select-keys data [:msg :cause :option :flag :value])
     (dissoc data :type)))
 
+(defn- reported
+  "The exception to report for `e`: sci wraps what evaluated code throws in a
+   `:sci/error`, so the typed cause is the error; anything else is `e` itself."
+  [e]
+  (if (= :sci/error (:type (ex-data e)))
+    (or (first (filter #(some-> (ex-data %) :type (not= :sci/error))
+                       (take-while some? (iterate ex-cause (ex-cause e)))))
+        e)
+    e))
+
 (defn wrap
   "Runs `thunk` and returns an envelope. A returned envelope passes through. An
    ExceptionInfo whose data carries `:type` becomes a failure envelope with that
@@ -127,12 +137,13 @@
   [thunk]
   (try (thunk)
        (catch clojure.lang.ExceptionInfo e
-         (let [data (ex-data e)
+         (let [cause (reported e)
+               data (ex-data cause)
                type (:type data)]
            (if type
-             (with-meta (env/failure type (ex-message e) (cli-data type data) (exit-for type data))
+             (with-meta (env/failure type (ex-message cause) (cli-data type data) (exit-for type data))
                {:throwable e})
-             (with-meta (env/failure :cli/unexpected (ex-message e) (or data {}) 70)
+             (with-meta (env/failure :cli/unexpected (ex-message cause) (or data {}) 70)
                {:throwable e}))))
        (catch Throwable e
          (with-meta (env/failure :cli/unexpected (or (ex-message e) (str (class e))) {} 70)

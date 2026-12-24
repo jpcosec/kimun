@@ -27,6 +27,10 @@
 
 (def pod? (fs/exists? dev-pod))
 
+(def bundled-bb
+  "Version of the `bb` on PATH, the one `--local-bb` packs."
+  (str/replace (str/trim (:out (p/shell {:out :string} "bb" "--version"))) #"^babashka v" ""))
+
 (defn- sha256 [f]
   (let [md (java.security.MessageDigest/getInstance "SHA-256")]
     (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md (java.nio.file.Files/readAllBytes (fs/path f)))))))
@@ -111,7 +115,9 @@
               launcher (str (fs/path ext (fs/file-name dir) "bin" "kimun"))
               {:keys [exit out ms]} (run-bundle launcher ext "--version")
               envelope (json/parse-string out true)
-              in-process (get-in (main/run ["--version"] {} root) [:envelope :data])]
+              ;; the bundle always runs on the packaged bb, whatever runs this test
+              in-process (assoc (get-in (main/run ["--version"] {} root) [:envelope :data])
+                                :bb bundled-bb)]
           (is (zero? exit))
           (is (true? (:ok envelope)))
           (is (= in-process (:data envelope)) "bundle --version == in-process version-data")
