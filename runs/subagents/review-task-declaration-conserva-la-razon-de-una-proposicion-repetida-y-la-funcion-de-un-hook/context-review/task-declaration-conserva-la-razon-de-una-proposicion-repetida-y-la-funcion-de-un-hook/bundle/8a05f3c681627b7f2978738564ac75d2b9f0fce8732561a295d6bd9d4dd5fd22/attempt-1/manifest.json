@@ -1,0 +1,33 @@
+{
+  "key": "task-declaration-conserva-la-razon-de-una-proposicion-repetida-y-la-funcion-de-un-hook",
+  "kind": "bundle",
+  "input_sha256": "8a05f3c681627b7f2978738564ac75d2b9f0fce8732561a295d6bd9d4dd5fd22",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-declaration-conserva-la-razon-de-una-proposicion-repetida-y-la-funcion-de-un-hook.md",
+      "sha256": "87d11c999020db969fa7dc94b45a0b9e060666ceb243e0eaaedb3434e5ea0b9e"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T20:49:03+00:00",
+  "finished": "2026-12-24T20:49:19+00:00"
+}
