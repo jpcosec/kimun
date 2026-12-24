@@ -2,7 +2,7 @@
   "The symbols and command-line commands of source code, read by tree-sitter
    (SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md §4 point 2): the facts
    sldb's `PythonSymbolDoc` and `CliCommandDoc` held, as propositions. The
-   readers see the `:code` of `kimun.lib.declare.reading/doc-of` (the generic
+   readers see the `:code` of `kimun.source-reading.core/doc-of` (the generic
    adapter `kimun.lib.code.anchors` and, for Python, `kimun.lib.code.cli`).
 
    A symbol is not named by a new identity: it IS its anchor,

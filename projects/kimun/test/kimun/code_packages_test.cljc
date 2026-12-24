@@ -5,8 +5,8 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.declare.interface.declare :as declare]
-            [kimun.declare.interface.reading :as reading]))
+            [kimun.declaration.interface :as declare]
+            [kimun.source-reading.interface.reading :as reading]))
 
 (load-file "kimun/packages/code/symbols/test/code/symbols_test.cljc")
 

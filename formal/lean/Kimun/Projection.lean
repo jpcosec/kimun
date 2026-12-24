@@ -6,7 +6,7 @@
 
 namespace Kimun.Projection
 
-/-- Generated document block model matching `kimun.lib.declare.generate`. -/
+/-- Generated document block model matching `kimun.doc-generator.core`. -/
 structure Block where
   id : String
   text : String

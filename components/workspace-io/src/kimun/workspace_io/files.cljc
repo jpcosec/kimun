@@ -3,7 +3,7 @@
    `kimun.lock.edn`), a confined reader and the repo file list."
   (:require [babashka.fs :as fs]
             [kimun.git.interface :as git]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.pkg.interface.resolver :as pkg-resolver]))
 
 (defn kimun-files
@@ -13,7 +13,7 @@
 
 (defn locked-sources
   "`{:file rel :text}` of the `.clj` entries pinned via `kimun.lock.edn`: what
-   `kimun.lib.declare.authoring` needs (`:locked-sources`) to check a declaration."
+   `kimun.document-editor.core` needs (`:locked-sources`) to check a declaration."
   [root]
   (mapv (fn [{:keys [abs rel]}] {:file rel :text (slurp (str abs))})
         (pkg-resolver/locked-clj-entries root)))

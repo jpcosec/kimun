@@ -9,7 +9,13 @@
                      kimun/clojure      {:local/root "components/clojure"}
                      kimun/code         {:local/root "components/code"}
                      kimun/code-mode    {:local/root "components/code-mode"}
-                     kimun/declare      {:local/root "components/declare"}
+                     kimun/amendment    {:local/root "components/amendment"}
+                     kimun/declaration  {:local/root "components/declaration"}
+                     kimun/doc-generator {:local/root "components/doc-generator"}
+                     kimun/document-editor {:local/root "components/document-editor"}
+                     kimun/name-resolution {:local/root "components/name-resolution"}
+                     kimun/proposition  {:local/root "components/proposition"}
+                     kimun/source-reading {:local/root "components/source-reading"}
                      kimun/detector     {:local/root "components/detector"}
                      kimun/doctor       {:local/root "components/doctor"}
                      kimun/errors       {:local/root "components/errors"}
@@ -59,7 +65,7 @@
                      kimun/http         {:local/root "bases/http"}
                      kimun/mcp          {:local/root "bases/mcp"}}
         :extra-paths ["development/src" "resources"]}
-  :test {:extra-paths ["projects/kimun/test" "components/test-util/test" "components/action/test" "components/analysis/test" "components/anchoring/test" "components/base/test" "components/capabilities/test" "components/clojure/test" "components/code/test" "components/code-mode/test" "components/declare/test" "components/detector/test" "components/doctor/test" "components/errors/test" "components/graph/test" "components/languages/test" "components/links/test" "components/markdown/test" "components/models/test" "components/notation/test" "components/contributor/test" "components/declaration-files/test" "components/envelope/test" "components/include/test" "components/project-writer/test" "components/reference/test" "components/sdk/test" "components/search/test" "components/sldb-v1/test" "components/vocabulary/test" "components/out/test" "components/pdf/test" "components/pkg/test" "components/contract/test" "components/datalevin/test" "components/git/test" "components/host/test" "components/tree-sitter/test" "components/projection/test" "components/query/test" "components/rdf/test" "components/document-fields/test" "components/plugin/test" "components/project-session/test" "components/seen/test" "components/workspace/test" "components/scxml/test" "components/session/test" "components/specir-core/test" "components/support/test" "components/trees/test" "components/typing/test" "components/views/test" "components/workspace-io/test" "components/yaml/test" "bases/cli/test" "bases/http/test" "bases/mcp/test"]
+  :test {:extra-paths ["projects/kimun/test" "components/test-util/test" "components/action/test" "components/analysis/test" "components/anchoring/test" "components/base/test" "components/capabilities/test" "components/clojure/test" "components/code/test" "components/code-mode/test" "components/amendment/test" "components/declaration/test" "components/doc-generator/test" "components/document-editor/test" "components/name-resolution/test" "components/proposition/test" "components/source-reading/test" "components/detector/test" "components/doctor/test" "components/errors/test" "components/graph/test" "components/languages/test" "components/links/test" "components/markdown/test" "components/models/test" "components/notation/test" "components/contributor/test" "components/declaration-files/test" "components/envelope/test" "components/include/test" "components/project-writer/test" "components/reference/test" "components/sdk/test" "components/search/test" "components/sldb-v1/test" "components/vocabulary/test" "components/out/test" "components/pdf/test" "components/pkg/test" "components/contract/test" "components/datalevin/test" "components/git/test" "components/host/test" "components/tree-sitter/test" "components/projection/test" "components/query/test" "components/rdf/test" "components/document-fields/test" "components/plugin/test" "components/project-session/test" "components/seen/test" "components/workspace/test" "components/scxml/test" "components/session/test" "components/specir-core/test" "components/support/test" "components/trees/test" "components/typing/test" "components/views/test" "components/workspace-io/test" "components/yaml/test" "bases/cli/test" "bases/http/test" "bases/mcp/test"]
          
          ;; what only the tests require
          :extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}

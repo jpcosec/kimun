@@ -13,7 +13,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.languages.interface.languages :as languages]
             [kimun.markdown.interface.tables :as tables]
             [kimun.yaml.interface :as yaml]))

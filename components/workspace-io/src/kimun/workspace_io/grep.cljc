@@ -9,7 +9,7 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.include :as include]
+            [kimun.include.interface :as include]
             [kimun.git.interface :as gitport]
             [kimun.workspace-io.files :as sdk-files]))
 

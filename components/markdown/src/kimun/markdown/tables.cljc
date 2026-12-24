@@ -6,7 +6,7 @@
    deeper when a case or a model declares it (docs/v2/04 §7.1):
 
    - `read-table`: the header and the rows of a table's text as cell strings,
-     what a reader sees as `:tables` (`kimun.lib.declare.reading`);
+     what a reader sees as `:tables` (`kimun.source-reading.core`);
    - `language`: the table as a `kimun.kernel.trees.language` reached only
      through `{:in :table}` after the opaque block of a table (it accepts no
      path). Its locator is `{:row N}` (the N-th data row, 1-based: the header

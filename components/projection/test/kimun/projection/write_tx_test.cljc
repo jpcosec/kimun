@@ -5,7 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.projection.write :as write]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]

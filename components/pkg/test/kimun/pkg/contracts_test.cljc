@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.analysis.interface.io :as analysis-io]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.models.interface.projection :as projection]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]

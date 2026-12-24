@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.host.interface :as host]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.models.extract :as extract]
             [kimun.models.projection :as projection]
             [kimun.session.interface.session :as session]

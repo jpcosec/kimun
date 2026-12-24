@@ -351,7 +351,7 @@
           (when (and (map? (:b p)) (:anchor (:b p))) [[:b (:b p) (:a p)]])))
 
 (defn states
-  "The state of every anchor written in `propositions` (as `kimun.lib.declare.declare`
+  "The state of every anchor written in `propositions` (as `kimun.declaration.core`
    returns them), one row per `{:anchor …}` node used as `:a` or `:b`, in order:
    `{:proposition id :role :a|:b :r :other node :anchor {:path :locator} (as declared)
    :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`

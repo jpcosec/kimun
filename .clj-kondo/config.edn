@@ -9,15 +9,15 @@
            kimun.specir-core.core/def-constraint clojure.core/declare
            kimun.specir-core.core/def-anchor clojure.core/declare
            kimun.specir-core.core/def-doc clojure.core/declare
-           kimun.declare.declare/def-type clojure.core/declare
-           kimun.declare.declare/def-view clojure.core/declare
-           kimun.declare.declare/def-hook clojure.core/declare
-           kimun.declare.declare/def-projection clojure.core/declare
-           kimun.declare.declare/relation clojure.core/declare
+           kimun.declaration.core/def-type clojure.core/declare
+           kimun.declaration.core/def-view clojure.core/declare
+           kimun.declaration.core/def-hook clojure.core/declare
+           kimun.declaration.core/def-projection clojure.core/declare
+           kimun.declaration.core/relation clojure.core/declare
            kimun.pkg.bridge/make-bridge clojure.core/identity
            kimun.base.test-util/defspec clojure.test/deftest}
- :linters {:unresolved-symbol {:exclude [(kimun.declare.declare/relation)
-                                          (kimun.declare.declare/def-type)
-                                          (kimun.declare.declare/def-view)
-                                          (kimun.declare.declare/def-hook)
-                                          (kimun.declare.declare/def-projection)]}}}
+ :linters {:unresolved-symbol {:exclude [(kimun.declaration.core/relation)
+                                          (kimun.declaration.core/def-type)
+                                          (kimun.declaration.core/def-view)
+                                          (kimun.declaration.core/def-hook)
+                                          (kimun.declaration.core/def-projection)]}}}

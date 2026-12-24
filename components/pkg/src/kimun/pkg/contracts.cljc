@@ -13,7 +13,7 @@
             [kimun.datalevin.interface :as datalevin]
             [kimun.host.interface :as host]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.pkg.manifest :as manifest]
             [kimun.rdf.interface.engine :as rdf-engine]
             [kimun.rdf.interface.process :as rdf-process]

@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.contract.interface :as contracts]
             [kimun.host.interface :as host]
             [kimun.projection.interface.merge :as merge-lib]

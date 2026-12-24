@@ -7,7 +7,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.graph.interface.db :as db]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.rdf.iri :as iri]
             [kimun.rdf.turtle :as turtle]
             [kimun.session.interface.session :as session]

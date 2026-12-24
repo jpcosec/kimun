@@ -192,7 +192,7 @@
 
 (defn compile-store-yaml
   "Deterministically compiles a parsed `store.yaml` map `cfg` into neutral
-   declarative Clojure/EDN forms evaluable by `kimun.lib.declare.declare/read-project`.
+   declarative Clojure/EDN forms evaluable by `kimun.declaration.core/read-project`.
    Unmappable runtime keys are recorded explicitly under `:lost`."
   ([cfg] (compile-store-yaml cfg {}))
   ([cfg opts]
@@ -282,7 +282,7 @@
 (defn compile-relations
   "Deterministically compiles SLDB relation definitions (`specs`: map `{name spec}`
    or seq of `{name/id doc kind ...}` maps) into neutral `(relation ...)` forms
-   evaluable by `kimun.lib.declare.declare/read-project`, reporting unmappable
+   evaluable by `kimun.declaration.core/read-project`, reporting unmappable
    constraints under `:lost`."
   ([specs] (compile-relations specs {}))
   ([specs opts]
@@ -359,7 +359,7 @@
 (defn compile-rules
   "Deterministically compiles SLDB rule definitions (`specs`: seq of rule maps or
    map `{rule-id spec}`) into neutral declarative EDN/Clojure propositions
-   evaluable by `kimun.lib.declare.declare/read-project`, recording imperative
+   evaluable by `kimun.declaration.core/read-project`, recording imperative
    callbacks and unmappable fields in `:lost`."
   ([specs] (compile-rules specs {}))
   ([specs opts]

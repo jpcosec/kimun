@@ -9,7 +9,13 @@
         kimun/clojure      {:local/root "../../components/clojure"}
         kimun/code         {:local/root "../../components/code"}
         kimun/code-mode    {:local/root "../../components/code-mode"}
-        kimun/declare      {:local/root "../../components/declare"}
+        kimun/amendment    {:local/root "../../components/amendment"}
+        kimun/declaration  {:local/root "../../components/declaration"}
+        kimun/doc-generator {:local/root "../../components/doc-generator"}
+        kimun/document-editor {:local/root "../../components/document-editor"}
+        kimun/name-resolution {:local/root "../../components/name-resolution"}
+        kimun/proposition  {:local/root "../../components/proposition"}
+        kimun/source-reading {:local/root "../../components/source-reading"}
         kimun/detector     {:local/root "../../components/detector"}
         kimun/doctor       {:local/root "../../components/doctor"}
         kimun/errors       {:local/root "../../components/errors"}

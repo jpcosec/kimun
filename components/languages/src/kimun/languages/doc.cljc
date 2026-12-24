@@ -3,7 +3,7 @@
    Markdown gives `:front` (YAML front matter), `:sections` and `:tables`; Clojure
    sources add `:code` (their outline), and the code languages their outline too.
    Pure parsing over `kimun.lib.markdown`, `kimun.clojure.interface` and `kimun.lib.code`;
-   `kimun.lib.declare.reading` evaluates `(reading ...)` over it."
+   `kimun.source-reading.core` evaluates `(reading ...)` over it."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [kimun.tree-sitter.interface :as ts]

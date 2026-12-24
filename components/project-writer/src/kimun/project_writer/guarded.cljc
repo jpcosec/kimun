@@ -5,7 +5,7 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host]
             [kimun.action.interface.executor :as exec]
@@ -134,7 +134,7 @@
     :else (err/raise :author/invalid-body "save requires string :content or sequential :blocks" {:path (str (:path entry))})))
 
 (defn guarded-save!
-  "`kimun.lib.declare.authoring/save-document!` of `body` to `rel` with the
+  "`kimun.document-editor.core/save-document!` of `body` to `rel` with the
    `:before-write` hooks of `session` as its `:guard` (after the declarations
    check; a rejection raises `:action/rejected` and nothing is written), then
    `reload-fn` (when given), then what those hooks calculated, observed or

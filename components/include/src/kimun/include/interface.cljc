@@ -1,6 +1,7 @@
 (ns kimun.include.interface
   "Public interface: delegates to the implementation of this component."
-  (:require [kimun.include.core :as impl]))
+  (:require [kimun.include.config :as config]
+            [kimun.include.core :as impl]))
 
 (defn config-plan "Delegates to `kimun.include.core/config-plan`; see the component interface." [& args] (apply impl/config-plan args))
 
@@ -17,3 +18,15 @@
 (defn merge-block "Delegates to `kimun.include.core/merge-block`; see the component interface." [& args] (apply impl/merge-block args))
 
 (defn repo-root "Delegates to `kimun.include.core/repo-root`; see the component interface." [& args] (apply impl/repo-root args))
+
+(defn compile-glob "Delegates to `kimun.include.config/compile-glob`; see the component interface." [& args] (apply config/compile-glob args))
+
+(defn diff "Delegates to `kimun.include.config/diff`; see the component interface." [& args] (apply config/diff args))
+
+(defn managed-globs "Delegates to `kimun.include.config/managed-globs`; see the component interface." [& args] (apply config/managed-globs args))
+
+(defn normalize-path "Delegates to `kimun.include.config/normalize-path`; see the component interface." [& args] (apply config/normalize-path args))
+
+(defn parse "Delegates to `kimun.include.config/parse`; see the component interface." [& args] (apply config/parse args))
+
+(defn plan "Delegates to `kimun.include.config/plan`; see the component interface." [& args] (apply config/plan args))

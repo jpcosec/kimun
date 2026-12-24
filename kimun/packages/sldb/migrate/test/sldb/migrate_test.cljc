@@ -2,7 +2,7 @@
   "Ring 4 contract verification test for quarantined `sldb/migrate`."
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.pkg.interface.contracts :as contracts]
             [sldb.migrate :as migrate]))
 

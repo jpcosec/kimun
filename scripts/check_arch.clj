@@ -4,8 +4,8 @@
 ;; Requires the tree-sitter pod (exits 7 when unavailable).
 (ns check-arch
   (:require [babashka.fs :as fs]
-            [kimun.declare.interface.declare :as declare]
-            [kimun.declare.interface.reading :as reading]
+            [kimun.declaration.interface :as declare]
+            [kimun.source-reading.interface.reading :as reading]
             [kimun.sdk.interface :as sdk]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]

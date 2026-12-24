@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.envelope.interface :as envelope]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]

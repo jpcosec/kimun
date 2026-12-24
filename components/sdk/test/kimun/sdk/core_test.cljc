@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.host.interface :as host]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.plugin.interface :as plugin]

@@ -20,7 +20,7 @@
    `kimun.clojure.interface`. A path that occurs twice (a property and its
    setter) is ambiguous and nothing is chosen.
 
-   `code-outline` is what a reader sees of a code file (`kimun.lib.declare.reading`):
+   `code-outline` is what a reader sees of a code file (`kimun.source-reading.core`):
    the module docstring, the imports and every symbol with its kind, lines,
    signature and docstring. Pure over the CST but for the pod call."
   (:require [clojure.string :as str]

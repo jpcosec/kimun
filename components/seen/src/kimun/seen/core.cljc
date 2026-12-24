@@ -4,7 +4,7 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.git.interface :as git]
-            [kimun.declare.interface.authoring :as authoring]
+            [kimun.document-editor.interface :as authoring]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]))
 

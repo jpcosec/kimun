@@ -20,8 +20,8 @@
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.literal :as literal]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.gate :as gate]
-            [kimun.declare.interface.resolve :as resolve]
+            [kimun.name-resolution.interface.gate :as gate]
+            [kimun.name-resolution.interface.resolve :as resolve]
             [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as scxml]
             [kimun.session.engine :as engine]
@@ -122,7 +122,7 @@
                  {:value v}))))
 
 (defn- session-resolve-opts
-  "Builds option map passed to `kimun.lib.declare.resolve/{arg-form,name-arg-form,expand-shape-val}`."
+  "Builds option map passed to `kimun.name-resolution.resolve/{arg-form,name-arg-form,expand-shape-val}`."
   [target-ns referred-helpers reserved-syms active-scope active-aliases active-canon active-shape-aliases db resolve-scope?]
   (let [ctx-str (str target-ns)
         scope (or @active-scope

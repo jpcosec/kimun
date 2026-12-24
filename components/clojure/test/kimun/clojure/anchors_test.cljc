@@ -7,11 +7,11 @@
             [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.clojure.interface :as ca]
-            [kimun.declare.interface.declare :as declare]
+            [kimun.declaration.interface :as declare]
             [kimun.anchoring.interface.declared :as da]
             [kimun.languages.interface.languages :as languages]
-            [kimun.declare.interface.generate :as generate]
-            [kimun.declare.interface.reading :as reading]))
+            [kimun.doc-generator.interface :as generate]
+            [kimun.source-reading.interface.reading :as reading]))
 
 (defmacro ^:private with-pod
   "Runs `body` only when the pod is available; otherwise says it skipped."

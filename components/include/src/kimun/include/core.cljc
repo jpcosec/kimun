@@ -5,7 +5,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.declare.interface.include :as inc]))
+            [kimun.include.config :as inc]))
 
 (def ^:private managed-start "# >>> kimun include (managed) >>>")
 (def ^:private managed-end "# <<< kimun include <<<")
@@ -145,7 +145,7 @@
 
 (defn drift
   "What disagrees between `kimun.include.edn` and git for the repo of `ctx`:
-   `{:ok? :findings}` (`kimun.lib.declare.include/diff`). With `staged?` the staged
+   `{:ok? :findings}` (`kimun.include.config/diff`). With `staged?` the staged
    files are compared (the pre-commit check); else the tracked files and the tree."
   [ctx staged?]
   (let [{:keys [root cfg plan files]} (config-plan ctx)
