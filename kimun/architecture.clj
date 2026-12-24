@@ -29,7 +29,7 @@
     (symbol (str kind "." sub))
     (if-let [[_ comp] (re-find #"^kimun\.(base|ports|graph|query|trees|anchoring|projection|support|action|specir-core)(?:\.|$)" ns-name)]
       (symbol (str "kernel." comp))
-      (if-let [[_ lib-comp] (re-find #"^kimun\.(declare|session|models|links|analysis|notation|typing|views|markdown|clojure|code|yaml|languages|rdf|pkg|scxml|pdf)(?:\.|$)" ns-name)]
+      (if-let [[_ lib-comp] (re-find #"^kimun\.(declare|session|models|links|analysis|notation|typing|views|markdown|clojure|code|yaml|languages|rdf|pkg|scxml|pdf|test-util)(?:\.|$)" ns-name)]
         (symbol (str "lib." lib-comp))
         (if-let [[_ kind] (re-find #"^kimun\.(legacy|ops|capabilities|workspace-io|runtime|detector|doctor|face|cli|http|mcp|errors|out|code-mode)\." ns-name)]
           (symbol (if (#{"ops" "capabilities" "workspace-io" "runtime" "detector" "doctor"} kind) "ops" "face"))

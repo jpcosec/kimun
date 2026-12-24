@@ -5,7 +5,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.sparql :as sparql-cmd]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- project! []
   (let [root (str (ktu/temp-dir "kimun-sparql-"))]

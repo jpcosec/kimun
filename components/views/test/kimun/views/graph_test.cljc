@@ -9,7 +9,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.graph.interface.db :as db]
             [kimun.views.graph :as graph-db]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 

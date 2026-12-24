@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.pkg :as cmd]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
 

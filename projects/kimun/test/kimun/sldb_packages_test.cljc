@@ -12,7 +12,7 @@
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (load-file "kimun/packages/sldb/docs/src/sldb/docs.cljc")
 (load-file "kimun/packages/sldb/cli/src/sldb/cli.cljc")
@@ -156,7 +156,7 @@
 (deftest sldb-migrator-converts-v1-v2-exports-and-knowledge-nodes
   (let [mig-exp (ns-resolve 'sldb.migrate 'migrate-semantic-export)
         mig-kn (ns-resolve 'sldb.migrate 'migrate-knowledge-node)
-        v1-payload (json/parse-string (slurp "test/kimun/graph/sldb_kgdb_semantic_export.v1.json"))
+        v1-payload (json/parse-string (slurp "projects/kimun/test/kimun/graph/sldb_kgdb_semantic_export.v1.json"))
         v2-payload (assoc-in v1-payload ["contract" "version"] 2)
         kn-payload {"nodes" [{"identity" {"node_id" "n1" "node_type" "SpecTask"}
                               "edges" [{"target_id" "n2" "relation_type" "requires"}]}]}

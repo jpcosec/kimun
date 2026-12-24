@@ -1092,7 +1092,7 @@ index e94feafd..bd3d18ee 100644
 +   fresh store at the current format that keeps every node, edge and tree, every
 +   transaction's actor, timestamp, engines and ops, and the parent chain; the
 +   result passes the full verification and the source is never written."
-   (:require [kimun.test-util :as ktu] [clojure.test :refer [deftest is testing]]
+   (:require [kimun.test-util.interface :as ktu] [clojure.test :refer [deftest is testing]]
              [clojure.edn :as edn]
              [clojure.test.check.generators :as gen]
 @@ -63,10 +63,9 @@

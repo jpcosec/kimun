@@ -7,4 +7,11 @@
  :vcs {:name "git" :auto-add false}
  :tag-patterns {:stable "^stable-.*"
                 :release "^v[0-9].*"}
- :projects {"development" {:alias "dev"}}}
+ :test {:create-test-runner [org.corfield.external-test-runner.interface/create]}
+ ;; `kimun` holds every brick, so the tests run from it and only once.
+ :projects {"development" {:alias "dev"}
+            "kimun" {:alias "kimun"}
+            "cli" {:alias "cli" :test {:include []}}
+            "core" {:alias "core" :test {:include []}}
+            "http" {:alias "http" :test {:include []}}
+            "mcp" {:alias "mcp" :test {:include []}}}}

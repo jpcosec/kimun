@@ -49,6 +49,48 @@ jobs:
           bb release --local-bb --platforms linux-amd64 --out /tmp/dist
           tar -xzf /tmp/dist/kimun-*-linux-amd64.tar.gz -C /tmp
           PATH=/usr/bin:/bin /tmp/kimun-*-linux-amd64/bin/kimun --version
+  # The same suite on the JVM, where kimun is moving (JP, 2026-12-23), and Polylith's own check.
+  jvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: DeLaGuardo/setup-clojure@13.8.0
+        with:
+          cli: "1.12.8.1691"
+      - name: Read pinned babashka version
+        id: bb
+        run: echo "version=$(sed -n 's/.*:bb "\([^"]*\)".*/\1/p' release.edn)" >> "$GITHUB_OUTPUT"
+      # bin/kimun and the tests that start it still run on bb.
+      - uses: turtlequeue/setup-babashka@v1.7.0
+        with:
+          babashka-version: ${{ steps.bb.outputs.version }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: bb pod
+      - run: bb semantic-env
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean
+      - run: clojure -M:poly check
+      - run: scripts/test_jvm.sh
+  # The point `poly` compares against: `clojure -M:poly test` runs what changed since this tag.
+  stable:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, jvm, lean]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git tag -f stable-main "$GITHUB_SHA"
+          git push -f origin refs/tags/stable-main
   lean:
     runs-on: ubuntu-latest
     steps:

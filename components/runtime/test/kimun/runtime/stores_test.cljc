@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.runtime.stores :as stores]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- git!
   [dir & args]

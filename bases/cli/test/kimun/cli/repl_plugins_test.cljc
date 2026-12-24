@@ -15,7 +15,7 @@
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.http.core :as h]
             [kimun.mcp.mcp :as mcp]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 

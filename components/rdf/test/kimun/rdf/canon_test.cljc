@@ -12,7 +12,7 @@
             [kimun.rdf.turtle :as turtle]
             [kimun.session.interface.session :as session]
             [kimun.ops.interface.sdk :as sdk]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
 

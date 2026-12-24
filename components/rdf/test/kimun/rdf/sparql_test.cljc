@@ -10,7 +10,7 @@
             [kimun.rdf.process :as process]
             [kimun.rdf.sparql :as sparql]
             [kimun.session.interface.session :as session]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- available? []
   (try (engine/health (process/engine)) true

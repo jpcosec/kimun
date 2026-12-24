@@ -7,7 +7,7 @@
             [kimun.runtime.interface.models :as ops-models]
             [kimun.runtime.interface.plugins :as plugins]
             [kimun.runtime.interface.workspace :as ws]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

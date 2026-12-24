@@ -9,7 +9,7 @@
             [kimun.http.serve :as serve]
             [kimun.cli.main :as main]
             [kimun.http.core :as h]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private env {"USER" "tester"})
 (def ^:private token "s3cret-token")

@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.session.session :as session]
             [kimun.graph.interface.db :as db]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest live-eval-relations-defn-types-and-queries
   (let [s (session/open)]

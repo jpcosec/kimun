@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.mcp.mcp :as mcp]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- ctx-with
   "A ctx whose `run` records its argv in the returned atom and answers `envelope`."

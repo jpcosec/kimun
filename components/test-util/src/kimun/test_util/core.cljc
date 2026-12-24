@@ -1,4 +1,4 @@
-(ns kimun.test-util
+(ns kimun.test-util.core
   "Helpers shared by the test suites. Every test temporary lives inside the
    run's own root so a run deletes only its own temporaries: `bb test` creates
    one root per run, points `kimun.test.tmp` at it and removes it at the end.

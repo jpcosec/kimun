@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- run-cli [cwd & argv]
   (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))

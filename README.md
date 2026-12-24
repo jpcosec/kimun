@@ -149,7 +149,7 @@ bb jar                            # target/kimun.jar (built-in `bb uberjar`)
 - `components/` — Polylith components (`ls components`), each with a `brick.edn` manifest that declares its layer (kernel, lib, ops, face) and its dependencies; the list is not repeated here because it changes (`docs/v2/19-polylith.md`). Callers outside a component require only its `kimun.<name>.interface.*` namespaces (`docs/v2/19-polylith.md`); `bb lint` enforces the layer rules kernel < lib < ops < face
 - `bases/{cli,http,mcp}/` — the faces as Polylith bases (no interface namespaces): `kimun.cli.*`, `kimun.http.*` (incl. the `serve` entry), `kimun.mcp.*` (pure handler + stdio entry)
 - `projects/kimun/` — the published bundle: the 3 bases + every component they need; the root `development` project (bb.edn/deps.edn paths) is the dev assembly
-- `test/`, `test/fixtures/cli/` — suite and golden envelopes
+- `projects/kimun/test/`, `test/fixtures/` — repo-wide tests; fixtures and golden envelopes
 - `scripts/` — `check_rings.clj` (lint), `canon_oracle.py` (oracle, Python 3), `release.clj` (bundles)
 - `pods/treesitter/` — the tree-sitter pod (Rust; `bb pod`)
 - `release.edn` — pinned Babashka version, platform matrix and asset digests

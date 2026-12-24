@@ -8,7 +8,7 @@
             [kimun.cli.commands.vocab :as cmd]
             [kimun.rdf.interface.engine :as engine]
             [kimun.rdf.interface.process :as process]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private ttl
   (str "@prefix ex: <urn:kimun:test:mini:> .\n"

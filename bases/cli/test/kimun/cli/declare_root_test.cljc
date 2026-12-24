@@ -7,7 +7,7 @@
             [babashka.process :as process]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 (defn- run [cwd & argv] (:envelope (main/run (vec argv) env (str cwd))))

@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.runtime.stores :as stores]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- git! [d & args]
   (let [r (apply process/shell {:out :string :err :string :continue true :dir (str d)} "git" args)]

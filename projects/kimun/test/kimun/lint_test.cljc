@@ -3,7 +3,7 @@
    (but for ports) is a violation (docs/v2/03 §1), the module rules of
    docs/v2/drafts/diseno-kernel-en-modulos.md §3 hold beyond the crossings
    written down as pending, and the real components/+bases/ tree is clean."
-  (:require [kimun.test-util :as ktu] [clojure.test :refer [deftest is]]
+  (:require [kimun.test-util.interface :as ktu] [clojure.test :refer [deftest is]]
             [clojure.string :as str]
             [babashka.fs :as fs]
             [babashka.process :as p]))

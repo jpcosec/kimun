@@ -5,7 +5,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.ops.vocab :as vocab]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private ttl
   (str "@prefix demo: <http://ex.org/demo#> .\n"

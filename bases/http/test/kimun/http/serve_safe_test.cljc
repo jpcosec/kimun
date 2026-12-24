@@ -10,7 +10,7 @@
             [kimun.http.core :as h]
             [kimun.http.guard :as guard]
             [kimun.http.support :as s :refer [req with-server]]
-            [kimun.test-util :as ktu])
+            [kimun.test-util.interface :as ktu])
   (:import (java.net Socket)))
 
 (def ^:private decls

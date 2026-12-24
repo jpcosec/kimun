@@ -2,7 +2,7 @@
 estado: vigente
 posee: modelo físico del código: componentes, bases, conos y proyectos
 fuentes: [components/*/brick.edn, bases/*/brick.edn, projects/*/deps.edn, workspace.edn, scripts/check_rings.clj]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # 19 — Modelo Polylith del repo
@@ -37,9 +37,10 @@ grep -ho ':layer :[a-z]*' components/*/brick.edn | sort | uniq -c    # cuántos 
   Campos: `:id`, `:kind`, `:layer`, `:ring`, `:optional?`, `:requires`, `:provides`, `:implements`,
   `:external-libs`, `:fallback`.
 - **Proyectos** (`projects/<nombre>/deps.edn`): perfiles por cono (abajo) y el bundle publicable
-  `projects/kimun`. El proyecto `development` (raíz: `:dev`/`:test` en `deps.edn` y `:paths` de
-  `bb.edn`) corre el desarrollo y la suite completa; su carpeta `development/` solo contiene
-  `src/.keep` (la exige `poly` y no tiene código propio).
+  `projects/kimun`, que además tiene los tests de todo el repo (`projects/kimun/test`). Un project
+  incluye sus bricks con `:local/root`; las librerías las declara el `deps.edn` de cada brick. El
+  proyecto `development` (raíz: `:dev`/`:test` en `deps.edn`) es el REPL con todo el código:
+  `development/src/dev/kimun.clj`.
 - `src/` ya no contiene ningún namespace de kimun.
 
 ## Qué es un cono
@@ -86,12 +87,15 @@ requiere otro de un `:ring` mayor, regla L2) y el aislamiento de opcionales (L4)
    en `libs`, `component-prefixes` y `lib-deps`; un módulo del kernel en `kernel-component-prefixes`;
    uno de `ops` en `ops-components` y `ops-deps`. Una arista nueva entre libs es una violación
    mientras no se agregue a `lib-deps`, y un ciclo la hace fallar.
-4. **Ponerlo en los classpaths** (**hoy a mano**): `deps.edn` (`:dev` y `:test`), `bb.edn`
+4. **`components/<nombre>/deps.edn`** con las librerías que usa (`src` en `:deps`, las que solo usa
+   el test en el alias `:test`); la versión se declara en `versions.edn`. Sin `deps.edn`, `poly` no
+   ve el brick.
+5. **Ponerlo en los classpaths** (**hoy a mano**): `deps.edn` (`:dev` y `:test`), `bb.edn`
    (`:paths` y el classpath de la tarea `jar`) y los `projects/*/deps.edn` cuyo cono lo incluya.
-5. **Validar:** docstrings en todo var público, tests del componente, y luego `bb lint`, `bb arch`
+6. **Validar:** docstrings en todo var público, tests del componente, y luego `bb lint`, `bb arch`
    y `poly check` (receta de la máquina compartida en `docs/operacion-agentes.md`).
 
-Los pasos 3 y 4 duplican lo que ya dice el `brick.edn`; son la deriva que la bitácora propone
+Los pasos 3 y 5 duplican lo que ya dice el `brick.edn`; son la deriva que la bitácora propone
 eliminar generando esas tablas desde los manifiestos.
 
 ## Candados estáticos (`L1`–`L8`)
@@ -110,7 +114,13 @@ eliminar generando esas tablas desde los manifiestos.
 
 ## Herramientas
 
-- **`poly` (`poly check`, `poly info`)** verifica la estructura JVM en los perfiles y en `development`.
+- **`clojure -M:poly check`** verifica interfaces, ciclos y projects; corre en CI. `clojure -M:poly info`
+  muestra qué bricks hay y cuáles cambiaron.
+- **`clojure -M:poly test`** corre solo los tests de lo que cambió desde el tag `stable-main` y de lo
+  que depende de eso. CI mueve ese tag cuando `main` queda en verde: antes, `git fetch --tags --force`.
+  Los tests corren desde el project `kimun`, en un proceso aparte (`workspace.edn`).
+- **`scripts/test_jvm.sh [FILTRO…]`** corre la suite completa en la JVM, repartida en procesos.
+- **`clojure -M:dev:test`** abre el REPL con todo el código.
 - **Babashka es la puerta operativa**: `bb lint`, `bb arch`, `bb kondo`, `bb test`, `bb oracle`,
   `bb budget`, `bb test-python`, `bb lean`, `bin/kimun include check`, `bb jar`.
 - `scripts/poly_move.clj` fue la herramienta de la migración de `src/` a `components/`; ya se usó y

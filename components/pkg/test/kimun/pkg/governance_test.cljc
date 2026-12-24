@@ -7,7 +7,7 @@
             [kimun.cli.main :as main]
             [kimun.pkg.manifest :as manifest]
             [kimun.pkg.resolver :as resolver]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- run-cli [cwd & argv]
   (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))

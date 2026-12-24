@@ -1,6 +1,6 @@
 ;; S1 probes. Run: bb -cp src:test:resources probe.clj  (servers on 127.0.0.1:0 over temp projects, all under /tmp)
 (require '[babashka.fs :as fs] '[babashka.http-client :as http] '[cheshire.core :as json]
-         '[clojure.string :as str] '[kimun.surface.http :as h] '[kimun.test-util :as ktu]
+         '[clojure.string :as str] '[kimun.surface.http :as h] '[kimun.test-util.interface :as ktu]
          '[kimun.cli.main :as main])
 (def env {"USER" "tester"})
 (defn run [cwd & argv] (:envelope (main/run argv env cwd)))

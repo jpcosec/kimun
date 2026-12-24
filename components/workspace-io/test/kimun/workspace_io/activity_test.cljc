@@ -12,7 +12,7 @@
             [kimun.runtime.interface.plugins :as plugins]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- git-in! [dir & args]
   (let [r (apply process/shell {:out :string :err :string :continue true :dir (str dir)} "git" args)]

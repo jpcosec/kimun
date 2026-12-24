@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- touch!
   "Creates the file at `path` (with content) and returns its path."

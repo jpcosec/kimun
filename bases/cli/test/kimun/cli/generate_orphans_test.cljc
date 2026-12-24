@@ -6,7 +6,7 @@
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 

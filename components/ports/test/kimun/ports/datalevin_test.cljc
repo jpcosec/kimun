@@ -10,7 +10,7 @@
             [kimun.ports.default :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defmacro ^:private with-datalevin
   "Runs `body` only when the local Datalevin pod binary is available."

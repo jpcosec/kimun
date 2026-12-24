@@ -10,7 +10,7 @@
             [kimun.cli.main :as main]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- eval-cli [dir expr]
   (:envelope (main/run ["eval" "--format" "json" "--" expr] {} (str dir))))

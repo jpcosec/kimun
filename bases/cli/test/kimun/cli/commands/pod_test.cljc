@@ -11,7 +11,7 @@
             [kimun.cli.commands.pod :as pod]
             [kimun.cli.main :as main]
             [kimun.ports.interface.treesitter :as ts]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- run
   "Runs `argv` through the pure CLI core with empty env in a temp cwd."

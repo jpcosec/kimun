@@ -6,7 +6,7 @@
             [clojure.test :as t]))
 
 (defn- test-nses []
-  (->> (mapcat #(fs/glob % "**/*_test.cljc") ["components" "bases" "test"])
+  (->> (mapcat #(fs/glob % "**/*_test.cljc") ["components" "bases" "projects"])
        (map #(-> (second (re-find #"(?:^|/)test/(.*)\.cljc$" (str %)))
                  (str/replace "_" "-") (str/replace "/" ".") symbol))
        sort))

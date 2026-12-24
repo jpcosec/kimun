@@ -9,7 +9,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- decide-hook
   "Builds a `:def-hook` `:decide` op with optional `:class` / `:projection` scope."

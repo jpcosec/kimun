@@ -2,7 +2,7 @@
   "Tests of the `kimun include` group (docs/v2/13) on a throwaway git repo:
    clean check, undeclared/staged documents rejected, idempotent .gitignore block,
    and the chained pre-commit hook."
-  (:require [kimun.test-util :as ktu] [babashka.fs :as fs]
+  (:require [kimun.test-util.interface :as ktu] [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]

@@ -6,7 +6,7 @@
             [kimun.analysis.search :as search]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private sample-docs
   [{:path "docs/alpha.md"

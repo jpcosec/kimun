@@ -2,7 +2,7 @@
 estado: vigente
 posee: cómo trabaja un agente aquí: máquina, ejecutores, desk, versiones y cierre
 fuentes: [AGENTS.md, ~/bin/memcap, versions.edn]
-al: 2026-12-21
+al: 2026-12-24
 ---
 
 # Operación de agentes en kimun
@@ -15,6 +15,9 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
 - Un solo `bb` a la vez en toda la máquina: cada llamada a `bb` o `bin/kimun` va como
   `flock /tmp/kimun-bb.lock env KIMUN_POD=<checkout principal>/pods/treesitter/target/release/pod-kimun-treesitter ~/bin/memcap 3 bb …`
   (`KIMUN_POD` apunta un worktree al pod, que solo se compila en el checkout principal).
+- La JVM va con el mismo candado: `flock /tmp/kimun-bb.lock ~/bin/memcap 5 clojure -M:poly test`, o
+  `PARTS=3 … ~/bin/memcap 6 scripts/test_jvm.sh` para la suite completa. `KIMUN_SEMANTIC_PYTHON`
+  apunta un worktree al venv de `adapters/semantic` del checkout principal.
 - Todo `bb` o script que pueda crecer pasa por `~/bin/memcap [GB] cmd…` (3 GB por defecto). Dos OOM
   el 2026-10-08 tiraron el escritorio; los corpus grandes se procesan de a un ítem.
 - Nunca `git stash` con worktrees abiertos: el stash es común a todos. Para comparar contra el
@@ -50,8 +53,8 @@ manifiesto a mano hace fallar `bb lint`.
 
 ## Validación y cierre
 
-Invariantes: `bb lint` (`scripts/check_rings.clj` y `bb versions check`), `bb test`, `bb oracle`, `bin/kimun include check`,
+Invariantes: `clojure -M:poly check`, `scripts/test_jvm.sh`, `bb lint` (`scripts/check_rings.clj` y `bb versions check`), `bb test`, `bb oracle`, `bin/kimun include check`,
 `bb lean` y `bb budget`. Un avance se declara solo con evidencia en `runs/subagents/<fecha>-<tema>/`
 (salida de la validación y `REPORT.md`) y un commit: una tarea, un commit, con el mensaje de qué
-cambió y por qué, y el trailer `Co-Authored-By` del repositorio. `main` es la línea de trabajo; una
+cambió y por qué,. `main` es la línea de trabajo; una
 rama se cierra apenas se integra o se abandona.

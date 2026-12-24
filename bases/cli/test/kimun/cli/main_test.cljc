@@ -9,7 +9,7 @@
             [kimun.cli.main :as main]
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 (def cwd (System/getProperty "user.dir"))

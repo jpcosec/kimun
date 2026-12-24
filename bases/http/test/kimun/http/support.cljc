@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.cli.main :as main]
             [kimun.http.core :as h]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env "Environment of the CLI runs." {"USER" "tester"})
 

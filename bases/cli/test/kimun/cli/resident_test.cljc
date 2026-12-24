@@ -11,7 +11,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.client :as client]
-            [kimun.test-util :as ktu])
+            [kimun.test-util.interface :as ktu])
   (:import [java.io BufferedReader BufferedWriter]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio.channels Channels ServerSocketChannel]))

@@ -68,6 +68,7 @@
    "kimun.lib.code."          #{"clojure."}
    "kimun.code."          #{"clojure."}
    "kimun.yaml."              #{"clojure."}
+   "kimun.test-util."         #{"clojure." "babashka."}
    "kimun.lib.languages."     #{"clojure." "clj-yaml."}
    "kimun.languages."     #{"clojure." "clj-yaml."}
    "kimun.lib.rdf."           #{"clojure." "babashka." "cheshire."}
@@ -93,7 +94,7 @@
 (def libs
   "lib name → itself; the library prefixes of `kimun.lib.<name>.`."
   #{"declare" "session" "models" "links" "analysis" "notation" "typing" "views"
-    "markdown" "clojure" "code" "yaml" "languages" "rdf" "pkg" "scxml" "pdf"})
+    "markdown" "clojure" "code" "yaml" "languages" "rdf" "pkg" "scxml" "pdf" "test-util"})
 
 (def pending-crossings
   "namespace → kimun namespaces it still requires against a module rule: the debt
@@ -182,6 +183,7 @@
    "clojure" "kimun.clojure."
    "code" "kimun.code."
    "yaml" "kimun.yaml."
+   "test-util" "kimun.test-util."
    "languages" "kimun.languages."
    "rdf" "kimun.rdf."
    "pkg" "kimun.pkg."

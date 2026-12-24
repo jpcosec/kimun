@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest def-type-and-direct-nodeshape-validate-with-pyshacl
   (let [dir (ktu/temp-dir "kimun-shapes-")]

@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session]
             [kimun.runtime.workspace :as ws]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest a-signature-over-the-previous-one-equals-a-fresh-one
   (let [tmp (ktu/temp-dir "kimun-sig-")

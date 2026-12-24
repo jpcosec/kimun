@@ -10,7 +10,7 @@
             [kimun.declare.declare :as declare]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest read-project-tolerant-isolates-broken-and-dependents
   (let [sources [{:file "kimun/healthy.clj"

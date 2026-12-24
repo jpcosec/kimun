@@ -14,7 +14,7 @@
             [kimun.declare.generate :as generate]
             [kimun.declare.propagate :as propagate]
             [kimun.languages.interface.languages :as languages]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest structural-block-operations-and-conflict-guard
   (let [root (str (ktu/temp-dir "kimun-struct-"))]

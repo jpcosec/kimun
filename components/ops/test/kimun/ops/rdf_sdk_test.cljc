@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.rdf.process-test :as pt]
             [kimun.runtime.interface.plugins :as core-plugins]
-            [kimun.test-util :as tu]))
+            [kimun.test-util.interface :as tu]))
 
 (defn- sample-project
   "A project with two declaration files, one of them a context with an `:iri`."

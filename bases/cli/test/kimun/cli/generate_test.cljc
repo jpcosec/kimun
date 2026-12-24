@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.mcp.mcp :as mcp]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 (defn- run [p & argv] (:envelope (main/run (vec argv) env (str p))))

@@ -106,7 +106,7 @@
                        (map parse-ns-info)
                        (filter :ns)
                        vec)
-        test-infos (->> (concat (fs/glob "test" "**/*_test.cljc")
+        test-infos (->> (concat (fs/glob "projects" "**/test/**/*_test.cljc")
                                 (fs/glob "components" "*/test/**/*_test.cljc")
                                 (fs/glob "bases" "*/test/**/*_test.cljc"))
                         (map parse-ns-info)

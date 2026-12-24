@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.pkg.manifest :as manifest]
             [kimun.pkg.resolver :as resolver]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private repo (System/getProperty "user.dir"))
 

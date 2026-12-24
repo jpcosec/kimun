@@ -7,7 +7,7 @@
             [kimun.pkg.resolver :as resolver]
             [kimun.pkg.scaffold :as scaffold]
             [kimun.ops.interface.pkg :as ops-pkg]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest scaffold-rejects-invalid-ring-and-quarantine
   (testing "Ring 0 is closed to packages"

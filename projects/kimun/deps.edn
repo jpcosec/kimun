@@ -1,5 +1,6 @@
-{:paths ["../../resources"]
+{:paths []
  :deps {org.clojure/clojure {:mvn/version "1.12.8"}
+        kimun/resources {:local/root "../../resources"}
         kimun/cli          {:local/root "../../bases/cli"}
         kimun/http         {:local/root "../../bases/http"}
         kimun/mcp          {:local/root "../../bases/mcp"}
@@ -39,5 +40,5 @@
         kimun/views        {:local/root "../../components/views"}
         kimun/workspace-io {:local/root "../../components/workspace-io"}
         kimun/yaml         {:local/root "../../components/yaml"}}
- :aliases {:test {:extra-paths []
-                  :extra-deps {}}}}
+ :aliases {:test {:extra-paths ["test"]
+                  :extra-deps {kimun/test-util {:local/root "../../components/test-util"}}}}}

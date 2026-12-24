@@ -10,7 +10,7 @@
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private pkg-root "kimun/packages/sldb/addresses")
 

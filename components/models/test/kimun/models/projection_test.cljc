@@ -10,7 +10,7 @@
             [kimun.models.projection :as projection]
             [kimun.session.interface.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private fixture-root
   "Path to the projection test fixture project."

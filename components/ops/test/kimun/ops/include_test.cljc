@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.err :as err]
             [kimun.ops.include :as inc-ops]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def ^:private include-text
   (str "{:include/version 1\n"

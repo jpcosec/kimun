@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.args :as args]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- run* [env cwd & argv] (main/run argv env (str cwd)))
 

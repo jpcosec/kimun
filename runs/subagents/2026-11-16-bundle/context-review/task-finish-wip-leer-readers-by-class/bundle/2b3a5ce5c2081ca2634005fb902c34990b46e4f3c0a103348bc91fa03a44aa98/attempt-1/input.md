@@ -81,7 +81,7 @@ FILE:test/kimun/cli/declare_test.cljc
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 
@@ -130,7 +130,7 @@ FILE:test/kimun/cli/declare_project_test.cljc
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
 
@@ -254,7 +254,7 @@ FILE:test/kimun/cli/mcp_test.cljc
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.surface.mcp :as mcp]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- ctx-with
   "A ctx whose `run` records its argv in the returned atom and answers `envelope`."

@@ -14,7 +14,7 @@
             [kimun.session.engine-mappings :as engine-mappings]
             [kimun.session.session :as session]
             [kimun.runtime.interface.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defmacro ^:private with-datalevin
   "Runs `body` only when the local Datalevin pod binary is available."

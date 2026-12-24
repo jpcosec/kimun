@@ -10,7 +10,7 @@
             [kimun.http.core :as http]
             [kimun.http.routes :as routes]
             [kimun.mcp.mcp :as mcp]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- run-cli [cwd & argv]
   (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))

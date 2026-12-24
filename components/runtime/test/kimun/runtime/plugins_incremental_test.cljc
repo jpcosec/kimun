@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.session.interface.session :as session]
             [kimun.runtime.plugins :as plugins]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- facts
   "The propositions of `session` as a set of `[r a b how by]`, order aside."

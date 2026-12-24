@@ -101,8 +101,8 @@ Reescrito en su fuente (lo que seguía siendo verdad):
 - `docs/v2/README.md`: sin sección «Mecanismos diferidos», sin filas de `07` ni `10`, sin legacy en la
   tabla de autoridad.
 
-Pendiente por revisar (código, fuera de esta rama): `test/kimun/doc14_contract_test.cljc` y
-`test/kimun/spec16_models_contract_test.cljc` fijan texto de los documentos borrados; los docstrings
+Pendiente por revisar (código, fuera de esta rama): `projects/kimun/test/kimun/doc14_contract_test.cljc` y
+`projects/kimun/test/kimun/spec16_models_contract_test.cljc` fijan texto de los documentos borrados; los docstrings
 de `components/typing`, `components/analysis` y `components/doctor` citan archivos borrados;
 `desk/tasks/Board.md` cita `docs/archive/`.
 

@@ -10,7 +10,7 @@
             [kimun.ops.sdk.types :as types]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (defn- t [s] {:term s})
 

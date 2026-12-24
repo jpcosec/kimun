@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.rdf.overlaps :as overlaps]
-            [kimun.test-util :as ktu]))
+            [kimun.test-util.interface :as ktu]))
 
 (deftest normalize-key-rules
   (is (= "title" (overlaps/normalize-key "Title")))
