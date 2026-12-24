@@ -1,0 +1,33 @@
+{
+  "key": "task-partir-ports-en-git-tree-sitter-datalevin-y-host",
+  "kind": "bundle",
+  "input_sha256": "a6b7949af35283ecd768af0d71d92110f03fe7f290ebf9895c76295c36913460",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-partir-ports-en-git-tree-sitter-datalevin-y-host.md",
+      "sha256": "8005ae70b4836798514d682bf5ffc12809a687866447c559b06f71ff58b18944"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T07:03:49+00:00",
+  "finished": "2026-12-24T07:04:04+00:00"
+}

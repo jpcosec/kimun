@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T05:55:11Z'
+  at: '2026-12-24T07:03:43Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-partir-declare-por-lo-que-cada-parte-es
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: components/declare, sus tests y referencias. Fuera: cambiar comportamien
 
 _Outline the expected implementation route or affected surface._
 
-Se define al empezar, midiendo dependencias. Candidatos: proposition, declaration-reader, declaration-writer y doc-generator.
+Rama refactor/partir-declare, sobre la de ports. declare.declare va a declaration (evaluar declaraciones); gate y resolve a name-resolution; propositions a proposition; reading y reading-cache a source-reading; authoring a document-editor; generate a doc-generator; amend y propagate a amendment; declare.include a include. Los tests se mueven con su código y se actualizan las referencias en código, scripts y docs vigentes (todo menos runs, desk, docs/v2/drafts y bitacora.md).
 
 ## Validation
 

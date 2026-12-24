@@ -1,9 +1,9 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-24T05:54:57Z'
+  at: '2026-12-24T07:03:25Z'
   authority: generated
-  via: create_document
+  via: save_document_payload
 id: task-partir-ports-en-git-tree-sitter-datalevin-y-host
 status: draft
 summary: ''
@@ -49,7 +49,7 @@ Dentro: components/ports, sus tests y referencias. Fuera: cambiar comportamiento
 
 _Outline the expected implementation route or affected surface._
 
-Se define al empezar. Candidatos: git (git y seen), tree-sitter, datalevin, host (hash, texto, ids y mapas perezosos), y contributor se junta con el brick contributor.
+Rama refactor/sin-ports, sobre main sin runtime. ports.git y ports.seen van a git; ports.treesitter a tree-sitter; ports.pod se borra porque solo repetía funciones de treesitter; ports.datalevin a datalevin; core, default, hash, lazy, text y ulid a host, con una sola interface; ports.contracts a contract; ports.exec a action, que corre los hooks; ports.contributor a contributor. Los tests se mueven con su código y se actualizan las referencias en código, scripts y docs vigentes (todo menos runs, desk, docs/v2/drafts y bitacora.md).
 
 ## Validation
 

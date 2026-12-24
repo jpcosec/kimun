@@ -1,0 +1,33 @@
+{
+  "key": "task-partir-declare-por-lo-que-cada-parte-es",
+  "kind": "bundle",
+  "input_sha256": "237d17e21b16d8e3c39d8e9a1df5206a93e3e8fc7685eeccc2bc03aa75a56ac9",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-partir-declare-por-lo-que-cada-parte-es.md",
+      "sha256": "c5448ff84d8fd6bec65d632ae8a9d209da15031ba4c124f0f7ad73b297d49e1f"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T07:04:28+00:00",
+  "finished": "2026-12-24T07:04:42+00:00"
+}

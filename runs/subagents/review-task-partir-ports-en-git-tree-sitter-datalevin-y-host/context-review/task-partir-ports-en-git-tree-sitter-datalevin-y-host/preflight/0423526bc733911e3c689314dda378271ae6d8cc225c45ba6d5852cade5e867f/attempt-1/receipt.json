@@ -1,0 +1,9 @@
+{
+  "key": "task-partir-ports-en-git-tree-sitter-datalevin-y-host",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0423526bc733911e3c689314dda378271ae6d8cc225c45ba6d5852cade5e867f",
+  "output_sha256": "8bbf7cb3cbac0a41f2c8b0af7a3adab9d27c00799427ceac6bb6c10bf8b1522d",
+  "start": "2026-12-24T07:03:50+00:00",
+  "end": "2026-12-24T07:04:06+00:00"
+}

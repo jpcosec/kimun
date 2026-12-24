@@ -1,0 +1,9 @@
+{
+  "key": "task-partir-declare-por-lo-que-cada-parte-es",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "d418df472fff6b959391db902dfbe85b4236e252f40f0e3d258e113e70c14e96",
+  "output_sha256": "5cf713a4613b2de352b9f1f2caf89cab07f817979aba993df2c7ebefbc9bbdf6",
+  "start": "2026-12-24T07:04:28+00:00",
+  "end": "2026-12-24T07:04:40+00:00"
+}
