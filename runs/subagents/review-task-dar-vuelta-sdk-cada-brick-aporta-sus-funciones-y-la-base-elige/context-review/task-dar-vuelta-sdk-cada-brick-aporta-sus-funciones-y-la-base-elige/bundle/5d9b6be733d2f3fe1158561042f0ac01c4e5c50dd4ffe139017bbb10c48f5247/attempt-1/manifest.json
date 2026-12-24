@@ -1,0 +1,33 @@
+{
+  "key": "task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige",
+  "kind": "bundle",
+  "input_sha256": "5d9b6be733d2f3fe1158561042f0ac01c4e5c50dd4ffe139017bbb10c48f5247",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md",
+      "sha256": "c54f4068c2eca8545721d9549c7d7a410d1f3a6ea1520943d34e2390b8752fc7"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:14:45+00:00",
+  "finished": "2026-12-24T15:14:55+00:00"
+}

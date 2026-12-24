@@ -272,6 +272,7 @@ include:
   - desk/tasks/task-partir-rdf-por-lo-que-cada-parte-es.md
   - desk/tasks/task-partir-models-por-lo-que-cada-parte-es.md
   - desk/tasks/task-partir-pkg-por-lo-que-cada-parte-es.md
+  - desk/tasks/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/preflight-1.md
@@ -298,6 +299,10 @@ include:
     name: review-task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo-preflight-1
   - path: desk/reviews/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo/bundle-1.md
     name: review-task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo-bundle-1
+  - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/bundle-1.md
+    name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-bundle-1
+  - path: desk/reviews/task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige/preflight-1.md
+    name: review-task-dar-vuelta-sdk-cada-brick-aporta-sus-funciones-y-la-base-elige-preflight-1
 - model: InboxNoteDoc
   paths:
   - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md
