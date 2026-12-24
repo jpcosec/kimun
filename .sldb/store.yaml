@@ -268,7 +268,6 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
-  - desk/tasks/task-bb-test-corre-solo-lo-que-corre-en-babashka.md
   - desk/tasks/task-database-sobre-datomic-local-reemplaza-a-datalevin-como-almacen-en-disco.md
 - model: ReviewDoc
   paths:
@@ -276,8 +275,6 @@ include:
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-preflight-1
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-2.md
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-preflight-2
-  - path: desk/reviews/task-bb-test-corre-solo-lo-que-corre-en-babashka/preflight-1.md
-    name: review-task-bb-test-corre-solo-lo-que-corre-en-babashka-preflight-1
   - path: desk/reviews/task-database-sobre-datomic-local-reemplaza-a-datalevin-como-almacen-en-disco/preflight-1.md
     name: review-task-database-sobre-datomic-local-reemplaza-a-datalevin-como-almacen-en-disco-preflight-1
 graph_backend: networkx
