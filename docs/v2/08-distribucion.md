@@ -51,7 +51,7 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb lint` | docstrings, librerías declaradas, bricks puros sin estado y manifiestos `pkg.edn` (`scripts/check_code.clj`) |
 | `bb arch` | auto-indexa y valida `kimun/architecture.clj` (`scripts/check_arch.clj`: cada namespace en su brick y 0 ciclos; requiere pod tree-sitter, separado del `bb lint` rápido) |
 | `bb kondo [--strict]` | valida `.clj-kondo/config.edn` y ejecuta `clj-kondo --lint components bases` si está instalado (regla L8; con `--strict` falla si falta el binario) |
-| `bb test` | suite del kernel en Babashka (clojure.test + test.check); depende de `lint` |
+| `bb test [filtro…]` | los tests que corren en Babashka: los del cliente (bricks de `projects/cli`) y los de `projects/kimun` que lanzan un script de bb (selección en `scripts/test_selection.clj`); depende de `lint`. La suite completa es `scripts/test_jvm.sh` (`19`) |
 | `bb versions check\|sync\|outdated` | versiones directas declaradas una vez en `versions.edn` (`scripts/versions.clj`); `check` (el que corre `bb lint`) falla si un manifiesto se separa de `versions.edn` |
 | `bb budget [args…]` | presupuesto de trabajo sobre `desk/` (`scripts/bench/desk_budget.py`): tiempos de lectura/consulta en frío, con residente y tras editar; sale 1 por encima del presupuesto |
 | `bb coverage [args…]` | cobertura de namespaces y vars por anillo sobre `components/*/src/**/*.cljc` y `bases/*/src/**/*.cljc` (`scripts/check_coverage.clj`) |
@@ -181,7 +181,8 @@ se revisan en el diff del commit; un asset cuyo digest no coincide aborta el bui
   adaptador semántico (`bb semantic-env`) y corre sus tests pytest; luego `bb lint`,
   `bb test`, `bb test-python` y `bb oracle`; smoke del bundle local
   (`bb release --local-bb --platforms linux-amd64`, descomprimir y, sin `bb` en `PATH`, correr
-  `bin/kimun --version` y un comando contra su servicio).
+  `bin/kimun --version` y un comando contra su servicio). La suite completa y `poly check`
+  van en el job `jvm`.
 - `.github/workflows/release.yml` (tag `v*` y `workflow_dispatch` con `platforms`):
   - job `pod`: matriz de las 5 plataformas (`linux-amd64`, `linux-aarch64`, `macos-amd64`,
     `macos-aarch64`, `windows-amd64`) compila el pod de cada una y lo sube como artefacto.

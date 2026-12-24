@@ -113,6 +113,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
 ## 6. Aplicación
 
 - `bb lint` (módulos + docstrings) corre antes de `bb test`; ambos deben estar en
-  verde para cerrar una task.
+  verde para cerrar una task, igual que la suite completa en la JVM (`scripts/test_jvm.sh`; `bb test`
+  solo cubre el cliente y los scripts, `19`).
 - Las revisiones de código citan este documento; una desviación se registra como nota
   en `desk/inbox/`, nunca en un comentario.

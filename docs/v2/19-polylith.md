@@ -61,6 +61,8 @@ lectores, vistas) no son bricks: los carga el componente `pkg` al correr.
   puede rechazar el tag de ese commit (visto una vez, 2026-12-24, run 51619362017). Lo mueve el CI siguiente;
   si no viene otro, a mano: `git tag -f stable-main SHA && git push -f origin stable-main`.
 - **`scripts/test_jvm.sh [FILTRO…]`** corre la suite completa en la JVM, repartida en procesos.
+- **`bb test [FILTRO…]`** corre solo lo que corre en Babashka, el cliente y los scripts
+  (`scripts/test_selection.clj` dice qué entra, por lo que cada test requiere).
 - **`clojure -M:dev:test`** abre el REPL con todo el código.
 - **`bb lint`** revisa lo que `poly` no cubre (`03`), entre otras cosas que un símbolo citado de otro
   brick sea de su interface; `bb arch`, que kimun se lee a sí mismo sin ciclos;

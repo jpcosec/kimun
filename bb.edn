@@ -3,8 +3,7 @@
  :tasks
  {:requires ([clojure.test :as t]
              [babashka.fs :as fs]
-             [clojure.string :as str]
-             [kimun.tree-sitter.interface :as ts])
+             [clojure.string :as str])
   cli {:doc "Run the kimun CLI in-process: bb cli declare read --format text"
        :task (let [p (apply shell {:continue true} "bb" "-m" "kimun.cli.main" *command-line-args*)]
                (System/exit (:exit p)))}
@@ -56,25 +55,14 @@
   coverage {:doc "Audit namespace/var test coverage per brick across components/*/src/**/*.cljc and bases/*/src/**/*.cljc."
             :task (let [p (apply shell {:continue true} "bb" "scripts/check_coverage.clj" *command-line-args*)]
                     (System/exit (:exit p)))}
-  test {:doc "Run the kernel test suite (or matching namespaces when args are passed) on Babashka after lint."
+  test {:doc "Run on Babashka, after lint, the tests of the CLI client and of the bb scripts (scripts/test_selection.clj), or the matching namespaces when args are passed; the whole suite runs on the JVM, scripts/test_jvm.sh."
         :depends [lint]
         :task (let [root (str (fs/create-temp-dir {:prefix "kt-"}))
                     ;; every test temporary lands inside this run's root (kimun.test-util.interface),
                     ;; so a run deletes only its own and parallel runs never collide
                     _ (System/setProperty "kimun.test.tmp" root)
-                    ->ns (fn [p]
-                           (let [rel (or (second (re-find (re-pattern "(?:^|/)test/(.*)$")
-                                                          (str/replace (str p) "\\" "/")))
-                                         (str p))]
-                             (-> rel
-                                 (str/replace (re-pattern "\\.cljc$") "")
-                                 (str/replace "_" "-")
-                                 (str/replace "/" ".")
-                                 symbol)))
-                    all-test-files (concat (fs/glob "projects" "**/test/**/*_test.cljc")
-                                           (fs/glob "components" "**/test/**/*_test.cljc")
-                                           (fs/glob "bases" "**/test/**/*_test.cljc"))
-                    all-nses (sort (map ->ns all-test-files))
+                    _ (load-file "scripts/test_selection.clj")
+                    all-nses ((resolve 'test-selection/test-nses) :bb)
                     filters (vec *command-line-args*)
                     nses (if (seq filters)
                            (filterv (fn [n]
@@ -83,12 +71,8 @@
                                     all-nses)
                            all-nses)
                     _ (when (and (seq filters) (empty? nses))
-                        (println "no test namespaces matched filters:" (pr-str filters))
-                        (System/exit 1))
-                    _ (println (if (ts/available?)
-                                 "tree-sitter pod: available"
-                                 (str "tree-sitter pod: NOT available — run `bb pod`; pod tests are skipped ("
-                                      (or (ts/pod-file) "not found") ")")))]
+                        (println "no test namespaces matched filters:" (pr-str filters) "(the whole suite: scripts/test_jvm.sh)")
+                        (System/exit 1))]
                 (if (empty? nses)
                   (println "no test namespaces under test/ yet")
                   (try

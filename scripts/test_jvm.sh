@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The test suite on the JVM, split among parallel processes.
 #   scripts/test_jvm.sh [FILTER…]     PARTS=2 processes by default
-#   ON=bb scripts/test_jvm.sh [FILTER…]     the same suite on Babashka
+#   ON=bb scripts/test_jvm.sh [FILTER…]     what `bb test` runs, on Babashka
 # Prints failures and one TOTAL per part; exits 1 when any part is red.
 set -uo pipefail
 cd "$(dirname "$0")/.."

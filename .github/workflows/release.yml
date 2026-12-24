@@ -126,7 +126,7 @@ jobs:
           done
           mkdir -p pods/treesitter/target/release
           cp target/pods/linux-amd64/pod-kimun-treesitter pods/treesitter/target/release/
-      # bb test runs kimun.lib.pkg.governance-test, which fails with
+      # scripts/test_jvm.sh runs kimun.pkg.governance-test, which fails with
       # :pkg/lean-missing-tool when no Lean toolchain is on PATH (run 49034513800).
       # elan reads the pinned formal/lean/lean-toolchain; same action as ci.yml:43.
       - name: Install Lean toolchain (elan)
@@ -142,6 +142,12 @@ jobs:
       - name: Python wrapper tests (kimun.cli / kimun.serve contract)
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint && bb test && bb test-python && bb oracle
+      # The whole suite, as ci.yml's jvm job: `bb test` only runs the CLI client's tests.
+      # The pod is fetched first: two test processes downloading it at once collide.
+      - name: Fetch the Datalevin pod
+        run: bb -e "(require 'kimun.datalevin.core) (kimun.datalevin.core/ensure-pod!) nil"
+      - run: clojure -M:poly check
+      - run: scripts/test_jvm.sh
       - name: Verify tag matches resources/VERSION (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(tr -d '[:space:]' < resources/VERSION)" = "${GITHUB_REF_NAME}"

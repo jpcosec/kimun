@@ -131,7 +131,8 @@ kimun stores health --format text       # verdict: ok | degraded | needs-human
 ## Build and test
 
 ```bash
-bb lint && bb test && bb oracle   # code rules, suite, canonical-bytes oracle (needs Python 3)
+scripts/test_jvm.sh               # whole suite, on the JVM
+bb lint && bb test && bb oracle   # code rules, CLI client and script tests, canonical-bytes oracle (needs Python 3)
 bb test-python                    # Python tests under tests/ (e.g. scripts/deskops_compare.py)
 ```
 

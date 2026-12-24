@@ -32,7 +32,8 @@ Dos ejes, y lo que los hace cumplir:
   `drafts/diseno-anillos-templates-y-paquetes.md` (2026-12-01).
 - **Lo que se hace cumplir:** `poly check` (interfaces, ciclos y projects), `bb lint` (docstrings,
   librerías declaradas, dueños únicos y trinquetes que solo se achican), `bb lean` (`formal/lean/`: teoremas de canonicalización, certeza, proyección, clases,
-  anillos y equivalencia incremental), `bb test` y `bb budget` (costo de trabajo sobre un desk).
+  anillos y equivalencia incremental), `scripts/test_jvm.sh` (la suite completa), `bb test` (el cliente y los
+  scripts en Babashka) y `bb budget` (costo de trabajo sobre un desk).
 
 `AGENTS.md` es solo una puerta de entrada; no es autoridad.
 

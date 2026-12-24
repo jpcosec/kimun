@@ -1,20 +1,18 @@
 ;; One part of the test suite on the JVM: `clojure -M:dev:test scripts/test_jvm.clj PART PARTS [FILTER…]`.
-;; Started by scripts/test_jvm.sh, which splits the suite among parallel processes.
+;; Started by scripts/test_jvm.sh, which splits the suite among parallel processes. Run by `bb`,
+;; the suite is the one of `bb test` (scripts/test_selection.clj).
 (ns test-jvm
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :as t]))
 
-(defn- test-nses []
-  (->> (mapcat #(fs/glob % "**/*_test.cljc") ["components" "bases" "projects"])
-       (map #(-> (second (re-find #"(?:^|/)test/(.*)\.cljc$" (str %)))
-                 (str/replace "_" "-") (str/replace "/" ".") symbol))
-       sort))
+(load-file "scripts/test_selection.clj")
 
 (let [[part parts & filters] *command-line-args*
       [part parts] (map parse-long [part parts])
       root (str (fs/create-temp-dir {:prefix "kt-"}))
-      nses (->> (test-nses)
+      nses (->> ((resolve 'test-selection/test-nses)
+                 (if (System/getProperty "babashka.version") :bb :jvm))
                 (filter (fn [n] (or (empty? filters) (some #(str/includes? (str n) %) filters))))
                 (keep-indexed (fn [i n] (when (= part (mod i parts)) n)))
                 vec)]

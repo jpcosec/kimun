@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The CLI launches its service on the JVM, also when the suite runs on Babashka, and
+      # The CLI launches its service on the JVM, also when its tests run on Babashka, and
       # packaging its jar needs the Clojure CLI.
       - uses: actions/setup-java@v4
         with:
@@ -29,7 +29,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Build the tree-sitter pod (the bundle below and the pod tests need it)
         run: bb pod
-      - name: Create the semantic adapter's environment (the kimun.semantic-engine tests need it under CI)
+      - name: Create the semantic adapter's environment
         run: bb semantic-env
       - name: Semantic adapter tests (pytest)
         run: adapters/semantic/.venv/bin/python -m pytest adapters/semantic/tests
@@ -39,12 +39,6 @@ jobs:
       # KIMUN_BIN, which is the point: the contract is checked without a kimun installed.
       - name: Python wrapper tests (kimun.cli / kimun.serve contract)
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
-      # kimun.pkg.governance-test scaffolds packages with a Lean proof and runs `lake`; without a
-      # Lean toolchain it fails with :pkg/lean-missing-tool (same step as release.yml's build job).
-      - name: Install Lean toolchain (elan)
-        uses: leanprover/lean-action@v1
-        with:
-          lake-package-directory: formal/lean
       - run: bb lint
       - run: bb test
       - run: bb test-python
@@ -58,7 +52,8 @@ jobs:
           /tmp/kimun-*-linux-amd64/bin/kimun --version
           /tmp/kimun-*-linux-amd64/bin/kimun declare read
           /tmp/kimun-*-linux-amd64/bin/kimun resident stop
-  # The same suite on the JVM, where kimun is moving (JP, 2026-12-23), and Polylith's own check.
+  # The whole suite, on the JVM, where kimun is moving (JP, 2026-12-23), and Polylith's own check.
+  # `bb test` above only runs the CLI client's tests and those of the bb scripts.
   jvm:
     runs-on: ubuntu-latest
     steps:
