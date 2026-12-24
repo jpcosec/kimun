@@ -9,7 +9,7 @@
             [kimun.models.extract :as extract]
             [kimun.models.projection :as projection]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private fixture-root
@@ -31,7 +31,7 @@
 (defn- with-temp-session
   "Runs `(f root session)` in an in-memory project session over a temporary copy
    of `test/fixtures/projection` (merging `extra-files` `{rel content}` before opening),
-   or with `session-opts` passed to `plugins/open-project-session`."
+   or with `session-opts` passed to `project-session/open-project-session`."
   ([f] (with-temp-session {} {} f))
   ([extra-files session-opts f]
    (let [tmp (copy-fixture-temp!)]
@@ -40,13 +40,13 @@
          (let [p (fs/path tmp rel)]
            (fs/create-dirs (fs/parent p))
            (spit (str p) txt)))
-       (let [{:keys [session]} (plugins/open-project-session (str tmp) (merge {:memory true} session-opts))]
+       (let [{:keys [session]} (project-session/open-project-session (str tmp) (merge {:memory true} session-opts))]
          (f tmp session))
        (finally
          (fs/delete-tree tmp))))))
 
 (deftest fields-from-shape-derives-facets
-  (let [{:keys [session]} (plugins/open-project-session fixture-root {:memory true})
+  (let [{:keys [session]} (project-session/open-project-session fixture-root {:memory true})
         db (:db (session/snapshot session))
         fields (projection/fields-from-shape db "note.model/NoteShape")
         by-name (into {} (map (juxt :name identity)) fields)]

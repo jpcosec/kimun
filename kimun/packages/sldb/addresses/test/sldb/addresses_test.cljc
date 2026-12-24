@@ -9,7 +9,7 @@
             [kimun.base.interface.ref :as ref]
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private pkg-root "kimun/packages/sldb/addresses")
@@ -61,7 +61,7 @@
        "(a/names-concept (symbol \"se/UI..view\") UI.view)\n"))
 
 (defn- validate [dir]
-  (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+  (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
     (try
       (:value (session/eval! s "(validate-shapes)"))
       (finally (session/close! s)))))

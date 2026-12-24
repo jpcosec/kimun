@@ -1,18 +1,20 @@
 (ns kimun.cli.repl
   "Ring 4 stateful S-expression REPL command (`kimun repl`): opens a live
-   `kimun.runtime.plugins/open-project-session` (backed by Datalevin when
+   `kimun.project-session.core/open-project-session` (backed by Datalevin when
    available or Ring 0 Datalog in memory), reads Clojure forms from `*in*` until
    EOF or `:quit`/`(quit)`/`(exit)`, evaluates each expression persistently
    against the evolving session DB, and emits one response line per form."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.out.interface.out :as out]
-            [kimun.runtime.interface.plugins :as core-plugins]
-            [kimun.runtime.interface.workspace :as ws]
+            [kimun.envelope.interface :as envelope]
+            [kimun.plugin.interface :as plugin]
+            [kimun.project-session.interface :as project-session]
+            [kimun.workspace.interface :as ws]
             [sci.core :as sci]))
 
 (def spec
-  "CLI option spec for `kimun repl` (delegates shared flags to `core-plugins/spec`)."
+  "CLI option spec for `kimun repl` (delegates shared flags to `plugin/spec`)."
   {})
 
 (defn- quit-form?
@@ -39,12 +41,12 @@
    summary envelope at EOF or quit."
   [_args opts {:keys [cwd]}]
   (let [fmt (or (:format opts) "json")]
-    (core-plugins/with-project-session cwd opts
+    (project-session/with-project-session cwd opts
       (fn [{:keys [root session]}]
         (let [rdr (sci/reader *in*)
               eof (Object.)
               sci-ctx (:ctx session)
-              backend (core-plugins/session-backend session)
+              backend (project-session/session-backend session)
               evaluated (atom 0)]
           (loop []
             (let [form (try
@@ -74,7 +76,7 @@
                                     (out/ok "repl"
                                             {:data {:root (str root)
                                                     :backend backend
-                                                    :value (core-plugins/safe-data value)
+                                                    :value (envelope/safe-data value)
                                                     :summary summary}}))
                                   (catch clojure.lang.ExceptionInfo ex
                                     (out/failure (or (:type (ex-data ex)) :session/eval)

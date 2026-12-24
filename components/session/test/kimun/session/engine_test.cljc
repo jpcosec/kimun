@@ -13,7 +13,7 @@
             [kimun.session.engine :as engine]
             [kimun.session.engine-mappings :as engine-mappings]
             [kimun.session.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (defmacro ^:private with-datalevin
@@ -118,10 +118,10 @@
   (with-datalevin "warm-open-noop-and-incremental-files"
     (let [proj (init-sample-git-project!)]
       (testing "First open builds Datalevin DB with watermark; second open short-circuits on :noop without creating seen.edn"
-        (let [r1 (plugins/open-project-session proj {:datalevin true})
+        (let [r1 (project-session/open-project-session proj {:datalevin true})
               s1 (:session r1)]
           (try
-            (is (= :datalevin (plugins/session-backend s1)))
+            (is (= :datalevin (project-session/session-backend s1)))
             (is (= :rebuild (:engine-mode @(:state s1))))
             (let [b-vals (prop-b-values (:propositions (:db (session/snapshot s1))))]
               (is (contains? b-vals "SvcOne"))
@@ -129,7 +129,7 @@
             (finally
               (session/close! s1))))
         (is (not (fs/exists? (fs/path proj ".kimun" "seen.edn"))))
-        (let [r2 (plugins/open-project-session proj {:datalevin true})
+        (let [r2 (project-session/open-project-session proj {:datalevin true})
               s2 (:session r2)]
           (try
             (is (= :noop (:engine-mode @(:state s2))))
@@ -142,7 +142,7 @@
       (testing "Modifying alpha.md and deleting beta.md triggers :incremental-files, retracts old observed props, preserves declarations, and logs PROV activity"
         (spit (str (fs/path proj "docs" "alpha.md")) "# Alpha\nRefs @SvcThree.\n")
         (fs/delete (fs/path proj "docs" "beta.md"))
-        (let [r3 (plugins/open-project-session proj {:engine "datalevin" :actor "tester"})
+        (let [r3 (project-session/open-project-session proj {:engine "datalevin" :actor "tester"})
               s3 (:session r3)]
           (try
             (is (= :incremental-files (:engine-mode @(:state s3))))
@@ -160,7 +160,7 @@
             (finally
               (session/close! s3))))
         (testing "Subsequent warm open immediately after incremental update is :noop with updated graph"
-          (let [r4 (plugins/open-project-session proj {:engine :datalevin})
+          (let [r4 (project-session/open-project-session proj {:engine :datalevin})
                 s4 (:session r4)]
             (try
               (is (= :noop (:engine-mode @(:state s4))))
@@ -174,12 +174,12 @@
   (testing "Explicit --engine memory works even when .kimun/datalevin exists, and unknown engine fails cleanly"
     (let [proj (init-sample-git-project!)]
       (fs/create-dirs (fs/path proj ".kimun" "datalevin"))
-      (let [{:keys [session]} (plugins/open-project-session proj {:engine "memory"})]
+      (let [{:keys [session]} (project-session/open-project-session proj {:engine "memory"})]
         (try
-          (is (= :memory (plugins/session-backend session)))
+          (is (= :memory (project-session/session-backend session)))
           (finally (session/close! session))))
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Unknown engine"
-                            (plugins/open-project-session proj {:engine "nonexistent-pg"})))))
+                            (project-session/open-project-session proj {:engine "nonexistent-pg"})))))
 
   (testing "Standard PG (Direct Mapping) and LPG (RDF-star -> Neo4j) projections emit expected rows and nodes"
     (let [kdb0 (db/transact (db/empty-db) host/host
@@ -273,7 +273,7 @@
       (git! dir "add" ".")
       (git! dir "commit" "-m" "init")
 
-      (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+      (let [{:keys [session]} (project-session/open-project-session dir {:datalevin true})]
         (try
           (let [eng (:engine @(:state session))
                 db0 (:db (session/snapshot session))]
@@ -299,7 +299,7 @@
 
       ;; Edit docs/a.md so Open retracts while shared (isa SharedNode Doc), beta's Closed, and declared note stay intact
       (spit (str (fs/path dir "docs" "a.md")) "done2\n")
-      (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+      (let [{:keys [session]} (project-session/open-project-session dir {:datalevin true})]
         (try
           (let [eng (:engine @(:state session))
                 db1 (:db (session/snapshot session))]
@@ -321,7 +321,7 @@
           (is (true? (:compacted? comp-res)))
           (is (pos? (:bytes-before comp-res)))
           (is (pos? (:bytes-after comp-res))))
-        (let [{:keys [session]} (plugins/open-project-session dir {:datalevin true})]
+        (let [{:keys [session]} (project-session/open-project-session dir {:datalevin true})]
           (try
             (let [eng (:engine @(:state session))
                   db1 (:db (session/snapshot session))]

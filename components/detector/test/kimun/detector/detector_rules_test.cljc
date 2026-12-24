@@ -22,7 +22,7 @@
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]
             [kimun.detector.detector :as detector]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.plugin.interface :as plugin]
             [kimun.test-util.interface :as ktu]))
 
 (defn- git! [dir & args]
@@ -108,12 +108,12 @@
 (isa (files \"notes/*.md\") s.notes/Note)\n")
       (fs/create-dirs (fs/path root "notes"))
       (spit (str (fs/path root "notes" "a.md")) "# Alpha\n\n## Summary\n\nTemporary summary.\n")
-      (let [res (plugins/eval-command ["(fields-remove! \"notes/a.md\" \"summary\")"]
+      (let [res (plugin/eval-command ["(fields-remove! \"notes/a.md\" \"summary\")"]
                                       {:memory true}
                                       {:cwd root})]
         (is (true? (:ok res)))
         (is (not (str/includes? (slurp (str (fs/path root "notes" "a.md"))) "Temporary summary"))))
-      (let [res2 (plugins/eval-command ["(scxml-machines)"] {:memory true} {:cwd root})]
+      (let [res2 (plugin/eval-command ["(scxml-machines)"] {:memory true} {:cwd root})]
         (is (true? (:ok res2)))))))
 
 (deftest projection-ingest-uses-and-invalidates-git-blob-cache

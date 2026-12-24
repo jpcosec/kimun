@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.analysis.search :as search]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (def ^:private sample-docs
@@ -52,7 +52,7 @@
       (spit (str (fs/path dir "docs" "ref.md")) "# Reference\n\nSee guide details.\n")
       (spit (str (fs/path dir "kimun" "links.clj"))
             "(ns demo.links)\n(relation cites \"Cites\" {:kind :object})\n(cites (at \"docs/ref.md\") (at \"docs/guide.md\"))\n")
-      (let [{:keys [session]} (plugins/open-project-session dir {:memory true :read-only true})]
+      (let [{:keys [session]} (project-session/open-project-session dir {:memory true :read-only true})]
         (try
           (let [secs (:value (session/eval! session "(sections-find \"Compact Layout\")"))
                 hits (:value (session/eval! session "(text-search \"LMDB\")"))

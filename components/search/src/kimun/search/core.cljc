@@ -234,7 +234,7 @@
 
 (defn search-terms-in-session
   "`search-terms-in-db` over the live db of `sess` (a session from
-   `kimun.session.interface.session` or `kimun.runtime.interface.plugins`):
+   `kimun.session.interface.session` or `kimun.project-session.core`):
    `[{:id :title :score :tags :ranker}]`."
   [sess query opts]
   (search-terms-in-db (:db (session/snapshot sess)) query opts))

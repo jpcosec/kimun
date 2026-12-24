@@ -6,7 +6,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.sdk.types :as types]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]
@@ -52,7 +52,7 @@
                  "(sh/NodeShape PersonShape {sh/targetClass Person sh/property [{sh/path age sh/minInclusive 0}]})\n"
                  "(rdf/type alice Person)\n(rdf/type bob Person)\n"
                  "(age alice 30)\n(age bob -3)\n(nick alice \"al\")\n"))
-      (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+      (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
         (try
           (let [d (:db (session/snapshot s))
                 id-of (fn [r a] (:id (first (filter #(and (= r (:r %)) (= a (get-in % [:a :term]))) (:propositions d)))))

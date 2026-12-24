@@ -3,7 +3,7 @@
    as a path ending in `.edn` (loaded directly) or the name of a declared
    `(def-projection ...)` in the project session (`:cli/unknown-model` if absent)."
   (:require [babashka.fs :as fs]
-            [kimun.runtime.interface.models :as ops-models]
+            [kimun.document-fields.interface :as ops-models]
             [cheshire.core :as json]
             [clj-yaml.core :as yaml]
             [clojure.edn :as edn]
@@ -12,7 +12,7 @@
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.runtime.interface.plugins :as plugins]))
+            [kimun.project-session.interface :as project-session]))
 
 (def spec
   "Options of the direct commands (merged by `kimun.cli.main`)."
@@ -83,8 +83,8 @@
     (if (str/ends-with? m ".edn")
       (let [p (file! m cwd "model")]
         (ops-models/validate-descriptor! (edn/read-string (slurp p))))
-      (let [root (plugins/project-root (or cwd "."))]
-        (plugins/with-project-session
+      (let [root (project-session/project-root (or cwd "."))]
+        (project-session/with-project-session
          (str root)
          {:memory true :read-only true :no-reading true}
          (fn [{:keys [session]}]

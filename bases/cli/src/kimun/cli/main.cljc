@@ -24,11 +24,11 @@
    namespaces are loaded lazily so `--help` and single commands avoid loading
    unrelated groups."
   {"eval"     (fn [sub args opts ctx]
-                (lazy-call 'kimun.runtime.interface.plugins/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
+                (lazy-call 'kimun.plugin.interface/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
    "repl"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.repl/dispatch sub args opts ctx))
-   "plugins"  (fn [sub args opts ctx] (lazy-call 'kimun.runtime.interface.plugins/plugins-dispatch sub args opts ctx))
-   "types"    (fn [sub args opts ctx] (lazy-call 'kimun.runtime.interface.plugins/types-dispatch sub args opts ctx))
-   "view"     (fn [sub args opts ctx] (lazy-call 'kimun.runtime.interface.plugins/view-dispatch sub args opts ctx))
+   "plugins"  (fn [sub args opts ctx] (lazy-call 'kimun.plugin.interface/plugins-dispatch sub args opts ctx))
+   "types"    (fn [sub args opts ctx] (lazy-call 'kimun.plugin.interface/types-dispatch sub args opts ctx))
+   "view"     (fn [sub args opts ctx] (lazy-call 'kimun.plugin.interface/view-dispatch sub args opts ctx))
    "stores"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.stores/dispatch sub args opts ctx))
    "declare"  (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.declare/dispatch sub args opts ctx))
    "fields"   (fn [sub args opts ctx] (lazy-call 'kimun.cli.commands.fields/dispatch sub args opts ctx))
@@ -194,10 +194,10 @@
       ((groups group) sub (vec (drop 2 args)) opts ctx)
 
       (and (string? group) (str/starts-with? (str/triml group) "("))
-      (lazy-call 'kimun.runtime.interface.plugins/eval-command (vec args) opts ctx)
+      (lazy-call 'kimun.plugin.interface/eval-command (vec args) opts ctx)
 
       :else
-      (or (lazy-call 'kimun.runtime.interface.plugins/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
+      (or (lazy-call 'kimun.plugin.interface/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
           (out/failure :eval/not-available
                        (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
                        {:tokens (vec args)}

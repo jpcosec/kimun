@@ -17,7 +17,7 @@
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]
             [kimun.envelope.interface :as envelope]
-            [kimun.runtime.interface.plugins :as plugins]))
+            [kimun.project-session.interface :as project-session]))
 
 (def ^:private sample-db
   "Compact sample DB used to test Ring 2 engines and Ring 3 projections."
@@ -86,7 +86,7 @@
       (is (true? (:ok res)) (pr-str (:findings res)))))
 
   (testing "projection/ring3-descriptor over NoteDoc fixture satisfies Ring 3 contract"
-    (let [{:keys [session]} (plugins/open-project-session "test/fixtures/projection" {:memory true})
+    (let [{:keys [session]} (project-session/open-project-session "test/fixtures/projection" {:memory true})
           snap-db (:db (session/snapshot session))
           desc (projection/ring3-descriptor snap-db "NoteDoc")
           sample-fields {"id" "note-contract"

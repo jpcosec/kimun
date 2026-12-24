@@ -3,15 +3,15 @@
    `show`, `create`, `update`): reads and updates document fields declared via
    `(def-projection ...)` and `(isa (files ...) Class)` without a legacy store."
   (:require [babashka.fs :as fs]
-            [kimun.runtime.interface.models :as ops-models]
-            [kimun.runtime.interface.workspace :as ws]
+            [kimun.document-fields.interface :as ops-models]
+            [kimun.workspace.interface :as ws]
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.walk :as walk]
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.runtime.interface.plugins :as plugins]))
+            [kimun.project-session.interface :as project-session]))
 
 (def usage
   "Usage lines of the `fields` group."
@@ -60,8 +60,8 @@
    matching `(def-projection ...)` in the live project session."
   [args _opts {:keys [cwd]}]
   (let [[rel field] (doc-field-target args "get")
-        root (plugins/project-root (or cwd "."))]
-    (plugins/with-project-session
+        root (project-session/project-root (or cwd "."))]
+    (project-session/with-project-session
      (str root)
      {:memory true :read-only true}
      (fn [{:keys [session]}]
@@ -90,8 +90,8 @@
   (let [[rel field] (doc-field-target args "set")
         raw-val (or (get args 2) (usage! "set" "needs a VALUE after DOC and FIELD"))
         val (parse-value raw-val "set")
-        root (plugins/project-root (or cwd "."))]
-    (plugins/with-project-session
+        root (project-session/project-root (or cwd "."))]
+    (project-session/with-project-session
      (str root)
      {:memory true}
      (fn [{:keys [session]}]

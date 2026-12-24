@@ -36,7 +36,11 @@
         kimun/projection   {:local/root "../../components/projection"}
         kimun/query        {:local/root "../../components/query"}
         kimun/rdf          {:local/root "../../components/rdf"}
-        kimun/runtime      {:local/root "../../components/runtime"}
+        kimun/document-fields {:local/root "../../components/document-fields"}
+        kimun/plugin       {:local/root "../../components/plugin"}
+        kimun/project-session {:local/root "../../components/project-session"}
+        kimun/seen         {:local/root "../../components/seen"}
+        kimun/workspace    {:local/root "../../components/workspace"}
         kimun/scxml        {:local/root "../../components/scxml"}
         kimun/session      {:local/root "../../components/session"}
         kimun/specir-core  {:local/root "../../components/specir-core"}

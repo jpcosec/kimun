@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
-            [kimun.runtime.interface.stores :as ops-stores]))
+            [kimun.seen.interface :as ops-stores]))
 
 (defn- positive-int
   "`raw` as a positive integer, or `cli/usage` naming `flag`."

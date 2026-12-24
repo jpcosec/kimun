@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.cli.args :as cli-args]
             [kimun.workspace-io.interface.activity :as activity]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.out.interface.out :as out]))
 
 (def usage
@@ -33,7 +33,7 @@
   [args opts {:keys [cwd]}]
   (when (seq args)
     (usage! "list" "`history list` takes no arguments" {:args (vec args)}))
-  (let [root (str (plugins/project-root (or cwd ".")))
+  (let [root (str (project-session/project-root (or cwd ".")))
         acts (activity/filter-activities root (filters-of opts))]
     (out/ok "history list" {:data {:root root :count (count acts) :activities acts}})))
 
@@ -43,7 +43,7 @@
   (let [id (first args)]
     (when (or (nil? id) (next args))
       (usage! "show" "`history show` needs exactly one ID" {:args (vec args)}))
-    (let [root (str (plugins/project-root (or cwd ".")))]
+    (let [root (str (project-session/project-root (or cwd ".")))]
       (try
         (out/ok "history show" {:data {:root root :activity (activity/activity root (str id))}})
         (catch clojure.lang.ExceptionInfo e
@@ -60,7 +60,7 @@
         group (:group opts)
         _ (when (or (and id group) (and (not id) (not group)) (next args))
             (usage! "revert" "`history revert` needs an ID or --group G" {:args (vec args)}))
-        root (str (plugins/project-root (or cwd ".")))
+        root (str (project-session/project-root (or cwd ".")))
         target (if group {:group (str group)} (str id))
         res (try
               (activity/revert! root target {:actor (str (or (:actor opts) "kimun-cli"))

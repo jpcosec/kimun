@@ -11,7 +11,8 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as core-plugins]
+            [kimun.plugin.interface :as plugin]
+            [kimun.project-session.interface :as project-session]
             [kimun.sdk.core :as sdk]
             [kimun.http.core :as http]
             [kimun.mcp.mcp :as mcp]))
@@ -52,11 +53,11 @@
 (deftest authoring-decomposes-markdown-and-clojure-blocks
   (let [dir (setup-sample-project)]
     (try
-      (core-plugins/with-project-session (str dir) {:memory true}
+      (project-session/with-project-session (str dir) {:memory true}
         (fn [{:keys [session]}]
           (let [doc-md (authoring/decompose-document host/host (str dir) (:db session) nil nil "guide.md")
-                md-res (core-plugins/eval-command ["(decompose-doc \"guide.md\")"] {:memory true} {:cwd (str dir)})
-                clj-res (core-plugins/eval-command ["(decompose-doc \"src/core.clj\")"] {:memory true} {:cwd (str dir)})
+                md-res (plugin/eval-command ["(decompose-doc \"guide.md\")"] {:memory true} {:cwd (str dir)})
+                clj-res (plugin/eval-command ["(decompose-doc \"src/core.clj\")"] {:memory true} {:cwd (str dir)})
                 md-data (get-in md-res [:data :value])
                 clj-data (get-in clj-res [:data :value])]
             (is (true? (:ok md-res)))
@@ -666,14 +667,14 @@
                "      (when-let [t (get f \"title\")]\n"
                "        (has-title (symbol (get f \"id\")) t)))))\n"))
     (try
-      (let [opened (core-plugins/open-project-session dir {:engine-kind :memory})
+      (let [opened (project-session/open-project-session dir {:engine-kind :memory})
             sess (:session opened)]
         (try
           (testing "non-declaration writes update the live session incrementally and match a fresh open"
             (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: First\\n---\\n# First\\n\")")
             (session/eval! sess "(write-file! \"notes/n1.md\" \"---\\nid: n1\\ntitle: Updated\\n---\\n# Updated\\n\")")
             (session/eval! sess "(write-file! \"notes/n2.md\" \"---\\nid: n2\\ntitle: Second\\n---\\n# Second\\n\")")
-            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+            (let [fresh (project-session/open-project-session dir {:engine-kind :memory})]
               (try
                 (is (= (prop-sig (:session fresh)) (prop-sig sess)))
                 (finally
@@ -697,7 +698,7 @@
                                        (:propositions (:db (session/snapshot sess)))))]
               (is (contains? titles "Three"))
               (is (contains? titles "Four")))
-            (let [fresh (core-plugins/open-project-session dir {:engine-kind :memory})]
+            (let [fresh (project-session/open-project-session dir {:engine-kind :memory})]
               (try
                 (is (= (prop-sig (:session fresh)) (prop-sig sess)))
                 (finally

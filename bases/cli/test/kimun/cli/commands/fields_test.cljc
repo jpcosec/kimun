@@ -4,9 +4,9 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.fields :as fields-cmd]
-            [kimun.runtime.interface.models :as ops-models]
-            [kimun.runtime.interface.plugins :as plugins]
-            [kimun.runtime.interface.workspace :as ws]
+            [kimun.document-fields.interface :as ops-models]
+            [kimun.project-session.interface :as project-session]
+            [kimun.workspace.interface :as ws]
             [kimun.test-util.interface :as ktu]))
 
 (defn- err-type [thunk]
@@ -53,8 +53,8 @@
         doc (fs/path root "sub" "x.md")]
     (fs/create-dirs (fs/parent doc))
     (spit (str doc) "---\ntitle: T\n---\n# X\n")
-    (with-redefs [plugins/project-root (fn [_] root)
-                  plugins/with-project-session (session nil)
+    (with-redefs [project-session/project-root (fn [_] root)
+                  project-session/with-project-session (session nil)
                   ops-models/session-db identity
                   ops-models/linked-projection (fn [_ _ rel] {:name (if (= rel "sub/x.md") "Note" "Other")})
                   ops-models/raw-fields (fn [_ _] {"title" "T"})]
@@ -75,8 +75,8 @@
   (let [root (str (ktu/temp-dir "kimun-fields2-"))]
     (fs/create-dirs (fs/path root "docs"))
     (spit (str (fs/path root "docs" "x.md")) "---\ntitle: T\n---\n")
-    (with-redefs [plugins/project-root (fn [_] root)
-                  plugins/with-project-session (session nil)
+    (with-redefs [project-session/project-root (fn [_] root)
+                  project-session/with-project-session (session nil)
                   ops-models/session-db identity]
       (testing "no args at all is usage"
         (is (= :cli/usage (err-type #(fields-cmd/dispatch "get" [] {} {:cwd root}))))
@@ -97,8 +97,8 @@
 (deftest set-parses-the-value-and-answers-what-it-wrote
   (let [root (str (ktu/temp-dir "kimun-fields3-"))
         seen (atom nil)]
-    (with-redefs [plugins/project-root (fn [_] root)
-                  plugins/with-project-session (session nil)
+    (with-redefs [project-session/project-root (fn [_] root)
+                  project-session/with-project-session (session nil)
                   ws/eval-in-session (fn [_ form]
                                        (reset! seen form)
                                        {:value {:projection "Note" :content-hash "abcd"}})]

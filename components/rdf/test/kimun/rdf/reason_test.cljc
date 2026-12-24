@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (defn- eval-cli [dir expr]
@@ -25,7 +25,7 @@
                "(relation writes \"A writes B.\")\n"
                "(rdfs/domain writes Author)\n"
                "(writes ana book)\n"))
-    (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
       (try
         (testing "rdfs:domain + use deduces (vocab.rdf/type ana Author) as :calculated"
           (let [r (:value (session/eval! s "(reason)"))
@@ -61,7 +61,7 @@
                      "(writes ana book)\n"))
           (when (fs/regular-file? (fs/path dir "kimun/corrections.clj"))
             (fs/delete (fs/path dir "kimun/corrections.clj")))
-          (let [s2 (:session (plugins/open-project-session (str dir) {:memory true}))]
+          (let [s2 (:session (project-session/open-project-session (str dir) {:memory true}))]
             (try
               (let [r (:value (session/eval! s2 "(reason)"))]
                 (is (= 0 (:added r))))
@@ -79,7 +79,7 @@
                "(relation writes \"A writes B.\")\n"
                "(rdfs/domain writes Author)\n"
                "(writes ana book)\n"))
-    (let [s (:session (plugins/open-project-session (str dir) {:memory true}))]
+    (let [s (:session (project-session/open-project-session (str dir) {:memory true}))]
       (try
         (let [r1 (:value (session/eval! s "(reason)"))
               declared-p (first (filter #(and (= :declared (:how %))

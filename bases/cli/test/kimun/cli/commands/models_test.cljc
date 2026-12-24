@@ -3,7 +3,7 @@
    and `models show` for a declared projection and for an unknown one."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.models :as models-cmd]
-            [kimun.runtime.interface.stores :as ops-stores]))
+            [kimun.seen.interface :as ops-stores]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))

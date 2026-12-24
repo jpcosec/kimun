@@ -33,7 +33,7 @@ ni estado; para eso, la tabla de autoridad de `docs/v2/README.md`.
   (`runs/subagents/2026-11-16-evaluar/REPORT.md`). Correr los namespaces nuevos junto a otros veinte.
 - Un ejecutor entrega su reporte una vez, al final, y se detiene.
 - Antes de explicar por qué algo es lento, se perfila por fase; antes de escribir un camino nuevo,
-  se busca el mecanismo que ya existe (sincronización incremental: `kimun.runtime.plugins/apply-incremental-files!`).
+  se busca el mecanismo que ya existe (sincronización incremental: `kimun.project-session.core/apply-incremental-files!`).
 
 ## El desk
 

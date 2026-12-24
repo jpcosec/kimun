@@ -9,7 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.workspace-io.activity :as activity]
             [kimun.workspace-io.interface.activity :as activity-iface]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
@@ -151,7 +151,7 @@
 (deftest sdk-writers-all-record-activities
   (let [root (git-project!)]
     (spit (str (fs/path root "guide.md")) "# G\n\ntext\n")
-    (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+    (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
       (try
         (let [ev (fn [s] (:value (session/eval! session s)))]
           (is (some? (:activity (ev "(write-file! \"docs/a.md\" \"a\\n\" {:actor \"alice\" :group \"sdk\"})"))))
@@ -185,7 +185,7 @@
                "(def-hook act-seen \"See activities\"\n"
                "  {:on #{:after-activity} :effect :calculate :scope :calculate\n"
                "   :run (fn [_] {:propositions [[\"act.policy/seen\" {:term \"act\"} \"x\"]]})})\n"))
-    (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+    (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
       (try
         (let [_ (:value (session/eval! session "(write-file! \"docs/a.md\" \"a\\n\" {:actor \"alice\"})"))
               db (:db (session/snapshot session))]
@@ -195,7 +195,7 @@
           (is (some? (:activity-id (first (engine/list-activities (:engine @(:state session))))))))
         (finally (session/close! session))))
     (testing "a fresh session rebuilds the mirror from the ref on reload"
-      (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
         (try
           (is (= 0 (count (engine/list-activities (:engine @(:state session))))))
           (:value (session/eval! session "(reload!)"))

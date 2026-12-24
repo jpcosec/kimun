@@ -5,11 +5,11 @@
    views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from
    declarations, projections, and authoring SDK calls."
   (:require [babashka.fs :as fs]
-            [kimun.runtime.interface.models :as ops-models]
+            [kimun.document-fields.interface :as ops-models]
             [cheshire.core :as json]
             [kimun.base.interface.err :as err]
             [kimun.envelope.interface :as env]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.sdk.interface :as sdk]
             [kimun.search.interface :as sdk-corpus]))
 
@@ -83,14 +83,14 @@
 (defn project-root-of
   "Resolved project root string from HTTP `ctx`."
   [ctx]
-  (str (plugins/project-root (str (or (:cwd ctx) ".")))))
+  (str (project-session/project-root (str (or (:cwd ctx) ".")))))
 
 (defn with-session
   "Runs `(f db root)` against a read-only in-memory session of the project
    in `ctx`."
   [ctx f]
   (let [root (project-root-of ctx)]
-    (plugins/with-project-session
+    (project-session/with-project-session
      root
      {:memory true :read-only true}
      (fn [{:keys [session]}]

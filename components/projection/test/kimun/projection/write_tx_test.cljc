@@ -8,7 +8,7 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (deftest save-many-atomic-commit-and-validation-isolation
@@ -104,7 +104,7 @@
                "   :run (fn [{:keys [text]}]\n"
                "          (when (.contains (str text) \"FORBIDDEN\") {:reject \"forbidden marker rejected\"}))})\n"))
     (testing "Read-only session blocks `save-many!`"
-      (let [{:keys [session]} (plugins/open-project-session root {:memory true :read-only true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:memory true :read-only true})]
         (try
           (is (= :eval/read-only
                  (try
@@ -113,7 +113,7 @@
           (finally (session/close! session)))))
 
     (testing "Hook rejection on second file keeps first file untouched"
-      (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
         (try
           (is (thrown? clojure.lang.ExceptionInfo
                        (session/eval! session "(save-many! [{:path \"docs/a.md\" :content \"ok\"} {:path \"docs/b.md\" :content \"FORBIDDEN\"}])")))
@@ -122,7 +122,7 @@
           (finally (session/close! session)))))
 
     (testing "Successful `save-many!` commits atomically and logs `prov:Activity`"
-      (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+      (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
         (try
           (let [res (:value (session/eval! session
                                            "(save-many! [{:path \"docs/a.md\" :content \"v2\\n\"} {:path \"docs/b.md\" :content \"created\\n\"}] {:actor \"alice\"})"))

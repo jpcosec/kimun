@@ -1,7 +1,7 @@
 (ns kimun.declare.tolerant-load-test
   "Tests for Point 7: tolerant loading of broken/duplicate/cyclic `.clj`
    declaration files and missing `:include-files` across `declare/read-project-tolerant`,
-   `session/open`, `plugins/open-project-session`, and strict opt-out checks."
+   `session/open`, `project-session/open-project-session`, and strict opt-out checks."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
@@ -9,7 +9,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.declare.declare :as declare]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (deftest read-project-tolerant-isolates-broken-and-dependents
@@ -102,9 +102,9 @@
           "(ns bad.model)\n(relation nope \"Bad\")\n(undefined-symbol foo bar)\n")
     (testing "Strict default in `open-project-session` raises on broken declarations"
       (is (thrown? clojure.lang.ExceptionInfo
-                   (plugins/open-project-session proj {:memory true}))))
+                   (project-session/open-project-session proj {:memory true}))))
     (testing "`:tolerant? true` loads healthy files and readers while isolating broken file"
-      (let [{:keys [session declaration-errors]} (plugins/open-project-session proj {:memory true :tolerant? true})]
+      (let [{:keys [session declaration-errors]} (project-session/open-project-session proj {:memory true :tolerant? true})]
         (try
           (let [snap (session/snapshot session)
                 rels (set (keys (db/relations (:db snap))))]

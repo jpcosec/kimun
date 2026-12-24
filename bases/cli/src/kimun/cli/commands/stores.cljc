@@ -12,15 +12,15 @@
             [kimun.workspace-io.interface.author :as author]
             [kimun.sldb-v1.interface :as ingest]
             [kimun.detector.interface :as detector]
-            [kimun.runtime.interface.plugins :as plugins]
-            [kimun.runtime.interface.stores :as ops-stores]))
+            [kimun.project-session.interface :as project-session]
+            [kimun.seen.interface :as ops-stores]))
 
 (defn seen
   "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.kernel.ports.seen`).
    Without `--set`: `{:commit sha-or-nil :head head :behind bool}`. With `--set COMMIT`:
    atomically writes `seen.edn` and returns `{:previous prev :commit sha :head head :behind bool}`."
   [args opts {:keys [env cwd]}]
-  (let [root (plugins/project-root (or cwd "."))
+  (let [root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)
         setv (:set opts)]
     (when (or (seq args) (> (count setv) 1))
@@ -37,7 +37,7 @@
   (let [since (:since opts)
         _ (when-not (or (nil? since) (and (string? since) (seq since)))
             (err/raise :cli/usage "`stores changed --since` needs a COMMIT" {:group "stores" :subcommand "changed"}))
-        root (plugins/project-root (or cwd "."))
+        root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
     (out/ok "stores changed" {:data (ops-stores/changed-data root sdir since)})))
 
@@ -56,7 +56,7 @@
   "`stores sense [--once] [--full]`: read-only Sostén observation combining
    `(certainty)`, `(consequences)`, and git/anchor changes since baseline."
   [_args opts {:keys [env cwd]}]
-  (let [root (plugins/project-root (or cwd "."))
+  (let [root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)]
     (out/ok "stores sense" {:data (sense-data root sdir)})))
 
@@ -68,7 +68,7 @@
   (when (seq args)
     (err/raise :cli/usage "`stores health` takes no positional arguments"
                {:group "stores" :subcommand "health" :args (vec args)}))
-  (let [root (plugins/project-root (or cwd "."))
+  (let [root (project-session/project-root (or cwd "."))
         [cert ancs] (ops-stores/eval-ro root '(certainty) '(anchors))
         moved (vec (sort (for [[k st] cert :when (= :moved st)] k)))
         loose (vec (sort (for [[k st] cert :when (= :loose st)] k)))
@@ -149,7 +149,7 @@
                              (str "--beats needs a positive integer, got `" (:beats opts) "`")
                              {:option "beats" :value (:beats opts)})
                   b))
-        root (plugins/project-root (or cwd "."))
+        root (project-session/project-root (or cwd "."))
         sdir (ops-stores/seen-dir root opts env)
         full? (boolean (:full opts))
         detector-box (atom nil)

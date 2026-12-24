@@ -11,7 +11,8 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.cli.args :as cli-args]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.plugin.interface :as plugin]
+            [kimun.project-session.interface :as project-session]
             [kimun.out.interface.out :as out]))
 
 (def usage
@@ -69,10 +70,10 @@
                 (:reason opts) (assoc :reason (str (:reason opts)))
                 (:group opts) (assoc :group (str (:group opts))))
         code (str "(edit-file! " (pr-str (str sub)) " " (pr-str edits) " " (pr-str eopts) ")")
-        env (plugins/eval-command [code]
+        env (plugin/eval-command [code]
                                   (select-keys opts [:memory :datalevin :engine :tolerant :no-reading])
                                   {:cwd cwd})]
     (if (:ok env)
       (out/ok "edit" {:data (assoc (:value (:data env))
-                                   :root (str (plugins/project-root cwd)))})
+                                   :root (str (project-session/project-root cwd)))})
       env)))

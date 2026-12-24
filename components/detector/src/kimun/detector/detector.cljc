@@ -35,7 +35,7 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.runtime.interface.plugins :as plugins]))
+            [kimun.project-session.interface :as project-session]))
 
 (defn- clean-rel
   "Normalizes a relative path with forward slashes and no leading `./`."
@@ -141,7 +141,7 @@
    propositions), compared against git `sha` when present, returning
    `{:rows :certainty :consequences}`."
   [root db sha target-paths]
-  (let [read-now (plugins/project-reader root)
+  (let [read-now (project-session/project-reader root)
         all-ps (:propositions db)
         anchor-ps (filterv (fn [p]
                              (let [pa (some-> (get-in p [:a :anchor :path]) clean-rel)
@@ -246,15 +246,15 @@
    - `:seal-path` / `:persist-seals?` control on-disk idempotency seal persistence"
   ([cwd] (open-detector cwd {}))
   ([cwd opts]
-   (let [root (plugins/project-root (or cwd "."))
+   (let [root (project-session/project-root (or cwd "."))
          rules (mapv rules/check-rule (or (:rules opts) []))
          tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) true)
          sess-opts (cond-> {:tolerant? tol?}
                      (or (:memory? opts) (:memory opts)) (assoc :memory true)
                      (:engine opts) (assoc :engine (:engine opts)))
-         info (plugins/open-project-session (str root) sess-opts)
-         sources (plugins/project-sources root)
-         all-files (plugins/repo-files root)
+         info (project-session/open-project-session (str root) sess-opts)
+         sources (project-session/project-sources root)
+         all-files (project-session/repo-files root)
          wm (engine/compute-watermark host/host root sources all-files)
          spath (seal-file-path root opts)
          seals (load-seals spath)
@@ -347,8 +347,8 @@
            session (:session st)
            old-wm (:watermark st)
            old-sources (:sources st)
-           sources (plugins/project-sources root)
-           all-files (plugins/repo-files root)
+           sources (project-session/project-sources root)
+           all-files (project-session/repo-files root)
            new-wm (engine/compute-watermark host/host root sources all-files)
            raw-diff (engine/diff-watermarks old-wm new-wm)
            mode (if full? :rebuild (:mode raw-diff))
@@ -382,7 +382,7 @@
                        retract-set (into (set deleted) changed)
                        retract-plans (retract-plans-for-deleted db-before deleted)
                        {:keys [db-after reading-errors]}
-                       (plugins/apply-incremental-files!
+                       (project-session/apply-incremental-files!
                         root session retract-set changed
                         {:sources sources
                          :tol? tol?
@@ -425,8 +425,8 @@
                     :reading-errors reading-errors})
 
                  ;; :rebuild or :full?
-                 (let [rdata (plugins/reading-assert-ops root sources all-files tol?)
-                       post-db-fn (plugins/projection-post-db-fn root sources)
+                 (let [rdata (project-session/reading-assert-ops root sources all-files tol?)
+                       post-db-fn (project-session/projection-post-db-fn root sources)
                        _ (session/reload! session {:sources sources
                                                    :post-source-ops (:ops rdata)
                                                    :post-db-fn post-db-fn

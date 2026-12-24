@@ -7,8 +7,8 @@
             [kimun.cli.args :as cli-args]
             [kimun.out.interface.out :as out]
             [kimun.base.interface.err :as err]
-            [kimun.runtime.interface.plugins :as plugins]
-            [kimun.runtime.interface.workspace :as ws]))
+            [kimun.project-session.interface :as project-session]
+            [kimun.workspace.interface :as ws]))
 
 (defn- parse-contexts
   "Parses `--context` string or sequence into a set of non-blank context strings, or nil."
@@ -48,7 +48,7 @@
         q))))
 
 (def spec
-  "Options of the `sparql` group (`-f`/`--file` lives in `kimun.runtime.plugins/spec`)."
+  "Options of the `sparql` group (`-f`/`--file` lives in `kimun.plugin.core/spec`)."
   {:limit {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}})
 
 (defn dispatch
@@ -61,7 +61,7 @@
                 (:datalevin opts) (assoc :datalevin true :memory false)
                 (:engine opts) (assoc :engine (:engine opts) :memory false)
                 (:no-reading opts) (assoc :no-reading true))]
-    (plugins/with-project-session cwd sopts
+    (project-session/with-project-session cwd sopts
       (fn [{:keys [session]}]
         (let [res (ws/sparql session q (cond-> {}
                                          contexts (assoc :contexts contexts)

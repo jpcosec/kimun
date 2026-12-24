@@ -26,7 +26,7 @@
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.sdk.interface :as sdk]
             [kimun.vocabulary.interface :as grammar]))
 
@@ -309,7 +309,7 @@
 (defn- check-generated
   "Checks `(generated ...)` recipes for missing or stale generated outputs on disk."
   [root read-now repo-paths]
-  (let [sources (plugins/project-sources root)]
+  (let [sources (project-session/project-sources root)]
     (if (empty? sources)
       []
       (try
@@ -354,7 +354,7 @@
 (defn compact!
   "Compacts `.kimun/datalevin` under project `cwd` via `engine/compact-dir!`."
   [cwd]
-  (let [root (plugins/project-root (or cwd "."))
+  (let [root (project-session/project-root (or cwd "."))
         dtlv-dir (str (fs/path root ".kimun" "datalevin"))]
     (engine/compact-dir! {:dir dtlv-dir})))
 
@@ -375,12 +375,12 @@
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
    (let [only (normalize-only (:only opts))
-         root (plugins/project-root (or cwd "."))
+         root (project-session/project-root (or cwd "."))
          compact-res (when (:compact opts)
                        (engine/compact-dir! {:dir (str (fs/path root ".kimun" "datalevin"))}))
-         read-now (plugins/project-reader root)
-         repo-paths (plugins/repo-files root)
-         info (plugins/open-project-session (str root) {:memory true :read-only true :tolerant? true})]
+         read-now (project-session/project-reader root)
+         repo-paths (project-session/repo-files root)
+         info (project-session/open-project-session (str root) {:memory true :read-only true :tolerant? true})]
      (try
        (let [sess (:session info)
              snap (session/snapshot sess)
@@ -404,7 +404,7 @@
                                                       (support/replaced-ids
                                                        (mapcat :propositions
                                                                (:results (declare/read-project-tolerant
-                                                                          host/host (plugins/project-sources root) {})))))
+                                                                          host/host (project-session/project-sources root) {})))))
                                        (check-shapes sess db)
                                        (check-packages root)
                                        (check-include root)

@@ -11,7 +11,7 @@
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (load-file "kimun/packages/sldb/docs/src/sldb/docs.cljc")
@@ -117,14 +117,14 @@
 (deftest sldb-synthetic-corpus-ingestion-shacl-and-roundtrip
   (let [dir (ktu/temp-dir "kimun-sldb-eval-")
         _ (write-synthetic-corpus! dir)
-        {:keys [session]} (plugins/open-project-session (str dir) {:memory true})
+        {:keys [session]} (project-session/open-project-session (str dir) {:memory true})
         snap-db (:db (session/snapshot session))
         eval-fn (ns-resolve 'sldb.docs 'evaluate-corpus)
         cli-check (ns-resolve 'sldb.cli 'check-cmd)
         cli-status (ns-resolve 'sldb.cli 'status-cmd)
         cli-export (ns-resolve 'sldb.cli 'export-cmd)
         rep (:value (session/eval! session '(projection-report)))
-        eval-res (eval-fn snap-db (plugins/repo-files dir) (plugins/project-reader dir))
+        eval-res (eval-fn snap-db (project-session/repo-files dir) (project-session/project-reader dir))
         beta-deps (set (:value (session/eval! session
                                                '(q '[:find [?bid ...]
                                                      :where
@@ -146,7 +146,7 @@
     (let [beta-rt (first (filter #(= "docs/items/task-beta.md" (:path %)) (:roundtrips eval-res)))]
       (is (true? (:exact? beta-rt))))
     ;; Ring 4 CLI envelope commands execute over live corpus
-    (let [c-env (cli-check {:db snap-db :repo-paths (plugins/repo-files dir) :read-now (plugins/project-reader dir)})
+    (let [c-env (cli-check {:db snap-db :repo-paths (project-session/repo-files dir) :read-now (project-session/project-reader dir)})
           s-env (cli-status {:root "."})
           e-env (cli-export {:db snap-db})]
       (is (true? (:ok c-env)) (pr-str c-env))

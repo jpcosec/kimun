@@ -8,7 +8,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.ports.interface.default :as host]
             [kimun.session.interface.session :as session]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))
 
 (defn- decide-hook
@@ -119,7 +119,7 @@
                "   :run (fn [_] {:decision :discard :reason \"notes ignored\"})})\n"
                "(isa T1 demo.tasks/TaskDoc)\n"
                "(isa N1 NoteDoc)\n"))
-    (let [{:keys [session]} (plugins/open-project-session root {:memory true})]
+    (let [{:keys [session]} (project-session/open-project-session root {:memory true})]
       (try
         (testing "SDK `policy-for`, `projection-rules`, and `contribute!` honor `:edit-policy` and `:class` hooks"
           (let [pf (:value (session/eval! session "(policy-for {:a 'T1})"))

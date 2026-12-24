@@ -142,7 +142,7 @@
 
 (def sync-owner
   "The one ops namespace that may call `incremental-sync-primitives`."
-  "kimun.runtime.plugins")
+  "kimun.project-session.core")
 
 (defn- sync-primitive-calls
   "Qualified calls to `incremental-sync-primitives` inside `forms`."

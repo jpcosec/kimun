@@ -3,7 +3,8 @@
    and `eval` execution, stateful `kimun repl`, `plugins list|show`, `types list|check|compact`,
    governed CLI + dynamic MCP plugin tools, and HTTP `/plugins`, `/types/check`,
    `/db/summary`, and `POST /db/query` endpoints."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.plugin.interface :as plugin]
+            [babashka.fs :as fs]
             [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
@@ -100,7 +101,7 @@
                  :env env
                  :cwd (str dir)
                  :version "2.0"
-                 :extra-tools (kimun.runtime.interface.plugins/governed-mcp-tools (str dir))}
+                 :extra-tools (plugin/governed-mcp-tools (str dir))}
             listed (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}" ctx))
             tool-names (mapv #(get % "name") (get-in listed ["result" "tools"]))
             called (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"kimun_audit_stats\",\"arguments\":{\"label\":\"mcp-run\"}}}" ctx))

@@ -14,7 +14,7 @@
             [kimun.ports.interface.default :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as turtle]
-            [kimun.runtime.interface.plugins :as plugins]
+            [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session :as session]
             [kimun.doctor.doctor :as doctor]
             [kimun.test-util.interface :as ktu]))
@@ -218,7 +218,7 @@
     (fs/create-dirs (fs/path dir "kimun"))
     (spit file base)
     (init-git! dir)
-    (let [s (:session (plugins/open-project-session dir {:memory true}))
+    (let [s (:session (project-session/open-project-session dir {:memory true}))
           old (try (->> (:propositions (:db (session/snapshot s)))
                         (filter #(= {:term "por-implementar"} (:b %)))
                         first :id)

@@ -9,3 +9,8 @@
 (defn ok "Delegates to `kimun.envelope.core/ok`; see the component interface." [& args] (apply impl/ok args))
 
 (defn type-name "Delegates to `kimun.envelope.core/type-name`; see the component interface." [& args] (apply impl/type-name args))
+
+(defn safe-data
+  "Evaluated Clojure data turned into data that prints in JSON and EDN."
+  [& args]
+  (apply impl/safe-data args))

@@ -3,8 +3,8 @@
    delegation, and the health verdict from certainty + anchors."
   (:require [clojure.test :refer [deftest is]]
             [kimun.cli.commands.stores :as stores-cmd]
-            [kimun.runtime.interface.plugins :as plugins]
-            [kimun.runtime.interface.stores :as ops-stores]))
+            [kimun.project-session.interface :as project-session]
+            [kimun.seen.interface :as ops-stores]))
 
 (defn- err-type [thunk]
   (try (thunk) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
@@ -19,7 +19,7 @@
 
 (deftest seen-reads-or-sets-the-pointer-and-checks-arguments
   (let [seen-call (atom nil)]
-    (with-redefs [plugins/project-root identity
+    (with-redefs [project-session/project-root identity
                   ops-stores/seen-dir (fn [_ _ _] "/seen")
                   ops-stores/pointer (fn [root sdir] (reset! seen-call [:pointer root sdir])
                                        {:commit "abc" :head "abc" :behind false})
@@ -38,7 +38,7 @@
 
 (deftest changed-passes-the-since-and-rejects-a-bad-one
   (let [call (atom nil)]
-    (with-redefs [plugins/project-root identity
+    (with-redefs [project-session/project-root identity
                   ops-stores/seen-dir (fn [_ _ _] "/seen")
                   ops-stores/changed-data (fn [root sdir since] (reset! call [root sdir since])
                                             {:since since :files []})]
@@ -55,7 +55,7 @@
   (fn [_ & _] [cert ancs]))
 
 (deftest health-verdict-from-certainty-and-anchors
-  (with-redefs [plugins/project-root identity
+  (with-redefs [project-session/project-root identity
                 ops-stores/eval-ro (health-eval {:a :moved :b :loose :c :ok}
                                                  [{:ref "x" :status :stale}
                                                   {:ref "a" :status :moved}])]
@@ -64,13 +64,13 @@
       (is (= "stores health" (:command e)))
       (is (= {:verdict "needs-human" :status "needs-human"
               :moved [:a] :loose [:b] :missing ["a" "x"]} (:data e)))))
-  (with-redefs [plugins/project-root identity
+  (with-redefs [project-session/project-root identity
                 ops-stores/eval-ro (health-eval {:b :loose :c :ok}
                                                  [{:ref "c" :status :resolved}])]
     (let [e (stores-cmd/health [] {} {:cwd "/p"})]
       (is (= "degraded" (get-in e [:data :verdict])))
       (is (= [:b] (get-in e [:data :loose])))))
-  (with-redefs [plugins/project-root identity
+  (with-redefs [project-session/project-root identity
                 ops-stores/eval-ro (health-eval {:c :ok} [{:ref "c" :status :resolved}])]
     (let [e (stores-cmd/health [] {} {:cwd "/p"})]
       (is (= "ok" (get-in e [:data :verdict]))))))

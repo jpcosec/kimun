@@ -6,7 +6,7 @@
    normally, and the envelope is not printed (it is marked `:streamed`)."
   (:require [clojure.string :as str]
             [kimun.out.interface.out :as out]
-            [kimun.runtime.interface.plugins :as core-plugins]
+            [kimun.plugin.interface :as plugin]
             [kimun.mcp.extension :as extension]
             [kimun.mcp.mcp :as mcp]))
 
@@ -23,7 +23,7 @@
   ([run version {:keys [env cwd]} opts]
    (let [stdout *out*
          stdin (java.io.BufferedReader. (java.io.InputStreamReader. System/in "UTF-8"))
-         governed (core-plugins/governed-mcp-tools cwd)
+         governed (plugin/governed-mcp-tools cwd)
          exts (reduce (fn [acc cmd]
                         (let [taken (into (set (map :name (concat mcp/tools governed)))
                                           (comp (mapcat :tools) (map :name)) acc)]

@@ -2,7 +2,8 @@
   "Pure result envelopes for kimun commands and surfaces (docs/v2/06 §1):
    every command returns one envelope value, `{:ok true …}` or `{:ok false …}`.
    Constructing and inspecting envelopes performs no I/O and depends on no
-   host or surface.")
+   host or surface."
+  (:require [clojure.walk :as walk]))
 
 (defn type-name
   "The wire form of an error type (docs/v2/06 §1): a keyword `:store/error`
@@ -36,3 +37,17 @@
    `:exit` otherwise (70 when absent)."
   [envelope]
   (if (:ok envelope) 0 (or (:exit envelope) 70)))
+
+(defn safe-data
+  "Normalizes evaluated Clojure data so functions/vars/objects print safely across
+   JSON and EDN envelopes while preserving maps, vectors, sets, and scalars."
+  [v]
+  (walk/postwalk
+   (fn [x]
+     (if (or (nil? x) (string? x) (number? x) (boolean? x) (keyword? x)
+             (symbol? x) (map? x) (vector? x) (set? x))
+       x
+       (if (seq? x)
+         (vec x)
+         (pr-str x))))
+   v))

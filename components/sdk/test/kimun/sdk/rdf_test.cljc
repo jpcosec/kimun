@@ -8,7 +8,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.rdf.process-test :as pt]
-            [kimun.runtime.interface.plugins :as core-plugins]
+            [kimun.plugin.interface :as plugin]
             [kimun.test-util.interface :as tu]))
 
 (defn- sample-project
@@ -30,7 +30,7 @@
 (defn- value
   "The value of evaluating `code` in the project at `dir`."
   [dir code]
-  (let [res (core-plugins/eval-command [code] {:memory true} {:cwd (str dir)})]
+  (let [res (plugin/eval-command [code] {:memory true} {:cwd (str dir)})]
     (is (true? (:ok res)) (pr-str res))
     (get-in res [:data :value])))
 

@@ -16,8 +16,10 @@
             [kimun.cli.main :as main]
             [kimun.out.interface.out :as out]
             [kimun.cli.specs :as specs]
-            [kimun.runtime.interface.plugins :as core-plugins]
-            [kimun.runtime.interface.workspace :as ws])
+            [kimun.envelope.interface :as envelope]
+            [kimun.plugin.interface :as plugin]
+            [kimun.project-session.interface :as project-session]
+            [kimun.workspace.interface :as ws])
   (:import [java.io BufferedReader BufferedWriter File PrintWriter StringWriter]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio.channels Channels FileChannel ServerSocketChannel]
@@ -51,10 +53,10 @@
       (out/ok "eval"
               {:data (cond-> {:root (str root)
                               :backend backend
-                              :value (core-plugins/safe-data value)
+                              :value (envelope/safe-data value)
                               :summary summary}
                        (seq declaration-errors)
-                       (assoc :declaration-errors (core-plugins/safe-data declaration-errors)))}))))
+                       (assoc :declaration-errors (envelope/safe-data declaration-errors)))}))))
 
 (defn- handle-eval
   "Handles `eval` / `'(...)'` inside the resident using a warm session."
@@ -79,7 +81,7 @@
         stat-sig (ws/current-signature! root state-atom)
         entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
         _ (when-let [sf (:synced-files entry)] (reset! sf #{}))]
-    (when-let [env (core-plugins/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
+    (when-let [env (plugin/dispatch-governed-in-session (:session entry) group sub args opts ctx)]
       (let [after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
@@ -197,7 +199,7 @@
                          (not (contains? main/groups group))
                          (not= "help" group)
                          (not (str/starts-with? (str/triml group) "("))
-                         (core-plugins/has-project-sources? root))
+                         (project-session/has-project-sources? root))
                     (or (handle-governed-plugin root state-atom group sub (vec (drop 2 args)) opts ctx)
                         (main/run argv env-m cwd-str))
 
