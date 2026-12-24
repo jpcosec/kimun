@@ -1,5 +1,5 @@
-(ns kimun.pkg.contracts-test
-  "Tests for executable Ring 1-4 package contracts (`kimun.lib.pkg.contracts`)
+(ns kimun.package-contract.core-test
+  "Tests for executable Ring 1-4 package contracts (`kimun.package-contract.core`)
    and uniform Ring 3 projection adapters (`views`, `analysis.io`, `spec-export`,
    `models.projection`)."
   (:require [babashka.fs :as fs]
@@ -12,7 +12,7 @@
             [kimun.typed-document.interface :as typed-document]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
-            [kimun.pkg.contracts :as contracts]
+            [kimun.package-contract.core :as contracts]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]

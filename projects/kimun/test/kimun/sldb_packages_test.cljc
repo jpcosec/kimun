@@ -8,7 +8,7 @@
             [clojure.test :as t]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]

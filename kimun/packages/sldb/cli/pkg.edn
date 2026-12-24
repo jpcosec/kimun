@@ -1,1 +1,1 @@
-{:id sldb/cli, :ring 4, :version "0.1.0", :requires #:sldb{onto "0.1.0", docs "0.1.0"}, :provides {:faces [sldb/cli], :commands [sldb/status sldb/export sldb/check]}, :entry "src/sldb/cli.cljc", :sha256 "0ee7e0b6150fd3d36320f2bccf5aed10e02ee8734664b36164ea39b13425a116"}
+{:id sldb/cli, :ring 4, :version "0.1.0", :requires #:sldb{onto "0.1.0", docs "0.1.0"}, :provides {:faces [sldb/cli], :commands [sldb/status sldb/export sldb/check]}, :entry "src/sldb/cli.cljc", :sha256 "503e592a8566de16228ea8ea4ed399dbbd6cb85813a0bb1cffbffee6326ee5d0"}

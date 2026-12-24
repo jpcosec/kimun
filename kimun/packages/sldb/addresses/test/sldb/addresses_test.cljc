@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.ref :as ref]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]
             [kimun.test-util.interface :as ktu]))

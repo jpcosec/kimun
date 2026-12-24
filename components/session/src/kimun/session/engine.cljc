@@ -20,7 +20,7 @@
             [kimun.tree-sitter.interface :as ts]
             [kimun.projection.interface.write :as write-seen]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.pkg.interface.contracts :as contracts]))
+            [kimun.package-contract.interface :as contracts]))
 
 (def engine-schema-version
   "Schema + extractor version included in every persisted `:kimun/watermark`."

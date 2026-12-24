@@ -4,7 +4,7 @@
    `DerivedEngine` wipe/rebuild verification."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.datalevin.interface :as datalevin]
             [kimun.host.interface :as default-host]
             [kimun.query.interface.datalog :as datalog]))

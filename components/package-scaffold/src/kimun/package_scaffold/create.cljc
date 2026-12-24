@@ -1,15 +1,15 @@
-(ns kimun.pkg.create
+(ns kimun.package-scaffold.create
   "Ring 3 package creation and verification operations (`pkg new` / `pkg-new!`),
    writing per-ring package skeletons safely inside the project root and
-   verifying the resulting manifest graph with `kimun.lib.pkg.resolver`."
+   verifying the resulting manifest graph with `kimun.pkg.resolver`."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.document-editor.interface :as authoring]
-            [kimun.pkg.manifest :as manifest]
-            [kimun.pkg.resolver :as resolver]
-            [kimun.pkg.scaffold :as scaffold]))
+            [kimun.pkg.interface.manifest :as manifest]
+            [kimun.pkg.interface.resolver :as resolver]
+            [kimun.package-scaffold.scaffold :as scaffold]))
 
 (defn find-lake-bin
   "Locates `lake` executable on PATH or `~/.elan/bin/lake`, returning path string or nil."
@@ -144,7 +144,7 @@
 (defn check-packages
   "Discovers, validates and resolves the packages under `cwd` (bundled, project and
    locked; only `ring` when given), and with `lean?` builds the Lean projects their
-   governance declares. `kimun.lib.pkg.resolver/check-project` result, with the Lean
+   governance declares. `kimun.pkg.resolver/check-project` result, with the Lean
    findings and `[:governance :lean-builds]` merged in."
   [cwd ring lean?]
   (let [res (resolver/check-project cwd (cond-> {} ring (assoc :ring ring)))

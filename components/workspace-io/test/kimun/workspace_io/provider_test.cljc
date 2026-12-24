@@ -2,7 +2,7 @@
   "Conformance and confinement tests for `kimun.workspace-io.provider` (`WorkspaceIO`)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.contract.interface :as port-contracts]
             [kimun.workspace-io.interface.provider :as provider]))
 

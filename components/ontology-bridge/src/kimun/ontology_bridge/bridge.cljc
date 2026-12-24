@@ -1,13 +1,13 @@
-(ns kimun.pkg.bridge
+(ns kimun.ontology-bridge.bridge
   "Declarative ontology bridges (`def-bridge`, T6): specializes the Ring 3
-   projection contract (`kimun.pkg.contracts`) to transform propositions from
+   projection contract (`kimun.package-contract.core`) to transform propositions from
    a source ontology context `:from` to a target ontology context `:to`,
    computing `:lost` automatically from uncovered source propositions and
    optionally validating the target RDF via `pyshacl`."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
-            [kimun.pkg.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.rdf.interface.engine :as rdf-engine]
             [kimun.rdf.interface.process :as rdf-process]))
 
@@ -177,7 +177,7 @@
 
 (defn bridge->ring3-descriptor
   "Adapts `bridge` into a Ring 3 descriptor compatible with
-   `kimun.pkg.contracts/verify-ring3-projection`."
+   `kimun.package-contract.core/verify-ring3-projection`."
   [host bridge]
   {:id (:id bridge)
    :requires-ontologies [(:from bridge)]

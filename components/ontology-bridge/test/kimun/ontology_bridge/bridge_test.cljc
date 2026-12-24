@@ -1,11 +1,11 @@
-(ns kimun.pkg.bridge-test
+(ns kimun.ontology-bridge.bridge-test
   "End-to-end `def-bridge` tests using a mini-BPMN -> SQL ontology fixture (T6):
    complete bridge (`:lost []` + pySHACL conforms), dropped rule (exact `:lost`),
    unknown term (validation error), and invalid mapping (`sh:Violation`)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.pkg.interface.bridge :as bridge]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.ontology-bridge.interface :as bridge]
+            [kimun.package-contract.interface :as contracts]
             [kimun.host.interface :as default-host]
             [kimun.rdf.interface.process :as rdf-process]))
 

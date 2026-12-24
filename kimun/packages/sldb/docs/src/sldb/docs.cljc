@@ -5,7 +5,7 @@
    under the uniform Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`."
   (:require [clojure.string :as str]
             [kimun.typed-document.interface :as typed-document]
-            [kimun.pkg.interface.contracts :as contracts]))
+            [kimun.package-contract.interface :as contracts]))
 
 (def work-item-template
   "Markdown template matching `WorkItemDoc`."

@@ -8,7 +8,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.capabilities.interface :as caps]
             [kimun.graph.interface.db :as db]
-            [kimun.pkg.interface.bridge :as bridge]
+            [kimun.ontology-bridge.interface :as bridge]
             [kimun.host.interface :as default-host]
             [kimun.workspace-io.interface.activity :as activity]))
 

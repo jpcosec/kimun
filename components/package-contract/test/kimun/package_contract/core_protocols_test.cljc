@@ -1,10 +1,10 @@
-(ns kimun.pkg.contracts-protocols-test
+(ns kimun.package-contract.core-protocols-test
   "Tests the reusable Ring 0 service protocol conformance suites in
-   `kimun.pkg.contracts` for `ParserPort`, `WorkspaceIO`, `LanguageReader`,
+   `kimun.package-contract.core` for `ParserPort`, `WorkspaceIO`, `LanguageReader`,
    and `CapabilityProvider` (present and degraded/unavailable modes)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.pkg.contracts :as contracts]
+            [kimun.package-contract.core :as contracts]
             [kimun.contract.interface :as pc]
             [kimun.tree-sitter.interface :as ts]
             [kimun.projection.interface.write :as write]))

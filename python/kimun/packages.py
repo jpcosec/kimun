@@ -2,7 +2,7 @@
 
 `mount(lock_path)` is not a command: it reports what the lock pins, by asking the CLI for
 the resolved packages of the project that owns the lock. The mounting itself is the CLI's
-(`pkg check` resolves every origin, locked included: `kimun.lib.pkg.resolver`).
+(`pkg check` resolves every origin, locked included: `kimun.pkg.resolver`).
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def mount(lock_path: str, *, binary: Optional[str] = None,
     """Resolves the packages a `kimun.lock.edn` pins, by checking the project that owns it.
 
     The lock is resolved by the CLI (`pkg check`), not by this wrapper: mounting is the
-    package loader's job (`kimun.lib.pkg.resolver`). Raises `FileNotFoundError` when the
+    package loader's job (`kimun.pkg.resolver`). Raises `FileNotFoundError` when the
     lock is not a file, and `KimunError` when the check fails.
     """
     lock = Path(lock_path).expanduser()

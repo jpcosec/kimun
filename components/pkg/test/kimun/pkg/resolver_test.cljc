@@ -1,5 +1,5 @@
 (ns kimun.pkg.resolver-test
-  "Unit and integration tests for `kimun.lib.pkg.resolver`: strict `1 -> 2 -> 3 -> 4`
+  "Unit and integration tests for `kimun.pkg.resolver`: strict `1 -> 2 -> 3 -> 4`
    topological ordering, ring monotonicity violations, Ring 2-4 cycle rejection,
    mutual Ring 1 vocabulary SCCs, 3-origin discovery, `kimun.lock.edn`, entry hash
    verification, and live repository verification."

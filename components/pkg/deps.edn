@@ -1,6 +1,5 @@
 {:paths ["src"]
- :deps {babashka/process {:mvn/version "0.6.27"}
-        babashka/fs {:mvn/version "0.5.35"}
+ :deps {babashka/fs {:mvn/version "0.5.35"}
         org.clojure/tools.reader {:mvn/version "1.6.0"}}
  :aliases {:test {:extra-paths ["test"]
                   :extra-deps {babashka/process {:mvn/version "0.6.27"}}}}}

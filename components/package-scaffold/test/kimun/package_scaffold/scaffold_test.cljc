@@ -1,12 +1,12 @@
-(ns kimun.pkg.scaffold-test
-  "End-to-end tests for `kimun.lib.pkg.scaffold`, `kimun.pkg.create/create-package!`,
+(ns kimun.package-scaffold.scaffold-test
+  "End-to-end tests for `kimun.package-scaffold.scaffold`, `kimun.package-scaffold.create/create-package!`,
    and running the generated package's own Ring 1-4 contract tests."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [clojure.test :as t]
-            [kimun.pkg.resolver :as resolver]
-            [kimun.pkg.scaffold :as scaffold]
-            [kimun.pkg.interface.create :as ops-pkg]
+            [kimun.pkg.interface.resolver :as resolver]
+            [kimun.package-scaffold.scaffold :as scaffold]
+            [kimun.package-scaffold.interface :as ops-pkg]
             [kimun.test-util.interface :as ktu]))
 
 (deftest scaffold-rejects-invalid-ring-and-quarantine

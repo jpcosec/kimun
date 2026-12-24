@@ -1,4 +1,4 @@
-(ns kimun.pkg.capabilities
+(ns kimun.capabilities.core
   "Unified `CapabilityProvider` helpers (`T7`, `D5`, `D8`): normalizes
    capability descriptors, composes multiple providers, projects JSON Schemas
    for MCP `tools/list` and read-only Code Mode catalogs, and enforces read-only

@@ -8,7 +8,7 @@
             [kimun.code-mode.code-mode :as code-mode]
             [kimun.mcp.mcp :as mcp]
             [kimun.sdk.interface :as sdk-catalog]
-            [kimun.pkg.interface.contracts :as pkg-contracts]
+            [kimun.package-contract.interface :as pkg-contracts]
             [kimun.contract.interface :as port-contracts]))
 
 (deftest default-catalog-conforms-to-capability-provider-test

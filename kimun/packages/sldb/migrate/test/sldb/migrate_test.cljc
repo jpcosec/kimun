@@ -3,7 +3,7 @@
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [kimun.declaration.interface :as declare]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [sldb.migrate :as migrate]))
 
 (deftest ring-4-contract-test

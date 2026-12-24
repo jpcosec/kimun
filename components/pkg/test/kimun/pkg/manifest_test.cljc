@@ -1,5 +1,5 @@
 (ns kimun.pkg.manifest-test
-  "Unit tests for `kimun.lib.pkg.manifest`: valid manifests per ring (1-4),
+  "Unit tests for `kimun.pkg.manifest`: valid manifests per ring (1-4),
    Ring 0 rejection, capability constraints, quarantine rules, Ring 1
    required fields, and SHA-256 format checks."
   (:require [clojure.test :refer [deftest is testing]]

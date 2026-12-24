@@ -1,10 +1,10 @@
-(ns kimun.pkg.what-if
+(ns kimun.ontology-bridge.what-if
   "Pure in-memory REPL `what-if` dry-run engine (`T8`) over immutable `graph.db`:
    evaluates candidate `:propositions`, `:specir-forms`, or `:bridge` without
    touching disk or mutating any session atom, returning
    `{:conforms bool :violations [...] :lost [...] :diff {...} :dry-run true :candidate ...}`."
   (:require [kimun.graph.interface.db :as db]
-            [kimun.pkg.bridge :as bridge]
+            [kimun.ontology-bridge.bridge :as bridge]
             [kimun.rdf.interface.specir-project :as specir-rdf]
             [kimun.specir-core.interface :as specir]))
 
@@ -30,7 +30,7 @@
    writing to disk or mutating any session state. Supported candidate keys:
    - `:propositions`: seq of `:assert` / `:def-relation` ops (or `{:r :a :b :context}` maps)
    - `:specir-forms`: seq of `specir.core` spec form maps
-   - `:bridge`: declarative bridge map (`kimun.pkg.bridge/make-bridge`)
+   - `:bridge`: declarative bridge map (`kimun.ontology-bridge.bridge/make-bridge`)
    Options: `:validate-shacl?` (default false), `:files-affected` (default `[]`)."
   ([host base-db candidate] (what-if host base-db candidate {}))
   ([host base-db candidate {:keys [validate-shacl? files-affected] :or {validate-shacl? false files-affected []}}]

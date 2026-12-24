@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.test :refer [deftest is]]
-            [kimun.pkg.interface.contracts :as contracts]))
+            [kimun.package-contract.interface :as contracts]))
 
 (deftest ring-1-contract-test
   (let [pkg-root "kimun/packages/code/symbols"

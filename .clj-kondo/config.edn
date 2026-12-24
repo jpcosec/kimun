@@ -14,7 +14,7 @@
            kimun.declaration.core/def-hook clojure.core/declare
            kimun.declaration.core/def-projection clojure.core/declare
            kimun.declaration.core/relation clojure.core/declare
-           kimun.pkg.bridge/make-bridge clojure.core/identity
+           kimun.ontology-bridge.bridge/make-bridge clojure.core/identity
            kimun.base.test-util/defspec clojure.test/deftest}
  :linters {:unresolved-symbol {:exclude [(kimun.declaration.core/relation)
                                           (kimun.declaration.core/def-type)

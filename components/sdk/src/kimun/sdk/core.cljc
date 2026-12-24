@@ -38,7 +38,7 @@
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.rdf.interface.shapes :as rdf-shapes]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.pkg.interface.create :as ops-pkg]
+            [kimun.package-scaffold.interface :as ops-pkg]
             [kimun.sdk.graph :as sdk-graph]
             [kimun.sdk.rdf :as sdk-rdf]
             [kimun.search.interface :as sdk-corpus]

@@ -3,7 +3,7 @@
   (:require [clojure.test :refer [deftest is]]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.session.interface.session :as session]
             [sldb.docs :as docs]))
 

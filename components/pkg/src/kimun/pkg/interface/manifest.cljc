@@ -5,3 +5,5 @@
 (defn sha256-str "Delegates to `kimun.pkg.manifest/sha256-str`; see the component interface." [& args] (apply impl/sha256-str args))
 
 (def valid-rings "Delegates to `kimun.pkg.manifest/valid-rings`; see the component interface." impl/valid-rings)
+
+(defn validate-manifest "Delegates to `kimun.pkg.manifest/validate-manifest`; see the component interface." [& args] (apply impl/validate-manifest args))

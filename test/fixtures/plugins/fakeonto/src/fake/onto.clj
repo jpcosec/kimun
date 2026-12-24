@@ -4,7 +4,7 @@
    relations and the one type of a small vocabulary, with no behaviour.
 
    It exists so a test can pin an external package into a host project by a
-   relative path in `kimun.lock.edn` (`kimun.lib.pkg.resolver`)."
+   relative path in `kimun.lock.edn` (`kimun.pkg.resolver`)."
   {:iri "urn:kimun:pkg:fake:onto:" :how :declared :by "fake"}
   (:require [vocab.rdf :as rdf]
             [vocab.rdfs :as rdfs]))

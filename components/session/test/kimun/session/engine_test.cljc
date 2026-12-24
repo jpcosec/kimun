@@ -9,7 +9,7 @@
             [kimun.datalevin.interface :as datalevin]
             [kimun.host.interface :as host]
             [kimun.query.interface.datalog :as datalog]
-            [kimun.pkg.interface.contracts :as contracts]
+            [kimun.package-contract.interface :as contracts]
             [kimun.session.engine :as engine]
             [kimun.session.engine-mappings :as engine-mappings]
             [kimun.session.session :as session]

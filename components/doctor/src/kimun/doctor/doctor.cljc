@@ -165,7 +165,7 @@
           :detail (or (ex-message e) (pr-str e))}]))))
 
 (defn- check-packages
-  "Evaluates `kimun.lib.pkg.resolver/check-project` findings at `root`."
+  "Evaluates `kimun.pkg.resolver/check-project` findings at `root`."
   [root]
   (let [res (try (resolver/check-project (str root))
                  (catch Throwable e
