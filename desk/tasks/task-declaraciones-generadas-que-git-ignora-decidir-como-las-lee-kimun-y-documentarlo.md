@@ -1,7 +1,7 @@
 ---
 sldb:
   by: agent
-  at: '2026-12-22T18:45:19Z'
+  at: '2026-12-24T15:01:41Z'
   authority: generated
   via: save_document_payload
 id: task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo
@@ -37,29 +37,30 @@ specIR pregunta: file-scope (components/runtime/src/kimun/runtime/workspace.cljc
 
 _Describe the concrete result this task must produce._
 
-Hay una respuesta única y documentada en su dueño: si un archivo de declaraciones ignorado por git se carga o no, y la forma prevista de que kimun lea algo generado y no versionado (entrada en kimun.include.edn que lo marque como generado, o carpeta de kimun para lo derivado); se implementa lo mínimo que haga falta.
+Una sola regla, explícita (decisión de JP, 2026-12-24): kimun lee un archivo que git ignora solo si kimun.include.edn lo marca en :generated, sea una declaración bajo kimun/ o un archivo que lee un (reading …); lo demás que git ignora no se lee y doctor lo informa. La entrada se quita cuando deja de hacer falta, y doctor avisa cuando un glob ya no casa con nada. Documentado en docs/v2/13-include.md.
 
 ## Scope
 
 _State what is in scope and what is out of scope._
 
-components/runtime/src/kimun/runtime/workspace.cljc (file-scope), kimun.include.edn, docs/v2/02 o 18 (dónde se documenta el alcance de lectura) y tests. Decisión de diseño: si cambia el principio de que solo se leen archivos de git, es del dueño.
+components/include (config.cljc: la clave :generated; core.cljc: visible-files y generated-files; interface); los lugares que listan declaraciones (project-session, declaration-files, document-editor, workspace-io) y los que listan candidatos de los lectores (project-session, declaration-files, workspace-io); components/workspace (file-scope y ensure-decl-graph!); components/doctor (check-include); sus tests; docs/v2/13-include.md. Fuera de alcance: quién escribe lo generado, y (generated PATH RECIPE), que no cambia.
 
 ## Implementation Path
 
 _Outline the expected implementation route or affected surface._
 
-
+Hoy no coinciden: las declaraciones se listan del disco, así que un kimun/*.clj ignorado se carga sin avisar, y los lectores listan con git, así que nunca ven lo ignorado. 1) :generated es un vector de globs, los mismos de :documents, relativos a la raíz del proyecto; vacío si falta; otra forma da :include/invalid. 2) include/visible-files [root rels] quita de rels lo que git ignora (git check-ignore, que no cuenta lo versionado) y ningún glob de :generated casa; fuera de git no quita nada. La usan los que listan kimun/**/*.clj. 3) include/generated-files [root] da los archivos ignorados que casan con :generated; se suman a la lista de git de los lectores; sin la clave no llama a git. 4) En workspace, file-scope deja de descartar las rutas ignoradas que pueden contener algo de :generated, y ensure-decl-graph! no carga un archivo oculto y rehace el grafo si cambia kimun.include.edn. 5) doctor: include/ignored-declaration (:repairable) por cada kimun/*.clj ignorado y sin marcar, exista o no kimun.include.edn; include/generated-unused (:expected) por cada glob que no casa con ningún archivo ignorado. Tests con repos git temporales.
 
 ## Validation
 
 _List the checks required before this task can close._
 
 - bb lint
-- bb test kimun.runtime.workspace-test
+- bb test kimun.include kimun.workspace kimun.project-session kimun.declaration-files kimun.document-editor kimun.doctor
+- bb test kimun.cli.include
 
 ## Done When
 
 _Name the observable condition that makes the task complete._
 
-Test que fija el comportamiento (se carga o no se carga) para un archivo de declaraciones ignorado y, si hace falta, otro para el marcado como generado; la regla escrita en un solo doc; bb lint y tests tocados en verde.
+Con el archivo marcado en :generated, kimun lo lee por las declaraciones y por los lectores; sin marcar, no lo lee y doctor lo dice; test de cada caso; docs/v2/13 lo explica; todas las líneas de Validation en verde.

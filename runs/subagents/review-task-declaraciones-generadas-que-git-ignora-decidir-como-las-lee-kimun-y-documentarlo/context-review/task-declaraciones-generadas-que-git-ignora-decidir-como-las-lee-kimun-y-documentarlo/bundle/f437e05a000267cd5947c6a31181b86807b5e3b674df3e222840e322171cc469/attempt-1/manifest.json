@@ -1,0 +1,33 @@
+{
+  "key": "task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo",
+  "kind": "bundle",
+  "input_sha256": "f437e05a000267cd5947c6a31181b86807b5e3b674df3e222840e322171cc469",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md",
+      "sha256": "bbbccd44c1ee757728e4aab0de86035a72a4a071a9b38d3b2301bb618a4ac53b"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:07:32+00:00",
+  "finished": "2026-12-24T15:07:46+00:00"
+}

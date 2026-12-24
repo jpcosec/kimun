@@ -1,0 +1,28 @@
+{
+  "key": "task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo",
+  "kind": "preflight",
+  "input_sha256": "5b99b312845660e62cbd2ed9a29d0331803b7d15a4e30ebf5284a25bc62d288f",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T15:01:46+00:00",
+  "finished": "2026-12-24T15:02:03+00:00"
+}
