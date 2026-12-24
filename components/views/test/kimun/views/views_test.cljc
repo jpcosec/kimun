@@ -6,7 +6,8 @@
   (:require [babashka.fs :as fs]
             [clojure.set :as set]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
@@ -129,7 +130,7 @@
       (is (= 0 (:hidden-edges (views/view-data lateral {:focus "A" :depth 2} {:default-edges "all"}))))
       (is (= 3 (:hidden-edges (views/view-data lateral {:focus "A" :depth 2 :edges "tree"} {:default-edges "all"}))))))
   (let [dir (fs/create-temp-dir {:prefix "kimun-views-draw-"})
-        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir))))]
+        run-eval (fn [expr] (:envelope (command/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir) test-sdk/base)))]
     (try
       (fs/create-dirs (fs/path dir "kimun"))
       (spit (str (fs/path dir "kimun" "states.clj"))
@@ -225,7 +226,7 @@
                   "(uses A B)\n"
                   "(uses B C)\n"
                   "(def-view deps \"What A depends on.\" {:focus \"A\" :depth 2 :direction :out})\n")
-        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir))))]
+        run-eval (fn [expr] (:envelope (command/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir) test-sdk/base)))]
     (try
       (fs/create-dirs (fs/path dir "kimun"))
       (spit views-file text)

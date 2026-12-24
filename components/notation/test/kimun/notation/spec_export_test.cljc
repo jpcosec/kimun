@@ -10,7 +10,8 @@
             [clj-yaml.core :as yaml]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
@@ -165,7 +166,7 @@
 
 (deftest export-spec-and-view-export-in-a-project
   (let [dir (fs/create-temp-dir {:prefix "kimun-spec-export-"})
-        run (fn [& argv] (:envelope (main/run (vec argv) {} (str dir))))]
+        run (fn [& argv] (:envelope (command/run (vec argv) {} (str dir) test-sdk/base)))]
     (try
       (fs/create-dirs (fs/path dir "kimun"))
       (spit (str (fs/path dir "kimun" "states.clj"))

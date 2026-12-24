@@ -28,7 +28,7 @@
   ([config setup f]
    (let [proj (project)
          _ (setup proj)
-         server (h/start! (merge {:cwd proj :env env :token nil :run main/run} config))]
+         server (h/start! (merge {:cwd proj :env env :token nil} config))]
      (try (f (str "http://127.0.0.1:" (:port server)) proj)
           (finally (h/stop! server))))))
 

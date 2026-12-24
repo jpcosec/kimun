@@ -7,7 +7,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.text-edit.edit :as edit]))
 
 (defn- ap [orig edits & [opts]] (edit/apply-edits orig edits (or opts {})))
@@ -81,7 +82,7 @@
 ;; --- SDK surface -----------------------------------------------------------
 
 (defn- run-eval [dir code]
-  (:envelope (main/run ["eval" "--" code] {} (str dir))))
+  (:envelope (command/run ["eval" "--" code] {} (str dir) test-sdk/base)))
 
 (defn- value-of [env] (get-in env [:data :value]))
 

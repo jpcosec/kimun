@@ -5,13 +5,14 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.pkg.manifest :as manifest]
             [kimun.pkg.resolver :as resolver]
             [kimun.test-util.interface :as ktu]))
 
 (defn- run-cli [cwd & argv]
-  (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))
+  (:envelope (command/run (vec argv) {"USER" "tester"} (str cwd) test-sdk/base)))
 
 (deftest validate-governance-manifest-rules
   (testing "rejects malformed :governance, bad regex, and incomplete :lean config"

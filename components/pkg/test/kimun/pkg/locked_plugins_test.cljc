@@ -10,7 +10,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.pkg.resolver :as resolver]
             [kimun.test-util.interface :as ktu]))
 
@@ -39,7 +40,7 @@
     root))
 
 (defn- run [root & argv]
-  (:envelope (main/run (vec argv) {} (str root))))
+  (:envelope (command/run (vec argv) {} (str root) test-sdk/base)))
 
 (deftest the-lock-pins-external-packages-by-a-relative-path
   (let [root (host!)

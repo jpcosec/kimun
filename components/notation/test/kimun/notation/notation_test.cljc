@@ -8,7 +8,8 @@
    own."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
@@ -186,7 +187,7 @@
 
 (deftest notations-and-render-view-in-a-project
   (let [dir (fs/create-temp-dir {:prefix "kimun-notation-"})
-        run-eval (fn [expr] (:envelope (main/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir))))]
+        run-eval (fn [expr] (:envelope (command/run ["eval" "--read-only" "--memory" "--" expr] {} (str dir) test-sdk/base)))]
     (try
       (fs/create-dirs (fs/path dir "kimun" "notations"))
       (spit (str (fs/path dir "kimun" "states.clj"))

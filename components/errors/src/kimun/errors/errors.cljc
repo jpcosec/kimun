@@ -40,7 +40,6 @@
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
-   :mcp/no-runner 5                ; the MCP host failed to inject `:run`
    :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
    :pkg/exists 4
@@ -87,7 +86,7 @@
    4 conflict/stale, `:store/busy` (another process holds the write lock),
    `:pkg/exists`, `:resident/already-running` and `:write/*` (two paths claiming
    one target); 5 store errors, corruption, missing or duplicate store, markdown
-   and index errors, `:mcp/no-runner`; 6 usage (`:cli/usage`, `:pod/usage`);
+   and index errors; 6 usage (`:cli/usage`, `:pod/usage`);
    7 a capability the operation
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
    `:path/not-a-file`, `:sparql/read-only`, `:datalevin/unavailable`,

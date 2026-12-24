@@ -9,7 +9,7 @@
             [kimun.cli.main :as main]
             [kimun.envelope.interface :as env]
             [kimun.out.interface.out :as out]
-            [kimun.cli.specs :as specs]
+            [kimun.command.interface :as command]
             [kimun.test-util.interface :as ktu]))
 
 (def env {"USER" "tester"})
@@ -31,10 +31,10 @@
 (deftest usage-lists-every-group-and-option
   ;; --help is the surface list (README): every dispatched group and every
   ;; option a group spec accepts must appear there
-  (doseq [g (sort (keys main/groups))]
-    (is (str/includes? main/usage (str g " ")) (str "group " g " missing from --help")))
-  (doseq [k (sort (keys main/group-specs))]
-    (is (str/includes? main/usage (str "--" (name k))) (str "option --" (name k) " missing from --help"))))
+  (doseq [g (sort (main/group-names))]
+    (is (str/includes? command/usage (str g " ")) (str "group " g " missing from --help")))
+  (doseq [k (sort (keys command/group-specs))]
+    (is (str/includes? command/usage (str "--" (name k))) (str "option --" (name k) " missing from --help"))))
 
 (deftest unknown-first-token-is-the-evaluator-stub
   (let [{:keys [envelope]} (run "no-such-group" "task")]
@@ -92,23 +92,23 @@
     (is (not (str/includes? s "Exception")))))
 
 (deftest specs-stay-in-sync-with-command-namespaces
-  (let [nses ['kimun.cli.commands.stores
+  (let [nses ['kimun.command.commands.stores
               'kimun.http.serve
-              'kimun.cli.commands.code
+              'kimun.command.commands.code
               'kimun.mcp.command
-              'kimun.cli.commands.pkg
-              'kimun.cli.commands.sparql
-              'kimun.cli.commands.include
-              'kimun.cli.commands.doctor
-              'kimun.cli.commands.direct
-              'kimun.cli.commands.vocab
-              'kimun.cli.commands.fields
-              'kimun.cli.commands.declare
+              'kimun.command.commands.pkg
+              'kimun.command.commands.sparql
+              'kimun.command.commands.include
+              'kimun.command.commands.doctor
+              'kimun.command.commands.direct
+              'kimun.command.commands.vocab
+              'kimun.command.commands.fields
+              'kimun.command.commands.declare
               'kimun.session-command.interface
               'kimun.cli.repl]
         merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
     (doseq [[k v] merged]
-      (is (= v (get specs/group-specs k)) (str "group-specs entry for " k)))))
+      (is (= v (get command/group-specs k)) (str "group-specs entry for " k)))))
 
 (deftest extra-positional-arguments-are-usage-errors-everywhere
   ;; A command that takes no positional argument must say so instead of ignoring it
@@ -135,7 +135,7 @@
   ;; 2026-12-13). Asking each group for an unknown subcommand returns its `:known` list.
   (let [dir (ktu/temp-dir "kimun-usage-sync-")
         usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))
-        groups (sort (keys main/groups))]
+        groups (sort (main/group-names))]
     (is (seq groups))
     (doseq [g groups]
       (let [e (:envelope (main/run [g "__not-a-subcommand__" "--format" "json"] {} (str dir)))
@@ -149,8 +149,8 @@
   ;; (2026-12-13: 17 of the 64 were in that state). The spec is the source, so the test reads it.
   (let [dir (ktu/temp-dir "kimun-usage-options-")
         usage (str (:data (:envelope (main/run ["--help"] {} (str dir)))))]
-    (is (seq specs/group-specs))
-    (doseq [k (sort (keys specs/group-specs))]
+    (is (seq command/group-specs))
+    (doseq [k (sort (keys command/group-specs))]
       (is (str/includes? usage (str "--" (name k)))
           (str "the option `--" (name k) "` parses and `kimun --help` does not name it")))))
 

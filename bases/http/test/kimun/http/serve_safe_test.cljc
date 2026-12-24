@@ -137,7 +137,7 @@
   (is (= :cli/usage (:type (ex-data (try (guard/check-config! {:token ""}) (catch Exception e e))))) "empty token"))
 
 (defn- dispatch-failure [opts env]
-  (let [f (future (try (serve/dispatch nil [] opts {:env env :cwd "." :run main/run}) (catch Exception e e)))
+  (let [f (future (try (serve/dispatch nil [] opts {:env env :cwd "."}) (catch Exception e e)))
         r (deref f 4000 ::started)]
     (if (instance? Throwable r) {:data (ex-data r) :message (ex-message r)} {:data r})))
 

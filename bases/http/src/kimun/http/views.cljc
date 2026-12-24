@@ -11,6 +11,7 @@
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
             [kimun.http.sdk :as http-sdk]
+            [kimun.command.interface :as command]
             [kimun.search.interface.search :as sdk-corpus]))
 
 (defn fail
@@ -19,20 +20,17 @@
   (env/failure type message data exit))
 
 (defn run-command
-  "Runs `argv` through the injected command runner `(:run ctx)` (`(fn [argv
-   env cwd] {:envelope e})`) with `--format json` appended (or inserted before
-   any `--` terminator); returns its envelope. Raises `:serve/no-runner` when
-   `(:run ctx)` is nil."
+  "Runs `argv` through `kimun.command.interface/run`, with the SDK of this server
+   and `--format json` appended (or inserted before any `--` terminator);
+   returns its envelope."
   [ctx argv]
-  (let [run (or (:run ctx)
-                (err/raise :serve/no-runner "HTTP handler ctx must provide :run" {}))
-        v (vec argv)
+  (let [v (vec argv)
         extra ["--format" "json"]
         idx (.indexOf v "--")
         full (if (neg? idx)
                (into v extra)
                (-> (subvec v 0 idx) (into extra) (into (subvec v idx))))]
-    (:envelope (run full (or (:env ctx) {}) (str (or (:cwd ctx) "."))))))
+    (:envelope (command/run full (or (:env ctx) {}) (str (or (:cwd ctx) ".")) {:sdk 'kimun.http.sdk/fns}))))
 
 (defn command-route
   "A route handler that runs a CLI command. `tokens` is the fixed command, e.g.

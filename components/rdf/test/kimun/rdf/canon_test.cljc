@@ -5,7 +5,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.declaration.interface :as declare]
             [kimun.graph.interface.db :as db]
             [kimun.rdf.iri :as iri]
@@ -16,7 +17,7 @@
 (def ^:private repo (System/getProperty "user.dir"))
 
 (defn- run-cli [cwd & argv]
-  (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))
+  (:envelope (command/run (vec argv) {"USER" "tester"} (str cwd) test-sdk/base)))
 
 (deftest vocab-canon-unqualified-use-and-shadowing
   (testing "Bare canonical relation and class resolve to vocab.canon on demand"

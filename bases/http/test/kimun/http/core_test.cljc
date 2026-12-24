@@ -2,6 +2,7 @@
   "The HTTP surface (`kimun.face.http.core`): real requests against a server on a
    free port over a temporary projection project, plus direct calls of the handler."
   (:require [babashka.fs :as fs]
+            [kimun.command.interface :as command]
             [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
@@ -55,7 +56,7 @@
   "Calls `(f base-url proj)` against a running server; always stops it."
   [config f]
   (let [proj (project)
-        server (h/start! (merge {:cwd proj :env env :token nil :run main/run} config))]
+        server (h/start! (merge {:cwd proj :env env :token nil} config))]
     (try (f (str "http://127.0.0.1:" (:port server)) proj)
          (finally (h/stop! server)))))
 
@@ -171,7 +172,7 @@
 
 ;; ------------------------------------------------------------ handler, no socket
 
-(defn- stub-run [argv _env _cwd] {:envelope {:ok true :command "stub" :data {:argv argv}}})
+(defn- stub-run [argv _env _cwd _base] {:envelope {:ok true :command "stub" :data {:argv argv}}})
 
 (defn- call [routes config request]
   (let [resp ((h/handler routes config) request)]
@@ -194,48 +195,48 @@
     (is (= 418 (:status (call rs {} {:request-method :get :uri "/teapot"}))))))
 
 (deftest command-route-builds-argv-from-the-request
-  (let [cfg {:run stub-run :env {} :cwd "."}
-        argv #(get-in (call h/routes cfg %) [:json :data :argv])]
-    (is (= ["stores" "health" "--format" "json"]
-           (argv {:request-method :get :uri "/stores/health"})))
-    (is (= ["plugins" "list" "--format" "json"]
-           (argv {:request-method :get :uri "/plugins"})))
-    (is (= ["extract" "NoteDoc" "--input" "notes/doc.md" "--format" "json"]
-           (argv {:request-method :get :uri "/extract" :query-string "model=NoteDoc&doc=notes%2Fdoc.md"})))))
+  (with-redefs [command/run stub-run]
+    (let [cfg {:env {} :cwd "."}
+          argv #(get-in (call h/routes cfg %) [:json :data :argv])]
+      (is (= ["stores" "health" "--format" "json"]
+             (argv {:request-method :get :uri "/stores/health"})))
+      (is (= ["plugins" "list" "--format" "json"]
+             (argv {:request-method :get :uri "/plugins"})))
+      (is (= ["extract" "NoteDoc" "--input" "notes/doc.md" "--format" "json"]
+             (argv {:request-method :get :uri "/extract" :query-string "model=NoteDoc&doc=notes%2Fdoc.md"}))))))
 
 (deftest api-routes-are-one-sdk-call-each
-  (let [cfg {:run stub-run :env {} :cwd "."}
-        expr #(second (drop-while (partial not= "--") (get-in (call h/routes cfg %) [:json :data :argv])))
-        post (fn [uri body] {:request-method :post :uri uri :headers {"content-type" "application/json"}
-                             :body (json/generate-string body)})]
-    (is (= "(write-file! \"notes/a.md\" \"# A\\n\")"
-           (expr (post "/api/author/save" {:path "notes/a.md" :content "# A\n"}))))
-    (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}])"
-           (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}]}))))
-    (let [e (expr (post "/api/author/edit" {:path "notes/a.md" :edits [{:old "A" :new "B"}] :expected_hash "abc" :actor "alice"}))]
-      (is (str/starts-with? e "(edit-file! \"notes/a.md\" ["))
-      (is (str/includes? e "\"A\""))
-      (is (str/includes? e "\"B\""))
-      (is (str/includes? e ":expected-hash \"abc\""))
-      (is (str/includes? e ":actor \"alice\"")))
-    (is (= "(type-report)" (expr {:request-method :get :uri "/api/types"})))))
+  (with-redefs [command/run stub-run]
+    (let [cfg {:env {} :cwd "."}
+          expr #(second (drop-while (partial not= "--") (get-in (call h/routes cfg %) [:json :data :argv])))
+          post (fn [uri body] {:request-method :post :uri uri :headers {"content-type" "application/json"}
+                               :body (json/generate-string body)})]
+      (is (= "(write-file! \"notes/a.md\" \"# A\\n\")"
+             (expr (post "/api/author/save" {:path "notes/a.md" :content "# A\n"}))))
+      (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}])"
+             (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}]}))))
+      (let [e (expr (post "/api/author/edit" {:path "notes/a.md" :edits [{:old "A" :new "B"}] :expected_hash "abc" :actor "alice"}))]
+        (is (str/starts-with? e "(edit-file! \"notes/a.md\" ["))
+        (is (str/includes? e "\"A\""))
+        (is (str/includes? e "\"B\""))
+        (is (str/includes? e ":expected-hash \"abc\""))
+        (is (str/includes? e ":actor \"alice\"")))
+      (is (= "(type-report)" (expr {:request-method :get :uri "/api/types"}))))))
 
 (deftest handler-auth-and-errors-without-a-socket
-  (let [cfg {:run stub-run :token token}]
-    (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/nope"}))) "auth runs before routing")
-    (is (= 404 (:status (call h/routes cfg {:request-method :get :uri "/nope" :headers {"authorization" (str "Bearer " token)}}))))
-    (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/stores/health" :headers {"authorization" token}}))) "scheme required")
-    (is (= 204 (:status (call h/routes (assoc cfg :cors? true) {:request-method :options :uri "/stores/health"}))))
-    (is (= 405 (:status (call h/routes {} {:request-method :delete :uri "/stores/health"}))))
-    (is (= 400 (:status (call h/routes {:run stub-run} {:request-method :post :uri "/api/author/save" :headers {"content-type" "application/json"} :body "nope"}))))
-    (let [missing-runner (call h/routes {:env {} :cwd "."} {:request-method :get :uri "/stores/health"})]
-      (is (= 500 (:status missing-runner)))
-      (is (= "serve/no-runner" (get-in missing-runner [:json :error :type]))))))
+  (with-redefs [command/run stub-run]
+    (let [cfg {:token token}]
+      (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/nope"}))) "auth runs before routing")
+      (is (= 404 (:status (call h/routes cfg {:request-method :get :uri "/nope" :headers {"authorization" (str "Bearer " token)}}))))
+      (is (= 401 (:status (call h/routes cfg {:request-method :get :uri "/stores/health" :headers {"authorization" token}}))) "scheme required")
+      (is (= 204 (:status (call h/routes (assoc cfg :cors? true) {:request-method :options :uri "/stores/health"}))))
+      (is (= 405 (:status (call h/routes {} {:request-method :delete :uri "/stores/health"}))))
+      (is (= 400 (:status (call h/routes {} {:request-method :post :uri "/api/author/save" :headers {"content-type" "application/json"} :body "nope"})))))))
 
 ;; ------------------------------------------------------------ the serve group
 
 (deftest serve-group-usage-failures
-  (let [ctx {:env env :cwd "." :run main/run}]
+  (let [ctx {:env env :cwd "."}]
     (is (= 6 (:exit (serve/dispatch "stop" [] {} ctx))))
     (is (= "cli/usage" (get-in (serve/dispatch "stop" [] {} ctx) [:error :type])))
     (doseq [p ["x" "-1" "70000" "1.5"]]

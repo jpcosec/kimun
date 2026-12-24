@@ -5,16 +5,26 @@
             [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
+            [kimun.command.interface :as command]
             [kimun.mcp.mcp :as mcp]
             [kimun.test-util.interface :as ktu]))
 
+(def ^:private runner
+  "What `kimun.command.interface/run` answers while a test of this namespace runs."
+  (atom nil))
+
+(use-fixtures :each
+  (fn [t]
+    (with-redefs [command/run (fn [argv env cwd _base] (@runner argv env cwd))]
+      (t))))
+
 (defn- ctx-with
-  "A ctx whose `run` records its argv in the returned atom and answers `envelope`."
+  "A ctx whose commands record their argv in the returned atom and answer `envelope`."
   [envelope]
   (let [calls (atom [])]
-    [calls {:run (fn [argv env cwd] (swap! calls conj {:argv argv :env env :cwd cwd}) {:envelope envelope})
-            :env {"E" "1"} :cwd "/work" :version "9.9"}]))
+    (reset! runner (fn [argv env cwd] (swap! calls conj {:argv argv :env env :cwd cwd}) {:envelope envelope}))
+    [calls {:env {"E" "1"} :cwd "/work" :version "9.9"}]))
 
 (defn- ask [ctx msg] (some-> (mcp/handle-line (json/generate-string msg) ctx) json/parse-string))
 

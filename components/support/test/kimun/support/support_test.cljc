@@ -9,7 +9,8 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.support.support :as support]))
 
 (def ^:private model
@@ -42,10 +43,10 @@
     dir))
 
 (defn- run-eval [dir expr]
-  (:envelope (main/run ["eval" "--memory" "--" expr] {} (str dir))))
+  (:envelope (command/run ["eval" "--memory" "--" expr] {} (str dir) test-sdk/base)))
 
 (defn- run-cli [dir & argv]
-  (:envelope (main/run (vec argv) {} (str dir))))
+  (:envelope (command/run (vec argv) {} (str dir) test-sdk/base)))
 
 (defn- value [dir expr]
   (let [env (run-eval dir expr)]

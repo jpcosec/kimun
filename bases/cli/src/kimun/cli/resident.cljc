@@ -9,14 +9,12 @@
             [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.cli.args :as args]
             [kimun.cli.client :as client]
-            [kimun.cli.commands.declare :as declare-cmd]
-            [kimun.cli.errors :as errors]
             [kimun.cli.main :as main]
             [kimun.out.interface.out :as out]
-            [kimun.cli.specs :as specs]
+            [kimun.command.interface :as command]
             [kimun.envelope.interface :as envelope]
+            [kimun.errors.interface.errors :as errors]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws])
@@ -94,7 +92,7 @@
     (if (and cached (= stat-sig (:stat-sig cached)))
       {:envelope (:envelope cached) :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}
       (let [{:keys [eval-cache reading-mem-cache]} @state-atom
-            env (declare-cmd/read-files [] opts (assoc ctx
+            env (command/read-declarations [] opts (assoc ctx
                                                         :eval-cache eval-cache
                                                         :reading-mem-cache reading-mem-cache))]
         (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
@@ -106,7 +104,7 @@
   [root state-atom pos-args opts ctx]
   (let [graph (ws/ensure-decl-graph! root state-atom)
         {:keys [eval-cache]} @state-atom
-        env (declare-cmd/add-form pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
+        env (command/add-declaration pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
     (when (true? (get-in env [:data :added]))
       (let [m (meta env)
             add-data (:data env)
@@ -130,7 +128,7 @@
   [root state-atom pos-args opts ctx]
   (let [graph (ws/ensure-decl-graph! root state-atom)
         {:keys [eval-cache reading-mem-cache sessions]} @state-atom
-        env (declare-cmd/remove-form pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
+        env (command/remove-declaration pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
     (when (true? (get-in env [:data :removed]))
       (let [m (meta env)
             rem-data (:data env)
@@ -169,11 +167,11 @@
   (let [argv (vec argv)
         env-m (into {} (for [[k v] env] [(name k) (str v)]))
         cwd-str (or cwd root)
-        parsed (errors/wrap #(args/parse argv env-m specs/group-specs))]
+        parsed (errors/wrap #(command/parse-args argv env-m command/group-specs))]
     (if (false? (:ok parsed))
       (render-run-result {:envelope parsed
                           :fmt (let [v (second (drop-while #(not= "--format" %) argv))]
-                                 (if (contains? args/formats v) v "json"))
+                                 (if (contains? command/formats v) v "json"))
                           :debug false})
       (let [{:keys [args]} parsed
             opts (assoc (:opts parsed) :sdk main/sdk)
@@ -197,7 +195,7 @@
                     (handle-declare-remove root state-atom (vec (drop 2 args)) opts ctx)
 
                     (and (string? group)
-                         (not (contains? main/groups group))
+                         (not (some #{group} (main/group-names)))
                          (not= "help" group)
                          (not (str/starts-with? (str/triml group) "("))
                          (project-session/has-project-sources? root))
@@ -282,7 +280,7 @@
                           (= "ping" op)
                           (do (.write w (str (json/generate-string {:ok true
                                                                     :pid (.pid (java.lang.ProcessHandle/current))
-                                                                    :groups (vec (sort (keys main/groups)))}) "\n"))
+                                                                    :groups (vec (sort (main/group-names)))}) "\n"))
                               (.flush w))
 
                           (= "status" op)
@@ -291,7 +289,7 @@
                                             {:ok true
                                              :pid (.pid (java.lang.ProcessHandle/current))
                                              :root root
-                                             :groups (vec (sort (keys main/groups)))
+                                             :groups (vec (sort (main/group-names)))
                                              :sessions (count sessions)
                                              :last-syncs (ws/sessions-status state-atom)
                                              :idle-ms idle-ms
@@ -353,7 +351,7 @@
                 {:data (if resp
                          (let [rg (set (:groups resp))
                                missing (when (seq rg)
-                                         (vec (sort (remove rg (keys main/groups)))))]
+                                         (vec (sort (remove rg (main/group-names)))))]
                            (cond-> (assoc resp :running true :socket socket)
                              (seq missing) (assoc :missing-groups missing :stale? true)))
                          {:running false :root root :socket socket})}))
@@ -387,7 +385,7 @@
   [& argv]
   (let [env (System/getenv)
         cwd (System/getProperty "user.dir")
-        {:keys [opts]} (args/parse (vec argv) env specs/group-specs)
+        {:keys [opts]} (command/parse-args (vec argv) env command/group-specs)
         {:keys [root socket lock meta]} (resolve-paths opts {:env env :cwd cwd})
         idle-ms (if-let [v (:idle-ms opts)]
                   (Long/parseLong (str v))

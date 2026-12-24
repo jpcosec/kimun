@@ -64,7 +64,7 @@
 (deftest http-and-mcp-grep-are-the-same-answer
   (let [dir (project)]
     (try
-      (let [h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+      (let [h (http/handler routes/routes {:cwd (str dir) :env {}})
             r (h {:request-method :get :uri "/api/grep"
                   :headers {"host" "127.0.0.1"}
                   :query-string "pattern=needle&ignore-case=1&glob=src/**&glob=*.md&context=1"})
@@ -76,7 +76,7 @@
                         "params" {"name" "kimun_grep"
                                   "arguments" {"pattern" "needle" "ignore_case" true
                                                "glob" ["src/**"] "context" 1}}})
-                      {:run main/run :env {} :cwd (str dir) :version "test"}))]
+                      {:env {} :cwd (str dir) :version "test"}))]
         (is (= 200 (:status r)) (str (:body r)))
         (is (= ["src/a.clj"] (mapv :path (get-in body [:data :matches]))))
         (is (= ["(ns a)"] (get-in body [:data :matches 0 :before]))
@@ -84,7 +84,7 @@
         (is (false? (get-in mcp-res ["result" "isError"])) (pr-str mcp-res))
         (let [env (json/parse-string (get-in mcp-res ["result" "content" 0 "text"]) true)]
           (is (= ["src/a.clj"] (mapv :path (get-in env [:data :matches]))))))
-      (let [h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+      (let [h (http/handler routes/routes {:cwd (str dir) :env {}})
             r (h {:request-method :get :uri "/api/grep" :headers {"host" "127.0.0.1"}})]
         (is (not= 200 (:status r)) "no pattern is a missing-parameter failure"))
       (finally (fs/delete-tree dir)))))

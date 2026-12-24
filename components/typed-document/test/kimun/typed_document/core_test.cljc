@@ -3,7 +3,8 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.declaration.interface :as declare]
             [kimun.extractor.interface :as extractor]
             [kimun.host.interface :as host]
@@ -363,8 +364,8 @@
         real (slurp "components/typed-document/test/fixtures/task-remates.md")
         prompt "_Name the observable condition that makes the task complete._\n\n"
         doc (fs/path tmp "task.md")
-        run (fn [] (:envelope (main/run ["extract" "TaskDoc" "--input" (str doc)]
-                                       {"USER" "tester"} ".")))]
+        run (fn [] (:envelope (command/run ["extract" "TaskDoc" "--input" (str doc)]
+                                       {"USER" "tester"} "." test-sdk/base)))]
     (testing "with the prompt, as the template writes it"
       (spit (str doc) real)
       (let [e (run)]

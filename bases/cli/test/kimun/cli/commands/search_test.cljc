@@ -42,7 +42,7 @@
 
 (deftest http-and-mcp-search-are-the-same-answer
   (let [dir (project)
-        h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+        h (http/handler routes/routes {:cwd (str dir) :env {}})
         r (h {:request-method :get :uri "/api/search"
               :headers {"host" "127.0.0.1"}
               :query-string "q=datalevin%20compact&k=2"})
@@ -53,7 +53,7 @@
                    {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
                     "params" {"name" "kimun_search"
                               "arguments" {"query" "datalevin compact" "k" 2}}})
-                  {:run main/run :env {} :cwd (str dir) :version "test"}))]
+                  {:env {} :cwd (str dir) :version "test"}))]
     (is (= 200 (:status r)) (str (:body r)))
     (is (seq (get-in body [:data :hits])))
     (is (false? (get-in mcp-res ["result" "isError"])) (pr-str mcp-res))
@@ -62,7 +62,7 @@
              (mapv :id (get-in env [:data :hits])))
           "HTTP and MCP answer the same hits"))
   (testing "no q is a missing-parameter failure"
-    (let [h (http/handler routes/routes {:cwd (str dir) :run main/run :env {}})
+    (let [h (http/handler routes/routes {:cwd (str dir) :env {}})
           r (h {:request-method :get :uri "/api/search" :headers {"host" "127.0.0.1"}})]
       (is (not= 200 (:status r)))))))
 

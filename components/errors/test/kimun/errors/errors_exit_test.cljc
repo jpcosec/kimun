@@ -38,7 +38,7 @@
       (is (= 4 (errors/exit-for t)) (str t)))
     (is (= 1 (errors/exit-for :scxml/unknown-machine))))
   (testing "the machinery failing is 5, and the deliberate internal ones stay 70"
-    (is (= 5 (errors/exit-for :mcp/no-runner)))
+    
     (is (= 5 (errors/exit-for :store/corrupt)))
     (doseq [t [:action/failed :cli/unexpected :datalevin/missing-fn :detector/closed]]
       (is (= 70 (errors/exit-for t)) (str t))))

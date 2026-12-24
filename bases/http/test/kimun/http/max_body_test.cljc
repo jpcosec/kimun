@@ -3,16 +3,19 @@
    unset, the library default (8 MiB) stands. A body over the cap is a 413
    before the handler runs; under it, the request answers normally."
   (:require [cheshire.core :as json]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
+            [kimun.command.interface :as command]
             [kimun.http.core :as http]
             [kimun.http.routes :as routes]
             [org.httpkit.client :as client]))
 
-(defn- stub-run [_argv _env _cwd] {:envelope {:ok true :command "eval" :data {}}})
+(defn- stub-run [_argv _env _cwd _base] {:envelope {:ok true :command "eval" :data {}}})
+
+(use-fixtures :each (fn [t] (with-redefs [command/run stub-run] (t))))
 
 (deftest max-body-is-enforced-by-the-server
   (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :max-body 64
-                                        :run stub-run :env {}})
+                                        :env {}})
         url (str "http://127.0.0.1:" (:port srv) "/api/eval")
         post (fn [code] @(client/post url {:body (json/generate-string {"code" code})
                                            :headers {"content-type" "application/json"}}))]
@@ -27,7 +30,7 @@
 
 (deftest the-default-cap-is-2-mib
   (is (= (* 2 1024 1024) http/default-max-body))
-  (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :run stub-run :env {}})
+  (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :env {}})
         url (str "http://127.0.0.1:" (:port srv) "/api/eval")]
     (try
       (let [r @(client/post url {:body (json/generate-string {"code" (apply str (repeat (+ 10 http/default-max-body) "x"))})

@@ -75,7 +75,7 @@
           "even the 401 carries CORS headers so a browser can read it"))))
 
 (deftest the-default-bind-is-loopback-only
-  (let [server (h/start! {:store nil :cwd "." :env {} :token nil :run main/run})
+  (let [server (h/start! {:store nil :cwd "." :env {} :token nil})
         local (.getHostAddress (java.net.InetAddress/getLocalHost))
         others (when-not (str/starts-with? local "127.") [local])]
     (try

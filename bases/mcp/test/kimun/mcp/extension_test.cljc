@@ -18,7 +18,7 @@
 
 (deftest an-extension-mounts-its-tools-and-answers-calls
   (let [e (extension/start! (str "python3 -u " fixture) (set (map :name mcp/tools)) :timeout-ms 10000)
-        ctx {:run main/run :env {} :cwd "." :version "test" :extra-tools (:tools e)}]
+        ctx {:env {} :cwd "." :version "test" :extra-tools (:tools e)}]
     (try
       (is (some? e) "the fixture extension starts")
       (testing "tools/list has the extension's tool, with its readOnlyHint; the colliding one is not mounted"

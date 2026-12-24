@@ -102,7 +102,7 @@
 (deftest http-and-mcp-expose-unified-sexpr-and-authoring-endpoints
   (let [dir (setup-sample-project)]
     (try
-      (let [h (http/handler http/routes {:cwd (str dir) :run main/run :env {"KIMUN_AUTHOR" "Http Autor"}})
+      (let [h (http/handler http/routes {:cwd (str dir) :env {"KIMUN_AUTHOR" "Http Autor"}})
             get-json (fn [uri]
                        (let [[path qs] (str/split uri #"\?" 2)
                              r (h (cond-> {:request-method :get :uri path :headers {"host" "127.0.0.1"}}
@@ -124,7 +124,7 @@
                                                           {:id "b-3" :content "Cierre."}]})
             dec-res (post-json "/api/author/declare" {:to "kimun/model.clj"
                                                       :form "(type-of (at \"guide.md\" [\"Guia\" \"Detalles\"]) DocNote)"})
-            mcp-ctx {:run main/run :env {} :cwd (str dir) :version "test"}
+            mcp-ctx {:env {} :cwd (str dir) :version "test"}
             mcp-cat (json/parse-string
                      (mcp/handle-line (json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
                                                              "params" {"name" "kimun_sexpr_catalog" "arguments" {}}})

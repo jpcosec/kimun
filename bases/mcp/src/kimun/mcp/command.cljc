@@ -5,6 +5,7 @@
    own output and anything a tool prints are sent to stderr). At end of input it returns
    normally, and the envelope is not printed (it is marked `:streamed`)."
   (:require [clojure.string :as str]
+            [kimun.command.interface :as command]
             [kimun.envelope.interface :as env]
             [kimun.session-command.interface :as plugin]
             [kimun.mcp.extension :as extension]
@@ -17,11 +18,10 @@
   {:extension {:ref "CMD" :desc "mcp: start CMD (an MCP server over stdio) and mount its tools; repeatable" :coerce [:string]}})
 
 (defn serve!
-  "Serves stdin to stdout until end of input. `run` is `kimun.cli.main/run`, `version` the
-   product's; the tools run with the working directory and environment of `ctx`,
+  "Serves stdin to stdout until end of input; the tools run with the working directory and environment of `ctx`,
    augmented by governed plugin commands marked `:mcp` in `<cwd>/kimun/`."
-  ([run version ctx] (serve! run version ctx {}))
-  ([run version {:keys [env cwd]} opts]
+  ([ctx] (serve! ctx {}))
+  ([{:keys [env cwd]} opts]
    (let [stdout *out*
          stdin (java.io.BufferedReader. (java.io.InputStreamReader. System/in "UTF-8"))
          governed (plugin/governed-mcp-tools cwd mcp-sdk/fns)
@@ -32,10 +32,9 @@
                             (conj acc e)
                             acc)))
                       [] (:extension opts))
-         ctx {:run run
-              :env env
+         ctx {:env env
               :cwd cwd
-              :version version
+              :version (:version (command/version-data))
               :extra-tools (into (vec governed) (mapcat :tools) exts)}]
      (try
        (binding [*out* *err*]
@@ -50,9 +49,9 @@
      (with-meta (env/ok "mcp" {:data {:stopped "end of input"}}) {:streamed true}))))
 
 (defn dispatch
-  "Runs `mcp` (no subcommand) with the injected `run` and `version`; a subcommand is `cli/usage`."
-  [run version sub _args opts ctx]
+  "Runs `mcp` (no subcommand); a subcommand is `cli/usage`."
+  [sub _args opts ctx]
   (if (nil? sub)
-    (serve! run version ctx (or opts {}))
+    (serve! ctx (or opts {}))
     (env/failure :cli/usage (str "`mcp` takes no subcommand, got `" sub "`")
                  {:group "mcp" :subcommand sub :known []} 6)))

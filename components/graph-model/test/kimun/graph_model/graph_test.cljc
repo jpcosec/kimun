@@ -4,7 +4,8 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.graph-analysis.interface.graph-analysis :as a]
             [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
@@ -14,7 +15,7 @@
 (def env {"USER" "tester"})
 
 (defn- run [cwd & argv]
-  (:envelope (main/run (vec argv) env (str cwd))))
+  (:envelope (command/run (vec argv) env (str cwd) test-sdk/base)))
 
 (deftest db-and-propositions-project-to-graph-analyses
   (let [d (db/transact (db/empty-db) host/host

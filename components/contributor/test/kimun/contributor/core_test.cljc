@@ -10,7 +10,8 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.contributor.interface.contributor :as contributor]
             [kimun.contributor.core :as contrib]))
 
@@ -50,7 +51,7 @@
     dir))
 
 (defn- runner [dir]
-  (let [run-eval (fn [& args] (:envelope (main/run (into ["eval" "--memory"] args) {} (str dir))))]
+  (let [run-eval (fn [& args] (:envelope (command/run (into ["eval" "--memory"] args) {} (str dir) test-sdk/base)))]
     {:run-eval run-eval
      :value (fn [expr] (let [env (run-eval "--" expr)]
                          (is (true? (:ok env)) (pr-str (:error env)))

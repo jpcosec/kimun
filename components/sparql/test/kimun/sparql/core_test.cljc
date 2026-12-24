@@ -4,7 +4,8 @@
    :truncated, read-only rejection, and syntax errors)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.base.interface.err :as err]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.sparql.core :as sparql]
@@ -26,7 +27,7 @@
       :text "(ns demo.b {:iri \"https://example.org/b#\"})\n(relation tag \"Tag\" {:kind :datatype})\n(tag demo.b/Carol \"extra\")\n"}]}))
 
 (defn- run-cli [cwd & argv]
-  (:envelope (main/run (vec argv) {"USER" "tester"} (str cwd))))
+  (:envelope (command/run (vec argv) {"USER" "tester"} (str cwd) test-sdk/base)))
 
 (deftest sparql-forms-literals-contexts-and-looked
   (when (available?)

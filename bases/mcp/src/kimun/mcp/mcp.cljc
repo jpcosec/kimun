@@ -12,6 +12,7 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.capabilities.interface :as catalog]
+            [kimun.command.interface :as command]
             [kimun.envelope.interface :as envelope]))
 
 (def supported-versions
@@ -390,15 +391,13 @@
 
 (defn- call-tool
   "The result of `tools/call` for a valid call: the envelope as JSON text, `isError` when it failed."
-  [tool arguments {:keys [run env cwd]}]
-  (let [env-res (if run
-                  (:envelope (run ((:argv tool) arguments) (or env {}) (str cwd)))
-                  (envelope/failure :mcp/no-runner "MCP ctx must provide :run" {} 5))]
+  [tool arguments {:keys [env cwd]}]
+  (let [env-res (:envelope (command/run ((:argv tool) arguments) (or env {}) (str cwd) {:sdk 'kimun.mcp.sdk/fns}))]
     {"content" [{"type" "text" "text" (json/generate-string env-res {:pretty true})}]
      "isError" (not (:ok env-res))}))
 
 (defn- dispatch-request
-  "The response of request `method` with `params` for `id`; `ctx` is `{:run :env :cwd :version}`."
+  "The response of request `method` with `params` for `id`; `ctx` is `{:env :cwd :version}`."
   [id method params ctx]
   (case method
     "initialize"

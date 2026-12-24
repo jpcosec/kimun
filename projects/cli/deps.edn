@@ -50,6 +50,7 @@
         kimun/pkg          {:local/root "../../components/pkg"}
         kimun/package-contract {:local/root "../../components/package-contract"}
         kimun/package-scaffold {:local/root "../../components/package-scaffold"}
+        kimun/command      {:local/root "../../components/command"}
         kimun/contract     {:local/root "../../components/contract"}
         kimun/datalevin    {:local/root "../../components/datalevin"}
         kimun/git          {:local/root "../../components/git"}

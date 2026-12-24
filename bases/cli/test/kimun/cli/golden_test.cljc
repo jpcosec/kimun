@@ -4,8 +4,10 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]
             [clojure.walk :as walk]
+            [clojure.edn :as edn]
             [cheshire.core :as json]
             [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
             [kimun.out.interface.out :as out]))
 
 (def env {"USER" "golden"})
@@ -40,3 +42,11 @@
     (is (str/includes? usage "stores health"))
     (is (str/includes? usage "declare read"))
     (is (not (str/includes? usage "stores init")))))
+
+(deftest golden-command-list-and-help
+  ;; the groups, the options and the whole --help, frozen before the commands left the base
+  ;; (2026-12-24): moving them must not change one of the three
+  (let [{:keys [groups options usage]} (edn/read-string (slurp "test/fixtures/cli/s0/commands.edn"))]
+    (is (= groups (vec (sort (main/group-names)))))
+    (is (= options (vec (sort (keys command/group-specs)))))
+    (is (= usage (get-in (main/run ["--help"] env (System/getProperty "user.dir")) [:envelope :data :usage])))))

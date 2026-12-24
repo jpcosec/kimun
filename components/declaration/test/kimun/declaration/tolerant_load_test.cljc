@@ -4,7 +4,8 @@
    `session/open`, `project-session/open-project-session`, and strict opt-out checks."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.declaration.core :as declare]
@@ -116,7 +117,7 @@
           (finally
             (session/close! session)))))
     (testing "`kimun eval --tolerant` returns healthy query result and `:declaration-errors` in envelope"
-      (let [env (:envelope (main/run ["eval" "--tolerant" "--memory" "--" "(declaration-errors)"] {} (str proj)))]
+      (let [env (:envelope (command/run ["eval" "--tolerant" "--memory" "--" "(declaration-errors)"] {} (str proj) test-sdk/base))]
         (is (true? (:ok env)) (pr-str env))
         (is (some #(= "kimun/bad.clj" (:file %)) (get-in env [:data :declaration-errors])))
         (is (some #(= "kimun/bad.clj" (:file %)) (get-in env [:data :value])))))))

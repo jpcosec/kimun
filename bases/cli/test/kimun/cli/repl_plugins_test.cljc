@@ -98,8 +98,7 @@
         (is (= "nightly" (get-in r [:data :label])))
         (is (= 4 (get-in r [:data :props])))))
     (testing "governed plugin marked :mcp exposes dynamic MCP tool and executes via main/run"
-      (let [ctx {:run main/run
-                 :env env
+      (let [ctx {:env env
                  :cwd (str dir)
                  :version "2.0"
                  :extra-tools (plugin/governed-mcp-tools (str dir) cli-sdk/fns)}
@@ -135,7 +134,7 @@
         (is (= 3 (:exit fail-chk)))
         (is (= "types/invalid" (get-in fail-chk [:error :type])))))
     (testing "HTTP routes /plugins, /db/summary, /db/query, /types/check"
-      (let [server (h/start! {:store (str dir "/.kimun") :cwd (str dir) :env env :run main/run})
+      (let [server (h/start! {:store (str dir "/.kimun") :cwd (str dir) :env env})
             base (str "http://127.0.0.1:" (:port server))]
         (try
           (let [r-pl (http/get (str base "/plugins") {:throw false})

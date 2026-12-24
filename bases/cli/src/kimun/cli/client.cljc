@@ -9,7 +9,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.cli.launch :as launch])
+            [kimun.command.interface :as command])
   (:import [java.io BufferedReader BufferedWriter File]
            [java.lang ProcessBuilder$Redirect]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
@@ -160,8 +160,8 @@
         cmd (into ["sh" "-c"
                    "for fd in /proc/$$/fd/*; do n=${fd##*/}; case \"$n\" in ''|*[!0-9]*) ;; *) [ \"$n\" -gt 2 ] && eval \"exec ${n}>&-\" 2>/dev/null || true ;; esac; done; exec \"$@\""
                    "_"]
-                  (launch/command 'kimun.cli.resident
-                                  ["--root" root
+                  (command/launch-command 'kimun.cli.resident
+                                          ["--root" root
                                    "--socket" (:socket paths)
                                    "--lock" (:lock paths)
                                    "--idle-ms" (str idle-ms)]

@@ -159,7 +159,7 @@
        (filter (fn [^java.lang.ProcessHandle h]
                  (when (.isAlive h)
                    (let [cmd (.orElse (.commandLine (.info h)) "")]
-                     (and (str/includes? cmd "kimun.cli.code-mode-worker")
+                     (and (str/includes? cmd "kimun.command.code-mode-worker")
                           (str/includes? (try (slurp (str "/proc/" (.pid h) "/environ"))
                                               (catch java.io.IOException _ ""))
                                          marker))))))

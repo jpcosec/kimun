@@ -7,7 +7,8 @@
             [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.project-session.interface :as project-session]
             [kimun.sdk.interface :as sdk-compose]
@@ -20,7 +21,7 @@
   (sdk-compose/compose [contributor-sdk/group vocabulary-sdk/group] []))
 
 (defn- eval-cli [dir expr]
-  (:envelope (main/run ["eval" "--format" "json" "--" expr] {} (str dir))))
+  (:envelope (command/run ["eval" "--format" "json" "--" expr] {} (str dir) test-sdk/base)))
 
 (deftest owlrl-reason-adds-removes-and-respects-corrections
   (let [dir (ktu/temp-dir "kimun-reason-")

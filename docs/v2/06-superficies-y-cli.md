@@ -36,7 +36,7 @@ que transmiten en flujo (`stores heartbeat`: NDJSON; `mcp`: una línea JSON-RPC 
 En un proyecto sin store (declaraciones en `kimun/`, sin `.kimun/`), `:store` y `:revision` salen
 `null` (comprobado el 2026-12-14 con `declare read` y `eval`).
 
-**`--` corta las opciones** (`bases/cli/src/kimun/cli/args.cljc`): lo que va detrás es posicional tal cual,
+**`--` corta las opciones** (`components/command/src/kimun/command/args.cljc`): lo que va detrás es posicional tal cual,
 incluso `--format`; una opción tiene que ir antes. `kimun graph find -- -x` busca el texto `-x`.
 Un valor que empieza por `:` es un valor, no una opción: `models remove-field NoteDoc :note.model/tags`
 y `models remove-field NoteDoc note.model/tags` son lo mismo (2026-12-14).
@@ -46,7 +46,7 @@ y `models remove-field NoteDoc note.model/tags` son lo mismo (2026-12-14).
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
 - **Excepciones explícitas: `stores heartbeat` y `mcp`.** `stores heartbeat` escribe una secuencia en stdout (NDJSON, un registro JSON compacto por línea) en vez de un envelope; su contrato está en §3, «El latido» (`mcp` escribe una línea JSON-RPC por respuesta, §3 `mcp`). Un fallo anterior al primer registro (opción inválida, sin store) sí es el envelope de fallo habitual.
 
-Opciones globales (`kimun.cli.args`):
+Opciones globales (`kimun.command.args`):
 
 | opción | significado |
 |---|---|
@@ -59,7 +59,7 @@ Opciones globales (`kimun.cli.args`):
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
-Códigos de salida (`kimun.cli.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.command.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|
@@ -126,7 +126,7 @@ Lookup determinista del pod, el mismo en todo lector (`kimun.tree-sitter.interfa
 #### El latido (`stores heartbeat`)
 
 Contrato del daemon de heartbeat (dueño, 2026-11-14): su **única función es sensar**. Código:
-`kimun.cli.commands.stores/heartbeat`.
+`kimun.command.commands.stores/heartbeat`.
 
 **Qué hace.** Abre un **detector residente en memoria** (`ops.detector/open-detector` con
 `:tolerant? true :memory? true`, sin store). Cada latido corre `detector/tick!` (que relee lo que
@@ -193,7 +193,7 @@ Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
 > `graph components [--relation R]` (`{:components :isolated}`) y
 > `graph similar ID [--relation R] [--limit N]` (`{:node :similar [{:id :shared}]}`);
 > todas leen las declaraciones del proyecto
-> (`bases/cli/src/kimun/cli/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
+> (`components/command/src/kimun/command/commands/graph.cljc`): `data` devuelve `{:nodes :edges :stats}` del mismo
 > `(graph-data …)` que sirve `GET /api/graph` —nodos `{:id :label :kind :semantics :types}` (`:types` lista todas las clases del nodo: una por `isa` o binding; un nodo `prop:<id>` es `kind: proposition` y trae `vocab.rdf/subject`, `predicate` y `object` de la proposición que reifica), aristas
 > `{:id :source :target :relation :context :at}` con `:relation` calificada (`contexto/nombre`) y
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los

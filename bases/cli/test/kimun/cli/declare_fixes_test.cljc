@@ -6,8 +6,8 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.args :as args]
             [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
             [kimun.test-util.interface :as ktu]))
 
 (defn- run* [env cwd & argv] (main/run argv env (str cwd)))
@@ -33,15 +33,15 @@
 (deftest options-after-a-positional-that-follows-an-option
   (testing "a repeatable option takes one value each time"
     (is (= {:args ["grep" "needle"] :glob ["a" "b"]}
-           (let [r (args/parse ["grep" "--glob" "a" "--glob" "b" "needle"] {} {:glob {:coerce [:string]}})]
+           (let [r (command/parse-args ["grep" "--glob" "a" "--glob" "b" "needle"] {} {:glob {:coerce [:string]}})]
              {:args (:args r) :glob (:glob (:opts r))}))))
   (testing "the parser"
     (is (= {:args ["declare" "add" "(isa a \"b c\")"] :opts {:to "f.clj" :format "edn" :actor "x"}}
-           (-> (args/parse ["declare" "add" "--to" "f.clj" "(isa a \"b c\")" "--format" "edn" "--actor" "x"] {} {:to {:ref "ID"}})
+           (-> (command/parse-args ["declare" "add" "--to" "f.clj" "(isa a \"b c\")" "--format" "edn" "--actor" "x"] {} {:to {:ref "ID"}})
                (update :opts select-keys [:to :format :actor]))))
-    (is (= ["declare" "add" "A" "B"] (:args (args/parse ["declare" "add" "--to" "f" "A" "B" "--format" "edn"] {} {:to {:ref "ID"}}))) "two positionals")
-    (is (= "json" (:format (:opts (args/parse ["declare" "add" "--to" "f" "A"] {} {:to {:ref "ID"}})))) "the default still applies")
-    (is (= ["a" "--not-an-option"] (:args (args/parse ["a" "--" "--not-an-option"]))) "after `--` all is positional"))
+    (is (= ["declare" "add" "A" "B"] (:args (command/parse-args ["declare" "add" "--to" "f" "A" "B" "--format" "edn"] {} {:to {:ref "ID"}}))) "two positionals")
+    (is (= "json" (:format (:opts (command/parse-args ["declare" "add" "--to" "f" "A"] {} {:to {:ref "ID"}})))) "the default still applies")
+    (is (= ["a" "--not-an-option"] (:args (command/parse-args ["a" "--" "--not-an-option"]))) "after `--` all is positional"))
   (testing "the command, with the option last and the output in EDN"
     (let [dir (project)
           r (run* {"USER" "t"} dir "declare" "add" "--to" "kimun/decisiones.clj" "(isa w \"b c\")" "--format" "edn")]

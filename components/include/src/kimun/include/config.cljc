@@ -4,7 +4,7 @@
    Pure: parsing and validation, glob matching, the plan of declarations over a
    working tree, and the diff of that plan against git and the store. All I/O —
    reading the file, listing the tree, running git, opening the store — lives
-   in kimun.face.cli.commands.include."
+   in kimun.command.commands.include."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]))

@@ -1,18 +1,17 @@
 (ns kimun.doctor.doctor-test
   "Tests for Point 6 and follow-up fixes #6-#7:
    - unified `kimun.doctor/diagnose` classifying `:expected | :repairable | :error`
-   - CLI `kimun doctor [--strict] [--only ...]` and HTTP `GET /doctor`
-   - HTTP `GET /lint` merging `links-lint` unresolved `[[links]]`
+   - CLI `kimun doctor [--strict] [--only ...]`
    - Markdown `:span` Web Annotation `oa:TextQuoteSelector` via `markdown/span-anchor`"
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.anchoring.interface.declared :as declared]
-            [kimun.cli.main :as main]
+            [kimun.command.interface :as command]
+            [kimun.test-sdk.interface :as test-sdk]
             [kimun.doctor.doctor :as doctor]
             [kimun.host.interface :as host]
-            [kimun.http.support :refer [req with-server]]
             [kimun.languages.interface.languages :as languages]
             [kimun.project-session.interface :as project-session]
             [kimun.rdf.interface.turtle :as turtle]
@@ -53,7 +52,7 @@
 (deftest doctor-reports-ok-on-healthy-git-project
   (let [dir (make-healthy-project)
         rep (doctor/diagnose dir {:sdk test-sdk})
-        cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
+        cli-res (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
     (is (= "ok" (:verdict rep)))
     (is (true? (:ok? rep)))
     ;; Without kimun.include.edn, only an :expected informational finding may appear
@@ -75,8 +74,8 @@
     (spit (str (fs/path dir "docs" "spec.md")) "# Spec\n\n## Status\n\nclosed\n")
     (let [rep (doctor/diagnose dir {:sdk test-sdk})
           rep-codes (set (map :code (get-in rep [:by-severity :repairable])))
-          cli-default (:envelope (main/run ["doctor"] {"USER" "tester"} dir))
-          cli-strict (:envelope (main/run ["doctor" "--strict"] {"USER" "tester"} dir))]
+          cli-default (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))
+          cli-strict (:envelope (command/run ["doctor" "--strict"] {"USER" "tester"} dir test-sdk/base))]
       (is (= "repairable" (:verdict rep)))
       (is (true? (:ok? rep)))
       (is (contains? rep-codes "anchors/loose"))
@@ -114,7 +113,7 @@
     (let [rep (doctor/diagnose dir {:sdk test-sdk})
           only-err (doctor/diagnose dir {:sdk test-sdk :only :error})
           err-cats (set (map :category (get-in rep [:by-severity :error])))
-          cli-res (:envelope (main/run ["doctor"] {"USER" "tester"} dir))]
+          cli-res (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
       (is (= "error" (:verdict rep)))
       (is (false? (:ok? rep)))
       (is (contains? err-cats :declarations))
@@ -145,26 +144,6 @@
           "# Code\n\nEl ejemplo `` `[[x]]` `` y una valla:\n\n```\n[[y]]\n```\n")
     (let [rep (doctor/diagnose dir {:sdk test-sdk})]
       (is (= [] (filter #(= :links (:category %)) (get-in rep [:by-severity :error])))))))
-
-(deftest http-lint-includes-broken-links-and-doctor-route-responds
-  (with-server
-    (fn [proj]
-      (fs/create-dirs (fs/path proj "kimun"))
-      (fs/create-dirs (fs/path proj "docs"))
-      (spit (str (fs/path proj "kimun" "rules.clj"))
-            "(ns s.web)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"docs/a.md\" [\"Title\"] {:type :paragraph :n 1}))\n")
-      (spit (str (fs/path proj "docs" "a.md")) "# Title\n\nSee [[missing-target]].\n"))
-    (fn [base _proj]
-      (let [lint-res (req :get (str base "/lint"))
-            problems (get-in lint-res [:json :data :problems])
-            doc-res (req :get (str base "/doctor"))]
-        (is (= 200 (:status lint-res)))
-        (is (some #(and (= "links/unresolved" (:kind %))
-                        (= "missing-target" (:target %)))
-                  problems)
-            "GET /lint surfaces unresolved Markdown [[links]]")
-        (is (= 422 (:status doc-res)))
-        (is (= "error" (get-in doc-res [:json :error :data :verdict])))))))
 
 (deftest markdown-span-anchor-exports-web-annotation-text-quote-selector
   (let [text "# Intro\n\nHello world from kimun.\n"
@@ -249,8 +228,8 @@
     (git! dir "mv" "docs/a.md" "docs/sub/a.md")
     (let [missing (doctor/diagnose dir {:sdk test-sdk})]
       (is (contains? (set (map :code (get-in missing [:by-severity :error]))) "anchors/file-missing")))
-    (let [moved (:envelope (main/run ["eval" "(reanchor! {:node \"claim\" :at \"at:docs/sub/a.md\" :reason \"moved\"})"]
-                                     {"USER" "tester"} dir))
+    (let [moved (:envelope (command/run ["eval" "(reanchor! {:node \"claim\" :at \"at:docs/sub/a.md\" :reason \"moved\"})"]
+                                     {"USER" "tester"} dir test-sdk/base))
           rep (doctor/diagnose dir {:sdk test-sdk})]
       (is (true? (:ok moved)) (pr-str moved))
       (is (empty? (filter #(= :anchors (:category %)) (get-in rep [:by-severity :error]))) (pr-str (:findings rep)))
@@ -265,9 +244,9 @@
     (spit (str (fs/path dir "docs" "a.md")) "# A\n\nok\n")
     (init-git! dir)
     ;; Seed .kimun/datalevin store via eval --datalevin
-    (let [ev (:envelope (main/run ["eval" "--datalevin" "(summary)"] {"USER" "tester"} dir))]
+    (let [ev (:envelope (command/run ["eval" "--datalevin" "(summary)"] {"USER" "tester"} dir test-sdk/base))]
       (is (true? (:ok ev)) (pr-str ev)))
-    (let [cli-res (:envelope (main/run ["doctor" "--compact"] {"USER" "tester"} dir))
+    (let [cli-res (:envelope (command/run ["doctor" "--compact"] {"USER" "tester"} dir test-sdk/base))
           rep (:data cli-res)]
       (is (true? (:ok cli-res)) (pr-str cli-res))
       (is (= "ok" (:verdict rep)))
