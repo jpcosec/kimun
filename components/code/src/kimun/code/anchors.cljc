@@ -4,7 +4,7 @@
    (`kimun.code.grammars`); SLDB_1/sala/2026-12-02-migracion-kimun/como-funciona.md
    §4 points 1 and 2. A grammar is added with a table, never with code here.
 
-   It reads the CST the pod gives (`kimun.kernel.ports.treesitter/parse-lang`) into
+   It reads the CST the pod gives (`kimun.tree-sitter.core/parse-lang`) into
    SYMBOLS: the definitions directly at the top of the file, and the members of a
    container (a class, a table) one level down each time, recursively. A symbol's
    `:path` is its name qualified by its containers with dots (`Foo.method`,
@@ -25,8 +25,8 @@
    signature and docstring. Pure over the CST but for the pod call."
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.ports.interface.hash :as hash]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as hash]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.trees.interface.language :as language]
             [kimun.code.grammars :as grammars]))
 

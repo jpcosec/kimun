@@ -22,7 +22,7 @@
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session])

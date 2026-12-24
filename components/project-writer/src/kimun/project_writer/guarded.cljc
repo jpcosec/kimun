@@ -7,8 +7,8 @@
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.languages.interface.languages :as languages]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.exec :as exec]
+            [kimun.host.interface :as host]
+            [kimun.action.interface.executor :as exec]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.rdf.interface.shapes :as rdf-shapes]
             [kimun.session.interface.session :as session]
@@ -17,7 +17,7 @@
             [kimun.workspace-io.interface.files :as sdk-files]))
 
 (defn session-executor
-  "The `kimun.kernel.ports.exec/Executor` of `session`: runs a hook's `:run`
+  "The `kimun.action.executor/Executor` of `session`: runs a hook's `:run`
    function, evaluated by the session's isolated sci when its `def-hook` was
    read (`kimun.lib.session.session/hook-fn`), on the ctx it is given (binding
    `*shape-violations-fn*` when supplied). Raises `:action/no-code` when the

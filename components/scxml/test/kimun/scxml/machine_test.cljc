@@ -11,7 +11,7 @@
   (:require [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]))
 

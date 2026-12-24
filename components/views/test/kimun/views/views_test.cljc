@@ -7,7 +7,7 @@
             [clojure.set :as set]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
             [kimun.views.views :as views]

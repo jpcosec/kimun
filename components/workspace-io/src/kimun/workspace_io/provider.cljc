@@ -1,12 +1,12 @@
 (ns kimun.workspace-io.provider
-  "Default `kimun.ports.interface.contracts/WorkspaceIO` implementation backed by
+  "Default `kimun.contract.interface/WorkspaceIO` implementation backed by
    `workspace-io` (`files`, `grep`, `edit`, `activity`) and `kimun.projection.interface.merge`."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.authoring :as authoring]
-            [kimun.ports.interface.contracts :as contracts]
-            [kimun.ports.interface.default :as host]
+            [kimun.contract.interface :as contracts]
+            [kimun.host.interface :as host]
             [kimun.projection.interface.merge :as merge-lib]
             [kimun.projection.interface.write :as write-seen]
             [kimun.workspace-io.activity :as activity]

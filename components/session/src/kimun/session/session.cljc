@@ -13,7 +13,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.ports.interface.default :as host-default]
+            [kimun.host.interface :as host-default]
             [kimun.query.interface.datalog :as datalog]
             [kimun.action.interface.hooks :as hooks]
             [kimun.graph.interface.db :as db]

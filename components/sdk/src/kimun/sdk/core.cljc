@@ -9,13 +9,11 @@
             [clojure.string :as str]
             [kimun.session.interface.session :as session]
             [kimun.workspace-io.interface.author :as author]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.git :as git]
-            [kimun.ports.interface.seen :as seen]
+            [kimun.host.interface :as host]
+            [kimun.git.interface :as git]
             [kimun.graph.interface.db :as db]
             [kimun.action.interface.hooks :as hooks]
             [kimun.action.interface.contributions :as contributions]
-            [kimun.ports.interface.contributor :as contributor]
             [kimun.contributor.interface :as contrib]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.ref :as ref]
@@ -118,7 +116,7 @@
    `root` is not a git repository or has no commits (then nothing is compared)."
   [root]
   (let [store-dir (str (fs/path root ".kimun"))]
-    (or (seen/read-pointer store-dir root)
+    (or (git/read-pointer store-dir root)
         (try (git/repo-head root)
              (catch clojure.lang.ExceptionInfo e
                (if (#{:git/not-a-repository :git/no-commits} (:type (ex-data e))) nil (throw e)))))))
@@ -632,7 +630,7 @@
         ask-contributor! (fn [nm request]
                            (ensure-writable! "ask-contributor!")
                            (let [c (contrib/lookup contributors nm)
-                                 answers (contributor/contribute c (contributor/check-request request))]
+                                 answers (contrib/contribute c (contrib/check-request request))]
                              (when-not (sequential? answers)
                                (err/raise :action/bad-contributor
                                           (str "contributor `" nm "` must answer a sequence of contributions, got " (pr-str answers))

@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.base.interface.schema :as schema]
-            [kimun.ports.interface.contracts :as contracts]))
+            [kimun.contract.interface :as contracts]))
 
 (defn normalize-capability
   "Normalizes a catalog entry or capability descriptor into the canonical

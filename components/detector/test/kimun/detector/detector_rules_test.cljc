@@ -17,7 +17,7 @@
             [kimun.http.support :refer [req with-server]]
             [kimun.action.interface.rules :as rules]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.models.interface.projection :as projection]
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]

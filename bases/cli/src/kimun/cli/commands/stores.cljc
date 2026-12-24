@@ -1,7 +1,7 @@
 (ns kimun.cli.commands.stores
   "Store-free CLI group for anchor freshness, Sostén health, and git change
    monitoring (`seen`, `changed`, `sense`, `health`, `heartbeat`) over `.kimun/seen.edn`,
-   `kimun.kernel.ports.git`, and the read-only Kernel SDK (`anchors`, `certainty`,
+   `kimun.git.core`, and the read-only Kernel SDK (`anchors`, `certainty`,
    `consequences`)."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
@@ -16,7 +16,7 @@
             [kimun.seen.interface :as ops-stores]))
 
 (defn seen
-  "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.kernel.ports.seen`).
+  "`stores seen [--set COMMIT]`: reads or updates `<store>/seen.edn` (`kimun.git.pointer`).
    Without `--set`: `{:commit sha-or-nil :head head :behind bool}`. With `--set COMMIT`:
    atomically writes `seen.edn` and returns `{:previous prev :commit sha :head head :behind bool}`."
   [args opts {:keys [env cwd]}]

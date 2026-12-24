@@ -11,7 +11,7 @@
             [kimun.declare.interface.declare :as declare]
             [kimun.graph.interface.db :as db]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.project-writer.guarded :as guarded]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.session :as session]

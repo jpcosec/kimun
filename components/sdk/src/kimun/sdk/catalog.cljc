@@ -443,7 +443,7 @@
     :signature "(ask-contributor! name {:task :choice|:noul|:score :question s :options [...] :state {...}})"
     :category "action"
     :read-only false
-    :doc "Ask the contributor registered under name (a kimun.kernel.ports.contributor/Contributor; today only the fixed kimun.contributor.core/stub-contributor, no real model) and pass each contribution it answers through contribute!. Returns the contribute! answers in order. Fails with action/unknown-contributor, action/bad-request or action/bad-contributor."
+    :doc "Ask the contributor registered under name (a kimun.contributor.port/Contributor; today only the fixed kimun.contributor.core/stub-contributor, no real model) and pass each contribution it answers through contribute!. Returns the contribute! answers in order. Fails with action/unknown-contributor, action/bad-request or action/bad-contributor."
     :example "(ask-contributor! \"stub\" {:task :noul :question \"¿revisar Decision?\"})"}
    {:name "reload!"
     :signature "(reload!)"

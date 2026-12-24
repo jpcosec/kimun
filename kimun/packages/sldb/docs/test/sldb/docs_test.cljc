@@ -2,7 +2,7 @@
   "Ring 3 contract verification test for `sldb/docs`."
   (:require [clojure.test :refer [deftest is]]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.pkg.interface.contracts :as contracts]
             [kimun.session.interface.session :as session]
             [sldb.docs :as docs]))

@@ -4,7 +4,7 @@
    something executable, what fires it (`:on`), its condition (`:when`) and its
    effect. This module does three things and nothing more: it evaluates the
    condition with Consulta (`kimun.kernel.query.datalog`), runs the executable
-   part through the port `kimun.kernel.ports.exec` (received as an argument,
+   part through the port `kimun.action.executor` (received as an argument,
    never evaluated here), and returns the result as facts with their origin.
 
    Its four gates, all said in the hook itself:
@@ -42,8 +42,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.literal :as literal]
             [kimun.graph.interface.types :as types]
-            [kimun.ports.interface.default :as default-host]
-            [kimun.ports.interface.exec :as exec]
+            [kimun.host.interface :as default-host]
+            [kimun.action.executor :as exec]
             [kimun.query.interface.datalog :as datalog]))
 
 (defn event-type
@@ -303,7 +303,7 @@
      whose value is an anchor;
    - for `:propose`, `{:status :proposed ... :why s :propositions [{:id :r :a :b
      :context :how :proposed :by :why}]}`, `:id` the one `db` gives under `opts`
-     `:host` (default `kimun.kernel.ports.default/host`);
+     `:host` (default `kimun.host.default/host`);
    - for `:reject`, `{:status :rejected :rejected true :reason s ...}` or
      `{:status :passed ...}`.
    The code receives `{:event :subject :db-summary :text? :certainty?}` and

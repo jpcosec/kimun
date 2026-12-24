@@ -9,9 +9,9 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.contracts :as port-contracts]
-            [kimun.ports.interface.datalevin :as datalevin]
-            [kimun.ports.interface.default :as host]
+            [kimun.contract.interface :as port-contracts]
+            [kimun.datalevin.interface :as datalevin]
+            [kimun.host.interface :as host]
             [kimun.query.interface.datalog :as datalog]
             [kimun.declare.interface.declare :as declare]
             [kimun.pkg.manifest :as manifest]
@@ -331,10 +331,10 @@
      :findings findings}))
 
 ;; ---------------------------------------------------------------------------
-;; Ring 0 service protocol conformance suites (`kimun.ports.contracts`)
+;; Ring 0 service protocol conformance suites (`kimun.contract.core`)
 
 (defn check-parser-port-contract
-  "Checks that `parser` conforms to `kimun.ports.contracts/ParserPort`.
+  "Checks that `parser` conforms to `kimun.contract.core/ParserPort`.
    Options: `:lang` (default `:markdown`), `:sample` (default `\"# Title\\n\"`).
    Returns `{:ok bool :checks [...] :failures [...]}`."
   ([parser] (check-parser-port-contract parser {}))
@@ -362,7 +362,7 @@
      {:ok (empty? failures) :available? (boolean avail) :checks checks :failures failures})))
 
 (defn check-workspace-io-contract
-  "Checks that `ws` conforms to `kimun.ports.contracts/WorkspaceIO` using
+  "Checks that `ws` conforms to `kimun.contract.core/WorkspaceIO` using
    `:read-path` (optional) and pure 3-way merge checks (clean merge and clash).
    Returns `{:ok bool :checks [...] :failures [...]}`."
   ([ws] (check-workspace-io-contract ws {}))
@@ -389,7 +389,7 @@
      {:ok (empty? failures) :checks checks :failures failures})))
 
 (defn check-language-reader-contract
-  "Checks that `reader` conforms to `kimun.ports.contracts/LanguageReader`
+  "Checks that `reader` conforms to `kimun.contract.core/LanguageReader`
    against `:path` and `:sample`. Returns `{:ok bool :checks [...] :failures [...]}`."
   ([reader] (check-language-reader-contract reader {}))
   ([reader {:keys [path sample] :or {path "sample.md" sample "# Hello\n"}}]
@@ -409,7 +409,7 @@
      {:ok (empty? failures) :checks checks :failures failures})))
 
 (defn check-capability-provider-contract
-  "Checks that `provider` conforms to `kimun.ports.contracts/CapabilityProvider`,
+  "Checks that `provider` conforms to `kimun.contract.core/CapabilityProvider`,
    optionally invoking `:cap-name` with `:args` and `:ctx`.
    Returns `{:ok bool :checks [...] :failures [...]}`."
   ([provider] (check-capability-provider-contract provider {}))

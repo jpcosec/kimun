@@ -84,7 +84,7 @@
 
 (defn- run-on-root-thread
   "Runs `f` on a fresh daemon thread without SCI's dynamic bindings so Babashka
-   host code (e.g. `proxy` in `kimun.kernel.ports.lazy`) sees the root runtime context."
+   host code (e.g. `proxy` in `kimun.host.lazy`) sees the root runtime context."
   [f]
   (let [p (promise)]
     (doto (Thread. (fn []

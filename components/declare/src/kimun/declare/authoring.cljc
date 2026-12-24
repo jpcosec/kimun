@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.analysis.interface.ast-compact :as ast-compact]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.base.interface.err :as err]
             [kimun.clojure.interface :as clojure-anchors]

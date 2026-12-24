@@ -9,7 +9,7 @@
    it is going to write does it in the `:before-write` callback of `save!`."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.ports.interface.hash :as hash]
+            [kimun.host.interface :as hash]
             [kimun.base.interface.err :as err]
             [kimun.projection.merge :as merge])
   (:import [java.nio.channels FileChannel]

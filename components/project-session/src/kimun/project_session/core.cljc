@@ -11,8 +11,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.models.interface.projection :as projection]
             [kimun.pkg.interface.resolver :as pkg-resolver]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.git :as git]
+            [kimun.host.interface :as host]
+            [kimun.git.interface :as git]
             [kimun.sdk.interface :as sexpr-sdk]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))

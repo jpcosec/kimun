@@ -7,8 +7,8 @@
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.reading :as reading]
             [kimun.sdk.interface :as sdk]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.session.interface.session :as session]))
 
 (defn- source-files

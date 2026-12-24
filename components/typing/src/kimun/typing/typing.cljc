@@ -4,7 +4,7 @@
    uniformly across Markdown documents, sections, blocks, grapheme spans,
    Clojure definitions/namespaces/docstrings, and symbolic nodes."
   (:require [clojure.string :as str]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.types :as types]

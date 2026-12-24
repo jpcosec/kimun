@@ -1,13 +1,13 @@
 (ns kimun.declare.reading-cache-test
   "Unit and git-backed integration tests for `kimun.lib.declare.reading-cache`,
-   `kimun.kernel.ports.git/blob-hashes`, and `:cache` support in
+   `kimun.git.core/blob-hashes`, and `:cache` support in
    `kimun.lib.declare.reading/run`."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.git :as git]
+            [kimun.host.interface :as host]
+            [kimun.git.interface :as git]
             [kimun.declare.declare :as declare]
             [kimun.declare.reading :as reading]
             [kimun.declare.reading-cache :as reading-cache]

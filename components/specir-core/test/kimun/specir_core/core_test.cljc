@@ -6,7 +6,7 @@
             [clojure.test.check.properties :as prop]
             [kimun.base.interface.schema :as schema]
             [kimun.base.test-util :refer [defspec]]
-            [kimun.ports.interface.default :as default-host]
+            [kimun.host.interface :as default-host]
             [kimun.specir-core.interface :as specir]))
 
 (def ^:private host default-host/host)

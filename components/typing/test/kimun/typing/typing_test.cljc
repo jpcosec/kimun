@@ -4,8 +4,8 @@
    docstrings, symbolic nodes, dotted type inheritance, and missing/unresolved
    diagnostics."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.graph.interface.db :as db]
             [kimun.typing.typing :as typing]))
 

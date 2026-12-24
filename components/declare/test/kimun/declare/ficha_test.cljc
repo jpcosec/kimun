@@ -4,7 +4,7 @@
    sides. Pins `propositions/about` and `about-path` over the declarations (no readers)."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.anchoring.interface.declared :as declared]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.declare.declare :as declare]
             [kimun.declare.propositions :as props]
             [kimun.languages.interface.languages :as languages]

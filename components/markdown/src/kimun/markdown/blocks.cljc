@@ -6,7 +6,7 @@
    `{:type :tag :content :map [start end) :children}` with line numbers into
    the original text, so a field can capture the exact source lines.
 
-   `parse` segments with the tree-sitter pod (`kimun.kernel.ports.treesitter`,
+   `parse` segments with the tree-sitter pod (`kimun.tree-sitter.core`,
    decision 29) and with nothing else: decision 11 of 2026-12-01 retired the
    in-process parser and the differential oracle (R2 §5 fase 1) it fed, so
    Markdown has one reading, not two. Without the pod, or when the pod reads a
@@ -14,7 +14,7 @@
    `:markdown/parser-unavailable` raises with the reason."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.treesitter :as ts]))
+            [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private heading-re #"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
 (def ^:private fence-re #"^ {0,3}(`{3,}|~{3,})(.*)$")

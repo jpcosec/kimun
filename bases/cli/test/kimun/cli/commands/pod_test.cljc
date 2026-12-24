@@ -10,7 +10,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.commands.pod :as pod]
             [kimun.cli.main :as main]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.test-util.interface :as ktu]))
 
 (defn- run

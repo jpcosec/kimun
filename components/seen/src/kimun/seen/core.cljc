@@ -3,8 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.git :as git]
-            [kimun.ports.interface.seen :as seen]
+            [kimun.git.interface :as git]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]))
@@ -42,7 +41,7 @@
   "Computes git-changed paths since `sha` (or pointer) and fetches `(anchors {:path p :since sha})`
    per changed path via SDK. Returns `{:since sha :files [{:path p :anchors rows}] ...}`."
   [root sdir since]
-  (let [pointer (if since (seen/raw sdir) (seen/read-pointer sdir root))
+  (let [pointer (if since (git/raw sdir) (git/read-pointer sdir root))
         _ (when-not (or since pointer)
             (err/raise :cli/usage
                        "no pointer yet: pass --since COMMIT, or create the pointer with `stores seen --set HEAD`"
@@ -75,8 +74,8 @@
   "Best-effort `changed-data` relative to pointer or HEAD when inside a git repo; nil otherwise."
   [root sdir]
   (try
-    (when (or (seen/raw sdir) (git/repo-head root))
-      (changed-data root sdir (when-not (seen/raw sdir) "HEAD")))
+    (when (or (git/raw sdir) (git/repo-head root))
+      (changed-data root sdir (when-not (git/raw sdir) "HEAD")))
     (catch clojure.lang.ExceptionInfo _ nil)))
 
 (defn pointer
@@ -84,7 +83,7 @@
    (`:commit` absent when there is no pointer yet)."
   [root sdir]
   (let [head (git/repo-head root)
-        c (seen/read-pointer sdir root)]
+        c (git/read-pointer sdir root)]
     (cond-> {:head head :behind (and (some? c) (not= c head))}
       (some? c) (assoc :commit c))))
 
@@ -93,10 +92,10 @@
    `{:previous :commit :head :behind}`."
   [root sdir target]
   (let [head (git/repo-head root)
-        previous (seen/raw sdir)
+        previous (git/raw sdir)
         sha (git/resolve-commit root (or target head))]
     (fs/create-dirs sdir)
-    (seen/write-pointer! sdir sha)
+    (git/write-pointer! sdir sha)
     (cond-> {:commit sha :head head :behind (not= sha head)}
       (some? previous) (assoc :previous previous))))
 

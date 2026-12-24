@@ -12,9 +12,8 @@
             [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.git :as git]
-            [kimun.ports.interface.seen :as seen]
+            [kimun.host.interface :as host]
+            [kimun.git.interface :as git]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.generate :as generate]
             [kimun.declare.interface.propositions :as props]
@@ -213,7 +212,7 @@
   (let [store-dir (str (fs/path root ".kimun"))
         has-pointer? (and (nil? since) (fs/regular-file? (fs/path store-dir "seen.edn")))
         head (when (or since has-pointer?) (git/repo-head root))
-        pointer (when has-pointer? (seen/read-pointer store-dir root))]
+        pointer (when has-pointer? (git/read-pointer store-dir root))]
     (when (or since pointer)
       {:since (git/resolve-commit root (or since pointer)) :pointer pointer :head head})))
 

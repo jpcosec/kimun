@@ -3,8 +3,8 @@
    and half-open lines, and the states a declaration sees when a definition
    moves, changes, disappears or is duplicated."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.clojure.interface :as ca]
             [kimun.declare.interface.declare :as declare]
@@ -181,7 +181,7 @@
        "  (:require clojure.set\n"
        "            [clojure.string :as str]\n"
        "            (kimun.kernel canon [db :as kdb])\n"
-       "            #?(:clj [kimun.kernel.ports.treesitter :as ts])))\n"
+       "            #?(:clj [kimun.tree-sitter.core :as ts])))\n"
        "(def plain-str \"just a value\")\n"
        "(def doc-val \"Value docstring.\" 42)\n"
        "(defonce state-v 0)\n"
@@ -221,7 +221,7 @@
                 {:defn "my-when"}
                 {:docstring "my-when"}]
                (mapv :locator elems)))
-        (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.kernel.ports.treesitter"]
+        (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.tree-sitter.core"]
                (:requires (first elems))))
         (is (= "Namespace \"core\" docstring."
                (:text (first (ca/matching-elements elems {:ns-docstring "demo.core"})))))
@@ -236,7 +236,7 @@
         (let [outline (ca/code-outline rich-sample)]
           (is (= "demo.core" (:ns outline)))
           (is (= "Namespace \"core\" docstring." (:ns-docstring outline)))
-          (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.kernel.ports.treesitter"]
+          (is (= ["clojure.set" "clojure.string" "kimun.kernel.canon" "kimun.kernel.db" "kimun.tree-sitter.core"]
                  (:requires outline)))
           (is (= [["plain-str" "def" false nil]
                   ["doc-val" "def" true [7 8]]

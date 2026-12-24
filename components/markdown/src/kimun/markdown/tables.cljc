@@ -1,6 +1,6 @@
 (ns kimun.markdown.tables
   "Markdown pipe tables read from the tree-sitter CST (`pipe_table` of the pod's
-   block grammar, `kimun.kernel.ports.treesitter/parse-block`): no table syntax is
+   block grammar, `kimun.tree-sitter.core/parse-block`): no table syntax is
    parsed here. The profile keeps a table whole, as an `:opaque` block of format
    `markdown/table` (`kimun.lib.markdown.profile`); this namespace is what goes
    deeper when a case or a model declares it (docs/v2/04 §7.1):
@@ -17,7 +17,7 @@
      makes its cells ambiguous."
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.trees.interface.language :as language]
             [kimun.code.interface.anchors :as code]))
 

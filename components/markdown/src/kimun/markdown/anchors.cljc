@@ -39,9 +39,8 @@
    `kimun.lib.languages`: the forms of its inner locators (`read-locator`) are the
    ones `kimun.kernel.anchoring.declared` documents."
   (:require [clojure.string :as str]
-            [kimun.ports.interface.default :as host-default]
             [kimun.base.interface.canon :as canon]
-            [kimun.ports.interface.core :as ports]
+            [kimun.host.interface :as ports]
             [kimun.trees.interface.language :as language]
             [kimun.anchoring.interface.marks :as mark-table]
             [kimun.markdown.ast :as ast]
@@ -147,7 +146,7 @@
    that does not hold, so no range is invented from a misaligned layer. The
    one check of that alignment: `docs anchors` and the captures share it."
   [text]
-  (let [children (:children (ast/parse host-default/host text))]
+  (let [children (:children (ast/parse ports/host text))]
     (try
       (let [bs (blocks/parse text)
             spans (mapv :map bs)
@@ -155,10 +154,10 @@
             slice (fn [[ls le]] (str/join "\n" (subvec lines (long ls) (long (min le (count lines))))))]
         (when (and (every? some? spans) (= (count bs) (count children))
                    (every? true? (map (fn [blk b]
-                                        (let [kids (:children (ast/parse host-default/host (slice (:map blk))))]
+                                        (let [kids (:children (ast/parse ports/host (slice (:map blk))))]
                                           (and (= 1 (count kids))
-                                               (= (canon/digest host-default/host (first kids))
-                                                  (canon/digest host-default/host b)))))
+                                               (= (canon/digest ports/host (first kids))
+                                                  (canon/digest ports/host b)))))
                                       bs children)))
           spans))
       (catch Exception _ nil))))

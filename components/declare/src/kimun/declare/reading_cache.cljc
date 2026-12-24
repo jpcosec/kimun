@@ -4,7 +4,7 @@
    & `task-cache-of-readings-by-git-blob-hash`).
 
    Only clean tracked files matching `HEAD` receive a git blob hash from
-   `kimun.kernel.ports.git/blob-hashes`; dirty, staged, or untracked files are
+   `kimun.git.core/blob-hashes`; dirty, staged, or untracked files are
    omitted and always re-read. Storeless projects (no existing `.kimun/`
    directory) remain strictly read-only unless `:write? true` is explicitly
    requested."
@@ -13,8 +13,8 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
-            [kimun.ports.interface.default :as default-host]
-            [kimun.ports.interface.git :as git]
+            [kimun.host.interface :as default-host]
+            [kimun.git.interface :as git]
             [kimun.declare.declare :as declare])
   (:import [java.io BufferedInputStream BufferedOutputStream]
            [java.util.zip GZIPInputStream GZIPOutputStream]))

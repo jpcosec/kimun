@@ -24,8 +24,8 @@
    other key; `selector` returns that name or nil."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.ports.interface.hash :as hash]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as hash]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.trees.interface.language :as language]))
 

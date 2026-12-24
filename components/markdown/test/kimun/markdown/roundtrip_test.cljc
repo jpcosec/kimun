@@ -5,14 +5,13 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [clojure.edn :as edn]
-            [kimun.ports.interface.core :as ports]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as ports]
             [kimun.markdown.ast :as ast]
             [kimun.markdown.inline :as inline]
             [kimun.markdown.render :as render]
             #?(:clj [clojure.java.io :as io])))
 
-(def h host/host)
+(def h ports/host)
 (def ^:private md-alphabet
   ["a" "b" "c" "x" "y" "z" "é" "0" "1" "9" "\\" "*" "_" "[" "]" "`" "<" "|" "#" ">" "-" "+" "~" "." "!" "(" ")" "=" ":" "{" "}" "👨‍👩‍👧"])
 (def ^:private gen-md-word (gen/fmap #(apply str %) (gen/vector (gen/elements md-alphabet) 1 6)))

@@ -9,7 +9,7 @@
             [kimun.graph.db :as db]
             [kimun.graph.literal :as literal]
             [kimun.graph.types :as types]
-            [kimun.ports.interface.default :as host]))
+            [kimun.host.interface :as host]))
 
 (def h host/host)
 

@@ -5,8 +5,8 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.graph.interface.db :as db]
             [kimun.pkg.interface.contracts :as contracts]
-            [kimun.ports.interface.datalevin :as datalevin]
-            [kimun.ports.interface.default :as default-host]
+            [kimun.datalevin.interface :as datalevin]
+            [kimun.host.interface :as default-host]
             [kimun.query.interface.datalog :as datalog]))
 
 (def ^:private host default-host/host)

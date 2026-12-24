@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]

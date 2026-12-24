@@ -3,7 +3,7 @@
    and optional `def-type`, `type-of`, `def-plugin`, and `def-command` forms in
    `kimun.lib.declare.declare`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.declare.declare :as declare]
             [kimun.declare.generate :as generate]
             [kimun.declare.reading :as reading]))

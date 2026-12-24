@@ -5,8 +5,8 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.pkg.contracts :as contracts]
-            [kimun.ports.interface.contracts :as pc]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.contract.interface :as pc]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.projection.interface.write :as write]))
 
 (deftest parser-port-contract-present-and-unavailable

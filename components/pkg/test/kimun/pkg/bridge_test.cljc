@@ -6,7 +6,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.pkg.interface.bridge :as bridge]
             [kimun.pkg.interface.contracts :as contracts]
-            [kimun.ports.interface.default :as default-host]
+            [kimun.host.interface :as default-host]
             [kimun.rdf.interface.process :as rdf-process]))
 
 (def ^:private host default-host/host)

@@ -119,7 +119,7 @@ lecturas mueren en `:markdown/parser-unavailable`. La vía soportada, parte de e
   comprobación cuando una lectura dice `:markdown/parser-unavailable`: su `:data` ya trae
   `:looked` (cada lugar, con su `:exists?`) y el `:hint` de instalación.
 - **Desde el `bb` del proyecto consumidor**, la misma instalación es una llamada:
-  `(kimun.ports.interface.treesitter/install-pod! {:version "2.0.0-alpha.2"})` devuelve
+  `(kimun.tree-sitter.interface/install-pod! {:version "2.0.0-alpha.2"})` devuelve
   `{:path :version :platform :sha256 :asset}` y falla con los mismos tipos tipados — no hace
   falta que el proyecto reimplemente la descarga ni la verificación (ni, desde luego, un lector
   Markdown propio).

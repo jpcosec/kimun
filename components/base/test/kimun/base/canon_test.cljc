@@ -3,7 +3,7 @@
             [kimun.base.test-util :as tu :refer [defspec]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.base.canon :as canon]))
 
 (def h host/host)

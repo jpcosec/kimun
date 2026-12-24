@@ -3,8 +3,8 @@
    compaction, structural signature inference, and corpus clustering."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.analysis.ast-compact :as compact]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.canon :as canon]))
 
 (def h host/host)

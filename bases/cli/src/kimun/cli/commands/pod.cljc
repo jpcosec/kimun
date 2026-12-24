@@ -7,14 +7,14 @@
    release `SHA256SUMS` and the extracted pod against the bundle
    `MANIFEST.edn`, and installs only `lib/pod-kimun-treesitter` into the
    user cache `~/.kimun/pods/<version>/<platform>/`. The work itself is
-   `kimun.ports.interface.pod`; this namespace is the face (envelope, usage).
+   `kimun.tree-sitter.interface`; this namespace is the face (envelope, usage).
    `--version` of `pod install` is rewritten to `--pod-version` by
    `kimun.cli.main` before parsing (the bare `--version` belongs to the
    CLI), and `:pod-opts` in the context injects lookup/install options for
    embedders and tests."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.pod :as ops-pod]
+            [kimun.tree-sitter.interface :as ops-pod]
             [kimun.out.interface.out :as out]))
 
 (def spec

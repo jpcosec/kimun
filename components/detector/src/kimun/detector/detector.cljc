@@ -26,9 +26,8 @@
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.git :as git]
-            [kimun.ports.interface.seen :as seen]
+            [kimun.host.interface :as host]
+            [kimun.git.interface :as git]
             [kimun.support.interface.support :as support]
             [kimun.languages.interface.languages :as languages]
             [kimun.scxml.interface :as scxml]
@@ -76,7 +75,7 @@
    `HEAD`, nil outside git or before the first commit)."
   [root]
   (let [sdir (str (fs/path root ".kimun"))]
-    (or (seen/read-pointer sdir root)
+    (or (git/read-pointer sdir root)
         (try
           (git/repo-head root)
           (catch clojure.lang.ExceptionInfo e

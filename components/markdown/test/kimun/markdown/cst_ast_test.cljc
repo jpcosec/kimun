@@ -13,8 +13,8 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [clojure.edn :as edn]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.markdown.ast :as ast]
             [kimun.markdown.cst-ast :as cst-ast]))
 

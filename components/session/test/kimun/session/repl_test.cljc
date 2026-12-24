@@ -1,7 +1,7 @@
 (ns kimun.session.repl-test
   "Unit tests for the pure Ring 0 S-expression interpreter `kimun.lib.session.repl`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.repl :as repl]))
 

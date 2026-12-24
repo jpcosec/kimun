@@ -21,7 +21,7 @@ hay capas ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
 - Los bricks puros (`pure-bricks` en el script) no tienen `def` global mutable
   (`atom`/`ref`/`agent`/`volatile!`) ni `#?`, salvo `base.err`. Lo que necesitan de la plataforma
   (hash, normalización de texto, ids, reloj, ficheros) lo reciben como argumento (`host`), un
-  protocolo de `kimun.ports.core`.
+  protocolo de `kimun.host.core`.
 - `requiring-resolve` solo en los namespaces de `requiring-resolve-allowlist`.
 - La sincronización incremental tiene un dueño (`sync-owner`).
 - Ningún brick pasa de `brick-loc-limit` líneas; los que ya pasaban solo pueden achicarse.
@@ -30,7 +30,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
 
 - **Acción no evalúa código** (2026-11-30): `kimun.action.hooks` evalúa la condición
   `:when` de un hook con `kimun.query.datalog`, corre su código por el puerto
-  `kimun.ports.exec/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
+  `kimun.action.executor/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
   devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
   "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci
   aislado de las declaraciones vive en `kimun.sdk.core/session-executor`; `action` no
@@ -49,7 +49,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   Agregar un lenguaje no los toca.
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
   `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
-  seen, exec…); `kimun.ports.default` compone la implementación estándar del host
+  seen, exec…); `kimun.host.default` compone la implementación estándar del host
   Babashka/JVM.
 
 ## 2. Compartimentación
@@ -58,7 +58,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   docstring del `ns`). Si hace falta un "y", son dos namespaces.
 - Tamaño orientativo: ≤ 300 líneas por namespace; ≤ 40 líneas por función.
 - Los bricks puros exponen funciones sobre **valores**: reciben el store/árbol/nodo y devuelven
-  uno nuevo. Las únicas funciones con efectos viven en `kimun.ports.*` y terminan en `!`.
+  uno nuevo. Las únicas funciones con efectos viven en los bricks de integración (`git`, `tree-sitter`, `datalevin`…) y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
   `:store/error`, `:store/stale`, `:graph/bad-literal`) y datos suficientes para reproducir el fallo. Nunca
@@ -105,7 +105,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   ausente, documento fuera de perfil). Es la misma regla que el principio 1 de
   `sldb/docs/spec/mecanismos/disciplina-de-tests.md`.
 - Un test no deja nada fuera de su directorio temporal: las bases efímeras
-  (Datalevin) se borran al cerrarse (`kimun.ports.datalevin/close-conn`).
+  (Datalevin) se borran al cerrarse (`kimun.datalevin.core/close-conn`).
 
 ## 6. Aplicación
 

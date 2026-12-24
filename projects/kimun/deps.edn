@@ -35,7 +35,11 @@
         kimun/out          {:local/root "../../components/out"}
         kimun/pdf          {:local/root "../../components/pdf"}
         kimun/pkg          {:local/root "../../components/pkg"}
-        kimun/ports        {:local/root "../../components/ports"}
+        kimun/contract     {:local/root "../../components/contract"}
+        kimun/datalevin    {:local/root "../../components/datalevin"}
+        kimun/git          {:local/root "../../components/git"}
+        kimun/host         {:local/root "../../components/host"}
+        kimun/tree-sitter  {:local/root "../../components/tree-sitter"}
         kimun/projection   {:local/root "../../components/projection"}
         kimun/query        {:local/root "../../components/query"}
         kimun/rdf          {:local/root "../../components/rdf"}

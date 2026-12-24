@@ -9,7 +9,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.repl :as repl]
             [kimun.notation.notation :as n]

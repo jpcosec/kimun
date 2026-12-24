@@ -4,14 +4,14 @@
    nested list that keeps its hierarchy, C5 `:want :table` (a structured
    `pipe_table`). The SLDB-MD block view (`kimun.lib.markdown.blocks`)
    flattens nested lists and has no section tree, so these steps read the
-   pod's block CST (`kimun.kernel.ports.treesitter/parse-block`) directly. A step is
+   pod's block CST (`kimun.tree-sitter.core/parse-block`) directly. A step is
    plain EDN (§3.1); the regex is a string (`:regex`), never `#\"…\"`, which is
    not portable EDN. With no pod the step raises `:docs/parser-unavailable`:
    there is no silent fallback to the flat view. Called by
    `kimun.lib.models.selector`; the steps of a selector that are not CST
    steps never reach this namespace."
   (:require [clojure.string :as str]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.err :as err]))
 
 (defn cst-step?

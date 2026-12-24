@@ -1,5 +1,5 @@
 (ns kimun.contributor.core
-  "Adapters of the port `kimun.kernel.ports.contributor` and the registry the
+  "Adapters of the port `kimun.contributor.port` and the registry the
    SDK's `ask-contributor!` reads. The only adapter is `stub-contributor`: fixed
    contributions read from an EDN file, for tests and demos. There is no real
    model here and no network client; a real System One or LLM adapter is still
@@ -7,7 +7,7 @@
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.contributor :as contributor]))
+            [kimun.contributor.port :as contributor]))
 
 (defn stub-contributor
   "A `Contributor` that answers fixed contributions read from the EDN file

@@ -1,0 +1,24 @@
+(ns kimun.host.interface
+  "What the platform gives: hashes, text normalization and segmentation, ids and lazy maps,
+   together in the `host` value."
+  (:require [kimun.host.core :as impl]
+            [kimun.host.default :as default]
+            [kimun.host.hash :as hash]))
+
+(defn algorithm "Delegates to `kimun.host.core/algorithm`; see the component interface." [& args] (apply impl/algorithm args))
+
+(defn digest-str "Delegates to `kimun.host.core/digest-str`; see the component interface." [& args] (apply impl/digest-str args))
+
+(defn graphemes "Delegates to `kimun.host.core/graphemes`; see the component interface." [& args] (apply impl/graphemes args))
+
+(defn hasher "Delegates to `kimun.host.core/hasher`; see the component interface." [& args] (apply impl/hasher args))
+
+(defn nfc "Delegates to `kimun.host.core/nfc`; see the component interface." [& args] (apply impl/nfc args))
+
+(defn segmenter "Delegates to `kimun.host.core/segmenter`; see the component interface." [& args] (apply impl/segmenter args))
+
+(defn text "Delegates to `kimun.host.core/text`; see the component interface." [& args] (apply impl/text args))
+
+(def host "Delegates to `kimun.host.default/host`; see the component interface." default/host)
+
+(defn sha256-hex "Delegates to `kimun.host.hash/sha256-hex`; see the component interface." [& args] (apply hash/sha256-hex args))

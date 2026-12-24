@@ -91,7 +91,7 @@
   (let [iface-db (requiring-resolve 'kimun.search.interface/search-terms-in-db)
         iface-s (requiring-resolve 'kimun.search.interface/search-terms)
         open (requiring-resolve 'kimun.session.interface.session/open)
-        s (open {:host @(requiring-resolve 'kimun.ports.interface.default/host)})]
+        s (open {:host @(requiring-resolve 'kimun.host.interface/host)})]
     (is (= "store/datalevin" (:id (first (iface-db db "datalevin" {:k 3 :ranker :bm25})))))
     (is (vector? (iface-s s "anything" {:k 3 :ranker :bm25})) "the session variant answers over the session's db")))
 

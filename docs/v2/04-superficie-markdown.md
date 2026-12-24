@@ -22,7 +22,7 @@ direccionabilidad diga con exactitud qué parte de un documento es operable.
 
 ## 2. Puerto de grafemas
 
-`kimun.ports/TextSegmenter`: `(graphemes [this s])` → **vector de strings**, un
+`kimun.host.core/TextSegmenter`: `(graphemes [this s])` → **vector de strings**, un
 elemento por clúster de grafemas (UAX #29) de `s`, en orden; `(apply str v) == s`. La
 longitud en grafemas es `(count v)`. Implementación: `java.text.BreakIterator`
 (`getCharacterInstance`) en Babashka/JVM; `Intl.Segmenter` en Node (task de paridad).

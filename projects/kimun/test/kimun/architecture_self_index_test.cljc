@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.declare.interface.declare :as declare]
             [kimun.declare.interface.reading :as reading]
             [kimun.session.interface.session :as session]

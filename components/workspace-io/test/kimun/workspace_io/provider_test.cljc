@@ -3,7 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [kimun.pkg.interface.contracts :as contracts]
-            [kimun.ports.interface.contracts :as port-contracts]
+            [kimun.contract.interface :as port-contracts]
             [kimun.workspace-io.interface.provider :as provider]))
 
 (deftest workspace-io-conformance-test

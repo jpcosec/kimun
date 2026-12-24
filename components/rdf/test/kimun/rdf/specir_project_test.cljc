@@ -4,7 +4,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as default-host]
+            [kimun.host.interface :as default-host]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.rdf.interface.specir-project :as proj]
             [kimun.specir-core.interface :as specir]))

@@ -6,7 +6,7 @@
 
    Keys of a table:
    - `:id`          the language id (a keyword, unique in a registry);
-   - `:grammar`     the name `kimun.kernel.ports.treesitter/parse-lang` takes;
+   - `:grammar`     the name `kimun.tree-sitter.core/parse-lang` takes;
    - `:extensions`  the file extensions (lower case, without the dot) it accepts;
    - `:wrappers`    node type → how the wrapped definition is found:
                     `{:field f}` (the child in field `f`) or `{:child-types #{t …}}`

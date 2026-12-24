@@ -8,8 +8,8 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.anchoring.interface.declared :as declared]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host-default]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host-default]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.iri :as iri]
             [kimun.rdf.turtle :as t]
@@ -190,7 +190,7 @@
          (set (map :id t/rules)))))
 
 (deftest vocab-features-iri-typed-bnode-collection-and-no-provenance
-  (let [d (db/transact (db/empty-db) kimun.ports.interface.default/host
+  (let [d (db/transact (db/empty-db) kimun.host.interface/host
                        [{:op :def-context :context "vocab.ex" :iri "http://example.org/ns#"}
                         {:op :def-relation :relation "prop" :doc "P." :kind :property :context "vocab.ex"}
                         {:op :assert :r "vocab.ex/prop" :a {:term "_0123456789abcdef0123"}

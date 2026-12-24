@@ -8,7 +8,7 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.workspace-io.interface.activity :as activity]
-            [kimun.pdf.interface.extract :as pdf])
+            [kimun.pdf.extract :as pdf])
   #?(:clj (:import [java.io File])))
 
 (defn blocks

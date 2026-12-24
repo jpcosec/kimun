@@ -5,8 +5,8 @@
    the hash says whether what is there changed. Nothing here mints an id."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ports]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ports]
             [kimun.base.interface.canon :as canon]
             [kimun.markdown.anchors :as anchors]
             [kimun.markdown.ast :as ast]

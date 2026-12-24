@@ -167,11 +167,11 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
   (if (windows? platform) "dtlv.exe" "dtlv"))
 
 (defn- datalevin-pod-version
-  "The Datalevin pod version kimun pins, read from `kimun.kernel.ports.datalevin`
+  "The Datalevin pod version kimun pins, read from `kimun.datalevin.core`
    (`pod-version`) so it is written in one place."
   []
   (second (re-find #"\(def pod-version\s+\"[^\"]*\"\s+\"([^\"]+)\"\)"
-                   (slurp (str (fs/path root "components" "ports" "src" "kimun" "ports" "datalevin.cljc"))))))
+                   (slurp (str (fs/path root "components" "datalevin" "src" "kimun" "datalevin" "core.cljc"))))))
 
 (defn- dtlv-source
   "`{:path :origin}` of the Datalevin `dtlv` binary to pack when `--with-datalevin`
@@ -187,7 +187,7 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
             cached (when-not (str/blank? home)
                      (let [base (fs/path home ".babashka" "pods" "repository" "huahaiy" "datalevin")]
                        (when (fs/directory? base)
-                         ;; Only the pinned version (kimun.kernel.ports.datalevin/pod-version):
+                         ;; Only the pinned version (kimun.datalevin.core/pod-version):
                          ;; packing whatever was cached shipped 1.1.0, which corrupts stores.
                          (->> (when (fs/directory? (fs/path base (datalevin-pod-version)))
                                 (fs/glob (fs/path base (datalevin-pod-version)) (str "**/" bin)))
@@ -208,12 +208,12 @@ DIR=\"$(cd \"$(dirname \"$SELF\")/..\" && pwd)\"
          ". Pass --without-pod to build a bundle with no pod on purpose.")))
 
 (defn- smoke-pod!
-  "Runs the bundled pod through `kimun.kernel.ports.treesitter` (KIMUN_POD pointed at it)
+  "Runs the bundled pod through `kimun.tree-sitter.core` (KIMUN_POD pointed at it)
    and checks that it answers `version`; exits 3 when it does not."
   [pod]
   (let [r (shell {:dir root :continue true :out :string :err :string :env {"KIMUN_POD" (str pod)}}
                  "bb" "-e"
-                 "(require '[kimun.ports.interface.treesitter :as ts]) (prn (ts/version))")
+                 "(require '[kimun.tree-sitter.interface :as ts]) (prn (ts/version))")
         out (str/trim (:out r))]
     (when-not (and (zero? (:exit r)) (str/includes? out "pod-kimun-treesitter"))
       (fail 3 "pod smoke test failed for" (str pod) "—" (or (not-empty (str/trim (:err r))) (not-empty out) (str "exit " (:exit r)))))

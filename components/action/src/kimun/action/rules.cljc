@@ -19,7 +19,7 @@
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.default :as default-host]))
+            [kimun.host.interface :as default-host]))
 
 (def mutation-kinds
   "Closed set of mutation event keywords supported by declarative rules."

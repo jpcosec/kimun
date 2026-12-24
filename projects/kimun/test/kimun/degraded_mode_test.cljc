@@ -10,8 +10,8 @@
                :extra-env {"KIMUN_POD" "/nonexistent/pod-kimun-treesitter"
                            "KIMUN_EMBEDDINGS" "0"}}
               "bb" "-e"
-              (str "(require '[kimun.ports.interface.treesitter :as ts] "
-                   "'[kimun.ports.interface.default :as host] "
+              (str "(require '[kimun.tree-sitter.interface :as ts] "
+                   "'[kimun.host.interface :as host] "
                    "'[kimun.specir-core.interface :as specir]) "
                    "(let [d (specir/compile-spec host/host [{:op :brick :name 'x :doc \"ok\"}])] "
                    "(println :avail (ts/available?) :ok (:ok? (specir/check-spec d))))"))]

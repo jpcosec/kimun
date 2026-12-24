@@ -20,7 +20,7 @@
    A field whose source is empty (an empty section) carries the value alone
    too. The `extract-selector` result is unchanged."
   (:require [clojure.string :as str]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.markdown.interface.anchors :as anchors]
             [kimun.markdown.interface.ast :as ast]

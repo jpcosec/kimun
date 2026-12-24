@@ -10,7 +10,7 @@
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             [kimun.declare.interface.include :as include]
-            [kimun.ports.interface.git :as gitport]
+            [kimun.git.interface :as gitport]
             [kimun.workspace-io.files :as sdk-files]))
 
 (defn- usage!

@@ -9,7 +9,7 @@
             [kimun.declare.interface.authoring :as authoring]
             [kimun.envelope.interface :as envelope]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]))

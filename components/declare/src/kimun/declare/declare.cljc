@@ -102,7 +102,7 @@
             [sci.core :as sci]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.languages.interface.languages :as languages]
-            [kimun.ports.interface.default :as host-default]
+            [kimun.host.interface :as host-default]
             [kimun.base.interface.canon :as canon]
             [kimun.graph.interface.db :as kdb]
             [kimun.graph.interface.literal :as literal]

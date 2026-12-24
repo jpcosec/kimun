@@ -4,8 +4,8 @@
    `kimun.lib.declare.reading`, over files that are strings."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
-            [kimun.ports.interface.treesitter :as ts]
+            [kimun.host.interface :as host]
+            [kimun.tree-sitter.interface :as ts]
             [kimun.declare.declare :as declare]
             [kimun.declare.propositions :as props]
             [kimun.declare.reading :as reading]))

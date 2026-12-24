@@ -11,7 +11,7 @@
             [kimun.cli.main :as main]
             [kimun.http.support :refer [req with-server]]
             [kimun.anchoring.interface.declared :as declared]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as turtle]
             [kimun.project-session.interface :as project-session]

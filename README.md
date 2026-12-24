@@ -73,7 +73,7 @@ platform, verifies it against the release `SHA256SUMS` and the bundle `MANIFEST.
 installs only the pod into `~/.kimun/pods/<version>/<platform>/` — or point `KIMUN_POD` at a
 pod yourself. `kimun pod path` prints which pod the lookup resolves (`KIMUN_POD` → user cache
 → checkout dev build → bundle `lib/`) and why. From your own `bb` task the same install is
-`(kimun.ports.interface.treesitter/install-pod! {})`.
+`(kimun.tree-sitter.interface/install-pod! {})`.
 
 ## Five-minute tour
 

@@ -3,7 +3,7 @@
    evaluator, and entity pull engine over `kimun.kernel.graph.db`. Maps normalized
    Kimun entities, propositions, relations, universal types, plugins,
    commands and hooks onto a canonical Datomic attribute model compatible with
-   `kimun.kernel.ports.datalevin`."
+   `kimun.datalevin.core`."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]

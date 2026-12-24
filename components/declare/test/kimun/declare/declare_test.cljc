@@ -3,7 +3,7 @@
    example of §1, bare against bound symbols, generation with code, identity,
    declared errors with file and line, and the isolation of the sandbox."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.base.interface.canon :as canon]
             [kimun.declare.declare :as declare]
             [kimun.session.interface.session :as session]))

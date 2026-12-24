@@ -4,8 +4,7 @@
    file, its fields read raw or through the projection's descriptor, rendering,
    validation, the text's heading blocks and its digest. One place for the flow
    find-linked-projection → extract → render/validate that each face repeated."
-  (:require [kimun.ports.interface.core :as ports]
-            [kimun.ports.interface.default :as host]
+  (:require [kimun.host.interface :as ports]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.markdown.interface.blocks :as blocks]
             [kimun.models.interface.descriptor :as descriptor]
@@ -90,4 +89,4 @@
 (defn digest
   "The content digest of `text` with the default host's hasher."
   [text]
-  (ports/digest-str (ports/hasher host/host) text))
+  (ports/digest-str (ports/hasher ports/host) text))

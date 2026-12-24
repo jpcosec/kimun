@@ -5,7 +5,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.base.interface.err :as err]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.analysis.interface.ast-compact :as ast-compact]
             [kimun.declare.interface.authoring :as authoring]
             [kimun.declare.interface.propositions :as props]

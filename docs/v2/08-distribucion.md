@@ -98,7 +98,7 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
 ```
 
 - El pod se resuelve por un lookup determinista, el mismo en todo lector
-  (`kimun.ports.interface.treesitter/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de
+  (`kimun.tree-sitter.interface/lookup-pod`): **(a)** `$KIMUN_POD`; **(b)** la caché de
   usuario `~/.kimun/pods/<versión-kimun>/<plataforma>/pod-kimun-treesitter`; **(c)** el build de
   desarrollo `pods/treesitter/target/release/…` de este checkout; **(d)** el `lib/` del bundle
   junto al `bb` en ejecución (`<dir del bb>/../lib/…`). El launcher del bundle lo apunta vía (a)
@@ -115,7 +115,7 @@ exec "$DIR/lib/bb" --jar "$DIR/lib/kimun.jar" -- "$@"
   verificación falla (`:pod/verify-failed` 3, `:pod/download-failed` 7, `:pod/usage` 6).
   `kimun pod path` imprime qué pod resuelve el lookup y por qué (`:candidates` con el `:exists?`
   de cada lugar). La alternativa manual sigue siendo fijar `KIMUN_POD`; desde un `bb` propio,
-  `(kimun.ports.interface.treesitter/install-pod! {:version "…"})` hace lo mismo sin pasar por
+  `(kimun.tree-sitter.interface/install-pod! {:version "…"})` hace lo mismo sin pasar por
   la CLI. Un bundle `--without-pod` tampoco lee Markdown tal cual, pero su `kimun pod install`
   rellena la caché y a partir de ahí sí.
 - Un bundle lleva el pod

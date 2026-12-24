@@ -11,7 +11,7 @@
             [kimun.cli.main :as main]
             [kimun.base.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
-            [kimun.ports.interface.default :as host]
+            [kimun.host.interface :as host]
             [kimun.typing.interface.members :as members]
             [kimun.reference.interface :as reference]))
 

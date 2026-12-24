@@ -106,7 +106,7 @@ operación de kimun, y cada entrada solo la expone.
   <Datalog> :effect :calculate|:observe|:propose|:reject :scope :calculate|:write-inside :run
   (fn [ctx] …)})` en `kimun/*.clj`; `kimun.action.hooks` evalúa la condición con
   Consulta (si declara `:in $ ?subject`, recibe el sujeto del hecho), corre el código por el
-  puerto `kimun.ports.exec` y aplica las cuatro compuertas de la definición (condición,
+  puerto `kimun.action.executor` y aplica las cuatro compuertas de la definición (condición,
   autor, alcance, origen). Un hook corre a mano (`(run-hook nombre sujeto)`), antes de una
   escritura, que rechaza con `action/rejected`, o cuando se pide `(react)`: calcula la certeza
   como `(certainty)` y corre los hooks `:anchor-changed` una vez por nodo movido o suelto, con

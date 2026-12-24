@@ -9,7 +9,7 @@
             [kimun.mcp.mcp :as mcp]
             [kimun.sdk.interface :as sdk-catalog]
             [kimun.pkg.interface.contracts :as pkg-contracts]
-            [kimun.ports.interface.contracts :as port-contracts]))
+            [kimun.contract.interface :as port-contracts]))
 
 (deftest default-catalog-conforms-to-capability-provider-test
   (let [prov (catalog/make-catalog-provider sdk-catalog/entries {})
