@@ -308,9 +308,6 @@ include:
     name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-bundle-1
   - path: desk/reviews/task-un-item-de-lista-no-se-rinde-como-linea-separadora/preflight-1.md
     name: review-task-un-item-de-lista-no-se-rinde-como-linea-separadora-preflight-1
-- model: InboxNoteDoc
-  paths:
-  - desk/inbox/20261224-011054-alert-render-de-markdown-un-tem-se-vuelve-una-l-nea-separadora.md
 graph_backend: networkx
 policy: {}
 project_graph:
