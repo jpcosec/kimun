@@ -2,7 +2,7 @@
   "Entry point of the `kimun` CLI (docs/v2/06 §1): takes the command line, runs
    it through `kimun.command.interface/run` with what this base adds, prints one
    envelope on stdout and exits with its code. `run` is the pure-of-process core
-   used by the resident and the tests; `-main` adds forwarding, printing and
+   used by the tests; `-main` adds forwarding, printing and
    `System/exit`."
   (:require [kimun.cli.client :as client]
             [kimun.command.interface :as command]
@@ -15,20 +15,23 @@
   (apply (requiring-resolve sym) call-args))
 
 (defn sdk
-  "The SDK of the sessions this CLI opens (`kimun.cli.sdk/fns`), loaded on first use."
+  "The SDK of the sessions this CLI opens (`kimun.service.sdk/fns`), loaded on first use."
   [ctx]
-  (lazy-call 'kimun.cli.sdk/fns ctx))
+  (lazy-call 'kimun.service.sdk/fns ctx))
+
+(declare group-names)
 
 (def groups
   "The command groups that need this base, added to the ones of `kimun.command`."
   {"repl"     (fn [sub args opts ctx] (lazy-call 'kimun.cli.repl/dispatch sub args opts ctx))
    "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.http.serve/dispatch sub args opts ctx))
-   "resident" (fn [sub args opts ctx] (lazy-call 'kimun.cli.resident/dispatch sub args opts ctx))
+   "resident" (fn [sub args opts ctx]
+                (lazy-call 'kimun.cli.lifecycle/dispatch sub args opts (assoc ctx :groups (group-names))))
    "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.mcp.command/dispatch sub args opts ctx))})
 
 (def base
   "What this base adds to the commands."
-  {:sdk 'kimun.cli.sdk/fns :groups groups})
+  {:sdk 'kimun.service.sdk/fns :groups groups})
 
 (defn group-names
   "Every command group of the CLI."
@@ -50,7 +53,7 @@
   [& argv]
   (let [env (System/getenv)
         cwd (System/getProperty "user.dir")
-        fwd (client/try-forward argv env cwd (group-names))]
+        fwd (client/try-forward argv env cwd)]
     (if (:forwarded fwd)
       (do
         (when (and (not (:streamed fwd)) (some? (:output fwd)))

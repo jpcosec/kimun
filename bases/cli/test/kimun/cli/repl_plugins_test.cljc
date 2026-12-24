@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.cli.sdk :as cli-sdk]
+            [kimun.service.sdk :as service-sdk]
             [kimun.datalevin.interface :as datalevin]
             [kimun.http.core :as h]
             [kimun.mcp.command :as cmd-mcp]
@@ -101,7 +101,7 @@
       (let [ctx {:env env
                  :cwd (str dir)
                  :version "2.0"
-                 :extra-tools (plugin/governed-mcp-tools (str dir) cli-sdk/fns)}
+                 :extra-tools (plugin/governed-mcp-tools (str dir) service-sdk/fns)}
             listed (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}" ctx))
             tool-names (mapv #(get % "name") (get-in listed ["result" "tools"]))
             called (json/parse-string (mcp/handle-line "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"kimun_audit_stats\",\"arguments\":{\"label\":\"mcp-run\"}}}" ctx))

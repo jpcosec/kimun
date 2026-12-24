@@ -6,7 +6,7 @@
   (:require [babashka.fs :as fs]
             [kimun.declaration.interface :as declare]
             [kimun.source-reading.interface.reading :as reading]
-            [kimun.cli.sdk :as cli-sdk]
+            [kimun.service.sdk :as service-sdk]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
             [kimun.session.interface.session :as session]))
@@ -41,7 +41,7 @@
         box (atom nil)
         sess (session/open {:sources [src]
                             :post-source-ops ops
-                            :extra-fns (cli-sdk/fns {:root "." :session-box box :allow-writes? false})})]
+                            :extra-fns (service-sdk/fns {:root "." :session-box box :allow-writes? false})})]
     (reset! box sess)
     (try
       (let [ev (fn [code] (:value (session/eval! sess code)))

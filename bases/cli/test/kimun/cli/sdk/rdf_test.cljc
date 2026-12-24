@@ -7,14 +7,14 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.sdk :as cli-sdk]
+            [kimun.service.sdk :as service-sdk]
             [kimun.session-command.interface :as plugin]
             [kimun.semantic-engine.process-test :as pt]
             [kimun.test-util.interface :as tu]))
 
 (def ^:private test-sdk
   "The SDK of the sessions under test."
-  cli-sdk/fns)
+  service-sdk/fns)
 
 (defn- sample-project
   "A project with two declaration files, one of them a context with an `:iri`."

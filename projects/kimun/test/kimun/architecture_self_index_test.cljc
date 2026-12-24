@@ -4,7 +4,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.cli.sdk :as cli-sdk]
+            [kimun.service.sdk :as service-sdk]
             [kimun.declaration.interface :as declare]
             [kimun.host.interface :as host]
             [kimun.session.interface.session :as session]
@@ -22,7 +22,7 @@
         box (atom nil)
         sess (session/open {:sources [src]
                             :post-source-ops ops
-                            :extra-fns (cli-sdk/fns {:root "." :session-box box :allow-writes? false})})]
+                            :extra-fns (service-sdk/fns {:root "." :session-box box :allow-writes? false})})]
     (reset! box sess)
     {:session sess :files files :emitted emitted :errors errors}))
 

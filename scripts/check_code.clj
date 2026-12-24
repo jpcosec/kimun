@@ -102,7 +102,8 @@
   #{"kimun.cli.main"
     "kimun.command.core"
     "kimun.command.interface"
-    "kimun.mcp.mcp"})
+    "kimun.mcp.mcp"
+    "kimun.service.core"})
 
 (defn- count-non-empty-loc
   "Counts non-blank lines across `files`."

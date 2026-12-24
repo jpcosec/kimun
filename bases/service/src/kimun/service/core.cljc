@@ -1,27 +1,59 @@
-(ns kimun.cli.resident
-  "Per-project resident daemon for the `kimun` CLI: holds one warm process per
-   project root (guarded by an exclusive `FileLock`), listens on a Unix domain
-   socket for newline-delimited JSON requests, caches evaluated declarations,
-   parsed documents, `(declare read)` responses, and live `open-project-session`
-   instances keyed by fast filesystem stat signatures, and shuts down cleanly
-   after an inactivity timeout."
+(ns kimun.service.core
+  "The kimun service: one warm process per project root (guarded by an exclusive
+   `FileLock`), listening on a Unix domain socket for newline-delimited JSON requests. It
+   caches evaluated declarations, parsed documents, `(declare read)` responses and live
+   `open-project-session` instances keyed by fast filesystem stat signatures, and shuts
+   down after an inactivity timeout."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
-            [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.cli.client :as client]
-            [kimun.cli.main :as main]
             [kimun.out.interface.out :as out]
             [kimun.command.interface :as command]
             [kimun.envelope.interface :as envelope]
             [kimun.errors.interface.errors :as errors]
+            [kimun.service-link.interface :as link]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws])
-  (:import [java.io BufferedReader BufferedWriter File PrintWriter StringWriter]
+  (:import [java.io BufferedReader BufferedWriter PrintWriter StringWriter]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio.channels Channels FileChannel ServerSocketChannel]
            [java.nio.file Paths StandardOpenOption]))
+
+(defn- lazy-call
+  "Resolves `sym` lazily on demand and invokes it with `args`."
+  [sym & call-args]
+  (apply (requiring-resolve sym) call-args))
+
+(defn sdk
+  "The SDK of the sessions the service opens (`kimun.service.sdk/fns`), loaded on first use."
+  [ctx]
+  (lazy-call 'kimun.service.sdk/fns ctx))
+
+(defn- client-only
+  "The answer to group `group`, which the client runs itself and never forwards."
+  [group]
+  (fn [_sub _args _opts _ctx]
+    (envelope/failure :cli/usage (str "`" group "` runs in the client, not in the service")
+                      {:group group} 6)))
+
+(def base
+  "What the service adds to the commands: the same groups a client offers."
+  {:sdk 'kimun.service.sdk/fns
+   :groups {"repl"     (client-only "repl")
+            "resident" (client-only "resident")
+            "serve"    (fn [sub args opts ctx] (lazy-call 'kimun.http.serve/dispatch sub args opts ctx))
+            "mcp"      (fn [sub args opts ctx] (lazy-call 'kimun.mcp.command/dispatch sub args opts ctx))}})
+
+(defn- group-names
+  "Every command group of the service."
+  []
+  (command/group-names base))
+
+(defn- run
+  "Runs `argv` without the warm state, as a client would in process."
+  [argv env cwd]
+  (command/run argv env cwd base))
 
 (defn- eval-code-of
   "Extracts S-expression string for `eval` from positional `tokens` and `opts`."
@@ -57,11 +89,11 @@
                        (assoc :declaration-errors (envelope/safe-data declaration-errors)))}))))
 
 (defn- handle-eval
-  "Handles `eval` / `'(...)'` inside the resident using a warm session."
+  "Handles `eval` / `'(...)'` inside the service using a warm session."
   [root state-atom tokens opts cwd]
   (let [code (eval-code-of tokens opts cwd)]
     (if (str/blank? code)
-      (main/run (into ["eval"] tokens) {} cwd)
+      (run (into ["eval"] tokens) {} cwd)
       (let [sess-key (ws/session-key root opts)
             stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
@@ -72,7 +104,7 @@
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-governed-plugin
-  "Executes governed plugin command (`group` / `sub`) against the resident's
+  "Executes governed plugin command (`group` / `sub`) against the service's
    warm session for `opts`. Returns nil when `group` is not a declared plugin."
   [root state-atom group sub args opts ctx]
   (let [sess-key (ws/session-key root opts)
@@ -99,7 +131,7 @@
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
 (defn- handle-declare-add
-  "Handles `declare add` inside the resident using the local `decl-graph`,
+  "Handles `declare add` inside the service using the local `decl-graph`,
    incremental `:declare-read-cache` patching, and incremental session sync."
   [root state-atom pos-args opts ctx]
   (let [graph (ws/ensure-decl-graph! root state-atom)
@@ -123,7 +155,7 @@
     {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
 
 (defn- handle-declare-remove
-  "Handles `declare remove` inside the resident using the local `decl-graph`,
+  "Handles `declare remove` inside the service using the local `decl-graph`,
    `:declare-read-cache` patching/invalidation, and open-session reload."
   [root state-atom pos-args opts ctx]
   (let [graph (ws/ensure-decl-graph! root state-atom)
@@ -162,7 +194,7 @@
       err-str (assoc :err err-str))))
 
 (defn- run-in-resident
-  "Executes one forwarded CLI request `{:argv :env :cwd}` inside the resident."
+  "Executes one forwarded CLI request `{:argv :env :cwd}` inside the service."
   [root state-atom {:keys [argv env cwd]}]
   (let [argv (vec argv)
         env-m (into {} (for [[k v] env] [(name k) (str v)]))
@@ -174,7 +206,7 @@
                                  (if (contains? command/formats v) v "json"))
                           :debug false})
       (let [{:keys [args]} parsed
-            opts (assoc (:opts parsed) :sdk main/sdk)
+            opts (assoc (:opts parsed) :sdk sdk)
             [group sub] args
             ctx {:env env-m :cwd cwd-str}
             res (errors/wrap
@@ -195,36 +227,37 @@
                     (handle-declare-remove root state-atom (vec (drop 2 args)) opts ctx)
 
                     (and (string? group)
-                         (not (some #{group} (main/group-names)))
+                         (not (some #{group} (group-names)))
                          (not= "help" group)
                          (not (str/starts-with? (str/triml group) "("))
                          (project-session/has-project-sources? root))
                     (or (handle-governed-plugin root state-atom group sub (vec (drop 2 args)) opts ctx)
-                        (main/run argv env-m cwd-str))
+                        (run argv env-m cwd-str))
 
                     :else
-                    (main/run argv env-m cwd-str)))]
+                    (run argv env-m cwd-str)))]
         (if (contains? res :envelope)
           (render-run-result res)
           (render-run-result {:envelope res :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))))
 
 (defn serve-loop
   "Starts and runs the single-instance Unix socket server for `root` until
-   stopped or idle for `idle-ms`. Returns 0 on clean exit or 1 if another
-   resident already owns `lock-path`."
-  [{:keys [root socket-path lock-path meta-path idle-ms]}]
+   stopped or idle for `idle-ms`; `build` is what `ping` says it is. Returns 0 on
+   clean exit or 4 if another service already owns `lock-path`."
+  [{:keys [root socket-path lock-path meta-path idle-ms build]}]
   (let [root (str (fs/real-path (fs/absolutize (or root "."))))
         sock-file (fs/path socket-path)
         lock-file (fs/path lock-path)
         meta-file (when meta-path (fs/path meta-path))
-        idle-ms (long (or idle-ms client/default-idle-ms))]
+        idle-ms (long (or idle-ms link/default-idle-ms))
+        build (or build (link/build-id))]
     (fs/create-dirs (fs/parent lock-file))
     (fs/create-dirs (fs/parent sock-file))
     (let [lock-ch (FileChannel/open (Paths/get (str lock-file) (into-array String []))
                                     (into-array StandardOpenOption [StandardOpenOption/CREATE StandardOpenOption/WRITE]))
           flock (.tryLock lock-ch)]
       (if-not flock
-        (do (.close lock-ch) 1)
+        (do (.close lock-ch) 4)
         (let [state-atom (atom {:eval-cache (atom {})
                                 :reading-mem-cache (atom {})
                                 :decl-graph nil
@@ -232,10 +265,15 @@
                                 :declare-read-cache nil
                                 :sessions {}
                                 :last-active (System/currentTimeMillis)
-                                :running true})
+                                :running true
+                                :busy false})
               _ (fs/delete-if-exists sock-file)
               server (ServerSocketChannel/open StandardProtocolFamily/UNIX)
+              cleaned (atom false)
+              ;; once: the shutdown hook runs after the loop already cleaned up, when
+              ;; another service may have bound the same socket
               cleanup! (fn []
+                         (when (compare-and-set! cleaned false true)
                          (swap! state-atom assoc :running false)
                          (try (.close server) (catch Throwable _ nil))
                          (ws/close-sessions! state-atom)
@@ -243,7 +281,7 @@
                          (when meta-file
                            (try (fs/delete-if-exists meta-file) (catch Throwable _ nil)))
                          (try (.release flock) (catch Throwable _ nil))
-                         (try (.close lock-ch) (catch Throwable _ nil)))]
+                         (try (.close lock-ch) (catch Throwable _ nil))))]
           (try
             (.bind server (UnixDomainSocketAddress/of (str sock-file)))
             (when meta-file
@@ -259,7 +297,7 @@
                                (Thread/sleep (max 50 (min 1000 (quot idle-ms 4))))
                                (when (:running @state-atom)
                                  (let [elapsed (- (System/currentTimeMillis) (:last-active @state-atom))]
-                                   (if (>= elapsed idle-ms)
+                                   (if (and (>= elapsed idle-ms) (not (:busy @state-atom)))
                                      (cleanup!)
                                      (recur))))))
                            "kimun-resident-idle")
@@ -270,7 +308,7 @@
                 (let [conn (try (.accept server) (catch Throwable _ nil))]
                   (when conn
                     (try
-                      (swap! state-atom assoc :last-active (System/currentTimeMillis))
+                      (swap! state-atom assoc :busy true :last-active (System/currentTimeMillis))
                       (let [r (BufferedReader. (Channels/newReader conn "UTF-8"))
                             w (BufferedWriter. (Channels/newWriter conn "UTF-8"))
                             line (.readLine r)
@@ -280,7 +318,9 @@
                           (= "ping" op)
                           (do (.write w (str (json/generate-string {:ok true
                                                                     :pid (.pid (java.lang.ProcessHandle/current))
-                                                                    :groups (vec (sort (main/group-names)))}) "\n"))
+                                                                    :protocol link/protocol-version
+                                                                    :build build
+                                                                    :groups (vec (sort (group-names)))}) "\n"))
                               (.flush w))
 
                           (= "status" op)
@@ -289,7 +329,7 @@
                                             {:ok true
                                              :pid (.pid (java.lang.ProcessHandle/current))
                                              :root root
-                                             :groups (vec (sort (main/group-names)))
+                                             :groups (vec (sort (group-names)))
                                              :sessions (count sessions)
                                              :last-syncs (ws/sessions-status state-atom)
                                              :idle-ms idle-ms
@@ -303,7 +343,7 @@
                               (swap! state-atom assoc :running false))
 
                           (= "run" op)
-                          (client/write-response! w (run-in-resident root state-atom req))
+                          (link/write-response! w (run-in-resident root state-atom req))
 
                           :else
                           (do (.write w (str (json/generate-string {:ok false :exit 6 :error "unknown resident op"}) "\n"))
@@ -316,79 +356,18 @@
                           (catch Throwable _ nil)))
                       (finally
                         (try (.close conn) (catch Throwable _ nil))
-                        (swap! state-atom assoc :last-active (System/currentTimeMillis))))
+                        (swap! state-atom assoc :busy false :last-active (System/currentTimeMillis))))
                     (when (:running @state-atom)
                       (recur))))))
             0
             (finally
               (cleanup!))))))))
 
-(defn- resolve-paths
-  "Computes resident root and runtime paths from `opts` and `ctx`."
-  [opts {:keys [env cwd]}]
-  (let [root (or (when-let [r (:root opts)]
-                   (str (fs/real-path (fs/absolutize r))))
-                 (client/project-root-fast [] (or cwd ".")))
-        paths (client/runtime-paths (or env {}) root)]
-    {:root root
-     :socket (or (:socket opts) (:socket paths))
-     :lock (or (:lock opts) (:lock paths))
-     :meta (when-not (:socket opts) (:meta paths))}))
-
-(defn dispatch
-  "Dispatches `kimun resident [status|stop|start]`."
-  [sub args opts ctx]
-  (let [action (or sub "status")
-        {:keys [root socket lock meta]} (resolve-paths opts ctx)]
-    (if (seq args)
-      (envelope/failure :cli/usage
-                   (str "`resident " action "` takes no positional arguments, got " (pr-str (vec args)))
-                   {:group "resident" :subcommand action :args (vec args)} 6)
-      (case action
-      "status"
-      (let [resp (try (client/send-request socket {:op "status"}) (catch Throwable _ nil))]
-        (envelope/ok "resident status"
-                {:data (if resp
-                         (let [rg (set (:groups resp))
-                               missing (when (seq rg)
-                                         (vec (sort (remove rg (main/group-names)))))]
-                           (cond-> (assoc resp :running true :socket socket)
-                             (seq missing) (assoc :missing-groups missing :stale? true)))
-                         {:running false :root root :socket socket})}))
-
-      "stop"
-      (let [resp (try (client/send-request socket {:op "stop"}) (catch Throwable _ nil))]
-        (envelope/ok "resident stop"
-                {:data (if resp
-                         {:stopped true :root root :socket socket}
-                         {:stopped false :running false :root root :socket socket})}))
-
-      "start"
-      (let [idle-ms (if-let [v (:idle-ms opts)]
-                      (Long/parseLong (str v))
-                      client/default-idle-ms)
-            code (serve-loop {:root root :socket-path socket :lock-path lock :meta-path meta :idle-ms idle-ms})]
-        (if (zero? code)
-          (envelope/ok "resident start" {:data {:root root :socket socket :stopped true}})
-          (envelope/failure :resident/already-running
-                       (str "a resident is already running for " root)
-                       {:root root :socket socket :lock lock}
-                       4)))
-
-        (envelope/failure :cli/usage
-                     (str "unknown subcommand `resident " action "`; expected: status, stop, start")
-                     {:group "resident" :subcommand action :known ["status" "stop" "start"]}
-                     6)))))
-
 (defn -main
-  "CLI entry point when spawned as `bb -m kimun.cli.resident`."
+  "Entry point of the service process: `--root DIR --socket FILE --lock FILE` and
+   optionally `--meta FILE`, `--idle-ms MS` and `--build ID`, as the client passes
+   them. Exits 0 when stopped or idle, 4 when another service owns the lock."
   [& argv]
-  (let [env (System/getenv)
-        cwd (System/getProperty "user.dir")
-        {:keys [opts]} (command/parse-args (vec argv) env command/group-specs)
-        {:keys [root socket lock meta]} (resolve-paths opts {:env env :cwd cwd})
-        idle-ms (if-let [v (:idle-ms opts)]
-                  (Long/parseLong (str v))
-                  client/default-idle-ms)
-        code (serve-loop {:root root :socket-path socket :lock-path lock :meta-path meta :idle-ms idle-ms})]
-    (System/exit code)))
+  (let [{:strs [--root --socket --lock --meta --idle-ms --build]} (apply hash-map argv)]
+    (System/exit (serve-loop {:root --root :socket-path --socket :lock-path --lock :meta-path --meta
+                              :idle-ms (some-> --idle-ms parse-long) :build --build}))))

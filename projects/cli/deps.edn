@@ -2,6 +2,8 @@
  :deps {org.clojure/clojure {:mvn/version "1.12.8"}
         kimun/resources {:local/root "../../resources"}
         kimun/cli          {:local/root "../../bases/cli"}
+        kimun/service      {:local/root "../../bases/service"}
+        kimun/service-link {:local/root "../../components/service-link"}
         kimun/action       {:local/root "../../components/action"}
         kimun/anchoring    {:local/root "../../components/anchoring"}
         kimun/ast-compact  {:local/root "../../components/ast-compact"}

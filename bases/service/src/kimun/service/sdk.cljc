@@ -1,5 +1,5 @@
-(ns kimun.cli.sdk
-  "The groups of SDK functions the CLI offers to the sessions it opens."
+(ns kimun.service.sdk
+  "The groups of SDK functions the service and its clients offer to the sessions they open."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
             [kimun.base.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
@@ -27,7 +27,7 @@
             [kimun.vocabulary.interface.sdk :as vocabulary-sdk]))
 
 (def groups
-  "The groups of functions the CLI offers."
+  "The groups of functions offered."
   [base-sdk/group
    project-files-sdk/group
    journal-sdk/group
@@ -53,6 +53,6 @@
    vocabulary-sdk/group])
 
 (def fns
-  "The SDK of the sessions of the CLI: context -> symbol -> function (`:sdk` of
+  "The SDK of the sessions of the service and the CLI: context -> symbol -> function (`:sdk` of
    `kimun.project-session.interface/open-project-session`)."
   (sdk/compose groups repl/help-entries))

@@ -1,23 +1,21 @@
 (ns kimun.cli.client
-  "Thin resident-forwarding client for `kimun` CLI invocations: computes the
-   project root without spawning git, locates or starts the per-project resident
-   process over a Unix domain socket (closing inherited FDs > 2 so external
-   file locks never leak), forwards the command as one JSON line, and falls back
-   transparently to in-process execution on any transport error."
+  "Thin forwarding client of the kimun service: computes the project root without
+   spawning git, locates the service of the project over a Unix domain socket or
+   starts it (replacing one of another build), forwards the command as one JSON
+   line, and runs in process when the service cannot be reached."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.java.io :as io]
             [clojure.string :as str]
+            [kimun.command.interface :as command]
+            [kimun.envelope.interface :as envelope]
             [kimun.host.interface :as host]
-            [kimun.command.interface :as command])
+            [kimun.out.interface.out :as out]
+            [kimun.service-link.interface :as link])
   (:import [java.io BufferedReader BufferedWriter File]
            [java.lang ProcessBuilder$Redirect]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
            [java.nio.channels Channels SocketChannel]))
-
-(def default-idle-ms
-  "Default inactivity timeout (5 minutes) before a resident exits."
-  300000)
 
 (defn- store-opt
   "Extracts `--store PATH` or `--store=PATH` from `argv`, or nil."
@@ -78,15 +76,21 @@
      :meta (str (fs/path dir "meta.edn"))}))
 
 (def ^:private non-forwardable-groups
-  "First CLI tokens that must execute locally rather than through the resident."
+  "Command groups that must execute locally rather than through the resident."
   #{"help" "version" "repl" "serve" "mcp" "resident" "pod"})
+
+(defn- parsed
+  "`argv` as `{:args :opts}`, or nil when it does not parse."
+  [argv env]
+  (try (command/parse-args argv env command/group-specs) (catch Exception _ nil)))
 
 (defn forwardable?
   "True when CLI `argv` under `env` should be forwarded to a per-project
    resident process."
   [argv env]
   (let [argv (vec argv)
-        [g sub] argv
+        ;; the group is the first positional, wherever the options are
+        [g sub] (or (:args (parsed argv env)) argv)
         before-dash (take-while #(not= "--" %) argv)]
     (boolean
      (and (not= "1" (get env "KIMUN_NO_RESIDENT"))
@@ -95,40 +99,10 @@
           (not (and (= "stores" g) (= "heartbeat" sub)))
           (not-any? #{"--help" "-h" "--version" "--stdin"} before-dash)))))
 
-(defn write-response!
-  "Writes response map `resp` to `w`: one JSON line, its `:output` replaced by
-   `:output-chars` (the length), then the output itself, raw. The output never goes
-   inside the JSON: escaped there, a 23 MB `declare read` passed the JSON reader's
-   20 M-char string limit, the client failed to parse it and silently ran the
-   command locally (2026-12-09)."
-  [^java.io.Writer w resp]
-  (let [output (:output resp)]
-    (.write w (str (json/generate-string (cond-> (dissoc resp :output)
-                                           (string? output) (assoc :output-chars (count output))))
-                   "\n"))
-    (when (string? output) (.write w ^String output))
-    (.flush w)))
-
-(defn read-response
-  "Reads a response written by `write-response!` from `r` (or a plain JSON line,
-   from an older resident): the map with `:output` back, or nil when empty."
-  [^BufferedReader r]
-  (when-let [line (.readLine r)]
-    (let [head (json/parse-string line true)]
-      (if-let [n (:output-chars head)]
-        (let [buf (char-array n)]
-          (loop [off 0]
-            (when (< off n)
-              (let [k (.read r buf (int off) (int (- n off)))]
-                (when (neg? k)
-                  (throw (ex-info "resident response ended early" {:expected n :read off})))
-                (recur (+ off k)))))
-          (-> head (dissoc :output-chars) (assoc :output (String. buf))))
-        head))))
-
 (defn send-request
   "Sends one JSON request map over Unix domain socket `sock-path` and returns
-   the response map (`read-response`), or nil on empty response."
+   the response map. Returns nil when not connected. Once the request has left
+   whole, any way of getting no response throws an `ex-info` with `:sent true`."
   [sock-path req]
   (let [addr (UnixDomainSocketAddress/of (str sock-path))
         ch (SocketChannel/open StandardProtocolFamily/UNIX)]
@@ -138,7 +112,10 @@
               r (BufferedReader. (Channels/newReader ch "UTF-8"))]
           (.write w (str (json/generate-string req) "\n"))
           (.flush w)
-          (read-response r)))
+          (let [[resp cause] (try [(link/read-response r) nil]
+                                  (catch Exception e [nil e]))]
+            (or resp
+                (throw (ex-info "the request was sent and no response came" {:sent true} cause))))))
       (finally
         (try (.close ch) (catch Throwable _ nil))))))
 
@@ -148,145 +125,133 @@
   (if-let [v (not-empty (get env "KIMUN_RESIDENT_IDLE_MS"))]
     (or (try (let [n (Long/parseLong (str/trim v))] (when (pos? n) n))
              (catch Throwable _ nil))
-        default-idle-ms)
-    default-idle-ms))
+        link/default-idle-ms)
+    link/default-idle-ms))
 
-(defn- spawn-resident!
-  "Spawns a detached `kimun.cli.resident` process for `root`, closing all
-   inherited file descriptors > 2 before `exec` so caller locks are never held."
-  [root paths env]
+(defn spawn-service!
+  "Starts the service process for `root` with environment `env`, closing all
+   inherited file descriptors > 2 before `exec` so caller locks are never held.
+   `opts`: `:idle-ms`, `:meta` (the file it describes itself in) and `:inherit-err?`."
+  [root paths env {:keys [idle-ms meta inherit-err? build]}]
   (fs/create-dirs (:dir paths))
-  (let [idle-ms (idle-ms-from env)
-        cmd (into ["sh" "-c"
+  (let [cmd (into ["sh" "-c"
                    "for fd in /proc/$$/fd/*; do n=${fd##*/}; case \"$n\" in ''|*[!0-9]*) ;; *) [ \"$n\" -gt 2 ] && eval \"exec ${n}>&-\" 2>/dev/null || true ;; esac; done; exec \"$@\""
                    "_"]
-                  (command/launch-command 'kimun.cli.resident
-                                          ["--root" root
-                                   "--socket" (:socket paths)
-                                   "--lock" (:lock paths)
-                                   "--idle-ms" (str idle-ms)]
-                                  {:config? true}))
+                  (link/service-command
+                   (cond-> ["--root" root
+                            "--socket" (:socket paths)
+                            "--lock" (:lock paths)
+                            "--idle-ms" (str idle-ms)
+                            "--build" (or build (link/build-id))]
+                     meta (into ["--meta" meta]))))
         pb (ProcessBuilder. ^java.util.List cmd)]
     (.directory pb (File. (str root)))
     (.redirectInput pb (ProcessBuilder$Redirect/from (File. "/dev/null")))
     (.redirectOutput pb ProcessBuilder$Redirect/DISCARD)
-    (.redirectError pb ProcessBuilder$Redirect/DISCARD)
+    (.redirectError pb (if inherit-err? ProcessBuilder$Redirect/INHERIT ProcessBuilder$Redirect/DISCARD))
     (let [pb-env (.environment pb)]
       (doseq [[k v] env]
         (when (and (string? k) (string? v))
           (.put pb-env k v))))
     (.start pb)))
 
-(def stale-answer
-  "The failure the CLI reports when the resident's answer cannot be trusted: it did not know the
-   command (a resident started before the command existed still serves its own older code;
-   `kimun graph cycles` answered `unknown subcommand` until the resident was restarted,
-   2026-12-13), or the answer is its own project load failing rather than a verdict on `argv`.
-   The command then runs locally, which is where the answer is right."
-  "the resident is running older code and does not know this command, or it is answering with its own project load; `kimun resident stop` clears it")
+(defn- ping
+  "The `ping` map of the service at `socket`, or nil."
+  [socket]
+  (try
+    (let [resp (send-request socket {:op "ping"})]
+      (when (true? (:ok resp)) resp))
+    (catch Throwable _ nil)))
 
-(defn stale-usage-answer?
-  "True when resident response `resp` is a usage failure that says the command is unknown: the
-   `cli/usage` envelope with exit 6 whose rendered output names an unknown (sub)command. Usage
-   comes from `argv` and the option specs only, never from the resident's session, so running
-   the same `argv` locally is always at least as right as the forwarded answer."
-  [resp]
-  (boolean
-   (and (= 6 (:exit resp))
-        (string? (:output resp))
-        (str/includes? (str (:output resp)) "unknown subcommand"))))
+(defn- stop-and-wait!
+  "Stops the service that answered `ping-map` at `socket`, after the request it is
+   running, and waits for its process to end."
+  [socket ping-map]
+  (try (send-request socket {:op "stop"}) (catch Throwable _ nil))
+  (when-let [pid (:pid ping-map)]
+    (let [handle (.orElse (java.lang.ProcessHandle/of (long pid)) nil)
+          deadline (+ (System/currentTimeMillis) 30000)]
+      (while (and handle (.isAlive handle) (< (System/currentTimeMillis) deadline))
+        (Thread/sleep 20)))))
 
-(def load-failure-types
-  "Error types that come from the resident loading (or reloading) the project, never from
-   `argv`: an R/A/B violation of the declarations under `kimun/`. A resident whose session state
-   is stale or half-reloaded answers an unrelated command with one of these (2026-12-14:
-   `models check` exited 3 `graph/bad-object-kind` through a descheduled resident and 0 with
-   `KIMUN_NO_RESIDENT=1`). Running the same `argv` locally is again at least as right."
-  #{"graph/bad-object-kind" "graph/undeclared-relation"})
+(def ^:private ready-timeout-ms
+  "How long a new service has to answer: a cold JVM loads in seconds."
+  60000)
 
-(defn stale-load-answer?
-  "True when resident response `resp` is a rejected answer (exit 3) whose rendered output carries
-   one of `load-failure-types`: the resident is reporting its own project load, not this command."
-  [resp]
-  (boolean
-   (and (= 3 (:exit resp))
-        (string? (:output resp))
-        (some #(str/includes? (str (:output resp)) %) load-failure-types))))
-
-(defn stale-answer?
-  "True when the resident's answer must not be trusted: it does not know the command
-   (`stale-usage-answer?`) or it is reporting its own project load (`stale-load-answer?`)."
-  [resp]
-  (or (stale-usage-answer? resp) (stale-load-answer? resp)))
-
-(defn resident-misses-group?
-  "True when the resident's `ping` map carries its frozen `:groups` and the group `argv` names is
-   one the local CLI knows (`local-groups`) but the resident does not: it started before that
-   group existed, so forwarding would only cost a round trip and a stale answer. `argv` that is
-   not a local group (an expression, a governed plugin) is never skipped, and a ping without
-   `:groups` (an older resident) skips nothing."
-  [ping argv local-groups]
-  (let [rg (set (:groups ping))
-        g (first argv)]
-    (boolean
-     (and (seq rg)
-          (seq local-groups)
-          (contains? (set local-groups) g)
-          (not (contains? rg g))))))
+(defn- drop-loser!
+  "Ends `proc`, the service this client started, when the one that answered `ping-map` is
+   another: left loading, it would take the lock as soon as the winner stops."
+  [^Process proc ping-map]
+  (when (and (:pid ping-map) (not= (.pid proc) (long (:pid ping-map))))
+    (.destroy proc)
+    (.waitFor proc 5 java.util.concurrent.TimeUnit/SECONDS)))
 
 (defn ensure-resident!
-  "Ensures a resident process is listening at `(:socket paths)` for `root`,
-   spawning one on demand and polling until ready. Returns the resident's `ping`
-   map when ready, else nil."
+  "Ensures a service of this build and protocol is listening at `(:socket paths)`
+   for `root`: one of another is stopped, and a missing one is spawned and polled
+   until ready. Returns its `ping` map when ready, else nil."
   [root paths env]
-  (let [ping (fn []
-               (try
-                 (let [resp (send-request (:socket paths) {:op "ping"})]
-                   (when (true? (:ok resp)) resp))
-                 (catch Throwable _ nil)))]
-    (or (ping)
-        (let [proc (spawn-resident! root paths env)
-              deadline (+ (System/currentTimeMillis) 10000)]
-          (loop []
-            (or (ping)
-                (cond
-                  (>= (System/currentTimeMillis) deadline) nil
-                  (not (.isAlive proc)) nil
-                  :else (do (Thread/sleep 20) (recur)))))))))
+  (let [build (link/build-id)
+        socket (:socket paths)
+        ours? (fn [p] (and (= link/protocol-version (:protocol p)) (= build (:build p))))
+        found (ping socket)]
+    (if (and found (ours? found))
+      found
+      (let [_ (when found (stop-and-wait! socket found))
+            proc (spawn-service! root paths env {:idle-ms (idle-ms-from env) :build build})
+            deadline (+ (System/currentTimeMillis) ready-timeout-ms)]
+        (loop []
+          (or (let [p (ping socket)]
+                (when (and p (ours? p))
+                  (drop-loser! proc p)
+                  p))
+              (cond
+                (>= (System/currentTimeMillis) deadline) nil
+                ;; 4: another client's service won the lock and is still loading; wait for it
+                (and (not (.isAlive proc)) (not= 4 (.exitValue proc))) nil
+                :else (do (Thread/sleep 20) (recur)))))))))
+
+(defn- interrupted
+  "The forwarded answer to a request that left and got no response: it may have
+   run, so it is neither retried nor run locally."
+  [argv env]
+  (let [fmt (or (:format (:opts (parsed argv env))) "json")
+        envelope (envelope/failure :resident/interrupted
+                                   "the service got the command and the connection ended with no answer: it may have run; check before running it again"
+                                   {:argv (vec argv)}
+                                   70)]
+    {:forwarded true :output (out/emit envelope fmt) :err "" :exit 70 :streamed false}))
 
 (defn try-forward
-  "Attempts to forward `argv` to the per-project resident. Returns
+  "Attempts to forward `argv` to the per-project service. Returns
    `{:forwarded true :output str :err str :exit n :streamed bool}` or
    `{:forwarded false}` when not forwardable, or `{:forwarded false :failure msg}` when
-   the resident or the transport failed (the caller then runs locally, and says so).
-   `local-groups` (the CLI's own `groups` keys) lets a resident that does not list a group be
-   skipped silently instead of answering for it."
-  ([argv env cwd] (try-forward argv env cwd nil))
-  ([argv env cwd local-groups]
-   (if-not (forwardable? argv env)
-     {:forwarded false}
-     (try
-       (let [root (project-root-fast argv cwd)
-             paths (runtime-paths env root)
-             ping (ensure-resident! root paths env)]
-         (if-not ping
-           {:forwarded false}
-           (if (resident-misses-group? ping argv local-groups)
-             {:forwarded false}
-             (if-let [resp (send-request (:socket paths)
-                                         {:op "run"
-                                          :argv (vec argv)
-                                          :env (into {} env)
-                                          :cwd (str cwd)})]
-               (cond
-                 (not (contains? resp :exit)) {:forwarded false}
-                 (stale-answer? resp) (throw (ex-info stale-answer {:resp resp}))
-                 :else {:forwarded true
-                        :output (:output resp)
-                        :err (:err resp)
-                        :exit (int (:exit resp))
-                        :streamed (boolean (:streamed resp))})
-               {:forwarded false}))))
+   the service could not be reached (the caller then runs locally, and says so). A
+   request that was sent whole is never run a second time: without an answer it is
+   the failure `resident/interrupted`."
+  [argv env cwd]
+  (if-not (forwardable? argv env)
+    {:forwarded false}
+    (try
+      (let [root (project-root-fast argv cwd)
+            paths (runtime-paths env root)]
+        (if-not (ensure-resident! root paths env)
+          {:forwarded false :failure "it did not start"}
+          (if-let [resp (send-request (:socket paths)
+                                      {:op "run"
+                                       :argv (vec argv)
+                                       :env (into {} env)
+                                       :cwd (str cwd)})]
+            (if-not (contains? resp :exit)
+              (interrupted argv env)
+              {:forwarded true
+               :output (:output resp)
+               :err (:err resp)
+               :exit (int (:exit resp))
+               :streamed (boolean (:streamed resp))})
+            {:forwarded false})))
       (catch Throwable t
-        {:forwarded false
-         :failure (or (ex-message t) (str (class t)))})))))
+        (if (:sent (ex-data t))
+          (interrupted argv env)
+          {:forwarded false
+           :failure (or (ex-message t) (str (class t)))})))))

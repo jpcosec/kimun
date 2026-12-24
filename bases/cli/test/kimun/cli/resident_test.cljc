@@ -1,9 +1,10 @@
 (ns kimun.cli.resident-test
-  "End-to-end tests for the thin CLI client (`kimun.face.cli.client`) and
-   per-project resident server (`kimun.cli.resident`): transparent
-   forwarding, single-instance lock, external file edit invalidation, idle
-   shutdown, `resident status|stop`, `KIMUN_NO_RESIDENT=1` bypass, storeless
-   invariants, and non-inheritance of caller file locks."
+  "End-to-end tests of the CLI client (`kimun.cli.client`) and the service it launches on
+   the JVM (`kimun.service.core`): forwarding, single-instance lock, external file edit
+   invalidation, idle shutdown, `resident status|stop`, `KIMUN_NO_RESIDENT=1` bypass,
+   storeless invariants, non-inheritance of caller file locks, replacement of a service of
+   another build and a sent request that is not run twice. Every service started here uses
+   a `KIMUN_RESIDENT_DIR` of its own and is stopped."
   (:require [babashka.fs :as fs]
             [babashka.process :as process]
             [cheshire.core :as json]
@@ -11,6 +12,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.client :as client]
+            [kimun.service-link.interface :as link]
             [kimun.test-util.interface :as ktu])
   (:import [java.io BufferedReader BufferedWriter]
            [java.net StandardProtocolFamily UnixDomainSocketAddress]
@@ -37,6 +39,36 @@
   (->> (str/split-lines (str (:err res)))
        (remove #(str/starts-with? % "WARNING: this project requires babashka "))
        (str/join "\n")))
+
+(defn- service-processes
+  "The live processes of services whose arguments name directory `rdir`."
+  [rdir]
+  (->> (iterator-seq (.iterator (java.lang.ProcessHandle/allProcesses)))
+       ;; /proc, whole: a JVM's classpath pushes the socket past what ProcessHandle keeps
+       (filter (fn [^java.lang.ProcessHandle h]
+                 (try (str/includes? (slurp (str "/proc/" (.pid h) "/cmdline")) (str rdir))
+                      (catch Exception _ false))))
+       vec))
+
+(defn- gone?
+  "True when no process of a service under `rdir` is left within ten seconds."
+  [rdir]
+  (let [deadline (+ (System/currentTimeMillis) 10000)]
+    (loop []
+      (cond
+        (empty? (service-processes rdir)) true
+        (> (System/currentTimeMillis) deadline) false
+        :else (do (Thread/sleep 50) (recur))))))
+
+(defn- tear-down!
+  "Stops the service of `root`, checks it ended (killing what did not) and deletes both."
+  [root rdir env]
+  (run-cli root env "resident" "stop")
+  (let [ended (gone? rdir)]
+    (doseq [^java.lang.ProcessHandle h (service-processes rdir)] (.destroyForcibly h))
+    (is ended "the service was stopped"))
+  (fs/delete-tree root)
+  (fs/delete-tree rdir))
 
 (defn- setup-project!
   "Creates a minimal storeless project with one declaration and one Markdown doc."
@@ -126,13 +158,11 @@
           (is (false? (get-in st [:json :data :running])))))
 
       (finally
-        (run-cli root env "resident" "stop")
-        (fs/delete-tree root)
-        (fs/delete-tree rdir)))))
+        (tear-down! root rdir env)))))
 
 (deftest resident-idle-shutdown-and-flock-non-leakage
   (let [{:keys [root rdir env]} (setup-project!)
-        idle-env (assoc env "KIMUN_RESIDENT_IDLE_MS" "400")
+        idle-env (assoc env "KIMUN_RESIDENT_IDLE_MS" "3000")
         lock-file (str (fs/path rdir "caller.lock"))]
     (try
       (testing "flock around bin/kimun does not deadlock consecutive calls"
@@ -144,14 +174,12 @@
           (is (= 0 (:exit c2)) (:err c2))))
 
       (testing "resident exits automatically after idle timeout"
-        (Thread/sleep 700)
+        (is (gone? rdir) "the service ended on its own")
         (let [st (run-cli root env "resident" "status")]
           (is (false? (get-in st [:json :data :running])))))
 
       (finally
-        (run-cli root env "resident" "stop")
-        (fs/delete-tree root)
-        (fs/delete-tree rdir)))))
+        (tear-down! root rdir env)))))
 
 (deftest resident-reuses-warm-session-for-governed-plugins
   (let [{:keys [root rdir env]} (setup-project!)]
@@ -176,12 +204,11 @@
           (is (= 1 (get-in st [:json :data :sessions])))))
 
       (finally
-        (run-cli root env "resident" "stop")
-        (fs/delete-tree root)
-        (fs/delete-tree rdir)))))
+        (tear-down! root rdir env)))))
 
 (defn- serve-fake
-  "Serves `answer-fn` on `srv` for `:run` ops and `ping` for `:ping`, until `srv` closes."
+  "Serves `answer-fn` on `srv` for `:run` ops and `ping` for `:ping` and `:status`, until `srv` closes.
+   `answer-fn` returning nil closes the connection without answering."
   [srv answer-fn ping]
   (let [server (Thread.
                 ^Runnable
@@ -192,110 +219,86 @@
                         (let [r (BufferedReader. (Channels/newReader c "UTF-8"))
                               w (BufferedWriter. (Channels/newWriter c "UTF-8"))]
                           (when-let [line (.readLine r)]
-                            (let [req (json/parse-string line true)
-                                  resp (if (= "ping" (:op req))
-                                         ping
-                                         (answer-fn req))]
-                              (.write w (str (json/generate-string resp) "\n"))
-                              (.flush w)))))
+                            (let [req (json/parse-string line true)]
+                              (when-let [resp (if (contains? #{"ping" "status"} (:op req)) ping (answer-fn req))]
+                                (.write w (str (json/generate-string resp) "\n"))
+                                (.flush w))))))
                       (recur)))))]
     (.setDaemon server true)
     (.start server)))
 
-(defn- with-fake-resident
-  "Binds a fake resident at `root`'s socket that answers `{:op :ping}` with `ping` (default: a
-   resident that lists no `:groups`, as an older one does) and every `:run` with
-   `(answer-fn req)`, calls `f` with `{:root :env}` and tears it down."
-  ([answer-fn f] (with-fake-resident answer-fn f {:ok true :pid 424242}))
+(defn- current-ping
+  "The `ping` of a service of this build."
+  []
+  {:ok true :pid 4242424 :protocol link/protocol-version :build (link/build-id)})
+
+(defn- with-fake-service
+  "Binds a fake service of this build (`ping` merged into its ping) at the socket of a
+   new project, answering every `:run` with `(answer-fn req)`, calls `f` with
+   `{:root :env}` and tears it down."
+  ([answer-fn f] (with-fake-service answer-fn f {}))
   ([answer-fn f ping]
-  (let [root (ktu/temp-dir "kimun-fake-proj-")
-        rdir (ktu/temp-dir "kr-")
-        env {"KIMUN_RESIDENT_DIR" (str rdir)}
-        sock (fs/path (:socket (client/runtime-paths (merge (into {} (System/getenv)) env) (str root))))
-        srv (ServerSocketChannel/open StandardProtocolFamily/UNIX)]
-    (fs/create-dirs (fs/path root "kimun"))
-    (spit (str (fs/path root "kimun" "p.clj"))
-          "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
-    (fs/create-dirs (fs/parent sock))
-    (.bind srv (UnixDomainSocketAddress/of (str sock)))
-    (serve-fake srv answer-fn ping)
+   (let [{:keys [root rdir env]} (setup-project!)
+         sock (fs/path (:socket (client/runtime-paths (merge (into {} (System/getenv)) env)
+                                                      (str (fs/real-path root)))))
+         srv (ServerSocketChannel/open StandardProtocolFamily/UNIX)]
+     (fs/create-dirs (fs/parent sock))
+     (.bind srv (UnixDomainSocketAddress/of (str sock)))
+     (serve-fake srv answer-fn (merge (current-ping) ping))
+     (try
+       (f {:root root :env env})
+       (finally
+         (.close srv)
+         (fs/delete-tree root)
+         (fs/delete-tree rdir))))))
+
+(deftest a-sent-request-without-an-answer-is-not-run-again
+  (let [runs (atom [])]
+    (with-fake-service
+      (fn [req] (swap! runs conj (:argv req)) nil)
+      (fn [{:keys [root env]}]
+        (let [res (run-cli root env "declare" "add" "--to" "kimun/notes.clj" "--context" "desk.notes"
+                           "(relation note \"A note.\")")]
+          (is (= 70 (:exit res)) (pr-str res))
+          (is (= "resident/interrupted" (get-in res [:json :error :type])) (pr-str res))
+          (is (str/includes? (str (get-in res [:json :error :message])) "may have run"))
+          (is (= 1 (count @runs)) "the request left once")
+          (is (not (fs/exists? (fs/path root "kimun" "notes.clj"))) "nothing ran locally"))))))
+
+(deftest a-service-of-another-build-is-replaced
+  (let [{:keys [root rdir env]} (setup-project!)]
     (try
-      (f {:root root :env env})
+      (let [root-real (str (fs/real-path root))
+            all-env (merge (into {} (System/getenv)) env)
+            paths (client/runtime-paths all-env root-real)
+            old (client/spawn-service! root-real paths all-env {:idle-ms 60000 :build "another-build"})
+            pid (fn [] (get-in (run-cli root env "resident" "status") [:json :data :pid]))
+            _ (loop [n 0]
+                (when (and (nil? (pid)) (< n 300))
+                  (Thread/sleep 100)
+                  (recur (inc n))))]
+        (is (= (.pid old) (pid)) "status reports the service without replacing it")
+        (let [res (run-cli root env "declare" "read")]
+          (is (= 0 (:exit res)) (:err res))
+          (is (= 1 (count (get-in res [:json :data :read-propositions])))))
+        (is (.waitFor old 10 java.util.concurrent.TimeUnit/SECONDS) "the old service ended")
+        (let [new-pid (pid)]
+          (is (some? new-pid))
+          (is (not= (.pid old) new-pid))
+          (is (= (link/build-id) (:build (client/send-request (:socket paths) {:op "ping"}))))))
       (finally
-        (.close srv)
-        (fs/delete-tree root)
-        (fs/delete-tree rdir))))))
+        (tear-down! root rdir env)))))
 
-(deftest a-resident-running-older-code-does-not-answer-for-the-cli
-  ;; The resident serves the code it loaded at start. After `kimun graph` was added, a live
-  ;; resident answered `unknown subcommand` and the CLI reported that answer (2026-12-13): the
-  ;; CLI now runs such a command locally instead, which is where the answer is right.
-  (with-fake-resident
-    (fn [_]
-      {:exit 6 :err "" :streamed false
-       :output (str (json/generate-string
-                     {:ok false
-                      :error {:type "cli/usage"
-                              :message "unknown subcommand `graph cycles`; known: "}})
-                    "\n")})
-    (fn [{:keys [root env]}]
-      (let [res (run-cli root env "graph" "cycles")]
-        (is (= 0 (:exit res)) (pr-str res))
-        (is (str/includes? (str (:err res)) "older code") (pr-str (:err res)))
-        (is (true? (get-in res [:json :ok])) (pr-str res))
-        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))))
-
-(deftest a-residents-own-project-load-does-not-answer-for-the-cli
-  ;; 2026-12-14: a live resident with stale session state answered `models check`, `find x` and
-  ;; `graph export` with exit 3 `graph/bad-object-kind`, while the same argv was right locally.
-  ;; That error is the resident's own project load, so the CLI runs the command locally.
-  (with-fake-resident
-    (fn [_]
-      {:exit 3 :err "" :streamed false
-       :output (str (json/generate-string
-                     {:ok false :exit 3
-                      :error {:type "graph/bad-object-kind"
-                              :message "relation `p/isa` is :object and requires a non-literal object"}})
-                    "\n")})
-    (fn [{:keys [root env]}]
-      (let [res (run-cli root env "graph" "cycles")]
-        (is (= 0 (:exit res)) (pr-str res))
-        (is (str/includes? (str (:err res)) "could not answer") (pr-str (:err res)))
-        (is (true? (get-in res [:json :ok])) (pr-str res))
-        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))))
-
-(deftest a-resident-that-does-not-list-the-group-is-skipped-without-noise
-  ;; A resident freezes `groups` at start, so a group added later is not in its ping `:groups`.
-  ;; The client now skips forwarding for it silently: the local run answers and nothing is said
-  ;; on stderr, instead of a round trip that can only produce a stale `unknown subcommand`.
-  (with-fake-resident
-    (fn [_]
-      {:exit 6 :err "" :streamed false
-       :output (str (json/generate-string
-                     {:ok false
-                      :error {:type "cli/usage" :message "unknown subcommand `graph cycles`"}})
-                    "\n")})
-    (fn [{:keys [root env]}]
-      (let [res (run-cli root env "graph" "cycles")]
-        (is (= 0 (:exit res)) (pr-str res))
-        (is (= "" (cli-stderr res)) (pr-str (:err res)))
-        (is (= [["a" "b"]] (get-in res [:json :data])) (pr-str res))))
-    {:ok true :pid 424242 :groups ["declare" "eval"]}))
-
-(deftest a-resident-recovers-after-the-project-declarations-are-fixed
-  ;; 2026-12-14: a resident whose project load fails (`graph/bad-object-kind`) answered unrelated
-  ;; commands with that failure. The CLI now runs those locally, and the resident itself is not
-  ;; poisoned: once the declarations are fixed the next command reloads and answers.
-  (let [root (ktu/temp-dir "kimun-baddecl-proj-")
-        rdir (ktu/temp-dir "kr-")
-        env {"KIMUN_RESIDENT_DIR" (str rdir)}
-        decl (fs/path root "kimun" "p.clj")]
-    (fs/create-dirs (fs/path root "kimun"))
-    (spit (str decl) "(ns p)\n(relation isa \"object-only\" {:kind :object})\n(isa (at \"kimun/p.clj\") \"a-literal-object\")\n")
+(deftest a-service-recovers-after-the-project-declarations-are-fixed
+  ;; 2026-12-14: a resident whose project load fails (`graph/bad-object-kind`) went on
+  ;; answering with that failure. Once the declarations are fixed the next command reloads.
+  (let [{:keys [root rdir env]} (setup-project!)
+        decl (fs/path root "kimun" "tasks.clj")]
     (try
+      (spit (str decl) "(ns p)\n(relation isa \"object-only\" {:kind :object})\n(isa (at \"kimun/tasks.clj\") \"a-literal-object\")\n")
       (let [bad (run-cli root env "declare" "read")]
         (is (= 3 (:exit bad)) (pr-str bad))
-        (is (str/includes? (str (:err bad)) "could not answer") (pr-str (:err bad)))
+        (is (= "" (cli-stderr bad)) (pr-str (:err bad)))
         (is (= "graph/bad-object-kind" (get-in bad [:json :error :type])) (pr-str bad)))
       (spit (str decl) "(ns p)\n(relation isa \"A is a B.\")\n(isa a b)\n(isa b a)\n")
       (let [ok (run-cli root env "declare" "read")]
@@ -303,16 +306,11 @@
         (is (= "" (cli-stderr ok)) (pr-str (:err ok)))
         (is (true? (get-in ok [:json :ok])) (pr-str ok)))
       (finally
-        (run-cli root env "resident" "stop")
-        (fs/delete-tree root)
-        (fs/delete-tree rdir)))))
+        (tear-down! root rdir env)))))
 
 (deftest resident-status-names-the-groups-the-resident-does-not-know
-  ;; `resident status` now says which local groups the resident's frozen map lacks, so a stale
-  ;; resident (06 §resident) is visible without guessing why a group is answered locally.
-  (with-fake-resident
-    (fn [_]
-      {:ok true :pid 424242 :root "/tmp/x" :groups ["declare" "eval"] :sessions 0})
+  (with-fake-service
+    (fn [_] nil)
     (fn [{:keys [root env]}]
       (let [st (run-cli root env "resident" "status")
             data (get-in st [:json :data])]
@@ -320,4 +318,16 @@
         (is (true? (:stale? data)) (pr-str data))
         (is (some #{"graph"} (:missing-groups data)) (pr-str data))
         (is (not (some #{"declare"} (:missing-groups data))) (pr-str data))))
-    {:ok true :pid 424242 :groups ["declare" "eval"]}))
+    {:groups ["declare" "eval"]}))
+
+(deftest clients-that-start-together-share-one-service
+  (let [{:keys [root rdir env]} (setup-project!)]
+    (try
+      (let [runs (->> (range 3)
+                      (mapv (fn [_] (future (run-cli root env "declare" "read" "--format" "json"))))
+                      (mapv deref))]
+        (doseq [r runs]
+          (is (= 0 (:exit r)) (:err r))
+          (is (= "" (cli-stderr r)) "none gave up and ran locally"))
+        (is (= 1 (count (service-processes rdir))) "the ones that lost the lock are gone"))
+      (finally (tear-down! root rdir env)))))

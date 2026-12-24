@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.cli.main :as main]
-            [kimun.cli.sdk :as cli-sdk]
+            [kimun.service.sdk :as service-sdk]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.host.interface :as host]
             [kimun.http.core :as http]
@@ -19,7 +19,7 @@
 
 (def ^:private test-sdk
   "The SDK of the sessions under test."
-  cli-sdk/fns)
+  service-sdk/fns)
 
 (defn- setup-sample-project []
   (let [dir (fs/create-temp-dir {:prefix "kimun-sexpr-sdk-"})]
