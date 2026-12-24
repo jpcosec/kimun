@@ -54,7 +54,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
-            [kimun.models.interface.payload :as payload]))
+            [kimun.renderer.interface :as renderer]))
 
 (def store-file
   "The store manifest of an SLDB v1 store."
@@ -71,9 +71,9 @@
 
 (defn- yaml-map
   "`path` as a payload map, or nil when it is empty or not a mapping
-   (`kimun.lib.models.payload/read-file`: the ring contract keeps the parse out of `ops`)."
+   (`kimun.renderer.payload/read-file`: the ring contract keeps the parse out of `ops`)."
   [path]
-  (payload/read-file path))
+  (renderer/read-file path))
 
 (defn- store-manifest
   "`<store>/store.yaml` as a map. The only hard error of this namespace: without a readable

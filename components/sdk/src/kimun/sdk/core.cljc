@@ -33,8 +33,8 @@
             [kimun.proposition.interface :as props]
             [kimun.source-reading.interface.reading :as reading]
             [kimun.source-reading.interface.cache :as reading-cache]
-            [kimun.models.interface.extract :as extract]
-            [kimun.models.interface.projection :as projection]
+            [kimun.extractor.interface :as extractor]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.rdf.interface.process :as rdf-process]
             [kimun.rdf.interface.shapes :as rdf-shapes]
             [kimun.pkg.interface.resolver :as pkg-resolver]
@@ -310,7 +310,7 @@
                 cached-rts (:projection-roundtrips st)
                 computed (when (or (nil? cached-rep) (nil? cached-rts))
                            (when (seq projs)
-                             (projection/ingest-project db (sdk-files/repo-file-list root) read-now {:roundtrip? true})))
+                             (typed-document/ingest-project db (sdk-files/repo-file-list root) read-now {:roundtrip? true})))
                 base-rep (or cached-rep
                              (when computed (dissoc computed :ops :docs))
                              {:files 0 :read 0 :findings [] :per-projection []})
@@ -326,7 +326,7 @@
                 violations (vec (or (:results shape-res) []))]
             (if target
               (let [pn (:name target)
-                    linked (set (projection/linked-files db (sdk-files/repo-file-list root) target))
+                    linked (set (typed-document/linked-files db (sdk-files/repo-file-list root) target))
                     rts (filterv #(contains? linked (:path %)) all-rts)
                     per (filterv #(= pn (:projection %)) (:per-projection base-rep))
                     findings (filterv #(= pn (:projection %)) (:findings base-rep))]
@@ -361,7 +361,7 @@
                              (err/raise :projection/unknown
                                         (str "no projection named `" pn-str "`")
                                         {:projection pn-str})))
-                       (or (projection/find-projection-for-path db (sdk-files/repo-file-list root) norm)
+                       (or (typed-document/find-projection-for-path db (sdk-files/repo-file-list root) norm)
                            (err/raise :projection/unknown
                                       (str "no projection matches path `" norm "`")
                                       {:path norm})))
@@ -380,7 +380,7 @@
                            (string? (:base opts)) (:base opts)
                            :else (read-now norm))
                 base-raw (if (string? base-src)
-                           (->> (extract/extract-raw (get-in proj [:spec :template]) base-src)
+                           (->> (extractor/extract-raw (get-in proj [:spec :template]) base-src)
                                 (remove (fn [[_ v]] (or (nil? v) (= "" v))))
                                 (into {}))
                            {})
@@ -389,7 +389,7 @@
                                     (if (nil? v) (dissoc m k) (assoc m k v)))
                                   base-cleaned
                                   patch)
-                new-text (projection/render db (:name proj) merged)
+                new-text (typed-document/render db (:name proj) merged)
                 save-res (writer/guarded-save! @session-box reload-fn root norm
                                         {:content new-text
                                          :expected-hash (:expected-hash opts)
@@ -690,7 +690,7 @@
 
      'projection-rules
      (fn [proj-name]
-       (projection/projection-rules (current-db) (str proj-name)))
+       (typed-document/projection-rules (current-db) (str proj-name)))
 
      'projection-report
      (fn

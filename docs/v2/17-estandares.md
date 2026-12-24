@@ -40,7 +40,7 @@ Origen: la absorción de sldb en kimun, `SLDB_1/sala/2026-12-02-migracion-kimun/
 
 | Estándar | Rol en kimun | Estado | Reemplaza en sldb |
 |---|---|---|---|
-| **SHACL Core** (W3C) | Forma de cada clase: campos, cardinalidad, tipo, patrón y valores permitidos. `def-projection` lee sus facetas para la plantilla y los formularios | en uso (`lib/rdf/shapes.cljc`, `lib/models/projection.cljc`) | validadores pydantic, `field_schema` |
+| **SHACL Core** (W3C) | Forma de cada clase: campos, cardinalidad, tipo, patrón y valores permitidos. `def-projection` lee sus facetas para la plantilla y los formularios | en uso (`lib/rdf/shapes.cljc`, `components/typed-document`) | validadores pydantic, `field_schema` |
 | **SHACL-SPARQL y SHACL-AF** (W3C) | Restricciones entre campos y entre nodos, unicidad, agregaciones y reglas. Ya están encendidos: `pyshacl.validate(..., advanced=True)` en `adapters/semantic/kimun_semantic/ops.py` | disponible; acordado como el lugar de lo que SHACL Core no expresa, sin dialecto propio | `RuleDoc` |
 | **EARL 1.0** (W3C) | Describe el resultado de una prueba: `earl:Assertion` une quién la corrió, el `subject`, el `test` (`TestCase`) y su `result`, un `TestResult` con `outcome` (`passed`, `failed`, `cantTell`, `inapplicable`, `untested`) | compilado; vocabulario del aspecto de testeo de specIR (dueño, 2026-12-18) | — |
 | Hooks de kimun (`def-hook`) | Lo que depende de estado fuera del grafo (disco, git, tests) o que debe rechazar en caliente al escribir. No es un estándar: es la extensión prevista | en uso (`kernel/action/hooks.cljc`) | reglas procedimentales |

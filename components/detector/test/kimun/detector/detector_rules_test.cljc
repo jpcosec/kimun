@@ -18,7 +18,7 @@
             [kimun.action.interface.rules :as rules]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
-            [kimun.models.interface.projection :as projection]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.scxml.interface :as sm]
             [kimun.session.interface.session :as session]
             [kimun.detector.detector :as detector]
@@ -145,13 +145,13 @@
                    :put! (fn [k v]
                            (swap! puts inc)
                            (swap! store assoc k v))}
-        ing1 (projection/ingest-project db ["docs/a.md"] @texts {:roundtrip? false :cache cache-opt})
+        ing1 (typed-document/ingest-project db ["docs/a.md"] @texts {:roundtrip? false :cache cache-opt})
         puts-after-1 @puts
-        ing2 (projection/ingest-project db ["docs/a.md"] @texts {:roundtrip? false :cache cache-opt})
+        ing2 (typed-document/ingest-project db ["docs/a.md"] @texts {:roundtrip? false :cache cache-opt})
         hits-after-2 @hits
         _ (swap! hashes assoc "docs/a.md" "blob-2")
         _ (swap! texts assoc "docs/a.md" "# Updated\n")
-        ing3 (projection/ingest-project db ["docs/a.md"] @texts
+        ing3 (typed-document/ingest-project db ["docs/a.md"] @texts
                                         {:roundtrip? false
                                          :cache (assoc cache-opt :blob-hashes @hashes)})]
     (is (= 2 puts-after-1) "first ingest populates pass1 + pass2 cache entries")

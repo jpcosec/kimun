@@ -26,7 +26,7 @@
 
 (def parser-version
   "Version of the parser/extractor whose output the cache holds. Bump it to
-   change every parse contract (`kimun.lib.models.parse-contract`) when the
+   change every parse contract (`kimun.parse-contract.core`) when the
    structure produced for the same file+class changes (docs/v2/14 §18.6)."
   "1")
 

@@ -22,7 +22,7 @@
             [kimun.base.interface.err :as err]
             [kimun.name-resolution.interface.gate :as gate]
             [kimun.name-resolution.interface.resolve :as resolve]
-            [kimun.models.interface.projection :as projection]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.scxml.interface :as scxml]
             [kimun.session.engine :as engine]
             [kimun.session.repl :as repl]
@@ -1613,7 +1613,7 @@
              _ (try (hooks/check-policy! (:db @staging))
                     (catch Throwable e
                       (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
-             _ (try (projection/validate-projections! (:db @staging))
+             _ (try (typed-document/validate-projections! (:db @staging))
                     (catch Throwable e
                       (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
              {:keys [db engine]} (swap! state (fn [s]
@@ -1636,7 +1636,7 @@
          ;; One contribution policy or none: two :decide hooks would leave nobody
          ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
          (hooks/check-policy! (:db @staging))
-         (projection/validate-projections! (:db @staging))
+         (typed-document/validate-projections! (:db @staging))
          (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
                                           :hook-fns (:hook-fns @staging))]
            (sync-engine! engine db {:full-sync? true}))

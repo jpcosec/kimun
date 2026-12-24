@@ -7,12 +7,10 @@
   (:require [kimun.host.interface :as ports]
             [kimun.document-editor.interface :as authoring]
             [kimun.markdown.interface.blocks :as blocks]
-            [kimun.models.interface.descriptor :as descriptor]
-            [kimun.models.interface.edit :as edit]
-            [kimun.models.interface.extract :as extract]
-            [kimun.models.interface.projection :as projection]
-            [kimun.models.interface.render :as render]
-            [kimun.models.interface.validate :as validate]
+            [kimun.template.interface :as template]
+            [kimun.extractor.interface :as extractor]
+            [kimun.typed-document.interface :as typed-document]
+            [kimun.renderer.interface :as renderer]
             [kimun.session.interface.session :as session]
             [kimun.project-session.interface :as project-session]))
 
@@ -30,52 +28,52 @@
   "The `def-projection` of `db` that reads the project file `rel` under `root`
    (the most specific class wins), or nil."
   [db root rel]
-  (projection/find-projection-for-path db (project-session/repo-files root) rel))
+  (typed-document/find-projection-for-path db (project-session/repo-files root) rel))
 
 (defn assign-files
   "`{projection-name [rel…]}`: the project files under `root` each of `projs` reads."
   [db root projs]
-  (projection/assign-projection-files db (project-session/repo-files root) projs))
+  (typed-document/assign-projection-files db (project-session/repo-files root) projs))
 
 (defn raw-fields
   "The fields of `text` read with the template of projection `proj`, untyped."
   [proj text]
-  (extract/extract-raw (get-in proj [:spec :template]) text))
+  (extractor/extract-raw (get-in proj [:spec :template]) text))
 
 (defn descriptor
   "The model descriptor of projection `proj` in `db`."
   [db proj]
-  (projection/projection-descriptor db proj))
+  (typed-document/projection-descriptor db proj))
 
 (defn validate-descriptor!
   "Validates a model descriptor map `d`; raises when it is not one."
   [d]
-  (descriptor/validate! d))
+  (template/validate! d))
 
 (defn extract
   "The typed payload of `text` under model descriptor `d`."
   [d text]
-  (extract/extract d text))
+  (extractor/extract d text))
 
 (defn extract-raw
   "The untyped values (`{field value}`, string keys) that `template` captures from `text`."
   [template text]
-  (extract/extract-raw template text))
+  (extractor/extract-raw template text))
 
 (defn rev-fields
   "The fields of model descriptor `d` that a revision must fill."
   [d]
-  (edit/rev-fields d))
+  (template/rev-fields d))
 
 (defn render
   "The Markdown of `payload` under model descriptor `d`."
   [d payload]
-  (render/render d payload))
+  (renderer/render d payload))
 
 (defn validate
   "Validates `input` against model descriptor `d` in `mode`."
   [d input mode]
-  (validate/validate d input mode))
+  (renderer/validate d input mode))
 
 (defn headings
   "The heading blocks of Markdown `text`: `[{:title :level :lines [start end]}]`."

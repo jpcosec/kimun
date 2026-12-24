@@ -8,9 +8,9 @@ al: 2026-12-21
 # kimun — Modelos como clases, selectores y generación (Spec 16, Etapa A)
 
 > **Estado:** especificación de diseño objetivo (**Etapa A**, tarea `M1`). Los descriptores y
-> selectores viven en `kimun.models.*`; el modelo de documento vigente es la
+> selectores viven en los componentes `template`, `selector` y `document-model`; el modelo de documento vigente es la
 > `(def-projection …)` con su forma SHACL (`17-estandares.md §5`), y lo implementado de M1 está en
-> `lib.models.{subgraph,selector,selector-cst,capture,projection}`. El resto de M1 está pendiente
+> los componentes `document-model`, `selector` y `typed-document`. El resto de M1 está pendiente
 > (`K1`/`D0`).
 
 > **Autoridad:** subordinado a [`01-orden-filosofico.md`](01-orden-filosofico.md) y
@@ -95,7 +95,7 @@ Spec 16 separa ambas direcciones en dos modelos ortogonales sobre una misma clas
 En cumplimiento de la decisión 39 (`14 §9`), el spike [`R3-report.md`](../../runs/research/2026-10-08/R3-report.md)
 midió los tres candidatos sobre **428 documentos reales** de 5 modelos del desk (`AtomDoc` 219,
 `ChecklistDoc` 189, `TaskDoc` 18, `RitualDoc` 1, `PillDoc` 1) bajo `memcap` (3 GB), tomando
-`kimun.surface.models.extract/extract` como línea base (**543 docs, 542 ok, 1 error en
+`kimun.extractor.extract/extract` como línea base (**543 docs, 542 ok, 1 error en
 `desk/tasks/Board.md` por falta de `status`, 165 ms**):
 
 | candidato | paridad medida (428 docs) | tiempo (428 docs) | memoria RSS pico | portabilidad y reservas |

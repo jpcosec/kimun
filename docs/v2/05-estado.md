@@ -31,7 +31,7 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   si no poppler) da bloques con página y caja, y `kimun pdf ingest` escribe una proyección
   `<nombre>.pdf.md` derivada.
 - **Proyecciones y modelos** — `projection` (escritura transaccional con lock, rollback y
-  `prov:Activity`) y `models` (`def-projection` con forma SHACL, herencia de clases,
+  `prov:Activity`) y `typed-document` (`def-projection` con forma SHACL, herencia de clases,
   `fields get|set`, `extract|render|validate`, roundtrip con igualdad semántica aparte de la
   de bytes; `:edit-policy` acepta una política ODRL).
 - **Declaraciones y sesión** — `declare` y `session`: `declare

@@ -404,7 +404,7 @@ Dos gaps de `blocks.cljc` frente a CommonMark que el pod sí trae quedan decidid
 **Decisión 13: «usemos treesitter en todo lo que se pueda».** Markdown se lee **solo** con el pod: `kimun.markdown.ast/parse` es
 `kimun.markdown.cst-ast/parse`, y sin pod leer Markdown es `:markdown/parser-unavailable`
 (dice dónde buscó el pod y cómo apuntar `KIMUN_POD`). No hay respaldo nativo. El contrato de
-lectura (`kimun.models.parse-contract`) registra siempre `kimun.surface.markdown/treesitter`
+lectura (`kimun.parse-contract.core`) registra siempre `kimun.surface.markdown/treesitter`
 con la versión del pod.
 
 `kimun.markdown.cst-ast` segmenta con el CST de bloques del pod (`parse-block`) y aplica

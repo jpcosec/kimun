@@ -9,7 +9,7 @@
             [kimun.host.interface :as host]
             [kimun.analysis.interface.io :as analysis-io]
             [kimun.declaration.interface :as declare]
-            [kimun.models.interface.projection :as projection]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.notation.interface.spec-export :as spec-export]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.pkg.contracts :as contracts]
@@ -85,10 +85,10 @@
                {:notation "statechart" :read-spec spec-read/read-spec})]
       (is (true? (:ok res)) (pr-str (:findings res)))))
 
-  (testing "projection/ring3-descriptor over NoteDoc fixture satisfies Ring 3 contract"
+  (testing "typed-document/ring3-descriptor over NoteDoc fixture satisfies Ring 3 contract"
     (let [{:keys [session]} (project-session/open-project-session "test/fixtures/projection" {:memory true})
           snap-db (:db (session/snapshot session))
-          desc (projection/ring3-descriptor snap-db "NoteDoc")
+          desc (typed-document/ring3-descriptor snap-db "NoteDoc")
           sample-fields {"id" "note-contract"
                          "status" "active"
                          "title" "Contract Note"

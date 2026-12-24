@@ -1,7 +1,7 @@
 /-
   Kimun.Classes: Formalization of pure EDN class/mixin slot stripping (`compact-instance`)
   and default hydration (`expand-instance` / `match-class`) bounds & lossless roundtrip
-  (`src/kimun/lib/models/classes.cljc`).
+  (`components/triple-class/src/kimun/triple_class/core.cljc`).
 -/
 
 namespace Kimun.Classes

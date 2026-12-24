@@ -9,7 +9,7 @@
             [kimun.source-reading.interface.reading :as reading]
             [kimun.source-reading.interface.cache :as reading-cache]
             [kimun.graph.interface.db :as db]
-            [kimun.models.interface.projection :as projection]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
@@ -389,7 +389,7 @@
                                                 (cond-> {}
                                                   (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts))
                                                   (:no-disk-write? opts) (assoc :no-disk-write? true))))
-             ing (projection/ingest-project db (or (:paths opts) (repo-files root)) (project-reader root)
+             ing (typed-document/ingest-project db (or (:paths opts) (repo-files root)) (project-reader root)
                                             (cond-> {:roundtrip? false}
                                               (:known-ids opts) (assoc :known-ids (:known-ids opts))
                                               (:cache-opt rcache) (assoc :cache (:cache-opt rcache))))]
@@ -484,7 +484,7 @@
                                                    (cond-> {:no-disk-write? true}
                                                      (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
                 ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                      (projection/ingest-project db-retracted changed-vec (project-reader root)
+                      (typed-document/ingest-project db-retracted changed-vec (project-reader root)
                                                  (cond-> {:roundtrip? false}
                                                    (:cache-opt rcache) (assoc :cache (:cache-opt rcache)))))
                 _ (when rcache ((:flush! rcache)))

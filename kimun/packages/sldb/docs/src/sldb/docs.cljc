@@ -1,10 +1,10 @@
 (ns sldb.docs
   "SLDB Ring 3 package: Markdown document projections (`WorkItemDoc`,
    `SpecTaskDoc`, `ReviewNoteDoc`), semantic graph summary projection, and
-   synthetic corpus round-trip evaluator using `kimun.lib.models.projection`
+   synthetic corpus round-trip evaluator using `kimun.typed-document.core`
    under the uniform Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`."
   (:require [clojure.string :as str]
-            [kimun.models.interface.projection :as projection]
+            [kimun.typed-document.interface :as typed-document]
             [kimun.pkg.interface.contracts :as contracts]))
 
 (def work-item-template
@@ -105,12 +105,12 @@
   "Projects `fields-map` under named SLDB projection `proj-name` (`WorkItemDoc`,
    `SpecTaskDoc`, or `ReviewNoteDoc`) using the uniform Ring 3 envelope."
   [db {:keys [proj-name fields]}]
-  (projection/project-document db (or proj-name "WorkItemDoc") fields))
+  (typed-document/project-document db (or proj-name "WorkItemDoc") fields))
 
 (defn doc-descriptor
   "Returns a Ring 3 executable projection descriptor for `proj-name` over `sldb/onto`."
   [db proj-name]
-  (-> (projection/ring3-descriptor db proj-name)
+  (-> (typed-document/ring3-descriptor db proj-name)
       (assoc :id (symbol "sldb" (str/lower-case (str proj-name)))
              :requires-ontologies ['sldb/onto])))
 
@@ -155,7 +155,7 @@
    losses against `cataloged-losses`, and returns `{:files :read :findings
    :ops :roundtrips :uncataloged-losses}`."
   [db repo-paths read-now]
-  (let [ing (projection/ingest-project db repo-paths read-now {:roundtrip? true})
+  (let [ing (typed-document/ingest-project db repo-paths read-now {:roundtrip? true})
         rts (mapv :roundtrip (:docs ing))
         all-loss-keys (into #{} (mapcat :losses) rts)
         uncataloged (vec (sort (remove cataloged-losses all-loss-keys)))]

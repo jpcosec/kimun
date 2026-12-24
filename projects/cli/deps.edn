@@ -23,7 +23,11 @@
         kimun/languages    {:local/root "../../components/languages"}
         kimun/links        {:local/root "../../components/links"}
         kimun/markdown     {:local/root "../../components/markdown"}
-        kimun/models       {:local/root "../../components/models"}
+        kimun/template {:local/root "../../components/template"}
+        kimun/selector {:local/root "../../components/selector"}
+        kimun/extractor {:local/root "../../components/extractor"}
+        kimun/renderer {:local/root "../../components/renderer"}
+        kimun/typed-document {:local/root "../../components/typed-document"}
         kimun/notation     {:local/root "../../components/notation"}
         kimun/contributor  {:local/root "../../components/contributor"}
         kimun/declaration-files {:local/root "../../components/declaration-files"}

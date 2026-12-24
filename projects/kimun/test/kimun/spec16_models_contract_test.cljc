@@ -7,7 +7,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.models.interface.subgraph :as sg]))
+            [kimun.document-model.interface :as document-model]))
 
 (defn- repo-path
   "Resolve a repository-relative path inside the active working directory."
@@ -84,23 +84,23 @@
 (deftest spec16-hierarchy-derive-isa-and-selector-composition
   (let [fx (read-edn-rel "test" "fixtures" "models" "spec16_examples.edn")
         models (:models fx)
-        by-name (sg/index-models models)
-        h (sg/hierarchy models)]
+        by-name (document-model/index-models models)
+        h (document-model/hierarchy models)]
     (testing "Base DAG is acyclic and every :base reference resolves"
       (doseq [{:keys [model/name base]} models]
         (doseq [p base]
           (is (contains? by-name p) (str name " references missing base " p)))
-        (is (vector? (sg/ancestors-of by-name name)))))
+        (is (vector? (document-model/ancestors-of by-name name)))))
     (testing "Clojure derive/isa? inheritance works for transitive subclasses"
-      (is (sg/isa-model? h "ResumenTecnicoDoc" "ResumenDoc"))
-      (is (sg/isa-model? h "ResumenTecnicoDoc" "PrimitiveDoc"))
-      (is (sg/isa-model? h "ChecklistDoc" "PrimitiveDoc"))
-      (is (sg/isa-model? h "ResumenDigestView" "ResumenDoc"))
-      (is (not (sg/isa-model? h "ResumenDoc" "ResumenTecnicoDoc"))))
+      (is (document-model/isa-model? h "ResumenTecnicoDoc" "ResumenDoc"))
+      (is (document-model/isa-model? h "ResumenTecnicoDoc" "PrimitiveDoc"))
+      (is (document-model/isa-model? h "ChecklistDoc" "PrimitiveDoc"))
+      (is (document-model/isa-model? h "ResumenDigestView" "ResumenDoc"))
+      (is (not (document-model/isa-model? h "ResumenDoc" "ResumenTecnicoDoc"))))
     (testing "Anchoring selector composition appends parent steps and reindexes :outer-index deterministically"
-      (let [checklist-steps (sg/compose-selector by-name "ChecklistDoc")
-            resumen-steps (sg/compose-selector by-name "ResumenDoc")
-            resumen-tec-steps (sg/compose-selector by-name "ResumenTecnicoDoc")]
+      (let [checklist-steps (document-model/compose-selector by-name "ChecklistDoc")
+            resumen-steps (document-model/compose-selector by-name "ResumenDoc")
+            resumen-tec-steps (document-model/compose-selector by-name "ResumenTecnicoDoc")]
         (is (= [0 1 2 3 4] (mapv :outer-index checklist-steps)))
         (is (= ["front_matter" "heading" "heading" "paragraph" "bullet_list"]
                (mapv :outer-type checklist-steps)))
@@ -111,7 +111,7 @@
         (is (= "^\\QComplexity\\E$" (get-in resumen-tec-steps [4 :regex])))
         (is (= "^\\QTradeoffs\\E$" (get-in resumen-tec-steps [6 :regex])))))
     (testing "Generation projections compose independently from anchoring selectors"
-      (let [projs (sg/compose-projections by-name "ResumenTecnicoDoc")]
+      (let [projs (document-model/compose-projections by-name "ResumenTecnicoDoc")]
         (is (= #{:markdown/default :summary/technical} (set (keys projs))))
         (is (= ["id" "title" "summary" "complexity" "tradeoffs"]
                (get-in projs [:summary/technical :fields])))))))
