@@ -1,6 +1,7 @@
 (ns kimun.declaration-files.sdk
   "Retracting a persisted proposition from the SDK: `retract!`."
-  (:require [clojure.string :as str]
+  (:require [kimun.host.interface :as host]
+            [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.declaration-files.interface.declaration-files :as ops-decl]
@@ -46,7 +47,7 @@
                                   res (ops-decl/remove-form! [form]
                                                              {:to file :by by :actor by :reason (:reason opts)
                                                               :group (:group opts) :op :retract!}
-                                                             {:cwd (str root) :env (into {} (System/getenv))})
+                                                             {:cwd (str root) :env (host/env-map)})
                                   data (:data res)]
                               (when-not (:removed data)
                                 (err/raise :persist/not-persisted

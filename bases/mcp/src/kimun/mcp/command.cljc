@@ -7,10 +7,10 @@
   (:require [clojure.string :as str]
             [kimun.command.interface :as command]
             [kimun.envelope.interface :as env]
+            [kimun.host.interface :as host]
             [kimun.session-command.interface :as plugin]
             [kimun.mcp.extension :as extension]
-            [kimun.mcp.mcp :as mcp]
-            [kimun.mcp.sdk :as mcp-sdk]))
+            [kimun.mcp.mcp :as mcp]))
 
 (def spec
   "Options of the `mcp` group: `--extension 'CMD ARGS'` (repeatable), an MCP server
@@ -18,22 +18,25 @@
   {:extension {:ref "CMD" :desc "mcp: start CMD (an MCP server over stdio) and mount its tools; repeatable" :coerce [:string]}})
 
 (defn serve!
-  "Serves stdin to stdout until end of input; the tools run with the working directory and environment of `ctx`,
+  "Serves `*in*` to `*out*` until end of input; the tools run with the working directory,
+   environment and SDK of `ctx`, each message holding the turn of its `:service`,
    augmented by governed plugin commands marked `:mcp` in `<cwd>/kimun/`."
   ([ctx] (serve! ctx {}))
-  ([{:keys [env cwd]} opts]
+  ([{:keys [env cwd sdk-var service]} opts]
    (let [stdout *out*
-         stdin (java.io.BufferedReader. (java.io.InputStreamReader. System/in "UTF-8"))
-         governed (plugin/governed-mcp-tools cwd mcp-sdk/fns)
+         stdin (java.io.BufferedReader. *in*)
+         governed (host/in-turn service #(plugin/governed-mcp-tools cwd (command/sdk-of sdk-var)))
          exts (reduce (fn [acc cmd]
                         (let [taken (into (set (map :name (concat mcp/tools governed)))
                                           (comp (mapcat :tools) (map :name)) acc)]
-                          (if-let [e (binding [*out* *err*] (extension/start! cmd taken))]
+                          (if-let [e (binding [*out* *err*] (extension/start! cmd taken :env env :dir cwd))]
                             (conj acc e)
                             acc)))
                       [] (:extension opts))
          ctx {:env env
               :cwd cwd
+              :sdk sdk-var
+              :service service
               :version (:version (command/version-data))
               :extra-tools (into (vec governed) (mapcat :tools) exts)}]
      (try
@@ -41,7 +44,7 @@
          (loop []
            (when-let [line (.readLine stdin)]
              (when-not (str/blank? line)
-               (when-let [response (mcp/handle-line line ctx)]
+               (when-let [response (host/in-turn service #(mcp/handle-line line ctx))]
                  (.write ^java.io.Writer stdout (str response "\n"))
                  (.flush ^java.io.Writer stdout)))
              (recur))))

@@ -8,7 +8,8 @@
    omitted and always re-read. Storeless projects (no existing `.kimun/`
    directory) remain strictly read-only unless `:write? true` is explicitly
    requested."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -258,7 +259,7 @@
   ([root decl-sources {:keys [host blob-hashes cache-file write? no-disk-write? env mem-cache content-hash? max-stale]
                        :or {host default-host/host max-stale max-stale-entries}}]
    (let [disabled? (= "1" (or (get env "KIMUN_NO_READING_CACHE")
-                              (System/getenv "KIMUN_NO_READING_CACHE")))
+                              (host/getenv "KIMUN_NO_READING_CACHE")))
          hashes (when-not disabled?
                   (if (some? blob-hashes)
                     blob-hashes

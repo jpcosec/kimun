@@ -8,10 +8,14 @@ right command line.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import shutil
+import socket
 import stat
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -101,6 +105,28 @@ def kimun_bin(monkeypatch, fake_binary: Path) -> Path:
     monkeypatch.setenv("KIMUN_BIN", str(fake_binary))
     monkeypatch.delenv("FAKE_KIMUN_ANSWERS", raising=False)
     return fake_binary
+
+
+@pytest.fixture(autouse=True)
+def service_dir(request, monkeypatch, tmp_path_factory):
+    """A test of the real binary may launch a service: it gets its own
+    `KIMUN_RESIDENT_DIR`, and what runs there is stopped when it ends."""
+    if request.node.get_closest_marker("real") is None:
+        yield None
+        return
+    # short: the socket path under it has a limit of about 100 characters
+    rdir = Path(tempfile.mkdtemp(prefix="kr-"))
+    monkeypatch.setenv("KIMUN_RESIDENT_DIR", str(rdir))
+    try:
+        yield rdir
+    finally:
+        for sock in rdir.glob("kimun-resident/*/s"):
+            with contextlib.suppress(OSError), socket.socket(socket.AF_UNIX) as conn:
+                conn.settimeout(10)
+                conn.connect(str(sock))
+                conn.sendall(b'{"op": "stop"}\n')
+                conn.recv(4096)
+        shutil.rmtree(rdir, ignore_errors=True)
 
 
 def pytest_collection_modifyitems(config, items):

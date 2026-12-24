@@ -1,15 +1,17 @@
 (ns kimun.command.code-mode-worker
   "Subprocess worker entry point for `kimun code eval` (`bb -cp ... -m
-   kimun.command.code-mode-worker`): reads one EDN request `{:code :cwd :env :sdk}` from
-   stdin, wires the 11 read-only `sdk/*` adapters over `kimun.command.core/run`,
+   kimun.command.code-mode-worker`): reads one EDN request `{:code :cwd :env :sdk :socket
+   :eval}` from stdin, wires the 11 read-only `sdk/*` adapters over the commands, asked of the
+   service at `:socket` or, without one, run here by `kimun.command.core/run`,
    evaluates via `kimun.face.code-mode/eval-code`, and prints one EDN
    result envelope to stdout."
-  (:require [clojure.edn :as edn]
+  (:require [kimun.host.interface :as host]
+            [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.command.core :as core]
             [kimun.command.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
+            [kimun.service-link.interface :as link]
             [kimun.code-mode.interface.code-mode :as code-mode]))
 
 (defn- opt-val
@@ -96,11 +98,32 @@
     (let [{:keys [val err]} @p]
       (if err (throw err) val))))
 
-(defn- call-cli!
-  "Invokes read-only CLI command `argv` via `kimun.command.core/run`; returns `:data`
-   or raises `:code-mode/eval` carrying `:sdk-error`."
+(defn- local-envelope
+  "The envelope of CLI command `argv` run in this process."
   [env cwd sdk argv]
-  (let [envelope (:envelope (run-on-root-thread #(core/run argv env cwd {:sdk sdk})))]
+  ;; resolved on that thread too: on this one Babashka looks it up in the evaluated code
+  (:envelope (run-on-root-thread
+              #((requiring-resolve 'kimun.command.core/run) argv env cwd {:sdk sdk}))))
+
+(defn- service-envelope
+  "The envelope of CLI command `argv` as the service of `service` (`{:socket :eval}`) answers it."
+  [{:keys [socket] :as service} env cwd argv]
+  (let [resp (link/send-request socket {:op "run" :argv (vec argv) :env env :cwd cwd
+                                        :call true :eval (:eval service)})]
+    (if-let [out (:output resp)]
+      (edn/read-string {:default (fn [_ v] v)} out)
+      (err/raise :code-mode/eval (str "the service did not answer " (str/join " " argv)
+                                      (when-let [why (:error resp)] (str ": " why)))
+                 {:argv (vec argv)}))))
+
+(defn- call-cli!
+  "Runs read-only CLI command `argv`; returns `:data` or raises `:code-mode/eval` carrying
+   `:sdk-error`. `target` is `{:sdk sym}` to run it here, or `{:socket :eval}` to ask the
+   service."
+  [env cwd target argv]
+  (let [envelope (if (:socket target)
+                   (service-envelope target env cwd argv)
+                   (local-envelope env cwd (:sdk target) argv))]
     (if (:ok envelope)
       (:data envelope)
       (let [{:keys [type message data]} (:error envelope)]
@@ -109,8 +132,9 @@
                    {:sdk-error {:type type :message message :data data :exit (:exit envelope)}})))))
 
 (defn sdk-fns-for
-  "Builds the map of the 11 read-only `sdk/*` adapter functions bound to `env`, `cwd` and `sdk` (the SDK var of the calling base)."
-  [env cwd sdk]
+  "Builds the map of the 11 read-only `sdk/*` adapter functions bound to `env`, `cwd` and `target`
+   (`call-cli!`)."
+  [env cwd target]
   (let [about-impl
         (fn [term opts]
           (check-map-opts! "sdk/about" opts)
@@ -122,7 +146,7 @@
                        true (conj "--")
                        true (conj t)
                        (seq files) (into files))]
-            (call-cli! env cwd sdk argv)))
+            (call-cli! env cwd target argv)))
         about-path-impl
         (fn [path opts]
           (check-map-opts! "sdk/about-path" opts)
@@ -130,33 +154,33 @@
                 files (parse-files "sdk/about-path" opts)
                 argv (cond-> ["declare" "about" "--path" p]
                        (seq files) (-> (conj "--") (into files)))]
-            (call-cli! env cwd sdk argv)))]
+            (call-cli! env cwd target argv)))]
     {:catalog (fn [] code-mode/catalog)
      :read (fn
-             ([] (call-cli! env cwd sdk ["declare" "read"]))
+             ([] (call-cli! env cwd target ["declare" "read"]))
              ([opts]
               (let [files (parse-files "sdk/read" opts)
                     declared-only? (parse-bool "sdk/read" opts :declared-only)
                     argv (cond-> ["declare" "read"]
                            declared-only? (conj "--declared-only")
                            (seq files) (-> (conj "--") (into files)))]
-                (call-cli! env cwd sdk argv))))
+                (call-cli! env cwd target argv))))
      :anchors (fn
-                ([] (call-cli! env cwd sdk ["declare" "anchors"]))
+                ([] (call-cli! env cwd target ["declare" "anchors"]))
                 ([opts]
                  (let [files (parse-files "sdk/anchors" opts)
                        since (parse-opt-string "sdk/anchors" opts :since)
                        argv (cond-> ["declare" "anchors"]
                               since (into ["--since" since])
                               (seq files) (-> (conj "--") (into files)))]
-                   (call-cli! env cwd sdk argv))))
+                   (call-cli! env cwd target argv))))
      :terms (fn
-              ([] (call-cli! env cwd sdk ["declare" "terms"]))
+              ([] (call-cli! env cwd target ["declare" "terms"]))
               ([opts]
                (let [files (parse-files "sdk/terms" opts)
                      argv (cond-> ["declare" "terms"]
                             (seq files) (-> (conj "--") (into files)))]
-                 (call-cli! env cwd sdk argv))))
+                 (call-cli! env cwd target argv))))
      :about (fn
               ([term] (about-impl term {}))
               ([term opts] (about-impl term opts)))
@@ -165,19 +189,19 @@
                    ([path opts] (about-path-impl path opts)))
      :members (fn [pattern]
                 (let [pat (req-string "sdk/members" "pattern" pattern false)]
-                  (call-cli! env cwd sdk ["declare" "members" "--" pat])))
+                  (call-cli! env cwd target ["declare" "members" "--" pat])))
      :changed (fn
-                ([] (call-cli! env cwd sdk ["stores" "changed"]))
+                ([] (call-cli! env cwd target ["stores" "changed"]))
                 ([opts]
                  (check-map-opts! "sdk/changed" opts)
                  (let [since (parse-opt-string "sdk/changed" opts :since)
                        argv (cond-> ["stores" "changed"]
                               since (into ["--since" since]))]
-                   (call-cli! env cwd sdk argv))))
-     :seen (fn [] (call-cli! env cwd sdk ["stores" "seen"]))
+                   (call-cli! env cwd target argv))))
+     :seen (fn [] (call-cli! env cwd target ["stores" "seen"]))
      :grep (fn
               ([pattern] (let [p (req-string "sdk/grep" "pattern" pattern false)]
-                           (call-cli! env cwd sdk ["grep" "--" p])))
+                           (call-cli! env cwd target ["grep" "--" p])))
               ([pattern opts]
                (check-map-opts! "sdk/grep" opts)
                (let [p (req-string "sdk/grep" "pattern" pattern false)
@@ -197,7 +221,7 @@
                    (err/raise :code-mode/eval "sdk/grep :context must be an integer" {:fn "sdk/grep" :context context}))
                  (when (and (some? limit) (not (integer? limit)))
                    (err/raise :code-mode/eval "sdk/grep :limit must be an integer" {:fn "sdk/grep" :limit limit}))
-                 (call-cli! env cwd sdk (cond-> ["grep"]
+                 (call-cli! env cwd target (cond-> ["grep"]
                                       true (into (mapcat (fn [g] ["--glob" g]) globs))
                                       literal? (conj "--literal")
                                       ignore-case? (conj "--ignore-case")
@@ -205,24 +229,27 @@
                                       (some? limit) (into ["--limit" (str limit)])
                                       true (into ["--" p]))))))
      :health (fn
-               ([] (call-cli! env cwd sdk ["stores" "health"]))
+               ([] (call-cli! env cwd target ["stores" "health"]))
                ([opts]
                 (check-map-opts! "sdk/health" opts)
                 (let [full? (parse-bool "sdk/health" opts :full)
                       argv (cond-> ["stores" "health"]
                              full? (conj "--full"))]
-                  (call-cli! env cwd sdk argv))))}))
+                  (call-cli! env cwd target argv))))}))
 
 (defn evaluate-payload
-  "Evaluates a decoded worker request `{:code :cwd :env :sdk}` and returns a CLI envelope."
+  "Evaluates a decoded worker request `{:code :cwd :env :sdk :socket :eval}` and returns a CLI
+   envelope."
   [payload]
   (when-not (map? payload)
     (err/raise :code-mode/syntax "worker payload must be an EDN map" {:got (str (type payload))}))
-  (let [{:keys [code cwd env sdk]} payload
+  (let [{:keys [code cwd env sdk socket]} payload
         env' (into {} (for [[k v] (or env {}) :when (and k v)] [(str k) (str v)]))
-        cwd' (str (or cwd (System/getProperty "user.dir")))
+        cwd' (str (or cwd (host/cwd)))
         result (code-mode/eval-code {:code code
-                                     :sdk-fns (sdk-fns-for env' cwd' sdk)})]
+                                     :sdk-fns (sdk-fns-for env' cwd' (if socket
+                                                           {:socket socket :eval (:eval payload)}
+                                                           {:sdk sdk}))})]
     (env/ok "code eval" {:data result})))
 
 (defn namespaces-for
@@ -230,6 +257,7 @@
   [code sdk]
   (let [named (set (map second (re-seq #"sdk/([a-z-]+)" (str code))))]
     (cond-> []
+      (seq (disj named "catalog")) (conj 'kimun.command.core)
       (named "grep") (conj 'kimun.command.commands.grep)
       (some named ["read" "anchors" "terms" "about" "about-path" "members"]) (conj 'kimun.command.commands.declare)
       (some named ["changed" "seen" "health"]) (conj 'kimun.command.commands.stores (symbol (namespace sdk))))))
@@ -251,7 +279,7 @@
       (let [request (errors/wrap
                      (fn []
                        (let [payload (read-payload (slurp *in*))]
-                         (when (map? payload)
+                         (when (and (map? payload) (not (:socket payload)))
                            (run! require (namespaces-for (:code payload) (:sdk payload))))
                          (env/ok "code eval" {:data payload}))))
             _ (do (.write ^java.io.Writer stdout "ready\n")

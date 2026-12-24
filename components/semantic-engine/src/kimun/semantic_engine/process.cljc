@@ -14,7 +14,8 @@
    process is stopped and the call raises `:semantic/timeout`. A process found
    dead raises `:semantic/process-died` and the next call starts a new one. An
    error of the Python side is `:semantic/<type>` with `:message` and `:line`."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.java.io :as io]
@@ -51,20 +52,20 @@
             (some (fn [dir]
                     (when (fs/exists? (fs/path dir "adapters" "semantic")) (str dir)))
                   (iterate fs/parent (fs/parent f))))))
-      (System/getProperty "user.dir")))
+      (host/cwd)))
 
 (defn adapter-dir
   "The directory of the Python package `kimun_semantic`: `$KIMUN_SEMANTIC_ADAPTER` (the
    launcher of a bundle sets it to the copy it carries), else the one of the checkout."
   []
-  (or (not-empty (System/getenv "KIMUN_SEMANTIC_ADAPTER"))
+  (or (not-empty (host/getenv "KIMUN_SEMANTIC_ADAPTER"))
       (str (fs/path (repo-root) "adapters" "semantic"))))
 
 (defn python-path
   "The interpreter the adapter runs with: `$KIMUN_SEMANTIC_PYTHON`, else the
    venv of `adapter-dir`."
   []
-  (or (not-empty (System/getenv "KIMUN_SEMANTIC_PYTHON"))
+  (or (not-empty (host/getenv "KIMUN_SEMANTIC_PYTHON"))
       (str (fs/path (adapter-dir) ".venv" "bin" "python"))))
 
 (defn- stop!

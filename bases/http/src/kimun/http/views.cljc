@@ -10,7 +10,6 @@
             [kimun.base.interface.err :as err]
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
-            [kimun.http.sdk :as http-sdk]
             [kimun.command.interface :as command]
             [kimun.search.interface.search :as sdk-corpus]))
 
@@ -20,7 +19,7 @@
   (env/failure type message data exit))
 
 (defn run-command
-  "Runs `argv` through `kimun.command.interface/run`, with the SDK of this server
+  "Runs `argv` through `kimun.command.interface/run`, with the SDK of this server's `ctx`
    and `--format json` appended (or inserted before any `--` terminator);
    returns its envelope."
   [ctx argv]
@@ -30,7 +29,7 @@
         full (if (neg? idx)
                (into v extra)
                (-> (subvec v 0 idx) (into extra) (into (subvec v idx))))]
-    (:envelope (command/run full (or (:env ctx) {}) (str (or (:cwd ctx) ".")) {:sdk 'kimun.http.sdk/fns}))))
+    (:envelope (command/run full (or (:env ctx) {}) (str (or (:cwd ctx) ".")) (select-keys ctx [:sdk :service])))))
 
 (defn command-route
   "A route handler that runs a CLI command. `tokens` is the fixed command, e.g.
@@ -90,7 +89,7 @@
   (let [root (project-root-of ctx)]
     (project-session/with-project-session
      root
-     {:memory true :read-only true :sdk http-sdk/fns}
+     {:memory true :read-only true :sdk (command/sdk-of (:sdk ctx))}
      (fn [{:keys [session]}]
        (f (ops-models/session-db session) root)))))
 

@@ -26,6 +26,16 @@
 (defn- warn! [& parts]
   (binding [*out* *err*] (println (apply str "kimun mcp: " parts))))
 
+(defn- copy-errors!
+  "Copies the lines of `stream` to `*err*`, on another thread, until it ends."
+  [^java.io.InputStream stream]
+  (future
+    (try
+      (with-open [r (java.io.BufferedReader. (java.io.InputStreamReader. stream "UTF-8"))]
+        (doseq [line (line-seq r)]
+          (binding [*out* *err*] (println line))))
+      (catch Exception _ nil))))
+
 (defn- rpc!
   "Sends request `method`/`params` to the extension `ext` and returns its parsed
    answer map, or throws ex-info `:mcp/extension-failed` when the process is
@@ -63,10 +73,14 @@
   "Starts the extension command `cmd` (a string, tokenized like a shell line),
    initializes it and lists its tools. Returns `{:ext … :tools [table entries]}`
    (entries carry `:extension`), or nil when it cannot be mounted (stderr
-   says why). `existing` is the set of tool names it may not shadow."
-  [cmd existing & {:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
+   says why). `existing` is the set of tool names it may not shadow. It runs in
+   directory `:dir` with `:env` over the environment of this process; its stderr is
+   copied to `*err*`."
+  [cmd existing & {:keys [timeout-ms env dir] :or {timeout-ms default-timeout-ms}}]
   (try
-    (let [proc (process/process (process/tokenize cmd) {:err :inherit})
+    (let [proc (process/process (process/tokenize cmd)
+                                (cond-> {} env (assoc :extra-env env) dir (assoc :dir (str dir))))
+          _ (copy-errors! (:err proc))
           ext {:cmd cmd :proc proc :timeout-ms timeout-ms :lock (Object.) :next-id (atom 0)
                :writer (java.io.OutputStreamWriter. ^java.io.OutputStream (:in proc) "UTF-8")
                :reader (java.io.BufferedReader. (java.io.InputStreamReader. ^java.io.InputStream (:out proc) "UTF-8"))}

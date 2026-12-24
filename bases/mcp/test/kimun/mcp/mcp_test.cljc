@@ -216,11 +216,13 @@
 (defn- exchange
   "Runs `bin/kimun mcp` in `dir`, writes `lines` to stdin, closes it; `{:out :err :exit}`."
   [dir lines]
-  (let [bin (str (fs/absolutize "bin/kimun"))
-        p (process/process {:dir dir :in (str (str/join "\n" lines) "\n") :out :string :err :string
-                            :extra-env {"USER" "tester"}} bin "mcp")
-        r @p]
-    {:out (:out r) :err (:err r) :exit (:exit r)}))
+  (ktu/with-service-dir
+   (fn [rdir]
+     (let [bin (str (fs/absolutize "bin/kimun"))
+           p (process/process {:dir dir :in (str (str/join "\n" lines) "\n") :out :string :err :string
+                               :extra-env {"USER" "tester" "KIMUN_RESIDENT_DIR" rdir}} bin "mcp")
+           r @p]
+       {:out (:out r) :err (:err r) :exit (:exit r)}))))
 
 (deftest the-process-speaks-json-rpc-over-stdio
   (let [dir (ktu/temp-dir "kimun-mcp-")

@@ -13,7 +13,7 @@
    A route handler receives the Ring request plus `:path-params`,
    `:query-params` (keyword keys, string values) and `:json` (the parsed body
    object of a POST with a body, keyword keys), and the ctx
-   `{:store :token :cwd :env :cors? :run :lock}`. It returns either an
+   `{:store :token :cwd :env :cors? :sdk :service :lock}`. It returns either an
    *envelope* (`kimun.envelope.core`), which the server serialises as JSON
    under the status given by `status-of`, or a Ring response map (it has
    `:status`), passed through. Anything that escapes is a failure envelope."
@@ -167,11 +167,16 @@
         request (assoc request :path-params params :json json
                        :query-params (parse-query (:query-string request)))
         refused (when-not (or failure bad-type?) (guard/check-inputs route request (guard/project-root (:cwd ctx))))
-        run (fn [] (errors/wrap #((:handler route) request ctx)))
+        answer (fn [] (errors/wrap #((:handler route) request ctx)))
+        ;; the turn first, then the write lock: a handler may take the lock inside its turn
+        run (fn [] (host/in-turn (:service ctx)
+                                 #(host/call-with (:env ctx) (:cwd ctx)
+                                                  (if (:write? route)
+                                                    (fn [] (locking (:lock ctx) (answer)))
+                                                    answer))))
         result (cond bad-type? (fail :serve/unsupported-media-type "A request body must be sent as Content-Type: application/json" {} 6)
                      failure failure
                      refused refused
-                     (:write? route) (locking (:lock ctx) (run))
                      :else (run))]
     (cond (and (map? result) (contains? result :status))
           (update result :headers #(merge {"Content-Type" json-type} (cors-headers (:cors? ctx)) %))
@@ -180,9 +185,10 @@
 
 (defn handler
   "The Ring handler for `routes` (a vector of route entries) and config
-   `{:store path :token string-or-nil :cwd dir :env {} :cors? bool :run fn
-   :port n :bound-port deref-or-nil}` (`:run` is the command runner
-   `(fn [argv env cwd] {:envelope e})` injected by the caller;
+   `{:store path :token string-or-nil :cwd dir :env {} :cors? bool :sdk sym
+   :service map :port n :bound-port deref-or-nil}` (`:sdk` is the symbol of the SDK var of
+   the sessions and `:service` what the process shares with its commands, both from whoever
+   turns the server on;
    the port the server listens on is `:port`, else `@:bound-port`, else not
    compared). Order: OPTIONS preflight (exempt from auth; 204 with CORS
    headers, 404 when CORS is off), then without a token the `Host` check (403

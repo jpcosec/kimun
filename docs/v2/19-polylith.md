@@ -25,10 +25,11 @@ clojure -M:poly deps brick:rdf    # de quién depende un brick y quién depende 
   que hay que partir es el componente.
   El grupo de funciones que un componente ofrece a una sesión (`{:name :catalog :fns}`) es su
   `interface.sdk`. `sdk` define y compone los grupos sin conocer ninguno, cada base nombra los suyos
-  (`kimun.<base>.sdk`; `cli` usa el de `service`) y `project-session` recibe el compuesto en la opción `:sdk`.
+  (hoy `kimun.service.sdk`; `test-sdk` tiene el de los tests de componentes) y `project-session` recibe el compuesto en la opción `:sdk`.
 - **Base** (`bases/<nombre>/`): el puente a una API pública (`cli`, `service`, `http`, `mcp`). Lee la
-  entrada, delega en componentes y responde. Nadie la requiere: `service` alcanza a `http` y `mcp` con
-  `lazy-call`, y `cli` también, además del SDK de `service` para lo que corre en su proceso.
+  entrada, delega en componentes y responde. Ningún componente la requiere. `service` requiere a `http` y
+  `mcp`, los adaptadores que enciende y que reciben de él el SDK; `kimun.cli.local` requiere a los tres
+  para lo que la CLI corre en su proceso.
 - **Project** (`projects/<nombre>/deps.edn`): lo que se despliega. Es la lista de bricks que lleva,
   con `:local/root`, y no tiene código. Ahí se decide si algo va o no va, por ejemplo un lector de PDF.
   `projects/kimun` los lleva todos, es de donde sale el jar (`scripts/project_paths.clj`) y tiene los
@@ -61,7 +62,8 @@ lectores, vistas) no son bricks: los carga el componente `pkg` al correr.
   si no viene otro, a mano: `git tag -f stable-main SHA && git push -f origin stable-main`.
 - **`scripts/test_jvm.sh [FILTRO…]`** corre la suite completa en la JVM, repartida en procesos.
 - **`clojure -M:dev:test`** abre el REPL con todo el código.
-- **`bb lint`** revisa lo que `poly` no cubre (`03`); `bb arch`, que kimun se lee a sí mismo sin ciclos;
+- **`bb lint`** revisa lo que `poly` no cubre (`03`), entre otras cosas que un símbolo citado de otro
+  brick sea de su interface; `bb arch`, que kimun se lee a sí mismo sin ciclos;
   `bb kondo`, clj-kondo.
 
 La receta de la máquina compartida está en `docs/operacion-agentes.md`.

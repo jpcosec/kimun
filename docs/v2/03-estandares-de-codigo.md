@@ -14,8 +14,8 @@ al: 2026-12-24
 ## 1. Dependencias y estado
 
 Cómo se dividen los bricks y quién puede usar a quién es de Polylith (`19-polylith.md`) y lo
-comprueba `poly check`: un brick usa a otro solo por su interface, nunca a una base, y sin ciclos. No
-hay capas ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
+comprueba `poly check`: un brick usa a un componente solo por su interface, y sin ciclos. No hay capas
+ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
 
 - Un brick declara en su `deps.edn` toda librería que su `src` requiere.
 - Los bricks puros (`pure-bricks` en el script) no tienen `def` global mutable
@@ -23,6 +23,9 @@ hay capas ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
   (hash, normalización de texto, ids, reloj, ficheros) lo reciben como argumento (`host`), un
   protocolo de `kimun.host.core`.
 - `requiring-resolve` solo en los namespaces de `requiring-resolve-allowlist`.
+- Un símbolo citado `'kimun.<otro brick>…` en `src` nombra una interface (`kimun.<brick>.interface…`):
+  `poly check` no ve ese uso. Los namespaces que inyecta un intérprete (`interpreter-namespaces`) no son
+  bricks.
 - La sincronización incremental tiene un dueño (`sync-owner`).
 - Ningún brick pasa de `brick-loc-limit` líneas; los que ya pasaban solo pueden achicarse.
 

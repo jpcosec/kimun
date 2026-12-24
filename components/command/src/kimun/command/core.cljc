@@ -24,10 +24,11 @@
   "First token → group dispatch `(fn [subcommand args opts ctx] envelope)`,
    where `args` are the positional tokens after the subcommand. Command
    namespaces are loaded lazily so `--help` and single commands avoid loading
-   unrelated groups. The groups that need a base (`repl`, `serve`, `mcp`,
+   unrelated groups. The groups that need a base (`serve`, `mcp`,
    `resident`) are not here: the calling base adds them (`run`)."
   {"eval"     (fn [sub args opts ctx]
                 (lazy-call 'kimun.session-command.interface/eval-command (if (some? sub) (vec (cons sub args)) (vec args)) opts ctx))
+   "repl"     (fn [sub args opts ctx] (lazy-call 'kimun.session-command.interface/repl-dispatch sub args opts ctx))
    "plugins"  (fn [sub args opts ctx] (lazy-call 'kimun.session-command.interface/plugins-dispatch sub args opts ctx))
    "types"    (fn [sub args opts ctx] (lazy-call 'kimun.session-command.interface/types-dispatch sub args opts ctx))
    "view"     (fn [sub args opts ctx] (lazy-call 'kimun.session-command.interface/view-dispatch sub args opts ctx))
@@ -229,13 +230,14 @@
    `{:envelope e :fmt fmt}` without printing or exiting. Every error becomes a
    failure envelope through `kimun.command.errors/wrap`. `base` is what the
    calling base adds: `:sdk`, the symbol of the var with the SDK of its sessions,
+   `:service`, what the process that runs the command shares with it (nil: none),
    and `:groups`, its own command groups (same shape as `groups`)."
   [argv env cwd base]
   (let [argv (rewrite-pod-version (vec argv))
         parsed (errors/wrap #(args/parse argv env group-specs))]
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}
-      (let [ctx {:env env :cwd cwd :sdk-var (:sdk base)}
+      (let [ctx {:env env :cwd cwd :sdk-var (:sdk base) :service (:service base)}
             envelope (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))
                                           ctx argv (merge groups (:groups base))))
             help? (= "help" (:command envelope))]

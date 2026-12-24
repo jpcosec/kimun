@@ -10,7 +10,8 @@
    (L2-normalized vectors) when active, nil otherwise: a caller that gets nil stays lexical.
    A failing adapter makes the function return nil (the caller falls back), never throw.
    The process starts on first use, is reused by the whole bb process and stops with it."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [babashka.process :as p]
             [cheshire.core :as json]
             [clojure.java.io :as io]
@@ -36,13 +37,13 @@
 (defn python-path
   "The interpreter: `$KIMUN_EMBEDDINGS_PYTHON`, else the venv of `adapter-dir`."
   []
-  (or (not-empty (System/getenv "KIMUN_EMBEDDINGS_PYTHON"))
+  (or (not-empty (host/getenv "KIMUN_EMBEDDINGS_PYTHON"))
       (str (fs/path (adapter-dir) ".venv" "bin" "python"))))
 
 (defn active?
   "True when the adapter is installed and not switched off with `KIMUN_EMBEDDINGS=0`."
   []
-  (and (not= "0" (System/getenv "KIMUN_EMBEDDINGS"))
+  (and (not= "0" (host/getenv "KIMUN_EMBEDDINGS"))
        (fs/exists? (python-path))
        (fs/exists? (fs/path (adapter-dir) "kimun_embeddings.py"))))
 

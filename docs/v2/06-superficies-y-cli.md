@@ -328,25 +328,18 @@ Lo que supone del protocolo (sin poder contrastarlo con la especificación): `to
 
 ### resident
 
-`resident [status|stop|start]` levanta un servidor de sesión por proyecto (socket y lock en
-`/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). `kimun <grupo> …`
-lo usa cuando está vivo, y **eso congela el mapa de grupos del arranque**: un grupo añadido
-después no existe para el residente hasta que se reinicia. Comprobado el 2026-12-13 con el
-grupo `graph` recién escrito — en proceso fresco `graph data` contesta `:ok true`,
-`stats-nodes 5779`; por `bin/kimun` con el residente viejo, `cli/usage: unknown subcommand`
-(sin subcomandos conocidos).
+`resident [status|stop|start]` inspecciona, detiene o arranca el servicio del proyecto (socket y lock
+en `/run/user/<uid>/kimun-resident/<hash>/`, `--idle-ms` para apagarlo solo). Los demás comandos se le
+reenvían, también `serve`, `mcp`, `repl`, `eval --stdin` y `stores heartbeat`: su respuesta llega en
+partes, y `mcp` y `repl` retransmiten la entrada del cliente. Corren en el cliente `help`, `--help`,
+`version`, `resident` y `pod`. El servicio atiende una conexión por hilo con un solo turno de
+ejecución: un comando lo toma entero, un flujo por cada mensaje y `code eval` lo suelta mientras espera
+a su proceso, que le pregunta al servicio. No se apaga por inactividad con un flujo abierto; al
+detenerlo, los flujos terminan. `serve` escucha mientras su cliente siga conectado.
 
-Desde el 2026-12-14 el cliente no repite esa respuesta: `client/stale-answer?` reconoce las dos
-clases de respuesta que no son veredictos sobre `argv` — el `cli/usage` de comando desconocido
-(exit 6) y un fallo de carga del propio proyecto (`graph/bad-object-kind`,
-`graph/undeclared-relation`, exit 3) — avisa por stderr (`kimun: the resident could not answer
-(…); running locally`) y ejecuta el mismo `argv` en proceso. Y si el `ping` del residente anuncia
-sus `:groups` (los del arranque) y el grupo pedido no está, ni siquiera reenvía: ejecuta en
-proceso sin aviso. `resident status` informa además los `:groups` del residente y, si le faltan
-grupos locales, `:missing-groups` y `:stale? true`. `resident stop` deja de ser
-necesario para obtener una respuesta correcta; sigue siéndolo para que el residente cargue el
-mapa de grupos nuevo y vuelva a atender él, y vale para cualquier cara nueva que se agregue a
-`groups` en `main.cljc`.
+El cliente reemplaza al servicio de otro build o de otro protocolo. Una petición enviada que queda sin
+respuesta es `resident/interrupted` y no se repite; si no hay servicio, avisa por stderr y corre en
+proceso (`KIMUN_NO_RESIDENT=1` lo hace siempre). El contrato está en `kimun.service-link`.
 
 ### Recorrido observable de una mutación
 

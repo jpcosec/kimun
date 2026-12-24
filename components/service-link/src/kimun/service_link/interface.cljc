@@ -1,6 +1,6 @@
 (ns kimun.service-link.interface
   "What a client and the kimun service share: the version of the protocol, the framing of
-   a response, which build each one is, and how the service is launched."
+   requests and responses, which build each one is, and how the service is launched."
   (:require [kimun.service-link.core :as impl]))
 
 (def protocol-version
@@ -18,3 +18,7 @@
 (defn build-id "Delegates to `kimun.service-link.core/build-id`; see the component interface." [& args] (apply impl/build-id args))
 
 (defn service-command "Delegates to `kimun.service-link.core/service-command`; see the component interface." [& args] (apply impl/service-command args))
+
+(defn read-input "Delegates to `kimun.service-link.core/read-input`; see the component interface." [& args] (apply impl/read-input args))
+
+(defn send-request "Delegates to `kimun.service-link.core/send-request`; see the component interface." [& args] (apply impl/send-request args))

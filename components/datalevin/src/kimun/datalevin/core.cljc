@@ -3,7 +3,8 @@
    discovers a bundled/cached `dtlv` executable offline (never spawning the pod
    at namespace load time), opens durable LMDB connections with a schema it
    receives already translated, and executes transactions, Datalog queries, and `pull` lookups."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.err :as err]
             #?(:clj [babashka.pods :as pods])))
@@ -54,7 +55,7 @@
   "Discovery order for `dtlv`: `$KIMUN_DATALEVIN_POD`, bundled `<bb>/../lib/`,
    then cached `~/.babashka/pods` binaries."
   []
-  (let [env (System/getenv "KIMUN_DATALEVIN_POD")
+  (let [env (host/getenv "KIMUN_DATALEVIN_POD")
         bb (bb-executable)]
     (concat
      (when-not (str/blank? env) [env])

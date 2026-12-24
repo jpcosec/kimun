@@ -104,8 +104,7 @@
               'kimun.command.commands.vocab
               'kimun.command.commands.fields
               'kimun.command.commands.declare
-              'kimun.session-command.interface
-              'kimun.cli.repl]
+              'kimun.session-command.interface]
         merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
     (doseq [[k v] merged]
       (is (= v (get command/group-specs k)) (str "group-specs entry for " k)))))

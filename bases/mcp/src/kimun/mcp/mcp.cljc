@@ -391,13 +391,14 @@
 
 (defn- call-tool
   "The result of `tools/call` for a valid call: the envelope as JSON text, `isError` when it failed."
-  [tool arguments {:keys [env cwd]}]
-  (let [env-res (:envelope (command/run ((:argv tool) arguments) (or env {}) (str cwd) {:sdk 'kimun.mcp.sdk/fns}))]
+  [tool arguments {:keys [env cwd sdk service]}]
+  (let [env-res (:envelope (command/run ((:argv tool) arguments) (or env {}) (str cwd) {:sdk sdk :service service}))]
     {"content" [{"type" "text" "text" (json/generate-string env-res {:pretty true})}]
      "isError" (not (:ok env-res))}))
 
 (defn- dispatch-request
-  "The response of request `method` with `params` for `id`; `ctx` is `{:env :cwd :version}`."
+  "The response of request `method` with `params` for `id`; `ctx` is `{:env :cwd :version :sdk :service}`
+   (`:sdk` the symbol of the SDK var of its sessions)."
   [id method params ctx]
   (case method
     "initialize"

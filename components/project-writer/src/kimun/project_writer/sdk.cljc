@@ -398,7 +398,7 @@
        (fn [opts]
          (ensure-writable! "reanchor!")
          (let [{:keys [to form replaces]} (support/reanchor-form (first (support-input)) opts)
-               by (git/resolve-author (:by opts) (into {} (System/getenv)) (str root) "kimun-sdk")]
+               by (git/resolve-author (:by opts) (host/env-map) (str root) "kimun-sdk")]
            (assoc (writer/add-declaration! root @session-box reload-fn to form {:by by :reason (:reason opts) :replaces replaces})
                   :replaces replaces)))
 

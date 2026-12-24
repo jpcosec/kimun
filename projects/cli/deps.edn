@@ -3,6 +3,8 @@
         kimun/resources {:local/root "../../resources"}
         kimun/cli          {:local/root "../../bases/cli"}
         kimun/service      {:local/root "../../bases/service"}
+        kimun/http         {:local/root "../../bases/http"}
+        kimun/mcp          {:local/root "../../bases/mcp"}
         kimun/service-link {:local/root "../../components/service-link"}
         kimun/action       {:local/root "../../components/action"}
         kimun/anchoring    {:local/root "../../components/anchoring"}
@@ -10,6 +12,11 @@
         kimun/base         {:local/root "../../components/base"}
         kimun/clojure      {:local/root "../../components/clojure"}
         kimun/code         {:local/root "../../components/code"}
+        kimun/capabilities {:local/root "../../components/capabilities"}
+        kimun/document-model {:local/root "../../components/document-model"}
+        kimun/ontology-bridge {:local/root "../../components/ontology-bridge"}
+        kimun/specir-rdf   {:local/root "../../components/specir-rdf"}
+        kimun/specir-core  {:local/root "../../components/specir-core"}
         kimun/code-mode    {:local/root "../../components/code-mode"}
         kimun/amendment    {:local/root "../../components/amendment"}
         kimun/declaration  {:local/root "../../components/declaration"}

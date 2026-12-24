@@ -7,7 +7,8 @@
    canonical `db` hydration, PROV activities) and `DerivedEngine` (`sync!`,
    `query`, `verify`, `reset!`) for `:memory` and `:datalevin` backends."
   (:refer-clojure :exclude [reset!])
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
@@ -623,7 +624,7 @@
 (defn load-engine-configs
   "Loads optional external engine configurations from `$KIMUN_ENGINE_CONFIG`
    or `~/.config/kimun/engines.edn` (outside git). Returns `{}` when absent."
-  ([] (load-engine-configs (System/getenv "KIMUN_ENGINE_CONFIG")))
+  ([] (load-engine-configs (host/getenv "KIMUN_ENGINE_CONFIG")))
   ([explicit-path]
    (let [home (System/getProperty "user.home")
          p (or (when (and explicit-path (not (str/blank? explicit-path))) explicit-path)

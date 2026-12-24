@@ -4,7 +4,7 @@
    in-process one, and `stores init` works from it. Builds target/kimun.jar
    once if absent; spawns one bb at a time."
   (:require [kimun.test-util.interface :as ktu]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [babashka.fs :as fs]
             [babashka.process :as p]
             [cheshire.core :as json]
@@ -74,12 +74,20 @@
     (is (zero? (:exit r)) (:err r))
     dest))
 
+(def ^:private service-dir
+  "The `KIMUN_RESIDENT_DIR` of the running test: what a bundle launches is stopped after it."
+  (atom nil))
+
+(use-fixtures :each
+  (fn [t]
+    (ktu/with-service-dir (fn [dir] (reset! service-dir dir) (t)))))
+
 (defn- run-bundle-env
   "Runs `launcher` with `args` in `dir` with exactly `env` (no bb on PATH unless
    `env` puts it there); returns {:exit :out :err :ms}."
   [launcher dir env & args]
   (let [t0 (System/nanoTime)
-        r (apply p/shell {:dir dir :env env :out :string :err :string :continue true} launcher args)]
+        r (apply p/shell {:dir dir :env (assoc env "KIMUN_RESIDENT_DIR" @service-dir) :out :string :err :string :continue true} launcher args)]
     {:exit (:exit r) :out (:out r) :err (:err r) :ms (/ (- (System/nanoTime) t0) 1e6)}))
 
 (defn- run-bundle

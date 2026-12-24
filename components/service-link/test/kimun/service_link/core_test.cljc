@@ -4,12 +4,13 @@
   (:require [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
             [kimun.service-link.interface :as link])
-  (:import [java.io BufferedReader StringReader StringWriter]))
+  (:import [java.io BufferedReader ByteArrayOutputStream StringReader]
+           [java.nio.channels Channels]))
 
 (defn- roundtrip [resp]
-  (let [w (StringWriter.)]
-    (link/write-response! w resp)
-    (link/read-response (BufferedReader. (StringReader. (str w))))))
+  (let [out (ByteArrayOutputStream.)]
+    (link/write-response! (Channels/newChannel out) resp)
+    (link/read-response (BufferedReader. (StringReader. (.toString out "UTF-8"))))))
 
 (deftest responses-roundtrip-whatever-the-output
   (testing "small output with quotes, newlines and non-ASCII (one astral char)"
@@ -24,6 +25,18 @@
     (is (= {:ok true :pid 1} (roundtrip {:ok true :pid 1})))
     (is (= {:exit 0 :output "x"}
            (link/read-response (BufferedReader. (StringReader. (str (json/generate-string {:exit 0 :output "x"}) "\n"))))))))
+
+(deftest the-parts-of-a-response-arrive-before-its-closing
+  (let [out (ByteArrayOutputStream.)
+        ch (Channels/newChannel out)
+        seen (atom [])]
+    (link/write-response! ch {:part "out" :output "uno ñ\n"})
+    (link/write-response! ch {:part "err" :output "dos\n"})
+    (link/write-response! ch {:exit 0 :output ""})
+    (is (= {:exit 0 :output ""}
+           (link/read-response (BufferedReader. (StringReader. (.toString out "UTF-8")))
+                               (fn [part text] (swap! seen conj [part text])))))
+    (is (= [["out" "uno ñ\n"] ["err" "dos\n"]] @seen))))
 
 (deftest a-checkout-is-identified-by-its-sources
   (is (re-matches #"[0-9a-f]{64}" (link/build-id)))

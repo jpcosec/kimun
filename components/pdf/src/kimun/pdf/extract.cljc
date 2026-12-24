@@ -38,8 +38,8 @@
       directory, else under the checkout this namespace was loaded from
       (its source path on the classpath); nil when none resolves."
      []
-     (or (not-empty (System/getenv "KIMUN_PDF_EXTRACTOR"))
-         (script-at (System/getProperty "user.dir"))
+     (or (not-empty (host/getenv "KIMUN_PDF_EXTRACTOR"))
+         (script-at (host/cwd))
          (when-let [url (io/resource "kimun/pdf/extract.cljc")]
            (let [p (.getPath (java.net.URI. (str url)))
                  suffix "/components/pdf/src/kimun/pdf/extract.cljc"]
@@ -63,7 +63,7 @@
       adapter's venv python beside the script (`adapters/semantic/.venv`,
       which carries PyMuPDF since 2026-12-15), else `python3` on PATH."
      [script]
-     (or (not-empty (System/getenv "KIMUN_PDF_PYTHON"))
+     (or (not-empty (host/getenv "KIMUN_PDF_PYTHON"))
          (let [adapters-dir (-> script io/file .getParentFile .getParentFile)
                venv-python (io/file adapters-dir "semantic" ".venv" "bin" "python")]
            (when (.exists venv-python) (str venv-python)))

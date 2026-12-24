@@ -323,7 +323,7 @@
         pv-files (files pv)
         compuesto-pv (get pv-files "docs/compuesto.md")
         decisiones-pv (get pv-files "docs/decisiones.md")
-        mcp-ctx {:env env :cwd (str p) :version "dev"}
+        mcp-ctx {:env env :cwd (str p) :version "dev" :sdk 'kimun.service.sdk/fns}
         mcp-req (json/generate-string {"jsonrpc" "2.0" "id" 1 "method" "tools/call"
                                        "params" {"name" "kimun_declare_preview" "arguments" {}}})
         mcp-resp (json/parse-string (mcp/handle-line mcp-req mcp-ctx))

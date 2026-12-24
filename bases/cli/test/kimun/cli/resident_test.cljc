@@ -40,15 +40,12 @@
        (remove #(str/starts-with? % "WARNING: this project requires babashka "))
        (str/join "\n")))
 
-(defn- service-processes
-  "The live processes of services whose arguments name directory `rdir`."
-  [rdir]
-  (->> (iterator-seq (.iterator (java.lang.ProcessHandle/allProcesses)))
-       ;; /proc, whole: a JVM's classpath pushes the socket past what ProcessHandle keeps
-       (filter (fn [^java.lang.ProcessHandle h]
-                 (try (str/includes? (slurp (str "/proc/" (.pid h) "/cmdline")) (str rdir))
-                      (catch Exception _ false))))
-       vec))
+(defn- tear-down!
+  "Stops the service of `rdir`, checks it ended and deletes it and `root`."
+  [root rdir]
+  (is (ktu/stop-services! rdir) "the service was stopped")
+  (fs/delete-tree root)
+  (fs/delete-tree rdir))
 
 (defn- gone?
   "True when no process of a service under `rdir` is left within ten seconds."
@@ -56,19 +53,9 @@
   (let [deadline (+ (System/currentTimeMillis) 10000)]
     (loop []
       (cond
-        (empty? (service-processes rdir)) true
+        (empty? (ktu/service-processes rdir)) true
         (> (System/currentTimeMillis) deadline) false
         :else (do (Thread/sleep 50) (recur))))))
-
-(defn- tear-down!
-  "Stops the service of `root`, checks it ended (killing what did not) and deletes both."
-  [root rdir env]
-  (run-cli root env "resident" "stop")
-  (let [ended (gone? rdir)]
-    (doseq [^java.lang.ProcessHandle h (service-processes rdir)] (.destroyForcibly h))
-    (is ended "the service was stopped"))
-  (fs/delete-tree root)
-  (fs/delete-tree rdir))
 
 (defn- setup-project!
   "Creates a minimal storeless project with one declaration and one Markdown doc."
@@ -158,7 +145,7 @@
           (is (false? (get-in st [:json :data :running])))))
 
       (finally
-        (tear-down! root rdir env)))))
+        (tear-down! root rdir)))))
 
 (deftest resident-idle-shutdown-and-flock-non-leakage
   (let [{:keys [root rdir env]} (setup-project!)
@@ -179,7 +166,7 @@
           (is (false? (get-in st [:json :data :running])))))
 
       (finally
-        (tear-down! root rdir env)))))
+        (tear-down! root rdir)))))
 
 (deftest resident-reuses-warm-session-for-governed-plugins
   (let [{:keys [root rdir env]} (setup-project!)]
@@ -204,7 +191,7 @@
           (is (= 1 (get-in st [:json :data :sessions])))))
 
       (finally
-        (tear-down! root rdir env)))))
+        (tear-down! root rdir)))))
 
 (defn- serve-fake
   "Serves `answer-fn` on `srv` for `:run` ops and `ping` for `:ping` and `:status`, until `srv` closes.
@@ -287,7 +274,7 @@
           (is (not= (.pid old) new-pid))
           (is (= (link/build-id) (:build (client/send-request (:socket paths) {:op "ping"}))))))
       (finally
-        (tear-down! root rdir env)))))
+        (tear-down! root rdir)))))
 
 (deftest a-service-recovers-after-the-project-declarations-are-fixed
   ;; 2026-12-14: a resident whose project load fails (`graph/bad-object-kind`) went on
@@ -306,7 +293,7 @@
         (is (= "" (cli-stderr ok)) (pr-str (:err ok)))
         (is (true? (get-in ok [:json :ok])) (pr-str ok)))
       (finally
-        (tear-down! root rdir env)))))
+        (tear-down! root rdir)))))
 
 (deftest resident-status-names-the-groups-the-resident-does-not-know
   (with-fake-service
@@ -329,5 +316,5 @@
         (doseq [r runs]
           (is (= 0 (:exit r)) (:err r))
           (is (= "" (cli-stderr r)) "none gave up and ran locally"))
-        (is (= 1 (count (service-processes rdir))) "the ones that lost the lock are gone"))
-      (finally (tear-down! root rdir env)))))
+        (is (= 1 (count (ktu/service-processes rdir))) "the ones that lost the lock are gone"))
+      (finally (tear-down! root rdir)))))

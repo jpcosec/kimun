@@ -36,17 +36,20 @@
    for the store of `opts`/`ctx`, prints one banner line to stderr-free stdout
    and blocks until interrupted. `ctx` supplies `:env` and `:cwd`. Refuses to start (`cli/usage`)
    with an empty token, a non-loopback `--host` without a token, or `--cors`
-   without a token."
-  [_args opts {:keys [env cwd]}]
+   without a token. The server runs the commands with the SDK and `:service` of `ctx`."
+  [_args opts {:keys [env cwd sdk-var service]}]
   (let [port (parse-port (:port opts))
         token (http/resolve-token (:token opts) env)
         server (http/start! {:store (:store opts) :token token :cwd cwd :env env
+                             :sdk sdk-var :service service
                              :host (:host opts) :port port :cors? (boolean (:cors opts))
                              :max-body (parse-max-body (:max-body opts))})]
     (println (str "kimun serve on http://" (:host server) ":" (:port server)
                   " (store=" (or (:store opts) "auto") ", auth=" (if token "on (bearer token required)" "off") ")"))
     (flush)
     (try @(promise)
+         ;; the client left, or the service is stopping
+         (catch InterruptedException _ nil)
          (finally (http/stop! server)))
     (env/ok "serve" {:data {:host (:host server) :port (:port server)}})))
 

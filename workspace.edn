@@ -13,6 +13,4 @@
             "kimun" {:alias "kimun"}
             "cli" {:alias "cli" :test {:include []}}
             "core" {:alias "core" :test {:include []}}
-            "http" {:alias "http" :test {:include []}}
-            "mcp" {:alias "mcp" :test {:include []}}
             "service" {:alias "service" :test {:include []}}}}

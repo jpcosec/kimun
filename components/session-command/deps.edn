@@ -1,4 +1,6 @@
 {:paths ["src"]
- :deps {babashka/fs {:mvn/version "0.5.35"}}
+ :deps {babashka/fs {:mvn/version "0.5.35"}
+        cheshire/cheshire {:mvn/version "6.2.1"}
+        org.babashka/sci {:mvn/version "0.15.60"}}
  :aliases {:test {:extra-paths ["test"]
                   :extra-deps {}}}}

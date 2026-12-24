@@ -1,6 +1,9 @@
 (ns kimun.service-link.core
   "The link between a client and the service (docs/v2/drafts/diseno-servicio-y-cli.md): the
-   framing of a response, the identity of a build and the command that launches the service.
+   framing of requests and responses, sending one, the identity of a build and the command
+   that launches the service. A request is one JSON line, followed by `:input-chars` raw
+   characters of input when it says so. A response is any number of parts, each a
+   `{:part \"out\"|\"err\" :output-chars n}` line and its raw text, and one closing line.
    In a checkout the service runs on the JVM with the classpath of `projects/service`; in an
    installed bundle, with the runtime and jar of the client."
   (:require [babashka.fs :as fs]
@@ -9,49 +12,123 @@
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.command.interface :as command]
             [kimun.host.interface :as host])
-  (:import [java.io BufferedReader]))
+  (:import [java.io BufferedReader InputStream]
+           [java.net StandardProtocolFamily UnixDomainSocketAddress]
+           [java.nio ByteBuffer]
+           [java.nio.channels Channels SocketChannel WritableByteChannel]))
 
 (def protocol-version
   "The version of the protocol spoken over the socket. Raise it when a request or a
    response changes shape."
-  1)
+  2)
 
 (def default-idle-ms
   "Default inactivity timeout (5 minutes) before a service exits."
   300000)
 
+(defn- write-bytes!
+  "Writes the first `n` bytes of `b` to `ch`, directly: the streams of `Channels` share a lock
+   with a read that is blocked on the same socket."
+  [^WritableByteChannel ch ^bytes b n]
+  (let [buf (ByteBuffer/wrap b 0 (int n))]
+    (while (.hasRemaining buf)
+      (.write ch buf))))
+
+(defn- send-text!
+  "Writes string `s` to `ch` as UTF-8, one writer at a time."
+  [ch ^String s]
+  (let [b (.getBytes s "UTF-8")]
+    (locking ch
+      (write-bytes! ch b (alength b)))))
+
 (defn write-response!
-  "Writes response map `resp` to `w`: one JSON line, its `:output` replaced by
+  "Writes response map `resp` to channel `ch`: one JSON line, its `:output` replaced by
    `:output-chars` (the length), then the output itself, raw. The output never goes
    inside the JSON: escaped there, a 23 MB `declare read` passed the JSON reader's
    20 M-char string limit, the client failed to parse it and silently ran the
    command locally (2026-12-09)."
-  [^java.io.Writer w resp]
+  [ch resp]
   (let [output (:output resp)]
-    (.write w (str (json/generate-string (cond-> (dissoc resp :output)
-                                           (string? output) (assoc :output-chars (count output))))
-                   "\n"))
-    (when (string? output) (.write w ^String output))
-    (.flush w)))
+    (send-text! ch (str (json/generate-string (cond-> (dissoc resp :output)
+                                                (string? output) (assoc :output-chars (count output))))
+                        "\n"
+                        output))))
+
+(defn- read-chars
+  "Exactly `n` characters of `r` as a string."
+  [^BufferedReader r n]
+  (let [buf (char-array n)]
+    (loop [off 0]
+      (when (< off n)
+        (let [k (.read r buf (int off) (int (- n off)))]
+          (when (neg? k)
+            (throw (ex-info "resident response ended early" {:expected n :read off})))
+          (recur (+ off k)))))
+    (String. buf)))
 
 (defn read-response
-  "Reads a response written by `write-response!` from `r` (or a plain JSON line):
-   the map with `:output` back, or nil when empty."
-  [^BufferedReader r]
-  (when-let [line (.readLine r)]
-    (let [head (json/parse-string line true)]
-      (if-let [n (:output-chars head)]
-        (let [buf (char-array n)]
-          (loop [off 0]
-            (when (< off n)
-              (let [k (.read r buf (int off) (int (- n off)))]
-                (when (neg? k)
-                  (throw (ex-info "resident response ended early" {:expected n :read off})))
-                (recur (+ off k)))))
-          (-> head (dissoc :output-chars) (assoc :output (String. buf))))
-        head))))
+  "Reads a response from `r`: hands each part to `(on-part \"out\"|\"err\" text)` and returns
+   the closing map with `:output` back, or nil when the connection ended before it."
+  ([r] (read-response r nil))
+  ([^BufferedReader r on-part]
+   (when-let [line (.readLine r)]
+     (let [head (json/parse-string line true)
+           output (some->> (:output-chars head) (read-chars r))]
+       (if-let [part (:part head)]
+         (do (when on-part (on-part part output))
+             (recur r on-part))
+         (cond-> (dissoc head :output-chars)
+           output (assoc :output output)))))))
+
+(defn read-input
+  "The input that follows request `req` on `r`, or nil when it carries none."
+  [req r]
+  (some->> (:input-chars req) (read-chars r)))
+
+(defn- pump!
+  "Copies `in` to `ch` in a daemon thread and then closes the sending half of `ch`."
+  [^InputStream in ^SocketChannel ch]
+  (doto (Thread. ^Runnable
+                 (fn []
+                   (try
+                     (let [b (byte-array 8192)]
+                       (loop []
+                         (let [n (.read in b)]
+                           (when-not (neg? n)
+                             (write-bytes! ch b n)
+                             (recur)))))
+                     (.shutdownOutput ch)
+                     ;; the service closed first: what is left of the input has no reader
+                     (catch Throwable _ nil)))
+                 "kimun-stdin")
+    (.setDaemon true)
+    (.start)))
+
+(defn send-request
+  "Sends request map `req` over Unix domain socket `sock-path` and returns the response map,
+   or nil when not connected. Options: `:input`, a function called once connected whose string
+   goes with the request; `:stdin`, a stream relayed as it arrives after the request;
+   `:on-part`, what gets the parts of the response. Once the request has left whole, any way
+   of getting no response throws an `ex-info` with `:sent true`."
+  ([sock-path req] (send-request sock-path req {}))
+  ([sock-path req {:keys [input stdin on-part]}]
+   (let [addr (UnixDomainSocketAddress/of (str sock-path))
+         ch (SocketChannel/open StandardProtocolFamily/UNIX)]
+     (try
+       (when (.connect ch addr)
+         (let [r (BufferedReader. (Channels/newReader ch "UTF-8"))
+               text (when input (input))]
+           (send-text! ch (str (json/generate-string (cond-> req text (assoc :input-chars (count text))))
+                               "\n"
+                               text))
+           (when stdin (pump! stdin ch))
+           (let [[resp cause] (try [(read-response r on-part) nil]
+                                   (catch Exception e [nil e]))]
+             (or resp
+                 (throw (ex-info "the request was sent and no response came" {:sent true} cause))))))
+       (finally
+         (try (.close ch) (catch Throwable _ nil)))))))
 
 (defn- checkout-root
   "The checkout these sources are read from, or nil when they come from a jar."
@@ -136,4 +213,4 @@
     (into ["java" (str "-Dbabashka.config=" (fs/path root "bb.edn"))
            "-cp" (classpath root) "clojure.main" "-m" "kimun.service.core"]
           args)
-    (command/launch-command 'kimun.service.core args {:config? true})))
+    (host/launch-command "kimun.service.core" args {:config? true})))

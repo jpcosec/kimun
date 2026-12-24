@@ -10,18 +10,26 @@
             [cheshire.core :as json]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [clojure.test :refer [deftest is testing]]
+            [clojure.test :refer [deftest is testing use-fixtures]]
             [kimun.datalevin.interface :as datalevin]
             [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private root (str (fs/absolutize ".")))
 (def ^:private clean-env {"PATH" "/usr/bin:/bin"})
 
+(def ^:private service-dir
+  "The `KIMUN_RESIDENT_DIR` of the running test: what a bundle launches is stopped after it."
+  (atom nil))
+
+(use-fixtures :each
+  (fn [t]
+    (ktu/with-service-dir (fn [dir] (reset! service-dir dir) (t)))))
+
 (defn- run-bin
   "Executes extracted standalone `launcher` in `dir` under `env` and optional `stdin`."
   ([launcher dir env args] (run-bin launcher dir env args nil))
   ([launcher dir env args stdin]
-   (let [opts (cond-> {:dir (str dir) :env env :out :string :err :string :continue true}
+   (let [opts (cond-> {:dir (str dir) :env (assoc env "KIMUN_RESIDENT_DIR" @service-dir) :out :string :err :string :continue true}
                 stdin (assoc :in stdin))
          r (apply p/shell opts launcher args)]
      {:exit (:exit r) :out (:out r) :err (:err r)})))

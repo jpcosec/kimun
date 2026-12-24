@@ -1,20 +1,17 @@
-(ns kimun.cli.repl
+(ns kimun.session-command.repl
   "Ring 4 stateful S-expression REPL command (`kimun repl`): opens a live
    `kimun.project-session.core/open-project-session` (backed by Datalevin when
    available or Ring 0 Datalog in memory), reads Clojure forms from `*in*` until
    EOF or `:quit`/`(quit)`/`(exit)`, evaluates each expression persistently
-   against the evolving session DB, and emits one response line per form."
+   against the evolving session DB, and emits one response line per form. In the service it
+   holds the execution turn, released while it waits for the next form."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [kimun.envelope.interface :as envelope]
-            [kimun.session-command.interface :as plugin]
+            [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws]
             [sci.core :as sci]))
-
-(def spec
-  "CLI option spec for `kimun repl` (delegates shared flags to `plugin/spec`)."
-  {})
 
 (defn- quit-form?
   "True when `form` asks the REPL loop to exit (`:quit`, `(quit)`, `:exit`, `(exit)`)."
@@ -38,9 +35,11 @@
 (defn start
   "Runs the stateful S-expression REPL loop over `*in*`, returning a `:streamed`
    summary envelope at EOF or quit."
-  [_args opts {:keys [cwd]}]
+  [_args opts {:keys [cwd service]}]
   (let [fmt (or (:format opts) "json")]
-    (project-session/with-project-session cwd opts
+   (host/in-turn
+    service
+    #(project-session/with-project-session cwd opts
       (fn [{:keys [root session]}]
         (let [rdr (sci/reader *in*)
               eof (Object.)
@@ -48,10 +47,13 @@
               backend (project-session/session-backend session)
               evaluated (atom 0)]
           (loop []
-            (let [form (try
-                         {:ok true :form (sci/parse-next sci-ctx rdr {:eof eof})}
-                         (catch Throwable e
-                           {:ok false :error e}))]
+            (let [form (host/off-turn
+                        service
+                        (fn []
+                          (try
+                            {:ok true :form (sci/parse-next sci-ctx rdr {:eof eof})}
+                            (catch Throwable e
+                              {:ok false :error e}))))]
               (cond
                 (and (:ok form) (identical? (:form form) eof))
                 nil
@@ -93,7 +95,7 @@
                             :backend backend
                             :evaluated @evaluated
                             :summary (ws/summary session)}})
-            {:streamed true}))))))
+            {:streamed true})))))))
 
 (defn dispatch
   "Dispatches `kimun repl [start]`."

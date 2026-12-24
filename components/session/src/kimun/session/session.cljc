@@ -8,7 +8,8 @@
    `files`, `q`, `about`, `about-path`, `terms`, `typed`, `types`, `plugins`,
    `commands`, `relations`, `summary`, `help`), loads governed sources, and
    dispatches dynamic plugin commands."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.host.interface :as host]
+            [babashka.fs :as fs]
             [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -1252,8 +1253,8 @@
 (defn- vocab-cache-dir
   "Directory holding gzipped `vocab.*` Merkle snapshot EDN files, or nil when disabled."
   []
-  (when-not (= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE"))
-    (or (some-> (System/getenv "KIMUN_VOCAB_CACHE_DIR") not-empty)
+  (when-not (= "1" (host/getenv "KIMUN_NO_VOCAB_CACHE"))
+    (or (some-> (host/getenv "KIMUN_VOCAB_CACHE_DIR") not-empty)
         (str (fs/path (System/getProperty "user.home") ".cache" "kimun" (str "vocab-merkle-" vocab-snapshot-version))))))
 
 (defn- vocab-merkle-key
@@ -1317,7 +1318,7 @@
   "Returns `{:db ... :ctx-exports ...}` for `vocab` using the in-memory and disk
    Merkle snapshot caches when enabled, else invoking `build-fn`."
   [host vocab build-fn]
-  (if (= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE"))
+  (if (= "1" (host/getenv "KIMUN_NO_VOCAB_CACHE"))
     (build-fn)
     (let [vkey (vocab-merkle-key host vocab)
           mem-hit (get @vocab-snapshot-cache* vkey)]
@@ -1347,7 +1348,7 @@
                           (seq vocab)
                           (empty? (:propositions db0))
                           (empty? (:relations db0))
-                          (not= "1" (System/getenv "KIMUN_NO_VOCAB_CACHE")))
+                          (not= "1" (host/getenv "KIMUN_NO_VOCAB_CACHE")))
          vocab-snap (when vocab-fast?
                       (load-or-build-vocab-snapshot!
                        host vocab

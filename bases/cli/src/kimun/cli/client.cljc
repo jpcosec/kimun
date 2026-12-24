@@ -1,21 +1,19 @@
 (ns kimun.cli.client
   "Thin forwarding client of the kimun service: computes the project root without
    spawning git, locates the service of the project over a Unix domain socket or
-   starts it (replacing one of another build), forwards the command as one JSON
-   line, and runs in process when the service cannot be reached."
+   starts it (replacing one of another build), forwards the command (relaying stdin
+   and the parts of the answer of a stream one), and runs in process when the service
+   cannot be reached."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
-            [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.command.interface :as command]
             [kimun.envelope.interface :as envelope]
             [kimun.host.interface :as host]
             [kimun.out.interface.out :as out]
             [kimun.service-link.interface :as link])
-  (:import [java.io BufferedReader BufferedWriter File]
-           [java.lang ProcessBuilder$Redirect]
-           [java.net StandardProtocolFamily UnixDomainSocketAddress]
-           [java.nio.channels Channels SocketChannel]))
+  (:import [java.io File]
+           [java.lang ProcessBuilder$Redirect]))
 
 (defn- store-opt
   "Extracts `--store PATH` or `--store=PATH` from `argv`, or nil."
@@ -77,7 +75,7 @@
 
 (def ^:private non-forwardable-groups
   "Command groups that must execute locally rather than through the resident."
-  #{"help" "version" "repl" "serve" "mcp" "resident" "pod"})
+  #{"help" "version" "resident" "pod"})
 
 (defn- parsed
   "`argv` as `{:args :opts}`, or nil when it does not parse."
@@ -90,34 +88,27 @@
   [argv env]
   (let [argv (vec argv)
         ;; the group is the first positional, wherever the options are
-        [g sub] (or (:args (parsed argv env)) argv)
+        [g] (or (:args (parsed argv env)) argv)
         before-dash (take-while #(not= "--" %) argv)]
     (boolean
      (and (not= "1" (get env "KIMUN_NO_RESIDENT"))
           (seq argv)
           (not (contains? non-forwardable-groups g))
-          (not (and (= "stores" g) (= "heartbeat" sub)))
-          (not-any? #{"--help" "-h" "--version" "--stdin"} before-dash)))))
+          (not-any? #{"--help" "-h" "--version"} before-dash)))))
+
+(defn- stream-of
+  "Nil for a command that answers once; else `{:stdin bool}`: its answer arrives in parts
+   while it runs and, with `:stdin`, it reads the input as it arrives."
+  [argv env]
+  (let [[g sub] (:args (parsed argv env))]
+    (cond
+      (contains? #{"mcp" "repl"} g) {:stdin true}
+      (or (= "serve" g) (and (= "stores" g) (= "heartbeat" sub))) {:stdin false})))
 
 (defn send-request
-  "Sends one JSON request map over Unix domain socket `sock-path` and returns
-   the response map. Returns nil when not connected. Once the request has left
-   whole, any way of getting no response throws an `ex-info` with `:sent true`."
-  [sock-path req]
-  (let [addr (UnixDomainSocketAddress/of (str sock-path))
-        ch (SocketChannel/open StandardProtocolFamily/UNIX)]
-    (try
-      (when (.connect ch addr)
-        (let [w (BufferedWriter. (Channels/newWriter ch "UTF-8"))
-              r (BufferedReader. (Channels/newReader ch "UTF-8"))]
-          (.write w (str (json/generate-string req) "\n"))
-          (.flush w)
-          (let [[resp cause] (try [(link/read-response r) nil]
-                                  (catch Exception e [nil e]))]
-            (or resp
-                (throw (ex-info "the request was sent and no response came" {:sent true} cause))))))
-      (finally
-        (try (.close ch) (catch Throwable _ nil))))))
+  "Sends one request to the service at `sock-path` (`kimun.service-link`)."
+  ([sock-path req] (link/send-request sock-path req))
+  ([sock-path req opts] (link/send-request sock-path req opts)))
 
 (defn- idle-ms-from
   "Resolves resident idle timeout in ms from `env` (`KIMUN_RESIDENT_IDLE_MS`)."
@@ -213,45 +204,64 @@
 
 (defn- interrupted
   "The forwarded answer to a request that left and got no response: it may have
-   run, so it is neither retried nor run locally."
+   run, so it is neither retried nor run locally. On a stream command stdout belongs
+   to what it was saying, so this goes to stderr."
   [argv env]
   (let [fmt (or (:format (:opts (parsed argv env))) "json")
         envelope (envelope/failure :resident/interrupted
                                    "the service got the command and the connection ended with no answer: it may have run; check before running it again"
                                    {:argv (vec argv)}
-                                   70)]
-    {:forwarded true :output (out/emit envelope fmt) :err "" :exit 70 :streamed false}))
+                                   70)
+        text (out/emit envelope fmt)]
+    (cond-> {:forwarded true :output text :err "" :exit 70 :streamed false}
+      (stream-of argv env) (assoc :output nil :err (str text "\n")))))
+
+(defn- print-part!
+  "Prints `text`, a part of the answer named `part`, as it arrives."
+  [part text]
+  (binding [*out* (if (= "err" part) *err* *out*)]
+    (print text)
+    (flush)))
 
 (defn try-forward
   "Attempts to forward `argv` to the per-project service. Returns
    `{:forwarded true :output str :err str :exit n :streamed bool}` or
    `{:forwarded false}` when not forwardable, or `{:forwarded false :failure msg}` when
-   the service could not be reached (the caller then runs locally, and says so). A
-   request that was sent whole is never run a second time: without an answer it is
-   the failure `resident/interrupted`."
+   the service could not be reached (the caller then runs locally, and says so; `:input`
+   is what was already read of stdin). A request that was sent whole is never run a second
+   time: without an answer it is the failure `resident/interrupted`."
   [argv env cwd]
   (if-not (forwardable? argv env)
     {:forwarded false}
-    (try
-      (let [root (project-root-fast argv cwd)
-            paths (runtime-paths env root)]
-        (if-not (ensure-resident! root paths env)
-          {:forwarded false :failure "it did not start"}
-          (if-let [resp (send-request (:socket paths)
-                                      {:op "run"
-                                       :argv (vec argv)
-                                       :env (into {} env)
-                                       :cwd (str cwd)})]
-            (if-not (contains? resp :exit)
-              (interrupted argv env)
-              {:forwarded true
-               :output (:output resp)
-               :err (:err resp)
-               :exit (int (:exit resp))
-               :streamed (boolean (:streamed resp))})
-            {:forwarded false})))
-      (catch Throwable t
-        (if (:sent (ex-data t))
-          (interrupted argv env)
-          {:forwarded false
-           :failure (or (ex-message t) (str (class t)))})))))
+    (let [read-input (atom nil)]
+      (try
+        (let [root (project-root-fast argv cwd)
+              paths (runtime-paths env root)
+              stream (stream-of argv env)]
+          (if-not (ensure-resident! root paths env)
+            {:forwarded false :failure "it did not start"}
+            (if-let [resp (send-request
+                           (:socket paths)
+                           (cond-> {:op "run"
+                                    :argv (vec argv)
+                                    :env (into {} env)
+                                    :cwd (str cwd)}
+                             stream (assoc :stream true :stdin (:stdin stream)))
+                           (cond
+                             stream {:on-part print-part! :stdin (when (:stdin stream) System/in)}
+                             (:stdin (:opts (parsed argv env))) {:input #(reset! read-input (slurp *in*))}
+                             :else {}))]
+              (if-not (contains? resp :exit)
+                (interrupted argv env)
+                {:forwarded true
+                 :output (:output resp)
+                 :err (:err resp)
+                 :exit (int (:exit resp))
+                 :streamed (boolean (:streamed resp))})
+              {:forwarded false})))
+        (catch Throwable t
+          (if (:sent (ex-data t))
+            (interrupted argv env)
+            (cond-> {:forwarded false
+                     :failure (or (ex-message t) (str (class t)))}
+              @read-input (assoc :input @read-input))))))))

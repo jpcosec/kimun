@@ -9,6 +9,7 @@
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.detector.interface :as detector]
+            [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]
             [kimun.seen.interface :as ops-stores]))
 
@@ -100,7 +101,7 @@
   "`stores heartbeat [--interval SECONDS] [--beats N] [--full]`: repeats resident
    detector observations as NDJSON (`started`, `beat`|`error`, `stopped`) with
    `{:streamed true}` metadata."
-  [_args opts {:keys [env cwd]}]
+  [_args opts {:keys [env cwd service]}]
   (let [interval-ms (or (parse-interval (:interval opts))
                         (err/raise :cli/usage
                                    (str "--interval needs seconds between 0.1 and 86400, got `" (:interval opts) "`")
@@ -116,7 +117,9 @@
         full? (boolean (:full opts))
         data (detector/run-heartbeat! {:sdk (:sdk opts) :root root :sdir sdir
                                        :interval-ms interval-ms :beats beats :full? full?
-                                       :emit! emit-line! :guard guard})]
+                                       :emit! emit-line!
+                                       :guard (fn [thunk] (host/in-turn service #(guard thunk)))
+                                       :turn (fn [thunk] (host/in-turn service thunk))})]
     (with-meta (env/ok "stores heartbeat" {:data data})
       {:streamed true})))
 

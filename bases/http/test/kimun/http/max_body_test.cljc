@@ -15,7 +15,7 @@
 
 (deftest max-body-is-enforced-by-the-server
   (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :max-body 64
-                                        :env {}})
+                                        :env {} :sdk 'kimun.service.sdk/fns})
         url (str "http://127.0.0.1:" (:port srv) "/api/eval")
         post (fn [code] @(client/post url {:body (json/generate-string {"code" code})
                                            :headers {"content-type" "application/json"}}))]
@@ -30,7 +30,7 @@
 
 (deftest the-default-cap-is-2-mib
   (is (= (* 2 1024 1024) http/default-max-body))
-  (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :env {}})
+  (let [srv (http/start! routes/routes {:host "127.0.0.1" :port 0 :env {} :sdk 'kimun.service.sdk/fns})
         url (str "http://127.0.0.1:" (:port srv) "/api/eval")]
     (try
       (let [r @(client/post url {:body (json/generate-string {"code" (apply str (repeat (+ 10 http/default-max-body) "x"))})

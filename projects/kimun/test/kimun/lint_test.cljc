@@ -59,6 +59,13 @@
   (rejected? (brick-file "yaml" ")\n(defn f \"Doc.\" [d] (db/retract-source-files d []))\n")
              "incremental sync primitive db/retract-source-files"))
 
+(deftest a-quoted-symbol-of-another-brick-names-its-interface
+  (let [quoting (fn [sym] (brick-file "yaml" (str ")\n(def x \"Doc.\" '[" sym "])\n")))]
+    (rejected? (quoting "kimun.cli.main/run") "quoted symbol kimun.cli.main/run of another brick")
+    (rejected? (quoting "kimun.http.serve") "quoted symbol kimun.http.serve of another brick")
+    (accepted? (quoting "kimun.git.interface/now-iso kimun.git.interface.sdk/group"))
+    (accepted? (quoting "kimun.yaml.core/x kimun.declare.impl/emit kimun.session.impl/q kimun.code"))))
+
 (deftest ontology-terms-come-from-a-required-package
   (load-file script)
   (let [check @(resolve 'check-code/check-ontology-terms)

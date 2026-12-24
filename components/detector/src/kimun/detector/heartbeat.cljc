@@ -24,8 +24,10 @@
 (defn run-heartbeat!
   "Observes the project at `root` every `:interval-ms`, `:beats` times (nil: until the process
    is interrupted), handing each event map to `:emit!`. `:guard` runs one observation thunk and
-   returns `{:value v}`, or `{:error e}` for the `error` event. Returns `{:beats :errors}`."
-  [{:keys [sdk root sdir interval-ms beats full? emit! guard]}]
+   returns `{:value v}`, or `{:error e}` for the `error` event; `:turn` runs the opening of the
+   detector. An interrupt ends the loop. Returns `{:beats :errors}`."
+  [{:keys [sdk root sdir interval-ms beats full? emit! guard turn]
+    :or {turn (fn [thunk] (thunk))}}]
   (let [detector-box (atom nil)
         stop (promise)
         done (promise)
@@ -34,7 +36,7 @@
     (.addShutdownHook runtime hook)
     (try
       (emit! {:event "started" :started-at (git/now-iso) :interval-ms interval-ms :beats beats})
-      (let [det (detector/open-detector root {:tolerant? true :memory? true :sdk sdk})]
+      (let [det (turn #(detector/open-detector root {:tolerant? true :memory? true :sdk sdk}))]
         (reset! detector-box det)
         (loop [n 0 errors 0]
           (if (or (realized? stop) (and beats (>= n beats)))
@@ -52,7 +54,8 @@
                   errs' (if err (inc errors) errors)
                   n' (inc n)]
               (when-not (and beats (>= n' beats))
-                (deref stop interval-ms false))
+                (try (deref stop interval-ms false)
+                     (catch InterruptedException _ (deliver stop true))))
               (recur n' errs')))))
       (finally
         (when-let [d @detector-box]

@@ -1,4 +1,4 @@
-(ns kimun.command.launch
+(ns kimun.host.launch
   "How this process starts another kimun process: the same runtime (JVM or
    Babashka), the same classpath, another main namespace."
   (:require [babashka.fs :as fs]

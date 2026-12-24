@@ -91,13 +91,13 @@
    resolved one, else the working directory."
   []
   (let [cfg (System/getProperty "babashka.config")]
-    (if (str/blank? cfg) (System/getProperty "user.dir") (str (fs/parent cfg)))))
+    (if (str/blank? cfg) (host/cwd) (str (fs/parent cfg)))))
 
 (defn- home-dir
   "User home for the cache lookup: `:home` of `opts`, else the `HOME` of the
    effective environment, else the `user.home` property."
   [{:keys [home env]}]
-  (let [env (or env (System/getenv))]
+  (let [env (or env (host/env-map))]
     (or (when home (str home))
         (not-empty (get env "HOME"))
         (not-empty (System/getProperty "user.home")))))
@@ -130,7 +130,7 @@
    `:cache-root`."
   ([] (lookup-pod {}))
   ([{:keys [env root bb] :as opts}]
-   (let [env (or env (System/getenv))
+   (let [env (or env (host/env-map))
          env-val (not-empty (get env "KIMUN_POD"))
          platform (pod-platform opts)
          exe (exe-name-for platform)

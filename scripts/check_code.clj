@@ -1,6 +1,6 @@
 ;; What `bb lint` checks in the code and `poly check` does not (docs/v2/03-estandares-de-codigo.md):
-;; docstrings, declared libraries, state in pure bricks, brick size, dynamic requires, and the
-;; pkg.edn manifests of the data packages. Which brick uses which, only through interfaces and
+;; docstrings, declared libraries, state in pure bricks, brick size, dynamic requires, quoted
+;; symbols of other bricks (which `poly` does not see), and the pkg.edn manifests of the data packages. Which brick uses which, only through interfaces and
 ;; without cycles, is `clojure -M:poly check`.
 ;;   bb scripts/check_code.clj [ROOT…]     default: the bricks of this repo; exit 1 on any problem
 (ns check-code
@@ -99,7 +99,9 @@
 
 (def requiring-resolve-allowlist
   "Namespaces permitted to invoke `(requiring-resolve ...)`."
-  #{"kimun.cli.main"
+  #{"kimun.cli.local"
+    "kimun.cli.main"
+    "kimun.command.code-mode-worker"
     "kimun.command.core"
     "kimun.command.interface"
     "kimun.mcp.mcp"
@@ -164,6 +166,33 @@
   [ns-name]
   (second (re-find #"^kimun\.([a-z0-9\-]+)\." (str ns-name))))
 
+(def interpreter-namespaces
+  "Namespaces the interpreters inject into the code they run: named like the repo's, no brick."
+  #{"kimun.declare.impl" "kimun.session.impl" "kimun.code"})
+
+(defn- quoted-symbols
+  "Every symbol inside a quoted form of `forms`."
+  [forms]
+  (for [f (tree-seq coll? seq forms)
+        :when (and (seq? f) (= 'quote (first f)))
+        s (tree-seq coll? seq (second f))
+        :when (symbol? s)]
+    s))
+
+(defn- foreign-quoted
+  "The quoted symbols of `forms`, in a namespace of brick `brick`, that name another brick of
+   the repo other than through its interface: `poly` does not see such a use."
+  [brick forms]
+  (distinct
+   (for [s (quoted-symbols forms)
+         :let [target (or (namespace s) (name s))
+               other (brick-of target)]
+         :when (and other
+                    (not= other brick)
+                    (not (interpreter-namespaces target))
+                    (not (re-find #"^kimun\.[a-z0-9\-]+\.interface(\.|$)" target)))]
+     (str s))))
+
 (defn- brick-dir
   "The brick directory of `file` (`…/components/<x>` or `…/bases/<x>`), or nil."
   [file]
@@ -209,6 +238,8 @@
      (when-not (or (= ns-name sync-owner) (contains? sync-bricks brick))
        (map #(problem "incremental sync primitive " % " outside " sync-owner "/apply-incremental-files!")
             (sync-primitive-calls forms)))
+     (map #(problem "quoted symbol " % " of another brick: only its interface may be named")
+          (foreign-quoted brick forms))
      (when (and (has-requiring-resolve-call? forms) (not (requiring-resolve-allowlist ns-name)))
        [(problem "requiring-resolve outside the allowlist")]))))
 

@@ -2,8 +2,7 @@
   "The commands of kimun, the same for every base: argv, environment and working
    directory give the envelope."
   (:require [kimun.command.args :as args]
-            [kimun.command.core :as core]
-            [kimun.command.launch :as launch]))
+            [kimun.command.core :as core]))
 
 (def usage
   "Usage text shown by `kimun`, `kimun help` and `--help`."
@@ -58,9 +57,7 @@
   [argv opts ctx]
   ((requiring-resolve 'kimun.command.commands.declare/remove-form) argv opts ctx))
 
-(defn launch-command
-  "The command vector that runs `-main` of `main-ns` with `args` in a new process of
-   this same runtime and classpath. On Babashka, `:config? true` prefers the `bb.edn`
-   this process was started with over its classpath."
-  ([main-ns args] (launch/command main-ns args))
-  ([main-ns args opts] (launch/command main-ns args opts)))
+(defn sdk-of
+  "The `:sdk` function of the sessions, from `sym`, the var a base names its SDK with."
+  [sym]
+  (core/sdk-of sym))

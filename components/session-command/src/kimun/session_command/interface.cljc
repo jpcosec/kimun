@@ -1,6 +1,7 @@
 (ns kimun.session-command.interface
   "Runs the commands a session offers and lists them."
-  (:require [kimun.session-command.core :as impl]))
+  (:require [kimun.session-command.core :as impl]
+            [kimun.session-command.repl :as repl]))
 
 (defn dispatch-governed
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in `<root>/kimun/` or pinned via `kimun.lock.edn`."
@@ -26,6 +27,11 @@
   "Dispatches `kimun plugins [list|show NAME]`."
   [& args]
   (apply impl/plugins-dispatch args))
+
+(defn repl-dispatch
+  "Dispatches `kimun repl [start]`: forms from `*in*` against one live session."
+  [& args]
+  (apply repl/dispatch args))
 
 (def spec
   "Shared `babashka.cli` option specifications for `eval`, `repl`, `plugins`, and `types` plugin groups."

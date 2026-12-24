@@ -1,8 +1,10 @@
 (ns kimun.host.interface
   "What the platform gives: hashes, text normalization and segmentation, ids and lazy maps,
-   together in the `host` value."
+   together in the `host` value; who is calling, and how this process starts another."
   (:require [kimun.host.core :as impl]
+            [kimun.host.caller :as caller]
             [kimun.host.default :as default]
+            [kimun.host.launch :as launch]
             [kimun.host.hash :as hash]))
 
 (defn algorithm "Delegates to `kimun.host.core/algorithm`; see the component interface." [& args] (apply impl/algorithm args))
@@ -28,3 +30,22 @@
 (defn sha256-file "Delegates to `kimun.host.hash/sha256-file`; see the component interface." [& args] (apply hash/sha256-file args))
 
 (defn utf8-bytes "Delegates to `kimun.host.hash/utf8-bytes`; see the component interface." [& args] (apply hash/utf8-bytes args))
+
+(defn getenv "The variable `k` of the caller, or nil." [k] (caller/getenv k))
+
+(defn env-map "Every variable of the caller." [] (caller/env-map))
+
+(defn cwd "The working directory of the caller." [] (caller/cwd))
+
+(defn call-with "Runs `f` with `env` and `dir` as the caller's." [env dir f] (caller/call-with env dir f))
+
+(defn in-turn "Runs `f` holding the execution turn of `service`; without a service, just runs it." [service f] (caller/in-turn service f))
+
+(defn off-turn "Runs `f`, which only waits, with the execution turn of `service` released." [service f] (caller/off-turn service f))
+
+(defn launch-command
+  "The command vector that runs `-main` of `main-ns` with `args` in a new process of
+   this same runtime and classpath. On Babashka, `:config? true` prefers the `bb.edn`
+   this process was started with over its classpath."
+  ([main-ns args] (launch/command main-ns args))
+  ([main-ns args opts] (launch/command main-ns args opts)))

@@ -2,7 +2,8 @@
   "Who writes through an entry of kimun (docs/v2/principios.md, principle 6: what kimun writes
    for an entry carries an explicit author) and when: the author resolved from the environment
    and git, and the current instant as ISO-8601 text."
-  (:require [clojure.string :as str]
+  (:require [kimun.host.interface :as host]
+            [clojure.string :as str]
             [kimun.git.core :as git]))
 
 (defn resolve-author
@@ -25,4 +26,4 @@
   "The author of a write made through the SDK: `by`, else what `resolve-author`
    finds in the environment and `root`, else \"kimun-sdk\"."
   [root by]
-  (resolve-author by (into {} (System/getenv)) (str root) "kimun-sdk"))
+  (resolve-author by (host/env-map) (str root) "kimun-sdk"))

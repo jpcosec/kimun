@@ -56,7 +56,7 @@
   "Calls `(f base-url proj)` against a running server; always stops it."
   [config f]
   (let [proj (project)
-        server (h/start! (merge {:cwd proj :env env :token nil} config))]
+        server (h/start! (merge {:cwd proj :env env :token nil :sdk 'kimun.service.sdk/fns} config))]
     (try (f (str "http://127.0.0.1:" (:port server)) proj)
          (finally (h/stop! server)))))
 
