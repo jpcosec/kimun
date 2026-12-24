@@ -269,23 +269,8 @@ include:
   paths:
   - desk/tasks/task-el-paquete-instalado-no-encuentra-el-adaptador-semantico-aunque-kimun-semantic-python-exista-decidir.md
   - desk/tasks/task-declaraciones-generadas-que-git-ignora-decidir-como-las-lee-kimun-y-documentarlo.md
-  - desk/tasks/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio.md
-  - desk/tasks/task-partir-ports-en-git-tree-sitter-datalevin-y-host.md
-  - desk/tasks/task-partir-declare-por-lo-que-cada-parte-es.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio/preflight-1.md
-    name: review-task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio-preflight-1
-  - path: desk/reviews/task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio/bundle-1.md
-    name: review-task-deshacer-ops-cada-parte-queda-en-un-brick-con-nombre-propio-bundle-1
-  - path: desk/reviews/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio/preflight-1.md
-    name: review-task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio-preflight-1
-  - path: desk/reviews/task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio/bundle-1.md
-    name: review-task-deshacer-runtime-cada-parte-queda-en-un-brick-con-nombre-propio-bundle-1
-  - path: desk/reviews/task-partir-ports-en-git-tree-sitter-datalevin-y-host/bundle-1.md
-    name: review-task-partir-ports-en-git-tree-sitter-datalevin-y-host-bundle-1
-  - path: desk/reviews/task-partir-ports-en-git-tree-sitter-datalevin-y-host/preflight-1.md
-    name: review-task-partir-ports-en-git-tree-sitter-datalevin-y-host-preflight-1
   - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/preflight-1.md
     name: review-task-partir-declare-por-lo-que-cada-parte-es-preflight-1
   - path: desk/reviews/task-partir-declare-por-lo-que-cada-parte-es/bundle-1.md
