@@ -267,21 +267,12 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-base-y-project-service-en-la-jvm.md
   - desk/tasks/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion.md
   - desk/tasks/task-la-cli-queda-como-cliente-sin-componentes-y-el-release-trae-el-servicio.md
   - desk/tasks/task-test-de-paridad-entre-los-dos-evaluadores-de-declaraciones.md
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-base-y-project-service-en-la-jvm/preflight-1.md
-    name: review-task-base-y-project-service-en-la-jvm-preflight-1
-  - path: desk/reviews/task-base-y-project-service-en-la-jvm/bundle-1.md
-    name: review-task-base-y-project-service-en-la-jvm-bundle-1
-  - path: desk/reviews/task-la-logica-de-los-comandos-baja-a-su-componente/preflight-1.md
-    name: review-task-la-logica-de-los-comandos-baja-a-su-componente-preflight-1
-  - path: desk/reviews/task-la-logica-de-los-comandos-baja-a-su-componente/bundle-1.md
-    name: review-task-la-logica-de-los-comandos-baja-a-su-componente-bundle-1
   - path: desk/reviews/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion/bundle-1.md
     name: review-task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion-bundle-1
   - path: desk/reviews/task-todo-comando-pasa-por-el-servicio-con-flujo-y-un-turno-de-ejecucion/preflight-1.md
