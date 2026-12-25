@@ -73,3 +73,29 @@
              (by-id "lit:\"creadora\"@es"))))
     (testing "an untyped scalar keeps its entity as before"
       (is (= {:entity/id "lit:\"plain\"" :entity/kind :literal :entity/label "plain"} (by-id "lit:\"plain\""))))))
+
+(deftest tx-maps-give-the-db-back
+  (testing "db -> db->tx-data -> tx-maps->db preserves full canonical db including notes, projections, views, hooks, and contexts"
+    (let [kdb0 (db/transact (db/empty-db) h
+                            [{:op :def-relation :relation "depends-on" :context "eng" :doc "Dependency" :how :declared :by "jp"}
+                             {:op :def-relation :relation "mentions" :context "eng" :doc "Mentions"}
+                             {:op :def-type :name "DocType" :spec {:kind :markdown} :context "eng"}
+                             {:op :def-view :name "arch" :doc "Architecture view" :spec {:hierarchy "svc" :relations ["depends-on"]} :context "eng"}
+                             {:op :def-projection :name "card" :doc "Card projection" :spec {:class "Card" :shape "CardShape" :template "# {{title}}\n" :fields {"eng/title" {:placement :frontmatter :key "title"}}} :context "eng"}
+                             {:op :def-plugin :name "audit" :spec {:doc "Audit"} :context "eng"}
+                             {:op :def-command :plugin "audit" :name "check" :spec {:doc "Run check"} :context "eng"}
+                             {:op :def-hook :name "on-change" :doc "On change hook" :spec {:on #{:manual} :effect :calculate :scope :calculate :run (fn [_] nil)} :context "eng"}
+                             {:op :def-context :context "eng" :iri "https://example.org/eng/"}
+                             {:op :def-store-namespace :prefix "st" :iri "https://example.org/st/" :context "eng"}
+                             {:op :def-store-link :prefix "ext" :iri "https://example.org/ext/" :context "eng"}
+                             {:op :assert :r "depends-on" :a 'web :b 'api :context "eng" :how :declared :by "jp"}
+                             {:op :assert :r "mentions" :a "docs/alpha.md" :b 'SvcOne :context "eng" :how :observed :source {:path "docs/alpha.md"}}
+                             {:op :bind-type :target 'web :type "DocType" :context "eng"}])
+          p0 (first (:propositions kdb0))
+          kdb (db/transact kdb0 h
+                           [{:op :assert :r "depends-on" :a {:proposition (:id p0)} :b 'Core :replaces "old-1" :why "promoted" :context "eng"}])
+          tx (datalog/db->tx-data h kdb)
+          hydrated (datalog/tx-maps->db tx)]
+      (is (= kdb hydrated))
+      (is (= "docs/alpha.md" (some :prop/source-file tx)))
+      (is (= "old-1" (:replaces (last (:propositions hydrated))))))))

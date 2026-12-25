@@ -10,7 +10,6 @@
             [kimun.projection.write :as write]
             [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.sdk.interface :as sdk-compose]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]
             [kimun.project-files.interface.sdk :as project-files-sdk]))
@@ -134,7 +133,7 @@
         (try
           (let [res (:value (session/eval! session
                                            "(save-many! [{:path \"docs/a.md\" :content \"v2\\n\"} {:path \"docs/b.md\" :content \"created\\n\"}] {:actor \"alice\"})"))
-                acts (engine/list-activities (:engine @(:state session)))]
+                acts (session/activities session)]
             (is (true? (:ok res)))
             (is (= "v2\n" (slurp (str (fs/path root "docs" "a.md")))))
             (is (= "created\n" (slurp (str (fs/path root "docs" "b.md")))))

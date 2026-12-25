@@ -16,6 +16,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as host-default]
             [kimun.graph-query.interface :as graph-query]
+            [kimun.graph-store.interface :as graph-store]
             [kimun.query.interface.datalog :as datalog]
             [kimun.action.interface.hooks :as hooks]
             [kimun.graph.interface.db :as db]
@@ -26,7 +27,6 @@
             [kimun.name-resolution.interface.resolve :as resolve]
             [kimun.typed-document.interface :as typed-document]
             [kimun.scxml.interface :as scxml]
-            [kimun.session.engine :as engine]
             [kimun.session.sdk :as sdk]
             [kimun.graph.interface.shape-form :as shape-form]
             [kimun.graph.interface.types :as types]
@@ -170,56 +170,29 @@
   (fn [query & inputs]
     (apply graph-query/q (view-of state) query inputs)))
 
-(defn- sync-engine!
-  "Synchronizes kernel `db` into attached `EngineStore` `eng` (without clearing
-   unrelated state unless `opts` asks for `:full-sync?` / `:retract-sources`)."
-  [eng db opts]
-  (when eng
-    (engine/apply-delta! eng (assoc opts :db-after db))))
-
-(defn- delta-sync-opts
-  "Builds incremental `:delta-db` and `:seq-offset` options for `sync-engine!`
-   when `ops` only appends new `:assert` or `:def-relation` entries and
-   `prev-db` has no `:type-bindings`."
-  [prev-db db ops]
-  (let [before-n (count (:propositions prev-db))
-        after-n (count (:propositions db))
-        assert-n (count (filter #(= :assert (:op %)) ops))]
-    (if (and (seq ops)
-             (every? #(#{:assert :def-relation} (:op %)) ops)
-             (= (- after-n before-n) assert-n)
-             (empty? (:type-bindings prev-db)))
-      (let [new-props (subvec (:propositions db) before-n)
-            prev-rels (set (keys (:relations prev-db)))
-            new-rels (into {} (remove (comp prev-rels key)) (:relations db))
-            delta-db (assoc (db/empty-db)
-                            :propositions new-props
-                            :relations new-rels)]
-        {:delta-db delta-db :seq-offset before-n})
-      {})))
+(defn- backend
+  "Where the db of `state` is kept: `:database` or `:memory`."
+  [state]
+  (if (:store @state) :database :memory))
 
 (defn- session-write!
   "Applies `step` (db → db) to the live db of `state` as something said in the
-   session only: `:file-db` keeps the db the project files say, and `:session-steps`
-   what to say again over its next version. `opts` go to the engine, which
-   answers queries with it and stores nothing. Returns the new db."
-  [state step opts]
-  (let [{:keys [db engine]} (swap! state (fn [s]
-                                           (if (:engine s)
-                                             (-> s
-                                                 (assoc :file-db (or (:file-db s) (:db s)))
-                                                 (update :session-steps (fnil conj []) step)
-                                                 (update :db step))
-                                             (update s :db step))))]
-    (sync-engine! engine db (assoc opts :session-only? true))
-    db))
+   session only, which is never published: `:file-db` keeps the db the project
+   files say, and `:session-steps` what to say again over its next version. A state
+   being built (not `:open?`) just takes the step. Returns the new db."
+  [state step]
+  (:db (swap! state (fn [s]
+                      (if (:open? s)
+                        (-> s
+                            (assoc :file-db (or (:file-db s) (:db s)))
+                            (update :session-steps (fnil conj []) step)
+                            (update :db step))
+                        (update s :db step))))))
 
 (defn- transact-one!
   "Applies `op` to `:db` inside `state` atom under `host`, for this session only."
   [state host op]
-  (let [prev (:db @state)]
-    (session-write! state #(db/transact % host [op])
-                    (delta-sync-opts prev (db/transact prev host [op]) [op]))))
+  (session-write! state #(db/transact % host [op])))
 
 (defn- last-prop-of
   "Fetches the proposition just asserted or deduplicated in `db`."
@@ -666,26 +639,19 @@
         d-schema-fn
         (fn [] datalog/kimun-schema)
         d-backend-fn
-        (fn []
-          (if-let [eng (:engine @(get-state))]
-            (engine/engine-kind eng)
-            :memory))
+        (fn [] (backend (get-state)))
         d-transact-fn
         (fn [tx]
           (ensure-writable!)
           (let [cur-st (get-state)
-                items (vec tx)
-                eng (:engine @cur-st)
-                kind (if eng (engine/engine-kind eng) :memory)]
-            (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
-              (let [db (session-write! cur-st #(db/transact % host items) {})]
-                {:backend kind
-                 :propositions (count (:propositions db))})
-              (if eng
-                (engine/transact-raw! eng items)
-                (err/raise :session/invalid-arg
-                           "in-memory `d-transact!` expects kernel op maps `{:op ...}`"
-                           {:tx tx})))))]
+                items (vec tx)]
+            (when-not (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
+              (err/raise :session/invalid-arg
+                         "in-memory `d-transact!` expects kernel op maps `{:op ...}`"
+                         {:tx items}))
+            (let [db (session-write! cur-st #(db/transact % host items))]
+              {:backend (backend cur-st)
+               :propositions (count (:propositions db))})))]
     {'assert            assert-fn
      'def-relation      def-rel-fn
      'def-type          def-type-fn
@@ -758,7 +724,7 @@
                    ([files-node _path-fn _recipe] {:generated {:path-pattern (str (:files files-node))}}))
      'reading    (fn [_conjunto _reader] nil)
      'd-schema   (fn [] datalog/kimun-schema)
-     'd-backend  (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-kind eng) :memory))
+     'd-backend  (fn [] (backend (get-state)))
      'd-transact! (fn [tx]
                     (throw (ex-info "d-transact! must be invoked through session impl" {:tx tx})))
      'about      (fn ([target] (db/about (:db @(get-state)) (if (symbol? target) (str target) target)))
@@ -897,16 +863,51 @@
         (when (seq state-extra)
           (swap! target-state merge state-extra))))))
 
-(defn- resolve-engine
-  "The `EngineStore` of `session/open`: `:engine` when given, else in memory."
-  [host {:keys [engine]}]
-  (engine/open-warm! (or engine (engine/make-memory-engine host)) nil))
+(defn- unopened
+  "The state of `state` for a staging atom to build on: it neither publishes nor
+   keeps what is written as session steps."
+  [state]
+  (dissoc @state :open? :store :activities))
+
+(defn publish!
+  "Publishes what the files say, the one place a session does: `delta` is `{:db
+   :retract-sources :activity :watermark :full-sync?}`, without `:db` when only the
+   activity is new (the store builds on what it took before). A session without
+   store only keeps the activity; one that is not open takes nothing."
+  [{:keys [state]} {:keys [db activity] :as delta}]
+  (let [{:keys [open? store]} @state]
+    (cond
+      (not open?) nil
+      store (graph-store/enqueue! store db (dissoc delta :db))
+      activity (swap! state update :activities (fnil conj []) activity)))
+  nil)
+
+(defn activities
+  "The `prov:Activity` records of `session`, sorted by `:at`: the stored ones, or
+   without store those of this session."
+  [{:keys [state]}]
+  (let [{:keys [store] :as s} @state]
+    (if store
+      (graph-store/activities store)
+      (vec (sort-by :at (:activities s))))))
+
+(defn backend-kind
+  "`:database` or `:memory`."
+  [{:keys [state]}]
+  (backend state))
+
+(defn store-warnings
+  "Strings saying what the store of `session` could not keep."
+  [{:keys [state]}]
+  (if-let [e (some-> (:store @state) graph-store/store-error)]
+    [(str "not stored in the database: " e)]
+    []))
 
 (defn- hydrate-closures!
   "Registers runtime handler and hook closures into `state` from `base-plugins`
    and `sources` without overwriting pre-hydrated `hydrated-db` propositions."
   [state host root extra-m base-plugins sources include-files hydrated-db tolerant?]
-  (let [base-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil :declaration-errors []})]
+  (let [base-staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :declaration-errors []})]
     (when (seq base-plugins)
       (load-base-plugins! base-staging host base-plugins))
     (swap! state update :handlers merge (:handlers @base-staging))
@@ -917,7 +918,7 @@
                                  (or (seq (:hooks hydrated-db))
                                      (some #(not= "base" (:context (val %))) (:commands hydrated-db))))]
       (when needs-source-fns?
-        (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :engine nil :declaration-errors []})]
+        (let [src-staging (atom {:db (:db @base-staging) :handlers {} :hook-fns {} :declaration-errors []})]
           (load-sources! {:state src-staging :live-state state :host host :extra-fns extra-m}
                          sources
                          {:tolerant? (boolean tolerant?)})
@@ -933,22 +934,20 @@
    `:sources`, `:include-files`, `:post-source-ops`, `:post-db-fn`, `:extra-fns`
    (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
    `:tolerant?` (default false — isolate broken declarations and missing
-   `:include-files` into `:declaration-errors`), `:engine` (`EngineStore`, in
-   memory by default), `:hydrated-db`, `:watermark`, `:skip-sync?`."
+   `:include-files` into `:declaration-errors`), `:store` (an open one of
+   `kimun.graph-store`, which `close!` releases; none: in memory), `:hydrated-db`,
+   `:watermark`, and `:skip-sync?` (do not publish the db it opens with)."
   ([] (open {}))
   ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn
-            extra-fns allow-writes? hydrated-db watermark skip-sync? state-extra tolerant?]
-     :or {allow-writes? true tolerant? false}
-     :as opts}]
+            extra-fns allow-writes? hydrated-db watermark skip-sync? state-extra tolerant? store]
+     :or {allow-writes? true tolerant? false}}]
    (let [h (or host host-default/host)
          extra-m (or extra-fns {})
-         eng (resolve-engine h opts)
          state (atom (cond-> {:db (or hydrated-db (db/empty-db))
                               :handlers {}
                               :hook-fns {}
                               :declaration-errors []
-                              :tolerant? (boolean tolerant?)
-                              :engine (when hydrated-db eng)}
+                              :tolerant? (boolean tolerant?)}
                        (seq state-extra) (merge state-extra)))
          active-ctx (atom "kimun.session")
          active-at (atom nil)
@@ -972,25 +971,23 @@
                          :post-source-ops post-source-ops
                          :post-db-fn post-db-fn
                          :tolerant? (boolean tolerant?)}))
-     (when-not hydrated-db
-       (swap! state assoc :engine eng))
-     (when (and eng (or (not skip-sync?) (= :memory (engine/engine-kind eng))))
-       (sync-engine! eng (:db @state) (cond-> {:full-sync? true}
-                                        watermark (assoc :watermark watermark))))
+     (swap! state assoc :open? true :store store)
+     (when-not skip-sync?
+       (publish! session (cond-> {:db (:db @state) :full-sync? true}
+                           watermark (assoc :watermark watermark))))
      session)))
 
 (defn reload!
   "Rebuilds the kernel DB and handlers of live `session` from its stored
    `:base-plugins` plus new `:sources`, `:include-files`, `:post-source-ops`, and
-   `:post-db-fn`, syncing the attached `EngineStore` and keeping interactive
-   session vars intact."
+   `:post-db-fn`, publishing it and keeping interactive session vars intact."
   ([session] (reload! session {}))
-  ([{:keys [state host root base-plugins extra-fns]} opts]
+  ([{:keys [state host root base-plugins extra-fns] :as session} opts]
    (let [tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) (boolean (:tolerant? @state)))
-         staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :engine nil :declaration-errors [] :tolerant? tol?})]
+         staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :declaration-errors [] :tolerant? tol?})]
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins :tolerant? tol? :live-state state))
-     (let [{:keys [db engine]}
+     (let [{:keys [db]}
            (swap! state (fn [s]
                           (-> s
                               (dissoc :file-db :session-steps)
@@ -999,7 +996,7 @@
                                      :hook-fns (:hook-fns @staging)
                                      :declaration-errors (:declaration-errors @staging)
                                      :projection-report (:projection-report @staging)))))]
-       (sync-engine! engine db {:full-sync? true})
+       (publish! session {:db db :full-sync? true})
        (db/summary db)))))
 
 (defn query-fn
@@ -1009,15 +1006,14 @@
   (state-query state))
 
 (defn close!
-  "Closes the query view and any attached `EngineStore` of `session`; a query after
-   this raises."
+  "Closes the query view and releases the store of `session`; a query after this
+   raises."
   [{:keys [state]}]
   (let [view (or (:view @state) (graph-query/open))]
     (graph-query/close! view)
     (swap! state assoc :view view))
-  (when-let [eng (:engine @state)]
-    (engine/close-engine! eng)
-    (swap! state assoc :engine nil))
+  (let [[{:keys [store]} _] (swap-vals! state dissoc :store :open?)]
+    (some-> store graph-store/release-store!))
   nil)
 
 (defn snapshot
@@ -1620,18 +1616,17 @@
    only (see `session-write!`); `extra` adds what else to change in `state`."
   [state host extra-fns staging vocab ordered eval-opts extra]
   (let [replay (fn [d]
-                 (let [again (atom (assoc (dissoc @state :engine) :db d))]
+                 (let [again (atom (assoc (unopened state) :db d))]
                    (eval-entries-into! again host extra-fns vocab ordered eval-opts)
-                   (:db @again)))
-        {:keys [db engine]} (swap! state (fn [s]
-                                           (cond-> (-> s
-                                                       (assoc :db (:db @staging)
-                                                              :handlers (:handlers @staging)
-                                                              :hook-fns (:hook-fns @staging))
-                                                       extra)
-                                             (:engine s) (-> (assoc :file-db (or (:file-db s) (:db s)))
-                                                             (update :session-steps (fnil conj []) replay)))))]
-    (sync-engine! engine db {:full-sync? true :session-only? true})))
+                   (:db @again)))]
+    (swap! state (fn [s]
+                   (cond-> (-> s
+                               (assoc :db (:db @staging)
+                                      :handlers (:handlers @staging)
+                                      :hook-fns (:hook-fns @staging))
+                               extra)
+                     (:open? s) (-> (assoc :file-db (or (:file-db s) (:db s)))
+                                    (update :session-steps (fnil conj []) replay)))))))
 
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
@@ -1645,7 +1640,7 @@
      (if tolerant?
        (let [{:keys [vocab ordered-user errors]} (gate/plan-tolerant-sources sources #(parse-ns-header %2 %1))
              ordered (concat vocab ordered-user)
-             staging (atom (dissoc @state :engine))
+             staging (atom (unopened state))
              eval-errs (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? true :live-state live})
              extra-errs (atom (into (vec errors) eval-errs))
              _ (try (hooks/check-policy! (:db @staging))
@@ -1664,7 +1659,7 @@
                            sources)
              {:keys [by-ctx vocab user]} (resolve-source-entries entries)
              ordered (concat vocab (topo-order by-ctx user))
-             staging (atom (dissoc @state :engine))]
+             staging (atom (unopened state))]
          (eval-entries-into! staging host extra-fns vocab ordered {:tolerant? false :live-state live})
          ;; One contribution policy or none: two :decide hooks would leave nobody
          ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
@@ -1696,10 +1691,9 @@
           (when (seq missing)
             (session-write! state
                             (fn [d]
-                              (let [staging (atom (assoc (dissoc @state :engine) :db d))]
+                              (let [staging (atom (assoc (unopened state) :db d))]
                                 (eval-entries-into! staging host extra-fns missing missing)
-                                (:db @staging)))
-                            {}))
+                                (:db @staging)))))
           (boolean (seq missing)))))))
 
 (defn hook-fn
@@ -1718,29 +1712,23 @@
 
 (defn transact!
   "Applies kernel `ops` (`{:op :assert ...}` maps, e.g. the `:calculated`
-   propositions of a hook) to the live db of `session`, which the attached
-   `EngineStore` answers queries with; returns the new db. Nothing is written to
-   disk or to the engine's store, and a `reload!` drops them."
+   propositions of a hook) to the live db of `session`; returns the new db. Nothing
+   is written to disk or published, and a `reload!` drops them."
   [{:keys [state host]} ops]
-  (let [prev (:db @state)]
-    (session-write! state #(db/transact % host ops)
-                    (delta-sync-opts prev (db/transact prev host ops) ops))))
+  (session-write! state #(db/transact % host ops)))
 
 (defn apply-incremental!
   "Takes `db-after`, the `file-db` of `session` brought up to date by an
-   incremental source-file update, as what the files say: stores it in any
-   attached `EngineStore` with `delta` (`{:retract-sources :delta-db :activity
-   :watermark :seq-offset}`), without reloading declarations, and says again over
-   it what was said in the session. Returns the new live db."
-  [{:keys [state]} db-after delta]
-  (let [{:keys [db engine session-steps]}
+   incremental source-file update, as what the files say: publishes it with
+   `delta` (`{:retract-sources :activity :watermark}`), without reloading
+   declarations, and says again over it what was said in the session. Returns the
+   new live db."
+  [{:keys [state] :as session} db-after delta]
+  (let [{:keys [db]}
         (swap! state (fn [{:keys [session-steps] :as s}]
                        (cond-> (assoc s :db (reduce (fn [d step] (step d)) db-after session-steps))
                          session-steps (assoc :file-db db-after))))]
-    (when engine
-      (engine/apply-delta! engine (assoc (or delta {}) :db-after db-after))
-      (when session-steps
-        (sync-engine! engine db {:full-sync? true :session-only? true})))
+    (publish! session (assoc delta :db db-after))
     db))
 
 (defn dispatch!

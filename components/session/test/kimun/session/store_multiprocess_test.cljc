@@ -1,4 +1,4 @@
-(ns kimun.session.engine-multiprocess-test
+(ns kimun.session.store-multiprocess-test
   "Two processes on one project: Datomic Local lets only one hold the store, so the
    other works in memory and says so, without waiting."
   (:require [kimun.project-session.interface :as project-session]

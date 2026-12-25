@@ -19,7 +19,7 @@
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :dir         {:ref "DIR" :desc "Target directory (pkg new / pkg init)"}
    :directed    {:desc "Follow the graph directed (graph path)" :coerce :boolean}
-   :engine      {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `database`, `auto`, or named entry in engines.edn)"}
+   :engine      {:ref "KIND" :desc "Where the session is kept: `memory`, `database` or `auto` (the database)"}
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
    :edits       {:ref "EDN" :desc "edit: EDN list of {:old s :new s :replace-all? bool} maps"}

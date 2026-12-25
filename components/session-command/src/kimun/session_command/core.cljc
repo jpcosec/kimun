@@ -18,7 +18,7 @@
   "Shared `babashka.cli` option specifications for `eval`, `repl`, `plugins`,
    and `types` plugin groups."
   {:memory {:desc "Keep the db in memory only; by default it is also stored in the project's database" :coerce :boolean}
-   :engine {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `database`, `auto`, or named entry in engines.edn)"}
+   :engine {:ref "KIND" :desc "Where the session is kept: `memory`, `database` or `auto` (the database)"}
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}

@@ -25,7 +25,6 @@
             [kimun.graph-query.interface :as graph-query]
             [kimun.host.interface :as host]
             [kimun.projection.interface.write :as write-seen]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark])
   (:import [java.nio.file Files StandardCopyOption]
@@ -423,11 +422,11 @@
     :else []))
 
 (defn mirror-activity!
-  "Mirrors `act` as a `prov:Activity` in `session`'s engine (when it has one):
+  "Mirrors `act` as a `prov:Activity` in `session` (when it is open):
    the existing `watermark/prov-activity` record plus `:activity-id`/`:op`/
    `:group`/`:reverts`. Returns the prov record or nil."
   [session act]
-  (when-let [eng (and session (:engine @(:state session)))]
+  (when (and session (:open? @(:state session)))
     (let [paths (mapv (comp str :path) (:entries act))
           asserted (vec (keep (fn [e] (when (not= :absent (:after e)) (str (:path e)))) (:entries act)))
           used (into {} (keep (fn [e]
@@ -440,19 +439,19 @@
                                       :retract-sources paths
                                       :asserted-ids asserted
                                       :used-hashes used})]
-      (engine/apply-delta! eng {:activity (cond-> prov
+      (session/publish! session {:activity (cond-> prov
                                             true (assoc :activity-id (:id act) :op (:op act) :kind :activity)
                                             (:group act) (assoc :group (:group act))
                                             (seq (:reverts act)) (assoc :reverts (vec (:reverts act))))})
       prov)))
 
 (defn rebuild-mirror!
-  "Rebuilds the prov-activity mirror of `session`'s engine from `root`'s log:
+  "Rebuilds the prov-activity mirror of `session` from `root`'s log:
    every activity not already mirrored (by `:activity-id`) is applied. Called
    on every reload. Returns the number of activities added."
   [root session]
-  (if-let [eng (and session (:engine @(:state session)))]
-    (let [have (into #{} (keep :activity-id) (engine/list-activities eng))
+  (if (and session (:open? @(:state session)))
+    (let [have (into #{} (keep :activity-id) (session/activities session))
           missing (remove #(contains? have (str (:id %))) (read-activities root))]
       (doseq [act missing]
         (mirror-activity! session act))

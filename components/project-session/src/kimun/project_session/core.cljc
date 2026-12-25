@@ -14,7 +14,7 @@
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
-            [kimun.session.interface.engine :as engine]
+            [kimun.graph-store.interface :as graph-store]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark]))
 
@@ -372,10 +372,6 @@
                         :projection-ids (:id->path ing)
                         :projection-linked (:linked ing)}})))))
 
-(def ^:private default-engine
-  "Where a session keeps its db when nothing says."
-  :database)
-
 (defn database-dir
   "Where the database of the project at `root` is kept (`host/project-cache-dir`)."
   [root]
@@ -387,46 +383,27 @@
   (let [{:keys [exit out]} (git/run root ["symbolic-ref" "--short" "-q" "HEAD"])]
     (if (and (zero? exit) (not (str/blank? out))) (str/trim out) "main")))
 
-(defn- resolve-engine-choice
-  "The engine `opts` asks for (`:memory`, `:engine`): `{:kind :memory}`,
-   `{:kind :database :dir d}` or `{:engine-obj e :kind k}`."
-  [root opts]
-  (let [raw-eng (:engine opts)
-        chosen (fn [kind dir] (if (= :memory kind) {:kind :memory} {:kind kind :dir (or dir (database-dir root))}))]
-    (cond
-      (satisfies? engine/EngineStore raw-eng)
-      {:engine-obj raw-eng
-       :kind (engine/engine-kind raw-eng)}
+(defn- database-choice
+  "The directory of the database `opts` asks to keep the session in (`:memory`,
+   `:engine` memory, database or auto; database when nothing says), or nil for
+   memory."
+  [root {:keys [engine memory]}]
+  (let [asked (cond
+                (and engine (not (str/blank? (name engine)))) (str/trim (name engine))
+                memory "memory")]
+    (case (some-> asked str/lower-case)
+      "memory" nil
+      (nil "database" "auto") (database-dir root)
+      (err/raise :engine/unsupported
+                 (str "Unknown engine `" asked "`. Use memory, database or auto")
+                 {:engine asked}))))
 
-      (or (keyword? raw-eng) (and (string? raw-eng) (not (str/blank? raw-eng))))
-      (let [ename (if (keyword? raw-eng) (name raw-eng) (str/trim (str raw-eng)))
-            ekey (keyword (str/lower-case ename))]
-        (case ekey
-          :memory (chosen :memory nil)
-          :database (chosen :database nil)
-          :auto (chosen default-engine nil)
-          (let [cfgs (engine/load-engine-configs)
-                cfg (or (get cfgs ekey) (get cfgs ename))]
-            (if (#{:database :memory} (:kind cfg))
-              (chosen (:kind cfg) (:dir cfg))
-              (err/raise :engine/unsupported
-                         (if cfg
-                           (str "Engine `" ename "` has kind " (:kind cfg) " with no runtime adapter registered in this build")
-                           (str "Unknown engine `" ename "`. Use memory, database, auto, or configure ~/.config/kimun/engines.edn"))
-                         {:engine ename :config cfg})))))
-
-      (:memory opts)
-      (chosen :memory nil)
-
-      :else
-      (chosen default-engine nil))))
-
-(defn- database-engine
-  "`{:engine e}` over the database at `dir`, or `{:warning w}` when another process
+(defn- open-store
+  "`{:store s}` over the database at `dir`, or `{:warning w}` when another process
    holds it: that session works in memory, without waiting."
   [root dir]
   (try
-    {:engine (engine/make-database-engine {:dir dir :branch (branch root) :host host/host})}
+    {:store (graph-store/open-store {:dir dir :branch (branch root)})}
     (catch clojure.lang.ExceptionInfo e
       (if (= :database/locked (:type (ex-data e)))
         (let [w (str "working in memory: " (ex-message e))]
@@ -435,23 +412,23 @@
         (throw e)))))
 
 (defn- open-stored-session!
-  "Opens a session over the database engine `eng`, comparing the current
+  "Opens a session over the open store `store`, comparing the current
    git-blob watermark against the stored watermark to short-circuit on `:noop`,
    update only changed/deleted files on `:incremental-files`, or perform a full
    `:rebuild`."
-  [root sources eng opts session-box base-opts]
+  [root sources store opts session-box base-opts]
     (try
       (let [all-files (repo-files root)
             new-wm (watermark/compute host/host root sources all-files)
-            old-wm (engine/read-watermark eng)
+            old-wm (graph-store/latest-watermark store)
             diff (watermark/diff old-wm new-wm)
             mode (:mode diff)
             tol? (boolean (:tolerant? base-opts))
-            hdb (when (not= :rebuild mode) (engine/hydrate-db eng))]
+            hdb (when (not= :rebuild mode) (graph-store/latest-db store))]
         (cond
           (and (= :noop mode) hdb)
           (let [s (session/open (assoc base-opts
-                                       :engine eng
+                                       :store store
                                        :sources sources
                                        :hydrated-db hdb
                                        :skip-sync? true
@@ -488,24 +465,22 @@
                                                 :retract-sources retract-set
                                                 :asserted-ids (mapv :id (:propositions delta-db))
                                                 :used-hashes (select-keys (:files new-wm) (vec retract-set))})
-                _ (engine/apply-delta! eng {:retract-sources retract-set
-                                            :db-after db-after
-                                            :delta-db delta-db
-                                            :activity activity
-                                            :watermark new-wm
-                                            :seq-offset (count (:propositions db-retracted))})
                 state-extra (cond-> {:engine-mode :incremental-files
                                      :changed-files changed-vec
                                      :deleted-files (vec (sort (:deleted-files diff)))
                                      :watermark new-wm}
                               ing (assoc :projection-report (dissoc ing :ops :docs)))
                 s (session/open (assoc base-opts
-                                       :engine eng
+                                       :store store
                                        :sources sources
                                        :hydrated-db db-after
                                        :skip-sync? true
                                        :state-extra state-extra))]
             (reset! session-box s)
+            (session/publish! s {:retract-sources retract-set
+                                 :db db-after
+                                 :activity activity
+                                 :watermark new-wm})
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
              :declaration-errors (:declaration-errors (session/snapshot s))
@@ -515,7 +490,7 @@
           (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 s (session/open (assoc base-opts
-                                       :engine eng
+                                       :store store
                                        :sources sources
                                        :post-source-ops (:ops rdata)
                                        :post-db-fn (projection-post-db-fn root sources cache-opts)
@@ -528,7 +503,11 @@
              :declaration-errors (:declaration-errors (session/snapshot s))
              :session s})))
       (catch Throwable t
-        (try (engine/close-engine! eng) (catch Throwable _ nil))
+        ;; once a session has the store, closing it releases it
+        (try (if-let [s @session-box]
+               (session/close! s)
+               (graph-store/release-store! store))
+             (catch Throwable _ nil))
         (throw t))))
 
 (defn open-project-session
@@ -544,7 +523,7 @@
   ([cwd opts]
    (let [root (project-root cwd)
          sources (project-sources root)
-         {:keys [engine-obj dir]} (resolve-engine-choice root opts)
+         dir (database-choice root opts)
          allow-writes? (not (:read-only opts))
          tol? (boolean (or (:tolerant? opts) (:tolerant opts)))
          cache-opts (select-keys opts [:eval-cache :reading-mem-cache])
@@ -598,20 +577,19 @@
                     :extra-fns extra-fns
                     :allow-writes? allow-writes?
                     :tolerant? tol?}]
-     (let [{:keys [engine warning]} (when (and dir (not (:no-reading opts)))
-                                      (database-engine root dir))
+     (let [{:keys [store warning]} (when (and dir (not (:no-reading opts)))
+                                     (open-store root dir))
            info
-           (if engine
-             (open-stored-session! root sources engine opts session-box base-opts)
+           (if store
+             (open-stored-session! root sources store opts session-box base-opts)
              (let [reading-data (when-not (:no-reading opts)
                                   (reading-assert-ops root sources nil tol? cache-opts))
                    _ (when reading-data
                        (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
-                   session (session/open (cond-> (assoc base-opts
-                                                        :sources sources
-                                                        :post-source-ops (:ops reading-data)
-                                                        :post-db-fn post-db-fn)
-                                           engine-obj (assoc :engine engine-obj)))]
+                   session (session/open (assoc base-opts
+                                                :sources sources
+                                                :post-source-ops (:ops reading-data)
+                                                :post-db-fn post-db-fn))]
                (reset! session-box session)
                {:root root
                 :reading-errors (vec (or (:reading-errors reading-data) []))
@@ -640,19 +618,15 @@
                (seq (pkg-resolver/locked-clj-entries root)))))
 
 (defn warnings
-  "The warnings of the open session `info`, with what its engine could not store up
+  "The warnings of the open session `info`, with what its store could not keep up
    to now."
   [{:keys [session] :as info}]
-  (vec (distinct (concat (:warnings info)
-                         (some-> (:engine @(:state session)) engine/engine-warnings)))))
+  (vec (distinct (concat (:warnings info) (session/store-warnings session)))))
 
 (defn session-backend
-  "Returns keyword `:database`, `:memory`, or active engine kind describing
-   the session DB."
+  "`:database` or `:memory`: where the db of `session` is kept."
   [session]
-  (if-let [eng (:engine @(:state session))]
-    (engine/engine-kind eng)
-    :memory))
+  (session/backend-kind session))
 
 (defn eval-ro
   "Opens a read-only in-memory project session at `root`, evaluates `forms`, and

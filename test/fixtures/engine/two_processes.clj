@@ -1,4 +1,4 @@
-;; Driver of kimun.session.engine-multiprocess-test: holds the database of `root` open
+;; Driver of kimun.session.store-multiprocess-test: holds the database of `root` open
 ;; until the test says it is done.
 (require '[kimun.database.interface :as database] '[babashka.fs :as fs])
 (let [[dir branch sig] *command-line-args*

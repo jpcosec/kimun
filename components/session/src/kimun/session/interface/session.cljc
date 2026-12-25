@@ -30,3 +30,11 @@
 (defn box-db "Delegates to `kimun.session.session/box-db`; see the component interface." [& args] (apply impl/box-db args))
 
 (defn query-fn "Delegates to `kimun.session.session/query-fn`; see the component interface." [& args] (apply impl/query-fn args))
+
+(defn publish! "Delegates to `kimun.session.session/publish!`; see the component interface." [& args] (apply impl/publish! args))
+
+(defn activities "Delegates to `kimun.session.session/activities`; see the component interface." [& args] (apply impl/activities args))
+
+(defn backend-kind "Delegates to `kimun.session.session/backend-kind`; see the component interface." [& args] (apply impl/backend-kind args))
+
+(defn store-warnings "Delegates to `kimun.session.session/store-warnings`; see the component interface." [& args] (apply impl/store-warnings args))

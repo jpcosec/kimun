@@ -123,3 +123,68 @@
       (reread dir (fn [store]
                     (is (= ["a1"] (map :id (graph-store/activities store))))
                     (is (nil? (graph-store/store-error store))))))))
+
+(defn- rich-db
+  "A db with every kind of node, note and declaration."
+  []
+  (let [db0 (db/transact (db/empty-db) host/host
+                         [{:op :def-relation :relation "depends-on" :context "eng" :doc "Dep" :how :declared :by "jp"}
+                          {:op :def-relation :relation "mentions" :context "eng" :doc "Mentions"}
+                          {:op :def-relation :relation "rel" :context "eng" :doc "Rel"}
+                          {:op :def-relation :relation "says" :context "eng" :doc "Says" :kind :datatype}
+                          {:op :def-type :name "DocType" :spec {:kind :markdown} :context "eng"}
+                          {:op :def-view :name "arch" :doc "View" :spec {:hierarchy "svc" :relations ["depends-on"]} :context "eng"}
+                          {:op :def-plugin :name "audit" :spec {:doc (apply str (repeat 9000 "long "))} :context "eng"}
+                          {:op :def-command :plugin "audit" :name "check" :spec {:doc "Check"} :context "eng"}
+                          {:op :def-context :context "eng" :iri "https://example.org/eng/"}
+                          {:op :def-store-link :prefix "ext" :iri "https://example.org/ext/" :context "eng"}
+                          {:op :assert :r "depends-on" :a 'web :b 'api :context "eng" :how :declared :by "jp" :at {:file "kimun/m.clj" :line 3}}
+                          {:op :assert :r "depends-on" :a 'web :b 'api :context "eng" :how :declared :by "jp" :at {:file "kimun/n.clj" :line 4} :reason "twice"}
+                          {:op :assert :r "mentions" :a "docs/a.md" :b 'SvcOne :context "eng" :how :observed :by "r" :source {:path "docs/a.md"} :sources [{:path "docs/a.md"}]}
+                          {:op :assert :r "mentions" :a "docs/a.md" :b 7 :context "eng" :how :observed :at {:file "docs/a.md" :line 2}}
+                          {:op :assert :r "eng/rel" :a 'web :b {:anchor {:path "src/a.clj" :locator [:fn "f"]}}
+                           :context "eng" :how :declared :by "jp" :at {:file "kimun/m.clj" :line 3}}
+                          {:op :assert :r "eng/says" :a {:files "docs/*.md"} :b "text" :context "eng" :how :observed
+                           :source {:path "docs/a.md"} :at {:file "docs/a.md" :line 1}}
+                          {:op :assert :r "eng/says" :a {:generated {:path "out.md"}} :b {:literal "hola" :lang "es"}
+                           :context "eng"}
+                          {:op :bind-type :target 'web :type "DocType" :context "eng"}])
+        p0 (first (:propositions db0))]
+    (db/transact db0 host/host
+                 [{:op :assert :r "depends-on" :a {:proposition (:id p0)} :b 'Core :replaces "old-1" :why "promoted" :context "eng"}
+                  {:op :assert :r "eng/rel" :a {:proposition (:id p0)} :b [(symbol "x") (symbol "y")]
+                   :replaces "old-2" :why "promoted" :context "eng"}])))
+
+(deftest what-is-published-is-read-again-and-history-stays
+  (with-dir
+    (fn [dir]
+      (let [db0 (rich-db)
+            db1 (db/retract-source-files db0 ["docs/a.md"])
+            ids (fn [v] (set (map first (database/q '[:find ?id :where [?p :prop/r _] [?p :prop/id ?id]] v))))
+            watermark {:files {} :head "h"}]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true :watermark watermark}))
+        (let [conn (database/open {:storage-dir dir})
+              t0 (:t (database/db conn))]
+          (reread dir (fn [store]
+                        (is (= db0 (graph-store/latest-db store)) "hydrated from disk")
+                        (is (= db0 (graph-store/stored-db store)))
+                        (graph-store/enqueue! store db1 {})))
+          (is (= (set (map :id (:propositions db1))) (ids (database/db conn))))
+          (is (= (set (map :id (:propositions db0))) (ids (database/db conn t0))) "the publication before")
+          (database/close! conn))
+        (reread dir (fn [store]
+                      (is (= db1 (graph-store/latest-db store)))
+                      (is (= "h" (:head (graph-store/latest-watermark store)))
+                          "a publication without a watermark keeps the one before")))))))
+
+(deftest a-publication-without-db-builds-on-the-stored-one
+  (with-dir
+    (fn [dir]
+      (let [db0 (rich-db)]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (reread dir #(graph-store/enqueue! % nil {:activity {:id "a1" :at "2026-12-24T00:00:00Z"}}))
+        (reread dir (fn [store]
+                      (is (= db0 (graph-store/latest-db store)) "never on an empty db")
+                      (is (= ["a1"] (map :id (graph-store/activities store))))))
+        (reread dir #(graph-store/enqueue! % nil {:retract-sources ["docs/a.md"]}))
+        (reread dir #(is (= (db/retract-source-files db0 ["docs/a.md"]) (graph-store/latest-db %))))))))

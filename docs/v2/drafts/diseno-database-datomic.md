@@ -7,7 +7,7 @@
 ## Recomendación
 
 **Sí: un componente `database` sobre Datomic Local, como único grafo, dentro de un proceso
-residente en la JVM.** Reemplaza `session.engine`, `query.datalog` y el componente `datalevin`.
+residente en la JVM.** Reemplaza el motor propio de la sesión, el evaluador Datalog y el componente `datalevin`.
 Las consultas dan lo mismo que el evaluador actual, y el as-of y la especulación vienen dados.
 El costo está en tres sitios: un solo proceso puede abrir el almacén, carga y consulta son más
 lentas que hoy en memoria, y el grafo de mapas tiene muchos lectores que hay que migrar.
@@ -46,10 +46,7 @@ La huella de las fuentes no es base de datos: es del componente `watermark`
 
 ## Qué se borra
 
-`session/engine.cljc` (690 líneas), `session/engine_mappings.cljc` (165, solo lo usa su test),
-`query/datalog.cljc` (1792), el componente `datalevin` (288) con su pod y `babashka.pods`,
-`datalevin-pod` de `versions.edn`, las opciones `--datalevin`, `--memory`, `--engine`, `--compact`,
-y al final los vectores e índices de `graph.db`. Líneas: `wc -l`, al 2026-12-24.
+Al final, los vectores e índices de `graph.db`, cuando ningún lector consulte el mapa.
 
 ## Qué pasa con `bb`
 
@@ -61,20 +58,13 @@ dependa de `database`, y manda `scripts/test_jvm.sh`.
 ## Orden de cortes
 
 Hechos: el residente en la JVM, `database` en lugar de Datalevin, la lectura barata (`datoms`,
-Datomic compilado en el jar) y la base en disco por defecto, publicada después de responder (brick
-`graph-store`). Siguen, en este orden (2026-12-24):
+Datomic compilado en el jar), la base en disco por defecto, publicada después de responder (brick
+`graph-store`), `graph-query` como único Datalog y la sesión publicando directo en `graph-store`
+(`session/publish!` es el único sitio; lo que solo se dice en la sesión no se publica). Sigue:
 
 | # | Corte | Al terminar se borra |
 |---|---|---|
-| 2 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
-| 3 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
-| 4+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
-
-- **Publicar tras responder solo sirve mientras exista el evaluador**, que contesta desde el mapa.
-  Desde el corte 2, el primer `d-q` sobre una base vacía espera la publicación, una vez por
-  almacén y rama.
-- El corte 2 necesita completar el esquema: vistas, relaciones, tipos y hooks, que hoy se consultan
-  con `d-q`, se guardan como EDN en trozos.
+| 1+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
 
 Hasta el último corte hay dos representaciones (mapa que valida y base que responde). Datomic es el
 grafo recién al final: `rg -c ':propositions' components/*/src bases/*/src` da sus lectores.
@@ -189,8 +179,7 @@ detenido antes de cada corrida. Segundos de reloj; mediana de tres en las dos pr
 | reabrir tras `kill -9` de un proceso que acababa de publicar | 9,8 |
 
 Leer la base entera (JVM nueva, disco): `pull` por entidad 5,0–5,1 s, `datoms` 0,6 s. Cargar el
-cliente de Datomic: 3,2 s desde fuentes, 0,8 s compilado. Reabrir no es más rápido que la memoria,
-así que la opción por defecto no cambia en este corte (`default-engine` en `project-session`).
+cliente de Datomic: 3,2 s desde fuentes, 0,8 s compilado.
 
 Desvíos del esquema propuesto: se guarda `:prop/seq` (sin orden no sale el mismo `db`); lo que los
 atributos no dicen va en `:prop/extra-edn` y `:anchoring/extra-edn` como diferencia; el resto del

@@ -6,7 +6,6 @@
             [kimun.database.interface :as database]
             [kimun.graph-store.interface :as graph-store]
             [kimun.project-session.interface :as project-session]
-            [kimun.session.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]))
 
@@ -27,10 +26,10 @@
 (defn- stored
   "What the database of `proj` holds, read without opening the project."
   [proj]
-  (let [eng (engine/make-database-engine {:dir (project-session/database-dir proj)
-                                          :branch (project-session/branch proj)})]
-    (try (set (map (juxt :r :a :b) (:propositions (engine/hydrate-db eng))))
-         (finally (engine/close-engine! eng)))))
+  (let [store (graph-store/open-store {:dir (project-session/database-dir proj)
+                                       :branch (project-session/branch proj)})]
+    (try (set (map (juxt :r :a :b) (:propositions (graph-store/latest-db store))))
+         (finally (graph-store/release-store! store)))))
 
 (defn- held-publications
   "Calls `(f release!)` with every publication waiting until `release!` is called."

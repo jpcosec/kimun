@@ -11,7 +11,6 @@
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.sdk.interface :as sdk-compose]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]
             [kimun.journal.core :as activity]
@@ -199,15 +198,15 @@
               db (:db (session/snapshot session))]
           (is (some #(and (= :calculated (:how %)) (= "act.policy/seen" (:r %))) (:propositions db))
               ":after-activity hook fired and its proposition landed in the session")
-          (is (= 1 (count (engine/list-activities (:engine @(:state session))))))
-          (is (some? (:activity-id (first (engine/list-activities (:engine @(:state session))))))))
+          (is (= 1 (count (session/activities session))))
+          (is (some? (:activity-id (first (session/activities session))))))
         (finally (session/close! session))))
     (testing "a fresh session rebuilds the mirror from the ref on reload"
       (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
         (try
-          (is (= 0 (count (engine/list-activities (:engine @(:state session))))))
+          (is (= 0 (count (session/activities session))))
           (:value (session/eval! session "(reload!)"))
-          (is (= 1 (count (engine/list-activities (:engine @(:state session))))))
+          (is (= 1 (count (session/activities session))))
           (finally (session/close! session)))))))
 
 (deftest interface-surface-exists

@@ -14,7 +14,6 @@
             [kimun.mcp.mcp :as mcp]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))
 
 (def ^:private test-sdk
@@ -695,12 +694,9 @@
                 (is (= (prop-sig (:session fresh)) (prop-sig sess)))
                 (finally
                   (session/close! (:session fresh))))))
-          (testing "MemoryEngine lazy indexes answer d-q, d-pull, and verify accurately"
-            (let [eng (get-in @(:state sess) [:engine])
-                  dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")
-                  ver (kimun.package-contract.interface/verify eng (:db (session/snapshot sess)))]
-              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))
-              (is (true? (:ok ver)))))
+          (testing "d-q answers over what the writes left"
+            (let [dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")]
+              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))))
           (finally
             (session/close! sess))))
       (finally
