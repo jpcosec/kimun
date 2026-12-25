@@ -14,6 +14,7 @@
             [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
+            [kimun.project-root.interface :as roots]
             [kimun.include.interface :as include]
             [kimun.declaration.interface :as declare]
             [kimun.doc-generator.interface.doc-generator :as generate]
@@ -45,8 +46,8 @@
    (always with `/`), sorted by path; [] when the folder does not exist. What git ignores
    and `kimun.include.edn` does not mark `:generated` is left out."
   [root]
-  (let [dir (fs/path root project-dir)]
-    (if (fs/directory? dir)
+  (let [dir (roots/declarations-dir root)]
+    (if dir
       (->> (fs/glob dir "**.clj")
            (filter fs/regular-file?)
            (map #(str/replace (str (fs/relativize root %)) "\\" "/"))
@@ -54,15 +55,11 @@
       [])))
 
 (defn- project-root
-  "The root of the project the commands of the group work from: the nearest directory, going
-   up from `cwd`, that holds the project folder; else the top of the git work tree `cwd` is in;
-   else `cwd` itself. Returns `{:cwd :root}` as absolute real paths (cwd symlinks resolved)."
+  "`{:cwd :root}` as absolute real paths: `cwd` with its symlinks resolved and the root of
+   its project (`kimun.project-root.interface/project-root`)."
   [cwd]
-  (let [cwd (fs/real-path (fs/absolutize cwd))
-        with-folder (->> (iterate fs/parent cwd) (take-while some?)
-                         (filter #(fs/directory? (fs/path % project-dir))) first)
-        top (when-not with-folder (some-> (git/repo-root cwd) fs/real-path))]
-    {:cwd cwd :root (or with-folder top cwd)}))
+  (let [cwd (fs/real-path (fs/absolutize cwd))]
+    {:cwd cwd :root (fs/path (roots/project-root cwd))}))
 
 (defn- named
   "The path the user gave (`p`, relative to `cwd`, or absolute) as a name relative to `root`
@@ -329,6 +326,10 @@
           root (:root rt)
           {:keys [abs rel]} (named rt to)
           exists? (fs/regular-file? abs)
+          _ (when (and (under-project? root abs) (fs/directory? (fs/path root project-dir))
+                       (not (roots/declarations-dir root)))
+              (usage! "add" (str "`" project-dir "/` is a git repository of its own, not a folder of declarations")
+                      {:file rel}))
           _ (when-not (or exists? (and (string? context) (seq context)))
               (usage! "add" (str "`" to "` does not exist: create it with --context NAME") {:file to}))
           _ (when (and exists? (seq requires))

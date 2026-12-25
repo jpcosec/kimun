@@ -2,7 +2,7 @@
 estado: vigente
 posee: decisiones y estado narrado (lo verificable lo dan los gates: bb test, bb lint, bb arch, poly check)
 fuentes: [bb test, bb lint, bb arch, poly check, git log]
-al: 2026-12-21
+al: 2026-12-25
 ---
 
 # kimun (SLDB v2) — Estado
@@ -134,5 +134,5 @@ No son decisiones del dueño: las tomó el coordinador al diseñar o integrar, y
 | dónde vive el puntero «miré hasta este commit» | en `.kimun/seen.edn` (`{:commit sha}`); se mueve con `stores seen --set COMMIT` (COMMIT obligatorio; `HEAD` vale); sin puntero, `stores changed` pide `--since` | `drafts/diseno-declaraciones.md §4`; `runs/subagents/2026-11-16-puntero/REPORT.md` |
 | la forma de las declaraciones | archivos Clojure bajo `kimun/`; el contexto es el `ns` (con docstring); una relación se define con `(relation nombre "docstring")`; se evalúa aislada con `sci`; un contexto requiere a otro con `(:require [a :refer [r]])` y `:r` sale calificado `a/r`; los nodos salen etiquetados (`{:term}`, `{:proposition}`, `{:anchor}`, `{:files}`) | `drafts/diseno-evaluar.md` §2, §9–§12; `runs/subagents/2026-11-16-evaluar/REPORT.md`, `…-proyecto-declaraciones/REPORT.md` |
 | `serve` sin token en loopback | `Host` debe ser loopback con el puerto del servidor, un `Origin` ajeno se rechaza (salvo `/health`), todo `POST` con cuerpo exige `application/json`, y `--cors` exige token; fuera de loopback sin token no arranca | `runs/subagents/2026-11-16-serve-seguro/REPORT.md` («Decisión del coordinador, punto 3») |
-| la raíz del proyecto | el directorio más cercano, subiendo desde el cwd, que contiene `kimun/`; si ninguno, la raíz del repositorio git; si no, el cwd; las rutas de `(at …)` y `(files …)` son relativas a ella | `drafts/diseno-evaluar.md §11`; `runs/subagents/2026-11-16-preguntar/REPORT.md` («Junta con el corte 3a») |
+| la raíz del proyecto | la regla está en `06-superficies-y-cli.md` (`declare`), nunca fuera del repositorio git del cwd; las rutas de `(at …)` y `(files …)` son relativas a ella | `drafts/diseno-evaluar.md §11`; `runs/subagents/2026-11-16-preguntar/REPORT.md` («Junta con el corte 3a») |
 | los ordinales de `(at …)` | `:n` y los ordinales de título cuentan desde 1 en la declaración (`anchors` cuenta desde 0 por dentro) | `drafts/diseno-evaluar.md §8`; `runs/subagents/2026-11-16-anclas-declaradas/REPORT.md` (ambigüedad 1) |

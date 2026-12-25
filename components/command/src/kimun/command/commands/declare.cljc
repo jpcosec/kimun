@@ -5,6 +5,7 @@
   (:require [clojure.string :as str]
             [kimun.command.args :as args]
             [kimun.envelope.interface :as env]
+            [kimun.project-session.interface :as project-session]
             [kimun.declaration-files.interface.declaration-files :as ops]))
 
 (def spec
@@ -27,10 +28,30 @@
   [command b]
   (vary-meta (env/ok command b) merge (meta b)))
 
+(defn- projection-rows
+  "The problems of the documents the `def-projection`s of the project read, nil without any
+   projection. A `:projection-problems` in `ctx` answers them from a session already open."
+  [opts {:keys [cwd projection-problems]}]
+  (let [root (str (project-session/project-root (or cwd ".")))]
+    (when (some #(str/includes? (:text %) "def-projection") (project-session/project-sources root))
+      (seq (if projection-problems
+             (projection-problems)
+             (project-session/with-project-session
+              root {:memory true :read-only true :sdk (:sdk opts)}
+              (fn [{:keys [session]}] (project-session/projection-problems session))))))))
+
 (defn read-files
-  "`declare read`: see `kimun.declaration-files.core/read-files`."
+  "`declare read`: see `kimun.declaration-files.core/read-files`. Of the whole project, its
+   `:reading-errors` also has the problems of the documents projections read."
   [files opts ctx]
-  (answer "declare read" (ops/read-files files opts ctx)))
+  (let [body (ops/read-files files opts ctx)
+        rows (when (and (empty? files) (not (:declared-only opts))) (projection-rows opts ctx))]
+    (answer "declare read"
+            (if rows
+              (-> body
+                  (update-in [:data :reading-errors] #(into (vec %) rows))
+                  (as-> b (assoc-in b [:data :summary :reading-errors] (count (get-in b [:data :reading-errors])))))
+              body))))
 
 (defn anchors-of
   "`declare anchors`: see `kimun.declaration-files.core/anchors`."

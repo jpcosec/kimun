@@ -4,7 +4,8 @@
    `.edn`, or text) into ordered editable blocks with Kimun locators, AST
    compaction metadata, anchors, and universal type bindings, and recomposes /
    atomically saves edited blocks back to disk."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.project-root.interface :as roots]
+            [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.ast-compact.interface :as ast-compact]
             [kimun.tree-sitter.interface :as ts]
@@ -484,8 +485,8 @@
    the set a project session loads its declarations from: without those git ignores and
    `kimun.include.edn` does not mark `:generated`."
   [root]
-  (let [dir (fs/path root "kimun")]
-    (if (fs/directory? dir)
+  (let [dir (roots/declarations-dir root)]
+    (if dir
       (->> (fs/glob dir "**.clj")
            (filter fs/regular-file?)
            (map #(normalize-rel-path (str (fs/relativize root %))))

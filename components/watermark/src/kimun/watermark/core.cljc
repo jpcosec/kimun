@@ -54,8 +54,13 @@
                                (remove #(str/starts-with? % "kimun/")))
                          file-paths)
         files-map (reduce (fn [m p]
-                            (if (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
+                            (cond
+                              (let [f (java.io.File. (str root) (str p))] (and (.isFile f) (not (.canRead f))))
+                              (assoc m p "unreadable")
+ (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
                               (assoc m p (get clean-blobs p))
+
+                              :else
                               (if-let [h (write-seen/file-hash (fs/path root p))]
                                 (assoc m p (str "sha256:" h))
                                 m)))

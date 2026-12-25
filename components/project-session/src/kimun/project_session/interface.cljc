@@ -86,3 +86,7 @@
   "Like `eval-ro` in a session that may write."
   [& args]
   (apply impl/eval-rw args))
+
+(defn keep-reading-rows! "Delegates to `kimun.project-session.core/keep-reading-rows!`; see the component interface." [& args] (apply impl/keep-reading-rows! args))
+
+(defn projection-problems "Delegates to `kimun.project-session.core/projection-problems`; see the component interface." [& args] (apply impl/projection-problems args))

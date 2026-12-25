@@ -133,7 +133,7 @@
 (defn- handle-declare-read
   "Handles project-wide `declare read`, cached by the workspace."
   [root state-atom ctx opts]
-  (answered (ws/cached-declare-read! root state-atom #(command/read-declarations [] opts (merge ctx %)))
+  (answered (ws/cached-declare-read! root state-atom opts #(command/read-declarations [] opts (merge ctx %)))
             opts))
 
 (defn- handle-declare-add

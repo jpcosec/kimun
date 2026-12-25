@@ -13,6 +13,9 @@
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
+            [kimun.envelope.interface :as envelope]
+            [clojure.edn :as edn]
+            [kimun.project-root.interface :as roots]
             [kimun.include.interface :as include]
             [kimun.graph-store.interface :as graph-store]
             [kimun.session.interface.session :as session]
@@ -63,23 +66,16 @@
    {:name "mcp" :doc "Serve JSON-RPC Model Context Protocol tools over stdio" :commands {}}])
 
 (defn project-root
-  "Resolves project root from `cwd`: nearest ancestor containing `kimun/`, else
-   the enclosing git repository root, else canonicalized `cwd`."
+  "The root of the project of `cwd` (`kimun.project-root.interface/project-root`), as a path."
   [cwd]
-  (let [abs (fs/real-path (fs/absolutize (or cwd ".")))
-        with-kimun (->> (iterate fs/parent abs)
-                        (take-while some?)
-                        (filter #(fs/directory? (fs/path % project-dir)))
-                        first)
-        top (when-not with-kimun (some-> (git/repo-root abs) fs/real-path))]
-    (or with-kimun top abs)))
+  (fs/path (roots/project-root cwd)))
 
 (defn project-files
   "Sorted `*.clj` relative paths under `<root>/kimun/` (`[]` when absent), without those git
    ignores and `kimun.include.edn` does not mark `:generated`."
   [root]
-  (let [dir (fs/path root project-dir)]
-    (if (fs/directory? dir)
+  (let [dir (roots/declarations-dir root)]
+    (if dir
       (->> (fs/glob dir "**.clj")
            (filter fs/regular-file?)
            (map #(str/replace (str (fs/relativize root %)) "\\" "/"))
@@ -110,7 +106,8 @@
   (fn [rel]
     (let [f (fs/path root rel)]
       (when (fs/regular-file? f)
-        (slurp (str f))))))
+        (try (slurp (str f))
+             (catch java.io.IOException _ nil))))))
 
 (defn- walk-files
   "Non-hidden/project files relative to `root`, excluding `.git` and `.kimun`."
@@ -202,7 +199,71 @@
              {:ops [] :readers rs :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))}))
          {:ops [] :readers [] :exclude gen-paths :reading-errors [] :decl-errors (vec (:errors t-res))})))))
 
-(declare projection-post-db-fn)
+(declare projection-post-db-fn database-dir branch)
+
+(defn- problems-file
+  "Where the problems of the documents of the database of `root` are kept."
+  [root]
+  (fs/path (database-dir root) (str "problems-" (str/replace (branch root) #"[^\w.-]" "_") ".edn")))
+
+(defn- state-of
+  "What tells apart the state of the database that keeps the watermark `wm`."
+  [wm]
+  (select-keys wm [:merkle-root :decl-fp]))
+
+(defn- save-problems!
+  "Keeps next to the database what `session` knows of documents with problems, and the
+   state of the database it goes with: a later session opened from it reads no document
+   that did not change."
+  [root session]
+  (when (= :database (session/backend-kind session))
+    (let [{:keys [watermark reading-rows projection-report]} (session/remembered session)
+          file (problems-file root)
+          tmp (str file ".tmp-" (System/nanoTime))]
+      (try (fs/create-dirs (fs/parent file))
+           (spit tmp (pr-str {:state (state-of watermark)
+                              :reading (vec reading-rows)
+                              :findings (vec (:findings projection-report))}))
+           (fs/move tmp file {:atomic-move true :replace-existing true})
+           ;; a file left behind goes with a state the database may no longer have
+           (catch Exception _
+             (fs/delete-if-exists tmp)
+             (fs/delete-if-exists file))))))
+
+(defn- saved-problems
+  "`{:reading rows :findings findings}` as `save-problems!` left them for the database
+   that keeps the watermark `wm`, nil when unknown: the process may have died between
+   writing one and the other."
+  [root wm]
+  (try (let [saved (edn/read-string (slurp (str (problems-file root))))]
+         (when (= (:state saved) (state-of wm)) saved))
+       (catch Exception _ nil)))
+
+(defn keep-reading-rows!
+  "Keeps in `session` the `rows` of the documents its readers could not read."
+  [root session rows]
+  (session/remember! session {:reading-rows (vec rows)} (:last-sync (session/remembered session)))
+  (save-problems! root session))
+
+(defn projection-problems
+  "The rows `{:path :field :type :message}` of the documents the projections of `session`
+   could not read whole. A document without frontmatter is not one of them."
+  [session]
+  (into []
+        (comp (remove :no-frontmatter)
+              (map (fn [{:keys [code path field message]}]
+                     (cond-> {:path path :type code :message message}
+                       field (assoc :field field)))))
+        (:findings (:projection-report (session/remembered session)))))
+
+(defn- problem-line
+  "One warning saying how many documents of `session` have problems, nil when none has."
+  [session]
+  (let [paths (into #{} (map :path) (concat (:reading-rows (session/remembered session))
+                                             (projection-problems session)))]
+    (when (seq paths)
+      (str (count paths) (if (next paths) " documents have problems" " document has problems")
+           " and the faulty parts were left out; see `kimun declare read` (reading-errors)"))))
 
 (def ^:private projection-by-prefix
   "Prefix of the `:by` of every proposition a `def-projection` ingest emits."
@@ -337,7 +398,13 @@
                    (assoc db-after
                           :propositions delta-props
                           :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
-    (session/remember! session state-extra work)
+    (session/remember! session
+                       (assoc (cond-> state-extra watermark (assoc :watermark watermark))
+                              :reading-rows
+                              (into (into [] (remove (comp (into retract-set changed-vec) :path))
+                                          (:reading-rows (session/remembered session)))
+                                    (:reading-errors rdata)))
+                       work)
     {:db-after (session/apply-incremental! session db-after
                                            (cond-> {:retract-sources touched
                                                     :delta-db delta-db
@@ -347,7 +414,7 @@
      :delta-db delta-db
      :touched touched
      :reading-errors (vec (:reading-errors rdata))
-     :work work}))
+     :work (do (save-problems! root session) work)}))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -430,7 +497,9 @@
             new-wm (watermark/compute host/host root sources all-files)
             old-wm (graph-store/latest-watermark store)
             diff (watermark/diff old-wm new-wm)
-            mode (:mode diff)
+            known (saved-problems root old-wm)
+            ;; a database whose problems are not known cannot say them: read everything again
+            mode (if known (:mode diff) :rebuild)
             tol? (boolean (:tolerant? base-opts))
             hdb (when (not= :rebuild mode) (graph-store/latest-db store))]
         (cond
@@ -443,8 +512,11 @@
                                        :sources sources
                                        :hydrated-db hdb
                                        :skip-sync? true
-                                       :state-extra {:engine-mode :noop
-                                                     :watermark new-wm}))]
+                                       :state-extra (cond-> {:engine-mode :noop
+                                                             :reading-rows (:reading known)
+                                                             :watermark new-wm}
+                                                      (seq (:findings known))
+                                                      (assoc :projection-report {:findings (:findings known)}))))]
             (reset! session-box s)
             {:root root
              :reading-errors []
@@ -476,11 +548,15 @@
                                                 :retract-sources retract-set
                                                 :asserted-ids (mapv :id (:propositions delta-db))
                                                 :used-hashes (select-keys (:files new-wm) (vec retract-set))})
+                unchanged (fn [rows] (into [] (remove (comp retract-set :path)) rows))
+                findings (into (unchanged (:findings known)) (:findings ing))
                 state-extra (cond-> {:engine-mode :incremental-files
+                                     :reading-rows (into (unchanged (:reading known)) (:reading-errors rdata))
                                      :changed-files changed-vec
                                      :deleted-files (vec (sort (:deleted-files diff)))
                                      :watermark new-wm}
-                              ing (assoc :projection-report (dissoc ing :ops :docs)))
+                              (or ing (seq findings))
+                              (assoc :projection-report (assoc (dissoc ing :ops :docs) :findings findings)))
                 s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
@@ -492,6 +568,7 @@
                                  :db db-after
                                  :activity activity
                                  :watermark new-wm})
+            (save-problems! root s)
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
              :declaration-errors (:declaration-errors (session/snapshot s))
@@ -508,8 +585,10 @@
                                        :post-db-fn (projection-post-db-fn root sources cache-opts)
                                        :watermark new-wm
                                        :state-extra {:engine-mode :rebuild
+                                                     :reading-rows (vec (:reading-errors rdata))
                                                      :watermark new-wm}))]
             (reset! session-box s)
+            (save-problems! root s)
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
              :declaration-errors (:declaration-errors (session/snapshot s))
@@ -555,7 +634,8 @@
                             (session/reload! s {:sources srcs
                                                 :post-source-ops (:ops rdata)
                                                 :post-db-fn (projection-post-db-fn root srcs cache-opts)
-                                                :tolerant? tol?}))))
+                                                :tolerant? tol?})
+                            (keep-reading-rows! root s (:reading-errors rdata)))))
          reload-fn (fn
                      ([] (full-reload!))
                      ([changed-paths]
@@ -604,6 +684,7 @@
                                                 :post-source-ops (:ops reading-data)
                                                 :post-db-fn post-db-fn))]
                (reset! session-box session)
+               (keep-reading-rows! root session (:reading-errors reading-data))
                {:root root
                 :reading-errors (vec (or (:reading-errors reading-data) []))
                 :declaration-errors (:declaration-errors (session/snapshot session))
@@ -622,6 +703,7 @@
     (try
       (f info)
       (finally
+        (some-> (problem-line (:session info)) envelope/notice!)
         (session/close! (:session info))))))
 
 (defn has-project-sources?
@@ -634,7 +716,9 @@
   "The warnings of the open session `info`, with what its store could not keep up
    to now."
   [{:keys [session] :as info}]
-  (vec (distinct (concat (:warnings info) (session/store-warnings session)))))
+  (vec (distinct (concat (:warnings info)
+                         (session/store-warnings session)
+                         (some-> (problem-line session) vector)))))
 
 (defn session-backend
   "`:database` or `:memory`: where the db of `session` is kept."

@@ -126,7 +126,7 @@
         sess-key (ws/session-key tmp {:memory true})
         ctx {:cwd tmp :env {}}
         reads (atom 0)
-        read! (fn [] (ws/cached-declare-read! tmp state
+        read! (fn [] (ws/cached-declare-read! tmp state {:memory true}
                                               (fn [warm]
                                                 (swap! reads inc)
                                                 (declaration-files/read-files [] {} (merge ctx warm)))))

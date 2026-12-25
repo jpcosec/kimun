@@ -129,4 +129,19 @@
     :else
     {:path path :front nil :sections [] :tables [] :text text}))
 
+;; --- broken frontmatter -----------------------------------------------------------------------
+
+(defn front-error
+  "Why the frontmatter of the Markdown file `path` with content `text` cannot be read, nil
+   when it reads or the file has none."
+  [path text]
+  (when (markdown? path)
+    (let [{:keys [blocks]} (cst-ast/segment (str/replace text "\r\n" "\n"))]
+      (when (= :frontmatter (:kind (first blocks)))
+        (try (yaml/parse-string (str/join "\n" (butlast (rest (:lines (first blocks))))) :keywords false)
+             nil
+             (catch #?(:clj Exception :cljs :default) e
+               (str "broken YAML frontmatter: "
+                    (str/join " " (str/split-lines (str (ex-message e)))))))))))
+
 ;; --- running --------------------------------------------------------------------------------

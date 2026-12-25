@@ -150,7 +150,7 @@
         read-cached (fn [path]
                       (if (contains? @texts path)
                         (get @texts path)
-                        (let [t (read-now path)]
+                        (let [t (try (read-now path) (catch #?(:clj Exception :cljs :default) _ nil))]
                           (swap! texts assoc path t)
                           t)))
         id-of (fn [path]
@@ -184,8 +184,15 @@
                                               (str "sha256:" (canon/digest host-default/host text)))
                                        ckey2 (or ckey (when (and rkey csha) [rkey path csha]))
                                        cached2 (when (and (nil? ckey) ckey2 cache-get) (cache-get ckey2))]
-                                   (if (and (map? cached2) (vector? (:emitted cached2)))
+                                   (cond
+                                     (and (map? cached2) (vector? (:emitted cached2)))
                                      {:emitted (:emitted cached2) :cache-hit? true}
+
+                                     (doc/front-error path text)
+                                     {:error {:path path :pattern (:pattern r) :at (:at r) :type :document/bad-frontmatter
+                                              :message (doc/front-error path text)}}
+
+                                     :else
                                      (try (let [emitted (mapv #(assoc % :source {:path path})
                                                               (declare/collect (:file (:at r)) timeout-ms
                                                                                (let [d (cond-> (doc-for path text) (:ids? r) (assoc :ids (ids)))] (fn [] ((:fn r) d)))

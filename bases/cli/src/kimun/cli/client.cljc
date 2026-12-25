@@ -10,7 +10,8 @@
             [kimun.cli.line :as line]
             [kimun.envelope.interface :as envelope]
             [kimun.out.interface.out :as out]
-            [kimun.service-link.interface :as link])
+            [kimun.service-link.interface :as link]
+            [kimun.project-root.interface :as roots])
   (:import [java.io File]
            [java.lang ProcessBuilder$Redirect]))
 
@@ -27,8 +28,8 @@
 
 (defn project-root-fast
   "Resolves the project root for `argv` and `cwd` using filesystem checks only
-   (no git subprocess): honors `--store`, else walks up from `cwd` for `kimun/`
-   or `.kimun/`, else `.git`, else `cwd`."
+   (no git subprocess): honors `--store`, else the same root the service works from
+   (`kimun.project-root.interface/project-root`)."
   [argv cwd]
   (let [cwd-abs (fs/real-path (fs/absolutize (or cwd ".")))]
     (if-let [s (store-opt argv)]
@@ -37,13 +38,7 @@
         (if (= ".kimun" (str (fs/file-name sp-real)))
           (str (or (fs/parent sp-real) sp-real))
           (str sp-real)))
-      (let [ancestors (take-while some? (iterate fs/parent cwd-abs))
-            with-kimun (first (filter #(or (fs/directory? (fs/path % "kimun"))
-                                           (fs/directory? (fs/path % ".kimun")))
-                                      ancestors))
-            with-git (when-not with-kimun
-                       (first (filter #(fs/exists? (fs/path % ".git")) ancestors)))]
-        (str (or with-kimun with-git cwd-abs))))))
+      (roots/project-root cwd-abs))))
 
 (defn- sha256-hex16
   "First 16 hex characters of SHA-256 of UTF-8 string `s`."

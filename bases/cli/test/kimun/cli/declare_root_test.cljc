@@ -81,3 +81,20 @@
       (is (= {:ok true :n 0} (let [e (run d "declare" "terms")] {:ok (:ok e) :n (count (get-in e [:data :terms]))}))
           "no kimun/ folder: an empty project, nothing fails")
       (is (= 2 (count (get-in (run d "declare" "terms" "w.clj") [:data :terms]))) "q and S, from the file given"))))
+
+(deftest declarations-outside-the-repository-are-never-used
+  (let [d (str (fs/real-path (fs/create-temp-dir {:prefix "kimun-declare-repos-"})))]
+    (try
+      (put! d "kimun/a.clj" "(ns a)\n(relation isa \"d\")\n(isa card UI.view)\n")
+      (put! d "other/src/a.py" "x")
+      (put! d "clone/kimun/.git/HEAD" "ref: refs/heads/main\n")
+      (let [other (str d "/other")
+            clone (str d "/clone")]
+        (process/shell {:dir other} "git init -q")
+        (is (= other (get-in (run (str other "/src") "declare" "read") [:data :root])))
+        (is (= [] (get-in (run other "declare" "read") [:data :files])))
+        (testing "a kimun/ that is a repository is not written into"
+          (let [e (run clone "declare" "add" "--to" "kimun/x.clj" "--context" "x" "(x y z)")]
+            (is (false? (:ok e)) (pr-str e))
+            (is (not (fs/exists? (str clone "/kimun/x.clj")))))))
+      (finally (fs/delete-tree d)))))

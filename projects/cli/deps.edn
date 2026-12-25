@@ -5,6 +5,7 @@
         kimun/envelope     {:local/root "../../components/envelope"}
         kimun/out          {:local/root "../../components/out"}
         kimun/service-link {:local/root "../../components/service-link"}
-        kimun/surface      {:local/root "../../components/surface"}}
+        kimun/surface      {:local/root "../../components/surface"}
+        kimun/project-root {:local/root "../../components/project-root"}}
  :aliases {:test {:extra-paths []
                   :extra-deps {}}}}

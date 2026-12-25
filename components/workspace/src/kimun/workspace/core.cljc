@@ -219,7 +219,7 @@
                                    (contains? (:ignored scope) rel))
                        (walk-dir f rel))
                      (when (.isFile f)
-                       (let [st [(.lastModified f) (.length f)]]
+                       (let [st [(.lastModified f) (if (.canRead f) (.length f) -1)]]
                          (cond
                            (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
                            (vswap! decl-acc assoc! rel st)
@@ -466,6 +466,7 @@
                               :post-db-fn (when-not (:no-reading sess-key)
                                             (project-session/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
                               :tolerant? tol?})
+    (project-session/keep-reading-rows! root session (:reading-errors rdata))
     (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom))))
 
 (defn- sync-sessions-after-add!
@@ -523,14 +524,23 @@
 (defn cached-declare-read!
   "The `declare read` envelope of the whole project: the one kept for the current stat
    signature, else what `(read warm)` answers, which is kept. `warm` is `{:eval-cache
-   :reading-mem-cache}`, to merge into the context of the command."
-  [root state-atom read]
+   :reading-mem-cache :projection-problems}`, to merge into the context of the command:
+   the last one answers from the session of `opts`, which it opens or brings up to date
+   and keeps."
+  [root state-atom opts read]
   (let [stat-sig (current-signature! root state-atom)
-        cached (:declare-read-cache @state-atom)]
+        cached (:declare-read-cache @state-atom)
+        problems (fn []
+                   (project-session/projection-problems
+                    (:session (ensure-session! root state-atom (session-key root opts) stat-sig opts))))]
     (if (and cached (= stat-sig (:stat-sig cached)))
       (:envelope cached)
-      (let [env (read (select-keys @state-atom [:eval-cache :reading-mem-cache]))]
-        (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
+      (let [env (read (assoc (select-keys @state-atom [:eval-cache :reading-mem-cache])
+                             :projection-problems problems))
+            ;; opening that session may have narrowed what counts
+            scope (:file-scope @state-atom)]
+        (swap! state-atom assoc :declare-read-cache
+               {:stat-sig (cond-> stat-sig scope (rescope-signature scope)) :envelope env})
         env))))
 
 (defn- record-change!

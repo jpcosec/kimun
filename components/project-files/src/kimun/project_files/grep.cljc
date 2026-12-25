@@ -10,8 +10,8 @@
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.include.interface :as include]
-            [kimun.git.interface :as gitport]
-            [kimun.project-files.files :as sdk-files]))
+            [kimun.project-files.files :as sdk-files]
+            [kimun.project-root.interface :as roots]))
 
 (defn- usage!
   "Raises the typed usage error every bad `grep` argument gets (`:cli/usage`, exit 6)."
@@ -283,17 +283,7 @@
           (search-docs docs pattern opts)))))
 
 (defn project-root-for
-  "The root `grep` searches from `cwd`: the nearest ancestor holding `kimun/`,
-   else the top of the git work tree `cwd` is in, else `cwd` itself (the same
-   rule `declare` uses). Absolute real path as a string."
+  "The root `grep` searches from `cwd`, the same as `declare`
+   (`kimun.project-root.interface/project-root`)."
   [cwd]
-  (let [cwd (fs/real-path (fs/absolutize (str cwd)))
-        with-folder (->> (iterate fs/parent cwd)
-                         (take-while some?)
-                         (filter #(fs/directory? (fs/path % "kimun")))
-                         first)
-        top (when-not with-folder
-              (let [r (try (gitport/repo-root cwd)
-                           (catch Exception _ nil))]
-                (when r (fs/real-path r))))]
-    (str (or with-folder top cwd))))
+  (roots/project-root cwd))

@@ -60,6 +60,7 @@
         kimun/package-scaffold {:local/root "../../components/package-scaffold"}
         kimun/ontology-bridge {:local/root "../../components/ontology-bridge"}
         kimun/surface      {:local/root "../../components/surface"}
+        kimun/project-root {:local/root "../../components/project-root"}
         kimun/command      {:local/root "../../components/command"}
         kimun/contract     {:local/root "../../components/contract"}
         kimun/database     {:local/root "../../components/database"}

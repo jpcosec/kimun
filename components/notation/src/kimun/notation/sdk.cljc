@@ -1,6 +1,7 @@
 (ns kimun.notation.sdk
   "SDK functions that draw a view with a notation and export it."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.project-root.interface :as roots]
+            [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.notation.notation :as notation-impl]
             [kimun.notation.spec-export :as spec-export-impl]
@@ -12,8 +13,8 @@
   "`{id notation}` of `<root>/kimun/notations/*.edn` (the id is the file
    name), read with `notation-impl/read-notation`."
   [root]
-  (let [dir (fs/path root "kimun" "notations")]
-    (if (fs/directory? dir)
+  (let [dir (some-> (roots/declarations-dir root) (fs/path "notations"))]
+    (if (and dir (fs/directory? dir))
       (into {} (for [f (sort (map str (fs/glob dir "*.edn")))
                      :let [id (str/replace (str (fs/file-name f)) #"\.edn$" "")]]
                  [id (notation-impl/read-notation id (slurp f) (str "kimun/notations/" id ".edn"))]))

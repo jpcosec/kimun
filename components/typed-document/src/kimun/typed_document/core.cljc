@@ -13,7 +13,9 @@
             [kimun.graph.interface.odrl :as odrl]
             [kimun.template.interface :as template]
             [kimun.extractor.interface :as extractor]
-            [kimun.renderer.interface :as renderer]))
+            [kimun.renderer.interface :as renderer]
+            [kimun.host.interface :as host]
+            [kimun.languages.interface.doc :as doc]))
 
 (def ^:private xsd-ns
   "W3C XML Schema datatype namespace prefix."
@@ -732,6 +734,27 @@
    :at (pr-str (:spec proj))
    :context (:context proj)})
 
+(defn- drop-bad-values
+  "`doc` without the ops whose object does not fit the kind of their relation in `db`
+   (`graph/bad-object-kind`), each said in `:bad` as a finding with its `:field`."
+  [db {:keys [ops path projection] :as doc} specs]
+  (let [seed (assoc (db/empty-db) :relations (:relations db))
+        field (into {} (map (juxt :path :key)) specs)
+        problem (fn [op]
+                  (try (db/transact seed host/host [op])
+                       nil
+                       (catch clojure.lang.ExceptionInfo e
+                         (if (= :graph/bad-object-kind (:type (ex-data e)))
+                           (ex-message e)
+                           (throw e)))))
+        checked (mapv (fn [op] [op (problem op)]) ops)]
+    (assoc doc
+           :ops (into [] (comp (remove second) (map first)) checked)
+           :bad (into [] (comp (filter second)
+                               (map (fn [[op m]] {:code :graph/bad-object-kind :projection projection :path path
+                                                  :field (field (:r op)) :message m})))
+                      checked))))
+
 (defn ingest-project
   "Two-pass projection reader over all `(def-projection ...)` declarations in `db`.
    Matches linked files from `repo-paths`, reads via `read-now`, resolves document
@@ -779,12 +802,13 @@
                                              (-> a
                                                  (update :raw-docs conj {:proj proj :path rel :text (:text cached) :payload (:payload cached) :blob blob})
                                                  (cond-> (:doc-id cached) (assoc-in [:id->path (:doc-id cached)] rel))))
-                                           (let [txt (read-now rel)]
-                                             (if-not (string? txt)
-                                               (update a :findings conj {:code :projection/unreadable
+                                           (let [txt (read-now rel)
+                                                 broken (when (string? txt) (doc/front-error rel txt))]
+                                             (if (or broken (not (string? txt)))
+                                               (update a :findings conj {:code (if broken :document/bad-frontmatter :projection/unreadable)
                                                                          :projection pname
                                                                          :path rel
-                                                                         :message (str "unreadable linked file: " rel)})
+                                                                         :message (or broken (str "unreadable linked file: " rel))})
                                                (let [raw (extractor/extract-raw tpl txt)
                                                      doc-id (let [idv (get raw "id")]
                                                               (when (and (string? idv) (not (str/blank? idv)))
@@ -793,7 +817,8 @@
                                                    (let [f {:code :projection/unreadable
                                                             :projection pname
                                                             :path rel
-                                                            :message (str "template extracted no fields: " rel)}]
+                                                            :message (str "template extracted no fields: " rel)
+                                                            :no-frontmatter (not (str/starts-with? txt "---"))}]
                                                      (when (and cput ckey) (cput ckey {:finding f}))
                                                      (update a :findings conj f))
                                                    (do
@@ -815,14 +840,15 @@
          id->path (merge (into {} (remove #(contains? linked (val %))) known-ids)
                          (:id->path pass1))
          id-fp (when (seq id->path) (pr-str (sort id->path)))
-         docs (mapv (fn [{:keys [proj path text payload blob]}]
+         read-docs (mapv (fn [{:keys [proj path text payload blob]}]
                       (let [pname (:name proj)
                             specs (get-in proj-infos [pname :specs])
                             rk2 (when (and rkey-fn blob)
                                   (rkey-fn (projection-cache-key proj (str "pass2:" (boolean roundtrip?) ":" id-fp))))
                             ckey2 (when rk2 [rk2 path blob])
                             cached2 (when (and cget ckey2) (cget ckey2))]
-                        (or (:doc cached2)
+                        (try
+                         (or (:doc cached2)
                             (let [rd (read-document db proj path text {:id->path id->path
                                                                         :specs specs
                                                                         :payload payload})
@@ -831,8 +857,16 @@
                                          rd)]
                               (when (and cput ckey2)
                                 (cput ckey2 {:doc full}))
-                              full))))
+                              full))
+                         (catch Exception e
+                           {:finding {:code :projection/unreadable :projection pname :path path
+                                      :message (or (ex-message e) (str e))}}))))
                     (:raw-docs pass1))
+         checked (mapv (fn [d] (if (:finding d) d (drop-bad-values db d (get-in proj-infos [(:projection d) :specs]))))
+                       read-docs)
+         docs (filterv (complement :finding) checked)
+         bad (into (vec (keep :finding checked)) (mapcat :bad) docs)
+         docs (mapv #(dissoc % :bad) docs)
          all-ops (vec (mapcat :ops docs))
          per-proj (mapv (fn [proj]
                           (let [pname (:name proj)
@@ -848,7 +882,7 @@
                         projs)]
      {:files (count (distinct (mapcat #(get-in proj-infos [(:name %) :files]) projs)))
       :read (count docs)
-      :findings (vec (:findings pass1))
+      :findings (into (vec (:findings pass1)) bad)
       :per-projection per-proj
       :docs docs
       :ops all-ops

@@ -148,8 +148,9 @@
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}
       (let [ctx {:env env :cwd cwd :sdk-var (:sdk base) :service (:service base)}
-            envelope (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))
-                                          ctx argv (merge groups (:groups base))))
+            envelope (env/collecting-notices
+                      (fn [] (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))
+                                                  ctx argv (merge groups (:groups base))))))
             help? (= "help" (:command envelope))]
         {:envelope envelope
          :fmt (if help? "text" (get-in parsed [:opts :format]))
