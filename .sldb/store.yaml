@@ -269,12 +269,18 @@ include:
   paths:
   - desk/tasks/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro.md
   - desk/tasks/task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice.md
+  - desk/tasks/task-ninguna-escritura-pisa-otra-ni-queda-sin-registro.md
+  - desk/tasks/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro/preflight-1.md
     name: review-task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro-preflight-1
   - path: desk/reviews/task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice/preflight-1.md
     name: review-task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice-preflight-1
+  - path: desk/reviews/task-ninguna-escritura-pisa-otra-ni-queda-sin-registro/preflight-1.md
+    name: review-task-ninguna-escritura-pisa-otra-ni-queda-sin-registro-preflight-1
+  - path: desk/reviews/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede/preflight-1.md
+    name: review-task-preguntar-mal-se-dice-y-preguntar-bien-se-puede-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
