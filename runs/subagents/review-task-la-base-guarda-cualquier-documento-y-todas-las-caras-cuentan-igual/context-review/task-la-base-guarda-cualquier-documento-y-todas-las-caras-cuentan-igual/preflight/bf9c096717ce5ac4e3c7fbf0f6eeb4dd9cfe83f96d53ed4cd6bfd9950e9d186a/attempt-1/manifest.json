@@ -1,0 +1,28 @@
+{
+  "key": "task-la-base-guarda-cualquier-documento-y-todas-las-caras-cuentan-igual",
+  "kind": "preflight",
+  "input_sha256": "bf9c096717ce5ac4e3c7fbf0f6eeb4dd9cfe83f96d53ed4cd6bfd9950e9d186a",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T16:56:03+00:00",
+  "finished": "2026-12-25T16:56:15+00:00"
+}

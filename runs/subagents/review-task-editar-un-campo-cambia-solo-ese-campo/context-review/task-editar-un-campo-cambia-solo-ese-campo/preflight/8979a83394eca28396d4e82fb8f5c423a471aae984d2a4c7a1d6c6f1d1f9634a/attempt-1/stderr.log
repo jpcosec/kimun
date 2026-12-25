@@ -1,0 +1,1 @@
+Warning: this sign-in ends between 2027-01-01 and 2027-01-04 (in 7 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.
