@@ -1,0 +1,33 @@
+{
+  "key": "task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica",
+  "kind": "bundle",
+  "input_sha256": "7dcadb7e10a1169eb05b76b5322b0de03a654ed8c045caf1f1a7eef7ed6cca04",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md",
+      "sha256": "0b8a49934b6a8955db086c7cee31d4f21041e62144dc3ea826bc99df7a3a979f"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-25T07:01:26+00:00",
+  "finished": "2026-12-25T07:01:41+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "key": "task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica",
+  "kind": "preflight",
+  "input_sha256": "fbe1c7cfd1f2e4f7bb4fca182c7d7615ec6c7703515b1d3ff1cd63a923f0c920",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T06:57:45+00:00",
+  "finished": "2026-12-25T06:57:56+00:00"
+}
