@@ -1,0 +1,28 @@
+{
+  "key": "task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice",
+  "kind": "preflight",
+  "input_sha256": "4dea7f181392ed71a7d461c779abee58de0347c00c368a8704739bcaecba2121",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T12:24:38+00:00",
+  "finished": "2026-12-25T12:24:50+00:00"
+}
