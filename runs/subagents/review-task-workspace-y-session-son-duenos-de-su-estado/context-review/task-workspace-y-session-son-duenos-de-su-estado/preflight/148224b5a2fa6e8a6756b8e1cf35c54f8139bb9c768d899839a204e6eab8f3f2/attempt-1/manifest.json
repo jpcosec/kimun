@@ -1,0 +1,28 @@
+{
+  "key": "task-workspace-y-session-son-duenos-de-su-estado",
+  "kind": "preflight",
+  "input_sha256": "148224b5a2fa6e8a6756b8e1cf35c54f8139bb9c768d899839a204e6eab8f3f2",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T07:15:25+00:00",
+  "finished": "2026-12-25T07:15:42+00:00"
+}
