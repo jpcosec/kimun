@@ -1,0 +1,28 @@
+{
+  "key": "task-el-primer-comando-parte-con-kimun-compilado-y-con-la-cache-de-lectura",
+  "kind": "preflight",
+  "input_sha256": "9cc6750d880aa32c6fba8b27b9e9da66cfa05863c41c714ab984f6d9f8595634",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-24T23:59:56+00:00",
+  "finished": "2026-12-25T00:00:08+00:00"
+}
