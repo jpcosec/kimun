@@ -4,10 +4,10 @@
    & `task-cache-of-readings-by-git-blob-hash`).
 
    Only clean tracked files matching `HEAD` receive a git blob hash from
-   `kimun.git.core/blob-hashes`; dirty, staged, or untracked files are
-   omitted and always re-read. Storeless projects (no existing `.kimun/`
-   directory) remain strictly read-only unless `:write? true` is explicitly
-   requested."
+   `kimun.git.core/blob-hashes`; dirty, staged, or untracked files are keyed
+   by the hash of what is read, or not cached. The cache lives in the
+   project's `.kimun/` when it has one, else in the user's cache directory:
+   reading a project never creates `.kimun/` in it."
   (:require [kimun.host.interface :as host]
             [babashka.fs :as fs]
             [clojure.edn :as edn]
@@ -16,7 +16,9 @@
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as default-host]
             [kimun.git.interface :as git]
-            [kimun.declaration.interface :as declare])
+            [kimun.declaration.interface :as declare]
+            [kimun.service-link.interface :as link]
+            [kimun.tree-sitter.interface :as ts])
   (:import [java.io BufferedInputStream BufferedOutputStream]
            [java.util.zip GZIPInputStream GZIPOutputStream]))
 
@@ -31,6 +33,39 @@
 (def ^:private std-prop-keys
   "Proposition keys eligible for compact packed `reading-cache` v2 serialization."
   #{:id :r :a :b :context :at :how :by :source})
+
+(def ^:private build
+  "The identity of the kimun code of this process (`kimun.service-link/build-id`), taken as
+   it loads so that it names the code that is running."
+  (link/build-id))
+
+(defn- code-identity
+  "What reads the files besides the declarations: the kimun build, the parser version and the
+   tree-sitter pod (nil without one)."
+  []
+  {:build build
+   :parser ts/parser-version
+   :pod (when (ts/available?) (ts/version))})
+
+(defn- cache-home
+  "The user's cache directory: `$XDG_CACHE_HOME` when absolute, else `~/.cache`."
+  [env]
+  (let [of #(not-empty (or (get env %) (host/getenv %)))
+        xdg (of "XDG_CACHE_HOME")]
+    (if (and xdg (fs/absolute? xdg))
+      (fs/path xdg)
+      (fs/path (or (of "HOME") (System/getProperty "user.home")) ".cache"))))
+
+(defn- default-cache-file
+  "Where the readings of the project at `root` are kept: `<root>/.kimun/reading-cache/` when
+   the project has a `.kimun/`, else a directory of its own under `<cache-home>/kimun/`."
+  [root env]
+  (let [store (fs/path root ".kimun")
+        dir (if (fs/directory? store)
+              (fs/path store "reading-cache")
+              (fs/path (cache-home env) "kimun" "reading-cache"
+                       (subs (host/sha256-str (str (fs/canonicalize root))) 0 16)))]
+    (fs/path dir (str cache-version ".edn.gz"))))
 
 (defn- clean-path
   "Normalizes relative file path `p` by removing leading `./`."
@@ -79,16 +114,22 @@
 
 (defn reader-key
   "Deterministic canonical digest identifying reader `r` together with its
-   context's transitive declaration fingerprint `decl-fp-or-map`."
+   context's transitive declaration fingerprint `decl-fp-or-map` and the code that
+   reads (`code-identity`). nil for a reader with `:ids?`: what it emits for a file
+   depends on the other files, so it is never cached."
   ([host decl-fp-or-map r]
-   (let [fp (if (map? decl-fp-or-map)
-              (get-in decl-fp-or-map [:by-ctx (str (:context r))] (:global decl-fp-or-map))
-              decl-fp-or-map)]
-     (canon/digest host {:version cache-version
-                         :decl-fp fp
-                         :pattern (:pattern r)
-                         :at (:at r)
-                         :context (:context r)}))))
+   (reader-key host decl-fp-or-map (code-identity) r))
+  ([host decl-fp-or-map code r]
+   (when-not (:ids? r)
+     (let [fp (if (map? decl-fp-or-map)
+                (get-in decl-fp-or-map [:by-ctx (str (:context r))] (:global decl-fp-or-map))
+                decl-fp-or-map)]
+       (canon/digest host {:version cache-version
+                           :code code
+                           :decl-fp fp
+                           :pattern (:pattern r)
+                           :at (:at r)
+                           :context (:context r)})))))
 
 (defn- intern-table
   "Helper returning `[idx-fn items-fn]` for building deterministic shared dictionaries."
@@ -249,14 +290,14 @@
    - `:cache-opt` is suitable to pass directly as `:cache` to `reading/run`, or nil
      when disabled (`KIMUN_NO_READING_CACHE=1` or neither clean git blob hashes nor
      `:content-hash?` is active);
-   - `:flush!` prunes stale entries and persists compact v2 entries to
-     `<root>/.kimun/reading-cache/v2.edn.gz` only when `(fs/directory? (fs/path root \".kimun\"))`
-     already exists (or `:write? true`), `:no-disk-write?` is false, and new misses
-     were recorded.
-   Options: `:host`, `:blob-hashes`, `:cache-file`, `:write?`, `:no-disk-write?`,
+   - `:flush!` prunes stale entries and persists compact v2 entries to the
+     project's cache file (`default-cache-file`) when `:no-disk-write?` is false, new
+     misses were recorded and the running build is known; false when it wrote nothing,
+     also when the directory cannot be written.
+   Options: `:host`, `:blob-hashes`, `:cache-file`, `:no-disk-write?`,
    `:env`, `:mem-cache`, `:content-hash?`, `:max-stale`."
   ([root decl-sources] (open-cache root decl-sources {}))
-  ([root decl-sources {:keys [host blob-hashes cache-file write? no-disk-write? env mem-cache content-hash? max-stale]
+  ([root decl-sources {:keys [host blob-hashes cache-file no-disk-write? env mem-cache content-hash? max-stale]
                        :or {host default-host/host max-stale max-stale-entries}}]
    (let [disabled? (= "1" (or (get env "KIMUN_NO_READING_CACHE")
                               (host/getenv "KIMUN_NO_READING_CACHE")))
@@ -269,10 +310,8 @@
        {:cache-opt nil
         :flush! (constantly false)
         :stats (constantly {:hits 0 :misses 0 :entries 0 :persisted? false})}
-       (let [store-dir (fs/path root ".kimun")
-             can-write? (boolean (and (not no-disk-write?)
-                                      (or write? (fs/directory? store-dir))))
-             target (or cache-file (fs/path store-dir "reading-cache" (str cache-version ".edn.gz")))
+       (let [can-write? (boolean (and (not no-disk-write?) (not= "unknown" build)))
+             target (or cache-file (default-cache-file root env))
              initial (cond
                        (and mem-cache (seq @mem-cache)) @mem-cache
                        :else (let [disk (or (load-entries target) {})]
@@ -284,7 +323,7 @@
          {:cache-opt
           {:blob-hashes (or hashes {})
            :content-hash? use-content-hash?
-           :reader-key (partial reader-key host decl-fps)
+           :reader-key (partial reader-key host decl-fps (code-identity))
            :get (fn [k]
                   (let [v (get (:entries @state) k)]
                     (when v
@@ -305,9 +344,13 @@
                         (let [pruned (prune-entries (:entries s) (:touched s) (or hashes {}) max-stale)]
                           (when mem-cache
                             (reset! mem-cache pruned))
-                          (save-entries! target pruned)
-                          (swap! state assoc :entries pruned :dirty? false :persisted? true)
-                          true)
+                          (if (try (save-entries! target pruned)
+                                   true
+                                   ;; a cache that cannot be written must not fail the command
+                                   (catch Exception _ false))
+                            (do (swap! state assoc :entries pruned :dirty? false :persisted? true)
+                                true)
+                            false))
                         false)))
           :stats (fn []
                    (let [{:keys [hits misses entries persisted?]} @state]

@@ -125,16 +125,47 @@
           (sorted-map)
           (mapcat entries-of entries)))
 
+(defn- compile-kimun!
+  "A new directory with the compiled classes of every namespace under the `src` entries of
+   the classpath `cp`, and of the libraries they load from source. Fails the build when one
+   does not compile."
+  [cp]
+  (let [out (str (fs/create-temp-dir {:prefix "kimun-aot-"}))
+        nses (sort (for [dir cp
+                         :when (= "src" (str (fs/file-name dir)))
+                         f (fs/glob dir "**.{clj,cljc}")]
+                     (-> (str (fs/relativize dir f))
+                         (str/replace #"\.cljc?$" "")
+                         (str/replace #"[/\\]" ".")
+                         (str/replace "_" "-"))))
+        r (shell {:out :string :err :string :continue true}
+                 ;; the compiler orders what a closure captures by identity hash, which
+                 ;; changes between JVMs: a constant one keeps two builds byte-identical
+                 "java" "-XX:+UnlockExperimentalVMOptions" "-XX:hashCode=2"
+                 "-cp" (str/join java.io.File/pathSeparator (cons out cp))
+                 "clojure.main" "-e"
+                 (str "(binding [*compile-path* " (pr-str out) "]"
+                      " (run! compile '" (vec (map symbol nses)) "))"
+                      " (shutdown-agents)"))]
+    (when-not (zero? (:exit r))
+      (fs/delete-tree out)
+      (fail 2 "the service does not compile:\n" (:err r)))
+    out))
+
 (defn- write-service-jar!
   "Writes the jar of `projects/service` to `dest`: its sources, resources and libraries,
+   and the compiled classes of its namespaces (a library's own classes win over them),
    run with `java -jar <dest> -m kimun.service.core`."
   [dest]
   (fs/create-dirs (fs/parent (fs/absolutize dest)))
   (let [manifest (.getBytes "Manifest-Version: 1.0\r\nMain-Class: clojure.main\r\nMulti-Release: true\r\n\r\n" "UTF-8")
-        t (java.time.LocalDateTime/ofEpochSecond (source-epoch) 0 java.time.ZoneOffset/UTC)]
+        t (java.time.LocalDateTime/ofEpochSecond (source-epoch) 0 java.time.ZoneOffset/UTC)
+        cp (classpath-of "service")
+        classes (compile-kimun! cp)
+        entries (try (merged-entries (concat cp [classes]))
+                     (finally (fs/delete-tree classes)))]
     (with-open [out (java.util.zip.ZipOutputStream. (io/output-stream (fs/file dest)))]
-      (doseq [[entry ^bytes b] (cons ["META-INF/MANIFEST.MF" manifest]
-                                     (merged-entries (classpath-of "service")))]
+      (doseq [[entry ^bytes b] (cons ["META-INF/MANIFEST.MF" manifest] entries)]
         (let [ze (java.util.zip.ZipEntry. ^String entry)]
           ;; Clojure loads a .class only when it is newer than its source: with the same
           ;; time it compiles the source again, and libraries shipping both break

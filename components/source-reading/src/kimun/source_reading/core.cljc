@@ -117,6 +117,15 @@
                      (assoc m' ckey d))))
           d))))
 
+(defn- blob-of?
+  "True when `text` is the content of the git blob `sha` (SHA-1, or SHA-256 in a repository
+   of that object format): a file may change after git listed its hash."
+  [sha ^String text]
+  (let [body (.getBytes text "UTF-8")
+        md (java.security.MessageDigest/getInstance (if (= 64 (count sha)) "SHA-256" "SHA-1"))]
+    (.update md (.getBytes (str "blob " (alength body) "\u0000") "UTF-8"))
+    (= sha (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md body))))))
+
 (defn run
   "Runs the `readers` (`declare/readers`) over the project `paths` (relative to the root) and
    returns `{:emitted [p…] :errors [row…] :readings [row…]}`:
@@ -181,7 +190,7 @@
                                                               (declare/collect (:file (:at r)) timeout-ms
                                                                                (let [d (cond-> (doc-for path text) (:ids? r) (assoc :ids (ids)))] (fn [] ((:fn r) d)))
                                                                                (declare/reading-by r)))]
-                                            (when (and ckey2 cache-put!)
+                                            (when (and ckey2 cache-put! (or (nil? blob-sha) (blob-of? blob-sha text)))
                                               (cache-put! ckey2 {:emitted emitted}))
                                             {:emitted emitted :cache-hit? false})
                                           (catch #?(:clj Throwable :cljs :default) e

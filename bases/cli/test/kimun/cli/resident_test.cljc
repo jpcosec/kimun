@@ -67,7 +67,8 @@
     (spit (str (fs/path root "kimun" "tasks.clj"))
           "(ns desk.tasks)\n(relation isa \"A is a B.\")\n(reading (files \"docs/*.md\")\n  (fn [doc]\n    (when-let [id (get (:front doc) \"id\")]\n      (isa (symbol id) Task))))\n")
     (spit (str (fs/path root "docs" "t1.md")) "---\nid: task-one\n---\n# One\n")
-    {:root root :rdir rdir :env {"KIMUN_RESIDENT_DIR" (str rdir)}}))
+    {:root root :rdir rdir :env {"KIMUN_RESIDENT_DIR" (str rdir)
+                                   "XDG_CACHE_HOME" (str (fs/path rdir "cache"))}}))
 
 (deftest transparent-resident-lifecycle-and-invalidation
   (let [{:keys [root rdir env]} (setup-project!)]
