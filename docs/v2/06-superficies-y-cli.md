@@ -100,7 +100,7 @@ declaraciones de `kimun/` y una sesión en memoria, guardada además en la base 
 | `repl [--memory\|--engine ENGINE]` | — | REPL de S-expressions sobre la misma sesión, por stdin/stdout; no imprime un envelope |
 | `plugins list` \| `plugins show NAME` | — | `list`: `{:root :plugins :summary {:total :base :governed}}`; `show`: la entrada del plugin con `:root` |
 | `types list` | — | `{:root :types :bindings :summary {:types :bindings}}` |
-| `types check [FILE…]` | — | resultado del validador universal con `:root`; si algo no valida, `types/invalid` (3) |
+| `types check [FILE…]` | — | resultado del validador universal con `:root`; si algo no valida, `types/invalid` (3). Un tipo de `type-of` sin `def-type` no valida; una clase afirmada solo por `isa` que nadie declaró se cuenta en `:undeclared` y no falla |
 | `types compact [PATH…]` | `--cluster`, `--min-run N` | `{:root :files :summary {:files :original-blocks :compacted-nodes}}` (+`:clusters` con `--cluster` o varios archivos) |
 | `pkg check [--ring N]` | — | `{:ok :checked :by-ring :by-origin :findings :order :packages :mutual-ring1 :ring-filter}`; violaciones ⇒ `pkg/check-failed` (1) |
 | `pkg list [--ring N]` | — | `{:count :ring-filter :by-ring :by-origin :order :packages}` |
@@ -382,7 +382,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | método | ruta | qué hace |
 |---|---|---|
 | GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
-| GET | `/doctor` | `doctor` (con `?only=` para una sección): salud del proyecto y de sus declaraciones |
+| GET | `/doctor` | `doctor` (con `?only=` para una severidad; un hallazgo por causa, el detalle por caso es `doctor --full` en el CLI): salud del proyecto y de sus declaraciones |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
 | GET | `/detector/status` | foto del detector residente de mutaciones |

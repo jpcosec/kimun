@@ -127,7 +127,7 @@
   "Options of the `stores` group."
   {:set {:ref "COMMIT" :desc "Commit to record in seen.edn (stores seen)" :coerce [:string]}
    :since {:ref "COMMIT" :desc "Commit to compare the working tree with (stores changed; default: pointer)"}
-   :full {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
+   :full {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); doctor: one finding per case" :coerce :boolean}
    :once {:desc "Make single observation explicit (stores sense; no daemon)" :coerce :boolean}
    :interval {:ref "SECONDS" :desc "Seconds between observations (stores heartbeat; default 30, minimum 0.1)"}
    :beats {:ref "N" :desc "Stop after N observations (stores heartbeat; default: until interrupted)"}})

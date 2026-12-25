@@ -136,6 +136,55 @@
                                rows)]
         (vec (concat cert-findings row-findings))))))
 
+(defn- as-nodes [b]
+  (if (vector? b) b [b]))
+
+(defn- shacl-index
+  "`{subject {sh-name [object …]}}` of the `sh:` propositions of `ps`, blank property
+   shapes included."
+  [ps]
+  (reduce (fn [idx {:keys [r a b]}]
+            (let [[_ k] (re-matches #"(?:vocab\.)?sh/(.+)" (str r))]
+              (if (and k (:term a))
+                (update-in idx [(:term a) k] (fnil into []) (as-nodes b))
+                idx)))
+          {}
+          ps))
+
+(defn- node-text
+  "What a shape parameter or a typed target says, as short text."
+  [n]
+  (cond
+    (vector? n) (str "[" (str/join " " (map node-text n)) "]")
+    (not (map? n)) (str n)
+    (contains? n :literal) (str (:literal n))
+    :else (str (or (:term n) (:files n) (get-in n [:anchor :path]) (:path n) (pr-str n)))))
+
+(defn- shape-headline
+  "Names the class, the field and what the shape expects of the SHACL result `r`,
+   reading the expected value from the shape as declared in `idx`."
+  [idx {:keys [source-shape path constraint message]}]
+  (let [shape (str source-shape)
+        classes (map node-text (get-in idx [shape "targetClass"]))
+        prop (first (filter (fn [p] (some #(= (str path) (node-text %))
+                                          (get-in idx [(:term p) "path"])))
+                            (get-in idx [shape "property"])))
+        params (get idx (if path (:term prop) shape))
+        component (str/replace (str constraint) #"^sh:|ConstraintComponent$" "")
+        param (when (seq component)
+                (str (str/lower-case (subs component 0 1)) (subs component 1)))
+        expected (get params param)]
+    (str (if (seq classes) (str "class " (str/join ", " classes)) "a node")
+         (when path (str ", field " path))
+         ": expected "
+         (cond
+           expected (str "sh:" param " " (str/join " " (map node-text expected)))
+           (and message (not (str/includes? message "<urn:"))) message
+           :else (str (or constraint "the shape to hold")))
+         (when-let [m (get params "message")]
+           (str " \"" (str/join " " (map node-text m)) "\""))
+         " (shape " shape ")")))
+
 (defn- check-shapes
   "SHACL health: `(validate-shapes)` of the live session `sess` when `db`
    declares shapes (`def-type` or `sh:NodeShape`). An `sh:Violation` is an
@@ -145,15 +194,19 @@
   (if-not (str/includes? (str (shacl/shapes-graph db {:grammar-db (grammar/grammar-db)})) "NodeShape")
     []
     (try
-      (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))]
+      (let [{:keys [results]} (:value (session/eval! sess '(validate-shapes)))
+            idx (shacl-index (:propositions db))]
         (mapv (fn [r]
-                (let [sev (str (:severity r))]
-                  {:severity (if (str/ends-with? sev "Violation") :error :expected)
+                (let [sev (str (:severity r))
+                      severity (if (str/ends-with? sev "Violation") :error :expected)]
+                  {:severity severity
                    :category :shapes
                    :code (str "shapes/" (last (str/split sev #"[/:#]")))
                    :doc (some-> (:focus r) str)
                    :detail (str (or (:message r) "SHACL validation result")
-                                (when (:source-shape r) (str " (" (:source-shape r) ")")))}))
+                                (when (:source-shape r) (str " (" (:source-shape r) ")")))
+                   ::group [:shapes severity (:source-shape r) (:path r) (:constraint r)]
+                   ::headline (shape-headline idx r)}))
               results))
       (catch Throwable e
         [{:severity :error
@@ -270,15 +323,27 @@
                                            " model: " (:error rt))})
         tres (typing/validate host/host db {:read-now read-now})
         type-findings (for [r (:results tres)
-                            :when (not (:valid? r))]
-                        {:severity :error
-                         :category :models
-                         :code "types/invalid"
-                         :doc (or (get-in r [:at :file])
-                                  (get-in r [:target :path])
-                                  (get-in r [:target :anchor :path]))
-                         :detail (str "type `" (:type r) "` validation failed: "
-                                      (str/join "; " (:errors r)))})
+                            :when (or (:undeclared? r) (not (:valid? r)))]
+                        (if (:undeclared? r)
+                          (let [node (node-text (:target r))
+                                class-text (str "class `" (:type r) "`")]
+                            {:severity :expected
+                             :category :models
+                             :code "types/undeclared"
+                             :doc node
+                             :detail (str "`" node "` is of " class-text
+                                          ", which no def-type declares, so no type rules are checked on it")
+                             ::group [:undeclared (:type r)]
+                             ::headline (str class-text " is used by `isa` but no def-type declares it,"
+                                             " so no type rules are checked on its nodes")})
+                          {:severity :error
+                           :category :models
+                           :code "types/invalid"
+                           :doc (or (get-in r [:at :file])
+                                    (get-in r [:target :path])
+                                    (get-in r [:target :anchor :path]))
+                           :detail (str "type `" (:type r) "` validation failed: "
+                                        (str/join "; " (:errors r)))}))
         scxml-findings (for [f (scxml/check-machines db)]
                          {:severity :error
                           :category :models
@@ -362,6 +427,32 @@
             :doc nil
             :detail (or (ex-message e) (pr-str e))}])))))
 
+(defn- group-findings
+  "One finding per cause: the findings that share a `::group` become one with its
+   `::headline`, their `:count` and up to three `:examples` (`:doc` only when the
+   group has one case). The others stay as they are."
+  [findings]
+  (let [keyed (map-indexed (fn [i f] [(or (::group f) i) f]) findings)
+        members (group-by first keyed)]
+    (vec (for [k (distinct (map first keyed))
+               :let [fs (map second (members k))
+                     f (first fs)]]
+           (if-not (::group f)
+             f
+             (let [n (count fs)
+                   examples (vec (take 3 (distinct (keep :doc fs))))]
+               (-> f
+                   (dissoc ::group ::headline)
+                   (assoc :doc (when (= 1 n) (:doc f))
+                          :count n
+                          :examples examples
+                          :detail (str (::headline f) ": " n (if (= 1 n) " case" " cases")
+                                       (when (seq examples)
+                                         (str ", e.g. " (first examples))))))))))))
+
+(defn- by-severity [findings]
+  (into {} (map (fn [s] [s (filterv #(= s (:severity %)) findings)])) severities))
+
 (defn- normalize-only
   "Normalizes optional `:only` filter to a severity keyword or nil."
   [only]
@@ -411,7 +502,10 @@
    - `:generated` (stale or missing `(generated ...)` outputs)
 
    Classifies every finding into `:expected`, `:repairable` (with `:repair` CLI
-   hint), or `:error`. Option `:only` filters `:findings` to one severity;
+   hint), or `:error`. Shape violations of one shape, field and constraint, and
+   the classes used but never declared, are one finding each (`:count`,
+   `:examples`); `:full` keeps one per case. `:summary` counts the cases, and its
+   `:groups` the findings they make. Option `:only` filters `:findings` to one severity;
    `:sdk` is the SDK of the session it opens (`project-session/open-project-session`)."
   ([cwd] (diagnose cwd {}))
   ([cwd opts]
@@ -452,16 +546,18 @@
                                        (check-models db read-now proj-report)
                                        (check-links read-now repo-paths)
                                        (check-generated root read-now repo-paths)))
-             grouped {:expected (filterv #(= :expected (:severity %)) all-findings)
-                      :repairable (filterv #(= :repairable (:severity %)) all-findings)
-                      :error (filterv #(= :error (:severity %)) all-findings)}
-             summary {:expected (count (:expected grouped))
-                      :repairable (count (:repairable grouped))
-                      :error (count (:error grouped))
-                      :total (count all-findings)}
+             cases (by-severity all-findings)
+             groups (group-findings all-findings)
+             shown (if (:full opts)
+                     (mapv #(dissoc % ::group ::headline) all-findings)
+                     groups)
+             grouped (by-severity shown)
+             counts (fn [by fs] (assoc (update-vals by count) :total (count fs)))
+             summary (assoc (counts cases all-findings)
+                            :groups (counts (by-severity groups) groups))
              filtered (if only
                         (get grouped only)
-                        all-findings)
+                        shown)
              verdict (cond
                        (pos? (:error summary)) "error"
                        (pos? (:repairable summary)) "repairable"

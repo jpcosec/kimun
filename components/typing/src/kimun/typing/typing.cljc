@@ -330,17 +330,24 @@
   "Validates every type binding in `(db/typed-nodes db)` against its type
    definition in `(db/types db)` (supporting `rdfs:subClassOf` / dotted type
    inheritance). `opts`: `:read-now` `(fn [path] text-or-nil)`.
-   Returns `{:ok? bool :checked n :valid n :invalid n :results [...]}`."
+   A type `bind-type` recorded (`type-of`) has to exist. A class only an `isa`
+   proposition asserts may be declared by nobody: kimun asks nothing of the
+   knowledge, so that binding has no rules to fail and is marked `:undeclared?`.
+   Returns `{:ok? bool :checked n :valid n :invalid n :undeclared n :results [...]}`."
   ([host db] (validate host db {}))
   ([host db opts]
    (let [ctx (resolve-context host opts)
          hidx (hierarchy/db-index db)
          types-map (db/types db)
          bindings (sort-by (juxt :type #(pr-str (:target %))) (db/typed-nodes db))
+         recorded (into #{} (map (juxt :target :type)) (vals (:type-bindings db)))
          results (mapv (fn [entry]
                          (let [spec (effective-spec hidx types-map (:type entry))
                                resolved (when spec (resolve-target host ctx entry))
+                               undeclared? (and (nil? spec)
+                                                (not (contains? recorded ((juxt :target :type) entry))))
                                errors (cond
+                                        undeclared? []
                                         (nil? spec) [(str "undefined type `" (:type entry) "`")]
                                         (not (:ok? resolved)) [(:error resolved)]
                                         :else (check-constraints spec resolved))]
@@ -351,13 +358,16 @@
                                     :valid? (empty? errors)
                                     :errors (vec errors)
                                     :at (:at entry)}
-                             (:lines resolved) (assoc :lines (:lines resolved)))))
+                             (:lines resolved) (assoc :lines (:lines resolved))
+                             undeclared? (assoc :undeclared? true))))
                        bindings)
          total (count results)
-         valid-count (count (filter :valid? results))
-         invalid-count (- total valid-count)]
+         undeclared-count (count (filter :undeclared? results))
+         invalid-count (count (remove :valid? results))
+         valid-count (- total invalid-count undeclared-count)]
      {:ok? (zero? invalid-count)
       :checked total
       :valid valid-count
       :invalid invalid-count
+      :undeclared undeclared-count
       :results results})))

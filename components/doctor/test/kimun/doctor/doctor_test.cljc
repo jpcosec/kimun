@@ -291,3 +291,57 @@
         (is (= ["error" nil] ((juxt :severity :doc) broken)))
         (is (string? (:detail broken)))
         (is (= "links/unresolved" (:kind link)))))))
+
+(deftest a-class-nobody-declared-is-one-warning-and-bind-type-to-one-is-an-error
+  (let [dir (str (ktu/temp-dir "kimun-doctor-undeclared-"))
+        base (str "(ns demo.classes)\n"
+                  "(relation isa \"A is an instance of the class B.\")\n"
+                  "(isa alpha Widget)\n"
+                  "(isa beta Widget)\n")
+        file (str (fs/path dir "kimun" "domain.clj"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit file base)
+    (init-git! dir)
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})
+          [f & more] (filter #(= "types/undeclared" (:code %)) (:findings rep))
+          full (doctor/diagnose dir {:sdk test-sdk :full true})
+          cli (:envelope (command/run ["doctor"] {"USER" "tester"} dir test-sdk/base))]
+      (is (nil? more))
+      (is (= {:severity :expected :count 2 :examples ["alpha" "beta"] :doc nil}
+             (select-keys f [:severity :count :examples :doc])))
+      (is (str/includes? (:detail f) "`Widget`"))
+      (is (true? (:ok? rep)))
+      (is (true? (:ok cli)) "warnings alone exit 0")
+      (is (= ["alpha" "beta"] (map :doc (filter #(= "types/undeclared" (:code %)) (:findings full)))))
+      (is (= (dissoc (:summary rep) :groups) (dissoc (:summary full) :groups))
+          "the summary counts cases either way")
+      (is (= 1 (- (get-in rep [:summary :expected]) (get-in rep [:summary :groups :expected])))))
+    (spit file (str base "(type-of gamma Gadget)\n"))
+    (let [rep (doctor/diagnose dir {:sdk test-sdk})]
+      (is (= ["types/invalid"] (map :code (get-in rep [:by-severity :error]))))
+      (is (false? (:ok? rep))))))
+
+(deftest shape-violations-of-one-cause-are-one-finding
+  (let [dir (str (ktu/temp-dir "kimun-doctor-grouped-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun" "shapes.clj"))
+          (str "(ns demo.shapes\n"
+               "  (:require [vocab.sh :as sh] [vocab.rdf :as rdf]))\n"
+               "(relation title \"Title\")\n"
+               "(sh/NodeShape NoteShape\n"
+               "  {sh/targetClass Note\n"
+               "   sh/property [{sh/path title sh/minCount 1}]})\n"
+               (str/join (for [n ["a" "b" "c" "d"]] (str "(rdf/type " n " Note)\n")))))
+    (init-git! dir)
+    (let [shapes #(filter (fn [f] (= :shapes (:category f))) (:findings %))
+          rep (doctor/diagnose dir {:sdk test-sdk})
+          [f & more] (shapes rep)]
+      (is (nil? more))
+      (is (= {:code "shapes/Violation" :count 4 :doc nil} (select-keys f [:code :count :doc])))
+      (is (= 3 (count (:examples f))))
+      (is (= (str "class Note, field demo.shapes/title: expected sh:minCount 1 (shape NoteShape): 4 cases, e.g. "
+                  (first (:examples f)))
+             (:detail f)))
+      (is (= 4 (get-in rep [:summary :error])))
+      (is (= 1 (get-in rep [:summary :groups :error])))
+      (is (= 4 (count (shapes (doctor/diagnose dir {:sdk test-sdk :full true}))))))))
