@@ -19,6 +19,7 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
+            [kimun.graph.interface.names :as names]
             [kimun.kernel.interface.err :as err]
             [kimun.name-resolution.interface.gate :as gate]
             [kimun.name-resolution.interface.resolve :as resolve]
@@ -111,6 +112,30 @@
   (fn [query & inputs]
     (apply graph-query/q (view-of state) query inputs)))
 
+(defn- literal-relations
+  "The relations a Datalog `query` and its rules write as constants."
+  [query inputs]
+  (->> (tree-seq coll? seq [query (filter #(and (vector? %) (every? vector? %)) inputs)])
+       (keep (fn [c]
+               (when (and (vector? c) (= 3 (count c)) (= :prop/r (second c)) (string? (nth c 2)))
+                 (nth c 2))))))
+
+(defn- check-relations!
+  "Raises `:graph/unknown-relation` for the first of `wanted` that `db` neither declares
+   nor uses."
+  [db wanted]
+  (when (seq wanted)
+    (let [known (into (set (map str (concat (keys (:relations db))
+                                            hierarchy/subclass-relations
+                                            ["isa"])))
+                      (map :r)
+                      (:propositions db))]
+      (when-let [r (first (remove known wanted))]
+        (let [similar (names/similar r known)]
+          (err/raise :graph/unknown-relation
+                     (names/and-similar (str "no relation " (pr-str r) " is declared or used") similar)
+                     (cond-> {:relation r} (seq similar) (assoc :similar similar))))))))
+
 (defn- backend
   "Where the db of `state` is kept: `:database` or `:memory`."
   [state]
@@ -173,12 +198,24 @@
   []
   (err/raise :eval/read-only "expression attempted to mutate the DB in --read-only mode" {}))
 
+(defn- datalog?
+  "True when `pattern` is a Datalog query rather than a pattern of propositions."
+  [pattern]
+  (boolean (or (and (vector? pattern) (some #{:find} pattern))
+               (and (map? pattern) (:find pattern)))))
+
 (defn- query-fns
   "What an expression or a declaration file, once loaded, may call besides the words that
    declare: the queries over the db of `state`, `d-transact!` and `extra-fns`, whose
-   `validate-shapes`, when there is one, judges the SCXML transitions guarded by SHACL."
-  [state host extra-fns allow-writes?]
+   `validate-shapes`, when there is one, judges the SCXML transitions guarded by SHACL.
+   With `asked?`, what `q` and `d-q` ask is checked for relations nobody declares or uses;
+   the handlers and hooks of the project files may name one that has no use yet."
+  [state host extra-fns allow-writes? asked?]
   (let [validate-shapes (get extra-fns 'validate-shapes)
+        datalog (fn [query & inputs]
+                  (when asked?
+                    (check-relations! (:db @state) (literal-relations query inputs)))
+                  (apply (state-query state) query inputs))
         scxml-opts (fn []
                      (cond-> {:query-fn (state-query state)}
                        validate-shapes (assoc :shape-results (fn [] (:results (validate-shapes))))))]
@@ -199,11 +236,16 @@
      'q          (fn
                    ([] (db/q (:db @state) nil))
                    ([pattern & inputs]
-                    (if (and (vector? pattern) (some #{:find} pattern))
-                      (apply (state-query state) pattern inputs)
-                      (let [db (:db @state)]
-                        (db/q db (resolve/resolve-query-pattern db nil pattern))))))
-     'd-q        (state-query state)
+                    (if (datalog? pattern)
+                      (apply datalog pattern inputs)
+                      (let [db (:db @state)
+                            resolved (resolve/resolve-query-pattern db nil pattern)
+                            answer (db/q db resolved)
+                            r (:r resolved)]
+                        (when (and asked? r (not (#{:_ '_} r)))
+                          (check-relations! db [(if (keyword? r) (subs (str r) 1) (str r))]))
+                        answer))))
+     'd-q        datalog
      'd-pull     (fn [pattern eid] (graph-query/pull (view-of state) pattern eid))
      'about      (fn ([target] (db/about (:db @state) (if (symbol? target) (str target) target)))
                    ([target opts] (db/about (:db @state) (if (symbol? target) (str target) target) opts)))
@@ -398,7 +440,7 @@
                               :tolerant? (boolean tolerant?)}
                        (seq state-extra) (merge state-extra)))
          {:keys [ctx eval-ns]} (declare/interactive h {:context 'kimun.session
-                                                  :query-fns (query-fns state h extra-m allow-writes?)
+                                                  :query-fns (query-fns state h extra-m allow-writes? true)
                                                   :after-load (fn [op]
                                                                 (when-not allow-writes? (read-only!))
                                                                 (say! state h op))})
@@ -556,7 +598,7 @@
   (declare/read-sources host sources
                         {:tolerant? tolerant?
                          :eval-cache (or eval-cache declare/eval-cache*)
-                         :query-fns (query-fns live host extra-fns true)
+                         :query-fns (query-fns live host extra-fns true false)
                          :after-load #(say! live host %)}))
 
 (defn- say-results

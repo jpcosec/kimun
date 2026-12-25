@@ -30,6 +30,10 @@
         (for [[a [type cardinality]] (sort-by key attributes)]
           {:db/ident a :db/valueType type :db/cardinality cardinality})))
 
+(def ^:private known
+  "What a query or a pull may name: an attribute of kimun, in the view or not."
+  (conj (set (keys datalog/kimun-schema)) :entity/id :entity/kind :entity/label))
+
 (def ^:private entities-per-tx 2000)
 
 ;; ---------------------------------------------------------------------------
@@ -179,7 +183,7 @@
   "Answers `query` over the db of `view` as `kimun.datom-mapping.datalog` does."
   [{:keys [token state] :as view} query inputs]
   (locking state
-    (let [translated (translate/translate {:types types :token token} query inputs)]
+    (let [translated (translate/translate {:types types :known known :token token} query inputs)]
       (if (contains? translated :empty)
         (:empty translated)
         (let [{:keys [conn]} (sync! view)]
@@ -204,6 +208,7 @@
   (when-not (and (vector? pattern) (every? #(or (keyword? %) (= '* %)) pattern))
     (err/raise :datalog/invalid-query (str "a pull pattern is [*] or attributes, got " (pr-str pattern))
                {:pattern pattern}))
+  (run! #(translate/check-attribute! known %) pattern)
   (locking state
     (let [{:keys [conn data]} (sync! view)]
       (when-let [found (get data (resolve-id conn eid-or-ref))]

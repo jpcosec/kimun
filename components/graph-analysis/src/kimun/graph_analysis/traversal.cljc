@@ -2,6 +2,7 @@
   "Questions asked of a project's whole graph, over its `(graph-data …)` views: edges, one
    node, neighbors, closures, tops and text search."
   (:require [clojure.string :as str]
+            [kimun.graph.interface.names :as names]
             [kimun.kernel.interface.err :as err]
             [kimun.project-session.interface :as project-session])
   (:refer-clojure :exclude [descendants parents]))
@@ -11,50 +12,13 @@
    returns, and a traversal that walked a truncated graph would answer wrong."
   1000000)
 
-(def ^:private suggestions
-  "How many look-alikes an unknown name is answered with."
-  5)
-
-(defn- distance
-  "Edit distance between strings `a` and `b`."
-  [a b]
-  (peek (reduce (fn [row [i ca]]
-                  (reduce (fn [out [j cb]]
-                            (conj out (min (inc (peek out))
-                                           (inc (nth row (inc j)))
-                                           (+ (nth row j) (if (= ca cb) 0 1)))))
-                          [(inc i)]
-                          (map-indexed vector b)))
-                (vec (range (inc (count b))))
-                (map-indexed vector a))))
-
-(defn- similar-names
-  "Up to `suggestions` of `names` that hold `wanted`, or are a few edits from it."
-  [wanted names]
-  (let [w (str/lower-case wanted)
-        near (max 2 (quot (count w) 4))]
-    (->> names
-         (keep (fn [n]
-                 (let [l (str/lower-case n)]
-                   (cond
-                     (str/includes? l w) [0 (count l) n]
-                     (< near (abs (- (count l) (count w)))) nil
-                     :else (let [d (distance w l)]
-                             (when (<= d near) [1 d n]))))))
-         sort
-         (take suggestions)
-         (mapv peek))))
-
-(defn- and-similar [message similar]
-  (if (seq similar) (str message "; similar: " (str/join ", " similar)) message))
-
 (defn- known-node!
   "Raises `:graph/missing` when `id` is no node of `nodes`, naming the look-alikes."
   [nodes id]
   (when-not (some #(= id (:id %)) nodes)
-    (let [similar (similar-names id (map (comp str :id) nodes))]
+    (let [similar (names/similar id (map (comp str :id) nodes))]
       (err/raise :graph/missing
-                 (and-similar (str "no node " (pr-str id) " in the graph") similar)
+                 (names/and-similar (str "no node " (pr-str id) " in the graph") similar)
                  (cond-> {:node id} (seq similar) (assoc :similar similar))))))
 
 (defn- relation-named
@@ -69,9 +33,9 @@
                      (filterv #(and (str/includes? % "/") (= wanted (bare %))) all))]
     (case (count candidates)
       1 (first candidates)
-      0 (let [similar (similar-names wanted all)]
+      0 (let [similar (names/similar wanted all)]
           (err/raise :graph/unknown-relation
-                     (and-similar (str "no relation " (pr-str wanted) " is declared") similar)
+                     (names/and-similar (str "no relation " (pr-str wanted) " is declared") similar)
                      (cond-> {:relation wanted} (seq similar) (assoc :similar similar))))
       (err/raise :graph/ambiguous
                  (str "relation " (pr-str wanted) " is declared in several contexts: " (str/join ", " candidates))

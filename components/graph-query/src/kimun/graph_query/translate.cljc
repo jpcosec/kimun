@@ -9,6 +9,7 @@
    entity: `[?p :prop/r ?r]` reads `[?e :prop/r ?r] [?e eid ?p]`."
   (:require [clojure.string :as str]
             [clojure.set :as set]
+            [kimun.graph.interface.names :as names]
             [kimun.kernel.interface.err :as err]))
 
 (def eid
@@ -167,6 +168,19 @@
     :db.type/long (int? v)
     false))
 
+(defn check-attribute!
+  "Raises `:datalog/unknown-attribute` when `a`, written where an attribute goes, is none of
+   `known`, naming the look-alikes."
+  [known a]
+  (when-not (or (contains? known a) (= '* a))
+    (let [all (sort (map str known))
+          same-name (when (keyword? a)
+                      (filter #(str/ends-with? % (str "/" (name a))) all))
+          similar (vec (take 5 (distinct (concat same-name (names/similar (str a) all)))))]
+      (fail :datalog/unknown-attribute
+            (names/and-similar (str "no attribute " (pr-str a) " in the graph") similar)
+            (cond-> {:attribute a} (seq similar) (assoc :similar similar))))))
+
 (defn- pattern
   "A data pattern `[e a v]`."
   [env scope clause]
@@ -174,6 +188,7 @@
     (bad-clause clause))
   (let [[e a v] (concat clause (repeat (- 3 (count clause)) '_))
         attr-var? (or (qvar? a) (= '_ a))
+        _ (when-not attr-var? (check-attribute! (:known env) a))
         a-type (when-not attr-var? (get (:types env) a))
         attr (cond
                attr-var? (fresh env)
@@ -437,8 +452,8 @@
 (defn translate
   "`query` of kimun and its `inputs` as `{:mode :query :args}` for Datomic, `args`
    without the database; `{:mode :empty answer}` when it can match nothing.
-   `env` is `{:types {attr value-type} :token t}`: the attributes of the view and
-   the key of its hierarchy."
+   `env` is `{:types {attr value-type} :known #{attr} :token t}`: the attributes of
+   the view, those a query may name, and the key of its hierarchy."
   [env query inputs]
   (let [{:keys [find in where with]} (sections query)
         [mode elems] (find-shape find)

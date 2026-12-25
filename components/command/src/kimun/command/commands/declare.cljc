@@ -76,7 +76,10 @@
 (defn about-of
   "`declare about`: see `kimun.declaration-files.core/about`."
   [argv opts ctx]
-  (answer "declare about" (ops/about argv opts ctx)))
+  (let [{:keys [data] :as said} (ops/about argv opts ctx)]
+    (when (and (:path data) (empty? (:results data)))
+      (env/notice! (str "nothing in the declarations of " (:root data) " names or reaches " (:path data))))
+    (answer "declare about" said)))
 
 (defn members-of
   "`declare members`: see `kimun.declaration-files.core/members`."

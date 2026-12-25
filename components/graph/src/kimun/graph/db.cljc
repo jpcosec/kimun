@@ -890,31 +890,38 @@
 
 (defn about-path
   "Queries `db` for everything known about file `path`: anchors, generated
-   paths, `:files` globs matched with `(match-glob-fn pattern path)`, and
-   `:sources`."
+   paths, `:files` globs matched with `(match-glob-fn pattern path)`, the term
+   that is the path, and `:sources`; a proposition is not told twice."
   [db path match-glob-fn]
   (let [path (clean-path path)
-        props (:propositions db)]
+        props (:propositions db)
+        named (vec (for [p props
+                         [side node] (sides p)
+                         :let [other (if (= side :a) (:b p) (:a p))
+                               a (when (map? node) (:anchor node))
+                               pat (when (map? node) (:files node))
+                               g (when (map? node) (:generated node))
+                               t (if (string? node) node (term-of node))]
+                         row [(when (and a (= path (clean-path (:path a))))
+                                {:via :anchor :proposition p :side side :locator (:locator a) :other other})
+                              (when (and g (= path (clean-path (:path g))))
+                                {:via :generated :proposition p :side side :other other})
+                              (when (and (string? pat) match-glob-fn (match-glob-fn (clean-path pat) path))
+                                {:via :files :pattern pat :proposition p :side side :other other})
+                              (when (and t (= path (clean-path t)))
+                                {:via :term :proposition p :side side :matched t :other other})]
+                         :when row]
+                     row))
+        ;; a proposition that reaches the file as a file is not also told as naming it
+        reached (into #{} (comp (remove #(= :term (:via %))) (map (comp :id :proposition))) named)
+        named (into [] (remove #(and (= :term (:via %)) (reached (:id (:proposition %))))) named)
+        ids (into #{} (map (comp :id :proposition)) named)]
     {:path path
-     :results
-     (into
-      (vec (for [p props
-                 [side node] (sides p)
-                 :let [other (if (= side :a) (:b p) (:a p))
-                       a (when (map? node) (:anchor node))
-                       pat (when (map? node) (:files node))
-                       g (when (map? node) (:generated node))]
-                 row [(when (and a (= path (clean-path (:path a))))
-                        {:via :anchor :proposition p :side side :locator (:locator a) :other other})
-                      (when (and g (= path (clean-path (:path g))))
-                        {:via :generated :proposition p :side side :other other})
-                      (when (and (string? pat) match-glob-fn (match-glob-fn (clean-path pat) path))
-                        {:via :files :pattern pat :proposition p :side side :other other})]
-                 :when row]
-             row))
-      (for [p props
-            :when (some #(= path (clean-path (:path %))) (:sources p))]
-        {:via :source :proposition p}))}))
+     :results (into named
+                    (for [p props
+                          :when (and (not (contains? ids (:id p)))
+                                     (some #(= path (clean-path (:path %))) (:sources p)))]
+                      {:via :source :proposition p}))}))
 
 (defn- isa-binding
   "The type binding an asserted `isa` proposition makes: `target` is of class `type`.
@@ -987,12 +994,27 @@
     :else
     (= node pat)))
 
+(def ^:private pattern-keys
+  "What a pattern of `q` may ask by."
+  [:r :a :b :context :exact :vocab :requires])
+
+(defn- check-pattern! [pattern]
+  (when-not (or (nil? pattern) (map? pattern))
+    (err/raise :session/invalid-arg
+               (str "a pattern of q is a map or a Datalog [:find …], got " (pr-str pattern))
+               {:pattern pattern}))
+  (when-let [unknown (seq (remove (set pattern-keys) (keys pattern)))]
+    (err/raise :session/invalid-arg
+               (str "q has no key " (str/join ", " unknown) "; its keys are " (str/join ", " pattern-keys))
+               {:unknown (vec unknown)})))
+
 (defn q
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
    wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
    `inputs` are ignored; Datalog queries go through
    `kimun.graph-query.interface`."
   [db pattern & _inputs]
+  (check-pattern! pattern)
   (let [{:keys [r a b context exact]} (or pattern {})
         r-pat (when-not (wildcard? r) (name-str r "relation"))
         ctx-pat (when-not (wildcard? context) (name-str context "context"))

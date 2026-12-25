@@ -134,12 +134,6 @@
     '21]
    ['[[:find ?r (count ?p) :where [?p :prop/r ?r]]]
     '#{["vocab.dcterms/title" 1] ["isa" 1] ["rel" 1] ["ext.onto/widget-title" 1] ["app/depends_on" 1] ["note.model/status" 1] ["depends-on" 3] ["x" 1] ["demo.hooks/cuenta-de" 1] ["app.core/depends-on" 1] ["lifecycle/check" 1] ["born" 1] ["vocab.dcterms/requires" 2] ["demo/explica" 1] ["name" 1] ["demo.model/has-title" 1] ["project.model/depends-on" 1] ["vocab.rdfs/subClassOf" 1]}]
-   ['[[:find (sum ?n) (min ?n) (max ?n) (count-distinct ?n) :where [?p :n ?n]]]
-    '#{}]
-   ['[[:find (sum ?n) (count ?p) :where [?p :n ?n]]]
-    '#{}]
-   ['[[:find ?r (distinct ?n) :where [?p :prop/r ?r] [?p :n ?n]]]
-    '#{}]
    ['[[:find (count ?p) . :where [?p :prop/r "none"]]]
     'nil]
    ['[[:find ?r (count ?p) :where [?p :prop/r "none"] [?p :prop/r ?r]]]
@@ -153,8 +147,6 @@
     '#{"term:svc.api"}]
    ['[[:find [?s ...] :where [?p :prop/r "note.model/status"] [?p :prop/a-id "anchor:notes/note-beta.md"] [?p :prop/b ?b] [?b :term/name ?s]]]
     '#{"open"}]
-   ['[[:find ?e :where [?e :type "term"]]]
-    '#{}]
    ['[[:find ?n ?r :where [?p :prop/r ?r] [?p :prop/a ?e] [?e :term/name ?n]]]
     '#{["svc.auth" "depends-on"] ["ana" "born"] ["x" "app/depends_on"] ["item-a" "lifecycle/check"] ["Part" "vocab.rdfs/subClassOf"] ["x" "demo/explica"] ["w" "ext.onto/widget-title"] ["web" "app.core/depends-on"] ["task" "vocab.dcterms/requires"] ["svc.api" "depends-on"] ["doc" "demo.model/has-title"] ["cuenta" "demo.hooks/cuenta-de"] ["ana" "name"] ["y" "x"] ["web" "project.model/depends-on"] ["x" "rel"] ["svc.api" "isa"]}]
    ;; one per shape for the rest of the language: id constants in an entity or
@@ -305,7 +297,12 @@
    [['[:find ?p :where [?p :prop/r ?r] [(= ?z ?r)]]] :datalog/unbound-var]
    [['[:find ?p :in $ {?a ?b} :where [?p :prop/r _]] 1] :datalog/invalid-in]
    [["[:find ?p :where [?p :prop/r _]]"] :datalog/invalid-query]
-   [[[:find] [:where ['?p :prop/r '_]]] :datalog/invalid-query]])
+   [[[:find] [:where ['?p :prop/r '_]]] :datalog/invalid-query]
+   ;; an attribute nobody has is a misspelt one, not an empty answer
+   [['[:find (sum ?n) (min ?n) (max ?n) (count-distinct ?n) :where [?p :n ?n]]] :datalog/unknown-attribute]
+   [['[:find (sum ?n) (count ?p) :where [?p :n ?n]]] :datalog/unknown-attribute]
+   [['[:find ?r (distinct ?n) :where [?p :prop/r ?r] [?p :n ?n]]] :datalog/unknown-attribute]
+   [['[:find ?e :where [?e :type "term"]]] :datalog/unknown-attribute]])
 
 (def ^:private pulls
   "`[pattern eid answer]`."

@@ -94,7 +94,7 @@
            (:looked (vd {:focus "A"})))))
   (testing "a query and a hierarchy say their mode and limit, nothing about depth"
     (is (= {:mode "query" :limit 200 :truncated false}
-           (:looked (vd {:query "[:find ?e :where [?e :type \"term\"]]"}))))
+           (:looked (vd {:query "[:find ?e :where [?e :term/name \"nobody\"]]"}))))
     (is (= {:mode "hierarchy" :limit 1 :truncated true} (:looked (vd {:hierarchy "UI" :limit 1})))))
   (testing "an empty doc: focus tells «no marking» from «no such file» when it can ask"
     (let [exists? #{"README.md"}

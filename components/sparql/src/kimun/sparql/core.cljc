@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.kernel.interface.ref :as ref]
+            [kimun.graph.interface.names :as names]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.iri :as iri]
             [kimun.rdf.interface.turtle :as turtle]))
@@ -77,9 +78,50 @@
        sort
        vec))
 
+(defn- shown-names
+  "Name as answers show it → IRI, of every term, relation and reference of `db`."
+  [db iris]
+  (let [of-node (fn [node]
+                  (when (and (map? node) (not (:iri node)) (not (:proposition node)))
+                    (when-let [i (iri/node-iri iris node)]
+                      [(if (contains? node :term) (str (:term node)) (ref/endpoint-ref node)) i])))
+        of-name (fn [t] [(str t) (iri/node-iri iris {:term (str t)})])]
+    (into {}
+          (concat (keep of-node (mapcat (juxt :a :b) (:propositions db)))
+                  (map of-name (concat (keys (:relations db))
+                                       (keys (:types db))
+                                       (remove #{"isa"} (map :r (:propositions db)))))))))
+
+(def ^:private token
+  "A comment or a string, left as they are, or something between angle brackets."
+  #"#[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|<([^<>\n]*)>")
+
+(def ^:private name-like
+  "What can only be a name written between angle brackets: no IRI scheme, no operator."
+  #"[^\s?$()|&=!{}:#<>\"']+")
+
+(defn- with-iris
+  "`text` with every `<name>` kimun shows written as its IRI."
+  [text db iris]
+  (let [shown (delay (shown-names db iris))]
+    (str/replace text token
+                 (fn [[found inside]]
+                   (if-not inside
+                     found
+                     (if-let [i (get @shown inside)]
+                       (str "<" i ">")
+                       (if (re-matches name-like inside)
+                         (let [similar (names/similar inside (keys @shown))]
+                           (err/raise :sparql/query-error
+                                      (names/and-similar (str "no name " (pr-str inside) " in the graph") similar)
+                                      (cond-> {:name inside} (seq similar) (assoc :similar similar))))
+                         found)))))))
+
 (defn query
   "Runs read-only SPARQL `sparql-str` (SELECT, ASK, CONSTRUCT, DESCRIBE) over
    the TriG projection of `db` via `SemanticEngine/sparql`.
+   A name kimun shows in an answer is asked between angle brackets (`<deskops.readers/uses>`,
+   `<Task>`).
    Options:
    - `:contexts`: collection/set of context strings to include (nil = all)
    - `:limit`: positive max row count for SELECT (default 1000)
@@ -98,9 +140,11 @@
          en (or (:engine opts) (semantic/engine))
          compiled (turtle/compile-db db (cond-> {:format :trig} only (assoc :contexts only)))
          projected-at (str (java.time.Instant/now))
+         iris (iri/context-iris db)
+         asked (with-iris sparql-str db iris)
          contexts-used (included-contexts db only)
          res (try
-               (semantic/sparql en {:text (:text compiled) :format :trig} sparql-str)
+               (semantic/sparql en {:text (:text compiled) :format :trig} asked)
                (catch clojure.lang.ExceptionInfo e
                  (let [{:keys [type message]} (ex-data e)]
                    (case type
@@ -108,7 +152,6 @@
                      :semantic/query-error (err/raise :sparql/query-error (or message (ex-message e)) {:message (or message (ex-message e)) :query sparql-str})
                      (throw e)))))
          form (keyword (:form res))
-         iris (iri/context-iris db)
          looked {:projected-at projected-at
                  :contexts contexts-used
                  :triples (:triples compiled)

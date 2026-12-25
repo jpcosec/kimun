@@ -61,7 +61,8 @@
     (let [query (str/trim (str/join " " (remove nil? (cons sub args))))]
       (when (str/blank? query)
         (args/usage! "search" sub "`kimun search` needs a QUERY" {:args (vec args)}))
-      (let [o (search-options opts)]
-        (env/ok "search" {:data {:query query
-                                 :hits (search/search-project (:sdk opts) cwd query o)
-                                 :options o}})))))
+      (let [o (search-options opts)
+            hits (search/search-project (:sdk opts) cwd query o)]
+        (env/ok "search" {:data {:query query :hits hits :options o}
+                          :warnings (when (empty? hits)
+                                      [(str "search looks at the terms of the graph, not at the text of the documents: try `kimun grep " (pr-str query) "`")])})))))

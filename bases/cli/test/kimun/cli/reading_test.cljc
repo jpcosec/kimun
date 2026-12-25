@@ -108,8 +108,8 @@
         rows (get-in e [:data :results])]
     (is (:ok e) (pr-str e))
     (is (= #{:source :anchor} (set (map :via rows))))
-    (is (= #{"isa" "uses" "anchors"} (into #{} (comp (filter #(= :source (:via %))) (map #(last (str/split (get-in % [:proposition :r]) #"/")))) rows)))
-    (is (= 5 (count (filter #(= :source (:via %)) rows))))
+    (is (= #{"isa" "uses"} (into #{} (comp (filter #(= :source (:via %))) (map #(last (str/split (get-in % [:proposition :r]) #"/")))) rows)))
+    (is (= 4 (count (filter #(= :source (:via %)) rows))) "the anchored one is told once, as :anchor")
     (testing "the (at …) a reader emitted is anchored on the file"
       (is (= ["t1"] (map #(get-in % [:proposition :a :term]) (filter #(= :anchor (:via %)) rows)))))
     (is (= [] (get-in (run p "declare" "about" "--path" "tasks/bad.md") [:data :results])))))
