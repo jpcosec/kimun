@@ -267,13 +267,10 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-el-worker-de-code-eval-es-un-base.md
   - desk/tasks/task-http-solo-traduce-entre-la-red-y-los-componentes.md
   - desk/tasks/task-tres-bricks-con-el-nombre-de-lo-que-hacen.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-el-worker-de-code-eval-es-un-base/preflight-1.md
-    name: review-task-el-worker-de-code-eval-es-un-base-preflight-1
   - path: desk/reviews/task-http-solo-traduce-entre-la-red-y-los-componentes/preflight-1.md
     name: review-task-http-solo-traduce-entre-la-red-y-los-componentes-preflight-1
   - path: desk/reviews/task-tres-bricks-con-el-nombre-de-lo-que-hacen/preflight-1.md
