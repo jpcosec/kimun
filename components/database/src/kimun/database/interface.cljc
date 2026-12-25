@@ -36,20 +36,10 @@
   ([conn] (impl/db conn))
   ([conn t] (impl/db conn t)))
 
-(defn with-ops
-  "The current value with `ops` applied, writing nothing."
-  [db ops]
-  (impl/with-ops db ops))
-
 (defn q
   "Runs Datalog `query` over `db` and `inputs`."
   [query db & inputs]
   (apply impl/q query db inputs))
-
-(defn pull
-  "Pulls `pattern` for `eid`."
-  [db pattern eid]
-  (impl/pull db pattern eid))
 
 (defn entities
   "`{eid {attr value}}` of the datoms of `attrs` in `db`; a ref is an eid."

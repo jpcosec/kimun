@@ -7,12 +7,13 @@
             [kimun.host.interface :as default-host]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.specir-rdf.interface :as proj]
+            [kimun.specir-rdf.core :as core]
             [kimun.specir-core.interface :as specir]))
 
 (def ^:private host default-host/host)
 
 (deftest every-specir-primitive-projects-with-zero-loss-test
-  (is (= [] (proj/uncovered-primitives))
+  (is (= [] (core/uncovered-primitives))
       "every primitive kind and relation in specir.core must have an RDF rule")
   (let [d (specir/compile-spec
            host
@@ -32,13 +33,13 @@
             {:op :constraint :name 'C1 :on 'step :expr "(pos? x)" :doc "Positive"}
             {:op :anchor :name 'A1 :on 'step :locator "at:step.clj" :doc "Locator"}
             {:op :connect :from "worker.out" :to "worker.in"}])
-        out (proj/project-specir d)]
+        out (core/project-specir d)]
     (is (= [] (:lost out)) (pr-str (:lost out)))
     (is (pos? (get-in out [:data :triples])))
     (is (nil? (:empty-reason out)))))
 
 (deftest empty-specir-db-reports-empty-reason-test
-  (let [out (proj/project-specir (db/empty-db))]
+  (let [out (core/project-specir (db/empty-db))]
     (is (= [] (:lost out)))
     (is (some? (:empty-reason out)))
     (is (= 0 (get-in out [:data :triples])))))

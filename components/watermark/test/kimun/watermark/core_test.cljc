@@ -1,14 +1,15 @@
 (ns kimun.watermark.core-test
   (:require [clojure.test :refer [deftest is]]
             [kimun.host.interface :as host]
-            [kimun.watermark.interface :as watermark]))
+            [kimun.watermark.interface :as watermark]
+            [kimun.watermark.core :as core]))
 
 (def ^:private wm
-  {:schema-version watermark/schema-version :parser-version "p" :decl-fp "d"
+  {:schema-version core/schema-version :parser-version "p" :decl-fp "d"
    :files {"a" "1" "b" "2"}})
 
 (deftest schema-version-keeps-stored-watermarks-valid-test
-  (is (= "3" watermark/schema-version)))
+  (is (= "3" core/schema-version)))
 
 (deftest diff-modes-test
   (is (= :noop (:mode (watermark/diff wm wm))))

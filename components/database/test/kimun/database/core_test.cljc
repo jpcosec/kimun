@@ -2,7 +2,8 @@
   "Tests of the database: publications, history, speculation and limits."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.database.interface :as database]))
+            [kimun.database.interface :as database]
+            [kimun.database.core :as core]))
 
 (defn- mem
   "A new in-memory database."
@@ -37,7 +38,7 @@
       (is (= :database/conflict
              (error-type #(database/publish! conn {:basis t1 :ops [(prop "d" "f.md")]})))))
     (testing "with-ops writes nothing"
-      (is (= #{"b" "c" "d"} (ids (database/with-ops (database/db conn) [(prop "d" "f.md")]))))
+      (is (= #{"b" "c" "d"} (ids (core/with-ops (database/db conn) [(prop "d" "f.md")]))))
       (is (= #{"b" "c"} (ids (database/db conn)))))
     (database/close! conn)))
 

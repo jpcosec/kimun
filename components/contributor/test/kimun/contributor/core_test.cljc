@@ -12,7 +12,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
-            [kimun.contributor.interface.contributor :as contributor]
+            [kimun.contributor.port :as port]
             [kimun.contributor.core :as contrib]))
 
 (def ^:private model
@@ -68,7 +68,7 @@
       (spit stub-file (pr-str stub-aportes))
       (contrib/register! "stub" (contrib/stub-contributor stub-file))
       (testing "the stub answers its fixed contributions, the request checked"
-        (is (= stub-aportes (contributor/contribute (contrib/stub-contributor stub-file) {:task :noul :question "q"})))
+        (is (= stub-aportes (port/contribute (contrib/stub-contributor stub-file) {:task :noul :question "q"})))
         (is (= "action/bad-request" (get-in (run-eval "--" "(ask-contributor! \"stub\" {:task :nada :question \"q\"})") [:error :type])))
         (is (= "action/unknown-contributor" (get-in (run-eval "--" "(ask-contributor! \"otro\" {:task :noul :question \"q\"})") [:error :type]))))
       (testing "read-only blocks contributing"

@@ -2,7 +2,7 @@
 estado: vigente
 posee: modelo físico del código: componentes, bases y projects
 fuentes: [workspace.edn, deps.edn, components/*/deps.edn, bases/*/deps.edn, projects/*/deps.edn]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # 19 — Modelo Polylith del repo
@@ -53,7 +53,8 @@ lectores, vistas) no son bricks: los carga el componente `pkg` al correr.
 
 ## Herramientas
 
-- **`clojure -M:poly check`** verifica interfaces, ciclos y projects; corre en CI.
+- **`clojure -M:poly check`** verifica interfaces, ciclos y projects. CI lo corre con
+  `scripts/check_poly.sh`, donde un aviso también falla.
 - **`clojure -M:poly test`** corre solo los tests de lo que cambió desde el tag `stable-main` y de lo
   que depende de eso. CI mueve ese tag cuando `main` queda en verde: antes, `git fetch --tags --force`.
   Los tests corren desde el project `kimun`, en un proceso aparte (`workspace.edn`).
@@ -65,7 +66,8 @@ lectores, vistas) no son bricks: los carga el componente `pkg` al correr.
   (`scripts/test_selection.clj` dice qué entra, por lo que cada test requiere).
 - **`clojure -M:dev:test`** abre el REPL con todo el código.
 - **`bb lint`** revisa lo que `poly` no cubre (`03`), entre otras cosas que un símbolo citado de otro
-  brick sea de su interface; `bb arch`, que kimun se lee a sí mismo sin ciclos;
-  `bb kondo`, clj-kondo.
+  brick sea de su interface; `bb arch`, que kimun se lee a sí mismo sin ciclos y que ninguna
+  interface define algo que nadie usa fuera de su brick (excepciones, con su razón, en
+  `scripts/check_arch.clj`); los dos corren en CI. `bb kondo`, clj-kondo.
 
 La receta de la máquina compartida está en `docs/operacion-agentes.md`.

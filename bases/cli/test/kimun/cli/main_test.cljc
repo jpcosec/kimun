@@ -118,9 +118,9 @@
               'kimun.command.commands.direct
               'kimun.command.commands.vocab
               'kimun.command.commands.fields
-              'kimun.command.commands.declare
-              'kimun.session-command.interface]
-        merged (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))]
+              'kimun.command.commands.declare]
+        merged (merge (apply merge (for [n nses] @(requiring-resolve (symbol (name n) "spec"))))
+                      @(requiring-resolve 'kimun.session-command.interface/spec))]
     (doseq [[k v] merged]
       (is (= v (get command/group-specs k)) (str "group-specs entry for " k)))))
 

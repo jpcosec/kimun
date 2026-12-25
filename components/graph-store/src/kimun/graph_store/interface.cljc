@@ -35,11 +35,6 @@
   [store]
   (impl/activities store))
 
-(defn stored-db
-  "The kernel `db` read from the database, once everything given is written."
-  [store]
-  (impl/stored-db store))
-
 (defn store-error
   "Why the last publication of `store` failed, or nil."
   [store]

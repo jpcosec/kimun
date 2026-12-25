@@ -51,7 +51,7 @@
            (is (= ::waiting (deref releasing 300 ::waiting)))
            (release!)
            (is (nil? (deref releasing 60000 ::waiting))))))
-      (is (= (graph 'two) (reread dir graph-store/stored-db))))))
+      (is (= (graph 'two) (reread dir core/stored-db))))))
 
 (deftest a-process-that-keeps-its-databases-open-does-not-wait-when-releasing
   (with-dir
@@ -167,7 +167,7 @@
               t0 (:t (database/db conn))]
           (reread dir (fn [store]
                         (is (= db0 (graph-store/latest-db store)) "hydrated from disk")
-                        (is (= db0 (graph-store/stored-db store)))
+                        (is (= db0 (core/stored-db store)))
                         (graph-store/enqueue! store db1 {})))
           (is (= (set (map :id (:propositions db1))) (ids (database/db conn))))
           (is (= (set (map :id (:propositions db0))) (ids (database/db conn t0))) "the publication before")

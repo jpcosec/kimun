@@ -1,7 +1,6 @@
 (ns kimun.notation.interface-test
   "Direct tests of the `notation` component sub-interfaces and modules (`D2`)."
   (:require [clojure.test :refer [deftest is]]
-            [kimun.notation.interface.notation :as notation]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.notation.notation :as impl-notation]
             [kimun.notation.spec-export :as spec-export]))
@@ -11,8 +10,8 @@
   (is (= "*" impl-notation/any-relation))
   (is (contains? impl-notation/fragment-kinds "alt"))
   (is (some? (impl-notation/builtin "component")))
-  (is (= "hierarchy" (notation/default-id {:hierarchy "Machine"})))
-  (is (= "component" (notation/default-id {})))
+  (is (= "hierarchy" (impl-notation/default-id {:hierarchy "Machine"})))
+  (is (= "component" (impl-notation/default-id {})))
   (is (= "Hello Ada" (impl-notation/render-template "Hello {name}" {:name "Ada"})))
   (is (true? (impl-notation/where-matches? "has(x)" {:x 1})))
   (is (false? (impl-notation/where-matches? "x = \"a\"" {:x "b"}))))

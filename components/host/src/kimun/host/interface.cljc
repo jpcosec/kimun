@@ -8,8 +8,6 @@
             [kimun.host.launch :as launch]
             [kimun.host.hash :as hash]))
 
-(defn algorithm "Delegates to `kimun.host.core/algorithm`; see the component interface." [& args] (apply impl/algorithm args))
-
 (defn digest-str "Delegates to `kimun.host.core/digest-str`; see the component interface." [& args] (apply impl/digest-str args))
 
 (defn graphemes "Delegates to `kimun.host.core/graphemes`; see the component interface." [& args] (apply impl/graphemes args))

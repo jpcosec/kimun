@@ -17,11 +17,7 @@
    The hash is `kimun.kernel.base.canon/digest` of the exact source text of the
    definition (the whole direct form, metadata wrapper included); the lines are
    `[start end)` counted from 0 exactly as `kimun.lib.markdown.anchors`
-   does. A name may occur more than once: `resolve` returns every definition
-   and never chooses one.
-
-   The selector is exactly `{:defn \"name\"}` with a non-blank string and no
-   other key; `selector` returns that name or nil."
+   does."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.interface :as hash]
@@ -46,13 +42,6 @@
                  (string? v)
                  (not (str/blank? v)))
         {:key k :name v}))))
-
-(defn selector
-  "The definition name of `locator` when it is exactly `{:defn \"name\"}` with
-   a non-blank string, else nil."
-  [locator]
-  (when-let [{:keys [key name]} (element-selector locator)]
-    (when (= :defn key) name)))
 
 (defn- value-child
   "The child in field `value`, or nil."
@@ -301,24 +290,6 @@
                  (when (= :defn (:selector-key el))
                    (select-keys el [:name :form :kind :locator :lines :bytes :hash]))))
          (elements host text cst))))
-
-(defn matching
-  "The definitions of `defs` whose name is the selector's, in source order."
-  [defs selector-map]
-  (if-let [name (selector selector-map)]
-    (filterv #(= name (:name %)) defs)
-    []))
-
-(defn resolve
-  "Resolves `selector-map` against `defs`: `{:status :unresolved}`, or
-   `{:status :resolved :definition d}`, or `{:status :ambiguous :candidates
-   [d …]}` with every definition of that name (none is chosen)."
-  [defs selector-map]
-  (let [found (matching defs selector-map)]
-    (cond
-      (empty? found) {:status :unresolved}
-      (= 1 (count found)) {:status :resolved :definition (first found)}
-      :else {:status :ambiguous :candidates found})))
 
 (defn read-locator
   "The inner `locator` of `(at path & locator)` declared at `at`, when it is a Clojure

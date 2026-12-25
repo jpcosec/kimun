@@ -14,6 +14,7 @@
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.scxml.interface :as sm]
+            [kimun.scxml.machine :as machine]
             [kimun.session.interface.session :as session]))
 
 (defn- with-queries
@@ -57,12 +58,12 @@
       (is (contains? rels (str "vocab.scxml/" local)) local))
     (is (= :object (get-in d [:relations "vocab.scxml/target" :kind])))
     (is (= :datatype (get-in d [:relations "vocab.scxml/cond" :kind])))
-    (is (= "http://www.w3.org/2005/07/scxml#" sm/scxml-iri))
+    (is (= "http://www.w3.org/2005/07/scxml#" machine/scxml-iri))
     (is (seq (db/q d {:r "vocab.rdf/type" :a "vocab.scxml/scxml" :exact true})))))
 
 (deftest a-machine-is-read-from-its-propositions
   (let [d @db0
-        m (sm/machine d "lifecycle/ItemLifecycle")]
+        m (machine/machine d "lifecycle/ItemLifecycle")]
     (is (= ["lifecycle/ItemLifecycle"] (sm/machine-ids d)))
     (is (= [m] (sm/machines d)))
     (is (= ["lifecycle/Item"] (:target-class m)) "bound to its nodes by sh/targetClass")
@@ -79,9 +80,9 @@
             :targets ["lifecycle/closed"]
             :assign [{:id "lifecycle/t-close-tags" :location ["lifecycle/tags"] :expr ["closed" "reviewed"]}]}
            (last (:transitions m))))
-    (is (nil? (sm/machine d "lifecycle/Item")) "a term not typed scxml/scxml is no machine")
+    (is (nil? (machine/machine d "lifecycle/Item")) "a term not typed scxml/scxml is no machine")
     (testing "the fixture is sound"
-      (is (= [] (sm/check-machine m)))
+      (is (= [] (machine/check-machine m)))
       (is (= [] (sm/check-machines d)))
       (is (= [] (sm/check-changes d))))))
 
@@ -101,7 +102,7 @@
                             {:property "lifecycle/stage" :node "lifecycle/item-d"
                              :values ["work"] :replaces []}]}
                r))
-        (is (sm/targets? d "lifecycle/ItemLifecycle" "lifecycle/item-d")
+        (is (machine/targets? d "lifecycle/ItemLifecycle" "lifecycle/item-d")
             "item-d is a Part, a subclass of Item: a SHACL instance of the target class")))
     (testing "the mutations replace the standing values of each assigned property"
       (let [stage-a (first (db/q d {:r "lifecycle/stage" :a "lifecycle/item-a" :exact true}))
@@ -114,7 +115,7 @@
     (testing "the machine applies only to the nodes of its target class"
       (is (= {:term "lifecycle/draft"} (:b (status-prop d "lifecycle/stranger")))
           "stranger holds a state of the machine in its state property")
-      (is (false? (sm/targets? d "lifecycle/ItemLifecycle" "lifecycle/stranger")))
+      (is (false? (machine/targets? d "lifecycle/ItemLifecycle" "lifecycle/stranger")))
       (is (= {:not-target true} (sm/current-state d "lifecycle/ItemLifecycle" "lifecycle/stranger")))
       (is (= [false :not-target] ((juxt :allowed? :reason) (t "lifecycle/stranger" "start")))))
     (testing "the state is what the state property holds, even a value that is no state"
@@ -151,13 +152,13 @@
 
 (deftest a-conforms-cond-asks-the-shacl-results-of-the-subject
   (let [d @db0
-        m (update (sm/machine d "lifecycle/ItemLifecycle") :transitions
+        m (update (machine/machine d "lifecycle/ItemLifecycle") :transitions
                   (fn [ts] (mapv #(if (#{"lifecycle/t-start" "lifecycle/t-retract-draft"} (:id %)) (assoc % :conds ["conforms"]) %) ts)))
         result (fn [focus severity shape] {:focus focus :severity severity :source-shape shape})
         with (fn [& rs] {:shape-results (fn [] rs)})
         start (fn [& opts] (apply transition d m "lifecycle/item-d" "start" opts))
         why (fn [r] (is (= [false :blocked] ((juxt :allowed? :reason) r))) (get-in r [:blocked 0 :why]))]
-    (is (= [] (sm/check-machine m)) "it is a sound cond")
+    (is (= [] (machine/check-machine m)) "it is a sound cond")
     (testing "no violation of the subject: taken"
       (is (:allowed? (start (with))))
       (is (:allowed? (start (with (result "lifecycle/item-a" "sh:Violation" "S")
@@ -183,12 +184,12 @@
 (deftest on-delete-is-the-closing-transition-of-a-retraction
   (let [d @db0
         r (on-retract d "lifecycle/ItemLifecycle" "lifecycle/item-a")]
-    (is (= sm/retract-event (:event r)))
+    (is (= machine/retract-event (:event r)))
     (is (= [true "lifecycle/t-retract-active" "lifecycle/closed" true]
            ((juxt :allowed? :transition :target :final?) r)))))
 
 (deftest event-descriptors-follow-scxml
-  (let [m (-> (sm/machine @db0 "lifecycle/ItemLifecycle")
+  (let [m (-> (machine/machine @db0 "lifecycle/ItemLifecycle")
               (update :transitions (fn [ts] (mapv #(if (= "lifecycle/t-start" (:id %)) (assoc % :event ["error" "go.*"]) %) ts))))
         t (fn [e] (:transition (transition @db0 m "lifecycle/item-d" e)))]
     (is (= "lifecycle/t-start" (t "error")))
@@ -246,8 +247,8 @@
                (mapv #(select-keys % [:subject :reason]) (sm/check-changes d6))))))))
 
 (deftest check-machine-reports-unsound-machines
-  (let [m (sm/machine @db0 "lifecycle/ItemLifecycle")
-        codes (fn [m] (set (map :code (sm/check-machine m))))]
+  (let [m (machine/machine @db0 "lifecycle/ItemLifecycle")
+        codes (fn [m] (set (map :code (machine/check-machine m))))]
     (is (contains? (codes (update m :transitions conj
                                   {:id "x" :source "lifecycle/closed" :event ["reopen"] :conds []
                                    :targets ["lifecycle/active"] :assign []}))

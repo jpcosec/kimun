@@ -26,7 +26,7 @@
             [kimun.views.interface.sdk :as views-sdk]
             [kimun.vocabulary.interface.sdk :as vocabulary-sdk]))
 
-(def groups
+(def ^:private groups
   "The groups of functions a test offers."
   [base-sdk/group
    project-files-sdk/group

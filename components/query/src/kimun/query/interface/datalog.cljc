@@ -9,5 +9,3 @@
 (defn node-entity-id "Delegates to `kimun.query.datalog/node-entity-id`; see the component interface." [& args] (apply impl/node-entity-id args))
 
 (def kimun-schema "Delegates to `kimun.query.datalog/kimun-schema`; see the component interface." impl/kimun-schema)
-
-(defn tx-maps->db "Delegates to `kimun.query.datalog/tx-maps->db`; see the component interface." [& args] (apply impl/tx-maps->db args))

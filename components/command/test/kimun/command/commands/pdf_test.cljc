@@ -12,7 +12,7 @@
             [kimun.test-util.interface :as ktu]
             [kimun.pdf.interface.extract :as pdfx]))
 
-(def ^:private fixture "components/pdf/test/fixtures/minimal.pdf")
+(def ^:private fixture "components/pdf/test/kimun/pdf/fixtures/minimal.pdf")
 
 (defn- git! [dir & args]
   (let [r (apply process/process {:dir (str dir) :out :string :err :string} "git" args)

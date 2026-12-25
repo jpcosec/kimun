@@ -3,10 +3,6 @@
    changed, and the PROV record of a mutation."
   (:require [kimun.watermark.core :as core]))
 
-(def schema-version
-  "Schema + extractor version included in every watermark."
-  core/schema-version)
-
 (defn compute
   "Watermark of `root` for `decl-sources` (`{:file :text}`) and `file-paths`:
    `{:schema-version :parser-version :head :decl-fp :decl-merkle-root

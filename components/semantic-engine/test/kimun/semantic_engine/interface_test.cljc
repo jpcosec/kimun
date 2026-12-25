@@ -2,12 +2,11 @@
   "The public `semantic-engine` interface exposes `close`, so a consumer can stop the semantic
    engine (the Python adapter process) without requiring `kimun.semantic-engine.engine`."
   (:require [clojure.test :refer [deftest is]]
-            [kimun.semantic-engine.engine :as impl]
-            [kimun.semantic-engine.interface.semantic-engine :as semantic]))
+            [kimun.semantic-engine.engine :as impl]))
 
 (deftest close-is-public-and-calls-the-protocol-method
   (let [closed (atom 0)
         fake (reify impl/SemanticEngine
                (close [_] (swap! closed inc) :closed))]
-    (is (= :closed (semantic/close fake)))
+    (is (= :closed (impl/close fake)))
     (is (= 1 @closed))))

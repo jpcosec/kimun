@@ -10,6 +10,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
+            [kimun.tree-sitter.core :as core]
             [kimun.test-util.interface :as ktu]))
 
 (defn- touch!
@@ -131,7 +132,7 @@
         (is (fs/executable? dest))))
     (testing "and the lookup then resolves it from the cache"
       (is (= (ts/cache-pod-path {:home home :version "9.9.9" :platform "linux-amd64"})
-             (ts/pod-file {:env {} :home home :version "9.9.9" :platform "linux-amd64"
+             (core/pod-file {:env {} :home home :version "9.9.9" :platform "linux-amd64"
                            :root (str (fs/path home "no-repo")) :bb nil}))))))
 
 (deftest install-with-an-injected-fetcher

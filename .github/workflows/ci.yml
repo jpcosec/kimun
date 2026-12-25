@@ -48,6 +48,7 @@ jobs:
       - name: Python wrapper tests (kimun.cli / kimun.serve contract)
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint
+      - run: bb arch
       - run: bb test
       - run: bb test-python
       - run: bb oracle
@@ -97,7 +98,7 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: formal/lean
-      - run: clojure -M:poly check
+      - run: scripts/check_poly.sh
       - run: scripts/test_jvm.sh
   # The point `poly` compares against: `clojure -M:poly test` runs what changed since this tag.
   stable:

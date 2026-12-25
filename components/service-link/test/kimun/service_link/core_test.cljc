@@ -4,14 +4,15 @@
   (:require [cheshire.core :as json]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.service-link.interface :as link])
+            [kimun.service-link.interface :as link]
+            [kimun.service-link.core :as core])
   (:import [java.io BufferedReader ByteArrayOutputStream StringReader]
            [java.nio.channels Channels]))
 
 (defn- roundtrip [resp]
   (let [out (ByteArrayOutputStream.)]
     (link/write-response! (Channels/newChannel out) resp)
-    (link/read-response (BufferedReader. (StringReader. (.toString out "UTF-8"))))))
+    (core/read-response (BufferedReader. (StringReader. (.toString out "UTF-8"))))))
 
 (deftest responses-roundtrip-whatever-the-output
   (testing "small output with quotes, newlines and non-ASCII (one astral char)"
@@ -25,7 +26,7 @@
   (testing "no output and an older resident's plain JSON line"
     (is (= {:ok true :pid 1} (roundtrip {:ok true :pid 1})))
     (is (= {:exit 0 :output "x"}
-           (link/read-response (BufferedReader. (StringReader. (str (json/generate-string {:exit 0 :output "x"}) "\n"))))))))
+           (core/read-response (BufferedReader. (StringReader. (str (json/generate-string {:exit 0 :output "x"}) "\n"))))))))
 
 (deftest the-parts-of-a-response-arrive-before-its-closing
   (let [out (ByteArrayOutputStream.)
@@ -35,7 +36,7 @@
     (link/write-response! ch {:part "err" :output "dos\n"})
     (link/write-response! ch {:exit 0 :output ""})
     (is (= {:exit 0 :output ""}
-           (link/read-response (BufferedReader. (StringReader. (.toString out "UTF-8")))
+           (core/read-response (BufferedReader. (StringReader. (.toString out "UTF-8")))
                                (fn [part text] (swap! seen conj [part text])))))
     (is (= [["out" "uno ñ\n"] ["err" "dos\n"]] @seen))))
 
@@ -49,7 +50,7 @@
     (is (= ["-m" "kimun.service.core" "--root" "/p"] (vec (take-last 4 cmd))))))
 
 (defn- failure-type [env]
-  (try (link/java-executable env) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
+  (try (core/java-executable env) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
 
 (deftest there-is-no-service-without-java
   (is (= :resident/no-java (failure-type {"JAVA_HOME" "/nonexistent"})))

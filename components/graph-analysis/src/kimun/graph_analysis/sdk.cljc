@@ -2,6 +2,8 @@
   "Graph analysis functions of the SDK: graph data, cycles, neighborhoods, centrality, paths, order, components and similarity."
   (:require [clojure.string :as str]
             [kimun.graph-analysis.interface.graph-analysis :as analysis]
+            [kimun.graph-analysis.analysis :as analysis-impl]
+            [kimun.graph-analysis.io :as io]
             [kimun.session.interface.session :as session]
             [kimun.graph-model.interface :as graph-db]))
 
@@ -96,8 +98,8 @@
   [g opts]
   (let [rels (walked-relations opts)
         tys (some->> (:node-types opts) (mapv str))]
-    {:components (analysis/components g :relations rels :node-types tys)
-     :isolated (analysis/isolated g :relations rels :node-types tys)}))
+    {:components (analysis-impl/components g :relations rels :node-types tys)
+     :isolated (analysis-impl/isolated g :relations rels :node-types tys)}))
 
 (def ^:private catalog
   [{:name "graph-data"
@@ -161,12 +163,12 @@
        'graph-node-link
        (fn
          ([]
-          (analysis/to-node-link (graph-db/db->graph (current-db))))
+          (io/to-node-link (graph-db/db->graph (current-db))))
          ([opts]
           ;; With `:relation` the answer is that relation's links **and the nodes they touch**: keeping
           ;; every node of the graph left orphans behind (a filter by an unknown relation answered with
           ;; nodes and no links, 2026-12-14).
-          (analysis/to-node-link
+          (io/to-node-link
            (let [g (graph-db/db->graph (current-db))
                  rels (when (:relation opts) #{(:relation opts)})]
              (if (seq rels)
@@ -200,10 +202,10 @@
 
        'graph-central
        (fn
-         ([] (analysis/central (graph-db/db->graph (current-db))))
+         ([] (analysis-impl/central (graph-db/db->graph (current-db))))
          ([opts]
           (let [{:keys [metric limit relation]} opts]
-            (analysis/central (graph-db/db->graph (current-db))
+            (analysis-impl/central (graph-db/db->graph (current-db))
                               :kind (or metric "pagerank")
                               :relations (when relation [relation])
                               :limit (or limit 20)))))
@@ -218,8 +220,8 @@
 
        'graph-order
        (fn
-         ([] (analysis/layers (graph-db/db->graph (current-db))))
-         ([opts] (analysis/layers (graph-db/db->graph (current-db)) :relations (walked-relations opts))))
+         ([] (analysis-impl/layers (graph-db/db->graph (current-db))))
+         ([opts] (analysis-impl/layers (graph-db/db->graph (current-db)) :relations (walked-relations opts))))
 
        'graph-components
        (fn
@@ -228,9 +230,9 @@
 
        'graph-similar
        (fn
-         ([id] (analysis/similar-to (graph-db/db->graph (current-db)) (str id) :relations nil))
+         ([id] (analysis-impl/similar-to (graph-db/db->graph (current-db)) (str id) :relations nil))
          ([id opts]
-          (analysis/similar-to (graph-db/db->graph (current-db)) (str id)
+          (analysis-impl/similar-to (graph-db/db->graph (current-db)) (str id)
                                :relations (walked-relations opts)
                                :limit (or (:limit opts) 10)
                                :node-types (some->> (:node-types opts) (mapv str)))))}))

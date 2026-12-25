@@ -151,7 +151,7 @@ jobs:
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint && bb test && bb test-python && bb oracle
       # The whole suite, as ci.yml's jvm job: `bb test` only runs the CLI client's tests.
-      - run: clojure -M:poly check
+      - run: scripts/check_poly.sh
       - run: scripts/test_jvm.sh
       - name: Verify tag matches resources/VERSION (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')

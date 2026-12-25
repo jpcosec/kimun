@@ -10,6 +10,8 @@
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.project-writer.interface.project-writer :as writer]
+            [kimun.project-writer.declaration :as declaration]
+            [kimun.project-writer.guarded :as guarded]
             [kimun.projection.interface.write :as write-seen]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
@@ -321,7 +323,7 @@
                                                    (str "assert! cannot tell where to declare " (pr-str (:r checked))
                                                         ": its relation has no context; give {:context ctx} or {:to \"kimun/….clj\"}")
                                                    {:r (:r checked)}))
-                                      (or (first (filter #(= (str ctx) (writer/file-context % (read-now %))) (sdk-files/kimun-files root)))
+                                      (or (first (filter #(= (str ctx) (declaration/file-context % (read-now %))) (sdk-files/kimun-files root)))
                                           (str "kimun/" (-> (str ctx) (str/replace "." "/") (str/replace "-" "_")) ".clj"))))
                              tctx (target-context to)
                              rctx (get-in db [:relations (:r checked) :context])
@@ -406,23 +408,23 @@
        (fn
          ([path] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots external-roots})
-            (activity/delete-file! root path {:actor "kimun" :session @session-box :external-roots external-roots :writer/after-activity-fn (writer/after-activity-fn @session-box root)})
+            (activity/delete-file! root path {:actor "kimun" :session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
             (writer/guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] {:op :delete-file!})))
          ([path opts] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots (or (:external-roots opts) external-roots)})
-            (activity/delete-file! root path (writer/funnel-opts @session-box root {:op :delete-file! :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+            (activity/delete-file! root path (guarded/funnel-opts @session-box root {:op :delete-file! :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
             (writer/guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] (assoc (or opts {}) :op :delete-file!)))))
 
        'revert!
        (fn
          ([target] (ensure-writable! "revert!")
-          (let [res (activity/revert! root target {:actor "kimun" :session @session-box :external-roots external-roots :writer/after-activity-fn (writer/after-activity-fn @session-box root)})
+          (let [res (activity/revert! root target {:actor "kimun" :session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
                 paths (mapv :path (get-in res [:activity :entries]))]
             (when (seq paths) (writer/invoke-reload! reload-fn paths))
             (activity/rebuild-mirror! root @session-box)
             res))
          ([target opts] (ensure-writable! "revert!")
-          (let [res (activity/revert! root target (writer/funnel-opts @session-box root {:op :revert :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+          (let [res (activity/revert! root target (guarded/funnel-opts @session-box root {:op :revert :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
                 paths (mapv :path (get-in res [:activity :entries]))]
             (when (seq paths) (writer/invoke-reload! reload-fn paths))
             (activity/rebuild-mirror! root @session-box)

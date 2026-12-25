@@ -7,6 +7,7 @@
             [kimun.tree-sitter.interface :as ts]
             [kimun.base.interface.canon :as canon]
             [kimun.clojure.interface :as ca]
+            [kimun.clojure.anchors :as anchors]
             [kimun.declaration.interface :as declare]
             [kimun.anchoring.interface.declared :as da]
             [kimun.languages.interface.languages :as languages]
@@ -39,7 +40,7 @@
 
 (deftest only-direct-live-definitions-are-selected
   (with-pod "only-direct-live-definitions-are-selected"
-    (let [defs (ca/definitions host/host sample)]
+    (let [defs (anchors/definitions host/host sample)]
       (is (= ["alpha" "beta" "gamma" "duplicate" "duplicate"]
              (mapv :name defs)))
       (is (= ["defn" "defn-" "defmacro" "defn" "defn"]
@@ -60,7 +61,7 @@
 
 (deftest unicode-before-and-inside-a-definition-does-not-misindex
   (with-pod "unicode-before-and-inside-a-definition-does-not-misindex"
-    (let [defs (ca/definitions host/host unicode-sample)]
+    (let [defs (anchors/definitions host/host unicode-sample)]
       (is (= ["before" "después"] (mapv :name defs)))
       (is (= (canon/digest host/host "(defn before [x] (str \"ñ\" x))")
              (:hash (first defs)))
@@ -71,10 +72,6 @@
       (is (= [[1 2] [2 3]] (mapv :lines defs))))))
 
 (deftest a-selector-is-one-nonblank-defn-key
-  (is (= "alpha" (ca/selector {:defn "alpha"})))
-  (doseq [bad [{} {:defn ""} {:defn "  "} {:defn nil}
-               {:defn "alpha" :other 1} {"defn" "alpha"}]]
-    (is (nil? (ca/selector bad)) (pr-str bad)))
   (testing "translate accepts the selector only on .clj/.cljc"
     (is (= :definition (:kind (da/translate {:file "d.clj" :line 1}
                                             {:path "src/a.cljc" :locator [{:defn "alpha"}]}
@@ -198,9 +195,9 @@
     (testing "element-selector accepts all 5 single-key selector kinds"
       (doseq [[k v] [[:defn "helper"] [:def "doc-val"] [:ns "demo.core"]
                      [:docstring "helper"] [:ns-docstring "demo.core"]]]
-        (is (= {:key k :name v} (ca/element-selector {k v}))))
+        (is (= {:key k :name v} (anchors/element-selector {k v}))))
       (doseq [bad [{} {:defn ""} {:unknown "x"} {:docstring "x" :extra 1} {"ns" "x"} {:ns nil}]]
-        (is (nil? (ca/element-selector bad)) (pr-str bad))))
+        (is (nil? (anchors/element-selector bad)) (pr-str bad))))
 
     (let [elems (ca/elements host/host rich-sample)]
       (testing "all top-level elements and docstrings appear in source order"

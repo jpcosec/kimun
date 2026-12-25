@@ -7,6 +7,8 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.contributor.interface.contributor :as contrib]
+            [kimun.contributor.core :as core]
+            [kimun.contributor.port :as port]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
@@ -251,8 +253,8 @@
                        (assoc res :corrected id :by by :reason reason))))
         ask-contributor! (fn [nm request]
                            (ensure-writable! "ask-contributor!")
-                           (let [c (contrib/lookup contributors nm)
-                                 answers (contrib/contribute c (contrib/check-request request))]
+                           (let [c (core/lookup contributors nm)
+                                 answers (port/contribute c (contrib/check-request request))]
                              (when-not (sequential? answers)
                                (err/raise :action/bad-contributor
                                           (str "contributor `" nm "` must answer a sequence of contributions, got " (pr-str answers))

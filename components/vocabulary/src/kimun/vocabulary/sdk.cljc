@@ -5,7 +5,8 @@
             [kimun.reasoner.interface :as reasoner]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
-            [kimun.vocabulary.interface.vocabulary :as vocabulary]))
+            [kimun.vocabulary.interface.vocabulary :as vocabulary]
+            [kimun.vocabulary.overlaps :as overlaps]))
 
 (def ^:private catalog
   [{:name "vocab-overlaps"
@@ -39,8 +40,8 @@
 
        'vocab-overlaps
        (fn
-         ([] (vocabulary/compute-overlaps {}))
-         ([opts] (vocabulary/compute-overlaps (or opts {}))))}))
+         ([] (overlaps/compute-overlaps {}))
+         ([opts] (overlaps/compute-overlaps (or opts {}))))}))
 
 (def group
   "The `vocabulary` functions of the SDK: `{:name :catalog :fns}`."

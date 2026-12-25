@@ -22,8 +22,6 @@
 
 (defn sessions-status "Delegates to `kimun.workspace.core/sessions-status`; see the component interface." [& args] (apply impl/sessions-status args))
 
-(defn sparql "Delegates to `kimun.workspace.core/sparql`; see the component interface." [& args] (apply impl/sparql args))
-
 (defn summary "Delegates to `kimun.workspace.core/summary`; see the component interface." [& args] (apply impl/summary args))
 
 (defn sync-after-command! "Delegates to `kimun.workspace.core/sync-after-command!`; see the component interface." [& args] (apply impl/sync-after-command! args))

@@ -13,21 +13,6 @@
   [& args]
   (apply declaration/default-decl-context args))
 
-(defn file-context
-  "The context (`ns` name) of a declaration file from its text, or its default when it has none."
-  [& args]
-  (apply declaration/file-context args))
-
-(defn after-activity-fn
-  "The function that fires the `:after-activity` hooks of a session."
-  [& args]
-  (apply guarded/after-activity-fn args))
-
-(defn funnel-opts
-  "The options of an activity write: who, why, the session and its hooks."
-  [& args]
-  (apply guarded/funnel-opts args))
-
 (defn guarded-save!
   "Saves one document with the `:before-write` hooks as its guard; the answer carries `:activity`."
   [& args]
