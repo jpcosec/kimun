@@ -10,8 +10,6 @@
 
 (defn descriptor "Delegates to `kimun.document-fields.core/descriptor`; see the component interface." [& args] (apply impl/descriptor args))
 
-(defn digest "Delegates to `kimun.document-fields.core/digest`; see the component interface." [& args] (apply impl/digest args))
-
 (defn extract "Delegates to `kimun.document-fields.core/extract`; see the component interface." [& args] (apply impl/extract args))
 
 (defn headings "Delegates to `kimun.document-fields.core/headings`; see the component interface." [& args] (apply impl/headings args))

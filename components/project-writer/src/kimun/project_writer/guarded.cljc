@@ -194,10 +194,14 @@
                     (fn [rel' text]
                       (let [db (:db (session/snapshot session))]
                         (when (seq (hooks/select db :before-write))
-                          (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
+                          (try (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))
+                               (catch clojure.lang.ExceptionInfo e
+                                 (throw (ex-info (ex-message e) (assoc (ex-data e) :path rel') e))))))))
             res (activity/record-write!
                  root (mapv #(select-keys % [:path]) entries)
                  (assoc (funnel-opts session root meta)
+                        :timeout-ms timeout-ms
+                        :lock-path lock-path
                         :write-fn (fn [_prepared]
                                     (let [r (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
                                                                                       guard (assoc :guard guard)

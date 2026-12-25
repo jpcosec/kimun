@@ -11,3 +11,7 @@
 (defn save-many! "Delegates to `kimun.projection.write/save-many!`; see the component interface." [& args] (apply impl/save-many! args))
 
 (defn with-write-lock! "Delegates to `kimun.projection.write/with-write-lock!`; see the component interface." [& args] (apply impl/with-write-lock! args))
+
+(defn check-expected-hash! "Delegates to `kimun.projection.write/check-expected-hash!`; see the component interface." [& args] (apply impl/check-expected-hash! args))
+
+(defn lock-path "Delegates to `kimun.projection.write/lock-path`; see the component interface." [& args] (apply impl/lock-path args))

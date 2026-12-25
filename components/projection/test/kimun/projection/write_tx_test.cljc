@@ -3,6 +3,7 @@
    file locking, zero-disk-write validation phase, exact byte rollback on
    mid-apply/after-commit failures, and `prov:Activity` logging via SDK."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.project-session.interface :as project-session]
@@ -78,9 +79,49 @@
       (is (= "original-remove\n" (slurp (str f2))))
       (is (not (fs/exists? f3))))))
 
+(deftest save-many-compares-the-expected-hash-under-the-lock
+  (let [root (ktu/temp-dir "kimun-write-hash-")
+        file (str (fs/path root "a.md"))
+        _ (spit file "seen\n")
+        seen (write/file-hash file)
+        lock write/with-write-lock!]
+    (is (thrown-with-msg?
+         clojure.lang.ExceptionInfo #"file changed on disk"
+         (with-redefs [write/with-write-lock! (fn [path opts f]
+                                                (lock path opts (fn [] (spit file "theirs\n") (f))))]
+           (authoring/save-documents! root [{:path "a.md" :content "mine\n" :expected-hash seen}] {}))))
+    (is (= "theirs\n" (slurp file)))))
+
+(deftest save-many-undoes-the-files-written-before-one-fails
+  (let [root (ktu/temp-dir "kimun-write-mid-")
+        a (str (fs/path root "a.md"))
+        locked (fs/path root "locked")]
+    (spit a "old\n")
+    (fs/create-dirs locked)
+    (fs/set-posix-file-permissions locked "r-xr-xr-x")
+    (try
+      (is (thrown? java.nio.file.AccessDeniedException
+                   (authoring/save-documents! root [{:path "a.md" :content "new\n"}
+                                                    {:path "locked/b.md" :content "b\n"}]
+                                              {})))
+      (is (= "old\n" (slurp a)))
+      (finally (fs/set-posix-file-permissions locked "rwxr-xr-x")))))
+
+(deftest the-write-lock-is-outside-the-tree-and-one-per-real-root
+  (let [root (ktu/temp-dir "kimun-write-where-")
+        other (ktu/temp-dir "kimun-write-link-")
+        link (str (fs/path other "link"))
+        _ (fs/create-sym-link link root)
+        relative (str (fs/relativize (fs/absolutize (fs/cwd)) (fs/absolutize root)))]
+    (is (= (write/lock-path root) (write/lock-path link) (write/lock-path relative)
+           (write/lock-path (str root "/."))))
+    (is (not (str/starts-with? (write/lock-path root) (str (fs/canonicalize root)))))
+    (authoring/save-documents! root [{:path "a.md" :content "a\n"}] {})
+    (is (= ["a.md"] (mapv #(str (fs/file-name %)) (fs/list-dir root))))))
+
 (deftest cooperative-write-lock-contention-test
   (let [root (ktu/temp-dir "kimun-write-lock-")
-        lock-path (fs/path root ".kimun" "write.lock")
+        lock-path (write/lock-path root)
         entered (promise)
         release (promise)
         holder (future

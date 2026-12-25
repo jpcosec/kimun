@@ -8,11 +8,7 @@
             [kimun.host.launch :as launch]
             [kimun.host.hash :as hash]))
 
-(defn digest-str "Delegates to `kimun.host.core/digest-str`; see the component interface." [& args] (apply impl/digest-str args))
-
 (defn graphemes "Delegates to `kimun.host.core/graphemes`; see the component interface." [& args] (apply impl/graphemes args))
-
-(defn hasher "Delegates to `kimun.host.core/hasher`; see the component interface." [& args] (apply impl/hasher args))
 
 (defn nfc "Delegates to `kimun.host.core/nfc`; see the component interface." [& args] (apply impl/nfc args))
 
@@ -31,6 +27,8 @@
 (defn utf8-bytes "Delegates to `kimun.host.hash/utf8-bytes`; see the component interface." [& args] (apply hash/utf8-bytes args))
 
 (defn project-cache-dir "Delegates to `kimun.host.cache/project-cache-dir`; see the component interface." [root env kind] (cache/project-cache-dir root env kind))
+
+(defn user-project-dir "The directory the `kind` of the project at `root` has outside its tree." [root env kind] (cache/user-project-dir root env kind))
 
 (defn getenv "The variable `k` of the caller, or nil." [k] (caller/getenv k))
 

@@ -716,7 +716,7 @@
 (defn- store-dir?
   "True when `<root>/.kimun/` is a store: the directory exists and is empty (a store
    just created) or holds anything besides the files a write leaves there on its own: the activity log kept without git (`activities/`,
-   `activities.lock`, K1) and the write lock. A project without a store keeps
+   `activities.lock`, K1) and the `write.lock` of earlier versions. A project without a store keeps
    no generated manifest (decision kept from before K1)."
   [root]
   (let [d (fs/path root ".kimun")]

@@ -461,10 +461,81 @@
 ;; ---------------------------------------------------------------------------
 ;; The funnel
 
+(defn- write-under-lock!
+  "Snapshots `entries`, performs the write and commits its activity: what
+   `record-write!` does while it holds the write lock. Returns
+   `{:result r :activity record-or-nil}`."
+  [root entries opts]
+  (let [prepared (mapv (fn [e]
+                         (let [r (resolve-entry root e opts)
+                               before-bytes (read-bytes-if-exists (:abs r))]
+                           (when (and (some? (:expected-hash e))
+                                      (not= (str (:expected-hash e))
+                                            (when before-bytes (write-seen/content-hash before-bytes))))
+                             (err/raise :authoring/conflict
+                                        (str "file changed on disk since it was read: " (:path r))
+                                        {:path (:path r) :expected (str (:expected-hash e))
+                                         :actual (when before-bytes (write-seen/content-hash before-bytes))}))
+                           (assoc r
+                                  :content (when-not (:delete? e) (:content e))
+                                  :delete? (boolean (:delete? e))
+                                  :before-bytes before-bytes
+                                  :created-dirs (vec (sort (missing-ancestors (if (:external? r)
+                                                                                 (:external-root r)
+                                                                                 (str (real-root root)))
+                                                                               (:abs r)))))))
+                       entries)
+        write-fn (:write-fn opts)
+        result (try
+                 (if write-fn (write-fn prepared) (do (default-write! prepared) {:ok true}))
+                 (catch Throwable t
+                   ;; a conflict is raised before anything is written, and what is
+                   ;; on disk then is what someone else wrote
+                   (when-not (= :authoring/conflict (:type (ex-data t)))
+                     (restore-snapshot! prepared))
+                   (throw t)))
+        _ (when-let [validate (:validate opts)]
+            (try (validate)
+                 (catch Throwable t
+                   (restore-snapshot! prepared)
+                   (throw t))))
+        with-after (mapv (fn [p]
+                           (let [after-bytes (if (:delete? p)
+                                               nil
+                                               (read-bytes-if-exists (:abs p)))]
+                             (assoc p :after-bytes after-bytes)))
+                         prepared)
+        changed (vec (filter (fn [p]
+                               (not= (when (:before-bytes p) (write-seen/content-hash (:before-bytes p)))
+                                     (when (:after-bytes p) (write-seen/content-hash (:after-bytes p)))))
+                             with-after))]
+    {:result result
+     :activity (when (seq changed)
+                 (commit-activity!
+                  root
+                  (cond-> {:id (str (java.util.UUID/randomUUID))
+                           :actor (str (or (:actor opts) "kimun"))
+                           :op (keyword (or (:op opts) :write))
+                           :at (now-iso)
+                           :entries (mapv (fn [p]
+                                            {:path (:path p)
+                                             :before (version-of (:before-bytes p))
+                                             :after (version-of (:after-bytes p))
+                                             :created-dirs (vec (:created-dirs p))
+                                             :before-bytes (:before-bytes p)
+                                             :after-bytes (:after-bytes p)})
+                                          changed)}
+                    (:reason opts) (assoc :reason (str (:reason opts)))
+                    (:group opts) (assoc :group (str (:group opts)))
+                    (seq (:reverts opts)) (assoc :reverts (vec (map str (:reverts opts)))))))}))
+
 (defn record-write!
   "The one funnel for every write: resolves and snapshots `entries`
    (`[{:path :content :delete? :expected-hash}]`, `:content` a string or
-   bytes), performs the write, stores both versions and commits one activity.
+   bytes), performs the write, stores both versions and commits one activity,
+   all of it under the write lock of `root`
+   (`kimun.projection.write/lock-path`, or `:lock-path`; `:timeout-ms`), so no other write of the funnel lands between
+   the snapshot and the write or its undoing.
 
    `opts`: `:op` (e.g. `:write-file!`), `:actor`, `:reason`, `:group`,
    `:reverts`, `:external-roots`, `:session` (prov mirror + hooks),
@@ -487,67 +558,15 @@
    `:write/outside-roots` before anything is written."
   [root entries opts]
   (let [opts (or opts {})
-        prepared (mapv (fn [e]
-                         (let [r (resolve-entry root e opts)
-                               before-bytes (read-bytes-if-exists (:abs r))]
-                           (when (and (some? (:expected-hash e))
-                                      (not= (str (:expected-hash e))
-                                            (when before-bytes (write-seen/content-hash before-bytes))))
-                             (err/raise :authoring/conflict
-                                        (str "file changed on disk since it was read: " (:path r))
-                                        {:path (:path r) :expected (str (:expected-hash e))
-                                         :actual (when before-bytes (write-seen/content-hash before-bytes))}))
-                           (assoc r
-                                  :content (when-not (:delete? e) (:content e))
-                                  :delete? (boolean (:delete? e))
-                                  :before-bytes before-bytes
-                                  :created-dirs (vec (sort (missing-ancestors (if (:external? r)
-                                                                                 (:external-root r)
-                                                                                 (str (real-root root)))
-                                                                               (:abs r)))))))
-                       entries)
-        write-fn (:write-fn opts)]
-    (let [result-box (atom nil)]
-      (try
-        (reset! result-box (if write-fn (write-fn prepared) (do (default-write! prepared) {:ok true})))
-        (when-let [validate (:validate opts)]
-          (validate))
-        (catch Throwable t
-          (restore-snapshot! prepared)
-          (throw t)))
-      (let [with-after (mapv (fn [p]
-                               (let [after-bytes (if (:delete? p)
-                                                   nil
-                                                   (read-bytes-if-exists (:abs p)))]
-                                 (assoc p :after-bytes after-bytes)))
-                             prepared)
-            changed (vec (filter (fn [p]
-                                   (not= (when (:before-bytes p) (write-seen/content-hash (:before-bytes p)))
-                                         (when (:after-bytes p) (write-seen/content-hash (:after-bytes p)))))
-                                 with-after))]
-        (if (empty? changed)
-          (assoc (or @result-box {:ok true}) :activity nil)
-          (let [id (str (java.util.UUID/randomUUID))
-                record (cond-> {:id id
-                                :actor (str (or (:actor opts) "kimun"))
-                                :op (keyword (or (:op opts) :write))
-                                :at (now-iso)
-                                :entries (mapv (fn [p]
-                                                 {:path (:path p)
-                                                  :before (version-of (:before-bytes p))
-                                                  :after (version-of (:after-bytes p))
-                                                  :created-dirs (vec (:created-dirs p))
-                                                  :before-bytes (:before-bytes p)
-                                                  :after-bytes (:after-bytes p)})
-                                               changed)}
-                         (:reason opts) (assoc :reason (str (:reason opts)))
-                         (:group opts) (assoc :group (str (:group opts)))
-                         (seq (:reverts opts)) (assoc :reverts (vec (map str (:reverts opts)))))
-                stored (commit-activity! root record)]
-            (fire-after-activity! stored opts)
-            (when (:session opts)
-              (mirror-activity! (:session opts) stored))
-            (assoc (or @result-box {:ok true}) :activity stored)))))))
+        {:keys [result activity]}
+        (write-seen/with-write-lock! (or (:lock-path opts) (write-seen/lock-path root))
+          {:timeout-ms (:timeout-ms opts)}
+          #(write-under-lock! root entries opts))]
+    (when activity
+      (fire-after-activity! activity opts)
+      (when (:session opts)
+        (mirror-activity! (:session opts) activity)))
+    (assoc (or result {:ok true}) :activity activity)))
 
 (defn delete-file!
   "Deletes `path` under `root` (or under a declared external root) through
@@ -684,7 +703,7 @@
                           (count @conflicts) " file(s); nothing was written")
                      {:conflicts (vec @conflicts)}))
         ;; apply atomically under the save-documents lock
-        (let [lock (fs/path root ".kimun" "write.lock")
+        (let [lock (write-seen/lock-path root)
               by-path (reduce (fn [m {:keys [act idx abs path entry]}]
                                 (assoc m path {:abs abs :entry entry :act act :idx idx}))
                               {}

@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # kimun — Superficies y CLI
@@ -383,7 +383,7 @@ de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
 | GET | `/detector/status` | foto del detector residente de mutaciones |
 | POST | `/detector/tick` | avanza el detector residente un ciclo (escribe) |
 | GET | `/schema`, `/graph`, `/lint`, `/ast` | vistas de proyección y análisis sobre las declaraciones |
-| POST | `/save` | guarda bloques editados de un documento (escribe; `doc` en la query) |
+| POST | `/save` | guarda documentos con proyección desde sus campos, todos o ninguno (escribe; `expected` es la `version` de `/graph`; una versión vieja es `serve/stale`) |
 | GET | `/fields`, `/extract`, `/render` | campos, payload y Markdown de un documento con proyección |
 | GET | `/plugins` | `plugins list` |
 | GET | `/types/check` | `types check` |

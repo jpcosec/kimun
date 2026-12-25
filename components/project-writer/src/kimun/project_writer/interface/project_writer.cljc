@@ -1,7 +1,8 @@
 (ns kimun.project-writer.interface.project-writer
   "Writes files of a project under its hooks and records each write as an activity."
   (:require [kimun.project-writer.declaration :as declaration]
-            [kimun.project-writer.guarded :as guarded]))
+            [kimun.project-writer.guarded :as guarded]
+            [kimun.project-writer.projections :as projections]))
 
 (defn add-declaration!
   "Validates and appends one declaration form to a `kimun/*.clj` file, and adds it to the session."
@@ -22,6 +23,11 @@
   "Saves several documents atomically, with every hook run before anything is written."
   [& args]
   (apply guarded/guarded-save-many! args))
+
+(defn save-projections!
+  "Writes several documents from their fields as one write, or none, over the versions seen."
+  [& args]
+  (apply projections/save-projections! args))
 
 (defn hook-opts
   "What a hook of a session needs to run: its executor, the host and the anchor fingerprint."

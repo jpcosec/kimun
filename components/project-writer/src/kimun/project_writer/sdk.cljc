@@ -6,12 +6,12 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
-            [kimun.extractor.interface :as extractor]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.project-writer.interface.project-writer :as writer]
             [kimun.project-writer.declaration :as declaration]
             [kimun.project-writer.guarded :as guarded]
+            [kimun.project-writer.projections :as projections]
             [kimun.projection.interface.write :as write-seen]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
@@ -195,7 +195,6 @@
                                (edit-ops/apply-edits content edits {:path (str path)})
                                res (save! "edit-file!" rel-path {:content text} opts)]
                            (assoc res :matchers matchers :replacements replacements :diff diff)))))
-        str-key (fn [k] (if (keyword? k) (name k) (str k)))
         projection-report-fn
           (fn [proj-name]
             (let [db (current-db)
@@ -254,43 +253,8 @@
         write-projection-fn
           (fn [rel-path fields opts]
             (ensure-writable! "write-projection!")
-            (let [db (current-db)
-                  norm (authoring/normalize-rel-path rel-path)
-                  proj (if-let [pn (:projection opts)]
-                         (let [pn-str (str pn)]
-                           (or (some #(when (= pn-str (:name %)) %) (db/projections db))
-                               (err/raise :projection/unknown
-                                          (str "no projection named `" pn-str "`")
-                                          {:projection pn-str})))
-                         (or (typed-document/find-projection-for-path db (sdk-files/repo-file-list root) norm)
-                             (err/raise :projection/unknown
-                                        (str "no projection matches path `" norm "`")
-                                        {:path norm})))
-                  _ (when (and (= false (get-in proj [:spec :edit-policy :allow-direct?]))
-                               (not (:force? opts)))
-                      (err/raise :projection/policy-denied
-                                 (str "direct write denied by `:edit-policy` on projection `" (:name proj) "` (pass {:force? true} to override)")
-                                 {:projection (:name proj) :path norm :edit-policy (get-in proj [:spec :edit-policy])}))
-                  _ (when-not (map? fields)
-                      (err/raise :projection/bad-value
-                                 "write-projection! fields must be a map"
-                                 {:path norm :fields (pr-str fields)}))
-                  patch (into {} (map (fn [[k v]] [(str-key k) v])) (or fields {}))
-                  remove-keys (map str-key (or (:remove opts) []))
-                  base-src (cond
-                             (string? (:base opts)) (:base opts)
-                             :else (read-now norm))
-                  base-raw (if (string? base-src)
-                             (->> (extractor/extract-raw (get-in proj [:spec :template]) base-src)
-                                  (remove (fn [[_ v]] (or (nil? v) (= "" v))))
-                                  (into {}))
-                             {})
-                  base-cleaned (reduce dissoc base-raw remove-keys)
-                  merged (reduce-kv (fn [m k v]
-                                      (if (nil? v) (dissoc m k) (assoc m k v)))
-                                    base-cleaned
-                                    patch)
-                  new-text (typed-document/render db (:name proj) merged)
+            (let [{norm :path proj :projection new-text :text}
+                  (projections/compile-projection (current-db) root read-now rel-path fields opts)
                   save-res (writer/guarded-save! @session-box reload-fn root norm
                                           {:content new-text
                                            :expected-hash (:expected-hash opts)
@@ -303,7 +267,7 @@
                                 (.getBytes txt-now "UTF-8"))]
               (assoc save-res
                      :written true
-                     :projection (:name proj)
+                     :projection proj
                      :content-hash (write-seen/content-hash final-bytes))))
         ;; assert! (K5): a session assertion persisted as a declaration. Unlike
         ;; assert-prop (session only, dropped by reload!), assert! writes the

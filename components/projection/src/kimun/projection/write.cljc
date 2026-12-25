@@ -16,45 +16,64 @@
            [java.nio.file Files StandardOpenOption]))
 
 (def ^:private default-lock-timeout-ms
-  "Default timeout (ms) waiting for cooperative multi-file write lock."
-  5000)
+  "Default timeout (ms) waiting for the write lock. Whoever holds it may be reloading the
+   session after its write, which takes seconds in a big project."
+  30000)
 
 (defn- remaining-ms
   "Milliseconds remaining until `deadline-ms`."
   [deadline-ms]
   (- deadline-ms (System/currentTimeMillis)))
 
+(def ^:private ^:dynamic *held-locks*
+  "Lock path → the thread holding it, so a thread takes again the lock it holds.
+   A thread started inside inherits the binding, not the lock: it is not in it."
+  {})
+
+(defn- acquire!
+  "The OS lock of channel `ch`, waiting until `deadline-ms`."
+  [^FileChannel ch lkey timeout deadline-ms]
+  (loop []
+    (or (try (.tryLock ch)
+             (catch Throwable t
+               (if (= "java.nio.channels.OverlappingFileLockException"
+                      (.getName (.getClass t)))
+                 nil
+                 (throw t))))
+        (if (<= (remaining-ms deadline-ms) 0)
+          (err/raise :write/lock-timeout
+                     (str "timed out acquiring file lock `" lkey "` after " timeout " ms")
+                     {:lock-path lkey :timeout-ms timeout})
+          (do (Thread/sleep (min 25 (max 1 (remaining-ms deadline-ms))))
+              (recur))))))
+
+(defn lock-path
+  "The file every write of the project at `root` locks, outside its tree
+   (`host/user-project-dir`), the same for every name of the same real root."
+  [root]
+  (str (fs/path (hash/user-project-dir root {} "locks") "write.lock")))
+
 (defn with-write-lock!
   "Acquires a cooperative OS + intra-process file lock at `lock-path` (creating
-   parents; default `:timeout-ms` 5000) and invokes `(f)`. Raises
-   `:write/lock-timeout` if the lock cannot be obtained before the timeout expires."
-  [lock-path {:keys [timeout-ms] :or {timeout-ms default-lock-timeout-ms}} f]
+   parents; default `:timeout-ms` 30000) and invokes `(f)`. Raises
+   `:write/lock-timeout` if the lock cannot be obtained before the timeout expires.
+   Reentrant: inside `(f)` the same thread may take the same lock again."
+  [lock-path {:keys [timeout-ms]} f]
   (let [lp (fs/absolutize lock-path)
         lkey (str lp)
         timeout (long (or timeout-ms default-lock-timeout-ms))
         deadline (+ (System/currentTimeMillis) timeout)]
-    (fs/create-dirs (fs/parent lp))
-    (with-open [ch (FileChannel/open (.toPath (fs/file lp))
-                                     (into-array StandardOpenOption
-                                                 [StandardOpenOption/CREATE StandardOpenOption/WRITE]))]
-      (let [_flock
-            (loop []
-              (let [acquired (try (.tryLock ch)
-                                  (catch Throwable t
-                                    (if (= "java.nio.channels.OverlappingFileLockException"
-                                           (.getName (.getClass t)))
-                                      nil
-                                      (throw t))))]
-                (cond
-                  acquired acquired
-                  (<= (remaining-ms deadline) 0)
-                  (err/raise :write/lock-timeout
-                             (str "timed out acquiring file lock `" lkey "` after " timeout " ms")
-                             {:lock-path lkey :timeout-ms timeout})
-                  :else (do (Thread/sleep (min 25 (max 1 (remaining-ms deadline))))
-                            (recur)))))]
-        ;; `with-open` closing `FileChannel` releases the OS/JVM `FileLock`.
-        (f)))))
+    (if (= (Thread/currentThread) (get *held-locks* lkey))
+      (f)
+      (do
+        (fs/create-dirs (fs/parent lp))
+        (with-open [ch (FileChannel/open (.toPath (fs/file lp))
+                                         (into-array StandardOpenOption
+                                                     [StandardOpenOption/CREATE StandardOpenOption/WRITE]))]
+          ;; `with-open` closing `FileChannel` releases the OS/JVM `FileLock`.
+          (acquire! ch lkey timeout deadline)
+          (binding [*held-locks* (assoc *held-locks* lkey (Thread/currentThread))]
+            (f)))))))
 
 (defn content-hash
   "Lower-case hex SHA-256 of the exact `bytes`, the value a later write passes
@@ -144,14 +163,14 @@
 
 (defn save-many!
   "Atomically prepares, validates, and commits multiple file specs under `root`
-   while holding the cooperative write lock (`<root>/.kimun/write.lock` by
+   while holding the cooperative write lock (`(lock-path root)` by
    default). Each spec is `{:abs :rel :text :expected-hash :base :before-write
    :delete?}`. No disk writes occur until every file validates and optional
    `(:before-commit opts)` returns. Any failure during apply or
    `(:after-commit opts)` restores all modified/created files in reverse order
    to their exact pre-transaction bytes."
   ([root specs] (save-many! root specs {}))
-  ([root specs {:keys [lock-path timeout-ms before-commit after-commit]}]
+  ([root specs {:keys [timeout-ms before-commit after-commit] :as opts}]
    (if (empty? specs)
      {:ok true :files [] :before-hashes {} :after-hashes {}}
      (let [seen-dups (frequencies (map :rel specs))
@@ -160,7 +179,7 @@
          (err/raise :write/duplicate-path
                     (str "save-many! received duplicate paths: " (str/join ", " dups))
                     {:paths dups}))
-       (let [eff-lock (or lock-path (fs/path root ".kimun" "write.lock"))]
+       (let [eff-lock (or (:lock-path opts) (lock-path root))]
          (with-write-lock! eff-lock {:timeout-ms timeout-ms}
            (fn []
              ;; Phase 1: snapshot + validate in memory without mutating disk.

@@ -10,6 +10,8 @@
             [kimun.base.interface.err :as err]
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
+            [kimun.project-writer.interface.project-writer :as writer]
+            [kimun.projection.interface.write :as write-seen]
             [kimun.command.interface :as command]
             [kimun.search.interface.search :as sdk-corpus]))
 
@@ -156,9 +158,9 @@
                             {:path p :projection proj}))
            views (for [{:keys [path projection]} pairs]
                    (try
-                     (let [text (slurp (str (fs/path root path)))
-                           payload (ops-models/raw-fields projection text)
-                           ver (ops-models/digest text)]
+                     (let [bytes (fs/read-all-bytes (fs/path root path))
+                           payload (ops-models/raw-fields projection (String. ^bytes bytes "UTF-8"))
+                           ver (write-seen/content-hash bytes)]
                        {:ok {:id path
                              :model_name (:name projection)
                              :path path
@@ -176,31 +178,44 @@
 
 ;; ------------------------------------------------------------------------- save
 
-(defn- apply-save-change [ctx {:keys [id payload]}]
-  (let [expr (str "(write-projection! " (pr-str id) " " (pr-str (or payload {})) ")")]
-    (run-command ctx ["eval" "--" expr])))
-
 (def ^:private save-order {"create" 0 "update" 1 "delete" 2})
 
-(defn- stale-save? [ctx {:keys [id expected]}]
-  (when (some? expected)
-    (let [root (project-root-of ctx)
-          abs (fs/path root (ops-models/normalize-path id))]
-      (when (fs/regular-file? abs)
-        (let [text (slurp (str abs))
-              actual (ops-models/digest text)]
-          (not= actual (str expected)))))))
+(defn- save-documents
+  "Runs `project-writer/save-projections!` over `changes` as a command of this
+   server: its envelope is the one of `eval`, `:value` one result per change."
+  [ctx changes]
+  (let [entries (mapv (fn [{:keys [id payload expected]}]
+                        {:path (ops-models/normalize-path id)
+                         :fields (or payload {})
+                         :expected-hash (some-> expected str)})
+                      changes)
+        cwd (str (or (:cwd ctx) "."))
+        group (fn [_ _ opts _]
+                (project-session/with-project-session
+                 cwd opts
+                 (fn [{:keys [root session] :as info}]
+                   (let [results (writer/save-projections! session nil (str root) entries)]
+                     (env/ok "eval" {:warnings (project-session/warnings info)
+                                     :data {:root (str root)
+                                            :value (env/safe-data results)}})))))
+        e (:envelope (command/run ["save" "--format" "json"] (or (:env ctx) {}) cwd
+                                  {:sdk (:sdk ctx) :groups {"save" group}}))
+        {:keys [type data]} (:error e)]
+    (if (= "authoring/conflict" type)
+      (fail :serve/stale (str (:id data) " changed on disk; reload to avoid overwriting it.") {:id (:id data)} 4)
+      e)))
 
 (defn save
   "`POST /save`. Batch: `{changes: [{id action model payload expected}]}` or
-   single `{doc payload}`; writes projection-backed documents atomically via
-   SDK `(write-projection! ...)`."
+   single `{doc payload}`; all the documents are written, or none."
   [request ctx]
   (let [{:keys [changes doc payload]} (:json request)]
     (cond
       (and (string? doc) (map? payload))
-      (let [e (apply-save-change ctx {:id doc :action "update" :payload payload})]
-        (if (:ok e) (assoc e :data (assoc (:data e) :saved [doc] :doc doc)) e))
+      (let [e (save-documents ctx [{:id doc :payload payload}])]
+        (if (:ok e)
+          (assoc e :data (assoc (:data e) :value (first (:value (:data e))) :saved [doc] :doc doc))
+          e))
 
       (not (and (sequential? changes)
                 (every? #(and (map? %)
@@ -211,17 +226,10 @@
 
       :else
       (let [ordered (sort-by (comp save-order :action) changes)
-            stale (first (filter #(stale-save? ctx %) ordered))]
-        (if stale
-          (fail :serve/stale (str (:id stale) " changed on disk; reload to avoid overwriting it.") {:id (:id stale)} 4)
-          (loop [[c & more] ordered done [] last-ok nil]
-            (if-not c
-              (assoc (or last-ok (env/ok "save" {:data {}})) :command "save" :data {:saved done})
-              (let [e (apply-save-change ctx c)]
-                (cond (:ok e) (recur more (conj done (:id c)) e)
-                      (seq done) (fail :serve/partial-failure (get-in e [:error :message])
-                                       {:completed done :failed (:id c) :cause (get-in e [:error :type])} 5)
-                      :else e)))))))))
+            e (save-documents ctx ordered)]
+        (if (:ok e)
+          (assoc e :command "save" :data {:saved (mapv :id ordered)})
+          e)))))
 
 ;; ------------------------------------------------------------------ lint / ast
 
