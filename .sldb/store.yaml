@@ -270,6 +270,7 @@ include:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog.md
   - desk/tasks/task-la-sesion-habla-con-graph-store-y-se-borra-enginestore.md
+  - desk/tasks/task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
@@ -280,6 +281,10 @@ include:
     name: review-task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog-preflight-1
   - path: desk/reviews/task-la-sesion-habla-con-graph-store-y-se-borra-enginestore/preflight-1.md
     name: review-task-la-sesion-habla-con-graph-store-y-se-borra-enginestore-preflight-1
+  - path: desk/reviews/task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar/preflight-1.md
+    name: review-task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar-preflight-1
+  - path: desk/reviews/task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar/bundle-1.md
+    name: review-task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:
