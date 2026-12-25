@@ -19,9 +19,10 @@
 (deftest data-trims-options-and-builds-the-graph-data-sexpr
   (let [seen (atom nil)
         g {:nodes [{:id "a/b" :kind "term"}] :edges [] :stats {:nodes 1 :edges 0}}]
-    (with-redefs [project-session/eval-ro (fn [_ cwd sexpr]
-                                       (reset! seen [cwd sexpr])
-                                       [g])]
+    ;; the first form reads the graph; a second one, when the names are checked, the relations declared
+    (with-redefs [project-session/eval-ro (fn [_ cwd sexpr & [names]]
+                                            (when-not names (reset! seen [cwd sexpr]))
+                                            (if names [g ["app/depends-on"]] [g]))]
       (let [e (graph-cmd/dispatch "data" [] {:relation " app/depends-on " :limit "5"} {:cwd "/p"})]
         (is (= ["/p" '(graph-data {:relation "app/depends-on" :limit 5})] @seen))
         (is (true? (:ok e)))
@@ -36,10 +37,8 @@
           (is (= {:nodes 0 :edges 0} (get-in e [:data :stats]))))))))
 
 (deftest node-missing-is-graph-missing-exit-one
-  (with-redefs [project-session/eval-ro (fn [_ _ _] [{:nodes [{:id "a/b"}] :edges []}])]
-    (is (= "graph/missing" (get-in (graph-cmd/dispatch "node" ["nope"] {} {:cwd "/p"})
-                                   [:error :type])))
-    (is (= 1 (:exit (graph-cmd/dispatch "node" ["nope"] {} {:cwd "/p"}))))
+  (with-redefs [project-session/eval-ro (fn [& _] [{:nodes [{:id "a/b"}] :edges []} []])]
+    (is (= :graph/missing (err-type #(graph-cmd/dispatch "node" ["nope"] {} {:cwd "/p"}))))
     (testing "the existing node answers with its node and edge lists"
       (let [e (graph-cmd/dispatch "node" ["a/b"] {} {:cwd "/p"})]
         (is (true? (:ok e)))
@@ -47,7 +46,7 @@
         (is (= [] (get-in e [:data :in])))))))
 
 (deftest argument-and-option-errors-are-cli-usage
-  (with-redefs [project-session/eval-ro (fn [_ _ _] [{:nodes [] :edges []}])]
+  (with-redefs [project-session/eval-ro (fn [& _] [{:nodes [] :edges []} []])]
     (is (= :cli/usage (err-type #(graph-cmd/dispatch "node" [] {} {:cwd "/p"}))))
     (is (= :cli/usage (err-type #(graph-cmd/dispatch "node" ["a" "b"] {} {:cwd "/p"}))))
     (is (= :cli/usage (err-type #(graph-cmd/dispatch "data" [] {:limit "0"} {:cwd "/p"}))))

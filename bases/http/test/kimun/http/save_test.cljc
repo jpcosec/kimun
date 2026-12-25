@@ -38,6 +38,7 @@
 (isa (files \"a.md\") app.proj/Note)
 (isa (files \"b.md\") app.proj/Note)
 (isa (files \"new.md\") app.proj/Note)
+(isa (files \"notes/*.md\") app.proj/Note)
 ")
 
 (defn- setup [proj]
@@ -45,7 +46,9 @@
   (spit (str proj "/kimun/models.clj") decls)
   (spit (str proj "/a.md") "# A\n")
   (spit (str proj "/b.md") "\uFEFF# B\r\n")
-  (spit (str proj "/loose.md") "# Loose\n"))
+  (spit (str proj "/loose.md") "# Loose\n")
+  (fs/create-dirs (str proj "/notes"))
+  (spit (str proj "/notes/n.md") "# N\n"))
 
 (defn- save! [base body]
   (req :post (str base "/save") body))
@@ -113,3 +116,46 @@
         (is (= ["# A2" "# B2" "# New"]
                (mapv #(str/trim (str/replace (slurp (str proj "/" %)) "\uFEFF" "")) ["a.md" "b.md" "new.md"])))
         (is (= 1 (count (history proj))))))))
+
+(deftest the-ids-of-graph-are-saved-wherever-they-are
+  (with-server setup
+    (fn [base proj]
+      (is (contains? (versions base) "notes/n.md"))
+      (let [r (save! base {:doc "notes/n.md" :payload {:title "One"}})]
+        (is (true? (get-in r [:json :ok])) (:body r)))
+      (let [r (save! base {:changes [(change "notes/n.md" "Two" (get (versions base) "notes/n.md"))]})]
+        (is (= ["notes/n.md"] (get-in r [:json :data :saved])) (:body r)))
+      (is (= "# Two" (str/trim (slurp (str proj "/notes/n.md"))))))))
+
+(deftest an-id-that-leaves-the-project-is-refused
+  (with-server setup
+    (fn [base proj]
+      (let [outside (str (fs/create-temp-dir {:prefix "kimun-outside-"}))]
+        (spit (str outside "/o.md") "# Out\n")
+        (fs/create-sym-link (str proj "/out") outside)
+        (doseq [id ["../o.md" (str outside "/o.md") "out/o.md" "notes/../../o.md" ".git/o.md" "a\\..\\o.md"]
+                body [{:doc id :payload {:title "X"}}
+                      {:changes [(change "a.md" "A2") (change id "X")]}]]
+          (let [r (save! base body)]
+            (is (= 400 (:status r)) (str id " " (:body r)))
+            (is (= "serve/path-outside-project" (get-in r [:json :error :type])) (str id " " (:body r)))))
+        (is (= "# Out\n" (slurp (str outside "/o.md"))))
+        (is (= "# A\n" (slurp (str proj "/a.md"))))))))
+
+(deftest revert-over-http-says-what-it-did
+  (with-server setup
+    (fn [base proj]
+      (let [write (fn [title] (save! base {:doc "a.md" :payload {:title title}}))
+            _ (write "One")
+            _ (write "Two")
+            [newer older] (map :id (reverse (history proj)))
+            revert (fn [id] (req :post (str base "/api/history/revert") {:id id}))
+            r (revert older)]
+        (is (= 409 (:status r)) (:body r))
+        (is (= "write/conflict" (get-in r [:json :error :type])))
+        (is (= ["a.md"] (map :path (get-in r [:json :error :data :conflicts]))))
+        (let [r (revert newer)]
+          (is (= 200 (:status r)))
+          (is (= "reverted" (get-in r [:json :data :status])) (:body r))
+          (is (= "# One" (str/trim (slurp (str proj "/a.md"))))))
+        (is (= "already-reverted" (get-in (revert newer) [:json :data :status])))))))

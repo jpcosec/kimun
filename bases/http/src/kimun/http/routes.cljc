@@ -311,7 +311,7 @@
 (def routes
   "The routing table: a vector of `{:method :path :write? :paths :handler}`.
    `:paths` lists the parameters (body or query) that name a file of the
-   project; `kimun.http.guard/check-inputs` confines them (and, on a
+   project, and `:path-lists` the `[list key]` of the body that do; `kimun.http.guard/check-inputs` confines them (and, on a
    `:write?` route, every document/model name) before the handler runs."
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}
@@ -323,7 +323,7 @@
    {:method :get :path "/graph" :handler v/graph}
    {:method :get :path "/lint" :handler v/lint}
    {:method :get :path "/ast" :handler v/ast}
-   {:method :post :path "/save" :write? true :paths [:doc] :handler v/save}
+   {:method :post :path "/save" :write? true :paths [:doc] :path-lists [[:changes :id]] :handler v/save}
    {:method :get :path "/fields" :paths [:doc] :handler fields}
    {:method :get :path "/extract" :paths [:doc] :handler extract-route}
    {:method :get :path "/render" :paths [:doc :data] :handler render-route}

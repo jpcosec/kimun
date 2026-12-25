@@ -41,6 +41,7 @@
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
+   :graph/unknown-relation 1
    :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
    :pkg/exists 4

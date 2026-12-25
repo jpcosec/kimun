@@ -95,24 +95,44 @@
   "Body keys that name a document or model; on a write route they may end up as a file name."
   #{:name :id :doc :model})
 
+(defn- without-paths
+  "`body` without the entries that name a path of `route` (`:paths`, and
+   `[list key]` of `:path-lists`): those are confined, not held to be names."
+  [route body]
+  (if-not (map? body)
+    body
+    (reduce (fn [body [list-key k]]
+              (if (sequential? (get body list-key))
+                (update body list-key (fn [items] (mapv #(if (map? %) (dissoc % k) %) items)))
+                body))
+            (apply dissoc body (:paths route))
+            (:path-lists route))))
+
 (defn check-inputs
   "The failure for the first input of `request` (parsed `:json` and
    `:query-params`) that escapes the project, else nil. Path-valued keys are
-   those the route lists in `:paths`; on a `:write?` route the name keys
+   those the route lists in `:paths` and, inside a list of the body, in
+   `:path-lists` (`[[list key]]`); on a `:write?` route the other name keys
    (`:name :id :doc :model`, at any depth of the body) must not carry a path
    separator. `root` is the project directory the server runs in."
   [route request root]
   (let [params (merge (:query-params request) (:json request))
-        path-fail (some (fn [k] (let [v (get params k)]
-                                  (when (and (string? v) (not (str/blank? v)))
-                                    (when-let [why (confine root v)] (outside k v why)))))
-                        (:paths route))
+        listed (for [[list-key k] (:path-lists route)
+                     :let [items (get (:json request) list-key)]
+                     :when (sequential? items)
+                     item items
+                     :when (map? item)]
+                 [k (get item k)])
+        path-fail (some (fn [[k v]]
+                          (when (and (string? v) (not (str/blank? v)))
+                            (when-let [why (confine root v)] (outside k v why))))
+                        (concat (map (fn [k] [k (get params k)]) (:paths route)) listed))
         name-fail (when (:write? route)
                     (some (fn [[k v]]
                             (when (and (contains? name-keys k) (string? v)
                                        (or (re-find #"[/\\\u0000]" v) (#{"." ".."} v)))
                               (outside k v "a name cannot contain path separators")))
-                          (concat (walk (:json request)) (seq (:query-params request)))))]
+                          (concat (walk (without-paths route (:json request))) (seq (:query-params request)))))]
     (or path-fail name-fail)))
 
 ;; ------------------------------------------------------------------ request origin

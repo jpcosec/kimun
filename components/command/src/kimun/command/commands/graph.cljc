@@ -37,6 +37,15 @@
       kind (assoc :kind kind)
       limit (assoc :limit limit))))
 
+(defn- checked
+  "The SDK options `o` with `:relation` in full, once it and the node `ids` are
+   known to the graph (`graph/missing`, `graph/unknown-relation`, `graph/ambiguous`)."
+  [o opts cwd ids]
+  (if (or (:relation o) (seq ids))
+    (let [rel (traversal/resolve-names (:sdk opts) cwd {:nodes ids :relation (:relation o)})]
+      (cond-> o rel (assoc :relation rel)))
+    o))
+
 (defn- no-args!
   "`cli/usage` when `sub` got positional arguments it does not take."
   [sub args]
@@ -61,7 +70,7 @@
    node/link graph, the same `(graph-data …)` `GET /api/graph` returns."
   [args opts {:keys [cwd]}]
   (no-args! "data" args)
-  (let [o (opts-> opts)
+  (let [o (checked (opts-> opts) opts cwd [])
         sexpr (if (seq o) (list 'graph-data o) '(graph-data))
         [g] (project-session/eval-ro (:sdk opts) cwd sexpr)
         nodes (:nodes g)
@@ -77,7 +86,7 @@
    into a cycle, with the paths, as `(graph-cycles …)`."
   [args opts {:keys [cwd]}]
   (no-args! "cycles" args)
-  (let [o (dissoc (opts-> opts) :kind)
+  (let [o (checked (dissoc (opts-> opts) :kind) opts cwd [])
         sexpr (if (seq o) (list 'graph-cycles o) '(graph-cycles))
         [c] (project-session/eval-ro (:sdk opts) cwd sexpr)]
     (env/ok "graph cycles" {:data c})))
@@ -113,9 +122,7 @@
    snapshot), or `graph/missing` (1) when the declarations name no such node."
   [args opts {:keys [cwd]}]
   (let [id (node-id "node" args)]
-    (if-let [found (traversal/node-detail (:sdk opts) cwd id)]
-      (env/ok "graph node" {:data found})
-      (env/failure :graph/missing (str "no node " (pr-str id) " in the graph") {:node id} 1))))
+    (env/ok "graph node" {:data (traversal/node-detail (:sdk opts) cwd id)})))
 
 (defn neighbors-cmd
   "`graph neighbors NODE [--relation R]`: the nodes NODE is joined to by any
@@ -157,7 +164,7 @@
    consumes; `-o FILE` writes it under the project root instead of answering with it."
   [args opts {:keys [cwd]}]
   (no-args! "export" args)
-  (let [o (dissoc (opts-> opts) :kind :limit)
+  (let [o (checked (dissoc (opts-> opts) :kind :limit) opts cwd [])
         [nl] (project-session/eval-ro (:sdk opts) cwd (if (seq o) (list 'graph-node-link o) '(graph-node-link)))
         out-file (or (:output opts) (:out opts))
         _ (when (and (some? out-file) (str/blank? (str out-file)))
@@ -200,7 +207,7 @@
   (let [[from to] (mapv #(str/trim (str %)) args)
         _ (when (or (str/blank? from) (str/blank? to))
             (cli-args/usage! "graph" "path" "`graph path` needs two non-blank node ids" {:args (vec args)}))
-        o (cond-> (dissoc (opts-> opts) :kind :limit)
+        o (cond-> (checked (dissoc (opts-> opts) :kind :limit) opts cwd [from to])
             (:directed opts) (assoc :directed true))
         form (if (seq o) (list 'graph-path from to o) (list 'graph-path from to))
         [path] (project-session/eval-ro (:sdk opts) cwd form)]
@@ -213,7 +220,7 @@
    (`{:layers [[id ...] ...] :order [id ...]}`); a cycle is `graph/cycle` (3)."
   [args opts {:keys [cwd]}]
   (no-args! "order" args)
-  (let [o (dissoc (opts-> opts) :kind :limit)
+  (let [o (checked (dissoc (opts-> opts) :kind :limit) opts cwd [])
         form (if (seq o) (list 'graph-order o) '(graph-order))
         [layers] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph order"
@@ -224,7 +231,7 @@
    nodes as `{:components [[id ...] ...] :isolated [id ...]}`."
   [args opts {:keys [cwd]}]
   (no-args! "components" args)
-  (let [o (dissoc (opts-> opts) :kind :limit)
+  (let [o (checked (dissoc (opts-> opts) :kind :limit) opts cwd [])
         form (if (seq o) (list 'graph-components o) '(graph-components))
         [res] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph components" {:data res})))
@@ -234,7 +241,7 @@
    ID along the walked relations, as `{:node id :similar [{:id :shared}]}`."
   [args opts {:keys [cwd]}]
   (let [id (single-arg! "similar" args "node ID")
-        o (dissoc (opts-> opts) :kind)
+        o (checked (dissoc (opts-> opts) :kind) opts cwd [id])
         form (if (seq o) (list 'graph-similar id o) (list 'graph-similar id))
         [pairs] (project-session/eval-ro (:sdk opts) cwd form)]
     (env/ok "graph similar"

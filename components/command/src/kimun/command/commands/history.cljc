@@ -70,12 +70,12 @@
                   (env/failure :write/conflict (ex-message e) {:conflicts (:conflicts (ex-data e))} 4)
                   (throw e))))]
     (if (false? (:ok res))
+      res
       (env/ok "history revert" {:data {:root root
                                        :status (:status res)
                                        :reverted (:reverted res)
                                        :already-reverted (:already-reverted res)
-                                       :activity (:activity res)}})
-      res)))
+                                       :activity (:activity res)}}))))
 
 (def spec
   "Options of the `history` group."

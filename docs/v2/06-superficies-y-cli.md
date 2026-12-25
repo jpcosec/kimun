@@ -208,9 +208,14 @@ Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
 > caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las consultas por nodo devuelven
 > `{:node :count :edges [{:node :relation :context :at :proposition}]}` (`edges-from`, `edges-to`),
-> `{:node :out :in}` (`node`, con `graph/missing` (1) si el grafo no nombra ese nodo),
+> `{:node :out :in}` (`node`),
 > `{:node :relation :count :neighbors [{:node :relation :direction}]}` y
-> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada. 
+> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada.
+> **Nombres que el grafo no tiene:** preguntar por un nodo que no existe (`node`, `edges-from`, `edges-to`,
+> `neighbors`, `descendants`, `parent`, `path`, `similar`) es `graph/missing` (1), con hasta 5 parecidos en
+> `:similar`; un nodo sin aristas responde 0. `--relation` admite el nombre sin contexto si lo declara uno
+> solo (la respuesta lo trae calificado); si lo declaran varios es `graph/ambiguous` (2) con `:candidates`,
+> y si ninguno, `graph/unknown-relation` (1). Las funciones SDK `graph-*` reciben los nombres tal cual.
 
 ### grep
 
@@ -232,7 +237,7 @@ lectura para `get`.
 | `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)` (JSON o YAML si el texto lo es); `create` y `update` son alias del mismo comando |
 | `history list` | `[--group G] [--actor A] [--path P] [--since ISO]` | las actividades de procedencia que registra cada escritura (`refs/kimun/activities`, o `.kimun/activities/` sin git; nunca en el árbol de trabajo), de la más antigua a la más nueva: `{:root :count :activities [{:id :actor :op :at :reason? :group? :reverts? :entries [{:path :before :after :created-dirs}]}]}` con `:before`/`:after` `{:sha256 :git-blob}` o `:absent` |
 | `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
-| `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde `:already-reverted`. La reversión es en sí una actividad con `:reverts` |
+| `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde ok con `:status :already-reverted` y `:reverted []`. `:data` es `{:root :status :reverted :already-reverted :activity}`, igual en CLI, MCP y HTTP. La reversión es en sí una actividad con `:reverts` |
 | `edit FILE` | `--edits EDN` \| `-f FILE` (uno de los dos), `--expected-hash H` (obligatorio), `[--actor A] [--reason R] [--group G]` | aplica reemplazos exactos `[{:old s :new s :replace-all? bool}]` a un archivo existente sobre una sola foto del contenido, vía el SDK `edit-file!` (K3): cada `:old` debe aparecer exactamente una vez (salvo `:replace-all?` en la edición), sin solapes; si el exacto falla van los respaldos —líneas recortadas, espacios normalizados, indentación flexible, comillas tipográficas a ASCII—, cada uno aún único y rechazado si abarca más del doble de líneas que `:old`; `:data` trae `:matchers` (el respaldo que usó cada edición), `:replacements`, `:diff` y `:activity` (queda registrado y `history revert` lo deshace). Sin hash o hash viejo ⇒ no escribe nada (`cli/usage` / `authoring/conflict`, exit 4); errores de edición tipados `edit/missing` (1), `edit/ambiguous` (2), `edit/overlap`, `edit/span-too-large`, `edit/invalid` (3), siempre nombrando el índice |
 
 
@@ -257,7 +262,7 @@ lectura para `get`.
 `serve [start] [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]`. Bloquea hasta interrupción; def. `127.0.0.1:8787` y cuerpo hasta 2 MiB (SERVE-4, dueño 2026-12-16); `--max-body BYTES` lo cambia y un cuerpo mayor es 413. `--token` (o `$KIMUN_SERVE_TOKEN`) exige `Authorization: Bearer TOKEN` (comparación en tiempo constante). Contrato de seguridad (evidencia `runs/subagents/2026-11-16-serve-seguro/`):
 
 - **Arranque.** Un `--host` que no sea loopback (`127.0.0.0/8`, `::1`, `localhost`) sin token no arranca (`cli/usage`); `--token ""` o variable vacía es `cli/usage`, no «sin auth»; `--cors` sin token es `cli/usage`. No hay `--insecure`.
-- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths`.
+- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`, salvo en `/save`, donde `doc` y `changes[].id` son rutas relativas y se confinan como un `path`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths` (y `:path-lists` para los que vienen en una lista del cuerpo).
 - **Sin token (solo loopback):** `Host` debe ser un nombre/IP loopback con el puerto del servidor (si no, 403 `serve/host-not-allowed`); un `Origin` que no sea el propio se rechaza en toda ruta salvo `/health` (403 `serve/origin-not-allowed`); todo `POST` con cuerpo exige `Content-Type: application/json` (415 `serve/unsupported-media-type`).
 - **Con token:** no se mira `Host` (puede haber nombre público o proxy); `Origin` ajeno se rechaza salvo con `--cors`, que es lo único que lo relaja; el `Content-Type` JSON se exige igual.
 - Orden: `OPTIONS` (404 sin `--cors`), `Host`, `Origin`, 401, 405/404, 415, 400 (cuerpo o ruta fuera del proyecto).
@@ -435,7 +440,8 @@ sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`
   `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y
   `find` pide `?q=` y `export` acepta `?relation=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
-  grafo no nombra es `graph/missing` (404);
+  grafo no nombra es `graph/missing` (404), y una relación, `graph/unknown-relation` (404) o
+  `graph/ambiguous` (409), como en la CLI;
 - escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save,edit}`,
   `/api/eval`, `/db/query`, `/detector/tick`;
 - agregadas: `GET /db/summary`, `/api/catalog`, `/api/types`, `/api/plugins`;
