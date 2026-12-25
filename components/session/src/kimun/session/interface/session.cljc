@@ -38,3 +38,11 @@
 (defn backend-kind "Delegates to `kimun.session.session/backend-kind`; see the component interface." [& args] (apply impl/backend-kind args))
 
 (defn store-warnings "Delegates to `kimun.session.session/store-warnings`; see the component interface." [& args] (apply impl/store-warnings args))
+
+(defn open? "Delegates to `kimun.session.session/open?`; see the component interface." [& args] (apply impl/open? args))
+
+(defn sci-context "Delegates to `kimun.session.session/sci-context`; see the component interface." [& args] (apply impl/sci-context args))
+
+(defn remembered "Delegates to `kimun.session.session/remembered`; see the component interface." [& args] (apply impl/remembered args))
+
+(defn remember! "Delegates to `kimun.session.session/remember!`; see the component interface." [& args] (apply impl/remember! args))

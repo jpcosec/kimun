@@ -212,3 +212,13 @@
       (is (some #(= "(def-relation r doc)" (:form %)) (value "(help)")))
       (is (= :db.type/ref (get-in (value "(d-schema)") [:prop/a :db/valueType])))
       (is (= ["db.core"] (vec (value "(d-q [:find [?t ...] :where [?p :prop/b ?b] [?b :term/name ?t] [?p :prop/r \"depends-on\"]])")))))))
+
+(deftest what-others-ask-a-session-without-looking-inside
+  (let [s (session/open)]
+    (is (session/open? s))
+    (is (some? (session/sci-context s)))
+    (is (= {} (session/remembered s)))
+    (session/remember! s {:projection-ids {"a" "a.md"}} {:files-read 1})
+    (is (= {:projection-ids {"a" "a.md"} :last-sync {:files-read 1}} (session/remembered s)))
+    (session/close! s)
+    (is (not (session/open? s)))))

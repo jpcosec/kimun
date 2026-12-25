@@ -316,7 +316,7 @@
                   db-retracted)
         {db-after :db proj-files :files state-extra :state-extra proj-work :work}
         (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {})
-                             @(:state session) (set changed-vec) (remove (set changed-vec) retract-set))
+                             (session/remembered session) (set changed-vec) (remove (set changed-vec) retract-set))
         touched (into retract-set proj-files)
         kept (if (= retract-set touched)
                db-retracted
@@ -330,7 +330,7 @@
                    (assoc db-after
                           :propositions delta-props
                           :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
-    (swap! (:state session) merge state-extra {:last-sync work})
+    (session/remember! session state-extra work)
     {:db-after (session/apply-incremental! session db-after
                                            (cond-> {:retract-sources touched
                                                     :delta-db delta-db

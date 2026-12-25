@@ -452,6 +452,31 @@
     (some-> store graph-store/release-store!))
   nil)
 
+(defn open?
+  "True while `session` is open (`close!` ends it)."
+  [{:keys [state]}]
+  (boolean (:open? @state)))
+
+(defn sci-context
+  "The `sci` context `session` evaluates in, for what reads or parses forms in it."
+  [{:keys [ctx]}]
+  ctx)
+
+(defn remembered
+  "What `session` keeps from its last load or sync: `:projection-report`,
+   `:projection-ids`, `:projection-linked`, `:projection-roundtrips` and `:last-sync`
+   (the work counts of the last incremental one), each only when there is one."
+  [{:keys [state]}]
+  (select-keys @state [:projection-report :projection-ids :projection-linked
+                       :projection-roundtrips :last-sync]))
+
+(defn remember!
+  "Keeps in `session` what an incremental sync learnt: `learnt`, entries of
+   `remembered`, and `work`, its counts, as `:last-sync`."
+  [{:keys [state]} learnt work]
+  (swap! state merge learnt {:last-sync work})
+  nil)
+
 (defn snapshot
   "Returns a pure immutable snapshot `{:db db :handlers #{cmd-keys}
    :declaration-errors [...]}` of `session`."

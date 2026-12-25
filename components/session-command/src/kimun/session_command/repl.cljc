@@ -10,6 +10,7 @@
             [kimun.envelope.interface :as envelope]
             [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]
+            [kimun.session.interface.session :as session]
             [kimun.workspace.interface :as ws]
             [sci.core :as sci]))
 
@@ -43,7 +44,7 @@
       (fn [{:keys [root session]}]
         (let [rdr (sci/reader *in*)
               eof (Object.)
-              sci-ctx (:ctx session)
+              sci-ctx (session/sci-context session)
               backend (project-session/session-backend session)
               evaluated (atom 0)]
           (loop []

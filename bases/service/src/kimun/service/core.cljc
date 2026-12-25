@@ -99,10 +99,10 @@
 
 (defn- handle-eval
   "Handles `eval` / `'(...)'` inside the service using a warm session."
-  [root state-atom tokens opts {:keys [env cwd]}]
+  [root state-atom tokens opts {:keys [env cwd service]}]
   (let [code (eval-code-of tokens opts cwd)]
     (if (str/blank? code)
-      (run (:service @state-atom) (into ["eval"] tokens) env cwd)
+      (run service (into ["eval"] tokens) env cwd)
       (let [sess-key (ws/session-key root opts)
             stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
@@ -125,68 +125,28 @@
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
 
+(defn- answered
+  "The result of a handler that answered `env` to a command with `opts`."
+  [env opts]
+  {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))})
+
 (defn- handle-declare-read
-  "Handles project-wide `declare read` via cached envelope + stat signature."
+  "Handles project-wide `declare read`, cached by the workspace."
   [root state-atom ctx opts]
-  (let [stat-sig (ws/current-signature! root state-atom)
-        cached (:declare-read-cache @state-atom)]
-    (if (and cached (= stat-sig (:stat-sig cached)))
-      {:envelope (:envelope cached) :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}
-      (let [{:keys [eval-cache reading-mem-cache]} @state-atom
-            env (command/read-declarations [] opts (assoc ctx
-                                                        :eval-cache eval-cache
-                                                        :reading-mem-cache reading-mem-cache))]
-        (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
-        {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))
+  (answered (ws/cached-declare-read! root state-atom #(command/read-declarations [] opts (merge ctx %)))
+            opts))
 
 (defn- handle-declare-add
-  "Handles `declare add` inside the service using the local `decl-graph`,
-   incremental `:declare-read-cache` patching, and incremental session sync."
+  "Handles `declare add` inside the service: the workspace runs it and syncs what it keeps."
   [root state-atom pos-args opts ctx]
-  (let [graph (ws/ensure-decl-graph! root state-atom)
-        {:keys [eval-cache]} @state-atom
-        env (command/add-declaration pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
-    (when (true? (get-in env [:data :added]))
-      (let [m (meta env)
-            add-data (:data env)
-            rel (:file add-data)
-            new-st (ws/file-stat root rel)
-            after-res (:kimun.declare/after m)
-            updated-graph (:kimun.declare/graph m)
-            affected-files (:kimun.declare/affected-files m)]
-        (when updated-graph
-          (swap! state-atom (fn [s]
-                              (-> s
-                                  (assoc :decl-graph updated-graph)
-                                  (assoc-in [:decl-graph-stats rel] new-st)))))
-        (ws/patch-declare-read-cache! state-atom rel new-st add-data after-res affected-files)
-        (ws/sync-sessions-after-add! root state-atom add-data after-res new-st affected-files)))
-    {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
+  (answered (ws/add-declaration! root state-atom #(command/add-declaration pos-args opts (merge ctx %)))
+            opts))
 
 (defn- handle-declare-remove
-  "Handles `declare remove` inside the service using the local `decl-graph`,
-   `:declare-read-cache` patching/invalidation, and open-session reload."
+  "Handles `declare remove` inside the service: the workspace runs it and syncs what it keeps."
   [root state-atom pos-args opts ctx]
-  (let [graph (ws/ensure-decl-graph! root state-atom)
-        {:keys [eval-cache reading-mem-cache sessions]} @state-atom
-        env (command/remove-declaration pos-args opts (assoc ctx :eval-cache eval-cache :decl-graph graph))]
-    (when (true? (get-in env [:data :removed]))
-      (let [m (meta env)
-            rem-data (:data env)
-            rel (:file rem-data)
-            new-st (ws/file-stat root rel)
-            after-res (:kimun.declare/after m)
-            updated-graph (:kimun.declare/graph m)
-            affected-files (:kimun.declare/affected-files m)]
-        (when updated-graph
-          (swap! state-atom (fn [s]
-                              (-> s
-                                  (assoc :decl-graph updated-graph)
-                                  (assoc-in [:decl-graph-stats rel] new-st)))))
-        (ws/patch-declare-read-cache! state-atom rel new-st rem-data after-res affected-files)
-        (doseq [[sess-key {:keys [session]}] sessions]
-          (ws/reload-session! root state-atom sess-key session eval-cache reading-mem-cache))))
-    {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))
+  (answered (ws/remove-declaration! root state-atom #(command/remove-declaration pos-args opts (merge ctx %)))
+            opts))
 
 (defn- render-run-result
   "Converts `{:envelope :fmt :debug}` into `{:output :err :exit :streamed}`. For a `call?`
@@ -209,7 +169,7 @@
 
 (defn- run-in-resident
   "Executes one forwarded CLI request `{:argv :env :cwd :call}` inside the service."
-  [root state-atom {:keys [argv env cwd] call? :call}]
+  [root state-atom service {:keys [argv env cwd] call? :call}]
   (let [argv (vec argv)
         env-m (into {} (for [[k v] env] [(name k) (str v)]))
         cwd-str (or cwd root)
@@ -223,7 +183,7 @@
       (let [{:keys [args]} parsed
             opts (assoc (:opts parsed) :sdk sdk)
             [group sub] args
-            ctx {:env env-m :cwd cwd-str :service (:service @state-atom)}
+            ctx {:env env-m :cwd cwd-str :service service}
             res (errors/wrap
                  #(cond
                     (and (= "eval" group) (not (:stdin opts)))
@@ -291,16 +251,16 @@
 (defn- run-in-turn
   "The response to run request `req`, read from `r`: its input becomes `*in*` and the command
    runs holding the turn, as its caller."
-  [root state-atom clocks req ^BufferedReader r]
+  [root state-atom service clocks req ^BufferedReader r]
   (let [input (link/read-input req r)
         clock (some->> (:eval req) (get @clocks))
-        {:keys [turn]} (:service @state-atom)
+        {:keys [turn]} service
         env (into {} (for [[k v] (:env req)] [(name k) (str v)]))
         run #(host/call-with env (or (:cwd req) root)
                              (fn []
                                (binding [*in* (clojure.lang.LineNumberingPushbackReader.
                                                (StringReader. (or input "")))]
-                                 (run-in-resident root state-atom req))))]
+                                 (run-in-resident root state-atom service req))))]
     (when clock ((:waiting clock)))
     (turn (fn []
             (when clock ((:got clock)))
@@ -336,7 +296,7 @@
   "Runs the stream request `req` on this thread without holding the turn, its output sent over
    `conn` in parts and, when it takes input, `*in*` read from the rest of `r`. Without input,
    the connection ending interrupts the command. Returns its closing response."
-  [root state-atom {:keys [argv env cwd stdin] :as req} conn ^BufferedReader r]
+  [root service {:keys [argv env cwd stdin] :as req} conn ^BufferedReader r]
   (let [env (into {} (for [[k v] env] [(name k) (str v)]))
         cwd (or cwd root)
         ended (atom false)
@@ -358,7 +318,7 @@
                              *out* out
                              *err* err]
                      (let [res (host/call-with env cwd
-                                               #(run (:service @state-atom) (vec argv) env cwd))]
+                                               #(run service (vec argv) env cwd))]
                        (.flush ^java.io.Writer *out*)
                        (.flush ^java.io.Writer *err*)
                        res))]
@@ -369,8 +329,8 @@
         (Thread/interrupted)))))
 
 (defn- answer
-  "Reads one request from `conn` and answers it. `server-state` holds what a `stop` needs."
-  [{:keys [root state-atom clocks build idle-ms stop!]} ^SocketChannel conn key]
+  "Reads one request from `conn` and answers it. `server` holds what a `stop` needs."
+  [{:keys [root workspace state-atom clocks build idle-ms stop!]} ^SocketChannel conn key]
   (let [r (BufferedReader. (Channels/newReader conn "UTF-8"))
         line (.readLine r)
         req (when line (json/parse-string line true))
@@ -385,13 +345,14 @@
               :groups (vec (sort (group-names)))})
 
       (= "status" op)
-      (let [{:keys [sessions last-active]} @state-atom]
+      (let [{:keys [last-active]} @state-atom
+            last-syncs (ws/sessions-status workspace)]
         (reply {:ok true
                 :pid pid
                 :root root
                 :groups (vec (sort (group-names)))
-                :sessions (count sessions)
-                :last-syncs (ws/sessions-status state-atom)
+                :sessions (count last-syncs)
+                :last-syncs last-syncs
                 :idle-ms idle-ms
                 :idle-elapsed-ms (- (System/currentTimeMillis) last-active)}))
 
@@ -403,9 +364,10 @@
       (let [stream? (boolean (:stream req))]
         (swap! state-atom assoc-in [:active key]
                {:stream? stream? :stdin? (boolean (:stdin req)) :thread (Thread/currentThread) :conn conn})
-        (reply (if stream?
-                 (run-stream root state-atom req conn r)
-                 (run-in-turn root state-atom clocks req r))))
+        (reply (let [{:keys [service]} @state-atom]
+                 (if stream?
+                   (run-stream root service req conn r)
+                   (run-in-turn root workspace service clocks req r)))))
 
       :else
       (reply {:ok false :exit 6 :error "unknown resident op"}))))
@@ -469,13 +431,9 @@
         (do (.close lock-ch) 4)
         (let [_ (fs/delete-if-exists ending)
               clocks (atom {})
-              state-atom (atom {:eval-cache (atom {})
-                                :reading-mem-cache (atom {})
-                                :decl-graph nil
-                                :decl-graph-stats nil
-                                :declare-read-cache nil
-                                :sessions {}
-                                :last-active (System/currentTimeMillis)
+              workspace (ws/new-state)
+              ;; what is the service's own; the workspace knows nothing of clients
+              state-atom (atom {:last-active (System/currentTimeMillis)
                                 :active {}
                                 :service (assoc (execution-turn)
                                                 :socket (str sock-file)
@@ -490,7 +448,7 @@
                          (when (compare-and-set! cleaned false true)
                            (ending!)
                            (try (.close server) (catch Throwable _ nil))
-                           (ws/close-sessions! state-atom)
+                           (ws/close-sessions! workspace)
                            (graph-store/close-stores!)
                            (try (fs/delete-if-exists sock-file) (catch Throwable _ nil))
                            (when meta-file
@@ -504,7 +462,7 @@
                         (drain! state-atom)
                         (ending!)
                         (try (.close server) (catch Throwable _ nil))))
-              conn-server {:root root :state-atom state-atom :clocks clocks :build build
+              conn-server {:root root :workspace workspace :state-atom state-atom :clocks clocks :build build
                            :idle-ms idle-ms :stop! stop!}]
           (try
             (.bind server (UnixDomainSocketAddress/of (str sock-file)))

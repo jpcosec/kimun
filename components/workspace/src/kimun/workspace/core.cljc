@@ -3,9 +3,8 @@
    trees over `[mtime len]`, so a change is seen without hashing contents), the
    declaration dependency graph, and the live sessions keyed by backend and flags,
    kept in sync with the files through `kimun.project-session.core/apply-incremental-files!`
-   or a reload when declarations change. State lives in a caller-owned atom
-   (`{:sessions :decl-graph :decl-graph-stats :declare-read-cache :eval-cache
-   :reading-mem-cache}`); the CLI resident is its first face."
+   or a reload when declarations change. Its state is an atom made by `new-state`,
+   whose shape only this component knows; the caller holds it and passes it in."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
@@ -25,6 +24,17 @@
   "Directory names the stat walk never enters: git's own data and kimun's store. Which
    other files count is decided by the declarations (`file-scope`), not by a list."
   #{".git" ".kimun"})
+
+(defn new-state
+  "The state of the workspace of one root, to pass to the rest of this component: no
+   sessions, no declaration graph, empty caches."
+  []
+  (atom {:eval-cache (atom {})
+         :reading-mem-cache (atom {})
+         :decl-graph nil
+         :decl-graph-stats nil
+         :declare-read-cache nil
+         :sessions {}}))
 
 (defn- combined-regex
   "One `Pattern` matching any of `globs` (each compiled by `include/compile-glob`)."
@@ -115,7 +125,7 @@
     (locked-decl-stats! root acc)
     (persistent! @acc)))
 
-(defn file-stat
+(defn- file-stat
   "Returns `[mtime len]` for relative path `rel` under `root`."
   [root rel]
   (let [f (File. (str root) (str rel))]
@@ -382,7 +392,7 @@
                                    :file-tree (merkle/build-tree host/host base-file-stats))]
           (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts))))))
 
-(defn patch-declare-read-cache!
+(defn- patch-declare-read-cache!
   "Updates `:declare-read-cache` in place for `rel` when `after-res` added only
    relations/propositions with no warnings and affected only `rel`; otherwise clears it."
   [state-atom rel new-st add-data after-res affected-files]
@@ -417,7 +427,7 @@
           (swap! state-atom assoc :declare-read-cache {:stat-sig new-stat-sig :envelope new-env}))))
     nil))
 
-(defn reload-session!
+(defn- reload-session!
   "Reloads open resident `session` from current disk `root` sources and syncs its `:stat-sig`."
   [root state-atom sess-key session eval-cache reading-mem-cache]
   (let [srcs (project-session/project-sources root)
@@ -433,7 +443,7 @@
                               :tolerant? tol?})
     (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom))))
 
-(defn sync-sessions-after-add!
+(defn- sync-sessions-after-add!
   "Updates open resident sessions after `declare add` succeeded on `rel-file`,
    using `after-res` and `new-st` directly without scanning or reading other `.clj` files."
   [root state-atom add-data after-res new-st affected-files]
@@ -485,6 +495,63 @@
           (swap! state-atom assoc-in [:sessions sess-key :stat-sig :decl-stats rel] new-st))
         (reload-session! root state-atom sess-key session eval-cache reading-mem-cache)))))
 
+(defn cached-declare-read!
+  "The `declare read` envelope of the whole project: the one kept for the current stat
+   signature, else what `(read warm)` answers, which is kept. `warm` is `{:eval-cache
+   :reading-mem-cache}`, to merge into the context of the command."
+  [root state-atom read]
+  (let [stat-sig (current-signature! root state-atom)
+        cached (:declare-read-cache @state-atom)]
+    (if (and cached (= stat-sig (:stat-sig cached)))
+      (:envelope cached)
+      (let [env (read (select-keys @state-atom [:eval-cache :reading-mem-cache]))]
+        (swap! state-atom assoc :declare-read-cache {:stat-sig stat-sig :envelope env})
+        env))))
+
+(defn- record-change!
+  "Takes what a declaration change left in `env` (the file in its `:data`, the new
+   declaration graph and the re-read file in its metadata) into the graph and the
+   `declare read` cache of `state-atom`. Returns `{:data :after :stat :affected}`, what
+   the open sessions are brought up to date with."
+  [root state-atom env]
+  (let [{:kimun.declare/keys [after graph affected-files]} (meta env)
+        data (:data env)
+        rel (:file data)
+        new-st (file-stat root rel)]
+    (when graph
+      (swap! state-atom (fn [s]
+                          (-> s
+                              (assoc :decl-graph graph)
+                              (assoc-in [:decl-graph-stats rel] new-st)))))
+    (patch-declare-read-cache! state-atom rel new-st data after affected-files)
+    {:data data :after after :stat new-st :affected affected-files}))
+
+(defn add-declaration!
+  "Runs `(add warm)`, the command that adds a declaration, and when it added one brings
+   the graph, the `declare read` cache and the open sessions up to date. `warm` is
+   `{:eval-cache :decl-graph}`, to merge into the context of the command. Returns its
+   envelope."
+  [root state-atom add]
+  (let [graph (ensure-decl-graph! root state-atom)
+        env (add {:eval-cache (:eval-cache @state-atom) :decl-graph graph})]
+    (when (true? (get-in env [:data :added]))
+      (let [{:keys [data after stat affected]} (record-change! root state-atom env)]
+        (sync-sessions-after-add! root state-atom data after stat affected)))
+    env))
+
+(defn remove-declaration!
+  "As `add-declaration!`, for the command that removes a declaration: every open session
+   is reloaded."
+  [root state-atom remove-command]
+  (let [graph (ensure-decl-graph! root state-atom)
+        {:keys [eval-cache reading-mem-cache sessions]} @state-atom
+        env (remove-command {:eval-cache eval-cache :decl-graph graph})]
+    (when (true? (get-in env [:data :removed]))
+      (record-change! root state-atom env)
+      (doseq [[sess-key {:keys [session]}] sessions]
+        (reload-session! root state-atom sess-key session eval-cache reading-mem-cache)))
+    env))
+
 (defn close-sessions!
   "Closes every open session held in `state-atom` (databases included)."
   [state-atom]
@@ -506,12 +573,12 @@
      :summary (db/summary db)}))
 
 (defn summary
-  "Counts of the live db of `session` (`kimun.kernel.graph.db/summary`)."
+  "Counts of the live db of `session` (`kimun.graph.interface.db/summary`)."
   [session]
   (db/summary (:db (session/snapshot session))))
 
 (defn sparql
   "Read-only SPARQL `query` over the live db of `session`
-   (`kimun.sparql.core/query`; `opts` `:contexts`, `:limit`)."
+   (`kimun.sparql.interface.sparql/query`; `opts` `:contexts`, `:limit`)."
   [session query opts]
   (sparql/query (:db (session/snapshot session)) query opts))

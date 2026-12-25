@@ -426,7 +426,7 @@
    the existing `watermark/prov-activity` record plus `:activity-id`/`:op`/
    `:group`/`:reverts`. Returns the prov record or nil."
   [session act]
-  (when (and session (:open? @(:state session)))
+  (when (and session (session/open? session))
     (let [paths (mapv (comp str :path) (:entries act))
           asserted (vec (keep (fn [e] (when (not= :absent (:after e)) (str (:path e)))) (:entries act)))
           used (into {} (keep (fn [e]
@@ -450,7 +450,7 @@
    every activity not already mirrored (by `:activity-id`) is applied. Called
    on every reload. Returns the number of activities added."
   [root session]
-  (if (and session (:open? @(:state session)))
+  (if (and session (session/open? session))
     (let [have (into #{} (keep :activity-id) (session/activities session))
           missing (remove #(contains? have (str (:id %))) (read-activities root))]
       (doseq [act missing]

@@ -206,7 +206,7 @@
                                  (err/raise :projection/unknown
                                             (str "no projection named `" pn "`")
                                             {:projection pn}))))
-                  st @(:state @session-box)
+                  st (session/remembered @session-box)
                   cached-rep (:projection-report st)
                   cached-rts (:projection-roundtrips st)
                   computed (when (or (nil? cached-rep) (nil? cached-rts))

@@ -421,7 +421,7 @@
        (let [sess (:session info)
              snap (session/snapshot sess)
              db (:db snap)
-             proj-report (:projection-report @(:state sess))
+             proj-report (:projection-report (session/remembered sess))
              decl-findings (concat
                             (for [e (:declaration-errors snap)]
                               {:severity :error
