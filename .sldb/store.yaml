@@ -269,12 +269,15 @@ include:
   paths:
   - desk/tasks/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias.md
   - desk/tasks/task-workspace-y-session-son-duenos-de-su-estado.md
+  - desk/tasks/task-el-worker-de-code-eval-es-un-base.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias/preflight-1.md
     name: review-task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias-preflight-1
   - path: desk/reviews/task-workspace-y-session-son-duenos-de-su-estado/preflight-1.md
     name: review-task-workspace-y-session-son-duenos-de-su-estado-preflight-1
+  - path: desk/reviews/task-el-worker-de-code-eval-es-un-base/preflight-1.md
+    name: review-task-el-worker-de-code-eval-es-un-base-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:

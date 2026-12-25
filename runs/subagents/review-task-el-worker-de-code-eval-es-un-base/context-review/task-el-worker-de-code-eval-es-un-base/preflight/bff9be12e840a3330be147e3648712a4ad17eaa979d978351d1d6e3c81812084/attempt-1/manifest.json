@@ -1,0 +1,28 @@
+{
+  "key": "task-el-worker-de-code-eval-es-un-base",
+  "kind": "preflight",
+  "input_sha256": "bff9be12e840a3330be147e3648712a4ad17eaa979d978351d1d6e3c81812084",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T07:44:43+00:00",
+  "finished": "2026-12-25T07:44:50+00:00"
+}
