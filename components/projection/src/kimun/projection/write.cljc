@@ -3,7 +3,7 @@
    \"Editar\"): the generic part of saving a file someone read earlier. A write
    carries the `:expected-hash` of what was read (`content-hash`) and, when the
    file moved on, the `:base` text that was read: the edit is then merged by
-   lines over the current file (`kimun.kernel.projection.merge/merge3`), a clash is an
+   lines over the current file (`kimun.projection.merge/merge3`), a clash is an
    `:authoring/conflict` with the `:conflicts`, and nothing is written on a
    conflict. It knows nothing about declarations: a caller that must check what
    it is going to write does it in the `:before-write` callback of `save!`."

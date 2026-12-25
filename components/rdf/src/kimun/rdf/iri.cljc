@@ -85,7 +85,7 @@
 
 (defn context-iris
   "Context name → namespace IRI of the contexts of `db` that declare one
-   (`kimun.kernel.graph.db/contexts`), plus `:store-iri` when `db` declares a
+   (`kimun.graph.db/contexts`), plus `:store-iri` when `db` declares a
    `store-namespace`."
   [db]
   (cond-> (into {} (keep (fn [[c m]] (when (:iri m) [c (:iri m)]))) (:contexts db))
@@ -140,7 +140,7 @@
   "The IRI of the normalized proposition endpoint `node` under `iris`, nil for
    a literal: an explicit `#iri` node keeps its IRI verbatim, a term uses
    `term-iri`, a proposition uses `prop-iri`, any other reference uses `ref-iri`
-   of `kimun.kernel.base.ref/endpoint-ref`."
+   of `kimun.base.ref/endpoint-ref`."
   [iris node]
   (when (map? node)
     (cond
@@ -188,7 +188,7 @@
 
 (defn iri->ref
   "Reads IRI `s` back (the inverse of the rules above) under `iris` (context →
-   namespace IRI, default none): a term or reference as `kimun.kernel.base.ref/parse`
+   namespace IRI, default none): a term or reference as `kimun.base.ref/parse`
    gives it (`{:kind :term :name …}`, `{:kind :anchor …}`, `{:kind :proposition
    :id …}`), an author `{:kind :agent :by …}`, a context `{:kind :context :name
    …}`, a word of kimun's vocabulary `{:kind :vocab :name …}`, and any other IRI

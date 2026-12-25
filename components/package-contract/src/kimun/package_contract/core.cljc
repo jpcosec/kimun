@@ -34,7 +34,7 @@
 
 (defn make-datalog-engine
   "Creates a Ring 2 `DerivedEngine` answering Datalog over canonical `db`
-   (`kimun.graph-query`). The contract has no close, so a view lives one query."
+   (`kimun.graph-query.interface`). The contract has no close, so a view lives one query."
   []
   (let [state (atom {:db nil :tx-data nil})]
     (reify DerivedEngine

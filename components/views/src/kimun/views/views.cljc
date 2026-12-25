@@ -1,5 +1,5 @@
 (ns kimun.views.views
-  "Views as queries over the graph of a `kimun.kernel.graph.db`
+  "Views as queries over the graph of a `kimun.graph.db`
    (docs/v2/drafts/diseno-vistas-y-grafo.md §3.2-3.3). A view spec chooses
    its nodes with exactly one of:
 
@@ -370,7 +370,7 @@
       :empty-reason empty-r})))
 
 (def projection-descriptor
-  "Ring 3 executable projection descriptor for `kimun.lib.views.views`."
+  "Ring 3 executable projection descriptor for `kimun.views.views`."
   {:id 'kimun/views
    :requires-ontologies []
    :rules "view-data selection over canonical Kernel DB"

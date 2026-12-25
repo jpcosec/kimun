@@ -68,7 +68,7 @@
           matches)))
 
 (defn resolve-reference
-  "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
+  "Resolves reference `r` (string or `kimun.base.ref` map) against `db`.
    `ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`, and
    optional `:load-vocab-db` `(fn [prefixes] read-only-vocab-db)`. Supports
    `ns:nombre` cross-store references (`store-namespace`, `store-link`,

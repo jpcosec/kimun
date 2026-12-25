@@ -21,7 +21,7 @@
      AST (`anchors/aligned-spans`); when it does not, nil.
 
    The recipe sees nothing else: it runs in the sci context of its file, where the vocabulary
-   is the only thing beyond `clojure.core`. Errors are `kimun.kernel.base.err/raise` with
+   is the only thing beyond `clojure.core`. Errors are `kimun.base.err/raise` with
    `:declare/*` types: `bad-recipe` (it returned something that is neither a string nor a valid
    non-empty vector of blocks), `recipe` (it threw) and `timeout` (it took more than
    `:timeout-ms`), all with `:path`, `:file` and `:line` of its declaration."

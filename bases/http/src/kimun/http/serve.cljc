@@ -1,6 +1,6 @@
 (ns kimun.http.serve
   "The `kimun serve` group (docs/v2/06 §5): one HTTP API over the commands
-   (`kimun.face.http.core`). `serve` has no subcommand (`serve` or `serve start`);
+   (`kimun.http.core`). `serve` has no subcommand (`serve` or `serve start`);
    it blocks until the process is interrupted, so it never returns an envelope
    in normal use. The bearer token comes from `--token`, else `KIMUN_SERVE_TOKEN`."
   (:require [clojure.string :as str]

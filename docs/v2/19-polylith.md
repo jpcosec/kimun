@@ -26,7 +26,8 @@ clojure -M:poly deps brick:rdf    # de quién depende un brick y quién depende 
   El grupo de funciones que un componente ofrece a una sesión (`{:name :catalog :fns}`) es su
   `interface.sdk`. `sdk` define y compone los grupos sin conocer ninguno, cada base nombra los suyos
   (hoy `kimun.service.sdk`; `test-sdk` tiene el de los tests de componentes) y `project-session` recibe el compuesto en la opción `:sdk`.
-- **Base** (`bases/<nombre>/`): el puente a una API pública (`cli`, `service`, `http`, `mcp`). Lee la
+- **Base** (`bases/<nombre>/`): el puente a una API pública (`cli`, `service`, `http`, `mcp`), o la entrada de un proceso (`code-worker`, el que arranca
+  `code eval`). Lee la
   entrada, delega en componentes y responde. Ningún componente la requiere. `service` requiere a `http` y
   `mcp`, los adaptadores que enciende y que reciben de él el SDK. `cli` es solo el cliente: no lleva
   componentes del dominio ni corre comandos.

@@ -35,7 +35,7 @@
   #{:id :r :a :b :context :at :how :by :source})
 
 (def ^:private build
-  "The identity of the kimun code of this process (`kimun.service-link/build-id`), taken as
+  "The identity of the kimun code of this process (`kimun.service-link.interface/build-id`), taken as
    it loads so that it names the code that is running."
   (link/build-id))
 

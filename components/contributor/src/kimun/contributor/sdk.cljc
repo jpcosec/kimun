@@ -23,7 +23,7 @@
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
-   order (`kimun.kernel.action.contributions`); versioned with the project."
+   order (`kimun.action.contributions`); versioned with the project."
   "kimun/contributions.edn")
 
 (def default-contributions-target

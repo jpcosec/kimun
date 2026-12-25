@@ -2,7 +2,7 @@
 estado: vigente
 posee: contrato de superficie para consumidores (RS2)
 fuentes: [bases/cli/, bases/http/, bases/mcp/, python/]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # Superficie de kimun para sus consumidores (contrato RS2)
@@ -88,7 +88,7 @@ Todo comando, ruta y herramienta MCP devuelve **un** envelope (`docs/v2/06 §1`,
 {:ok false :error {:type "pkg/check-failed" :message "…" :data {…}} :exit 1}
 ```
 
-- **Exit codes** (`components/errors/src/kimun/errors/errors.cljc`, fachada `components/command/src/kimun/command/errors.cljc`):
+- **Exit codes** (`components/errors/src/kimun/errors/errors.cljc`):
   0 ok · 1 `*/missing`, `*/empty` · 2 `*/ambiguous` · 3 rechazo · 4 `*/conflict`, `*/stale`,
   `:store/busy` · 5 store, `:route/*`, markdown, índice · 6 uso · 7 `:plan/rejected` con
   `{:check :capability}` · 70 cualquier otra cosa.

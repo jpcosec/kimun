@@ -58,14 +58,14 @@
    `{:term \"UI.component\"}` (a string, not a symbol), `{:proposition id}`,
    `{:anchor …}`, `{:files …}`, or the bare scalar literal. `:r` and `:context`
    are strings. A typed literal is written with a tag and stored as a map
-   (`kimun.kernel.graph.literal`): `#xsd/date \"2026-11-30\"` is `{:literal
+   (`kimun.graph.literal`): `#xsd/date \"2026-11-30\"` is `{:literal
    \"2026-11-30\" :datatype \"xsd:date\"}`, `#lang/es \"creador\"` is `{:literal
    \"creador\" :lang \"es\"}` and `#inst \"…\"` an `xsd:dateTime`; a bad form is
    `:graph/bad-literal` with `:file` and `:line`.
 
    A proposition used as an argument is stored inside the other as
    `{:proposition id}` and still appears in the list as its own proposition.
-   `:id` is the canonical digest (`kimun.kernel.base.canon/digest`, default host) of
+   `:id` is the canonical digest (`kimun.base.canon/digest`, default host) of
    `{:r :a :b :context}`; `:at` is not part of it. The same proposition written
    twice is returned once (first `:at`; later ones in `:also-at`), in order of
    evaluation.
@@ -83,12 +83,12 @@
    7): the proposition then carries `:reason` and `:replaces`; either one that is not a
    non-blank string is `:declare/bad-arg`. `type-of` reads only `:by`.
 
-   Errors are `kimun.kernel.base.err/raise` with `:declare/*` types, always carrying
+   Errors are `kimun.base.err/raise` with `:declare/*` types, always carrying
    `:file` and `:line`: `syntax`, `relation-redefined`, `no-context`, `reserved-context`,
    `ns-clauses`, `unresolved`, `arity`, `bad-relation`, `bad-node`, `bad-arg`, `bad-generated`, `bad-reading`,
    `bad-locator`
    (the shape of every `(at …)` is checked after the file evaluates, with
-   `kimun.kernel.anchoring.declared/translate`), `timeout` (a file that evaluates longer than
+   `kimun.anchoring.declared/translate`), `timeout` (a file that evaluates longer than
    the `:timeout-ms` option, default `default-timeout-ms`), `eval`; of a set: `duplicate-context`,
    `unknown-context`, `require-cycle`, `unknown-relation`, `relation-conflict`,
    `generated-conflict` (one path, two different recipes). `(def-view name \"doc\" spec)`
@@ -653,7 +653,7 @@
 (defn- def-view!
   "Validates and registers a declared `(def-view name \"doc\" spec)` on `st`;
    raises `:view/invalid` (with `:file` and `:line`) on a blank docstring or
-   an invalid spec (`kimun.kernel.graph.db/check-view-spec`)."
+   an invalid spec (`kimun.graph.db/check-view-spec`)."
   [st nm doc spec line by]
   (let [file (:file @st)
         view-str (ext-name :view/invalid file line "view name" nm)
@@ -683,7 +683,7 @@
 (defn- def-projection!
   "Validates and registers a declared `(def-projection name \"doc\" spec)` on `st`;
    raises `:projection/invalid` (with `:file` and `:line`) on a blank docstring or
-   invalid spec (`kimun.kernel.graph.db/check-projection-spec`)."
+   invalid spec (`kimun.graph.db/check-projection-spec`)."
   [st nm doc spec line by]
   (let [file (:file @st)
         proj-str (ext-name :projection/invalid file line "projection name" nm)
@@ -714,7 +714,7 @@
   "Validates and registers a declared `(def-hook name \"doc\" spec)` on `st`
    (spec without its `:run` function, which goes to `:hook-fns`); raises `:declare/bad-hook` (with `:file`
    and `:line`) on a blank docstring or an invalid spec
-   (`kimun.kernel.graph.db/check-hook-spec`)."
+   (`kimun.graph.db/check-hook-spec`)."
   [st nm doc spec line by]
   (let [file (:file @st)
         hook-str (ext-name :declare/bad-hook file line "hook name" nm)
@@ -1250,7 +1250,7 @@
 
 (defn- check-locators!
   "Raises `declare/bad-locator` when an `(at …)` node of the propositions `props` is not one of
-   the forms of `kimun.kernel.anchoring.declared`."
+   the forms of `kimun.anchoring.declared`."
   [props]
   (doseq [p props, node [(:a p) (:b p)]
           :when (and (map? node) (:anchor node))]

@@ -1,6 +1,6 @@
 (ns kimun.typing.typing
   "Universal typing validator (Ring 3):
-   evaluates `(def-type …)` and `(type-of …)` bindings in `kimun.kernel.graph.db`
+   evaluates `(def-type …)` and `(type-of …)` bindings in `kimun.graph.db`
    uniformly across Markdown documents, sections, blocks, grapheme spans,
    Clojure definitions/namespaces/docstrings, and symbolic nodes."
   (:require [clojure.string :as str]

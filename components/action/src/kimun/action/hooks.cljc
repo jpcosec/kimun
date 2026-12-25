@@ -29,7 +29,7 @@
    someone declares it (`accept-proposal` in `kimun.contributor.sdk`) or dismisses it
    (`dismissal`); `proposals` lists the pending ones of a db. Nothing is deleted.
    The SDK keeps proposals and decisions in the contribution log
-   (`kimun.kernel.action.contributions`), which survives a reload.
+   (`kimun.action.contributions`), which survives a reload.
 
    A contribution policy is a `:decide` hook fired by `:contribution`
    (`decide`): it answers `{:decision :accept|:propose|:discard :reason s}`
@@ -181,7 +181,7 @@
 (defn- proposed
   "The proposals `{:propositions [[r a b] ...] :why s}` of `result` as maps
    `{:id :r :a :b :context :how :proposed :by :why}` with the origin of `hook`,
-   `:id` being the one `kimun.kernel.graph.db` gives them under `host`."
+   `:id` being the one `kimun.graph.db` gives them under `host`."
   [db hook result host]
   (let [why (:why result)]
     (when-not (and (string? why) (not (str/blank? why)))
@@ -285,7 +285,7 @@
      (exec/execute execute hook ctx))))
 
 (defn run!
-  "Runs `hook` (a descriptor of `kimun.kernel.graph.db/hooks`) for `event`
+  "Runs `hook` (a descriptor of `kimun.graph.db/hooks`) for `event`
    (`{:type :manual|:before-write|:anchor-changed :subject s :text final-text
    :certainty state}`) over `db`, running its code through `:execute`. Raises
    `:action/not-triggered` when the hook's `:on` does not contain the event
@@ -328,7 +328,7 @@
 
 (defn on-support
   "Runs the `:anchor-changed` hooks of `db` over the certainty map `cert`
-   (`kimun.kernel.support.support/certainty`, `{node-ref state}`): once per node
+   (`kimun.support.support/certainty`, `{node-ref state}`): once per node
    whose state is `:moved` or `:loose` (by reference) and hook (by name), with
    the event `{:type :anchor-changed :subject node-ref :certainty state}`.
    Returns the answers of `run!`, each with `:subject` and `:certainty`; empty

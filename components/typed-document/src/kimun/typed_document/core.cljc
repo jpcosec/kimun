@@ -66,7 +66,7 @@
 
 (defn- normalize-xsd
   "Normalizes an XSD datatype term/IRI to canonical `\"xsd:<Type>\"` if present
-   in `kimun.kernel.graph.literal/datatypes`, else nil."
+   in `kimun.graph.literal/datatypes`, else nil."
   [node]
   (when-let [s (or (term->string node) (scalar-str node))]
     (let [dt (cond

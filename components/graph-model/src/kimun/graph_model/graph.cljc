@@ -1,6 +1,6 @@
 (ns kimun.graph-model.graph
-  "Ring 3 adapter projecting governed propositions and `kimun.kernel.graph.db` values
-   onto `kimun.lib.views.model` so graph analyses (`cycles`, `path`, `neighborhood`,
+  "Ring 3 adapter projecting governed propositions and `kimun.graph.db` values
+   onto `kimun.graph-model.model` so graph analyses (`cycles`, `path`, `neighborhood`,
    `components`, `central`, `isolated`, `order`, `similar`, `export`) operate
    directly on governed knowledge graphs without requiring a `.kimun` store."
   (:require [kimun.graph-model.model :as m]
@@ -61,9 +61,9 @@
 
 (defn propositions->graph
   "Projects a sequence of evaluated/read `propositions` onto a canonical
-   `kimun.lib.views.model` graph. Optional `opts` map accepts `:type-bindings`
+   `kimun.graph-model.model` graph. Optional `opts` map accepts `:type-bindings`
    (as returned by `kernel.db/typed-nodes`) to attach `:facets {:types [...]}`
-   and `:hierarchy` (`kimun.kernel.graph.hierarchy/index`). Each edge's
+   and `:hierarchy` (`kimun.graph.hierarchy/index`). Each edge's
    `:metadata` carries the proposition's `:id`, `:context`, `:at`, `:how` and
    `:by` (the ones it has)."
   ([propositions] (propositions->graph propositions {}))
@@ -100,9 +100,9 @@
      (canonical (m/graph nodes edges)))))
 
 (defn db->graph
-  "Projects a `kimun.kernel.graph.db` database value (its non-calculated
+  "Projects a `kimun.graph.db` database value (its non-calculated
    `:propositions` and `:type-bindings`, plus its `rdfs:subClassOf` hierarchy)
-   onto a canonical `kimun.lib.views.model` graph."
+   onto a canonical `kimun.graph-model.model` graph."
   [db]
   (let [visible (remove #(= hierarchy/calculated-by (:by %)) (:propositions db))]
     (propositions->graph visible

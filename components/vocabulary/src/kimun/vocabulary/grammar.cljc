@@ -17,7 +17,7 @@
         (finally (session/close! s))))))
 
 (defn grammar-db
-  "A cached in-memory `kimun.kernel.graph.db` holding the grammar vocabularies
+  "A cached in-memory `kimun.graph.db` holding the grammar vocabularies
    (`kimun.reasoner.core/grammar-prefixes`), without touching disk."
   []
   @grammar-cache)

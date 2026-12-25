@@ -1,7 +1,7 @@
 (ns kimun.query.datalog
-  "The Datomic-style schema of `kimun.kernel.graph.db` and its projection to
+  "The Datomic-style schema of `kimun.graph.db` and its projection to
    transaction maps and datoms: entities, propositions, relations, types, plugins,
-   commands and hooks. `kimun.graph-query` answers Datalog over them."
+   commands and hooks. `kimun.graph-query.interface` answers Datalog over them."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.interface :as host]
@@ -15,7 +15,7 @@
   "Canonical Datomic-style schema for Kimun governed knowledge graphs. A
    typed literal's entity carries `:literal/lexical` and `:literal/datatype`, a
    text with a language `:literal/lexical` and `:literal/lang`
-   (`kimun.kernel.graph.literal`); an untyped scalar carries neither."
+   (`kimun.graph.literal`); an untyped scalar carries neither."
   {:entity/id          {:db/valueType :db.type/string :db/unique :db.unique/identity}
    :entity/kind        {:db/valueType :db.type/keyword}
    :entity/label       {:db/valueType :db.type/string}
@@ -97,7 +97,7 @@
 
 (defn node-entity-id
   "Returns the deterministic Datomic `:entity/id` string for normalized `node`;
-   a literal's is `kimun.kernel.base.ref/node-id` (`lit:…`), hashed when long.
+   a literal's is `kimun.base.ref/node-id` (`lit:…`), hashed when long.
    Accepts optional `host` argument (ignored when node is already canonical)."
   ([node]
    (cond
@@ -276,7 +276,7 @@
    propositions so `:prop/a` and `:prop/b` lookup refs resolve in one pass.
    Each proposition says how it is known and who said it
    (docs/v2/principios.md, principle 6): `:proposition/how`, the keyword
-   `kimun.kernel.graph.db` stores (`:declared`, `:observed`, …), and
+   `kimun.graph.db` stores (`:declared`, `:observed`, …), and
    `:proposition/by`, its author string when it has one."
   ([db] (db->tx-data nil db {}))
   ([host db] (db->tx-data host db {}))

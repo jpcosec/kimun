@@ -59,7 +59,7 @@ Opciones globales (`kimun.command.args`):
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
-Códigos de salida (`kimun.command.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|

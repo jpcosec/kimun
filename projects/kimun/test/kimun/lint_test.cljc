@@ -66,6 +66,14 @@
     (accepted? (quoting "kimun.git.interface/now-iso kimun.git.interface.sdk/group"))
     (accepted? (quoting "kimun.yaml.core/x kimun.declare.impl/emit kimun.session.impl/q kimun.code"))))
 
+(deftest a-cited-name-exists
+  (let [citing (fn [cited] (brick-file "yaml" (str ")\n;; see `" cited "`\n(defn f \"Doc.\" [x] x)\n")))]
+    (rejected? (citing "kimun.yaml.gone") "cites `kimun.yaml.gone`, which does not exist")
+    (rejected? (citing "kimun.yaml.x/gone") "cites `kimun.yaml.x/gone`, which does not exist")
+    (accepted? (citing "kimun.yaml.x"))
+    (accepted? (citing "kimun.yaml.x/f"))
+    (accepted? (citing "kimun.<brick>.interface"))))
+
 (deftest ontology-terms-come-from-a-required-package
   (load-file script)
   (let [check @(resolve 'check-code/check-ontology-terms)

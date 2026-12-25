@@ -82,7 +82,7 @@
       (or (= "serve" g) (and (= "stores" g) (= "heartbeat" sub))) {:stdin false})))
 
 (defn send-request
-  "Sends one request to the service at `sock-path` (`kimun.service-link`)."
+  "Sends one request to the service at `sock-path` (`kimun.service-link.interface`)."
   ([sock-path req] (link/send-request sock-path req))
   ([sock-path req opts] (link/send-request sock-path req opts)))
 

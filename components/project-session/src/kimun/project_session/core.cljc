@@ -511,7 +511,7 @@
         (throw t))))
 
 (defn open-project-session
-  "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed
+  "Opens a live `kimun.session.session` loaded with `base-plugins`, all governed
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
    (unless `:no-reading` option is set), and the SDK functions `:sdk` builds: the
    function `kimun.sdk.interface/compose` answers for the groups the caller offers

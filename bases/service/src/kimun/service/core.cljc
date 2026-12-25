@@ -1,6 +1,6 @@
 (ns kimun.service.core
   "The kimun service: one warm process per project root (guarded by an exclusive
-   `FileLock`), listening on a Unix domain socket for requests (`kimun.service-link`). Each
+   `FileLock`), listening on a Unix domain socket for requests (`kimun.service-link.interface`). Each
    connection has its thread and there is one execution turn: a command takes it whole; a
    stream (`serve`, `mcp`, `heartbeat`, `repl`) takes it per message, and `code eval` releases
    it while it waits for its worker. It turns on the HTTP and MCP adapters. It

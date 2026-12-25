@@ -1,5 +1,5 @@
 (ns kimun.graph-analysis.analysis
-  "Whole-graph questions on the `kimun.lib.views.model` value: paths,
+  "Whole-graph questions on the `kimun.graph-model.model` value: paths,
    cycles, dependency order, components, centrality and similarity by shared
    targets. Every function takes the relations to walk and defaults to the
    authored ones (see `model/resolve-relations`). Reimplements, without

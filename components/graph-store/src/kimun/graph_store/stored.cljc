@@ -1,5 +1,5 @@
 (ns kimun.graph-store.stored
-  "A kernel `db` map as the entities of `kimun.database`, and back without loss.
+  "A kernel `db` map as the entities of `kimun.database.interface`, and back without loss.
 
    A state is `{:value m :seqs {prop-id n} :parts {entry-key n}}`: what is stored,
    the order of its propositions and how many pieces each other entry takes. A

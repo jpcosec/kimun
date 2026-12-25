@@ -5,7 +5,7 @@
    `consequences`)."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.command.errors :as errors]
+            [kimun.errors.interface.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.detector.interface :as detector]

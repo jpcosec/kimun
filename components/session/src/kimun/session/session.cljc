@@ -1,6 +1,6 @@
 (ns kimun.session.session
   "Stateful Ring 2 live Kernel REPL session powered by `sci.core` and
-   `kimun.kernel.graph.db`. Evaluates S-expressions inside a namespace-pinned,
+   `kimun.graph.db`. Evaluates S-expressions inside a namespace-pinned,
    sandboxed `sci` context with full Clojure (`defn`, `def`, `let`, `for`,
    `map`, `filter`) plus live DB/REPL forms (`def-relation`, `relation`,
    `assert-prop`, `def-type`, `type-of`, `def-plugin`, `def-command`,
@@ -369,7 +369,7 @@
    (symbol->fn map merged into `kimun.session`), `:allow-writes?` (default true),
    `:tolerant?` (default false — isolate broken declarations and missing
    `:include-files` into `:declaration-errors`), `:store` (an open one of
-   `kimun.graph-store`, which `close!` releases; none: in memory), `:hydrated-db`,
+   `kimun.graph-store.interface`, which `close!` releases; none: in memory), `:hydrated-db`,
    `:watermark`, `:eval-cache` (the evaluations of declaration files to share, those
    of the process by default), and `:skip-sync?` (do not publish the db it opens with)."
   ([] (open {}))
@@ -530,7 +530,7 @@
     (catch Throwable u u)))
 
 (defn- read-sources
-  "What `sources` declare (`kimun.declaration/read-sources`). Their handlers and hooks query
+  "What `sources` declare (`kimun.declaration.interface/read-sources`). Their handlers and hooks query
    the session of `live`, and what they declare when they run is said in it."
   [live host extra-fns eval-cache sources tolerant?]
   (declare/read-sources host sources

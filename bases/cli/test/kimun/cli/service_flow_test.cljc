@@ -61,7 +61,7 @@
     (->> (iterator-seq (.iterator (.descendants service)))
          (filter (fn [^java.lang.ProcessHandle h]
                    (try (str/includes? (slurp (str "/proc/" (.pid h) "/cmdline"))
-                                       "kimun.command.code-mode-worker")
+                                       "kimun.code-worker.core")
                         (catch java.io.IOException _ false))))
          vec)
     []))

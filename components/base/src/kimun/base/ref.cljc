@@ -139,7 +139,7 @@
 (defn endpoint-ref
   "The canonical reference string (`render`) of the normalized proposition
    endpoint `node`, nil for a literal. It is the only implementation:
-   `node-id` and `kimun.kernel.anchoring.declared` use it,
+   `node-id` and `kimun.anchoring.declared` use it,
    so a view never rebuilds it from JSON."
   [node]
   (when (map? node)

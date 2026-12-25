@@ -4,7 +4,7 @@
    its sessions, the command groups that need it) comes in the `base` argument."
   (:require [clojure.string :as str]
             [kimun.command.args :as args]
-            [kimun.command.errors :as errors]
+            [kimun.errors.interface.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.surface.interface :as surface]))
 
@@ -63,7 +63,7 @@
    "validate" (fn [sub args opts ctx] (((requiring-resolve 'kimun.command.commands.direct/dispatcher) "validate") sub args opts ctx))})
 
 (def group-specs
-  "The option spec of every group, defined in `kimun.surface` so option
+  "The option spec of every group, defined in `kimun.surface.interface` so option
    parsing never requires loading all command namespaces."
   surface/group-specs)
 
@@ -72,7 +72,7 @@
   surface/usage)
 
 (defn version-data
-  "`{:version :kernel :bb :git}` of the running product (`kimun.surface`)."
+  "`{:version :kernel :bb :git}` of the running product (`kimun.surface.interface`)."
   []
   (surface/version-data))
 
@@ -132,7 +132,7 @@
 (defn run
   "Runs `argv` with environment map `env` and working directory `cwd`; returns
    `{:envelope e :fmt fmt}` without printing or exiting. Every error becomes a
-   failure envelope through `kimun.command.errors/wrap`. `base` is what the
+   failure envelope through `kimun.errors.interface.errors/wrap`. `base` is what the
    calling base adds: `:sdk`, the symbol of the var with the SDK of its sessions,
    `:service`, what the process that runs the command shares with it (nil: none),
    and `:groups`, its own command groups (same shape as `groups`)."

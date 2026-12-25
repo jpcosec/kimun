@@ -1,8 +1,8 @@
 (ns kimun.http.routes
-  "The routing table of the HTTP surface as data (`kimun.face.http.core`):
+  "The routing table of the HTTP surface as data (`kimun.http.core`):
    one entry per route, each a thin handler over a CLI command
    (`views/command-route`) or over a projection/session view in
-   `kimun.face.http.views`."
+   `kimun.http.views`."
   (:require [clojure.string :as str]
             [kimun.document-fields.interface :as ops-models]
             [babashka.fs :as fs]
@@ -278,7 +278,7 @@
                                   :message (get-in e [:error :message])}]}}))))
 
 (defn- ensure-detector!
-  "Lazily opens and caches one resident `kimun.detector` in `(:detector-box ctx)`."
+  "Lazily opens and caches one resident `kimun.detector.detector` in `(:detector-box ctx)`."
   [ctx]
   (let [box (:detector-box ctx)]
     (if (instance? clojure.lang.IAtom box)
@@ -330,7 +330,7 @@
 (def routes
   "The routing table: a vector of `{:method :path :write? :paths :handler}`.
    `:paths` lists the parameters (body or query) that name a file of the
-   project; `kimun.face.http.guard/check-inputs` confines them (and, on a
+   project; `kimun.http.guard/check-inputs` confines them (and, on a
    `:write?` route, every document/model name) before the handler runs."
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}

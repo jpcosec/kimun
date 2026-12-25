@@ -161,7 +161,7 @@
        (filter (fn [^java.lang.ProcessHandle h]
                  (when (.isAlive h)
                    (let [cmd (.orElse (.commandLine (.info h)) "")]
-                     (and (str/includes? cmd "kimun.command.code-mode-worker")
+                     (and (str/includes? cmd "kimun.code-worker.core")
                           (str/includes? (try (slurp (str "/proc/" (.pid h) "/environ"))
                                               (catch java.io.IOException _ ""))
                                          marker))))))
@@ -200,7 +200,7 @@
         ;; the bound covers the start of the worker, a cold JVM, on a loaded machine
         (is (< elapsed 30000) "timeout fired without hanging")
         (Thread/sleep 50)
-        (is (empty? (worker-processes marker)) "no lingering code-mode-worker process"))
+        (is (empty? (worker-processes marker)) "no lingering code worker process"))
       (testing "kimun mcp responds immediately to ping and another tools/call right after timeout"
         (let [t1 (System/currentTimeMillis)
               pong (send! {"jsonrpc" "2.0" "id" 3 "method" "ping"})

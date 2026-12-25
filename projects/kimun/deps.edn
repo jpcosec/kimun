@@ -5,6 +5,7 @@
         kimun/service-link {:local/root "../../components/service-link"}
         kimun/cli          {:local/root "../../bases/cli"}
         kimun/http         {:local/root "../../bases/http"}
+        kimun/code-worker  {:local/root "../../bases/code-worker"}
         kimun/mcp          {:local/root "../../bases/mcp"}
         kimun/action       {:local/root "../../components/action"}
         kimun/anchoring    {:local/root "../../components/anchoring"}

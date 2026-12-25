@@ -16,7 +16,7 @@
   "Returns the keyword kind of `node`: `:term`, `:anchor`, `:files`,
    `:generated`, `:proposition`, `:literal`, `:collection`, or `:unknown`. A
    literal is an untyped scalar (string, number, keyword, boolean) or a map with
-   `:literal` (`kimun.kernel.graph.literal`). A collection is a vector whose
+   `:literal` (`kimun.graph.literal`). A collection is a vector whose
    elements are recognized non-unknown nodes."
   [node]
   (cond

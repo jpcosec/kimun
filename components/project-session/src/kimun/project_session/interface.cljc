@@ -13,7 +13,7 @@
   (apply impl/has-project-sources? args))
 
 (defn open-project-session
-  "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed declarations and plugins under `<root>/kimun/`, `(reading ...)` facts (unless `:no-reading` option is set), and the SDK functions `:sdk` builds (`kimun.sdk.interface/compose`; none without it)."
+  "Opens a live `kimun.session.session` loaded with `base-plugins`, all governed declarations and plugins under `<root>/kimun/`, `(reading ...)` facts (unless `:no-reading` option is set), and the SDK functions `:sdk` builds (`kimun.sdk.interface/compose`; none without it)."
   [& args]
   (apply impl/open-project-session args))
 

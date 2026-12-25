@@ -1,5 +1,5 @@
 (ns kimun.rdf.turtle
-  "The deterministic compiler of a session (a value of `kimun.kernel.graph.db`)
+  "The deterministic compiler of a session (a value of `kimun.graph.db`)
    to Turtle, TriG and N-Quads (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md
    §3; the owner's «compiladores deterministas», docs/v2/drafts/decisiones-pendientes.md).
 
@@ -378,7 +378,7 @@
       (subs text (nth starts s) (if (< e n) (nth starts e) (count text))))))
 
 (def ^:private resolved-statuses
-  "The `kimun.kernel.anchoring.declared/states` statuses that place an anchor
+  "The `kimun.anchoring.declared/states` statuses that place an anchor
    in the file as it is now."
   #{:resolved :anchored :mutated})
 
@@ -400,14 +400,14 @@
                 (:text sa))))))))
 
 (defn resolved-anchors
-  "The resolution of the anchors of `rows` (as `kimun.kernel.anchoring.declared/states`
+  "The resolution of the anchors of `rows` (as `kimun.anchoring.declared/states`
    returns them) over `texts` (`{path text}`, the files as they are now), the
    value of option `:anchors` of `quads`/`compile-db`: `{ref {:lines [s e]
    :exact text}}` (or `{ref {:exact text}}` for Markdown `:span` anchors), `ref`
    the canonical reference of the anchor (the row's `:ref`), `[s e)` the 0-based
    half-open line range its language gives, and `:exact` the text of those
    lines or grapheme span. A recursive anchor (a row with `:in`, see
-   `kimun.kernel.anchoring.declared`) has the lines of the FILE where its innermost
+   `kimun.anchoring.declared`) has the lines of the FILE where its innermost
    part is, and `:exact` the innermost part's own text when its language gives one
    (a cell, a YAML entry, a definition, a docstring), else the text of those lines.
    The chain itself is not exported as `oa:refinedBy`: the lines are already
@@ -502,7 +502,7 @@
   {:bnode (str "s" (sha256-hex16 tag))})
 
 (def ^:private unruled-type-keys
-  "`def-type` spec keys enforced by Clojure `kimun.typing.interface` rather than SHACL."
+  "`def-type` spec keys enforced by Clojure `kimun.typing.interface.typing` rather than SHACL."
   [:sections :required-keys :must-include :has-docstring?])
 
 (defn type-shape-quads

@@ -13,7 +13,7 @@
 (defn- anchor-resolution
   "The resolution of the anchors of `db` as the RDF export takes it (option
    `:anchors`, `kimun.rdf.turtle/resolved-anchors`): their states now
-   (`kimun.kernel.anchoring.declared/states` with `languages/default` over
+   (`kimun.anchoring.declared/states` with `languages/default` over
    `read-now`) and the text of their files. A declaration whose locator does
    not read leaves every anchor without selectors (the export lists them in
    `:lost`) instead of failing the export."

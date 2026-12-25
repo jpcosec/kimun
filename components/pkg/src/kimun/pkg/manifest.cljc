@@ -23,7 +23,7 @@
   #"^[a-z][a-z0-9-]*$")
 
 (def ^:private iri-pattern
-  "Strict absolute IRI check matching `kimun.kernel.graph.literal`."
+  "Strict absolute IRI check matching `kimun.graph.literal`."
   #"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$")
 
 (def ^:private sha256-pattern

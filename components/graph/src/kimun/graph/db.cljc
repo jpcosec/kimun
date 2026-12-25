@@ -9,7 +9,7 @@
    nil when it has none: «sin autor»); `:observed` was emitted by the reader of a
    `(reading ...)` (`:by` is `\"reading <file>:<line>\"`) or by an `:observe` hook;
    `:proposed` is what a party suggests and nobody has accepted yet (a `:propose`
-   hook, `kimun.kernel.action.hooks`); `:calculated` is derived by kimun (e.g. the
+   hook, `kimun.action.hooks`); `:calculated` is derived by kimun (e.g. the
    dotted hierarchy of a name).
    An op without `:how` is `:declared`. The same proposition written again keeps
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
@@ -79,7 +79,7 @@
 (defn- normalize-node
   "Normalizes and validates a proposition node under `host`; symbols become
    `{:term (str sym)}`. A typed literal or text with a language must have a valid
-   form (`kimun.kernel.graph.literal/check`), else `:graph/bad-literal`. An IRI
+   form (`kimun.graph.literal/check`), else `:graph/bad-literal`. An IRI
    term `{:term s :iri true}` is validated via `literal/check-iri`. Vectors are
    normalized recursively as `:collection` nodes."
   [host node]
@@ -963,7 +963,7 @@
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
    wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
    `inputs` are ignored; Datalog queries go through
-   `kimun.graph-query`."
+   `kimun.graph-query.interface`."
   [db pattern & _inputs]
   (let [{:keys [r a b context exact]} (or pattern {})
         r-pat (when-not (wildcard? r) (name-str r "relation"))

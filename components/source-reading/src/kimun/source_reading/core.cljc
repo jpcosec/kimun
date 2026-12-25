@@ -21,7 +21,7 @@
      any level (its subsections are separate entries), without the heading, blank lines at both
      ends removed. The text before the first heading is in no section (it is in `:text`).
    - `:tables` are the pipe tables that are blocks of the body (not inside a list or a
-     quote), in order, read from the tree-sitter CST (`kimun.lib.markdown.tables/read-table`):
+     quote), in order, read from the tree-sitter CST (`kimun.markdown.tables/read-table`):
      `:path` the titles of the section that holds the table (`[]` before the first heading),
      `:line` the 0-based line of the file where it starts, `:header` the header cells and
      `:rows` the data rows, each a vector of cell strings (trimmed). A reader that wants a
@@ -59,7 +59,7 @@
 ;; --- doc -----------------------------------------------------------------------------------
 
 (def doc-of
-  "The `doc` of file `path` with content `text`: `kimun.lib.languages.doc/doc-of`."
+  "The `doc` of file `path` with content `text`: `kimun.languages.doc/doc-of`."
   doc/doc-of)
 
 (defn- clean [p] (str/replace (include/normalize-path p) #"^(\./)+" ""))

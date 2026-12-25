@@ -13,6 +13,6 @@
   ([host text cst] (impl/parts host text cst)))
 
 (def language
-  "YAML (`.yaml`, `.yml`) as a `kimun.kernel.trees.language` map; see
+  "YAML (`.yaml`, `.yml`) as a `kimun.language-contract.interface` map; see
    `kimun.yaml.anchors/language`."
   impl/language)

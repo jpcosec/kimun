@@ -12,10 +12,10 @@
    (`outer.inner`). Definitions inside other statements (an `if`, a `try`) are
    not symbols.
 
-   As a `kimun.kernel.trees.language` (`language`), the uniform selector is
+   As a `kimun.language-contract.interface` (`language`), the uniform selector is
    `{:symbol \"Foo.method\"}` (the whole definition, decorators, `export` and
    `const` included) or `{:docstring \"Foo.method\"}` (its docstring). The hash
-   of a part is `kimun.kernel.base.canon/digest` of its exact source text (of the
+   of a part is `kimun.base.canon/digest` of its exact source text (of the
    docstring's value for a docstring), its lines `[start end)` from 0, as in
    `kimun.clojure.interface`. A path that occurs twice (a property and its
    setter) is ambiguous and nothing is chosen.
@@ -344,7 +344,7 @@
 
 (defn top-level-blocks
   "The top-level nodes of `text` as `{:kind :lines :hash :bytes}` (`:kind` the
-   symbol kind, `:import`, `:comment` or `:form`), for `kimun.lib.analysis.ast-compact`."
+   symbol kind, `:import`, `:comment` or `:form`), for `kimun.ast-compact.core`."
   [host table text]
   (let [bytes (hash/utf8-bytes text)]
     (mapv (fn [n]
@@ -412,7 +412,7 @@
       (language/malformed at path locator "a code file anchors whole or by {:symbol \"Class.method\"} or {:docstring \"Class.method\"}"))))
 
 (defn language
-  "The `kimun.kernel.trees.language` map of the grammar `table`: the parts are
+  "The `kimun.language-contract.interface` map of the grammar `table`: the parts are
    `elements`, none when the pod is not there or does not know the grammar; the
    inner text of a docstring part (`:content`) is its cleaned text."
   [table]

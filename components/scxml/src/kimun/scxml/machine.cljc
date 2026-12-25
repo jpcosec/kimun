@@ -14,7 +14,7 @@
    with SHACL's own terms (`vocab.sh`), as a property shape is. `(sh/targetClass
    M C)` says it applies to every SHACL instance of class `C` (a node typed
    `rdf/type` `C` or a subclass of it, `rdfs/subClassOf` and the calculated
-   dotted rule, `kimun.kernel.graph.hierarchy`), and `(sh/path M r)` names the
+   dotted rule, `kimun.graph.hierarchy`), and `(sh/path M r)` names the
    property `r` of the node that holds its current state. The node's state is
    the object of its single standing `(r node s)` (not replaced by another,
    principle 7), and a transition answers the mutations of the node's
@@ -25,7 +25,7 @@
    The parts of SCXML that are taken, and how:
    - `final` is sldb's `terminal`: a final state takes no transition;
    - `cond` is a Datalog query written as an EDN string, the kimun condition
-     convention of `def-hook` `:when` (`kimun.kernel.action.hooks`): it holds
+     convention of `def-hook` `:when` (`kimun.action.hooks`): it holds
      when it answers something, and with `:in $ ?subject` it receives the
      subject's term name. The only datamodel is `\"datalog\"` (or none). The
      other `cond` is `\"conforms\"` (`conforms-cond`): it holds when the subject

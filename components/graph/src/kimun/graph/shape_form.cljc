@@ -1,6 +1,6 @@
 (ns kimun.graph.shape-form
   "The statements a `(sh/NodeShape S spec-map)` form says, shared by the two
-   evaluators of declarations (`kimun.declare`, `kimun.session`) so that both
+   evaluators of declarations (`kimun.declaration.interface`, `kimun.session.interface.session`) so that both
    read the same propositions. Pure.")
 
 (def shape-list-predicates

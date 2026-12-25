@@ -1,14 +1,10 @@
-(ns kimun.command.code-mode-worker
-  "Subprocess worker entry point for `kimun code eval` (`bb -cp ... -m
-   kimun.command.code-mode-worker`): reads one EDN request `{:code :cwd :env :sdk :socket
-   :eval}` from stdin, wires the 11 read-only `sdk/*` adapters over the commands, asked of the
-   service at `:socket` or, without one, run here by `kimun.command.core/run`,
-   evaluates via `kimun.face.code-mode/eval-code`, and prints one EDN
-   result envelope to stdout."
+(ns kimun.command.code-eval
+  "The evaluation of one `kimun code eval` request: the 11 read-only `sdk/*` adapters over
+   the commands, asked of the service at `:socket` or, without one, run here by
+   `kimun.command.core/run`, and the code evaluated with them by `kimun.code-mode.interface.code-mode`."
   (:require [kimun.host.interface :as host]
             [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.command.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.base.interface.err :as err]
             [kimun.service-link.interface :as link]
@@ -261,32 +257,3 @@
       (named "grep") (conj 'kimun.command.commands.grep)
       (some named ["read" "anchors" "terms" "about" "about-path" "members"]) (conj 'kimun.command.commands.declare)
       (some named ["changed" "seen" "health"]) (conj 'kimun.command.commands.stores (symbol (namespace sdk))))))
-
-(defn- read-payload
-  "Decodes the EDN request `raw`."
-  [raw]
-  (try
-    (edn/read-string raw)
-    (catch Throwable e
-      (err/raise :code-mode/syntax (str "invalid worker EDN payload: " (ex-message e)) {}))))
-
-(defn -main
-  "Worker CLI entry point: reads one EDN request from stdin, loads the code it needs, writes the
-   line `ready` (the caller's timeout counts from there) and then one EDN envelope to stdout."
-  [& _args]
-  (let [stdout *out*]
-    (binding [*out* *err*]
-      (let [request (errors/wrap
-                     (fn []
-                       (let [payload (read-payload (slurp *in*))]
-                         (when (and (map? payload) (not (:socket payload)))
-                           (run! require (namespaces-for (:code payload) (:sdk payload))))
-                         (env/ok "code eval" {:data payload}))))
-            _ (do (.write ^java.io.Writer stdout "ready\n")
-                  (.flush ^java.io.Writer stdout))
-            envelope (if (:ok request)
-                       (errors/wrap #(evaluate-payload (:data request)))
-                       request)]
-        (.write ^java.io.Writer stdout (str (pr-str envelope) "\n"))
-        (.flush ^java.io.Writer stdout)
-        (System/exit (env/exit-code envelope))))))

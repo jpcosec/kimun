@@ -3,7 +3,7 @@
    parser plan, docs/v2/12 §1 S2, docs/v2/14 §13): a locator inside the
    document plus the reading contract it was computed under, and a hash of what
    is there. Nothing here mints an id, writes a store or touches a cache: it is
-   a pure function over the neutral AST (`kimun.lib.markdown.ast/parse`),
+   a pure function over the neutral AST (`kimun.markdown.ast/parse`),
    which both parsers share (docs/v2/21, rule 6: the anchoring is a locator and
    a contract; the identity of a unit comes from `K1e` when it is marked).
 
@@ -27,17 +27,17 @@
    Line/byte ranges are not in the neutral AST: they are taken from an
    already-aligned list of line spans (`:spans`, one per top-level AST child,
    in order) that the caller gets from the block layer
-   (`kimun.lib.markdown.blocks/parse`) after checking it matches the AST one
+   (`kimun.markdown.blocks/parse`) after checking it matches the AST one
    to one (`aligned-spans`). Without aligned spans the result simply carries no
    ranges. The reading
    contract is likewise supplied by the caller (`:parse-contract`): it is not
    computed here, so nothing about the environment is assumed.
 
-   The state of a mark is the generic table of `kimun.kernel.anchoring.marks`, read
+   The state of a mark is the generic table of `kimun.anchoring.marks`, read
    here through the Markdown lookups (`lookup`, `mark-states`, `advance-marks`).
-   `language` is Markdown as a `kimun.kernel.trees.language` map, registered from
-   `kimun.lib.languages`: the forms of its inner locators (`read-locator`) are the
-   ones `kimun.kernel.anchoring.declared` documents."
+   `language` is Markdown as a `kimun.language-contract.interface` map, registered from
+   `kimun.languages.languages`: the forms of its inner locators (`read-locator`) are the
+   ones `kimun.anchoring.declared` documents."
   (:require [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as ports]
@@ -140,7 +140,7 @@
 
 (defn aligned-spans
   "Line spans `[[start end) …]` of the top-level blocks of `text` when the block
-   layer (`kimun.lib.markdown.blocks/parse`, the pod when it is there) matches
+   layer (`kimun.markdown.blocks/parse`, the pod when it is there) matches
    the neutral AST one to one: same count, in order, and each slice parsed
    alone yields exactly one block with the digest of its AST child. Nil when
    that does not hold, so no range is invented from a misaligned layer. The
@@ -313,7 +313,7 @@
                        (entries-of anchors kind))))))
 
 (defn lookup
-  "The lookups `kimun.kernel.anchoring.marks` reads a mark through, over the
+  "The lookups `kimun.anchoring.marks` reads a mark through, over the
    Markdown `anchors` (sections, blocks, spans when read with `:leaves`, and the
    items and nested keys of `field-anchors` when merged in)."
   [anchors]
@@ -321,7 +321,7 @@
    :same-hash (fn [kind a h locator] (same-hash anchors kind a h locator))})
 
 (defn mark-states
-  "`kimun.kernel.anchoring.marks/mark-states` of `marks` against the Markdown
+  "`kimun.anchoring.marks/mark-states` of `marks` against the Markdown
    `anchors` of the text read now. A mark of kind `:span` (S2b-r; `anchors` read
    with `:leaves`) reads with the same table: its locator is `{:block L :range [s
    e)}`, its hash that of the sub-text, and the anchors with that hash are the other
@@ -331,7 +331,7 @@
   (mark-table/mark-states (lookup anchors) marks))
 
 (defn advance-marks
-  "`kimun.kernel.anchoring.marks/advance-marks` of `marks` against the Markdown
+  "`kimun.anchoring.marks/advance-marks` of `marks` against the Markdown
    `anchors` of the text written."
   [anchors marks]
   (mark-table/advance-marks (lookup anchors) marks))
@@ -367,7 +367,7 @@
 
 (defn read-locator
   "The inner `locator` of `(at path & locator)` declared at `at`, in its Markdown
-   forms (see `kimun.kernel.anchoring.declared`), as `{:kind :section|:block|:span
+   forms (see `kimun.anchoring.declared`), as `{:kind :section|:block|:span
    :locator l}` with `l` the locator `resolve-anchor` understands; raises
    `declare/bad-locator` when it is not one of them."
   [at path locator]
@@ -442,7 +442,7 @@
         nil))))
 
 (def language
-  "Markdown (`.md`, `.markdown`) as a `kimun.kernel.trees.language` map: sections,
+  "Markdown (`.md`, `.markdown`) as a `kimun.language-contract.interface` map: sections,
    blocks and spans of the SLDB-MD profile, read from the neutral AST with the
    aligned line spans and the leaves, candidates proposed by hash, and the inner
    text of code, frontmatter and opaque blocks (`block-content`) for `{:in id}`."

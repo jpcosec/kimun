@@ -14,9 +14,9 @@
    root are considered. A metadata wrapper around the whole list (`^:x (defn …)`)
    is still a direct form and is kept as the definition's exact text.
 
-   The hash is `kimun.kernel.base.canon/digest` of the exact source text of the
+   The hash is `kimun.base.canon/digest` of the exact source text of the
    definition (the whole direct form, metadata wrapper included); the lines are
-   `[start end)` counted from 0 exactly as `kimun.lib.markdown.anchors`
+   `[start end)` counted from 0 exactly as `kimun.markdown.anchors`
    does."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
@@ -319,7 +319,7 @@
 (defn- clojure-path? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" path)))
 
 (def language
-  "Clojure (`.clj`, `.cljc`) as a `kimun.kernel.trees.language` map: the top-level
+  "Clojure (`.clj`, `.cljc`) as a `kimun.language-contract.interface` map: the top-level
    elements of `elements` selected by `{:defn :def :ns :docstring :ns-docstring}`,
    none when the tree-sitter pod is not there; duplicates are ambiguous. The inner
    text of a docstring (`:content`) is its string, read, starting on the line of

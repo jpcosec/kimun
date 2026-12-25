@@ -8,7 +8,7 @@
      than `part`, whose hash is `h` (the language decides what counts as elsewhere).
    A part is `{:locator :hash :lines?}`. Nothing here mints an id, writes a store or
    reads a file; the Markdown lookups (sections, blocks, spans, typed fields) are in
-   `kimun.lib.markdown.anchors`.
+   `kimun.markdown.anchors`.
 
    Also the anchors BELOW a field of a typed document (`field-anchors`), which depend
    on no language: they come from a payload, not from a text."

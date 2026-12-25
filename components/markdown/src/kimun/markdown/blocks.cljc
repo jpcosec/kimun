@@ -125,7 +125,7 @@
 
 (defn- unavailable!
   "Raise `:markdown/parser-unavailable` (the typed error of decision 29, the
-   same one `kimun.lib.markdown.cst-ast` raises) for `reason`, with `data`
+   same one `kimun.markdown.cst-ast` raises) for `reason`, with `data`
    saying what the reader needs to fix. There is no other reader to fall back
    to (decision 11), so every path that cannot segment asks here."
   [reason msg data]

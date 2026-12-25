@@ -1,5 +1,5 @@
 (ns kimun.http.views
-  "Shared pieces of the HTTP routes (`kimun.face.http.routes`): running a
+  "Shared pieces of the HTTP routes (`kimun.http.routes`): running a
    CLI command for a request, opening a read-only project session, returning
    an envelope under a status other than `status-of`'s, and the projection-backed
    views (`/schema`, `/graph`, `/save`, `/lint`, `/ast`) composed from

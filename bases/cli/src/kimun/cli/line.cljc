@@ -1,6 +1,6 @@
 (ns kimun.cli.line
   "The little the client reads of a command line: its group and the few options that change
-   how it talks to the service. The options of each group are data of `kimun.surface`; the
+   how it talks to the service. The options of each group are data of `kimun.surface.interface`; the
    command line itself is judged by the commands, in the service."
   (:require [clojure.string :as str]
             [kimun.surface.interface :as surface]))

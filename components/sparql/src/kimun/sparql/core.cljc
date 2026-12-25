@@ -1,7 +1,7 @@
 (ns kimun.sparql.core
   "Read-only SPARQL 1.1 queries (SELECT, ASK, CONSTRUCT, DESCRIBE) executed by
    the semantic adapter (`pyoxigraph`) over the deterministic TriG projection of
-   `kimun.kernel.graph.db` (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md`
+   `kimun.graph.db` (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md`
    §5.7; Principio 8: every answer carries `:looked`)."
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
@@ -19,7 +19,7 @@
   "http://www.w3.org/2001/XMLSchema#")
 
 (def ^:private ref-kinds
-  "Reference kinds that render canonically through `kimun.kernel.base.ref/render`."
+  "Reference kinds that render canonically through `kimun.base.ref/render`."
   #{:term :anchor :doc :files :generated :proposition :relation :view})
 
 (defn- decode-double

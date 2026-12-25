@@ -502,7 +502,7 @@
 (defn- locked-of
   "The `{:file rel :text}` sources of the `.clj` packages pinned by `kimun.lock.edn`,
    from `:locked-sources` of `opts` (a collection, or a delay of one; the caller,
-   above `kimun.lib.pkg`, resolves them). Checking a declaration without them would
+   above `kimun.pkg.interface.resolver`, resolves them). Checking a declaration without them would
    read the project without its pinned packages, so their absence is an error,
    `:authoring/locked-sources-required`."
   [opts]
@@ -607,7 +607,7 @@
    escapes and protected directories (`.git`, `.kimun`). With `:expected-hash`
    (the `:content-hash` read earlier) and the file no longer having that hash:
    with `:base` (the text read earlier) the edit is merged by lines over the
-   current file (`kimun.kernel.projection.write/over-seen-version`), keeping changes made elsewhere, and
+   current file (`kimun.projection.write/over-seen-version`), keeping changes made elsewhere, and
    overlapping changes raise `:authoring/conflict` with `:conflicts`; without
    `:base` it raises `:authoring/conflict`. Either way nothing is written on a
    conflict. A `kimun/**/*.clj` target is checked first, on the text to be
@@ -616,7 +616,7 @@
    `declare/*` error propagates and nothing is written (that check needs
    `:locked-sources`, the pinned package sources). Then, when given,
    `:guard` `(fn [rel final-text])` runs on the same text (the `:before-write`
-   hooks of `kimun.kernel.action.hooks/guard-write!`): what it raises
+   hooks of `kimun.action.hooks/guard-write!`): what it raises
    propagates and nothing is written. Returns
    `{:path :kind :bytes :line-count :merged}`, `:merged` true when the written
    text is such a merge."

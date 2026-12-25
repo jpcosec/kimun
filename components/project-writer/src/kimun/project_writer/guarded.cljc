@@ -19,7 +19,7 @@
 (defn session-executor
   "The `kimun.action.executor/Executor` of `session`: runs a hook's `:run`
    function, evaluated by the session's isolated sci when its `def-hook` was
-   read (`kimun.lib.session.session/hook-fn`), on the ctx it is given (binding
+   read (`kimun.session.session/hook-fn`), on the ctx it is given (binding
    `*shape-violations-fn*` when supplied). Raises `:action/no-code` when the
    session holds no code for the hook."
   ([session] (session-executor session nil))
@@ -33,7 +33,7 @@
 
 (defn- anchor-fingerprint
   "`(fn [anchor-node] hash-or-nil)` over `read-now`: the hash anchoring gives
-   now of the part an `(at ...)` node names (`kimun.kernel.anchoring.declared/states`),
+   now of the part an `(at ...)` node names (`kimun.anchoring.declared/states`),
    nil when it does not resolve. The fingerprint of what an `:observe` hook
    observes."
   [read-now]
@@ -78,7 +78,7 @@
                     :grammar-db (grammar/grammar-db)}))))))
 
 (defn hook-opts
-  "The options `kimun.kernel.action.hooks/run!` gets from the SDK over `session`
+  "The options `kimun.action.hooks/run!` gets from the SDK over `session`
    and the project at `root`: its executor (with `shape-violations`), the host
    and the fingerprint of an observed anchor."
   [session root]

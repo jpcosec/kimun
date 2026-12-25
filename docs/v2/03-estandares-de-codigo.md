@@ -2,7 +2,7 @@
 estado: vigente
 posee: reglas de código, docstrings y tests
 fuentes: [scripts/check_code.clj]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # SLDB v2 — Estándares mínimos de código
@@ -26,8 +26,10 @@ ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
 - Un símbolo citado `'kimun.<otro brick>…` en `src` nombra una interface (`kimun.<brick>.interface…`):
   `poly check` no ve ese uso. Los namespaces que inyecta un intérprete (`interpreter-namespaces`) no son
   bricks.
+- Un `kimun.…` citado entre backticks en un docstring o comentario de `src` existe: es un namespace
+  del repo, o un namespace y un var suyo.
 - La sincronización incremental tiene un dueño (`sync-owner`).
-- Ningún brick pasa de `brick-loc-limit` líneas; los que ya pasaban solo pueden achicarse.
+- Ningún brick pasa de `brick-loc-limit` líneas.
 
 Decisiones que siguen valiendo sobre bricks concretos:
 

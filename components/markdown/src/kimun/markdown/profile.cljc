@@ -2,7 +2,7 @@
   "Profile blocks → neutral structural AST of SLDB-MD (docs/v2/04 §3.2, §4,
    §7), and the profile's frontmatter rule (docs/v2/07 §5). Total: anything
    outside the profile becomes an :opaque block. The blocks come from the
-   tree-sitter pod (`kimun.lib.markdown.cst-ast`), which also segments the
+   tree-sitter pod (`kimun.markdown.cst-ast`), which also segments the
    content of quotes and list items: `from-blocks` takes that segmenter as
    an argument, so these rules never read Markdown on their own."
   (:require [clojure.string :as str]
@@ -99,7 +99,7 @@
 (defn from-blocks
   "Neutral AST children of a profile block list `{:blocks [...]}` (docs/v2/04
    §3.2, §4). `segment` maps the text inside a quote or a list item to its own
-   `{:blocks [...]}`; the pod view (`kimun.lib.markdown.cst-ast`) passes
+   `{:blocks [...]}`; the pod view (`kimun.markdown.cst-ast`) passes
    itself."
   [host segment cst]
   (blocks host segment cst))

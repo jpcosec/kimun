@@ -221,7 +221,7 @@
   "`declare anchors [FILE…] [--since COMMIT]`: read-only and storeless. Evaluates the
    declaration files and, for every `(at …)` used as a term of a proposition, resolves it
    against the files of the project (its root) with
-   `kimun.kernel.anchoring.declared/states`. With a commit (`--since`, or the valid pointer of
+   `kimun.anchoring.declared/states`. With a commit (`--since`, or the valid pointer of
    a store in the root) git says which files changed and only those are opened,
    comparing the text git keeps at the commit with the text now; without one the anchors are
    only resolved. Data `{:root :files [{:file :context :propositions}] :anchors [row…] :summary

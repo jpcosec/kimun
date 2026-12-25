@@ -24,14 +24,14 @@
                   nothing);
    - `:states`    optional, `(fn [parts-before parts-now target] {:status :candidates})`
                   for `target` `{:kind :locator :hash}` (the hash read before): the row
-                  `kimun.kernel.anchoring.marks/mark-states` gives, when the language
+                  `kimun.anchoring.marks/mark-states` gives, when the language
                   proposes candidates of its own (by hash); without it the state comes
                   from `:find` alone;
    - `:content`   optional, `(fn [parts part] {:text s :line l} | nil)`: the INNER text
                   of `part` (one of the parts `:find` returned from `parts`) and the
                   0-based line of the outer text where that inner text starts, or nil
                   when the part has none. It is what a `{:in id}` step of a locator
-                  re-reads with the language `id` (`kimun.kernel.anchoring.declared`):
+                  re-reads with the language `id` (`kimun.anchoring.declared`):
                   the body of a fenced code block, the YAML of a frontmatter, the text
                   of a docstring. The inner text is read on its own, so its lines are
                   counted from 0 and the kernel adds `l` to place them in the file;

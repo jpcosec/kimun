@@ -2,7 +2,7 @@
   "Pure text utilities over the lines of a Markdown text, and the SLDB-MD
    profile's rules for what a *single line* looks like (docs/v2/04 §3.1).
    None of this segments a document: the tree-sitter pod does
-   (`kimun.lib.markdown.cst-ast`). These are the per-line facts the closed
+   (`kimun.markdown.cst-ast`). These are the per-line facts the closed
    profile adds on top of the pod's CST — a line starting with `<` is html, a
    line starting with `|` is a table, there are no `1)` lists — and the
    helpers that keep a trailing \\r so CRLF text round-trips byte for byte."

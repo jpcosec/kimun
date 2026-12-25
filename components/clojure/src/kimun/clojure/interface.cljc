@@ -20,5 +20,5 @@
   ([text cst] (impl/code-outline text cst)))
 
 (def language
-  "Clojure (`.clj`, `.cljc`) as a `kimun.kernel.trees.language` map."
+  "Clojure (`.clj`, `.cljc`) as a `kimun.language-contract.interface` map."
   impl/language)

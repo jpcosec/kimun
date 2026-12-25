@@ -19,7 +19,7 @@
 
 (defn- format-of
   "Classifies `path` as `:markdown`, `:clojure`, the id of a code grammar of
-   `kimun.lib.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
+   `kimun.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
    `:sql`), or `:other`."
   [path]
   (let [p (str path)]

@@ -1,5 +1,5 @@
 ;; What `bb lint` checks in the code and `poly check` does not (docs/v2/03-estandares-de-codigo.md):
-;; docstrings, declared libraries, state in pure bricks, brick size, dynamic requires, quoted
+;; docstrings, cited names that exist, declared libraries, state in pure bricks, brick size, dynamic requires, quoted
 ;; symbols of other bricks (which `poly` does not see), and the pkg.edn manifests of the data packages. Which brick uses which, only through interfaces and
 ;; without cycles, is `clojure -M:poly check`.
 ;;   bb scripts/check_code.clj [ROOT…]     default: the bricks of this repo; exit 1 on any problem
@@ -85,20 +85,12 @@
   #{"retract-source-files" "apply-incremental!"})
 
 (def brick-loc-limit
-  "Default non-empty LOC ceiling for any Polylith component's `src/` tree."
+  "Non-empty LOC ceiling for any Polylith component's `src/` tree."
   2500)
-
-(def brick-loc-baselines
-  "Shrinking per-brick LOC baselines for components currently above
-   `brick-loc-limit`. Raising a baseline or dropping below `brick-loc-limit`
-   without removing the entry fails `bb lint`."
-  {"declare" 5250
-   "models"  3100
-   "ops"     4650})
 
 (def requiring-resolve-allowlist
   "Namespaces permitted to invoke `(requiring-resolve ...)`."
-  #{"kimun.command.code-mode-worker"
+  #{"kimun.command.code-eval"
     "kimun.command.core"
     "kimun.command.interface"
     ;; Datomic Local does not load in Babashka: it is resolved on first use
@@ -115,24 +107,18 @@
           files))
 
 (defn check-brick-loc
-  "Enforces per-brick non-empty LOC ceilings across `components/*/src`."
+  "Enforces the per-brick non-empty LOC ceiling across `components/*/src`."
   [files]
   (let [by-comp (reduce (fn [acc f]
                           (if-let [[_ comp] (re-find #"(?:^|/)components/([^/]+)/src/" (str/replace (str f) "\\" "/"))]
                             (update acc comp (fnil conj []) f)
                             acc))
                         {}
-                        files)
-        over (for [[comp fs] (sort-by key by-comp)
-                   :let [loc (count-non-empty-loc fs)
-                         cap (get brick-loc-baselines comp brick-loc-limit)]
-                   :when (> loc cap)]
-               (str "brick size: component `" comp "` has " loc " non-empty LOC (limit " cap ")"))
-        stale (for [[comp cap] (sort-by key brick-loc-baselines)
-                    :let [fs (get by-comp comp)]
-                    :when (and (seq fs) (<= (count-non-empty-loc fs) brick-loc-limit))]
-                (str "brick size: component `" comp "` is now <= " brick-loc-limit " LOC; remove stale baseline " cap))]
-    (concat over stale)))
+                        files)]
+    (for [[comp fs] (sort-by key by-comp)
+          :let [loc (count-non-empty-loc fs)]
+          :when (> loc brick-loc-limit)]
+      (str "brick size: component `" comp "` has " loc " non-empty LOC (limit " brick-loc-limit ")"))))
 
 (defn- has-requiring-resolve-call?
   "True when `forms` contains a call form `(requiring-resolve ...)`."
@@ -166,8 +152,10 @@
   (second (re-find #"^kimun\.([a-z0-9\-]+)\." (str ns-name))))
 
 (def interpreter-namespaces
-  "Namespaces the interpreters inject into the code they run: named like the repo's, no brick."
-  #{"kimun.declare.impl" "kimun.session.impl" "kimun.code"})
+  "Names like the repo's that are no brick: the namespaces and contexts the interpreters give
+   the code they run, and the system property of the temp root of the tests."
+  #{"kimun.declare" "kimun.declare.impl" "kimun.session" "kimun.session.impl" "kimun.code"
+    "kimun.reasoned" "kimun.test.tmp"})
 
 (defn- quoted-symbols
   "Every symbol inside a quoted form of `forms`."
@@ -191,6 +179,40 @@
                     (not (interpreter-namespaces target))
                     (not (re-find #"^kimun\.[a-z0-9\-]+\.interface(\.|$)" target)))]
      (str s))))
+
+(defn- defined-names
+  "The vars the `forms` of one namespace define, protocol methods included."
+  [forms]
+  (for [f (tree-seq coll? seq forms)
+        :when (and (seq? f) (symbol? (first f)) (str/starts-with? (name (first f)) "def"))
+        :let [protocol? (= "defprotocol" (name (first f)))]
+        n (cons (second f) (when protocol? (map #(when (seq? %) (first %)) (drop 2 f))))
+        :when (symbol? n)]
+    (name n)))
+
+(def cited-name
+  "A `kimun.…` namespace, with or without `/var`, cited between backticks."
+  #"`\(?(kimun(?:\.[a-z0-9\-]+)+)(?:/([^\s`()\[\]{}\"]+))?(?=[\s`()])")
+
+(defn check-cited-names
+  "Every `kimun.…` name a docstring or comment of `files` cites must exist: a namespace of
+   `files` or `test-files`, or one of those and a var it defines."
+  [files test-files]
+  (let [known (into (zipmap interpreter-namespaces (repeat nil))
+                    (for [file (concat files test-files)
+                          :let [forms (read-forms file)
+                                ns-form (first (filter #(and (seq? %) (= 'ns (first %))) forms))]
+                          :when ns-form]
+                      [(str (second ns-form)) (set (defined-names forms))]))]
+    (distinct
+     (for [file files
+           [_ target v] (re-seq cited-name (slurp (str file)))
+           :let [vars (get known target)]
+           :when (not (re-find #"\.(edn|jar|clj)$" target))
+           :when (or (not (contains? known target))
+                     (and v vars (not (vars v))))]
+       (str (str/replace (str file) "\\" "/") ": cites `" target (when v (str "/" v))
+            "`, which does not exist")))))
 
 (defn- brick-dir
   "The brick directory of `file` (`…/components/<x>` or `…/bases/<x>`), or nil."
@@ -348,9 +370,13 @@
                     (mapcat #(map str (fs/glob % "*/src")) ["components" "bases"])
                     roots)
         files (sort (mapcat #(map str (fs/glob % "**/*.cljc")) (filter fs/exists? src-roots)))
+        test-files (when repo?
+                     (mapcat #(map str (fs/glob % "**/*.cljc"))
+                             (mapcat #(fs/glob % "*/test") ["components" "bases"])))
         {pkg-files :files pkg-problems :problems}
         (check-packages (if repo? ["resources/kimun/vocab/packages" "kimun/packages"] roots))
         problems (concat (mapcat check-file files)
+                         (check-cited-names files test-files)
                          pkg-problems
                          (when repo?
                            (concat (check-brick-loc files)

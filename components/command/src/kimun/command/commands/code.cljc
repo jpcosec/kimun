@@ -1,7 +1,7 @@
 (ns kimun.command.commands.code
   "The `kimun code` group: read-only Code Mode (`catalog` and `eval`).
    `eval` runs a Clojure expression inside an isolated SCI worker subprocess
-   (`kimun.command.code-mode-worker`) with a hard timeout on the evaluation, counted
+   (`kimun.code-worker.core`) with a hard timeout on the evaluation, counted
    from the moment the worker is loaded (`5000` ms by default, overridden by
    `$KIMUN_CODE_MODE_TIMEOUT_MS`); on timeout the worker and all descendants are forcibly destroyed with zero orphan CPU processes."
   (:require [kimun.command.args :as args]
@@ -32,7 +32,7 @@
                                       (str code-mode/timeout-env-var " must be a positive integer in ms, got " (pr-str v))
                                       {:value v})))
         {:keys [status result exit stderr startup-timeout-ms]}
-        (code-mode/run-worker! {:worker 'kimun.command.code-mode-worker
+        (code-mode/run-worker! {:worker "kimun.code-worker.core"
                                 :code code :env env' :cwd cwd :sdk sdk-var
                                 :service service :timeout-ms timeout-ms})]
     (case status

@@ -1,8 +1,8 @@
 (ns kimun.detector.detector
   "Resident incremental mutation detector and closed rule planner/dispatcher
-   (`kimun.detector`, Point 10).
+   (`kimun.detector.interface`, Point 10).
 
-   Keeps one warm `kimun.lib.session.session` open alongside a git-blob
+   Keeps one warm `kimun.session.session` open alongside a git-blob
    watermark (`kimun.watermark.interface/compute`), previous declaration
    sources, Sostén baseline, and idempotency seals so repeated `tick!` calls:
    - short-circuit to `:noop` with zero file/declaration/projection work when
@@ -15,7 +15,7 @@
    - check affected Sostén anchors emitting `:anchor-changed` for `:moved` /
      `:loose` subjects;
    - match closed `(mutation × class) -> action` rules
-     (`kimun.kernel.action.rules`) guarded by canonical SHA-256 idempotency
+     (`kimun.action.rules`) guarded by canonical SHA-256 idempotency
      seals."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]

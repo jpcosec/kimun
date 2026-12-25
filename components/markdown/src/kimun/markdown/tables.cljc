@@ -2,18 +2,18 @@
   "Markdown pipe tables read from the tree-sitter CST (`pipe_table` of the pod's
    block grammar, `kimun.tree-sitter.core/parse-block`): no table syntax is
    parsed here. The profile keeps a table whole, as an `:opaque` block of format
-   `markdown/table` (`kimun.lib.markdown.profile`); this namespace is what goes
+   `markdown/table` (`kimun.markdown.profile`); this namespace is what goes
    deeper when a case or a model declares it (docs/v2/04 §7.1):
 
    - `read-table`: the header and the rows of a table's text as cell strings,
      what a reader sees as `:tables` (`kimun.source-reading.core`);
-   - `language`: the table as a `kimun.kernel.trees.language` reached only
+   - `language`: the table as a `kimun.language-contract.interface` reached only
      through `{:in :table}` after the opaque block of a table (it accepts no
      path). Its locator is `{:row N}` (the N-th data row, 1-based: the header
      row and the delimiter row are not data rows) or `{:row N :col \"Header\"}`
      (the cell of that row under that header). A row's text is its source line;
      a cell's text is its content, trimmed. The hash is
-     `kimun.kernel.base.canon/digest` of that text. A header that occurs twice
+     `kimun.base.canon/digest` of that text. A header that occurs twice
      makes its cells ambiguous."
   (:require [clojure.string :as str]
             [kimun.host.interface :as host]
@@ -79,7 +79,7 @@
     {:kind (if (contains? v :col) :cell :row) :locator v}))
 
 (def language
-  "A Markdown pipe table as a `kimun.kernel.trees.language` map, reached only
+  "A Markdown pipe table as a `kimun.language-contract.interface` map, reached only
    through `{:in :table}` (it accepts no path): rows and cells of `parts`, none
    when the pod is not there."
   {:id :table

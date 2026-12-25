@@ -8,7 +8,7 @@
             [kimun.graph-model.interface :as graph-db]))
 
 (defn- node-label
-  "Compact human-readable label for a `kimun.lib.views.model` node entry."
+  "Compact human-readable label for a `kimun.graph-model.model` node entry."
   [id {:keys [type semantics]}]
   (case type
     "term" (or (:term semantics) id)
@@ -21,7 +21,7 @@
     (str (or (:value semantics) id))))
 
 (defn graph-from-db
-  "Projects `kimun.kernel.graph.db` into `{:nodes :edges :stats}` via `graph-db/db->graph`,
+  "Projects `kimun.graph.db` into `{:nodes :edges :stats}` via `graph-db/db->graph`,
    applying optional filters `{:relation str :kind str :limit n}`."
   ([db] (graph-from-db db {}))
   ([db {:keys [relation kind limit] :or {limit 300}}]
