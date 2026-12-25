@@ -276,3 +276,18 @@
     (spit (str (fs/path dir "kimun.include.edn"))
           (pr-str {:include/version 1 :models [] :documents [] :generated ["kimun/out/*.clj" "gone/*.edn"]}))
     (is (= #{[:expected "include/generated-unused" "gone/*.edn"]} (found)))))
+
+(deftest lint-problems-joins-anchors-and-links
+  (let [dir (str (ktu/temp-dir "kimun-doctor-lint-"))]
+    (fs/create-dirs (fs/path dir "kimun"))
+    (spit (str (fs/path dir "kimun" "rules.clj"))
+          "(ns s.lint)\n(relation supports \"Supports\" {:kind :object})\n(supports claim (at \"gone.md\"))\n")
+    (spit (str (fs/path dir "a.md")) "# A\n\nSee [[nowhere]].\n")
+    (is (= [["anchors/missing" "error" "at:gone.md"] ["anchors/loose" "warning" "claim"] ["links/unresolved" "error" "a.md"]]
+           (map (juxt :kind :severity (comp str :doc)) (doctor/lint-problems dir {:sdk (command/sdk-of (:sdk test-sdk/base))}))))
+    (testing "declarations that do not read are a problem, not a failure"
+      (spit (str (fs/path dir "kimun" "rules.clj")) "(ns s.lint)\n(supports claim\n")
+      (let [[broken link] (doctor/lint-problems dir {:sdk (command/sdk-of (:sdk test-sdk/base))})]
+        (is (= ["error" nil] ((juxt :severity :doc) broken)))
+        (is (string? (:detail broken)))
+        (is (= "links/unresolved" (:kind link)))))))

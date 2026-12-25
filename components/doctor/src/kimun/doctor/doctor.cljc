@@ -7,6 +7,9 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
+            [kimun.detector.interface :as detector]
+            [kimun.errors.interface.errors :as errors]
+            [kimun.search.interface.search :as search]
             [kimun.base.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
@@ -471,3 +474,37 @@
           :findings filtered})
        (finally
          (session/close! (:session info)))))))
+
+(defn- wire-name [t]
+  (if (keyword? t) (subs (str t) 1) (str t)))
+
+(defn lint-problems
+  "`[{:kind :severity :doc :detail}]` of the project at `cwd`: the anchors
+   `stores health` finds missing, moved or loose (or why it could not say), then
+   the unresolved `[[links]]` of its Markdown, with their `:target` and
+   `:reason`. `:sdk` is the SDK of the session health opens."
+  [cwd {:keys [sdk]}]
+  (let [e (errors/wrap (fn [] {:ok true :data (detector/health sdk cwd)}))
+        d (:data e)
+        link-res (search/lint-links-project (str (project-session/project-root cwd)))]
+    (vec
+     (concat
+      (when-not (:ok e)
+        [{:kind (wire-name (get-in e [:error :type]))
+          :severity "error"
+          :doc nil
+          :detail (get-in e [:error :message])}])
+      (for [p (:missing d)]
+        {:kind "anchors/missing" :severity "error" :doc p :detail (str "missing anchored path: " p)})
+      (for [p (:moved d)]
+        {:kind "anchors/moved" :severity "warning" :doc p :detail (str "moved anchor lines: " p)})
+      (for [p (:loose d)]
+        {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})
+      (for [lp (:problems link-res)]
+        (cond-> {:kind (or (:kind lp) "links/unresolved")
+                 :severity "error"
+                 :doc (:doc lp)
+                 :target (:target lp)
+                 :reason (:reason lp)
+                 :detail (str "unresolved link [[" (:target lp) "]] (" (:reason lp) ")")}
+          (:predicate lp) (assoc :predicate (:predicate lp))))))))

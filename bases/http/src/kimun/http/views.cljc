@@ -11,9 +11,8 @@
             [kimun.envelope.interface :as env]
             [kimun.project-session.interface :as project-session]
             [kimun.project-writer.interface.project-writer :as writer]
-            [kimun.projection.interface.write :as write-seen]
             [kimun.command.interface :as command]
-            [kimun.search.interface.search :as sdk-corpus]))
+            [kimun.doctor.interface :as doctor]))
 
 (defn fail
   "A failure envelope `{:ok false :error {:type :message :data} :exit n}`."
@@ -120,25 +119,24 @@
   (with-session
    ctx
    (fn [db _root]
-     (let [views (for [p (sort-by :name (vals (:projections db)))]
-                   (try
-                     (let [d (ops-models/descriptor db p)]
-                       {:ok {:id (:name p)
-                             :model (:name p)
-                             :model_ref (:name p)
-                             :version 1
-                             :fields (mapv field-view (:fields d))
-                             :base (or (:base d) [])
-                             :containment (or (:containment d) {})
-                             :references (or (:references d) [])
-                             :semantics (vec (get d :semantics []))
-                             :template (:template d)
-                             :state :active}})
-                     (catch #?(:clj Exception :cljs :default) e
-                       {:unavailable {:model (:name p) :model_ref (:name p) :reason (ex-message e)}})))]
+     (let [{:keys [models unavailable]} (ops-models/declared-models db)]
        (env/ok "schema"
-               {:data {:models (vec (keep :ok views))
-                       :unavailable (vec (keep :unavailable views))}})))))
+               {:data {:models (mapv (fn [{:keys [name fields base containment references semantics template]}]
+                                       {:id name
+                                        :model name
+                                        :model_ref name
+                                        :version 1
+                                        :fields (mapv field-view fields)
+                                        :base base
+                                        :containment containment
+                                        :references references
+                                        :semantics semantics
+                                        :template template
+                                        :state :active})
+                                     models)
+                       :unavailable (mapv (fn [{:keys [name reason]}]
+                                            {:model name :model_ref name :reason reason})
+                                          unavailable)}})))))
 
 (defn graph
   "`GET /graph`: every document matched by a declared projection as
@@ -148,33 +146,19 @@
   (with-session
    ctx
    (fn [db root]
-     (let [by-name (into {} (map (juxt :name identity)) (vals (:projections db)))
-           assigned (ops-models/assign-files db root (vals by-name))
-           pairs (sort-by :path
-                          (for [[proj-name paths] assigned
-                                :let [proj (get by-name proj-name)]
-                                :when proj
-                                p paths]
-                            {:path p :projection proj}))
-           views (for [{:keys [path projection]} pairs]
-                   (try
-                     (let [bytes (fs/read-all-bytes (fs/path root path))
-                           payload (ops-models/raw-fields projection (String. ^bytes bytes "UTF-8"))
-                           ver (write-seen/content-hash bytes)]
-                       {:ok {:id path
-                             :model_name (:name projection)
-                             :path path
-                             :version ver
-                             :payload payload
-                             :semantic_tags []}})
-                     (catch #?(:clj Exception :cljs :default) e
-                       {:unavailable {:model (:name projection)
-                                      :model_ref (:name projection)
-                                      :doc path
-                                      :reason (ex-message e)}})))]
+     (let [{:keys [documents unavailable]} (ops-models/documents db root)]
        (env/ok "graph"
-               {:data {:documents (vec (keep :ok views))
-                       :unavailable (vec (keep :unavailable views))}})))))
+               {:data {:documents (mapv (fn [{:keys [path model version payload]}]
+                                          {:id path
+                                           :model_name model
+                                           :path path
+                                           :version version
+                                           :payload payload
+                                           :semantic_tags []})
+                                        documents)
+                       :unavailable (mapv (fn [{:keys [path model reason]}]
+                                            {:model model :model_ref model :doc path :reason reason})
+                                          unavailable)}})))))
 
 ;; ------------------------------------------------------------------------- save
 
@@ -234,34 +218,11 @@
 ;; ------------------------------------------------------------------ lint / ast
 
 (defn lint
-  "`GET /lint`: `stores health` anchor findings merged with unresolved Markdown
-   `[[links]]` from `kimun.search.core/lint-links-project`, formatted as `{:count :problems
+  "`GET /lint`: the problems of `kimun.doctor.interface/lint-problems` as `{:count :problems
    [{:kind :severity :doc :detail}]}`."
   [_request ctx]
-  (let [e (run-command ctx ["stores" "health"])
-        d (:data e)
-        link-res (sdk-corpus/lint-links-project (project-root-of ctx))
-        problems (vec
-                  (concat
-                   (when-not (:ok e)
-                     [{:kind (name-or-str (get-in e [:error :type]))
-                       :severity "error"
-                       :doc nil
-                       :detail (get-in e [:error :message])}])
-                   (for [p (:missing d)]
-                     {:kind "anchors/missing" :severity "error" :doc p :detail (str "missing anchored path: " p)})
-                   (for [p (:moved d)]
-                     {:kind "anchors/moved" :severity "warning" :doc p :detail (str "moved anchor lines: " p)})
-                   (for [p (:loose d)]
-                     {:kind "anchors/loose" :severity "warning" :doc p :detail (str "loose anchor hash: " p)})
-                   (for [lp (:problems link-res)]
-                     (cond-> {:kind (or (:kind lp) "links/unresolved")
-                              :severity "error"
-                              :doc (:doc lp)
-                              :target (:target lp)
-                              :reason (:reason lp)
-                              :detail (str "unresolved link [[" (:target lp) "]] (" (:reason lp) ")")}
-                       (:predicate lp) (assoc :predicate (:predicate lp))))))]
+  (let [problems (doctor/lint-problems (str (or (:cwd ctx) "."))
+                                       {:sdk (command/sdk-of (:sdk ctx))})]
     (env/ok "lint" {:data {:count (count problems) :problems problems}})))
 
 (defn ast
@@ -273,17 +234,11 @@
       (with-session
        ctx
        (fn [db root]
-         (let [abs (fs/path root rel)]
-           (if-not (fs/regular-file? abs)
-             (fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-             (let [text (slurp (str abs))
-                   proj (ops-models/linked-projection db root rel)
-                   payload (when proj
-                             (ops-models/raw-fields proj text))
-                   sections (ops-models/headings text)]
-               (env/ok "ast"
-                       {:data {:name rel
-                               :model (:name proj)
-                               :payload payload
-                               :sections {:document rel :sections sections}}})))))))
+         (if-let [{:keys [model payload headings]} (ops-models/outline db root rel)]
+           (env/ok "ast"
+                   {:data {:name rel
+                           :model model
+                           :payload payload
+                           :sections {:document rel :sections headings}}})
+           (fail :docs/missing (str "document not found: " rel) {:path rel} 1)))))
     (missing-parameter :doc)))

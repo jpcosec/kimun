@@ -5,12 +5,30 @@
    `kimun.http.views`."
   (:require [clojure.string :as str]
             [kimun.document-fields.interface :as ops-models]
-            [babashka.fs :as fs]
             [kimun.command.interface :as command]
             [kimun.http.views :as v :refer [command-route run-command param]]
             [kimun.git.interface :as git]
             [kimun.detector.interface :as detector]
             [kimun.envelope.interface :as env]))
+
+(defn- over-linked-document
+  "`(f db rel projection text)` over the project document `doc` and the
+   projection that reads it, or the failure saying which of the two is missing."
+  [ctx doc f]
+  (let [rel (ops-models/normalize-path doc)]
+    (v/with-session
+     ctx
+     (fn [db root]
+       (let [{:keys [file? projection text]} (ops-models/linked-document db root rel)]
+         (cond
+           (not file?)
+           (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
+
+           (nil? projection)
+           (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
+
+           :else
+           (f db rel projection text)))))))
 
 (defn- fields
   "`GET /fields?doc=[&path=]`: calls `fields get DOC PATH` when `:path` is
@@ -26,26 +44,14 @@
       (run-command ctx ["fields" "get" doc path])
 
       :else
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [raw (ops-models/raw-fields proj (slurp (str abs)))]
-                 (env/ok "fields get"
-                         {:data {:doc rel
-                                 :projection (:name proj)
-                                 :model (:name proj)
-                                 :fields raw}}))))))))))
+      (over-linked-document
+       ctx doc
+       (fn [_db rel proj text]
+         (env/ok "fields get"
+                 {:data {:doc rel
+                         :projection (:name proj)
+                         :model (:name proj)
+                         :fields (ops-models/raw-fields proj text)}}))))))
 
 (defn- extract-route
   "`GET /extract?doc=[&model=]`: extracts payload of project document `doc`
@@ -61,23 +67,11 @@
       (run-command ctx ["extract" model "--input" doc])
 
       :else
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [d (ops-models/descriptor db proj)
-                     payload (ops-models/extract d (slurp (str abs)))]
-                 (env/ok "extract" {:data {:doc rel :model (:name proj) :payload payload}}))))))))))
+      (over-linked-document
+       ctx doc
+       (fn [db rel proj text]
+         (let [payload (ops-models/extract (ops-models/descriptor db proj) text)]
+           (env/ok "extract" {:data {:doc rel :model (:name proj) :payload payload}})))))))
 
 (defn- render-route
   "`GET /render`: with `?model=` returns the projection template (or renders
@@ -94,30 +88,17 @@
       (v/with-session
        ctx
        (fn [db _root]
-         (let [proj (get-in db [:projections model])]
-           (if-not proj
-             (v/fail :cli/unknown-model (str "unknown projection model `" model "`") {:model model} 1)
-             (let [d (ops-models/descriptor db proj)]
-               (env/ok "render" {:data {:model model :template (:template d)}}))))))
+         (if-let [{:keys [template]} (ops-models/model-template db model)]
+           (env/ok "render" {:data {:model model :template template}})
+           (v/fail :cli/unknown-model (str "unknown projection model `" model "`") {:model model} 1))))
 
       (and (string? doc) (seq doc))
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [d (ops-models/descriptor db proj)
-                     payload (ops-models/extract d (slurp (str abs)))]
-                 (env/ok "render" {:data {:doc rel :model (:name proj) :markdown (ops-models/render d payload)}})))))))
+      (over-linked-document
+       ctx doc
+       (fn [db rel proj text]
+         (let [d (ops-models/descriptor db proj)]
+           (env/ok "render" {:data {:doc rel :model (:name proj)
+                                    :markdown (ops-models/render d (ops-models/extract d text))}}))))
 
       :else
       (v/missing-parameter :doc))))
