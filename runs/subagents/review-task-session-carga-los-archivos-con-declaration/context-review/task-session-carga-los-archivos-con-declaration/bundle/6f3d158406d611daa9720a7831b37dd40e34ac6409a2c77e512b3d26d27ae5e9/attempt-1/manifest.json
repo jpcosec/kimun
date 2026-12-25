@@ -1,0 +1,33 @@
+{
+  "key": "task-session-carga-los-archivos-con-declaration",
+  "kind": "bundle",
+  "input_sha256": "6f3d158406d611daa9720a7831b37dd40e34ac6409a2c77e512b3d26d27ae5e9",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-session-carga-los-archivos-con-declaration.md",
+      "sha256": "4cfaf139217f02867b9f85aea051a77fb4aba06d38af7e7bd52c3fde1cc9600d"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-25T05:58:32+00:00",
+  "finished": "2026-12-25T05:58:51+00:00"
+}

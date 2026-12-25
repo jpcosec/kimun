@@ -270,6 +270,7 @@ include:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-la-sesion-habla-con-graph-store-y-se-borra-enginestore.md
   - desk/tasks/task-las-interfaces-muestran-solo-lo-que-otro-brick-usa.md
+  - desk/tasks/task-session-carga-los-archivos-con-declaration.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
@@ -280,6 +281,10 @@ include:
     name: review-task-la-sesion-habla-con-graph-store-y-se-borra-enginestore-preflight-1
   - path: desk/reviews/task-las-interfaces-muestran-solo-lo-que-otro-brick-usa/preflight-1.md
     name: review-task-las-interfaces-muestran-solo-lo-que-otro-brick-usa-preflight-1
+  - path: desk/reviews/task-session-carga-los-archivos-con-declaration/preflight-1.md
+    name: review-task-session-carga-los-archivos-con-declaration-preflight-1
+  - path: desk/reviews/task-session-carga-los-archivos-con-declaration/bundle-1.md
+    name: review-task-session-carga-los-archivos-con-declaration-bundle-1
 graph_backend: networkx
 policy: {}
 project_graph:
