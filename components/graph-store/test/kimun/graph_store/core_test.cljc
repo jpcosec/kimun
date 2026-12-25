@@ -70,14 +70,19 @@
   (with-dir
     (fn [dir]
       (testing "released before the deadline let it write"
-        (let [woken (promise)]
+        (let [writing (promise)
+              woken (promise)]
           (held-publications
            (fn [release!]
              (let [held database/publish!]
                (with-redefs [core/close-wait-ms 100
-                             database/publish! (fn [conn m] (try (held conn m) (finally (deliver woken true))))]
+                             database/publish! (fn [conn m]
+                                                 (deliver writing true)
+                                                 (try (held conn m) (finally (deliver woken true))))]
                  (let [store (graph-store/open-store {:dir dir})]
                    (graph-store/enqueue! store (graph 'one) {:full-sync? true})
+                   ;; one that had not begun when the store closes never writes
+                   (is (true? (deref writing 60000 ::not-begun)))
                    (graph-store/release-store! store)
                    ;; the writer wakes up with the store already closed
                    (release!)
