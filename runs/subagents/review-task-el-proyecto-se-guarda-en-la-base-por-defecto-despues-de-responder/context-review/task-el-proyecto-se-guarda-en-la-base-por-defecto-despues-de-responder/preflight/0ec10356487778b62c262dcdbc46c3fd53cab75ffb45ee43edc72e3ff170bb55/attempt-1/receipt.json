@@ -1,0 +1,9 @@
+{
+  "key": "task-el-proyecto-se-guarda-en-la-base-por-defecto-despues-de-responder",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "0ec10356487778b62c262dcdbc46c3fd53cab75ffb45ee43edc72e3ff170bb55",
+  "output_sha256": "a80b1c8b53e82bc79f4e171668a0d81c439fdaf9947c7e4638b2953e8ec2b311",
+  "start": "2026-12-25T01:18:00+00:00",
+  "end": "2026-12-25T01:18:14+00:00"
+}

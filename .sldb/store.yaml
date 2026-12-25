@@ -270,6 +270,7 @@ include:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-lo-que-se-transacta-solo-en-la-sesion-no-queda-en-la-base-guardada.md
   - desk/tasks/task-reabrir-un-proyecto-desde-la-base-cuesta-como-reabrirlo-en-memoria.md
+  - desk/tasks/task-el-proyecto-se-guarda-en-la-base-por-defecto-despues-de-responder.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
@@ -280,6 +281,8 @@ include:
     name: review-task-lo-que-se-transacta-solo-en-la-sesion-no-queda-en-la-base-guardada-preflight-1
   - path: desk/reviews/task-reabrir-un-proyecto-desde-la-base-cuesta-como-reabrirlo-en-memoria/preflight-1.md
     name: review-task-reabrir-un-proyecto-desde-la-base-cuesta-como-reabrirlo-en-memoria-preflight-1
+  - path: desk/reviews/task-el-proyecto-se-guarda-en-la-base-por-defecto-despues-de-responder/preflight-1.md
+    name: review-task-el-proyecto-se-guarda-en-la-base-por-defecto-despues-de-responder-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
