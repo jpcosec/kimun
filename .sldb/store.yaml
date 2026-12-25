@@ -268,14 +268,11 @@ include:
 - model: TaskCodeDoc
   paths:
   - desk/tasks/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro.md
-  - desk/tasks/task-quien-llega-sabe-como-empezar-y-que-se-le-respondio.md
   - desk/tasks/task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro/preflight-1.md
     name: review-task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro-preflight-1
-  - path: desk/reviews/task-quien-llega-sabe-como-empezar-y-que-se-le-respondio/preflight-1.md
-    name: review-task-quien-llega-sabe-como-empezar-y-que-se-le-respondio-preflight-1
   - path: desk/reviews/task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice/preflight-1.md
     name: review-task-la-base-guardada-corresponde-siempre-a-los-documentos-que-dice-preflight-1
 graph_backend: networkx
