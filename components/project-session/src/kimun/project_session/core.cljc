@@ -298,7 +298,7 @@
    :full-ingest :touched}` is also kept in the session state as `:last-sync`, so
    a fall back to reading everything is visible (`:full-ingest` names why)."
   [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn watermark]}]
-  (let [db0 (:db (session/snapshot session))
+  (let [db0 (session/file-db session)
         retract-set (set retract-set)
         db-retracted (db/retract-source-files db0 retract-set)
         cached-rs (when readers-cache @readers-cache)
@@ -331,13 +331,12 @@
                           :propositions delta-props
                           :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
     (swap! (:state session) merge state-extra {:last-sync work})
-    (session/apply-incremental! session db-after
-                                (cond-> {:retract-sources touched
-                                         :delta-db delta-db
-                                         :seq-offset (count (:propositions kept))}
-                                  activity-fn (assoc :activity (activity-fn touched delta-db))
-                                  watermark (assoc :watermark watermark)))
-    {:db-after db-after
+    {:db-after (session/apply-incremental! session db-after
+                                           (cond-> {:retract-sources touched
+                                                    :delta-db delta-db
+                                                    :seq-offset (count (:propositions kept))}
+                                             activity-fn (assoc :activity (activity-fn touched delta-db))
+                                             watermark (assoc :watermark watermark)))
      :delta-db delta-db
      :touched touched
      :reading-errors (vec (:reading-errors rdata))

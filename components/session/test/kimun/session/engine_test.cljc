@@ -227,3 +227,55 @@
         (is (= :incremental-files (:engine-mode @(:state session))))
         (is (= ["docs/alpha.md"] (:changed-files @(:state session))))
         (finally (session/close! session))))))
+
+(defn- with-database-session
+  "Calls `f` with a session of `proj` opened over its database, and closes it."
+  [proj f]
+  (let [s (:session (project-session/open-project-session proj {:engine :database}))]
+    (try (f s) (finally (session/close! s)))))
+
+(defn- mentioned
+  "What `s` answers by `d-q` for the term objects of every proposition."
+  [s]
+  (into #{}
+        (map #(subs (first %) (count "term:")))
+        (:value (session/eval! s "(d-q '[:find ?t :where [?p :prop/b ?b] [?b :entity/id ?t]])"))))
+
+(deftest what-is-transacted-in-a-session-is-not-stored
+  (let [proj (init-sample-git-project!)
+        stored (with-database-session proj #(:db (session/snapshot %)))]
+    (testing "transact!, assert-prop and d-transact! stay in the session, where d-q sees them"
+      (with-database-session
+        proj
+        (fn [s]
+          (session/transact! s [{:op :assert :r "mentions" :a "docs/alpha.md" :b 'ByTransact :context "eng.model"}])
+          (session/eval! s "(assert-prop \"eng.model/mentions\" \"docs/alpha.md\" 'ByAssert)")
+          (session/eval! s "(d-transact! [{:op :assert :r \"eng.model/mentions\" :a \"docs/alpha.md\" :b 'ByDTransact}])")
+          (is (= #{"api" "SvcOne" "SvcTwo" "ByTransact" "ByAssert" "ByDTransact"} (mentioned s))))))
+    (testing "reopened, the database holds what the files say"
+      (with-database-session
+        proj
+        (fn [s]
+          (is (= :noop (:engine-mode @(:state s))))
+          (is (= stored (:db (session/snapshot s)))))))))
+
+(deftest a-later-publication-does-not-carry-what-was-transacted
+  (let [proj (init-sample-git-project!)]
+    (with-database-session
+      proj
+      (fn [s]
+        (session/transact! s [{:op :assert :r "mentions" :a "docs/alpha.md" :b 'SessionOnly :context "eng.model"}])
+        (spit (str (fs/path proj "docs" "beta.md")) "# Beta\nRefs @SvcThree.\n")
+        (project-session/apply-incremental-files! (project-session/project-root proj) s
+                                                  #{"docs/beta.md"} ["docs/beta.md"] {})
+        (is (= #{"api" "SvcOne" "SvcThree" "SessionOnly"} (mentioned s))
+            "the session sees both the file and what it transacted")
+        (testing "nor does an activity, which publishes without a db"
+          (engine/apply-delta! (:engine @(:state s))
+                               {:activity {:id "a1" :at "2026-12-24T00:00:00Z" :actor "t"}})
+          (is (= #{"api" "SvcOne" "SvcThree" "SessionOnly"} (mentioned s))))))
+    (with-database-session
+      proj
+      (fn [s]
+        (is (= #{"api" "SvcOne" "SvcThree"} (mentioned s)))
+        (is (some #{"a1"} (map :id (engine/list-activities (:engine @(:state s))))))))))

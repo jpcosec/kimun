@@ -29,7 +29,9 @@
   (hydrate-db [this]
     "Losslessly reconstructs canonical Ring 0 `db` from persisted state, or nil when uninitialized.")
   (apply-delta! [this delta]
-    "Atomically applies `{:retract-sources :db-after :delta-db :activity :watermark :full-sync?}`.")
+    "Atomically applies `{:retract-sources :db-after :delta-db :activity :watermark
+     :full-sync? :session-only?}`. With `:session-only?` queries answer with
+     `:db-after` and nothing is stored.")
   (query-engine [this q-spec inputs]
     "Evaluates Datalog query `q-spec` with `inputs` against the engine.")
   (pull-engine [this pattern eid]
@@ -214,24 +216,29 @@
                 db))))
       (apply-delta! [this delta]
         ;; a delta without `db` builds on the stored one, never on an empty one
-        (when-not (:db-after delta)
+        ;; nor on what only the session says, which `mem` may hold
+        (when-not (or (:db-after delta) (:session-only? delta))
           (hydrate-db this))
-        (let [result (apply-delta! mem delta)
-              db (hydrate-db mem)]
-          (try
+        (if (:session-only? delta)
+          (apply-delta! mem delta)
+          (let [result (apply-delta! mem delta)
+                db (or (:db-after delta)
+                       (db/retract-source-files (db-of (or (:value (current)) (db/empty-db)))
+                                                (:retract-sources delta)))]
             (try
-              (publish db delta)
+              (try
+                (publish db delta)
+                (catch clojure.lang.ExceptionInfo e
+                  (if (= :database/conflict (:type (ex-data e)))
+                    (do (clojure.core/reset! state nil) (publish db delta))
+                    (throw e))))
               (catch clojure.lang.ExceptionInfo e
-                (if (= :database/conflict (:type (ex-data e)))
-                  (do (clojure.core/reset! state nil) (publish db delta))
+                (if (= :database/string-too-long (:type (ex-data e)))
+                  (let [w (str "not stored in the database: " (ex-message e))]
+                    (swap! warnings #(vec (distinct (conj % w))))
+                    (binding [*out* *err*] (println (str "kimun: " w))))
                   (throw e))))
-            (catch clojure.lang.ExceptionInfo e
-              (if (= :database/string-too-long (:type (ex-data e)))
-                (let [w (str "not stored in the database: " (ex-message e))]
-                  (swap! warnings #(vec (distinct (conj % w))))
-                  (binding [*out* *err*] (println (str "kimun: " w))))
-                (throw e))))
-          result))
+            result)))
       (query-engine [_ q-spec inputs] (query-engine mem q-spec inputs))
       (pull-engine [_ pattern eid] (pull-engine mem pattern eid))
       (engine-schema [_] datalog/kimun-schema)

@@ -182,16 +182,28 @@
         {:delta-db delta-db :seq-offset before-n})
       {})))
 
-(defn- transact-one!
-  "Applies `op` to `:db` inside `state` atom under `host`, syncing attached
-   `EngineStore` when present."
-  [state host op]
-  (let [prev-box (volatile! nil)
-        {:keys [db engine]} (swap! state (fn [s]
-                                          (vreset! prev-box (:db s))
-                                          (update s :db #(db/transact % host [op]))))]
-    (sync-engine! engine db (delta-sync-opts @prev-box db [op]))
+(defn- session-write!
+  "Applies `step` (db → db) to the live db of `state` as something said in the
+   session only: `:file-db` keeps the db the project files say, and `:session-steps`
+   what to say again over its next version. `opts` go to the engine, which
+   answers queries with it and stores nothing. Returns the new db."
+  [state step opts]
+  (let [{:keys [db engine]} (swap! state (fn [s]
+                                           (if (:engine s)
+                                             (-> s
+                                                 (assoc :file-db (or (:file-db s) (:db s)))
+                                                 (update :session-steps (fnil conj []) step)
+                                                 (update :db step))
+                                             (update s :db step))))]
+    (sync-engine! engine db (assoc opts :session-only? true))
     db))
+
+(defn- transact-one!
+  "Applies `op` to `:db` inside `state` atom under `host`, for this session only."
+  [state host op]
+  (let [prev (:db @state)]
+    (session-write! state #(db/transact % host [op])
+                    (delta-sync-opts prev (db/transact prev host [op]) [op]))))
 
 (defn- last-prop-of
   "Fetches the proposition just asserted or deduplicated in `db`."
@@ -661,8 +673,7 @@
                 eng (:engine @cur-st)
                 kind (if eng (engine/engine-kind eng) :memory)]
             (if (and (seq items) (every? #(and (map? %) (contains? % :op)) items))
-              (let [{:keys [db]} (swap! cur-st update :db #(db/transact % host items))]
-                (sync-engine! eng db {})
+              (let [db (session-write! cur-st #(db/transact % host items) {})]
                 {:backend kind
                  :propositions (count (:propositions db))})
               (if eng
@@ -973,12 +984,14 @@
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins :tolerant? tol? :live-state state))
      (let [{:keys [db engine]}
-           (swap! state assoc
-                  :db (:db @staging)
-                  :handlers (:handlers @staging)
-                  :hook-fns (:hook-fns @staging)
-                  :declaration-errors (:declaration-errors @staging)
-                  :projection-report (:projection-report @staging))]
+           (swap! state (fn [s]
+                          (-> s
+                              (dissoc :file-db :session-steps)
+                              (assoc :db (:db @staging)
+                                     :handlers (:handlers @staging)
+                                     :hook-fns (:hook-fns @staging)
+                                     :declaration-errors (:declaration-errors @staging)
+                                     :projection-report (:projection-report @staging)))))]
        (sync-engine! engine db {:full-sync? true})
        (db/summary db)))))
 
@@ -1581,6 +1594,24 @@
        (finally
          (reset! eval-active? false))))))
 
+(defn- commit-loaded!
+  "Commits what `staging` evaluated into the live `state`, as said in this session
+   only (see `session-write!`); `extra` adds what else to change in `state`."
+  [state host extra-fns staging vocab ordered eval-opts extra]
+  (let [replay (fn [d]
+                 (let [again (atom (assoc (dissoc @state :engine) :db d))]
+                   (eval-entries-into! again host extra-fns vocab ordered eval-opts)
+                   (:db @again)))
+        {:keys [db engine]} (swap! state (fn [s]
+                                           (cond-> (-> s
+                                                       (assoc :db (:db @staging)
+                                                              :handlers (:handlers @staging)
+                                                              :hook-fns (:hook-fns @staging))
+                                                       extra)
+                                             (:engine s) (-> (assoc :file-db (or (:file-db s) (:db s)))
+                                                             (update :session-steps (fnil conj []) replay)))))]
+    (sync-engine! engine db {:full-sync? true :session-only? true})))
+
 (defn load-sources!
   "Evaluates governed source declarations `[{:file :text}]` in dependency order
    (with on-demand classpath loading of `vocab.*` and `vocab.canon`
@@ -1601,14 +1632,9 @@
                       (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
              _ (try (typed-document/validate-projections! (:db @staging))
                     (catch Throwable e
-                      (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))
-             {:keys [db engine]} (swap! state (fn [s]
-                                                (-> s
-                                                    (assoc :db (:db @staging)
-                                                           :handlers (:handlers @staging)
-                                                           :hook-fns (:hook-fns @staging))
-                                                    (update :declaration-errors (fnil into []) @extra-errs))))]
-         (sync-engine! engine db {:full-sync? true})
+                      (swap! extra-errs conj (gate/ex->decl-error nil (unwrap-domain e)))))]
+         (commit-loaded! state host extra-fns staging vocab ordered {:tolerant? true :live-state live}
+                         #(update % :declaration-errors (fnil into []) @extra-errs))
          {:files (mapv :file ordered-user)
           :declaration-errors (vec @extra-errs)
           :summary (db/summary (:db @state))})
@@ -1623,9 +1649,8 @@
          ;; knowing who decided (action/ambiguous-policy, and nothing is committed).
          (hooks/check-policy! (:db @staging))
          (typed-document/validate-projections! (:db @staging))
-         (let [{:keys [db engine]} (swap! state assoc :db (:db @staging) :handlers (:handlers @staging)
-                                          :hook-fns (:hook-fns @staging))]
-           (sync-engine! engine db {:full-sync? true}))
+         (commit-loaded! state host extra-fns staging vocab ordered {:tolerant? false :live-state live}
+                         identity)
          {:files (mapv :file entries)
           :summary (db/summary (:db @state))})))) )
 
@@ -1646,12 +1671,14 @@
                                      :when (str/starts-with? c-str "vocab.")]
                                  [(symbol c-str) :loaded]))
               {:keys [vocab]} (resolve-vocab-closure {} [c-sym])
-              missing (vec (remove #(contains? already (get-in % [:info :context])) vocab))
-              staging (atom (dissoc @state :engine))]
+              missing (vec (remove #(contains? already (get-in % [:info :context])) vocab))]
           (when (seq missing)
-            (eval-entries-into! staging host extra-fns missing missing)
-            (let [{:keys [db engine]} (swap! state assoc :db (:db @staging))]
-              (sync-engine! engine db {})))
+            (session-write! state
+                            (fn [d]
+                              (let [staging (atom (assoc (dissoc @state :engine) :db d))]
+                                (eval-entries-into! staging host extra-fns missing missing)
+                                (:db @staging)))
+                            {}))
           (boolean (seq missing)))))))
 
 (defn hook-fn
@@ -1661,29 +1688,39 @@
   [session hook-name]
   (get-in @(:state session) [:hook-fns hook-name]))
 
+(defn file-db
+  "The db the project files say: `(:db (snapshot session))` without what was
+   transacted or loaded in the session only."
+  [{:keys [state]}]
+  (let [s @state]
+    (or (:file-db s) (:db s))))
+
 (defn transact!
   "Applies kernel `ops` (`{:op :assert ...}` maps, e.g. the `:calculated`
-   propositions of a hook) to the live db of `session`, syncing the attached
-   `EngineStore`; returns the new db. Nothing is written to disk and a `reload!`
-   drops them."
+   propositions of a hook) to the live db of `session`, which the attached
+   `EngineStore` answers queries with; returns the new db. Nothing is written to
+   disk or to the engine's store, and a `reload!` drops them."
   [{:keys [state host]} ops]
-  (let [prev-box (volatile! nil)
-        {:keys [db engine]} (swap! state (fn [s]
-                                          (vreset! prev-box (:db s))
-                                          (update s :db #(db/transact % host ops))))]
-    (sync-engine! engine db (delta-sync-opts @prev-box db ops))
-    db))
+  (let [prev (:db @state)]
+    (session-write! state #(db/transact % host ops)
+                    (delta-sync-opts prev (db/transact prev host ops) ops))))
 
 (defn apply-incremental!
-  "Replaces the live `db` in `session` with `db-after` from an incremental
-   source-file update, applying `delta` (`{:retract-sources :delta-db :activity
-   :watermark :seq-offset}`) to any attached `EngineStore` without reloading
-   declarations."
+  "Takes `db-after`, the `file-db` of `session` brought up to date by an
+   incremental source-file update, as what the files say: stores it in any
+   attached `EngineStore` with `delta` (`{:retract-sources :delta-db :activity
+   :watermark :seq-offset}`), without reloading declarations, and says again over
+   it what was said in the session. Returns the new live db."
   [{:keys [state]} db-after delta]
-  (let [{:keys [engine]} (swap! state assoc :db db-after)]
+  (let [{:keys [db engine session-steps]}
+        (swap! state (fn [{:keys [session-steps] :as s}]
+                       (cond-> (assoc s :db (reduce (fn [d step] (step d)) db-after session-steps))
+                         session-steps (assoc :file-db db-after))))]
     (when engine
-      (engine/apply-delta! engine (assoc (or delta {}) :db-after db-after)))
-    db-after))
+      (engine/apply-delta! engine (assoc (or delta {}) :db-after db-after))
+      (when session-steps
+        (sync-engine! engine db {:full-sync? true :session-only? true})))
+    db))
 
 (defn dispatch!
   "Invokes a registered dynamic command handler for `plugin-or-group` and `sub`,

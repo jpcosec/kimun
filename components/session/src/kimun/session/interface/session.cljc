@@ -11,6 +11,8 @@
 
 (defn ensure-vocab! "Delegates to `kimun.session.session/ensure-vocab!`; see the component interface." [& args] (apply impl/ensure-vocab! args))
 
+(defn file-db "Delegates to `kimun.session.session/file-db`; see the component interface." [& args] (apply impl/file-db args))
+
 (defn eval! "Delegates to `kimun.session.session/eval!`; see the component interface." [& args] (apply impl/eval! args))
 
 (defn hook-fn "Delegates to `kimun.session.session/hook-fn`; see the component interface." [& args] (apply impl/hook-fn args))
