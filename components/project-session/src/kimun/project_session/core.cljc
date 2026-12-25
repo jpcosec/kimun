@@ -3,7 +3,7 @@
    project's database or in memory, and keeping it current when files change."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
             [kimun.source-reading.interface.reading :as reading]

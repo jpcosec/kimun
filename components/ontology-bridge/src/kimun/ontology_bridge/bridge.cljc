@@ -5,7 +5,7 @@
    computing `:lost` automatically from uncovered source propositions and
    optionally validating the target RDF via `pyshacl`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.package-contract.interface :as contracts]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]))

@@ -12,7 +12,7 @@
             [kimun.markdown.interface.blocks :as blocks]
             [kimun.template.interface :as template]
             [kimun.selector.selector-cst :as cst]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 ;; SnakeYAML resolves a date (`2026-06-14`) and a datetime to the same
 ;; java.util.Date, so a midnight datetime cannot be told from a date after

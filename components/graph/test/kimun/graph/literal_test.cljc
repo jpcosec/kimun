@@ -4,8 +4,8 @@
    enters `kimun.kernel.graph.db` (ids, `:graph/bad-literal`) and
    `kimun.kernel.base.ref/node-id`."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.graph.db :as db]
             [kimun.graph.literal :as literal]
             [kimun.graph.types :as types]

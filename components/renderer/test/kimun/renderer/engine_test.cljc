@@ -11,7 +11,7 @@
             [kimun.extractor.interface :as extractor]
             [kimun.renderer.render :as render]
             [kimun.renderer.validate :as validate]
-            [kimun.base.test-util :refer [defspec]]))
+            [kimun.kernel.test-util :refer [defspec]]))
 
 (defn- err-type [f] (try (f) nil (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))
 

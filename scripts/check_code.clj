@@ -12,7 +12,7 @@
 
 (def pure-bricks
   "Bricks that keep no state and do not depend on the host: no global mutable def and no
-   reader conditional (`kimun.base.err` aside, whose `catch` needs one)."
+   reader conditional (`kimun.kernel.err` aside, whose `catch` needs one)."
   #{"base" "graph" "query" "trees" "anchoring" "projection" "support" "action" "specir-core"})
 
 (def library-of
@@ -253,7 +253,7 @@
             (undeclared-libraries dir (requires-of ns-form))))
      (when pure? (map problem (global-mutable-defs forms)))
      (when (and pure?
-                (not (#{"kimun.base.err" "kimun.base.interface.err"} ns-name))
+                (not (#{"kimun.kernel.err" "kimun.kernel.interface.err"} ns-name))
                 (str/includes? (slurp (str file)) "#?"))
        [(problem "reader conditional in a pure brick")])
      (when-not (or (= ns-name sync-owner) (contains? sync-bricks brick))

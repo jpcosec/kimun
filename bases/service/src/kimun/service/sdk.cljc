@@ -1,7 +1,7 @@
 (ns kimun.service.sdk
   "The groups of SDK functions the service and its clients offer to the sessions they open."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
-            [kimun.base.interface.sdk :as base-sdk]
+            [kimun.kernel.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
             [kimun.doc-generator.interface.sdk :as doc-generator-sdk]

@@ -7,10 +7,10 @@
    not say is kept apart, as the difference with what they rebuild. Every other
    entry of `m` is stored as EDN cut in pieces."
   (:require [clojure.edn :as edn]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as host]
-            [kimun.query.interface.datalog :as datalog]))
+            [kimun.datom-mapping.interface.datalog :as datalog]))
 
 (def ^:private piece 4000)
 

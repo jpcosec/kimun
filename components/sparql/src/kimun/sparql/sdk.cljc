@@ -1,7 +1,7 @@
 (ns kimun.sparql.sdk
   "SDK functions over the RDF projection of the session: SPARQL, export and its check."
   (:require [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as rdf]

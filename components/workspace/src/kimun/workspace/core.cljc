@@ -7,8 +7,8 @@
    whose shape only this component knows; the caller holds it and passes it in."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.merkle :as merkle]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.merkle :as merkle]
             [kimun.git.interface :as git]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]

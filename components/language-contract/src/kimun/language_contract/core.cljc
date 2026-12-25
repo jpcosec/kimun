@@ -46,7 +46,7 @@
                   answer never depends on the order of the registry.
 
    Pure: nothing here reads a file or requires a library."
-  (:require [kimun.base.interface.err :as err]))
+  (:require [kimun.kernel.interface.err :as err]))
 
 (def required-keys
   "The keys every language map has, each a function but `:id` (a keyword)."

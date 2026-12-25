@@ -15,8 +15,8 @@
    escaped as Turtle 1.1 §6.4 (`\\t \\b \\n \\r \\f \\\" \\\\`, other control
    characters as `\\uXXXX`); lines end in `\\n`; no date or version in the output."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.host.interface :as default-host]
             [kimun.markdown.interface.anchors :as md-anchors]
             [kimun.graph.interface.odrl :as odrl]

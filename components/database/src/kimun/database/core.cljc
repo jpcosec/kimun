@@ -3,7 +3,7 @@
    store. Takes and returns plain data; Datomic is loaded on first use, so requiring
    this namespace costs nothing to whoever never opens a database."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def max-string
   "Longest string Datomic Local accepts."

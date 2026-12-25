@@ -3,7 +3,7 @@
   (:require [kimun.host.interface :as host]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.declaration-files.interface.declaration-files :as ops-decl]
             [kimun.project-writer.interface.project-writer :as writer]
             [kimun.session.interface.session :as session]

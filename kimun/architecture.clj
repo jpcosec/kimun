@@ -16,7 +16,7 @@
    :min-length 15})
 
 (type-of (at "components/graph/src/kimun/graph/db.cljc" {:ns "kimun.graph.db"}) PureNamespace)
-(type-of (at "components/query/src/kimun/query/datalog.cljc" {:ns "kimun.query.datalog"}) PureNamespace)
+(type-of (at "components/datom-mapping/src/kimun/datom_mapping/datalog.cljc" {:ns "kimun.datom-mapping.datalog"}) PureNamespace)
 (type-of (at "components/graph/src/kimun/graph/db.cljc" {:ns-docstring "kimun.graph.db"}) KernelDocstring)
 (type-of (at "components/graph/src/kimun/graph/db.cljc" {:docstring "empty-db"}) KernelDocstring)
 (type-of (at "components/graph/src/kimun/graph/db.cljc" {:docstring "q"}) KernelDocstring)

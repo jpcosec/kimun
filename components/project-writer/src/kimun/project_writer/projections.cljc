@@ -3,13 +3,13 @@
    fields, and a batch of them saved as a single write."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.extractor.interface :as extractor]
             [kimun.graph.interface.db :as db]
             [kimun.project-files.interface.project-files :as sdk-files]
             [kimun.project-writer.guarded :as guarded]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.typed-document.interface :as typed-document]))
 

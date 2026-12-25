@@ -38,13 +38,13 @@
    (`check-policy!`)."
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.literal :as literal]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as default-host]
             [kimun.action.executor :as exec]
-            [kimun.query.interface.datalog :as datalog]))
+            [kimun.datom-mapping.interface.datalog :as datalog]))
 
 (defn event-type
   "The trigger keyword of `event`: the keyword itself or the `:type` of an

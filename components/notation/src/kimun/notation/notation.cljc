@@ -24,8 +24,8 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.views.interface.views :as views]))
 
 (def builtin-ids

@@ -4,7 +4,7 @@
    returns."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.database.interface :as database]
             [kimun.graph-store.stored :as stored]
             [kimun.graph.interface.db :as db]))

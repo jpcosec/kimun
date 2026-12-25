@@ -8,7 +8,7 @@
    by the `sldb/onto` package, not known by kimun."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.service.in-process :as main]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]

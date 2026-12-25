@@ -8,7 +8,7 @@
    and degree. Results are sorted so the output is deterministic."
   (:require [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph-model.interface :as m]))
 
 ;; ---------------------------------------------------------------- paths

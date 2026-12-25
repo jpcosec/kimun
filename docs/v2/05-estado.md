@@ -20,9 +20,9 @@ kimun es Clojure `.cljc` sobre Babashka, **sin store**: proposiciones `(R A B)` 
 identidad por contenido SHA-256 (el hash detecta mutaciones, no es identidad — `14 §21`) y
 superficies que las leen, las consultan y las sirven. Cada capacidad tiene su dueño:
 
-- **Núcleo** — `graph` (`db`, `types`, `literal`, `hierarchy`, `odrl`) y `base` (`ref`,
+- **Núcleo** — `graph` (`db`, `types`, `literal`, `hierarchy`, `odrl`) y `kernel` (`ref`,
   `canon`): el grafo inmutable de proposiciones, sus clases de nodo y de relación, la
-  procedencia (`:how`, `:by`) y la identidad canónica. `query` (Datalog) lo consulta y `support`
+  procedencia (`:how`, `:by`) y la identidad canónica. `graph-query` (Datalog, sobre Datomic) lo consulta y `support`
   calcula lo que un cambio sostiene. `isa` es builtin también en las declaraciones.
 - **Anclaje y lenguajes** — `anchoring` y `trees`; las lenguas viven en `markdown`, `clojure`,
   `yaml` y `code` (adaptador genérico de tree-sitter para Python/JS/TS/TSX/SQL), con el
@@ -30,7 +30,7 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   anclas se exportan como Web Annotation. Los PDF entran por `pdf`: un extractor (PyMuPDF,
   si no poppler) da bloques con página y caja, y `kimun pdf ingest` escribe una proyección
   `<nombre>.pdf.md` derivada.
-- **Proyecciones y modelos** — `projection` (escritura transaccional con lock, rollback y
+- **Proyecciones y modelos** — `versioned-write` (escritura transaccional con lock, rollback y
   `prov:Activity`) y `typed-document` (`def-projection` con forma SHACL, herencia de clases,
   `fields get|set`, `extract|render|validate`, roundtrip con igualdad semántica aparte de la
   de bytes; `:edit-policy` acepta una política ODRL).

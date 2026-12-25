@@ -18,7 +18,7 @@
    term `{:lex s}` (an `xsd:string`), `{:lex s :datatype iri}` or `{:lex s :lang tag}`
    (`literal`). An IRI as an RDF term is `{:iri s}`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.graph.interface.literal :as literal]))
 
 (def namespaces
@@ -140,7 +140,7 @@
   "The IRI of the normalized proposition endpoint `node` under `iris`, nil for
    a literal: an explicit `#iri` node keeps its IRI verbatim, a term uses
    `term-iri`, a proposition uses `prop-iri`, any other reference uses `ref-iri`
-   of `kimun.base.ref/endpoint-ref`."
+   of `kimun.kernel.ref/endpoint-ref`."
   [iris node]
   (when (map? node)
     (cond
@@ -188,7 +188,7 @@
 
 (defn iri->ref
   "Reads IRI `s` back (the inverse of the rules above) under `iris` (context →
-   namespace IRI, default none): a term or reference as `kimun.base.ref/parse`
+   namespace IRI, default none): a term or reference as `kimun.kernel.ref/parse`
    gives it (`{:kind :term :name …}`, `{:kind :anchor …}`, `{:kind :proposition
    :id …}`), an author `{:kind :agent :by …}`, a context `{:kind :context :name
    …}`, a word of kimun's vocabulary `{:kind :vocab :name …}`, and any other IRI

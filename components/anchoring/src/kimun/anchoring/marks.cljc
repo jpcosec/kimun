@@ -12,7 +12,7 @@
 
    Also the anchors BELOW a field of a typed document (`field-anchors`), which depend
    on no language: they come from a payload, not from a text."
-  (:require [kimun.base.interface.canon :as canon]))
+  (:require [kimun.kernel.interface.canon :as canon]))
 
 (defn- nested-paths
   "Every key path under map `m`, with the value found there, as `[path value]`

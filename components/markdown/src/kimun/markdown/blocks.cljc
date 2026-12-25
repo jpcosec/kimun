@@ -13,7 +13,7 @@
    block kind with no counterpart here, there is no segmentation and
    `:markdown/parser-unavailable` raises with the reason."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private heading-re #"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")

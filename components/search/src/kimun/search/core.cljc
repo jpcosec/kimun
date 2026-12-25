@@ -6,7 +6,7 @@
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as graph-db]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.embeddings.interface :as embeddings]
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]

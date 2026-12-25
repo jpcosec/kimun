@@ -32,8 +32,8 @@
    proposition some other one `:replaces` no longer supports anything
    (`standing`)."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]))
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]))
 
 (defn anchor-status
   "Collapses a `kimun.anchoring.declared/states` status into `:resolved`,

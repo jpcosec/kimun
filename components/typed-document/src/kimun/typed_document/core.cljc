@@ -6,7 +6,7 @@
    field maps to Markdown (`render`)."
   (:require [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.graph.interface.literal :as literal]

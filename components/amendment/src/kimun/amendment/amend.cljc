@@ -8,8 +8,8 @@
    keeps the history; retraction with dependency maintenance is open
    (docs/v2/14 §5, findings F04/F17)."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]))
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]))
 
 (defn- require-reason!
   "Asserts `reason` is a non-blank string, raising `:amend/no-reason` otherwise."

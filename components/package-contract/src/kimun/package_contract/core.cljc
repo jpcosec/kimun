@@ -7,12 +7,12 @@
    - Ring 4: `ops.envelope` contract (`ok`/`failure`), optional quarantine `:quarantine? true` + `:retire-when`, and zero unguarded writes."
   (:refer-clojure :exclude [reset!])
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph-query.interface :as graph-query]
             [kimun.graph.interface.db :as db]
             [kimun.contract.interface :as port-contracts]
             [kimun.host.interface :as host]
-            [kimun.query.interface.datalog :as datalog]
+            [kimun.datom-mapping.interface.datalog :as datalog]
             [kimun.declaration.interface :as declare]
             [kimun.pkg.interface.manifest :as manifest]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]

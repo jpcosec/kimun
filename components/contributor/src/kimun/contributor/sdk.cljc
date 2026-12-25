@@ -5,7 +5,7 @@
             [clojure.string :as str]
             [kimun.action.interface.contributions :as contributions]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.contributor.interface.contributor :as contrib]
             [kimun.contributor.core :as core]
             [kimun.contributor.port :as port]

@@ -2,7 +2,7 @@
  :deps {org.clojure/clojure {:mvn/version "1.12.8"}
         kimun/resources {:local/root "../../resources"}
         kimun/anchoring   {:local/root "../../components/anchoring"}
-        kimun/base        {:local/root "../../components/base"}
+        kimun/kernel        {:local/root "../../components/kernel"}
         kimun/graph       {:local/root "../../components/graph"}
         kimun/contract     {:local/root "../../components/contract"}
         kimun/host         {:local/root "../../components/host"}

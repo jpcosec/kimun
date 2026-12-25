@@ -3,10 +3,10 @@
    them and the `prov:Activity` record of a mutation."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.merkle :as merkle]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.merkle :as merkle]
             [kimun.git.interface :as git]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.tree-sitter.interface :as ts]))
 
 (def schema-version

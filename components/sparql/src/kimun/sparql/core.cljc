@@ -4,8 +4,8 @@
    `kimun.graph.db` (`docs/v2/drafts/diseno-modelo-semantico-del-grafo.md`
    §5.7; Principio 8: every answer carries `:looked`)."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.iri :as iri]
             [kimun.rdf.interface.turtle :as turtle]))
@@ -19,7 +19,7 @@
   "http://www.w3.org/2001/XMLSchema#")
 
 (def ^:private ref-kinds
-  "Reference kinds that render canonically through `kimun.base.ref/render`."
+  "Reference kinds that render canonically through `kimun.kernel.ref/render`."
   #{:term :anchor :doc :files :generated :proposition :relation :view})
 
 (defn- decode-double

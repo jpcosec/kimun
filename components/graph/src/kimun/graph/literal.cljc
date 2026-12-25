@@ -4,7 +4,7 @@
 
    A typed literal is the map `{:literal \"<lexical form>\" :datatype \"xsd:<type>\"}`
    and a text with a language is `{:literal \"<text>\" :lang \"<BCP 47 tag>\"}`. Both are
-   plain EDN of strings and keywords, so `kimun.base.canon` prints and hashes
+   plain EDN of strings and keywords, so `kimun.kernel.canon` prints and hashes
    them like any node. The scalars a declaration writes without a tag (string,
    number, keyword, boolean) are still untyped literals and are not touched here.
 
@@ -20,7 +20,7 @@
    `#lang/es \"creador\"`, and `#inst \"2026-11-30T10:00:00Z\"`, which is an
    `xsd:dateTime` keeping the text as written."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def ^:private tz
   "XSD 1.1 timezone fragment."

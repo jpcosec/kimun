@@ -14,7 +14,7 @@
    root are considered. A metadata wrapper around the whole list (`^:x (defn …)`)
    is still a direct form and is kept as the definition's exact text.
 
-   The hash is `kimun.base.canon/digest` of the exact source text of the
+   The hash is `kimun.kernel.canon/digest` of the exact source text of the
    definition (the whole direct form, metadata wrapper included); the lines are
    `[start end)` counted from 0 exactly as `kimun.markdown.anchors`
    does."
@@ -22,7 +22,7 @@
             [clojure.string :as str]
             [kimun.host.interface :as hash]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.language-contract.interface :as language]))
 
 (def ^:private defn-forms #{"defn" "defn-" "defmacro"})

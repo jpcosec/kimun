@@ -13,11 +13,11 @@
      row and the delimiter row are not data rows) or `{:row N :col \"Header\"}`
      (the cell of that row under that header). A row's text is its source line;
      a cell's text is its content, trimmed. The hash is
-     `kimun.base.canon/digest` of that text. A header that occurs twice
+     `kimun.kernel.canon/digest` of that text. A header that occurs twice
      makes its cells ambiguous."
   (:require [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.tree-sitter.interface :as ts]
             [kimun.language-contract.interface :as language]
             [kimun.code.interface.anchors :as code]))

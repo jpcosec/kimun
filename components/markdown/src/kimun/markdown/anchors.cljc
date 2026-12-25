@@ -39,7 +39,7 @@
    `kimun.languages.languages`: the forms of its inner locators (`read-locator`) are the
    ones `kimun.anchoring.declared` documents."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as ports]
             [kimun.language-contract.interface :as language]
             [kimun.anchoring.interface.marks :as mark-table]

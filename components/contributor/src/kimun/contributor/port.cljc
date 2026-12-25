@@ -7,7 +7,7 @@
    namespace holds no client of any kind; the only adapter today is the fixed
    one of `kimun.contributor.core`, for tests and demos."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (defprotocol Contributor
   "Asks a model for contributions."

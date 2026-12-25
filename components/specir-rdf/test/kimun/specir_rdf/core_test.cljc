@@ -2,7 +2,7 @@
   "Mandatory `:lost []` projection gate and pySHACL conformance tests for
    `kimun.specir-rdf.core` (T6)."
   (:require [clojure.test :refer [deftest is testing]]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as default-host]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]

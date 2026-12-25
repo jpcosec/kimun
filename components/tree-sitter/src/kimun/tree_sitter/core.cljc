@@ -21,7 +21,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.contract.interface :as contracts]
             #?(:clj [babashka.pods :as pods])))
 

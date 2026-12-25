@@ -65,7 +65,7 @@
 
    A proposition used as an argument is stored inside the other as
    `{:proposition id}` and still appears in the list as its own proposition.
-   `:id` is the canonical digest (`kimun.base.canon/digest`, default host) of
+   `:id` is the canonical digest (`kimun.kernel.canon/digest`, default host) of
    `{:r :a :b :context}`; `:at` is not part of it. The same proposition written
    twice is returned once (first `:at`; later ones in `:also-at`), in order of
    evaluation.
@@ -83,7 +83,7 @@
    7): the proposition then carries `:reason` and `:replaces`; either one that is not a
    non-blank string is `:declare/bad-arg`. `type-of` reads only `:by`.
 
-   Errors are `kimun.base.err/raise` with `:declare/*` types, always carrying
+   Errors are `kimun.kernel.err/raise` with `:declare/*` types, always carrying
    `:file` and `:line`: `syntax`, `relation-redefined`, `no-context`, `reserved-context`,
    `ns-clauses`, `unresolved`, `arity`, `bad-relation`, `bad-node`, `bad-arg`, `bad-generated`, `bad-reading`,
    `bad-locator`
@@ -103,10 +103,10 @@
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host-default]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.graph.interface.db :as kdb]
             [kimun.graph.interface.literal :as literal]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.shape-form :as shape-form]
             [kimun.graph.interface.types :as types]
             [kimun.name-resolution.interface.gate :as gate]

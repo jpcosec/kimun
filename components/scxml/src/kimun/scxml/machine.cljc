@@ -51,7 +51,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.support.interface.support :as support]))
 

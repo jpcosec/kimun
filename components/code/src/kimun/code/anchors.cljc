@@ -15,7 +15,7 @@
    As a `kimun.language-contract.interface` (`language`), the uniform selector is
    `{:symbol \"Foo.method\"}` (the whole definition, decorators, `export` and
    `const` included) or `{:docstring \"Foo.method\"}` (its docstring). The hash
-   of a part is `kimun.base.canon/digest` of its exact source text (of the
+   of a part is `kimun.kernel.canon/digest` of its exact source text (of the
    docstring's value for a docstring), its lines `[start end)` from 0, as in
    `kimun.clojure.interface`. A path that occurs twice (a property and its
    setter) is ambiguous and nothing is chosen.
@@ -24,7 +24,7 @@
    the module docstring, the imports and every symbol with its kind, lines,
    signature and docstring. Pure over the CST but for the pod call."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as hash]
             [kimun.tree-sitter.interface :as ts]
             [kimun.language-contract.interface :as language]

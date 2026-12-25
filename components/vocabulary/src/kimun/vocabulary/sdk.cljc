@@ -1,6 +1,6 @@
 (ns kimun.vocabulary.sdk
   "SDK functions over the vocabularies: reasoning and their overlaps."
-  (:require [kimun.base.interface.err :as err]
+  (:require [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.reasoner.interface :as reasoner]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]

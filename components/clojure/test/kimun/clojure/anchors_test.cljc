@@ -5,7 +5,7 @@
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.clojure.interface :as ca]
             [kimun.clojure.anchors :as anchors]
             [kimun.declaration.interface :as declare]

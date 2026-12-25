@@ -27,7 +27,7 @@
    (`kimun.markdown.render`), so the round trip is preserved. Without the
    pod there is no Markdown reading: `:markdown/parser-unavailable`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.tree-sitter.interface :as ts]
             [kimun.markdown.lines :as md-lines]
             [kimun.markdown.profile :as profile]))

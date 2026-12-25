@@ -3,7 +3,7 @@
    `:base` hierarchy (`derive`/`isa?`) and the composition of anchoring
    (selector, fields) and generation (projections) along it. Pure: no store,
    no files, no extraction."
-  (:require [kimun.base.interface.err :as err]
+  (:require [kimun.kernel.interface.err :as err]
             [kimun.template.interface :as template]
             [kimun.selector.interface :as selector]))
 

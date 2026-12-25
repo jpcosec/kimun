@@ -1,7 +1,7 @@
 (ns kimun.document-fields.linked
   "One field of a document that a declared projection links: read it, write it."
   (:require [babashka.fs :as fs]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-fields.core :as models]
             [kimun.project-session.interface :as project-session]
             [kimun.workspace.interface :as ws]))

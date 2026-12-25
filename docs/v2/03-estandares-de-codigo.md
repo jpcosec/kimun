@@ -94,7 +94,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   `docs/v2/tests/promises.md` lo registra. Un test que compara la función consigo misma
   no cuenta.
 - Tres capas por hito: fixture dorado congelado (`test/fixtures/*.edn`), propiedades
-  test.check con generadores compartidos en `components/base/test/kimun/base/test_util.cljc` y casos
+  test.check con generadores compartidos en `components/kernel/test/kimun/kernel/test_util.cljc` y casos
   negativos (cada `reject`/`fail` del código tiene al menos un test que lo dispara).
 - Los fixtures se generan **una vez** con la implementación, se revisan a mano y se
   congelan; regenerarlos exige una nota en el propio fichero con el motivo (norma de

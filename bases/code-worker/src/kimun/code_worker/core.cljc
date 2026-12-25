@@ -3,7 +3,7 @@
    `{:code :cwd :env :sdk :socket :eval}` from stdin, writes `ready`, evaluates it
    (`kimun.command.interface/evaluate-code`) and writes one EDN result envelope to stdout."
   (:require [clojure.edn :as edn]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.command.interface :as command]
             [kimun.envelope.interface :as env]
             [kimun.errors.interface.errors :as errors]))

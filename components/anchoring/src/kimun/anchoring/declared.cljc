@@ -66,8 +66,8 @@
    A badly formed locator, or a path that is absolute or leaves the project, is
    `:declare/bad-locator` carrying the `:file` and `:line` of the declaration."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.language-contract.interface :as language]))
 
 (defn- bad
@@ -357,7 +357,7 @@
    :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`
    (now), `:before`, `:reason` or `:why` when they apply. `:ref` is the canonical reference of
    the anchor and `:other-ref` that of the other endpoint (nil for a literal), both as
-   `kimun.base.ref/endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them; `:in [id …]` the languages of a recursive anchor's `{:in}` steps. The shape of every locator is validated first (any bad one
+   `kimun.kernel.ref/endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them; `:in [id …]` the languages of a recursive anchor's `{:in}` steps. The shape of every locator is validated first (any bad one
    raises before a file is read).
 
    `opts`: `:read-now` and `:read-then` `(fn [path] text-or-nil)`; `:changed` the set of

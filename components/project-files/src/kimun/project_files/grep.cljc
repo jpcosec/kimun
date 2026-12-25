@@ -8,7 +8,7 @@
             [babashka.process :as process]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.include.interface :as include]
             [kimun.git.interface :as gitport]
             [kimun.project-files.files :as sdk-files]))

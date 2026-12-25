@@ -2,7 +2,7 @@
   "The project files the Kernel SDK reads: declaration sources (local and pinned by
    `kimun.lock.edn`), a confined reader and the repo file list."
   (:require [babashka.fs :as fs]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.git.interface :as git]
             [kimun.include.interface :as include]
             [kimun.document-editor.interface.document-editor :as authoring]

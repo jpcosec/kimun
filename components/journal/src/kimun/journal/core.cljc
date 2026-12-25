@@ -20,11 +20,11 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.git.interface :as git]
             [kimun.graph-query.interface :as graph-query]
             [kimun.host.interface :as host]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark])
   (:import [java.nio.file Files StandardCopyOption]
@@ -534,7 +534,7 @@
    (`[{:path :content :delete? :expected-hash}]`, `:content` a string or
    bytes), performs the write, stores both versions and commits one activity,
    all of it under the write lock of `root`
-   (`kimun.projection.write/lock-path`, or `:lock-path`; `:timeout-ms`), so no other write of the funnel lands between
+   (`kimun.versioned-write.write/lock-path`, or `:lock-path`; `:timeout-ms`), so no other write of the funnel lands between
    the snapshot and the write or its undoing.
 
    `opts`: `:op` (e.g. `:write-file!`), `:actor`, `:reason`, `:group`,

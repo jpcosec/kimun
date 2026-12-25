@@ -1,7 +1,7 @@
 ---
 estado: vigente
 posee: contenido canónico, direcciones stand-off, capas de superficie y decisiones de runtime
-fuentes: [components/base (canon), scripts/canon_oracle.py, tests/promises.md, formal/lean/]
+fuentes: [components/kernel (canon), scripts/canon_oracle.py, tests/promises.md, formal/lean/]
 al: 2026-12-21
 ---
 
@@ -32,7 +32,7 @@ El hash de un contenido es `H(canonical-bytes(contenido))`, con `H` = SHA-256 de
   representación decimal, p. ej. `"3.14"`; una fecha como ISO-8601; un uuid como sus 36
   caracteres) y `canonical-bytes` **rechaza** cualquier valor de otro tipo. Los
   **literales** de una proposición son solo los valores EDN atómicos: string
-  NFC, entero, booleano, `nil`, keyword. Lo implementa `components/base` (`canon`) y lo verifica un oráculo independiente en Python
+  NFC, entero, booleano, `nil`, keyword. Lo implementa `components/kernel` (`canon`) y lo verifica un oráculo independiente en Python
 (`bb oracle`, `scripts/canon_oracle.py`).
 
 ## 4. Stand-off por debajo del párrafo

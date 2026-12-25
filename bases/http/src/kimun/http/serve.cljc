@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.envelope.interface :as env]
             [kimun.http.core :as http]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def spec
   "Options of the `serve` group (babashka.cli spec, merged by `kimun.command.core`)."

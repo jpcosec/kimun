@@ -48,7 +48,7 @@
    plus `:source {:path p}`; `combine` merges the ones of the same `:id`."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as host-default]
             [kimun.tree-sitter.interface :as ts]
             [kimun.declaration.interface :as declare]

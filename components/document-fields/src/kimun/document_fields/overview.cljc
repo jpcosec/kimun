@@ -4,7 +4,7 @@
    sections, and a document with the projection that reads it."
   (:require [babashka.fs :as fs]
             [kimun.document-fields.core :as core]
-            [kimun.projection.interface.write :as write-seen]))
+            [kimun.versioned-write.interface.write :as write-seen]))
 
 (defn declared-models
   "`{:models :unavailable}` of `db`, by name: each model as `{:name :fields :base
@@ -35,7 +35,7 @@
 (defn documents
   "`{:documents :unavailable}` of the project at `root`, by path: each file a
    projection of `db` reads as `{:path :model :payload :version}` (`:version` the
-   hash a write compares, `kimun.projection.write/content-hash`), and
+   hash a write compares, `kimun.versioned-write.write/content-hash`), and
    `{:path :model :reason}` for each one that cannot be read."
   [db root]
   (let [by-name (into {} (map (juxt :name identity)) (vals (:projections db)))

@@ -4,7 +4,7 @@
    to compare with, and that a file git does not report is never read."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.declaration.interface :as declare]
             [kimun.anchoring.declared :as da]
             [kimun.languages.interface.languages :as languages]

@@ -3,7 +3,7 @@
    `.gitignore` block."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.include.core :as core]))
 
 (def ^:private hook-marker "# kimun include hook (managed)")

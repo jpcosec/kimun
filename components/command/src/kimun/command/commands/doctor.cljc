@@ -3,7 +3,7 @@
    anchors, packages, include boundary, models/SCXML/types, Markdown links, and
    generated documents, classifying findings into `expected | repairable | error`."
   (:require [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.doctor.interface :as doctor]))
 
 (def spec

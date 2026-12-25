@@ -2,7 +2,7 @@
   "What a test of a component gives `kimun.command.interface/run` in place of a base:
    every group of SDK functions."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
-            [kimun.base.interface.sdk :as base-sdk]
+            [kimun.kernel.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
             [kimun.doc-generator.interface.sdk :as doc-generator-sdk]

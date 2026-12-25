@@ -9,7 +9,7 @@
             [clojure.string :as str]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def spec
   "Options of the direct commands (merged by `kimun.command.core`)."

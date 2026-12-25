@@ -45,7 +45,7 @@
   @(:pairs (get @views token)))
 
 (defn avg
-  "The aggregate `avg`, exact as `kimun.query.datalog` answers it."
+  "The aggregate `avg`, exact as `kimun.datom-mapping.datalog` answers it."
   [values]
   (/ (reduce + 0 values) (count values)))
 

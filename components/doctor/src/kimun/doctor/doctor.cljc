@@ -10,7 +10,7 @@
             [kimun.detector.interface :as detector]
             [kimun.errors.interface.errors :as errors]
             [kimun.search.interface.search :as search]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
             [kimun.support.interface.support :as support]

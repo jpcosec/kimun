@@ -16,8 +16,8 @@
    Relations, types, type bindings, views, projections, plugins, commands and hooks carry
    `:how` and `:by` next to their `:at` too."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.hierarchy :as hierarchy]
             [kimun.graph.literal :as literal]
             [kimun.graph.types :as types]))

@@ -7,7 +7,7 @@
             [clojure.string :as str]
             [kimun.errors.interface.errors :as errors]
             [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.detector.interface :as detector]
             [kimun.host.interface :as host]
             [kimun.project-session.interface :as project-session]

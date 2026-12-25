@@ -19,7 +19,7 @@
    same `:id`; it keeps the author of its first `:proposed` event."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]))
 

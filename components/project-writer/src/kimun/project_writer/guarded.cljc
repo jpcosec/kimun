@@ -4,7 +4,7 @@
   (:require [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host]

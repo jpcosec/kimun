@@ -5,7 +5,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.interface :as hash]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.pkg.interface.manifest :as manifest]))
 
 (defn- normalize-pkg-id

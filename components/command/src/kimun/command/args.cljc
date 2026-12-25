@@ -4,7 +4,7 @@
    usage errors."
   (:require [babashka.cli :as cli]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.surface.interface :as surface]))
 
 (def formats

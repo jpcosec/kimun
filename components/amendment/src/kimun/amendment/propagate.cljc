@@ -12,7 +12,7 @@
    truth value."
   ;; see docs/v2/drafts/preguntas-abiertas.md «Cerradas el 2026-12-15»
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.support.interface.support :as support]))
 
 (defn- clean-path

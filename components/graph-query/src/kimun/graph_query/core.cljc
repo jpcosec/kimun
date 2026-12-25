@@ -1,15 +1,15 @@
 (ns kimun.graph-query.core
   "A view of a kimun db in a Datomic database in memory, and the queries over it.
-   The view holds the datoms `kimun.query.datalog` reads, without the `*-edn`
+   The view holds the datoms `kimun.datom-mapping.datalog` reads, without the `*-edn`
    attributes, a reference as the id string it points to."
   (:require [clojure.set :as set]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.database.interface :as database]
             [kimun.graph-query.hierarchy :as hierarchy]
             [kimun.graph-query.translate :as translate]
             [kimun.graph.interface.hierarchy :as graph-hierarchy]
-            [kimun.query.interface.datalog :as datalog]))
+            [kimun.datom-mapping.interface.datalog :as datalog]))
 
 (def ^:private attributes
   "`{attr [value-type cardinality]}` of the view: `kimun-schema` without the EDN
@@ -176,7 +176,7 @@
            (err/raise :datalog/invalid-query (str "the query failed: " (ex-message e)) {:query query})))))
 
 (defn q
-  "Answers `query` over the db of `view` as `kimun.query.datalog` does."
+  "Answers `query` over the db of `view` as `kimun.datom-mapping.datalog` does."
   [{:keys [token state] :as view} query inputs]
   (locking state
     (let [translated (translate/translate {:types types :token token} query inputs)]

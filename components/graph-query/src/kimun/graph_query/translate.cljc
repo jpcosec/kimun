@@ -1,5 +1,5 @@
 (ns kimun.graph-query.translate
-  "A query of kimun (the language of `kimun.query.datalog`) rewritten for Datomic,
+  "A query of kimun (the language of `kimun.datom-mapping.datalog`) rewritten for Datomic,
    and the check of what Datomic receives. Datomic calls any function on the
    classpath a query names, so both sides refuse by default: `translate` accepts
    only the forms it knows, and `check!` walks its result again. Pure.
@@ -9,7 +9,7 @@
    entity: `[?p :prop/r ?r]` reads `[?e :prop/r ?r] [?e eid ?p]`."
   (:require [clojure.string :as str]
             [clojure.set :as set]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def eid
   "The attribute of the view that holds the id kimun gives an entity."
@@ -21,7 +21,7 @@
 
 (def predicates
   "The functions a predicate clause may call, each with the one Datomic calls; the
-   list of `kimun.query.datalog`. `subclass*` and `types/matches-term?` are apart."
+   list of `kimun.datom-mapping.datalog`. `subclass*` and `types/matches-term?` are apart."
   (into {}
         (concat
          (for [s '[= not= < <= > >= + - * inc dec count str name keyword nil? some? string?

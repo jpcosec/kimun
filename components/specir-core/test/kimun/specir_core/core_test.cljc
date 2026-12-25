@@ -4,8 +4,8 @@
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
-            [kimun.base.interface.schema :as schema]
-            [kimun.base.test-util :refer [defspec]]
+            [kimun.kernel.interface.schema :as schema]
+            [kimun.kernel.test-util :refer [defspec]]
             [kimun.host.interface :as default-host]
             [kimun.specir-core.interface :as specir]))
 

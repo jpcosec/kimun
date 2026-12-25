@@ -12,7 +12,7 @@
    `:edit/overlap`, `:edit/span-too-large` and `:edit/invalid`, always
    naming the edit index in `:edit`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err])
+            [kimun.kernel.interface.err :as err])
   (:import [java.text Normalizer Normalizer$Form]))
 
 (defn- fail! [type msg data]

@@ -4,7 +4,7 @@
    relation in `kimun.specir-core.interface/primitives` must have a rule here;
    unmapped terms are emitted into `:lost`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.specir-core.interface :as specir]))
 

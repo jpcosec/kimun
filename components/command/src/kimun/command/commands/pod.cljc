@@ -13,7 +13,7 @@
    CLI), and `:pod-opts` in the context injects lookup/install options for
    embedders and tests."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.tree-sitter.interface :as ops-pod]
             [kimun.envelope.interface :as env]))
 

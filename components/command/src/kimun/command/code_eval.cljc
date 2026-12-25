@@ -6,7 +6,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.service-link.interface :as link]
             [kimun.code-mode.interface.code-mode :as code-mode]))
 
