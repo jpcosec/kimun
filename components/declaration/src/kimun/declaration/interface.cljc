@@ -27,7 +27,7 @@
 
 (defn generated-sets "Delegates to `kimun.declaration.core/generated-sets`; see the component interface." [& args] (apply impl/generated-sets args))
 
-(defn hook-fns "Delegates to `kimun.declaration.core/hook-fns`; see the component interface." [& args] (apply impl/hook-fns args))
+(defn interactive "Delegates to `kimun.declaration.core/interactive`; see the component interface." [& args] (apply impl/interactive args))
 
 (defn ops "Delegates to `kimun.declaration.core/ops`; see the component interface." [& args] (apply impl/ops args))
 

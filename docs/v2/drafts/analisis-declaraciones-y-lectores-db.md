@@ -1,6 +1,6 @@
 ---
 estado: borrador
-posee: qué falta para que `declaration` sea el único evaluador de declaraciones, y quién lee `(:db @state)` en `session`
+posee: cómo quedó el evaluador único de declaraciones, y quién lee `(:db @state)` en `session`
 fuentes: [components/declaration, components/session, components/graph, components/project-session, docs/v2/drafts/diseno-database-datomic.md]
 al: 2026-12-25
 ---
@@ -23,9 +23,9 @@ no lo evalúa otra vez. `kimun.project-session.applied-test` comprueba que lo le
 Con `--no-reading` un archivo que usa `def-relation` se rechaza, como ya pasaba en la apertura normal: en un
 archivo se escribe `relation`.
 
-Falta la sesión interactiva: `eval!` todavía tiene sus propios macros (`session-impl-fns`,
-`vocab-macros-src`). Usará los de `declaration` con otro destino: cada forma da una op que se aplica al
-momento, y sus nombres no llevan contexto.
+`eval!` evalúa en un contexto de `declaration/interactive`, con los mismos macros: cada forma da una op que
+`session` aplica al momento, y devuelve lo que la base guardó. Sus relaciones no llevan contexto y también se
+escriben `def-relation`. Lo que declara un handler o un hook cuando corre entra por el mismo camino.
 
 ## Decidido por el dueño, 2026-12-25
 

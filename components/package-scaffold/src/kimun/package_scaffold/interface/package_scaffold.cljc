@@ -1,12 +1,7 @@
 (ns kimun.package-scaffold.interface.package-scaffold
   "Public interface of the `package-scaffold` component: per-ring package skeletons, generated
    in memory or written into a project, and plugin repository creation."
-  (:require [kimun.package-scaffold.create :as create]
-            [kimun.package-scaffold.scaffold :as scaffold]))
-
-(defn scaffold-files "Delegates to `kimun.package-scaffold.scaffold/scaffold-files`; see the component interface." [& args] (apply scaffold/scaffold-files args))
-
-(defn scaffold-plugin-repo "Delegates to `kimun.package-scaffold.scaffold/scaffold-plugin-repo`; see the component interface." [& args] (apply scaffold/scaffold-plugin-repo args))
+  (:require [kimun.package-scaffold.create :as create]))
 
 (defn check-packages "Delegates to `kimun.package-scaffold.create/check-packages`; see the component interface." [& args] (apply create/check-packages args))
 

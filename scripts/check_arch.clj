@@ -33,12 +33,7 @@
 
 (def interface-exceptions
   "Interface definitions that stay without a use outside their brick, each with its reason."
-  (let [evaluator "lo trabaja la tarea del evaluador único"
-        scaffold "lo cambia la tarea del evaluador único"]
-    {"kimun.declaration.interface/hook-fns" evaluator
-     "kimun.package-scaffold.interface.package-scaffold/scaffold-files" scaffold
-     "kimun.package-scaffold.interface.package-scaffold/scaffold-plugin-repo" scaffold
-     "kimun.capabilities.interface/what-if" "único enlace a `ontology-bridge`, aún sin conectar: sin él `poly check` da el brick por sobrante"}))
+  {"kimun.capabilities.interface/what-if" "único enlace a `ontology-bridge`, aún sin conectar: sin él `poly check` da el brick por sobrante"})
 
 (def ^:private sources-glob
   "Where code that can name an interface lives, as `[dir glob]` under the repo root."

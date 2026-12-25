@@ -131,8 +131,9 @@
   (and (map? v) (= iri-keys (set (keys v))) (true? (:iri v)) (string? (:term v))))
 
 (defn- node-of
-  "The tagged stored form of the evaluated argument `v` (line `line`, relation `r`)."
-  [r line v]
+  "The tagged stored form of the evaluated argument `v` (line `line`, relation `r`). With
+   `known?`, `v` may also come from the db: a node already stored or a proposition of a query."
+  [r line v known?]
   (cond
     (symbol? v) (let [s (str v)]
                   (if (and (nil? (namespace v)) (str/starts-with? s "prop:") (< 5 (count s)))
@@ -141,9 +142,11 @@
     (proposition? v) {:proposition (:id v)}
     (iri-node? v) (literal/check-iri (:term v))
     (node? v) (with-meta v nil)
-    (vector? v) (mapv #(node-of r line %) v)
+    (vector? v) (mapv #(node-of r line % known?) v)
     (or (string? v) (number? v) (keyword? v) (boolean? v)) v
     (literal/typed? v) (literal/check (with-meta v nil))
+    (and known? (map? v) (string? (:id v)) (every? #(contains? v %) [:r :a :b])) {:proposition (:id v)}
+    (and known? (not= :unknown (types/node-kind (cond-> v (map? v) (with-meta nil))))) (cond-> v (map? v) (with-meta nil))
     :else (fail :declare/bad-node
                 (str "`" r "`: an argument must be a term, a scalar literal (string, number, keyword, boolean), a typed literal (#xsd/<type> \"form\", #lang/<tag> \"text\", #inst \"…\", #typed [\"…\" \"<IRI>\"]), #iri \"<IRI>\", a vector of nodes, a proposition, (at …) or (files …); got " (pr-str v))
                 line {:relation r})))
@@ -228,20 +231,26 @@
     (and f (= :def-command kind)) (assoc :handler f)
     (= :def-hook kind) (assoc-in [:spec :run] f)))
 
-(defn- tell!
-  "Hands `op` to whoever takes what the functions of a file declare once it is loaded (the
-   `:after-load` of the evaluation), and says whether someone did. A handler has no position of
-   its own, so the op goes without `:at`."
-  [st op]
-  (when-let [f (and (nil? *evaluating*) (nil? *sink*) (:after-load @st))]
-    (f (assoc op :at nil))
-    true))
+(defn- taker
+  "Who takes at once what is declared through `st`, nil when it stays in `st`: the
+   `:after-load` of the evaluation, once no file is loading and outside `collect`. It is a
+   function of an op that returns what the db keeps of it."
+  [st]
+  (when (and (nil? *evaluating*) (nil? *sink*)) (:after-load @st)))
 
-(defn- defined!
-  "Returns `entry`, what the definition `kind` left in `st`, after telling it (`tell!`)."
-  [st kind entry f]
-  (tell! st (entry-op kind entry f))
-  entry)
+(defn- tell!
+  "What the `taker` of `st` keeps of `op`, or nil when there is none. What is said outside a
+   file has no position, so the op goes without `:at`."
+  [st op]
+  (when-let [take! (taker st)]
+    (take! (assoc op :at nil))))
+
+(defn- keep!
+  "The definition `entry` of `kind`, told to the `taker` of `st` or else kept in `st` with
+   `store`, a function of its state. `f` is as in `entry-op`."
+  [st kind entry f store]
+  (or (tell! st (entry-op kind entry f))
+      (do (swap! st store) entry)))
 
 (defn- check-rab!
   "Enforces R/A/B on relation `r-str` and normalized object `b'` using known
@@ -279,7 +288,8 @@
   ([st r line a' b' by note]
   (let [defining st
         [st line] (home st line)
-        _ (check-rab! defining r line b')
+        told? (some? (taker st))
+        _ (when-not told? (check-rab! defining r line b')) ; the db of the taker checks it itself
         {:keys [context file host ns-how ns-by]} @st
         tgt (or *sink* st)
         [how by] (if *sink*
@@ -292,8 +302,8 @@
         p (with-meta (cond-> {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by}
                        (and note (not *sink*)) (merge note))
             {::proposition true})]
-    (if (tell! st (assoc (dissoc p :id) :op :assert))
-      p
+    (if told?
+      (vary-meta (tell! st (assoc (dissoc p :id) :op :assert)) assoc ::proposition true)
       (if-let [i (get-in @tgt [:index id])]
         (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
                    (merge (assoc at :how how :by by) (when-not *sink* note)))
@@ -306,7 +316,8 @@
    evaluated). The context, file and hasher come from the atom `st` of this
    evaluation; the proposition is registered in `st` or, inside `collect`, in its sink."
   [st r line a b by note]
-  (emit-nodes! st r line (node-of r line a) (node-of r line b) by note))
+  (let [known? (some? (taker st))]
+    (emit-nodes! st r line (node-of r line a known?) (node-of r line b known?) by note)))
 
 (defn- st-scope
   "O(1) lookup of current lexical scope on `st`."
@@ -314,7 +325,7 @@
   (or (:scope s)
       (resolve/build-scope {:context (:context s)
                             :local (into #{} (keys (:relations s)))
-                            :local-types (into #{} (map str) (keys (:types s)))
+                            :local-types (into #{} (map str) (keys (if-let [types (:types-now s)] (types) (:types s))))
                             :refer (:referred s)
                             :aliases (:aliases s)
                             :active-canon (:active-canon s)})))
@@ -347,7 +358,9 @@
       (fail :declare/arity (str "`assert-prop` takes 3 arguments (r a b), got " (count args)) line {:arity (count args)}))
     (let [[r a b] args
           r-sym (cond
-                  (and (symbol? r) (not (contains? env r)))
+                  (and (symbol? r) (not (contains? env r))
+                       (or (namespace r)
+                           (let [v (resolver r)] (or (nil? v) (:macro (meta v))))))
                   (list 'quote (symbol (or (resolve/resolve-name (:scope opts) r) (str r))))
 
                   :else r)]
@@ -372,36 +385,43 @@
       (fail :declare/relation-conflict
             (str "relation `" r "` is defined in context `" (:context @st) "` but it is also imported from context `" from "` by :refer: rename one of them")
             line {:relation (str r) :contexts [(str (:context @st)) from]}))
-    (if-let [old (get-in @st [:relations (str r)])]
+    (if-let [old (when-not (taker st) (get-in @st [:relations (str r)]))]
       (when (or (not= (:doc old) doc) (not= (or (:kind old) :property) kind))
         (fail :declare/relation-redefined (str "relation `" r "` is already defined with another docstring or :kind") line {:relation r}))
-      (swap! st (fn [s]
-                  (-> s
-                      (assoc-in [:relations (str r)]
-                                (with-meta {:doc doc :kind kind :how (or (:ns-how s) :declared) :by (or by (:ns-by s))}
-                                  {:at {:file (:file s) :line line}}))
-                      (cond-> (:scope s)
-                        (update-in [:scope :local] (fnil conj #{}) (str r)))))))
-    nil))
+      (let [{:keys [file ns-how ns-by interactive? context]} @st
+            entry {:doc doc :kind kind :how (or ns-how :declared) :by (or by ns-by)}]
+        (or (tell! st (assoc entry :op :def-relation :relation (str r) :context (when-not interactive? (str context))))
+            (swap! st #(-> %
+                           (assoc-in [:relations (str r)] (with-meta entry {:at {:file file :line line}}))
+                           (cond-> (:scope %)
+                             (update-in [:scope :local] (fnil conj #{}) (str r))))))))))
 
 (defn- relation-macro
-  "The sci macro `relation`: `(relation name \"doc\")` or `(relation name \"doc\" {:kind k})`."
+  "The sci macro `relation`: `(relation name \"doc\")` or `(relation name \"doc\" {:kind k})`.
+   In the interactive session its relations carry no context, and the name may be computed."
   [st]
   (with-meta
-    (fn [form _env & args]
+    (fn [form env & args]
       (let [line (or (:line (meta form)) 0)
-            [r doc opts] args]
+            [r doc opts] args
+            {:keys [interactive? context]} @st
+            plain? (and (symbol? r) (nil? (namespace r)) (not (and interactive? (contains? env r))))
+            call (fn [name-form] (list 'kimun.declare.impl/define name-form doc line st (form-by form line) opts))]
         (when-not (<= 2 (count args) 3)
           (fail :declare/bad-relation "`relation` takes a name, a docstring, and an optional options map: (relation name \"doc\" {:kind :object})" line {:arity (count args)}))
-        (when-not (and (symbol? r) (nil? (namespace r)))
+        (when-not (or plain? interactive?)
           (fail :declare/bad-relation "the name of a relation must be a plain symbol" line {:name (pr-str r)}))
-        (let [def-call (list 'kimun.declare.impl/define (list 'quote r) doc line st (form-by form line) opts)]
-          (if (contains? gate/no-local-macro-syms r)
-            def-call
-            (list 'do
-                  def-call
-                  (list 'defmacro r '[& args]
-                        (list 'kimun.declare.impl/expand st (list 'quote (symbol (str (:context @st)) (str r))) '&form '&env 'args 'resolve)))))))
+        (cond
+          (not plain?) (call r)
+          (contains? gate/no-local-macro-syms r) (call (list 'quote r))
+          :else
+          (let [macro (list 'defmacro r '[& args]
+                            (list 'kimun.declare.impl/expand st (list 'quote (if interactive? r (symbol (str context) (str r)))) '&form '&env 'args 'resolve))]
+            ;; the forms of a `do` are analyzed one by one: a conflict of the name is told before
+            ;; the macro is; the interactive session, which imports nothing, returns the relation
+            (if interactive?
+              (list 'let ['defined (call (list 'quote r))] macro 'defined)
+              (list 'do (call (list 'quote r)) macro))))))
     {:sci/macro true}))
 
 (defn- at-fn
@@ -553,12 +573,9 @@
             (str file ":" line ": invalid `def-type` `" type-str "`: " (:error check))
             line {:file file :name type-str :error (:error check)}))
     (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st (fn [s]
-                  (-> s
-                      (assoc-in [:types type-str] entry)
-                      (cond-> (:scope s)
-                        (update-in [:scope :local-types] (fnil conj #{}) type-str)))))
-      entry)))
+      (keep! st :def-type entry nil
+             #(cond-> (assoc-in % [:types type-str] entry)
+                (:scope %) (update-in [:scope :local-types] (fnil conj #{}) type-str))))))
 
 (defn- expand-def-type
   "Macro body of `(def-type name spec)`."
@@ -579,16 +596,18 @@
   [st target type-nm line by]
   (let [file (:file @st)
         type-str (ext-name :declare/bad-type file line "type name" type-nm)
-        target-node (node-of "type-of" line target)
+        target-node (node-of "type-of" line target (some? (taker st)))
         entry {:target target-node
                :type type-str
                :kind (types/node-kind target-node)
                :at {:file file :line line}
                :context (str (:context @st))
                :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-    (when-not (or *sink* (tell! st (entry-op :bind-type entry nil)))
-      (swap! st update :type-bindings (fnil conj []) entry))
-    (emit-nodes! st "isa" line target-node {:term type-str} by)))
+    (if-let [told (tell! st (entry-op :bind-type entry nil))]
+      (vary-meta told assoc ::proposition true)
+      (do (when-not *sink*
+            (swap! st update :type-bindings (fnil conj []) entry))
+          (emit-nodes! st "isa" line target-node {:term type-str} by)))))
 
 (defn- expand-type-of
   "Macro body of `(type-of target type-name)`."
@@ -615,8 +634,7 @@
             (str file ":" line ": invalid `def-plugin` `" plugin-str "`: " (:error check))
             line {:file file :name plugin-str :error (:error check)}))
     (let [entry {:name plugin-str :spec (dissoc spec :handler) :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st assoc-in [:plugins plugin-str] entry)
-      entry)))
+      (keep! st :def-plugin entry nil #(assoc-in % [:plugins plugin-str] entry)))))
 
 (defn- expand-def-plugin
   "Macro body of `(def-plugin name spec)`."
@@ -645,8 +663,7 @@
       (bad "needs a non-empty docstring: (def-view name \"doc\" {:focus ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-view-spec spec))
     (let [entry {:name view-str :doc doc :spec spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st assoc-in [:views view-str] entry)
-      entry)))
+      (keep! st :def-view entry nil #(assoc-in % [:views view-str] entry)))))
 
 (defn- expand-def-view
   "Macro body of `(def-view name \"doc\" spec)`."
@@ -676,8 +693,7 @@
       (bad "needs a non-empty docstring: (def-projection name \"doc\" {:class ...})"))
     (let [norm-spec (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-projection-spec spec))
           entry {:name proj-str :doc doc :spec norm-spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st assoc-in [:projections proj-str] entry)
-      entry)))
+      (keep! st :def-projection entry nil #(assoc-in % [:projections proj-str] entry)))))
 
 (defn- expand-def-projection
   "Macro body of `(def-projection name \"doc\" spec)`."
@@ -708,8 +724,8 @@
       (bad "needs a non-empty docstring: (def-hook name \"doc\" {:on #{:manual} ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-hook-spec spec))
     (let [entry {:name hook-str :doc doc :spec (dissoc spec :run) :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st #(-> % (assoc-in [:hooks hook-str] entry) (assoc-in [:hook-fns hook-str] (:run spec))))
-      entry)))
+      (keep! st :def-hook entry (:run spec)
+             #(-> % (assoc-in [:hooks hook-str] entry) (assoc-in [:hook-fns hook-str] (:run spec)))))))
 
 (defn- expand-def-hook
   "Macro body of `(def-hook name \"doc\" spec)`; a literal Datalog `:when` of the
@@ -782,10 +798,9 @@
                  :at {:file file :line line}
                  :context ctx
                  :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st assoc-in [:commands cmd-key] entry)
-      (when handler
-        (swap! st assoc-in [:command-handlers cmd-key] handler))
-      entry)))
+      (keep! st :def-command entry handler
+             #(cond-> (assoc-in % [:commands cmd-key] entry)
+                handler (assoc-in [:command-handlers cmd-key] handler))))))
 
 (defn- expand-def-command
   "Macro body of `(def-command ...)`."
@@ -813,14 +828,13 @@
   [st prefix opts line by]
   (let [[p iri] (gate/check-store-ns-args line prefix opts)
         file (:file @st)]
-    (when-let [existing (:store-namespace @st)]
+    (when-let [existing (when-not (taker st) (:store-namespace @st))]
       (fail :declare/duplicate-namespace
             (str file ":" line ": duplicate `store-namespace` `" p "` (already declared `" (:prefix existing) "`)")
             line {:existing existing :prefix p}))
     (let [entry {:prefix p :iri iri :context (str (:context @st)) :at {:file file :line line}
                  :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-      (swap! st assoc :store-namespace entry)
-      entry)))
+      (keep! st :def-store-namespace entry nil #(assoc % :store-namespace entry)))))
 
 (defn- store-link!
   "Registers an external `(store-link p {:iri ...})` on `st`."
@@ -829,8 +843,7 @@
         file (:file @st)
         entry {:prefix p :iri iri :context (str (:context @st)) :at {:file file :line line}
                :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-    (swap! st assoc-in [:store-links p] entry)
-    entry))
+    (keep! st :def-store-link entry nil #(assoc-in % [:store-links p] entry))))
 
 (defn- expand-store-ns
   "Macro body of `(store-namespace prefix {:iri iri})` and `(store-link prefix {:iri iri})`."
@@ -905,11 +918,12 @@
   "Registers `(sh/NodeShape S spec-map)` as `(vocab.rdf/type S vocab.sh/NodeShape)`
    plus its property propositions."
   [st line shape-val kvs by]
-  (let [s-node (node-of "vocab.sh/NodeShape" line shape-val)
+  (let [known? (some? (taker st))
+        s-node (node-of "vocab.sh/NodeShape" line shape-val known?)
         root-p (emit-nodes! st "vocab.rdf/type" line s-node {:term "vocab.sh/NodeShape"} by)]
     (doseq [[i pair] (map-indexed vector kvs)
             [r a b] (shape-form/shape-statements gate/sha256-hex20 shape-val (str (:id root-p) "/" i) pair)]
-      (emit-nodes! st r line (node-of r line a) (node-of r line b) by))
+      (emit-nodes! st r line (node-of r line a known?) (node-of r line b known?) by))
     root-p))
 
 (defn- expand-node-shape
@@ -983,7 +997,8 @@
       :namespaces (merge extra-namespaces
                          {'clojure.core {'parse-long parse-long}
                           context (merge (into {} (map (fn [[nm f]] [nm (after-load nm f)]))
-                                               (merge ro-query-fns (dissoc query-fns 'q 'd-q 'd-pull)))
+                                               (merge (when-not (:interactive? @st) ro-query-fns) (dissoc query-fns 'q 'd-q 'd-pull)))
+                                         (when (:interactive? @st) {'def-relation (relation-macro st)})
                                          {'relation  (relation-macro st)
                                           'at        at-fn
                                           'files     files-fn
@@ -994,15 +1009,15 @@
                                                'generated              (fn [st' path recipe line recipe-name] (let [[st' line] (home st' line)] (generate! st' path recipe line recipe-name)))
                                                'generated-set          (fn [st' pattern path-fn recipe line recipe-name] (let [[st' line] (home st' line)] (generated-set! st' pattern path-fn recipe line recipe-name)))
                                                'reading                (fn [st' conjunto f line ids?] (let [[st' line] (home st' line)] (reading! st' conjunto f line ids?)))
-                                               'def-type               (fn [st' nm spec line by] (let [[st' line] (home st' line)] (defined! st' :def-type (def-type! st' nm spec line by) nil)))
+                                               'def-type               (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-type! st' nm spec line by)))
                                                'type-of                (fn [st' target type-nm line by] (let [[st' line] (home st' line)] (type-of! st' target type-nm line by)))
-                                               'def-plugin             (fn [st' nm spec line by] (let [[st' line] (home st' line)] (defined! st' :def-plugin (def-plugin! st' nm spec line by) nil)))
-                                               'def-command            (fn [st' line args by] (let [[st' line] (home st' line)] (let [e (def-command! st' line args by)] (defined! st' :def-command e (get-in @st' [:command-handlers (str (:plugin e) "/" (:name e))])))))
-                                               'def-view               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-view (def-view! st' nm doc spec line by) nil)))
-                                               'def-projection         (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-projection (def-projection! st' nm doc spec line by) nil)))
-                                               'def-hook               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-hook (def-hook! st' nm doc spec line by) (:run spec))))
-                                               'store-namespace        (fn [st' p opts line by] (let [[st' line] (home st' line)] (defined! st' :def-store-namespace (store-namespace! st' p opts line by) nil)))
-                                               'store-link             (fn [st' p opts line by] (let [[st' line] (home st' line)] (defined! st' :def-store-link (store-link! st' p opts line by) nil)))
+                                               'def-plugin             (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-plugin! st' nm spec line by)))
+                                               'def-command            (fn [st' line args by] (let [[st' line] (home st' line)] (def-command! st' line args by)))
+                                               'def-view               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-view! st' nm doc spec line by)))
+                                               'def-projection         (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-projection! st' nm doc spec line by)))
+                                               'def-hook               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-hook! st' nm doc spec line by)))
+                                               'store-namespace        (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-namespace! st' p opts line by)))
+                                               'store-link             (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-link! st' p opts line by)))
                                                'ro-q                   (after-load 'q (get query-fns 'q (fn [& _] (:props @st))))
                                                'ro-dq                  (after-load 'd-q (get query-fns 'd-q (fn [& _] #{})))
                                                'ro-dpull               (after-load 'd-pull (get query-fns 'd-pull (fn [_ _] nil)))
@@ -1037,6 +1052,19 @@
                                                'expand-node-shape      (fn [form env args resolver] (expand-node-shape st form env args resolver))}})
       :classes #?(:clj {'Long Long 'java.lang.Long Long} :cljs {})
       :deny gate/denied-symbols})))
+
+(defn interactive
+  "An sci context where the forms of the language are evaluated one by one in the namespace
+   `context`, outside any file: `{:ctx :eval-ns}` for `sci/eval-string+`. Each form that declares
+   hands its op to `:after-load`, whose value it returns, and `:query-fns` answer the queries.
+   A relation carries no context, and `def-relation` says the same as `relation`."
+  [host {:keys [context query-fns after-load]}]
+  (let [st (atom {:interactive? true :context context :host host :after-load after-load :types-now (get query-fns 'types)
+                  :reserved-syms (into gate/vocabulary-symbols (keys query-fns)) :referred-helpers #{}})
+        ctx (make-ctx st context {} query-fns)
+        eval-ns (sci/create-ns context nil)]
+    (sci/eval-string+ ctx (vocab-macros-src) {:ns eval-ns})
+    {:ctx ctx :eval-ns eval-ns}))
 
 (defn- declared-in
   "The first ex-data with a `:declare/*` type along the cause chain of `e`."
@@ -1493,11 +1521,6 @@
           (for [[k e] hooks] (entry-op :def-hook e (get hook-fns k)))
           (when store-namespace [(entry-op :def-store-namespace store-namespace nil)])
           (entries :def-store-link store-links)))))
-
-(defn hook-fns
-  "Merged map of hook name -> its `:run` function, from the metadata of file `results`."
-  [results]
-  (into {} (map #(::hook-fns (meta %))) results))
 
 (defn collect
   "Runs `f` (a call of a reader, made AFTER its file finished evaluating) on a limited thread
@@ -2198,7 +2221,7 @@
    result of every file evaluated, the `vocab.*` ones they need first and each after those it
    requires. Raises like `read-project`, or with `:tolerant? true` isolates what fails in
    `:errors`. `opts` are those of `read-project` plus `:after-load`, a function that takes each
-   op a handler or a hook of these files declares when it runs."
+   op a handler or a hook of these files declares when it runs and returns what the db keeps."
   [host files {:keys [tolerant?] :as opts}]
   (if tolerant?
     (let [{:keys [evaluated errors]} (evaluate-tolerant host files opts)]

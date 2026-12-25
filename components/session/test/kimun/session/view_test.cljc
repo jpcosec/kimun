@@ -84,3 +84,42 @@
       (session/reload! one {:sources [source acting]})
       (is (= #{"a"} (heads-of one)))
       (finally (run! session/close! sessions)))))
+
+(deftest a-handler-says-what-an-expression-can-say
+  (let [body (str "(do (relation near \"N.\") (assert-prop acts/near x y)"
+                  " (t/r z (first (q {:r \"t/r\"}))) (t/r z {:anchor {:path \"a.md\" :locator []}}))")
+        file {:file "kimun/acts.clj"
+              :text (str "(ns acts (:require [t]))\n(def-plugin p {})\n(def-command p go {} (fn [_ _ _] " body "))\n")}
+        s (session/open {:sources [source file]})]
+    (try
+      (let [stored (first (:propositions (:db (session/snapshot s))))]
+        (session/dispatch! s "p" "go" [] {} {})
+        (is (= [["acts/near" {:term "y"}] ["t/r" {:proposition (:id stored)}] ["t/r" {:anchor {:path "a.md" :locator []}}]]
+               (mapv (juxt :r :b) (filter #(= "acts" (:context %)) (:propositions (:db (session/snapshot s))))))))
+      (finally (session/close! s)))))
+
+(deftest an-expression-returns-what-the-db-keeps
+  (let [s (session/open)
+        value #(:value (session/eval! s %))]
+    (try
+      (is (= {:relation "dep" :context nil :doc "D." :kind :property :at nil}
+             (select-keys (value "(relation dep \"D.\")") [:relation :context :doc :kind :at])))
+      (let [said (value "^{:by \"ana\" :reason \"seen\"} (dep a b)")]
+        (is (= {:r "dep" :a {:term "a"} :b {:term "b"} :context "kimun.session" :at nil :how :declared :by "ana" :reason "seen"}
+               (dissoc said :id)))
+        (is (= said (value "(dep a b)")) "said again, the one it had")
+        (is (= {:proposition (:id said)} (:b (value "(dep c (dep a b))")))))
+      (testing "a name computed at run time"
+        (value "(doseq [n [\"p\" \"q\"]] (def-relation n \"N.\") (assert-prop n x y))")
+        (is (= ["p" "q"] (mapv :r (value "(q {:a 'x})")))))
+      (finally (session/close! s)))))
+
+(deftest a-session-without-writes-refuses-them
+  (let [s (session/open {:allow-writes? false :sources [source]})
+        refused (fn [code] (try (session/eval! s code) nil (catch Exception e (:type (ex-data e)))))]
+    (try
+      (doseq [code ["(relation dep \"D.\")" "(assert-prop t/r x y)" "(type-of x T)" "(def-type T {:kind :term})" "(def-plugin p {})"
+                    "(d-transact! [{:op :def-plugin :name \"p\" :spec {}}])"]]
+        (is (= :eval/read-only (refused code)) code))
+      (is (= #{"a"} (set (:value (session/eval! s (str "(d-q " heads ")"))))))
+      (finally (session/close! s)))))
