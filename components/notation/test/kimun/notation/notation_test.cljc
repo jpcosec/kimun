@@ -7,31 +7,36 @@
    `notations`/`render-view` in a temporary project with a notation of its
    own."
   (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
-            [kimun.host.interface :as host]
-            [kimun.graph.interface.db :as db]
-            [kimun.session.interface.repl :as repl]
+            [kimun.session.interface.session :as session]
             [kimun.notation.notation :as n]
             [kimun.views.interface.views :as views]))
+
+(defn- load-forms
+  "The db of a session that loads `forms` as the declaration file of context `t`."
+  [forms]
+  (:db (session/snapshot
+        (session/open {:sources [{:file "kimun/t.clj"
+                                  :text (str/join "\n" (cons "(ns t)" (map pr-str forms)))}]}))))
 
 (def ^:private fixture
   "A state machine `Machine` with two substates and transitions between
    them, plus `Machine.Idle -dep.code.require-> Lib`, `Machine -documents-> Lib`, `UI.view.button` and
    `UI.panel` (the group `UI.view` is not a term)."
-  (:db (repl/eval-forms host/host (db/empty-db)
-                        '[(def-relation transitions_to "A state goes to another.")
-                          (def-relation dep.code "Code dependency.")
-                          (def-relation dep.code.require "A requires B.")
-                          (def-relation documents "A documents B.")
-                          (assert-prop transitions_to Machine.Idle Machine.Running)
-                          (assert-prop transitions_to Machine.Running Machine.Idle)
-                          (assert-prop dep.code.require Machine.Idle Lib)
-                          (assert-prop documents Machine Lib)
-                          (assert-prop documents UI.view.button UI)
-                          (assert-prop documents UI.panel UI)]
-                        {:context "t" :at {:file "t.clj" :line 1}})))
+  (load-forms
+        '[(def-relation transitions_to "A state goes to another.")
+          (def-relation dep.code "Code dependency.")
+          (def-relation dep.code.require "A requires B.")
+          (def-relation documents "A documents B.")
+          (assert-prop transitions_to Machine.Idle Machine.Running)
+          (assert-prop transitions_to Machine.Running Machine.Idle)
+          (assert-prop dep.code.require Machine.Idle Lib)
+          (assert-prop documents Machine Lib)
+          (assert-prop documents UI.view.button UI)
+          (assert-prop documents UI.panel UI)]))
 
 (defn- err-type [f] (:type (ex-data (try (f) (catch Exception e e)))))
 

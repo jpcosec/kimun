@@ -190,3 +190,25 @@
                           (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/rel\" :a (quote a) :b \"lit\" :context \"vocab.ex\"}])")))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"requires a literal object"
                           (session/eval! s "(d-transact! [{:op :assert :r \"vocab.ex/tag\" :a (quote a) :b (quote b) :context \"vocab.ex\"}])")))))
+
+(deftest listing-forms-answer-what-was-declared
+  (let [s (session/open)]
+    (session/eval! s "(def-relation depends-on \"A depends on B.\")")
+    (session/eval! s "(def-type UI.view {:kind :markdown})")
+    (session/eval! s "(def-plugin docs {:doc \"Docs plugin\"})")
+    (session/eval! s "(def-command docs check {:doc \"Check docs\"})")
+    (session/eval! s "(def-command docs/status {:doc \"Status docs\"})")
+    (session/eval! s "(do (depends-on svc.api db.core) (type-of (files \"docs/*.md\") Doc))")
+    (let [value #(:value (session/eval! s %))]
+      (testing "`do` leaves every form in the db and answers the last one"
+        (is (= 1 (count (value "(do (def-relation uses \"A uses B.\") (q {:r \"depends-on\"}))")))))
+      (is (contains? (value "(relations)") "depends-on"))
+      (is (contains? (value "(types)") "UI.view"))
+      (is (contains? (value "(plugins)") "docs"))
+      (is (= #{"docs/check" "docs/status"} (set (keys (value "(commands \"docs\")")))))
+      (is (= 1 (count (value "(typed {:kind :files})"))))
+      (is (= [:files] (mapv :via (:results (value "(about-path \"docs/spec.md\")")))))
+      (is (some #(= "svc" (:term %)) (value "(terms)")))
+      (is (some #(= "(def-relation r doc)" (:form %)) (value "(help)")))
+      (is (= :db.type/ref (get-in (value "(d-schema)") [:prop/a :db/valueType])))
+      (is (= ["db.core"] (vec (value "(d-q [:find [?t ...] :where [?p :prop/b ?b] [?b :term/name ?t] [?p :prop/r \"depends-on\"]])")))))))

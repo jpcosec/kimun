@@ -18,7 +18,6 @@
             [kimun.sdk.interface :as sdk]
             [kimun.search.interface.sdk :as search-sdk]
             [kimun.semantic-engine.interface.sdk :as semantic-engine-sdk]
-            [kimun.session.interface.repl :as repl]
             [kimun.session.interface.sdk :as session-sdk]
             [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.source-reading.interface.sdk :as source-reading-sdk]
@@ -56,7 +55,7 @@
 (def fns
   "The SDK of the sessions of a test: context -> symbol -> function (`:sdk` of
    `kimun.project-session.interface/open-project-session`)."
-  (sdk/compose groups repl/help-entries))
+  (sdk/compose groups session-sdk/help-entries))
 
 (def base
   "The `base` argument of `kimun.command.interface/run` for a test."

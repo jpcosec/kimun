@@ -26,7 +26,7 @@
             [kimun.typed-document.interface :as typed-document]
             [kimun.scxml.interface :as scxml]
             [kimun.session.engine :as engine]
-            [kimun.session.repl :as repl]
+            [kimun.session.sdk :as sdk]
             [kimun.graph.interface.shape-form :as shape-form]
             [kimun.graph.interface.types :as types]
             [sci.core :as sci])
@@ -781,7 +781,7 @@
                            ([] (scxml/check-changes (:db @(get-state))))
                            ([prop-or-id] (scxml/check-change (:db @(get-state)) prop-or-id)))
      'summary    (fn [] (db/summary (:db @(get-state))))
-     'help       (fn [] repl/help-entries)}))
+     'help       (fn [] sdk/help-entries)}))
 
 (defn- vocab-macros-src
   "SCI source registering DSL macros in `ns-sym`."

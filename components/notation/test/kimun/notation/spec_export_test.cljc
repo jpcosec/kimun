@@ -12,37 +12,41 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
-            [kimun.host.interface :as host]
-            [kimun.graph.interface.db :as db]
-            [kimun.session.interface.repl :as repl]
+            [kimun.session.interface.session :as session]
             [kimun.notation.notation :as n]
             [kimun.notation.spec-export :as se]
             [kimun.views.interface.views :as views]
             [kimun.notation.spec-read :as spec-read]))
 
+(defn- load-forms
+  "The db of a session that loads `forms` as the declaration file of context `t`."
+  [forms]
+  (:db (session/snapshot
+        (session/open {:sources [{:file "kimun/t.clj"
+                                  :text (str/join "\n" (cons "(ns t)" (map pr-str forms)))}]}))))
+
 (def ^:private fixture
   "A state machine `Machine` (a term) with two substates, a component
    `App` with `App.Api -calls-> App.Store`, classes `Shape.*` whose
    inheritance closes a cycle, and an activity `Flow.*` with a decision."
-  (:db (repl/eval-forms host/host (db/empty-db)
-                        '[(def-relation transitions_to "A state goes to another.")
-                          (def-relation documents "A documents B.")
-                          (def-relation calls "A calls B.")
-                          (def-relation inheritance "A inherits from B.")
-                          (def-relation next "A goes to B.")
-                          (def-relation branch "A branches to B.")
-                          (assert-prop transitions_to Machine.Idle Machine.Running)
-                          (assert-prop transitions_to Machine.Running Machine.Idle)
-                          (assert-prop documents Machine Machine.Idle)
-                          (assert-prop calls App.Api App.Store)
-                          (assert-prop documents App App.Api)
-                          (assert-prop inheritance Shape.Circle Shape.Base)
-                          (assert-prop inheritance Shape.Base Shape.Circle)
-                          (assert-prop next Flow.Start Flow.Check)
-                          (assert-prop branch Flow.Check Flow.Ok)
-                          (assert-prop branch Flow.Check Flow.Fail)
-                          (assert-prop next Flow.Ok Flow.Done)]
-                        {:context "t" :at {:file "t.clj" :line 1}})))
+  (load-forms
+        '[(def-relation transitions_to "A state goes to another.")
+          (def-relation documents "A documents B.")
+          (def-relation calls "A calls B.")
+          (def-relation inheritance "A inherits from B.")
+          (def-relation next "A goes to B.")
+          (def-relation branch "A branches to B.")
+          (assert-prop transitions_to Machine.Idle Machine.Running)
+          (assert-prop transitions_to Machine.Running Machine.Idle)
+          (assert-prop documents Machine Machine.Idle)
+          (assert-prop calls App.Api App.Store)
+          (assert-prop documents App App.Api)
+          (assert-prop inheritance Shape.Circle Shape.Base)
+          (assert-prop inheritance Shape.Base Shape.Circle)
+          (assert-prop next Flow.Start Flow.Check)
+          (assert-prop branch Flow.Check Flow.Ok)
+          (assert-prop branch Flow.Check Flow.Fail)
+          (assert-prop next Flow.Ok Flow.Done)]))
 
 (defn- drawn [spec nid]
   (n/resolve-view (views/view-data fixture spec) (n/notation {} nid)))
@@ -147,12 +151,11 @@
            (get-in (se/export-check (drawn {:hierarchy "Shape"} "uml-class") {} spec-read/read-spec)
                    [:projection :lost]))))
   (testing "a class diagram has no containment: the nest links are listed as lost"
-    (let [d (:db (repl/eval-forms host/host (db/empty-db)
-                                  '[(def-relation inheritance "A inherits from B.")
-                                    (def-relation documents "A documents B.")
-                                    (assert-prop inheritance Shape.Circle Shape.Base)
-                                    (assert-prop documents Shape Shape.Circle)]
-                                  {:context "t" :at {:file "t.clj" :line 1}}))
+    (let [d (load-forms
+                  '[(def-relation inheritance "A inherits from B.")
+                    (def-relation documents "A documents B.")
+                    (assert-prop inheritance Shape.Circle Shape.Base)
+                    (assert-prop documents Shape Shape.Circle)])
           r (n/resolve-view (views/view-data d {:hierarchy "Shape"}) (n/notation {} "uml-class"))]
       (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]}
              (get-in (se/export-check r {} spec-read/read-spec) [:projection :lost])))
