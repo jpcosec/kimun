@@ -269,12 +269,18 @@ include:
   paths:
   - desk/tasks/task-http-solo-traduce-entre-la-red-y-los-componentes.md
   - desk/tasks/task-tres-bricks-con-el-nombre-de-lo-que-hacen.md
+  - desk/tasks/task-eval-ve-los-documentos-que-cambiaron.md
+  - desk/tasks/task-guardar-revertir-y-consultar-dicen-lo-que-paso.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-http-solo-traduce-entre-la-red-y-los-componentes/preflight-1.md
     name: review-task-http-solo-traduce-entre-la-red-y-los-componentes-preflight-1
   - path: desk/reviews/task-tres-bricks-con-el-nombre-de-lo-que-hacen/preflight-1.md
     name: review-task-tres-bricks-con-el-nombre-de-lo-que-hacen-preflight-1
+  - path: desk/reviews/task-eval-ve-los-documentos-que-cambiaron/preflight-1.md
+    name: review-task-eval-ve-los-documentos-que-cambiaron-preflight-1
+  - path: desk/reviews/task-guardar-revertir-y-consultar-dicen-lo-que-paso/preflight-1.md
+    name: review-task-guardar-revertir-y-consultar-dicen-lo-que-paso-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:

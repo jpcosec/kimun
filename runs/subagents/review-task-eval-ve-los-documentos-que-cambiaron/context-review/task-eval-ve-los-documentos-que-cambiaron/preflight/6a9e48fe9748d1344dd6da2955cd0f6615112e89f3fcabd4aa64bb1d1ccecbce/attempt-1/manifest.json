@@ -1,0 +1,28 @@
+{
+  "key": "task-eval-ve-los-documentos-que-cambiaron",
+  "kind": "preflight",
+  "input_sha256": "6a9e48fe9748d1344dd6da2955cd0f6615112e89f3fcabd4aa64bb1d1ccecbce",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T09:41:50+00:00",
+  "finished": "2026-12-25T09:42:02+00:00"
+}
