@@ -118,13 +118,13 @@
    or the `:type` of its error."
   [["a Datalog query while loading"
     (str header "(dep a b)\n(when (seq (d-q [:find ?p :where [?p :prop/r _]])) (dep c d))")
-    subjects ["a"] ["a" "c"]]
+    subjects :declare/query-at-load ["a" "c"]]
    ["`about` while loading"
     (str header "(dep a b)\n(when (seq (:results (about 'a))) (dep c d))")
-    subjects ["a"] ["a" "c"]]
+    subjects :declare/query-at-load ["a" "c"]]
    ["the names of `relations` while loading"
     (str header "(when (contains? (relations) \"dep\") (dep c d))")
-    subjects ["c"] []]
+    subjects :declare/query-at-load []]
    ["a blank :reason"
     (str header "^{:reason \"\"} (dep a b)")
     subjects :declare/bad-arg ["a"]]
@@ -161,23 +161,26 @@
              {:declaration (attempt #(look (read-one text)))
               :session (attempt #(look (load-one text)))})))))
 
-(deftest definitions-inherit-the-provenance-of-the-ns-only-in-session
+(deftest definitions-inherit-the-provenance-of-the-ns
   (let [sources [{:file "p.clj" :text "(ns p {:how :observed :by \"scan\"})\n(def-type T {:kind :term})\n(def-view v \"V.\" {:focus \"x\"})"}]
         provenance (fn [entries] (mapv (juxt :how :by) entries))
         result (first (filter (comp #{"p"} :context) (:results (declared sources))))
         db (live-db sources)]
     (doseq [k [:types :views]]
       (testing k
-        (is (= [[:declared nil]] (provenance (vals (get result k)))))
-        (is (= [[:observed "scan"]] (provenance (in-contexts #{"p"} (vals (get db k))))))))))
+        (is (= [[:observed "scan"]]
+               (provenance (vals (get result k)))
+               (provenance (in-contexts #{"p"} (vals (get db k))))))))))
 
-(deftest a-proposition-of-an-imported-helper-is-lost-by-declaration
-  ;; `named` is defined in base.clj, line 3, and used in app.clj, line 2: declaration drops what
-  ;; it emits, and session keeps it with the file of the use and the line of the definition.
+(deftest a-proposition-of-an-imported-helper-belongs-to-the-file-that-calls-it
+  ;; `named` is defined in base.clj, line 3, and used in app.clj, line 2: declaration gives the
+  ;; line of the call; session, that of the definition.
   (let [sources [{:file "base.clj" :text "(ns base)\n(relation label \"L.\")\n(defn named [x s] (label x s))"}
                  {:file "app.clj" :text "(ns app (:require [base :as b]))\n(b/named 'x \"equis\")"}]
-        {:keys [contexts results]} (declared sources)]
-    (is (= [] (vec (mapcat :propositions results))))
-    (is (= [{:r "base/label" :context "app" :at {:file "app.clj" :line 3}}]
-           (mapv #(select-keys % [:r :context :at])
-                 (in-contexts contexts (:propositions (live-db sources))))))))
+        {:keys [contexts results]} (declared sources)
+        shown (fn [propositions] (mapv #(select-keys % [:id :r :context :at]) propositions))
+        id (:id (first (mapcat :propositions results)))]
+    (is (= [{:id id :r "base/label" :context "app" :at {:file "app.clj" :line 2}}]
+           (shown (mapcat :propositions results))))
+    (is (= [{:id id :r "base/label" :context "app" :at {:file "app.clj" :line 3}}]
+           (shown (in-contexts contexts (:propositions (live-db sources))))))))

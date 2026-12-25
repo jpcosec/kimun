@@ -57,21 +57,16 @@ Además `declaration` repite validaciones que `graph` hace al transactar: R/A/B 
 
 | Caso | `declaration` | `session` | |
 |---|---|---|---|
-| consulta durante la carga (`q`, `d-q`, `about`) | respuestas vacías o fijas | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición que `declaration` no ve |
-| proposición que emite una función auxiliar de otro archivo | **se pierde sin aviso** | queda en el contexto que la usa, con el archivo del uso y la línea de la definición | [C] |
-| nombre sin comillas en una consulta, `(q {:r dep})`, y reglas de `d-q` | las acepta desde 2026-12-24; antes rechazaba el archivo | las acepta | [C] |
-| `(relations)` durante la carga | claves locales (`dep`) | claves con contexto (`p/dep`) | [C]: el mismo `when` da una proposición solo en `declaration` |
-| `:how` y `:by` del `ns` en tipos, plugins, comandos, vistas, proyecciones y hooks | los ignora: `:declared` y el autor de la forma | los hereda | [C] en tipos, vistas y proyecciones; [L] en el resto |
+| consulta durante la carga (`q`, `d-q`, `about`, `relations`) | error `:declare/query-at-load` | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición |
+| línea de lo que declara una función auxiliar de otro archivo | la de la llamada | la de la definición, con el archivo del uso | [C] |
 | `^{:reason ""}` | error | la acepta | [C] |
-| proposición repetida con `:reason` | la pierde | la guarda en `:also-at` | [C] |
 | `(generated "../x" …)` | error | la acepta | [C] |
 | `(ns user)` y otros nombres reservados | error | lo acepta | [C] |
 | segundo `ns` en un archivo | `declare/no-context` | falla con otro error | [C] |
 | errores | `:declare/*` con archivo y línea | `:session/*`, `:db/*`, `:action/*`, a menudo sin línea | [C] |
 | tiempo máximo por archivo | `run-limited` | no tiene | [L] |
 | `reading`, recetas de `generated` | las registra | las ignora | [L] |
-| `:run` de un hook | la descarta (`def-hook!` 639) | la guarda en `:hook-fns` | [L] |
-| consultas dentro de un handler, después de cargar | respuestas vacías | la base viva (`eval-active?`) | [L] |
+| consultas dentro de un handler, después de cargar | las de `:query-fns`; sin ellas, respuestas vacías | la base viva (`eval-active?`) | [L] |
 | archivos rotos con `:tolerant?` | `read-project-tolerant` | revierte el estado del archivo | [L] |
 
 En un proyecto abierto lo que `declaration` rechaza no llega a `session`, porque va primero. Con
@@ -114,13 +109,13 @@ reemplaza un `transact` y no las 12 llamadas a `transact-one!` [C].
 4. `eval!` usa los macros de `declaration`.
 5. Se borra el evaluador de `repl.cljc`.
 
-### Por decidir
+### Decidido por el dueño, 2026-12-25
 
-**¿Una declaración puede consultar la base mientras se carga?** Recomiendo que no: que `q` y las demás
-den error durante la carga y funcionen dentro de handlers, hooks y recetas. El resultado deja de depender
-del orden de los archivos, y las consultas en la carga tampoco encajan con `publish!`, que escribe todo en
-una transacción. No encontré ninguna declaración de `kimun/` que lo haga [C, por texto]; proyectos de
-afuera no los miré.
+- **Una declaración no consulta la base mientras se carga:** `q` y las demás dan error durante la carga y
+  funcionan dentro de handlers, hooks, recetas y lecturas. El resultado no depende del orden de los archivos.
+- **Cambia lo que ve un proyecto existente:** lo que declara una función auxiliar importada aparece en el
+  archivo que la llama; las definiciones heredan `:how` y `:by` del `ns`; y `session` pasa a rechazar un
+  contexto reservado, una ruta de `generated` fuera del proyecto y una `:reason` en blanco.
 
 ## Quién lee `(:db @state)` en `session`
 

@@ -192,6 +192,34 @@
       (get-in s [:relations (subs r-str (inc (count ctx)))])
       :else (get-in s [:relations r-str]))))
 
+(def ^:dynamic *evaluating*
+  "The state atom of the file whose text is being evaluated in this thread (its `:form-line`
+   is the line of the top-level form under way), nil once it is loaded. A helper imported from
+   another file closes over the state of that other file, already closed: this one says which
+   file is calling it."
+  nil)
+
+(defn- home
+  "`[st line]` where something declared through `st` at `line` belongs: the file being evaluated
+   at its current form when a helper imported from another file declares it, else as given."
+  [st line]
+  (let [cur *evaluating*]
+    (if (and cur (not (identical? cur st)))
+      [cur (:form-line @cur)]
+      [st line])))
+
+(defn- after-load
+  "The query `f`, named `nm`, refusing to run while a file is evaluated: a declaration does not
+   depend on the others nor on their order (owner, 2026-12-25). Handlers, hooks, recipes and
+   readers run after the load and may use it."
+  [nm f]
+  (fn [& args]
+    (when-let [cur *evaluating*]
+      (fail :declare/query-at-load
+            (str "`" nm "` cannot be called while the file is loading: use it inside a command handler, a hook, a recipe or a reader")
+            (:form-line @cur) {:name (str nm)}))
+    (apply f args)))
+
 (defn- check-rab!
   "Enforces R/A/B on relation `r-str` and normalized object `b'` using known
    relation `:kind` entries on `st`."
@@ -222,11 +250,14 @@
    the namespace's `:how`, e.g. `:observed`), or `:observed` by `*observer*` when
    it goes to a `collect` sink. Enforces R/A/B on `r` and `b'`. A declared one
    carries the `:reason` and `:replaces` of its form (`note`, not part of `:id`), also when it
-   repeats an earlier one (in its `:also-at` entry)."
+   repeats an earlier one (in its `:also-at` entry). What an imported helper emits belongs
+   to the file that calls it (`home`)."
   ([st r line a' b' by] (emit-nodes! st r line a' b' by nil))
   ([st r line a' b' by note]
-  (let [{:keys [context file host ns-how ns-by]} @st
-        _ (check-rab! st r line b')
+  (let [defining st
+        [st line] (home st line)
+        _ (check-rab! defining r line b')
+        {:keys [context file host ns-how ns-by]} @st
         tgt (or *sink* st)
         [how by] (if *sink*
                    [:observed *observer*]
@@ -495,7 +526,7 @@
       (fail :declare/bad-type
             (str file ":" line ": invalid `def-type` `" type-str "`: " (:error check))
             line {:file file :name type-str :error (:error check)}))
-    (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+    (let [entry {:name type-str :spec spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st (fn [s]
                   (-> s
                       (assoc-in [:types type-str] entry)
@@ -528,8 +559,7 @@
                :kind (types/node-kind target-node)
                :at {:file file :line line}
                :context (str (:context @st))
-               :how :declared
-               :by by}]
+               :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
     (when-not *sink*
       (swap! st update :type-bindings (fnil conj []) entry))
     (emit-nodes! st "isa" line target-node {:term type-str} by)))
@@ -558,7 +588,7 @@
       (fail :declare/bad-plugin
             (str file ":" line ": invalid `def-plugin` `" plugin-str "`: " (:error check))
             line {:file file :name plugin-str :error (:error check)}))
-    (let [entry {:name plugin-str :spec (dissoc spec :handler) :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+    (let [entry {:name plugin-str :spec (dissoc spec :handler) :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st assoc-in [:plugins plugin-str] entry)
       entry)))
 
@@ -588,7 +618,7 @@
     (when-not (and (string? doc) (not (str/blank? doc)))
       (bad "needs a non-empty docstring: (def-view name \"doc\" {:focus ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-view-spec spec))
-    (let [entry {:name view-str :doc doc :spec spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+    (let [entry {:name view-str :doc doc :spec spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st assoc-in [:views view-str] entry)
       entry)))
 
@@ -619,7 +649,7 @@
     (when-not (and (string? doc) (not (str/blank? doc)))
       (bad "needs a non-empty docstring: (def-projection name \"doc\" {:class ...})"))
     (let [norm-spec (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-projection-spec spec))
-          entry {:name proj-str :doc doc :spec norm-spec :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+          entry {:name proj-str :doc doc :spec norm-spec :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st assoc-in [:projections proj-str] entry)
       entry)))
 
@@ -651,7 +681,7 @@
     (when-not (and (string? doc) (not (str/blank? doc)))
       (bad "needs a non-empty docstring: (def-hook name \"doc\" {:on #{:manual} ...})"))
     (err/rescue (fn [e] (bad (ex-message e))) (kdb/check-hook-spec spec))
-    (let [entry {:name hook-str :doc doc :spec (dissoc spec :run) :at {:file file :line line} :context (str (:context @st)) :how :declared :by by}]
+    (let [entry {:name hook-str :doc doc :spec (dissoc spec :run) :at {:file file :line line} :context (str (:context @st)) :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st #(-> % (assoc-in [:hooks hook-str] entry) (assoc-in [:hook-fns hook-str] (:run spec))))
       entry)))
 
@@ -725,8 +755,7 @@
                  :spec (dissoc spec :handler)
                  :at {:file file :line line}
                  :context ctx
-                 :how :declared
-                 :by by}]
+                 :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
       (swap! st assoc-in [:commands cmd-key] entry)
       (when handler
         (swap! st assoc-in [:command-handlers cmd-key] handler))
@@ -881,7 +910,8 @@
    the namespace of the calling process unless told otherwise, so the
    evaluation is pinned to this one by `read-declarations`). `query-fns`
    (`{symbol fn}`, `q`, `d-q` and `d-pull` included) replaces the queries that
-   answer from this file alone; the words that declare always win."
+   answer from this file alone; the words that declare always win. No query runs
+   while the file loads (`after-load`)."
   [st context extra-namespaces query-fns]
   (let [ro-query-fns
         {'d-schema  (fn [] {})
@@ -926,8 +956,8 @@
      {:readers literal/tag-reader
       :namespaces (merge extra-namespaces
                          {'clojure.core {'parse-long parse-long}
-                          context (merge ro-query-fns
-                                         (dissoc query-fns 'q 'd-q 'd-pull)
+                          context (merge (into {} (map (fn [[nm f]] [nm (after-load nm f)]))
+                                               (merge ro-query-fns (dissoc query-fns 'q 'd-q 'd-pull)))
                                          {'relation  (relation-macro st)
                                           'at        at-fn
                                           'files     files-fn
@@ -935,21 +965,21 @@
                                           'reading   (reading-macro st)})
                           'kimun.declare.impl {'emit                   (fn [r line args st' by note] (emit! st' r line (first args) (second args) by note))
                                                'define                 (fn [r doc line st' by opts] (define! st' r doc line by opts))
-                                               'generated              (fn [st' path recipe line recipe-name] (generate! st' path recipe line recipe-name))
-                                               'generated-set          (fn [st' pattern path-fn recipe line recipe-name] (generated-set! st' pattern path-fn recipe line recipe-name))
-                                               'reading                (fn [st' conjunto f line ids?] (reading! st' conjunto f line ids?))
-                                               'def-type               (fn [st' nm spec line by] (def-type! st' nm spec line by))
-                                               'type-of                (fn [st' target type-nm line by] (type-of! st' target type-nm line by))
-                                               'def-plugin             (fn [st' nm spec line by] (def-plugin! st' nm spec line by))
-                                               'def-command            (fn [st' line args by] (def-command! st' line args by))
-                                               'def-view               (fn [st' nm doc spec line by] (def-view! st' nm doc spec line by))
-                                               'def-projection         (fn [st' nm doc spec line by] (def-projection! st' nm doc spec line by))
-                                               'def-hook               (fn [st' nm doc spec line by] (def-hook! st' nm doc spec line by))
-                                               'store-namespace        (fn [st' p opts line by] (store-namespace! st' p opts line by))
-                                               'store-link             (fn [st' p opts line by] (store-link! st' p opts line by))
-                                               'ro-q                   (get query-fns 'q (fn [& _] (:props @st)))
-                                               'ro-dq                  (get query-fns 'd-q (fn [& _] #{}))
-                                               'ro-dpull               (get query-fns 'd-pull (fn [_ _] nil))
+                                               'generated              (fn [st' path recipe line recipe-name] (let [[st' line] (home st' line)] (generate! st' path recipe line recipe-name)))
+                                               'generated-set          (fn [st' pattern path-fn recipe line recipe-name] (let [[st' line] (home st' line)] (generated-set! st' pattern path-fn recipe line recipe-name)))
+                                               'reading                (fn [st' conjunto f line ids?] (let [[st' line] (home st' line)] (reading! st' conjunto f line ids?)))
+                                               'def-type               (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-type! st' nm spec line by)))
+                                               'type-of                (fn [st' target type-nm line by] (let [[st' line] (home st' line)] (type-of! st' target type-nm line by)))
+                                               'def-plugin             (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-plugin! st' nm spec line by)))
+                                               'def-command            (fn [st' line args by] (let [[st' line] (home st' line)] (def-command! st' line args by)))
+                                               'def-view               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-view! st' nm doc spec line by)))
+                                               'def-projection         (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-projection! st' nm doc spec line by)))
+                                               'def-hook               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-hook! st' nm doc spec line by)))
+                                               'store-namespace        (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-namespace! st' p opts line by)))
+                                               'store-link             (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-link! st' p opts line by)))
+                                               'ro-q                   (after-load 'q (get query-fns 'q (fn [& _] (:props @st))))
+                                               'ro-dq                  (after-load 'd-q (get query-fns 'd-q (fn [& _] #{})))
+                                               'ro-dpull               (after-load 'd-pull (get query-fns 'd-pull (fn [_ _] nil)))
                                                'expand-q               expand-q
                                                'expand-d-q             expand-d-q
                                                'expand-d-pull          expand-d-pull
@@ -1182,6 +1212,23 @@
           (str "(defmacro " n " [& args] (kimun.declare.impl/expand-as 'vocab.canon/" n " &form &env args resolve))"))
         (sort canon-rels))))
 
+(defn- eval-text
+  "Evaluates `text` in `ctx`, pinned to the namespace `context`, one top-level form at a time,
+   leaving the line of each in `:form-line` of `st`. The loop runs inside `eval-string+` because
+   that is what binds sci's current namespace."
+  [ctx st context text]
+  (let [forms (sci/reader (str text))
+        run (fn []
+              (loop []
+                (let [form (sci/parse-next ctx forms {:eof ::eof})]
+                  (when-not (= ::eof form)
+                    (swap! st assoc :form-line (or (:line (meta form)) (:form-line @st)))
+                    (sci/eval-form ctx form)
+                    (recur)))))
+        outer (sci/merge-opts ctx {:namespaces {'kimun.declare.impl {'eval-forms run}}})]
+    (binding [*evaluating* st]
+      (sci/eval-string+ outer "(kimun.declare.impl/eval-forms)" {:ns (sci/create-ns context nil)}))))
+
 (defn- evaluate-file
   "Evaluates one file whose `info` (from `scan`) is known; `imports` are the
    required contexts `[{:context sym :names [relation-name…] :rel-kinds {…} :refer […]}]`.
@@ -1252,7 +1299,7 @@
                          (into {} (for [{c :context rk :rel-kinds} imports
                                         [r-name k] rk]
                                     [(str c "/" r-name) k])))
-         st (atom {:file file :host host :context (:context info) :relations {} :props [] :index {}
+         st (atom {:file file :host host :context (:context info) :form-line 1 :relations {} :props [] :index {}
                    :generated [] :generated-sets [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
                    :commands {} :command-handlers {} :hook-fns {} :referred referred :referred-helpers referred-helpers
                    :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
@@ -1296,7 +1343,7 @@
                           (sci/eval-string+ ctx (vocab-macros-src) {:ns (sci/create-ns context nil)})
                           ;; the whole text, ns form included, pinned to the context namespace; sci
                           ;; resolves the `:require`s against the macros and helpers defined in required namespaces
-                          (sci/eval-string+ ctx (str text) {:ns (sci/create-ns context nil)})
+                          (eval-text ctx st context text)
                           (let [pubs (:val (sci/eval-string+ ctx (str "(ns-publics '" context ")") {:ns (sci/create-ns context nil)}))]
                             (into {}
                                   (keep (fn [[sym v]]
@@ -1306,7 +1353,7 @@
                                                      (fn? @v))
                                             [sym @v])))
                                   pubs))))
-           (catch Throwable e (rethrow e file 1)))]
+           (catch Throwable e (rethrow e file (:form-line @st))))]
      (let [{:keys [relations props generated generated-sets readings types type-bindings plugins commands command-handlers hook-fns views projections hooks store-namespace store-links]} @st
            recipes (reduce (fn [acc e] (if (some #(and (= (:path e) (:path %)) (identical? (:fn e) (:fn %))) acc) acc (conj acc e)))
                            [] generated)
