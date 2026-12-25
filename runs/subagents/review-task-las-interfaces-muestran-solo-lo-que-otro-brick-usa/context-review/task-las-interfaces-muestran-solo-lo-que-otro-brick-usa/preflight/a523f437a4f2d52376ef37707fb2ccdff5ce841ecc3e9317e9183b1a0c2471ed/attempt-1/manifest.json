@@ -1,0 +1,28 @@
+{
+  "key": "task-las-interfaces-muestran-solo-lo-que-otro-brick-usa",
+  "kind": "preflight",
+  "input_sha256": "a523f437a4f2d52376ef37707fb2ccdff5ce841ecc3e9317e9183b1a0c2471ed",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T05:51:23+00:00",
+  "finished": "2026-12-25T05:51:30+00:00"
+}

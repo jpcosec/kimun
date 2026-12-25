@@ -86,7 +86,7 @@
         {:keys [status known file activity reason] :as res}
         (ops-models/add-field! (:sdk opts) cwd {:model model :term term :placement placement
                                                 :key k :title title
-                                                :actor (str (or (:by opts) "kimun-cli"))})]
+                                                :actor (:by opts)})]
     (case status
       :unknown (unknown-model model known)
       :already-read (cli-args/usage! "models" "add-field"
@@ -120,7 +120,7 @@
         term (str/replace (str/trim (str term)) #"^:" "")
         {:keys [status known file activity reason] :as res}
         (ops-models/remove-field! (:sdk opts) cwd {:model model :term term
-                                                   :actor (str (or (:by opts) "kimun-cli"))})]
+                                                   :actor (:by opts)})]
     (case status
       :unknown (unknown-model model known)
       :not-read (cli-args/usage! "models" "remove-field"

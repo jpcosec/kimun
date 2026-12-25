@@ -14,7 +14,6 @@
             [kimun.mcp.mcp :as mcp]
             [kimun.session-command.interface :as plugin]
             [kimun.project-session.interface :as project-session]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]))
 
 (def ^:private test-sdk
@@ -118,6 +117,7 @@
             d-res (get-json "/api/author/document?path=src/core.clj")
             e-ro (post-json "/api/eval" {:code "(write-file! \"guide.md\" \"nope\")" :write false})
             s-res (post-json "/api/author/save" {:path "guide.md"
+                                                 :expected_hash (get-in (get-json "/api/author/document?path=guide.md") [:body :data :value :content-hash])
                                                  :blocks [{:id "b-0" :content "# Guia"}
                                                           {:id "b-1" :content "Nuevo."}
                                                           {:id "b-2" :content "## Detalles"}
@@ -149,6 +149,34 @@
   [f]
   (let [d (.digest (java.security.MessageDigest/getInstance "SHA-256") (fs/read-all-bytes f))]
     (apply str (map #(format "%02x" (bit-and % 0xff)) d))))
+
+(deftest web-save-over-an-existing-file-needs-the-hash-of-what-was-read
+  (let [dir (setup-sample-project)
+        guide (str (fs/path dir "guide.md"))]
+    (try
+      (let [h (http/handler http/routes {:cwd (str dir) :env {} :sdk 'kimun.service.sdk/fns})
+            save (fn [payload]
+                   (let [r (h {:request-method :post
+                               :uri "/api/author/save"
+                               :headers {"host" "127.0.0.1" "content-type" "application/json"}
+                               :body (json/generate-string payload)})]
+                     {:status (:status r) :body (json/parse-string (:body r) true)}))
+            read-hash (sha256-of-file guide)
+            before (slurp guide)]
+        (doseq [body [{:content "pisado"} {:blocks [{:content "pisado"}]}
+                      {:content "pisado" :expected_hash (apply str (repeat 64 "0"))}
+                      {:blocks [{:content "pisado"}] :expected-hash (apply str (repeat 64 "0"))}]]
+          (let [r (save (assoc body :path "guide.md"))]
+            (is (= 409 (:status r)) (pr-str body (:body r)))
+            (is (= "authoring/conflict" (get-in r [:body :error :type])))
+            (is (= before (slurp guide)) "nothing written")))
+        (is (= 200 (:status (save {:path "guide.md" :content "# Uno\n" :expected_hash read-hash}))))
+        (is (= "# Uno\n" (slurp guide)))
+        (is (= 409 (:status (save {:path "guide.md" :content "# Dos\n" :expected_hash read-hash}))) "the second save of one read")
+        (is (= 200 (:status (save {:path "nuevo.md" :content "# Nuevo\n"}))) "a new file needs none")
+        (is (= 409 (:status (save {:path "nuevo.md" :content "# Otro\n"})))))
+      (finally
+        (fs/delete-tree dir)))))
 
 (deftest authoring-writes-reject-stale-expected-hash
   (let [dir (setup-sample-project)
@@ -720,7 +748,7 @@
                "      (when-let [t (get f \"title\")]\n"
                "        (has-title (symbol (get f \"id\")) t)))))\n"))
     (try
-      (let [opened (project-session/open-project-session dir {:sdk test-sdk :engine-kind :memory})
+      (let [opened (project-session/open-project-session dir {:sdk test-sdk :memory true})
             sess (:session opened)]
         (try
           (testing "non-declaration writes update the live session incrementally and match a fresh open"
@@ -756,18 +784,15 @@
                 (is (= (prop-sig (:session fresh)) (prop-sig sess)))
                 (finally
                   (session/close! (:session fresh))))))
-          (testing "MemoryEngine lazy indexes answer d-q, d-pull, and verify accurately"
-            (let [eng (get-in @(:state sess) [:engine])
-                  dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")
-                  ver (kimun.package-contract.interface/verify eng (:db (session/snapshot sess)))]
-              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))
-              (is (true? (:ok ver)))))
+          (testing "d-q answers over what the writes left"
+            (let [dq-res (session/eval! sess "(d-q [:find [?t ...] :where [?p :prop/r \"demo.model/has-title\"] [?p :prop/b ?b] [?b :entity/label ?t]])")]
+              (is (every? #(contains? (set (:value dq-res)) %) ["Zero" "Updated" "Second" "Three" "Four"]))))
           (finally
             (session/close! sess))))
       (finally
         (fs/delete-tree dir)))))
 
-(deftest vocab-merkle-snapshot-cache-parity
+(deftest opening-the-same-sources-twice-says-the-same
   (let [src [{:file "kimun/model.clj"
               :text "(ns demo.vmodel (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n(rdf/type MyThing rdfs/Class)\n"}]
         cold (session/open {:sources src})

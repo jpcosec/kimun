@@ -2,7 +2,7 @@
   "SDK functions that plan amendments: what an edit degrades and the form that amends a proposition."
   (:require [kimun.amendment.interface.amend :as amend]
             [kimun.amendment.interface.propagate :as propagate]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.source-reading.interface.project :as project]))
 
 (def ^:private catalog

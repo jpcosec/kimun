@@ -3,7 +3,7 @@
    `git merge-file` vs `projection/merge3`)."
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
-            [kimun.projection.interface.merge :as merge-lib]
+            [kimun.versioned-write.interface.merge :as merge-lib]
             [kimun.project-files.interface.project-files :as grep]
             [kimun.text-edit.provider :as provider]))
 

@@ -1,0 +1,28 @@
+{
+  "key": "task-ninguna-escritura-pisa-otra-ni-queda-sin-registro",
+  "kind": "preflight",
+  "input_sha256": "2575caa11cb614991cd9e77081abb335ac8bf8ff10390957ba2e5849838da6e2",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T14:33:07+00:00",
+  "finished": "2026-12-25T14:33:17+00:00"
+}

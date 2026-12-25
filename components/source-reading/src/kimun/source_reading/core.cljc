@@ -21,7 +21,7 @@
      any level (its subsections are separate entries), without the heading, blank lines at both
      ends removed. The text before the first heading is in no section (it is in `:text`).
    - `:tables` are the pipe tables that are blocks of the body (not inside a list or a
-     quote), in order, read from the tree-sitter CST (`kimun.lib.markdown.tables/read-table`):
+     quote), in order, read from the tree-sitter CST (`kimun.markdown.tables/read-table`):
      `:path` the titles of the section that holds the table (`[]` before the first heading),
      `:line` the 0-based line of the file where it starts, `:header` the header cells and
      `:rows` the data rows, each a vector of cell strings (trimmed). A reader that wants a
@@ -48,7 +48,7 @@
    plus `:source {:path p}`; `combine` merges the ones of the same `:id`."
   (:require [clj-yaml.core :as yaml]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as host-default]
             [kimun.tree-sitter.interface :as ts]
             [kimun.declaration.interface :as declare]
@@ -59,7 +59,7 @@
 ;; --- doc -----------------------------------------------------------------------------------
 
 (def doc-of
-  "The `doc` of file `path` with content `text`: `kimun.lib.languages.doc/doc-of`."
+  "The `doc` of file `path` with content `text`: `kimun.languages.doc/doc-of`."
   doc/doc-of)
 
 (defn- clean [p] (str/replace (include/normalize-path p) #"^(\./)+" ""))
@@ -117,6 +117,15 @@
                      (assoc m' ckey d))))
           d))))
 
+(defn- blob-of?
+  "True when `text` is the content of the git blob `sha` (SHA-1, or SHA-256 in a repository
+   of that object format): a file may change after git listed its hash."
+  [sha ^String text]
+  (let [body (.getBytes text "UTF-8")
+        md (java.security.MessageDigest/getInstance (if (= 64 (count sha)) "SHA-256" "SHA-1"))]
+    (.update md (.getBytes (str "blob " (alength body) "\u0000") "UTF-8"))
+    (= sha (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md body))))))
+
 (defn run
   "Runs the `readers` (`declare/readers`) over the project `paths` (relative to the root) and
    returns `{:emitted [p…] :errors [row…] :readings [row…]}`:
@@ -141,7 +150,7 @@
         read-cached (fn [path]
                       (if (contains? @texts path)
                         (get @texts path)
-                        (let [t (read-now path)]
+                        (let [t (try (read-now path) (catch #?(:clj Exception :cljs :default) _ nil))]
                           (swap! texts assoc path t)
                           t)))
         id-of (fn [path]
@@ -175,13 +184,20 @@
                                               (str "sha256:" (canon/digest host-default/host text)))
                                        ckey2 (or ckey (when (and rkey csha) [rkey path csha]))
                                        cached2 (when (and (nil? ckey) ckey2 cache-get) (cache-get ckey2))]
-                                   (if (and (map? cached2) (vector? (:emitted cached2)))
+                                   (cond
+                                     (and (map? cached2) (vector? (:emitted cached2)))
                                      {:emitted (:emitted cached2) :cache-hit? true}
+
+                                     (doc/front-error path text)
+                                     {:error {:path path :pattern (:pattern r) :at (:at r) :type :document/bad-frontmatter
+                                              :message (doc/front-error path text)}}
+
+                                     :else
                                      (try (let [emitted (mapv #(assoc % :source {:path path})
                                                               (declare/collect (:file (:at r)) timeout-ms
                                                                                (let [d (cond-> (doc-for path text) (:ids? r) (assoc :ids (ids)))] (fn [] ((:fn r) d)))
                                                                                (declare/reading-by r)))]
-                                            (when (and ckey2 cache-put!)
+                                            (when (and ckey2 cache-put! (or (nil? blob-sha) (blob-of? blob-sha text)))
                                               (cache-put! ckey2 {:emitted emitted}))
                                             {:emitted emitted :cache-hit? false})
                                           (catch #?(:clj Throwable :cljs :default) e
@@ -191,12 +207,14 @@
                      base-reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
                                          :propositions (reduce + (map #(count (:emitted %)) per))
                                          :errors (count (filter :error per)))]
-                 {:reading (cond-> base-reading
+                 {:matched matched
+                  :reading (cond-> base-reading
                              cache (assoc :cache-hits hits :cache-misses misses))
                   :emitted (vec (mapcat :emitted per))
                   :errors (vec (keep :error per))})))]
     {:emitted (vec (mapcat :emitted results))
      :errors (vec (mapcat :errors results))
+     :documents (into #{} (mapcat :matched) results)
      :readings (mapv :reading results)}))
 
 (defn combine

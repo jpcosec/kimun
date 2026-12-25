@@ -13,21 +13,19 @@
    :by          {:ref "NAME" :desc "declare add: the author the form is signed with (default: $KIMUN_AUTHOR, else git config user.name, else kimun-<entry>)"}
    :check       {:desc "declare generate: do not write; say which generated files differ from what their recipe gives today (exit 3 if any)" :coerce :boolean}
    :cluster     {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
-   :compact     {:desc "Compact .kimun/datalevin LMDB store into a clean v3 layout" :coerce :boolean}
    :context     {:ref "NAME" :desc "declare add: create the file given by --to with (ns NAME) when it does not exist; check: the context whose shapes judge the facts"}
    :cors        {:desc "Send CORS headers and answer the OPTIONS preflight (needs a token)" :coerce :boolean}
    :data        {:alias :d :ref "FILE" :desc "Payload file (.json, .yaml, .yml) to render or validate"}
-   :datalevin   {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}
    :declared-only {:desc "declare read: do not run the readers of (reading …); only what the declarations say" :coerce :boolean}
    :dir         {:ref "DIR" :desc "Target directory (pkg new / pkg init)"}
    :directed    {:desc "Follow the graph directed (graph path)" :coerce :boolean}
-   :engine      {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
+   :engine      {:ref "KIND" :desc "Where the session is kept: `memory`, `database` or `auto` (the database)"}
    :entry       {:ref "NAME" :desc "declare add: the entry writing (cli, mcp…); names the last-resort author kimun-NAME (default cli)"}
    :exact       {:desc "declare about: only the term itself, not the more specific ones (UI.view.dashboard under UI.view)" :coerce :boolean}
    :edits       {:ref "EDN" :desc "edit: EDN list of {:old s :new s :replace-all? bool} maps"}
    :expected-hash {:ref "H" :desc "edit: required sha256 of the file as read (:content-hash of decompose-doc)"}
    :file        {:alias :f :ref "FILE" :desc "Read input/query from FILE (`eval`, `sparql`)"}
-   :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat)" :coerce :boolean}
+   :full        {:desc "Inspect every node/anchor without scope filtering (stores sense, health, heartbeat); doctor: one finding per case" :coerce :boolean}
    :glob        {:ref "GLOB" :desc "grep: only search files matching this glob (repeatable; kimun glob syntax)" :coerce [:string]}
    :ignore-case {:desc "grep: match case-insensitively" :coerce :boolean}
    :literal     {:desc "grep: treat PATTERN as a fixed string, not a regex" :coerce :boolean}
@@ -51,7 +49,7 @@
    :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
    :limit       {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}
    :lock        {:ref "PATH" :desc "Lock file path for resident single-instance guard"}
-   :memory      {:desc "Force pure in-memory Ring 0 Datalog backend instead of Datalevin pod" :coerce :boolean}
+   :memory      {:desc "Keep the db in memory only; by default it is also stored in the project's database" :coerce :boolean}
    :min-run     {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
    :mode        {:ref "MODE" :desc "validate: render-validity (default) | strict-roundtrip"}
    :model       {:alias :m :ref "MODEL" :desc "Path to MODEL.edn or declared def-projection name"}

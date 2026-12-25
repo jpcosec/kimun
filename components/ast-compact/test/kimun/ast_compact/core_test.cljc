@@ -5,7 +5,7 @@
             [kimun.ast-compact.core :as compact]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.canon :as canon]))
+            [kimun.kernel.interface.canon :as canon]))
 
 (def h host/host)
 

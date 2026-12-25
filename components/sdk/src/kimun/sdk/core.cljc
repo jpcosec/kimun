@@ -5,7 +5,7 @@
    context is `{:root :session-box :allow-writes? :reload-fn :contributors
    :cache-opts :external-roots}`. Every group lives with the component that owns
    its operations; the caller says which ones it offers."
-  (:require [kimun.base.interface.err :as err]))
+  (:require [kimun.kernel.interface.err :as err]))
 
 (def ^:private own-catalog
   [{:name "sdk-catalog"

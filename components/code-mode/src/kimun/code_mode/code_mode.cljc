@@ -6,7 +6,7 @@
    output cap."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [sci.core :as sci]))
 
 (def max-output-bytes

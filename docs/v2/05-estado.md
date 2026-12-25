@@ -2,7 +2,7 @@
 estado: vigente
 posee: decisiones y estado narrado (lo verificable lo dan los gates: bb test, bb lint, bb arch, poly check)
 fuentes: [bb test, bb lint, bb arch, poly check, git log]
-al: 2026-12-21
+al: 2026-12-25
 ---
 
 # kimun (SLDB v2) — Estado
@@ -20,21 +20,21 @@ kimun es Clojure `.cljc` sobre Babashka, **sin store**: proposiciones `(R A B)` 
 identidad por contenido SHA-256 (el hash detecta mutaciones, no es identidad — `14 §21`) y
 superficies que las leen, las consultan y las sirven. Cada capacidad tiene su dueño:
 
-- **Núcleo** — `graph` (`db`, `types`, `literal`, `hierarchy`, `odrl`) y `base` (`ref`,
+- **Núcleo** — `graph` (`db`, `types`, `literal`, `hierarchy`, `odrl`) y `kernel` (`ref`,
   `canon`): el grafo inmutable de proposiciones, sus clases de nodo y de relación, la
-  procedencia (`:how`, `:by`) y la identidad canónica. `query` (Datalog) lo consulta y `support`
+  procedencia (`:how`, `:by`) y la identidad canónica. `graph-query` (Datalog, sobre Datomic) lo consulta y `support`
   calcula lo que un cambio sostiene. `isa` es builtin también en las declaraciones.
-- **Anclaje y lenguajes** — `anchoring` y `trees`; las lenguas viven en `markdown`, `clojure`,
+- **Anclaje y lenguajes** — `anchoring` y `language-contract`; las lenguas viven en `markdown`, `clojure`,
   `yaml` y `code` (adaptador genérico de tree-sitter para Python/JS/TS/TSX/SQL), con el
-  registro en `languages`. El pod (`pods/treesitter`, puerto `ports`) es el único parser; las
+  registro en `languages`. El pod (`pods/treesitter`, puerto `tree-sitter`) es el único parser; las
   anclas se exportan como Web Annotation. Los PDF entran por `pdf`: un extractor (PyMuPDF,
   si no poppler) da bloques con página y caja, y `kimun pdf ingest` escribe una proyección
   `<nombre>.pdf.md` derivada.
-- **Proyecciones y modelos** — `projection` (escritura transaccional con lock, rollback y
+- **Proyecciones y modelos** — `versioned-write` (escritura transaccional con lock, rollback y
   `prov:Activity`) y `typed-document` (`def-projection` con forma SHACL, herencia de clases,
   `fields get|set`, `extract|render|validate`, roundtrip con igualdad semántica aparte de la
   de bytes; `:edit-policy` acepta una política ODRL).
-- **Declaraciones y sesión** — `declare` y `session`: `declare
+- **Declaraciones y sesión** — `declaration` y `session`: `declare
   read|add|remove|anchors|terms|about|members|generate|preview` evalúan archivos Clojure bajo
   `kimun/` con `sci` aislado; los lectores por clase y las recetas de `generated` (también por
   miembros de una clase leída) corren sobre esas proposiciones.
@@ -42,12 +42,12 @@ superficies que las leen, las consultan y las sirven. Cada capacidad tiene su du
   `:how`, SPARQL, SHACL y OWL RL por el adaptador `adapters/semantic`; vocabularios compilados
   en `resources/kimun/vocab/`; `pkg` con `pkg.edn`, anillos y resolución. El valor operacional
   de G (`operational-value`) es un reporte SHACL por contexto (`:true|:false|:unknown`).
-- **Escritura y búsqueda (pedidos de legos K1–K6)** — en `ops`: toda escritura pasa por el
+- **Escritura y búsqueda (pedidos de legos K1–K6)** — en `journal`, `project-writer`, `project-files` y `search`: toda escritura pasa por el
   registro de actividades (`refs/kimun/activities`, `kimun history list|show|revert`),
   `edit-file!` con hash esperado, `grep` de contenido, `search-terms` (BM25 sobre términos del
   grafo, `kimun search`, con `--eval` para hit@k/MRR) y aserciones persistentes.
 - **Acción y vida** — `action` (hooks y reglas cerradas mutación × clase → acción), `scxml`
-  (máquinas de estado del ciclo de vida) y el detector residente de `ops`.
+  (máquinas de estado del ciclo de vida) y el detector residente de `detector`.
 - **Caras** — bases `cli` (`eval`, `repl`, `declare`, `stores`, `types`, `pkg`, `search`,
   `pdf`, `pod`, …), `http` (`serve` seguro por defecto, cuerpo hasta 2 MiB) y `mcp` (46
   herramientas sobre stdio, más extensiones de proceso con `--extension`); `code-mode` (SDK de
@@ -101,7 +101,7 @@ Los números no se reutilizan: los que faltan describían el store retirado el 2
 | 26 | cada `W_i` se evalúa como matrices booleanas por relación; índices derivados; nunca `p×p` global; motor = implementación | `14 §8` |
 | 28 | modelo = símbolo-tipo + selector + proyecciones; el template de v1 es un caso especial; la paridad v1 es su regresión | `14 §9` |
 | 29 | tree-sitter como pod es el parser de la capa M, por fases; SLDB-MD sigue como perfil cerrado; `blocks.cljc` como oráculo hasta paridad byte a byte | `14 §11`, spike R2 |
-| 30 | Datalog para la consulta de G; Datalevin (pod) candidato con respaldo in-process; índice G derivado | `14 §8`, spike R1 |
+| 30 | Datalog para la consulta de G; índice G derivado. Se cumple con **Datomic Local** (JP, 2026-12-24): componente `database` | `14 §8`, `drafts/diseno-database-datomic.md` |
 | 31 | **(EN REVISIÓN, ver `drafts/capa-g-dudas.md`)** salida de prompt = `proposed` por defecto; políticas de promoción por store/contexto (harness) | `14 §7` |
 | 32 | unidad de anclaje = hoja + grafemas NFC | `14 §7` |
 | 33 | unidad de escritura = revisión por acción + log de hechos en flujo consolidado | `14 §12` |
@@ -134,5 +134,5 @@ No son decisiones del dueño: las tomó el coordinador al diseñar o integrar, y
 | dónde vive el puntero «miré hasta este commit» | en `.kimun/seen.edn` (`{:commit sha}`); se mueve con `stores seen --set COMMIT` (COMMIT obligatorio; `HEAD` vale); sin puntero, `stores changed` pide `--since` | `drafts/diseno-declaraciones.md §4`; `runs/subagents/2026-11-16-puntero/REPORT.md` |
 | la forma de las declaraciones | archivos Clojure bajo `kimun/`; el contexto es el `ns` (con docstring); una relación se define con `(relation nombre "docstring")`; se evalúa aislada con `sci`; un contexto requiere a otro con `(:require [a :refer [r]])` y `:r` sale calificado `a/r`; los nodos salen etiquetados (`{:term}`, `{:proposition}`, `{:anchor}`, `{:files}`) | `drafts/diseno-evaluar.md` §2, §9–§12; `runs/subagents/2026-11-16-evaluar/REPORT.md`, `…-proyecto-declaraciones/REPORT.md` |
 | `serve` sin token en loopback | `Host` debe ser loopback con el puerto del servidor, un `Origin` ajeno se rechaza (salvo `/health`), todo `POST` con cuerpo exige `application/json`, y `--cors` exige token; fuera de loopback sin token no arranca | `runs/subagents/2026-11-16-serve-seguro/REPORT.md` («Decisión del coordinador, punto 3») |
-| la raíz del proyecto | el directorio más cercano, subiendo desde el cwd, que contiene `kimun/`; si ninguno, la raíz del repositorio git; si no, el cwd; las rutas de `(at …)` y `(files …)` son relativas a ella | `drafts/diseno-evaluar.md §11`; `runs/subagents/2026-11-16-preguntar/REPORT.md` («Junta con el corte 3a») |
+| la raíz del proyecto | la regla está en `06-superficies-y-cli.md` (`declare`), nunca fuera del repositorio git del cwd; las rutas de `(at …)` y `(files …)` son relativas a ella | `drafts/diseno-evaluar.md §11`; `runs/subagents/2026-11-16-preguntar/REPORT.md` («Junta con el corte 3a») |
 | los ordinales de `(at …)` | `:n` y los ordinales de título cuentan desde 1 en la declaración (`anchors` cuenta desde 0 por dentro) | `drafts/diseno-evaluar.md §8`; `runs/subagents/2026-11-16-anclas-declaradas/REPORT.md` (ambigüedad 1) |

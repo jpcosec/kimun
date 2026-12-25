@@ -20,7 +20,7 @@
 ;; back to the passwd user.home and finds a pod a developer cached there
 ;; (`kimun pod install`), so a --without-pod bundle stops being pod-less.
 (def clean-env {"PATH" "/usr/bin:/bin"
-                "HOME" (str (fs/create-temp-dir {:prefix "kimun-bundle-home-"}))})
+                "HOME" (str (ktu/temp-dir "kimun-bundle-home-"))})
 
 (def dev-pod
   "The development build of the tree-sitter pod (`bb pod`) — what a local linux-amd64
@@ -41,15 +41,27 @@
   "True when any file under `resources/` or the `src/` and `resources/` of a brick (other than
    generated `resources/git-sha`) was modified after `jar`."
   []
-  (let [jar-mtime (.toMillis (fs/last-modified-time jar))]
+  (let [jar-mtime (.toMillis (fs/last-modified-time jar))
+        newer? (fn [p] (> (.toMillis (fs/last-modified-time p)) jar-mtime))]
     (some (fn [dir]
             (some (fn [p]
                     (and (fs/regular-file? p)
                          (not= (str (fs/file-name p)) "git-sha")
-                         (> (.toMillis (fs/last-modified-time p)) jar-mtime)))
+                         (newer? p)))
                   (fs/glob dir "**")))
           (cons (fs/path root "resources")
                 (fs/glob root "{bases,components}/*/{src,resources}")))))
+
+(defn- of-another-commit?
+  "True when the jar `f` carries another `git-sha` than the commit checked out: a jar built
+   before a commit says the old one in `--version`, and no file changes with the commit."
+  [f]
+  (let [head (str/trim (:out (p/shell {:dir root :out :string :err :string :continue true}
+                                      "git" "rev-parse" "--short" "HEAD")))]
+    (with-open [zf (java.util.zip.ZipFile. (fs/file f))]
+      (let [e (.getEntry zf "git-sha")]
+        (and (not (str/blank? head)) (some? e)
+             (not= head (str/trim (slurp (.getInputStream zf e)))))))))
 
 (defn- build-jars!
   "Builds the client and service jars under `dir` and returns `dir`."
@@ -60,7 +72,10 @@
     dir))
 
 (defn- ensure-jar! []
-  (when (or (not (fs/exists? jar)) (not (fs/exists? service-jar)) (jar-stale?))
+  (when (or (not (fs/exists? jar)) (not (fs/exists? service-jar)) (jar-stale?)
+            (of-another-commit? jar) (of-another-commit? service-jar)
+            (> (.toMillis (fs/last-modified-time (fs/path root "scripts" "release.clj")))
+               (.toMillis (fs/last-modified-time service-jar))))
     (build-jars! (str (fs/path root "target")))))
 
 ;; Without the development pod (`bb pod` not run) the releases below are built with
@@ -221,6 +236,57 @@
                 (is (= :linux-amd64 (:platform manifest)))
                 (doseq [r [anchors health]] (is (zero? (:exit r)) (:err r)))
                 (is (= "ok" (get-in (json/parse-string (:out health) true) [:data :verdict])))))))))))
+
+(defn- service-libraries
+  "The jars of the classpath of `projects/service`, in order."
+  []
+  (let [out (:out (p/shell {:dir (str (fs/path root "projects" "service")) :out :string} "clojure" "-Spath"))]
+    (filter #(str/ends-with? % ".jar") (str/split (str/trim out) #":"))))
+
+(defn- zip-bytes [^java.util.zip.ZipFile zf ^java.util.zip.ZipEntry e]
+  (let [out (java.io.ByteArrayOutputStream.)]
+    (with-open [in (.getInputStream zf e)] (io/copy in out))
+    (vec (.toByteArray out))))
+
+(deftest the-service-jar-carries-the-classes-of-kimun
+  (ensure-jar!)
+  (with-open [zf (java.util.zip.ZipFile. (fs/file service-jar))]
+    (let [entries (into {} (map (juxt #(.getName ^java.util.zip.ZipEntry %) identity))
+                        (enumeration-seq (.entries zf)))
+          sources (filter #(re-find #"^kimun/.*\.cljc?$" %) (keys entries))
+          compiled (for [s sources
+                         :let [init (str/replace s #"\.cljc?$" "__init.class")]
+                         :when (entries init)]
+                     [s init])
+          service (get entries "kimun/service/core__init.class")]
+      (is (some? service))
+      (testing "every namespace of the bricks of the service, newer than its source"
+        (doseq [dir (fs/glob root "{bases,components}/*/src")
+                f (fs/glob dir "**.{clj,cljc}")
+                :let [rel (str (fs/relativize dir f))]
+                :when (entries rel)
+                :let [init (str/replace rel #"\.cljc?$" "__init.class")]]
+          (is (entries init) rel)
+          (when (entries init)
+            (is (pos? (compare (.getTimeLocal ^java.util.zip.ZipEntry (entries init))
+                               (.getTimeLocal ^java.util.zip.ZipEntry (entries rel))))
+                rel))))
+      (is (< 100 (count compiled)))
+      (testing "a class a library brings is the library's"
+        (let [seen (atom #{})
+              differ (atom [])]
+          (doseq [lib (service-libraries)]
+            (with-open [lz (java.util.zip.ZipFile. (fs/file lib))]
+              (doseq [^java.util.zip.ZipEntry e (enumeration-seq (.entries lz))
+                      :let [n (.getName e)]
+                      :when (and (str/ends-with? n ".class")
+                                 (not (str/ends-with? n "module-info.class"))
+                                 (not (@seen n)))]
+                (swap! seen conj n)
+                (when-not (= (zip-bytes lz e) (some->> (entries n) (zip-bytes zf)))
+                  (swap! differ conj n)))))
+          (is (contains? @seen "clojure/core__init.class"))
+          (is (= [] (take 5 @differ))))))))
 
 (deftest release-rejects-unknown-platform-and-version-drift
   (fs/with-temp-dir [tmp {:prefix "kimun-release-neg"}]

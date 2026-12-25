@@ -7,7 +7,7 @@
 ## Recomendación
 
 **Sí: un componente `database` sobre Datomic Local, como único grafo, dentro de un proceso
-residente en la JVM.** Reemplaza `session.engine`, `query.datalog` y el componente `datalevin`.
+residente en la JVM.** Reemplaza el motor propio de la sesión, el evaluador Datalog y el componente `datalevin`.
 Las consultas dan lo mismo que el evaluador actual, y el as-of y la especulación vienen dados.
 El costo está en tres sitios: un solo proceso puede abrir el almacén, carga y consulta son más
 lentas que hoy en memoria, y el grafo de mapas tiene muchos lectores que hay que migrar.
@@ -46,31 +46,28 @@ La huella de las fuentes no es base de datos: es del componente `watermark`
 
 ## Qué se borra
 
-`session/engine.cljc` (690 líneas), `session/engine_mappings.cljc` (165, solo lo usa su test),
-`query/datalog.cljc` (1792), el componente `datalevin` (288) con su pod y `babashka.pods`,
-`datalevin-pod` de `versions.edn`, las opciones `--datalevin`, `--memory`, `--engine`, `--compact`,
-y al final los vectores e índices de `graph.db`. Líneas: `wc -l`, al 2026-12-24.
+Al final, los vectores e índices de `graph.db`, cuando ningún lector consulte el mapa.
 
 ## Qué pasa con `bb`
 
 Datomic Local no corre en Babashka. El servidor es JVM y es el **único dueño del almacén**; ya
 existe `kimun.cli.resident` (proceso por proyecto, con socket) y ahí va. El cliente puede seguir
 en `bb` mientras no cargue `database`. `bb lint` sigue; `bb test` deja de poder cargar lo que
-dependa de `database` en el corte 2, y manda `scripts/test_jvm.sh`.
+dependa de `database`, y manda `scripts/test_jvm.sh`.
 
 ## Orden de cortes
 
+Hechos: el residente en la JVM, `database` en lugar de Datalevin, la lectura barata (`datoms`,
+Datomic compilado en el jar), la base en disco por defecto, publicada después de responder (brick
+`graph-store`), `graph-query` como único Datalog y la sesión publicando directo en `graph-store`
+(`session/publish!` es el único sitio; lo que solo se dice en la sesión no se publica). Sigue:
+
 | # | Corte | Al terminar se borra |
 |---|---|---|
-| 1 | El residente corre en la JVM y es el único que ejecuta lo que toca el grafo | el camino que ejecuta ese trabajo en `bb`, y la gate `bb test` |
-| 2 | `database` (`open`, `publish!`, `db`) y apertura tibia de proyecto sobre él | componente `datalevin`, pod, `--datalevin`, `--compact`, la mitad Datalevin de `engine.cljc` |
-| 3 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
-| 4 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
-| 5+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
+| 1+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
 
-Hasta el corte 5 hay dos representaciones (mapa que valida y base que responde). Datomic es el
-grafo recién al final: `rg -c ':propositions' components/*/src bases/*/src` da 227 menciones en 43
-archivos, y `session.cljc` lee `(:db …)` 64 veces.
+Hasta el último corte hay dos representaciones (mapa que valida y base que responde). Datomic es el
+grafo recién al final: `rg -c ':propositions' components/*/src bases/*/src` da sus lectores.
 
 ## Medidas
 
@@ -163,6 +160,81 @@ de muchas publicaciones, y el arranque del residente completo en la JVM.
 ## Decisiones de JP
 
 1. Una base por rama (recomendado) o una base con la rama como atributo.
-2. ¿`bb` deja de ejecutar kimun desde el corte 1? Afecta el bundle de `bb release`.
-3. ¿Se guarda en la base la historia de lo `:observed` desde el principio, o empieza en el corte 2?
+2. ¿`bb` deja de ejecutar kimun desde que el residente corre en la JVM? Afecta el bundle de `bb release`.
+3. ¿Se guarda en la base la historia de lo `:observed` desde el principio, o empieza con `database`?
 4. ¿Los worktrees comparten almacén (vía residente) o cada uno tiene el suyo (recomendado)?
+
+## Reabrir desde la base (2026-12-24)
+
+Con el paquete de `bb release` sobre una copia de este repo (11.593 proposiciones), en máquina
+compartida y con el candado: `bin/kimun eval` contando relaciones con `d-q`, con el servicio
+detenido antes de cada corrida. Segundos de reloj; mediana de tres en las dos primeras filas.
+
+| | s |
+|---|---|
+| `--engine memory`, con caché de lectura | 6,5 |
+| `--engine database`, reabrir | 6,7 |
+| `--engine database`, primera vez (publica) | 13,4 |
+| reabrir tras `resident stop` o SIGTERM | 5,6–6,1 |
+| reabrir tras `kill -9` de un proceso que acababa de publicar | 9,8 |
+
+Leer la base entera (JVM nueva, disco): `pull` por entidad 5,0–5,1 s, `datoms` 0,6 s. Cargar el
+cliente de Datomic: 3,2 s desde fuentes, 0,8 s compilado.
+
+Desvíos del esquema propuesto: se guarda `:prop/seq` (sin orden no sale el mismo `db`); lo que los
+atributos no dicen va en `:prop/extra-edn` y `:anchoring/extra-edn` como diferencia; el resto del
+`db`, la huella y las actividades van como EDN en trozos (`:blob/*`); no hay `:term/ancestor` ni
+`:entity/types`, que decidirá el corte de `d-q`; una publicación de más de 4000 elementos se escribe en
+varias transacciones marcadas `publishing` hasta la última.
+
+## Base por defecto (2026-12-24)
+
+Con el paquete de `bb release` sobre una copia de este repo (11.593 proposiciones), contra `main`
+(`c7267743`, en memoria), máquina compartida y con el candado: `bin/kimun eval` contando las
+proposiciones con `d-q`, con caché vacía y el servicio detenido antes. Reloj y RSS del servicio;
+mediana de tres.
+
+| | `main` | base por defecto |
+|---|---|---|
+| primera vez de todas | 10,8 s | 11,5 s |
+| reapertura | 6,1 s | 5,5 s |
+| RSS 20 s después de la primera respuesta | 763 MB | 918 MB |
+| RSS 10 s después de reabrir | 691 MB | 697 MB |
+
+`resident stop` justo después de la primera respuesta espera lo pendiente: 1,8 s (una corrida). La
+base de este repo ocupa 19 MB. Un servicio que arranca mientras otro termina de escribir espera su
+candado.
+
+## Consultas sobre Datomic: `graph-query` (2026-12-25)
+
+El brick `graph-query` es lo único que responde Datalog: `d-q` y `d-pull` de la sesión, las
+condiciones de hooks y máquinas, las vistas y el motor derivado de `package-contract`, cada uno
+sobre una vista propia en Datomic `:mem`. La interface está en `kimun.graph-query.interface`; quien
+abre una vista la cierra.
+
+- **Quién abre y cierra.** La sesión crea la suya con la primera consulta, la sigue con el `db` que
+  ve y la cierra en `session/close!`; una carga de declaraciones que consulta usa otra, que termina
+  con la carga. Hooks, vistas y máquinas reciben la función de consulta (`:query-fn`).
+- **Vista.** Los datoms de `kimun.query.datalog` sin los atributos `*/edn` ni `*-edn`. Una
+  referencia se guarda como el id que kimun contesta, así que los ids salen como strings; en la
+  posición de entidad la traducción une con `:kimun.graph-query/eid`.
+- **Lista permitida.** `translate` solo acepta las formas que conoce y `check!` vuelve a recorrer
+  lo que recibe Datomic, que llama cualquier función del classpath que una consulta nombre.
+- **Jerarquía.** `subclass*` y `types/matches-term?` llaman a `kimun.graph.hierarchy` del db de la
+  vista, no a reglas sobre `:term/ancestor`: los ancestros de un nombre que no es término (una
+  relación) no están en la base.
+- **Diferencias con el evaluador que reemplazó.** Escritas una por una en
+  `components/graph-query/test/kimun/graph_query/parity_test.cljc`.
+- **Puesta al día.** Si solo se añadieron proposiciones al final (y ninguna toca la jerarquía) se
+  calculan sus datoms; si no, los de todo el db, y se escribe la diferencia.
+
+Medido sobre este repo (11.606 proposiciones, con el paquete, mediana de tres, 2026-12-25, máquina
+compartida), antes y después de conectarlo:
+
+| Qué | Con el evaluador | Con `graph-query` |
+|---|---|---|
+| reabrir sin consultar | 4,5 s | 4,5 s |
+| primera consulta en la sesión abierta (carga Datomic y construye la vista) | 1,2 s | 2,3 s |
+| consulta siguiente | 0,12 s | 0,13 s |
+| `eval` suelto que abre y consulta | 5,6 s | 6,8 s |
+| memoria residente del servicio tras consultar | 717 MB | 737 MB |

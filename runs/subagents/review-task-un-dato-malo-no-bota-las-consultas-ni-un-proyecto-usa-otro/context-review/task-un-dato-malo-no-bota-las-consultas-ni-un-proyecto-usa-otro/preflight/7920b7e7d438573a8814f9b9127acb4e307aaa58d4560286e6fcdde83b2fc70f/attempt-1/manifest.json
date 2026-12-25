@@ -1,0 +1,28 @@
+{
+  "key": "task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro",
+  "kind": "preflight",
+  "input_sha256": "7920b7e7d438573a8814f9b9127acb4e307aaa58d4560286e6fcdde83b2fc70f",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T09:46:33+00:00",
+  "finished": "2026-12-25T09:46:52+00:00"
+}

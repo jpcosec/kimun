@@ -1,0 +1,9 @@
+{
+  "key": "task-http-solo-traduce-entre-la-red-y-los-componentes",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7553f44a2bd8f9b1ef900df17be316f5ee4dbbecb83838cd39222cf2934077f8",
+  "output_sha256": "eac4b9b9f23129e7d8353608e0539d0b687642f820c9d4ad097439051aa05927",
+  "start": "2026-12-25T08:15:00+00:00",
+  "end": "2026-12-25T08:15:13+00:00"
+}

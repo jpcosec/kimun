@@ -1,0 +1,28 @@
+{
+  "key": "task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog",
+  "kind": "preflight",
+  "input_sha256": "7b25cd8f0a6778e990673f4a3afd17b0eb983eef686bb10471bd1e211b1b9d28",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T03:41:30+00:00",
+  "finished": "2026-12-25T03:41:46+00:00"
+}

@@ -5,8 +5,10 @@
             [clojure.string :as str]
             [kimun.action.interface.contributions :as contributions]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.contributor.interface.contributor :as contrib]
+            [kimun.contributor.core :as core]
+            [kimun.contributor.port :as port]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
@@ -21,7 +23,7 @@
 
 (def contributions-file
   "The contribution log of a project: proposals and every decision about them, in
-   order (`kimun.kernel.action.contributions`); versioned with the project."
+   order (`kimun.action.contributions`); versioned with the project."
   "kimun/contributions.edn")
 
 (def default-contributions-target
@@ -251,8 +253,8 @@
                        (assoc res :corrected id :by by :reason reason))))
         ask-contributor! (fn [nm request]
                            (ensure-writable! "ask-contributor!")
-                           (let [c (contrib/lookup contributors nm)
-                                 answers (contrib/contribute c (contrib/check-request request))]
+                           (let [c (core/lookup contributors nm)
+                                 answers (port/contribute c (contrib/check-request request))]
                              (when-not (sequential? answers)
                                (err/raise :action/bad-contributor
                                           (str "contributor `" nm "` must answer a sequence of contributions, got " (pr-str answers))
@@ -334,16 +336,18 @@
        'scxml-transition
        (fn
          ([machine-id node event]
-          (scxml/transition (current-db) machine-id node event {}))
+          (scxml/transition (current-db) machine-id node event {:query-fn (session/query-fn @session-box)}))
          ([machine-id node event opts]
-          (scxml/transition (current-db) machine-id node event (or opts {}))))
+          (scxml/transition (current-db) machine-id node event
+                        (merge {:query-fn (session/query-fn @session-box)} opts))))
 
        'scxml-on-retract
        (fn
          ([machine-id node]
-          (scxml/on-retract (current-db) machine-id node {}))
+          (scxml/on-retract (current-db) machine-id node {:query-fn (session/query-fn @session-box)}))
          ([machine-id node opts]
-          (scxml/on-retract (current-db) machine-id node (or opts {}))))
+          (scxml/on-retract (current-db) machine-id node
+                        (merge {:query-fn (session/query-fn @session-box)} opts))))
 
        'scxml-undo
        (fn

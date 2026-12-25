@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # kimun — Superficies y CLI
@@ -43,6 +43,7 @@ y `models remove-field NoteDoc note.model/tags` son lo mismo (2026-12-14).
 
 - `:type` es el keyword del error (`03 §2`) impreso como `"ns/name"`; el stacktrace solo con `--debug` (a stderr).
 - Un comando con `:warnings` sigue en `:ok true`.
+- **Documentos con problemas.** Un documento ilegible, con un frontmatter YAML roto o con un valor que no calza con el tipo de su relación (`graph/bad-object-kind` desde una proyección) no falla el comando: queda fuera lo que no se puede leer (con un valor malo, solo ese campo) y el resto entra. Toda consulta que abre una sesión dice en una línea de `:warnings` cuántos documentos son, y `declare read` del proyecto entero trae en `:reading-errors` una fila por caso `{:path :field? :type :message}`. Un documento sin frontmatter no es un problema. Con la sesión abierta desde la base se dicen los mismos: las filas se guardan junto a ella. `fields set` puede corregir el valor malo; escribir uno nuevo se rechaza. Un error en `kimun/*.clj` sigue deteniendo con su mensaje.
 - Un exit distinto de 0 siempre lleva `:ok false` y `:exit` repetido en el envelope.
 - **Excepciones explícitas: `stores heartbeat` y `mcp`.** `stores heartbeat` escribe una secuencia en stdout (NDJSON, un registro JSON compacto por línea) en vez de un envelope; su contrato está en §3, «El latido» (`mcp` escribe una línea JSON-RPC por respuesta, §3 `mcp`). Un fallo anterior al primer registro (opción inválida, sin store) sí es el envelope de fallo habitual.
 
@@ -52,51 +53,60 @@ Opciones globales (`kimun.command.args`):
 |---|---|
 | `--store PATH` | directorio del store (`.kimun` o su proyecto); si falta, `$KIMUN_STORE`; si falta, walk-up |
 | `--format FMT` | `json` (defecto) · `edn` · `text` · `md` · `yaml` · `ast` |
-| `--actor NAME` | actor de las transacciones (defecto `human/$USER`) |
+| `--actor NAME` | actor de las transacciones (defecto `$KIMUN_AUTHOR`, si no `git config user.name`; una sola función, `kimun.git.author/resolve-author`, decide quién firma toda escritura) |
 | `--debug` | imprime el stacktrace de un error inesperado en stderr |
 | `--wait` | si otro proceso escribe, espera en vez de fallar con `store/busy` |
 | `--help`, `--version` | uso y versión |
 
 Un primer token que no sea grupo conocido devuelve `eval/not-available` (exit 6) nombrando los grupos; el evaluador sí existe hoy: el grupo `eval` y la forma suelta `'(...)'` evalúan S-expressions sobre el kernel (`eval '(+ 1 2)'` → `:ok true`, exit 0; comprobado el 2026-12-14).
 
-Códigos de salida (`kimun.command.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
+Códigos de salida (`kimun.errors.interface.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambiguous`, 3 rechazo de entrada, 4 `conflict`/`stale`, 5 fallo de la maquinaria (store, serve, markdown, MCP), 6 uso, 7 capability, 70 inesperado. La tabla explícita:
 
 | exit | cuándo |
 |---|---|
 | 0 | ok |
 | 1 | `*/missing` o `*/empty` por nombre (`graph/empty`, `docs/missing`, `models/no-file`, `eval/missing`, `file/not-found`), y los `unknown` de catálogo: `eval/ambiguous`, `ref/unknown`, `view/unknown`, `notation/unknown`, `scxml/unknown-machine`, `cli/unknown-model` (los `*/ambiguous` van a 2) |
 | 2 | `*/ambiguous` |
-| 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
-| 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
+| 3 | rechazo de entrada, y el bundle/pod que no verifica (`:pod/verify-failed`): namespaces `models` `validate` `docs` `fields` `graph` `semantic` `include` `declare` `git` `code-mode` `session` `author` `types` `plugins` `ref` `view` `notation` `export` `projection`, más las familias que rompe la entrada del usuario `action` `amend` `canon` `datalog` `db` `pkg` `persist` `propagate` `reason` `repl` `sparql` `support` `trees` `vocab` `database` (auditado el 2026-12-14: eran 70); `:plan/rejected` salvo chequeo de capability; `:eval/read-only`, `:validate/missing`, `:doctor/failed` |
+| 4 | `*/conflict`, `*/stale`, `plan/conflict`, `store/stale`, `store/busy`, `database/conflict`, `database/locked`, `pkg/exists`, `resident/already-running`, `write/*` (dos caminos reclamando un destino) |
 | 5 | namespaces `markdown` `serve`; `store/corrupt`, `mcp/no-runner`; `cli/no-store`, `cli/store-exists` (estos dos viven en `errors.cljc` pero no tienen productor en `src/` el 2026-12-14: sin store, los comandos leen las declaraciones del proyecto) |
 | 6 | `cli/usage`, `:pod/usage`, `org.babashka/cli`, `eval/not-available` |
-| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `datalevin/unavailable`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
-| 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `datalevin/missing-fn`, `detector/closed` |
+| 7 | capability que la operación no tiene, y el pod que no se puede bajar o no existe para esta plataforma (`:pod/download-failed`, `:pod/unsupported-platform`): `plan/rejected` con `{:check :capability}`, `path/forbidden`, `path/not-a-file`, `sparql/read-only`, `engine/unsupported`, `pkg/engine-not-synced`, `authoring/locked-sources-required`, `rdf/*` |
+| 70 | cualquier otra cosa, y los internos deliberados: `action/failed`, `cli/unexpected`, `database/closed`, `detector/closed` |
 
 ## 2. Estado en disco
 
-kimun no tiene store. `stores seen` mantiene solo el puntero `.kimun/seen.edn` y
+La verdad son los archivos. `stores seen` mantiene el puntero `.kimun/seen.edn` y
 `kimun.include.edn` declara qué versiona el repo (`13`).
+
+Lo que se deriva de un proyecto se guarda además en su **base** (`database`, brick `graph-store`),
+una por rama de git, sin pedirlo: en `.kimun/database` si el proyecto tiene `.kimun/`, y si no en
+el directorio de caché del usuario (`$XDG_CACHE_HOME` o `~/.cache`, `kimun/database/`); nunca se
+crea `.kimun/`. Se escribe **después de responder**: un solo escritor por base, que escribe lo
+último; lo transactado en la sesión no se guarda. Cerrar la sesión o `resident stop` esperan lo
+pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fallo al escribir no
+falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Con la base
+tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
 
 ## 3. Grupos de la CLI
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)
 
 Esta es la superficie del núcleo actual (2026-12-14), sin store; trabaja sobre las
-declaraciones de `kimun/` y una sesión en memoria o Datalevin.
+declaraciones de `kimun/` y una sesión en memoria, guardada además en la base (§2); `--memory` la deja solo en memoria.
 
 | comando | opciones | `:data` y notas |
 |---|---|---|
-| `eval [EXPR \| -f FILE \| --stdin]` | `--datalevin` \| `--memory` \| `--engine ENGINE`, `--read-only`, `--no-reading`, `--tolerant` | `{:root :backend :value :summary}` (+`:declaration-errors`); con `--read-only`, si la expresión cambia la base es `eval/read-only` (3) |
-| `repl [--datalevin\|--memory\|--engine ENGINE]` | — | REPL de S-expressions sobre la misma sesión, por stdin/stdout; no imprime un envelope |
+| `eval [EXPR \| -f FILE \| --stdin]` | `--memory` \| `--engine ENGINE`, `--read-only`, `--no-reading`, `--tolerant` | `{:root :backend :value :summary}` (+`:declaration-errors`); con `--read-only`, si la expresión cambia la base es `eval/read-only` (3) |
+| `repl [--memory\|--engine ENGINE]` | — | REPL de S-expressions sobre la misma sesión, por stdin/stdout; no imprime un envelope |
 | `plugins list` \| `plugins show NAME` | — | `list`: `{:root :plugins :summary {:total :base :governed}}`; `show`: la entrada del plugin con `:root` |
 | `types list` | — | `{:root :types :bindings :summary {:types :bindings}}` |
-| `types check [FILE…]` | — | resultado del validador universal con `:root`; si algo no valida, `types/invalid` (3) |
+| `types check [FILE…]` | — | resultado del validador universal con `:root`; si algo no valida, `types/invalid` (3). Un tipo de `type-of` sin `def-type` no valida; una clase afirmada solo por `isa` que nadie declaró se cuenta en `:undeclared` y no falla |
 | `types compact [PATH…]` | `--cluster`, `--min-run N` | `{:root :files :summary {:files :original-blocks :compacted-nodes}}` (+`:clusters` con `--cluster` o varios archivos) |
 | `pkg check [--ring N]` | — | `{:ok :checked :by-ring :by-origin :findings :order :packages :mutual-ring1 :ring-filter}`; violaciones ⇒ `pkg/check-failed` (1) |
 | `pkg list [--ring N]` | — | `{:count :ring-filter :by-ring :by-origin :order :packages}` |
 | `pkg new --ring <1\|2\|3\|4> <id>` | `--dir DIR`, `--prefix PREFIX`, `--iri IRI`, `--quarantine`, `--retire-when CRITERIA`, `--overwrite` | esqueleto del anillo (pkg.edn, fuente y prueba de contrato) y lo verifica con `pkg check` |
-| `sparql QUERY \| -f FILE` | `--context C`, `--limit N` | `{:form :vars \| :rows \| :boolean \| :triples :looked}` de la proyección TriG, de solo lectura |
+| `sparql QUERY \| -f FILE` | `--context C`, `--limit N` | `{:form :vars \| :rows \| :boolean \| :triples :looked}` de la proyección TriG, de solo lectura; los nombres, abajo |
 | `vocab check [PREFIX]` | — | comprueba los vocabularios compilados (`resources/kimun/vocab/*.clj`): sha de la fuente (si cambió, `:vocab/stale`), ida y vuelta isomorfa salvo `:lost` catalogado; `{:checked :mismatches :stale :results}`; uno declarado a mano (`scxml`) es `:vocab/declared` |
 | `vocab compile FILE --prefix P` | `--iri IRI`, `--out FILE`, `--author NOMBRE`, `--url URL`, `--rdf-format turtle\|xml` | compila un vocabulario Turtle/RDF-XML a `vocab.<P>` determinista (`resources/kimun/vocab/<P>.clj` por defecto); `--prefix` y `--iri` son obligatorios si no están en `sources.edn` (`cli/usage`) |
 | `view export --view NAME\|EDN --notation ID` | `--out FILE` | `{:root :notation :bytes :projection}` + `:out` si se escribió, o `:yaml` si no; la ruta queda bajo la raíz |
@@ -117,7 +127,7 @@ Lookup determinista del pod, el mismo en todo lector (`kimun.tree-sitter.interfa
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
-| `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose`, si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
+| `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing :unreadable}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose` o algún documento no se pudo leer (`:unreadable` dice cuántos), si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
 | `stores sense` | `[--once] [--full]` | `{:mode :once :observed-at :certainty :consequences}` y, dentro de un repo git, `:changed` (`{:since :head :dirty :files}` + `:pointer` si hay); solo lectura: `(certainty)` y `(consequences)` del proyecto y git/anclas desde el puntero (`seen.edn`) o HEAD; no abre store ni escribe |
 | `stores changed` | `[--since COMMIT]` | solo lectura: git entre COMMIT (o el puntero) y el árbol (`:since :head :dirty :files [{:path :anchors}]`, +`:pointer`); sin `--since` ni puntero es `cli/usage`; no mueve el puntero, fuera de git `git/not-a-repository` |
 | `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit» en `.kimun/seen.edn` (`{:commit sha}`, escritura atómica): sin `--set` solo lee `{:head :behind}`; con `--set` (COMMIT; `HEAD` vale) lo mueve y responde `{:commit :head :behind}`; ilegible o sha desconocido: `git/bad-pointer` |
@@ -175,6 +185,18 @@ El modelo es `--model X.edn | module:Class`, o el primer token posicional.
 
 Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
 
+**Preguntar** (`eval`, `sparql`). Lo mal escrito falla diciendo qué estaba mal: una clave que `q` no
+tiene (las válidas: `:r :a :b :context :exact :vocab :requires`), un atributo Datalog que no existe
+(`datalog/unknown-attribute`) y una relación que nadie declara ni usa (`graph/unknown-relation`), los
+dos últimos con parecidos. Una relación declarada sin usos existe y responde vacío, y las consultas
+que corren los handlers y hooks de `kimun/` no comprueban relaciones. En SPARQL, un nombre tal como lo
+muestra una respuesta va entre `<>`:
+
+```sh
+kimun sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'        # corre en cualquier proyecto
+kimun sparql 'SELECT ?b WHERE { <Api> <demo/uses> ?b }'          # con los nombres de una respuesta
+```
+
 ### graph
 
 > **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`,
@@ -199,9 +221,14 @@ Un campo `rev` ausente es `validate/missing` (3), nunca vacío silencioso.
 > `:stats {:nodes :edges :returned-nodes :returned-edges :relations :kinds}`— y `cycles` devuelve los
 > caminos `[[id]]` que cierran un ciclo, sin nombrar la relación. Las consultas por nodo devuelven
 > `{:node :count :edges [{:node :relation :context :at :proposition}]}` (`edges-from`, `edges-to`),
-> `{:node :out :in}` (`node`, con `graph/missing` (1) si el grafo no nombra ese nodo),
+> `{:node :out :in}` (`node`),
 > `{:node :relation :count :neighbors [{:node :relation :direction}]}` y
-> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada. 
+> `{:node :relation :count :descendants [id]}`; recorren el grafo entero, no la vista recortada.
+> **Nombres que el grafo no tiene:** preguntar por un nodo que no existe (`node`, `edges-from`, `edges-to`,
+> `neighbors`, `descendants`, `parent`, `path`, `similar`) es `graph/missing` (1), con hasta 5 parecidos en
+> `:similar`; un nodo sin aristas responde 0. `--relation` admite el nombre sin contexto si lo declara uno
+> solo (la respuesta lo trae calificado); si lo declaran varios es `graph/ambiguous` (2) con `:candidates`,
+> y si ninguno, `graph/unknown-relation` (1). Las funciones SDK `graph-*` reciben los nombres tal cual.
 
 ### grep
 
@@ -223,32 +250,37 @@ lectura para `get`.
 | `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)` (JSON o YAML si el texto lo es); `create` y `update` son alias del mismo comando |
 | `history list` | `[--group G] [--actor A] [--path P] [--since ISO]` | las actividades de procedencia que registra cada escritura (`refs/kimun/activities`, o `.kimun/activities/` sin git; nunca en el árbol de trabajo), de la más antigua a la más nueva: `{:root :count :activities [{:id :actor :op :at :reason? :group? :reverts? :entries [{:path :before :after :created-dirs}]}]}` con `:before`/`:after` `{:sha256 :git-blob}` o `:absent` |
 | `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
-| `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde `:already-reverted`. La reversión es en sí una actividad con `:reverts` |
+| `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde ok con `:status :already-reverted` y `:reverted []`. `:data` es `{:root :status :reverted :already-reverted :activity}`, igual en CLI, MCP y HTTP. La reversión es en sí una actividad con `:reverts` |
 | `edit FILE` | `--edits EDN` \| `-f FILE` (uno de los dos), `--expected-hash H` (obligatorio), `[--actor A] [--reason R] [--group G]` | aplica reemplazos exactos `[{:old s :new s :replace-all? bool}]` a un archivo existente sobre una sola foto del contenido, vía el SDK `edit-file!` (K3): cada `:old` debe aparecer exactamente una vez (salvo `:replace-all?` en la edición), sin solapes; si el exacto falla van los respaldos —líneas recortadas, espacios normalizados, indentación flexible, comillas tipográficas a ASCII—, cada uno aún único y rechazado si abarca más del doble de líneas que `:old`; `:data` trae `:matchers` (el respaldo que usó cada edición), `:replacements`, `:diff` y `:activity` (queda registrado y `history revert` lo deshace). Sin hash o hash viejo ⇒ no escribe nada (`cli/usage` / `authoring/conflict`, exit 4); errores de edición tipados `edit/missing` (1), `edit/ambiguous` (2), `edit/overlap`, `edit/span-too-large`, `edit/invalid` (3), siempre nombrando el índice |
+
+Toda escritura anota qué va a cambiar antes de tocar el primer archivo (en `<git-dir>/kimun-pending/`,
+o `.kimun/activities/pending/` sin git). Si el proceso muere a medias, la siguiente escritura o lectura del
+registro deja la actividad de los archivos que sí cambiaron, que `history revert` deshace, y borra
+las copias a medio escribir; una reversión interrumpida se termina.
 
 
 ### declare
 
 | subcomando | opciones | `:data` |
 |---|---|---|
-| `declare read` | `[FILE…]` (rutas relativas al cwd; sin ellas, los `*.clj` bajo `kimun/` del cwd, recursivo y por ruta; sin carpeta o vacía, respuesta vacía y `:ok true`; sin store), `--declared-only` | `{:files [{:file :context :relations :propositions :readings}] :summary {:files :relations :propositions} :readings [{:pattern :at :context :matched :propositions :errors}] :read-propositions [p…] :reading-errors [{:path :pattern :at :type :message}]}`; el resumen suma `:readings :read-propositions :reading-errors` (cuentas) solo si el proyecto declara lectores. Con `(reading (files PATRÓN) LECTOR)` (`diseno-leer.md`) los archivos del proyecto que calzan con PATRÓN (la lista de git, si no el recorrido; nunca los generados ni los de `kimun/`) se leen cada vez que se pregunta: el lector recibe `doc` `{:path :front :sections :text}` (y `:ids`, `{ruta id}` de los documentos del proyecto que declaran `id`, si la lectura se registró con `:ids`: `(reading (files PATRÓN) LECTOR :ids)`) y las proposiciones que declara salen en `:read-propositions` con `:source {:path}` y `:sources`; la misma proposición declarada a mano y leída es una (conserva su `:at`). Un lector que falla en un archivo (lanza, tarda más del límite, emite algo inválido, el archivo no se lee) no tumba a los demás: su fila va en `:reading-errors` y ese par no aporta nada; `--declared-only` no corre lectores. `terms`, `about`, `anchors` y el `ask` de `generate` ven declaradas y leídas juntas y traen `:reading-errors` solo si los hubo. Un `(reading …)` mal formado es `declare/bad-reading` (3). Evalúa los archivos como **un conjunto** (Clojure aislado en `sci`, `docs/v2/drafts/diseno-evaluar.md`): un contexto puede traer relaciones y funciones públicas (`defn`/`fn`, no otros `def`) de otro del mismo conjunto con `(ns b (:require [a :refer [isa helper]] [c :as c]))`, evaluados en orden de dependencias; `:r` es `"contexto-que-la-define/nombre"` y muestra las proposiciones `{:r :a :b :context :at {:file :line} :id}` (`:r` y `:context` cadenas; `:a` y `:b` nodos etiquetados, iguales en JSON y EDN: `{:term "x"}`, `{:proposition id}`, `{:anchor …}`, `{:files …}` o un literal escalar; un vector o mapa como argumento es `declare/bad-node`); no escribe nada. Archivo ausente ⇒ `declare/missing` (1); un archivo que no evalúa ⇒ `declare/*` (3, p. ej. `declare/relation-redefined`, y del conjunto `declare/unknown-context`, `declare/duplicate-context`, `declare/require-cycle`, `declare/unknown-relation`, `declare/relation-conflict`; también `declare/reserved-context` para un `ns` como `clojure.core`, `user` o `kimun.declare.*`, `declare/bad-locator` si un `(at …)` está mal formado y `declare/timeout` si un archivo tarda más del límite: 10 s por archivo, o `$KIMUN_DECLARE_TIMEOUT_MS`) con `:file` y `:line`. Con FILE bajo `kimun/`, los contextos que requieren y que ningún FILE define se buscan en el resto de `kimun/` y se cargan como dependencias; la respuesta los lista en `:required [rutas]` (solo si hubo; también en `anchors`, `terms` y `about`) y `:files` solo trae los FILE nombrados |
+| `declare read` | `[FILE…]` (rutas relativas al cwd; sin ellas, los `*.clj` bajo `kimun/` del cwd, recursivo y por ruta; sin carpeta o vacía, respuesta vacía y `:ok true`; sin store), `--declared-only` | `{:files [{:file :context :relations :propositions :readings}] :summary {:files :relations :propositions} :readings [{:pattern :at :context :matched :propositions :errors}] :read-propositions [p…] :reading-errors [{:path :pattern :at :type :message}]}`; el resumen suma `:readings :read-propositions :reading-errors :documents-read :documents-failed` (cuentas; los documentos son los archivos distintos que alcanzan los lectores, fallidos los que algún lector no pudo leer) solo si el proyecto declara lectores. Con `(reading (files PATRÓN) LECTOR)` (`diseno-leer.md`) los archivos del proyecto que calzan con PATRÓN (la lista de git, si no el recorrido; nunca los generados ni los de `kimun/`) se leen cada vez que se pregunta: el lector recibe `doc` `{:path :front :sections :text}` (y `:ids`, `{ruta id}` de los documentos del proyecto que declaran `id`, si la lectura se registró con `:ids`: `(reading (files PATRÓN) LECTOR :ids)`) y las proposiciones que declara salen en `:read-propositions` con `:source {:path}` y `:sources`; la misma proposición declarada a mano y leída es una (conserva su `:at`). Un lector que falla en un archivo (lanza, tarda más del límite, emite algo inválido, el archivo no se lee) no tumba a los demás: su fila va en `:reading-errors` y ese par no aporta nada; `--declared-only` no corre lectores. `terms`, `about`, `anchors` y el `ask` de `generate` ven declaradas y leídas juntas y traen `:reading-errors` solo si los hubo. Un `(reading …)` mal formado es `declare/bad-reading` (3). Evalúa los archivos como **un conjunto** (Clojure aislado en `sci`, `docs/v2/drafts/diseno-evaluar.md`): un contexto puede traer relaciones y funciones públicas (`defn`/`fn`, no otros `def`) de otro del mismo conjunto con `(ns b (:require [a :refer [isa helper]] [c :as c]))`, evaluados en orden de dependencias; `:r` es `"contexto-que-la-define/nombre"` y muestra las proposiciones `{:r :a :b :context :at {:file :line} :id}` (`:r` y `:context` cadenas; `:a` y `:b` nodos etiquetados, iguales en JSON y EDN: `{:term "x"}`, `{:proposition id}`, `{:anchor …}`, `{:files …}` o un literal escalar; un vector o mapa como argumento es `declare/bad-node`); no escribe nada. Archivo ausente ⇒ `declare/missing` (1); un archivo que no evalúa ⇒ `declare/*` (3, p. ej. `declare/relation-redefined`, y del conjunto `declare/unknown-context`, `declare/duplicate-context`, `declare/require-cycle`, `declare/unknown-relation`, `declare/relation-conflict`; también `declare/reserved-context` para un `ns` como `clojure.core`, `user` o `kimun.declare.*`, `declare/bad-locator` si un `(at …)` está mal formado y `declare/timeout` si un archivo tarda más del límite: 10 s por archivo, o `$KIMUN_DECLARE_TIMEOUT_MS`) con `:file` y `:line`. Con FILE bajo `kimun/`, los contextos que requieren y que ningún FILE define se buscan en el resto de `kimun/` y se cargan como dependencias; la respuesta los lista en `:required [rutas]` (solo si hubo; también en `anchors`, `terms` y `about`) y `:files` solo trae los FILE nombrados |
 | `declare anchors` | `[FILE…]` (como `declare read`: sin archivos, el proyecto `kimun/`), `--since COMMIT`; sin store | `{:files :anchors [{:proposition :role :r :other :anchor {:path :locator} :kind :declared-at {:file :line} :status :candidates :opened :hash? :before? :reason? :why?}] :summary {:files :anchors :opened :by-status} :since :pointer :head}`. Evalúa los archivos y, para cada `(at …)` usado como `:a` o `:b`, lo resuelve contra los archivos del proyecto (el cwd) con las lenguas de `kimun.languages.interface.languages` (las formas las documenta `kimun.anchoring.interface.declared`): `(at "r")` es el archivo entero, de cualquier tipo; en Markdown, `(at "r" [TÍTULOS])` una sección (`"T"` o `["T" K]`, K 1-based), `(at "r" [TÍTULOS] {:type T :n N})` un bloque (`N` 1-based) y `(at "r" [TÍTULOS] {:type T :n N} [S E])` un rango de grafemas del texto del bloque (fin excluido), con `kimun.markdown.interface.anchors`; en `.clj`/`.cljc`, un selector de un solo par `(at "r" {:defn "nombre"})` (también `:def`, `:ns`, `:docstring` y `:ns-docstring`) de un elemento de nivel superior, sin formas descartadas, citadas, condicionales de lector ni anidadas, con rango de líneas y huella canónica de la forma, con `kimun.clojure.interface`; en Python/JS/TS/TSX/SQL, `(at "r" {:symbol "Foo.bar"})` o `{:docstring "Foo.bar"}` con `kimun.code.interface`. Un localizador interno sobre un archivo que ninguna lengua acepta queda `:unsupported` (el archivo entero se puede anclar igual). Sin comparación (`:since` nil): `:resolved \| :unresolved \| :file-missing`. Con `--since`, o con el puntero válido de `.kimun/seen.edn` en el cwd (`:pointer`), git dice qué archivos cambiaron y solo esos se abren: `:anchored \| :mutated \| :ambiguous \| :missing` (con `:candidates`, sin elegir) o `:unknown` con `:reason`; un archivo no cambiado sale `:anchored` con `:opened false`. Un localizador interno de Markdown sobre un archivo que no es `.md` es `:unsupported`; en `.clj`/`.cljc` solo se acepta `{:defn "nombre"}` (con una clave y nombre no vacío). Dos definiciones del mismo nombre dejan el ancla `:ambiguous` con todas como candidatas, sin elegir; mover la definición conserva la huella y sale `:anchored`, editar el cuerpo sale `:mutated` y borrarla bajo `--since`, `:missing`. Localizador mal formado ⇒ `declare/bad-locator` (3) con `:file` y `:line`; errores `git/*` como `stores changed`; no escribe nada |
 | `declare add` | `--to ARCHIVO`, `--context NOMBRE`, `--require NS` (repetible), `--by NOMBRE`, `--entry NOMBRE` (autor de la forma: `$KIMUN_AUTHOR`, `git config user.name` o `kimun-<entry>`), `'FORMA'` | agrega el texto de FORMA (exactamente una forma, leída con el lector; varias o ninguna es `cli/usage`; en una línea nueva al final) a un archivo de declaración; con `--context` y sin el archivo, lo crea con su `(ns NOMBRE)` y un `:require` por cada `--require` (`vocab.X` con el alias `X`; con el archivo ya creado, `cli/usage`); si el archivo existe y `--context` no es su `ns`, `cli/usage`; sin archivo ni `--context`, `cli/usage`. Antes de escribir evalúa en memoria el conjunto con la forma (el proyecto `kimun/` si ARCHIVO cuelga de él, si no ese archivo solo): si no evalúa devuelve el error `declare/*` y no escribe; si la forma no aporta proposición ni relación nuevas, `:added false` con `:reason` y no escribe. Escritura atómica (temporal + renombrado) y solo de ese archivo: una de las dos escrituras del grupo. Data `{:file :added :propositions [las nuevas] :relations [nombres nuevos]}` |
 | `declare remove` | `--to ARCHIVO`, `'FORMA'` | saca del archivo la forma de nivel superior que coincide con FORMA (la última coincidencia estructural, ignorando la metadatos de firma `^{:by … :at …}`) y deja el resto del texto; git guarda la historia (no hay forma de retractación). Antes de escribir evalúa el proyecto sin esa forma: si no evalúa devuelve el error `declare/*` y no escribe. Sin coincidencia, `:removed false` con `:reason` y no escribe. Escritura atómica y solo de ese archivo. Data `{:root :file :removed :propositions [las que se van] :relations [las que se van] :declarations [las que se van]}`; `declare/missing` si el archivo no existe, `cli/usage` si FORMA está vacía o hay más de una, o falta `--to` |
 | `declare terms` | `[FILE…]` (como `declare read`: sin archivos, el proyecto `kimun/`; sin store) | `{:root :terms [{:term :count :ancestors :implicit}] :files :summary {:terms :implicit}}`. Todos los términos `{:term}` de las proposiciones, ordenados, con cuántas proposiciones los nombran y sus ancestros por puntos (`UI.view.dashboard` → `UI.view`, `UI`); un ancestro que nadie escribió sale con `:count` 0 e `:implicit true`. No interpreta el nombre de ninguna relación; no escribe nada |
-| `declare about` | `TÉRMINO [FILE…] [--exact]`, `--path RUTA [FILE…]` o `--proposition ID [FILE…]` (RUTA relativa al cwd y traducida a la raíz, fuera de ella es `cli/usage`, nunca se abre; `--exact` solo con término); sin store | Con término: `{:root :term :exact :levels 1 :results [{:via :term :proposition :side :matched :other}…{:via :proposition :proposition :side :about :other}] :files :summary}`. Las proposiciones donde el término aparece como `:a` o `:b` (por defecto también los más específicos: `UI.view` incluye `UI.view.dashboard`; `--exact` no), con el lado y lo que hay al otro; después, un solo nivel, las proposiciones que tienen como término a una ya incluida (`:via :proposition`). Con `--path`: `{:root :path :results [{:via :anchor\|:files :proposition :side :other :locator?\|:pattern?}] :files :summary}`: las proposiciones con un `(at …)` sobre esa ruta y las con un `(files patrón)` que la cubre (`*` y `?` dentro de un segmento, `**` entre segmentos, `[abc]`/`[a-z]` un carácter del conjunto —nunca `/`— y `{a,b}` cualquiera de sus alternativas); varias clases por varios patrones dan varias filas. `--path` es la opción compartida con `docs create`. Sin `--path` ni término ⇒ `cli/usage`; no escribe nada |
+| `declare about` | `TÉRMINO [FILE…] [--exact]`, `--path RUTA [FILE…]` o `--proposition ID [FILE…]` (RUTA relativa al cwd y traducida a la raíz, fuera de ella es `cli/usage`, nunca se abre; `--exact` solo con término); sin store | Con término: `{:root :term :exact :levels 1 :results [{:via :term :proposition :side :matched :other}…{:via :proposition :proposition :side :about :other}] :files :summary}`. Las proposiciones donde el término aparece como `:a` o `:b` (por defecto también los más específicos: `UI.view` incluye `UI.view.dashboard`; `--exact` no), con el lado y lo que hay al otro; después, un solo nivel, las proposiciones que tienen como término a una ya incluida (`:via :proposition`). Con `--path`: `{:root :path :results [{:via :anchor\|:files :proposition :side :other :locator?\|:pattern?}] :files :summary}`: las proposiciones con un `(at …)` sobre esa ruta y las con un `(files patrón)` que la cubre (`*` y `?` dentro de un segmento, `**` entre segmentos, `[abc]`/`[a-z]` un carácter del conjunto —nunca `/`— y `{a,b}` cualquiera de sus alternativas); varias clases por varios patrones dan varias filas. `--path` es la opción compartida con `docs create`. Sin `--path` ni término ⇒ `cli/usage`; no escribe nada. Con `--path`, además de `:anchor`, `:generated`, `:files` y `:source`, `:via :term` es un término (o texto) que es esa misma ruta; una proposición no se repite como `:term` ni `:source` si ya alcanza el archivo, y sin filas el envelope lo avisa en `:warnings` |
 | `declare members` | `'PATRÓN'` relativo a la raíz (un solo argumento, más es `cli/usage`; sin store; no lee declaraciones) | `{:root :pattern :members [ruta…] :files-from :git\|:walk :summary {:members}}`. Las rutas del proyecto que calzan con el patrón, expandidas ahora y nunca guardadas. La lista del proyecto sale de git (`ls-files --cached --others --exclude-standard`, los que existen) cuando el cwd es un repositorio, y del recorrido del directorio (sin `.git` ni `.kimun`) si no; `:files-from` lo dice. No escribe nada |
 | `declare generate` | `[--check]`; sin FILE (trabaja sobre el proyecto `kimun/`; un FILE es `cli/usage`); sin store | `{:root :check :files [{:path :status :bytes :declared-at {:file :line}}] :summary {:files :created :updated :unchanged}}` (más `:orphans [rutas]` cuando las hay). Corre las recetas de cada `(generated RUTA RECETA)` de las declaraciones (`diseno-generar.md`) y escribe cada archivo (escritura atómica, crea directorios; dos corridas seguidas dan los mismos bytes). Solo escribe rutas declaradas, dentro de la raíz, nunca bajo `kimun/`, `.git/` ni `.kimun/` ni a través de un enlace simbólico que salga de la raíz o entre en esos lugares (`declare/bad-generated`, sin escribir nada). Se corren todas las recetas antes de escribir: si una falla (`declare/bad-recipe` si no devuelve cadena, `declare/recipe` si lanza, `declare/timeout`) o una ruta se rechaza, no se escribe ninguno. Un archivo generado cuya receta desapareció es `:status :orphan` (se detecta por `.kimun/generated-manifest.edn` y, sin store, por las declaraciones de `git HEAD`; nunca se borra solo) y se lista en `:orphans`. Con `--check` no escribe y `:status` es `:missing\|:differs\|:same\|:orphan` (`:summary` con esas claves); si alguno no es `:same` la respuesta es el fallo `declare/generated-differs` (exit 3, como `include/drift`) con los mismos datos. `declare about --path RUTA` de un archivo generado incluye una fila `:via :generated`; de un archivo leído, filas `{:via :source :proposition p}` con lo que ese archivo dice |
 | `declare preview` | `[PATH…]` (relativos al cwd y normalizados a la raíz; sin PATH, todas las recetas declaradas) | `{:root :files [{:path :text :bytes :declared-at {:file :line} :projection}] :summary {:files :bytes}}`; cada fila lleva además `:blocks` si la receta devolvió bloques, y la respuesta `:reading-errors` si algún lector falló. Corre las recetas en memoria (no escribe nada, no valida el destino como `generate`) y valida antes las rutas seleccionadas (`declare/bad-generated`); un PATH vacío es `cli/usage` |
 
-**Raíz del proyecto** (los ocho comandos de `declare`): el directorio más cercano, subiendo desde el cwd, que contiene la carpeta `kimun/`; si ninguno la tiene, la raíz del repositorio git del cwd; si tampoco, el cwd. Las rutas de `(at …)`/`(files …)`, las de `members`, `--path` y las de salida son relativas a esa raíz; un FILE, `--to` o `--path` dado se interpreta relativo al cwd. Cada respuesta lleva `:root` (ruta absoluta). El puntero `.kimun/seen.edn` de `anchors` se busca en la raíz.
+**Raíz del proyecto** (todos los comandos; la calculan igual el cliente, que con ella elige el servicio, y el servicio: `kimun.project-root.interface/project-root`): el directorio más cercano, subiendo desde el cwd, que contiene la carpeta `kimun/`, **sin salir del repositorio git del cwd** (un `.git`, carpeta o archivo como en worktrees y submódulos); si no hay ninguno, la raíz de ese repositorio, y sin git, el cwd. Sin git se sube hasta donde haga falta. Una carpeta `kimun/` que es ella misma un repositorio (un clon de kimun) no es de declaraciones: no se lee, y `declare add` no escribe en ella. Las rutas de `(at …)`/`(files …)`, las de `members`, `--path` y las de salida son relativas a esa raíz; un FILE, `--to` o `--path` dado se interpreta relativo al cwd. Cada respuesta lleva `:root` (ruta absoluta). El puntero `.kimun/seen.edn` de `anchors` se busca en la raíz.
 
 ### serve
 
 `serve [start] [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]`. Bloquea hasta interrupción; def. `127.0.0.1:8787` y cuerpo hasta 2 MiB (SERVE-4, dueño 2026-12-16); `--max-body BYTES` lo cambia y un cuerpo mayor es 413. `--token` (o `$KIMUN_SERVE_TOKEN`) exige `Authorization: Bearer TOKEN` (comparación en tiempo constante). Contrato de seguridad (evidencia `runs/subagents/2026-11-16-serve-seguro/`):
 
 - **Arranque.** Un `--host` que no sea loopback (`127.0.0.0/8`, `::1`, `localhost`) sin token no arranca (`cli/usage`); `--token ""` o variable vacía es `cli/usage`, no «sin auth»; `--cors` sin token es `cli/usage`. No hay `--insecure`.
-- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths`.
+- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`, salvo en `/save`, donde `doc` y `changes[].id` son rutas relativas y se confinan como un `path`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths` (y `:path-lists` para los que vienen en una lista del cuerpo).
 - **Sin token (solo loopback):** `Host` debe ser un nombre/IP loopback con el puerto del servidor (si no, 403 `serve/host-not-allowed`); un `Origin` que no sea el propio se rechaza en toda ruta salvo `/health` (403 `serve/origin-not-allowed`); todo `POST` con cuerpo exige `Content-Type: application/json` (415 `serve/unsupported-media-type`).
 - **Con token:** no se mira `Host` (puede haber nombre público o proxy); `Origin` ajeno se rechaza salvo con `--cors`, que es lo único que lo relaja; el `Content-Type` JSON se exige igual.
 - Orden: `OPTIONS` (404 sin `--cors`), `Host`, `Origin`, 401, 405/404, 415, 400 (cuerpo o ruta fuera del proyecto).
@@ -363,18 +395,18 @@ movimientos: el sensor informa ausencia y el actor declara. Evidencia:
 ## 4. Rutas de `serve`
 
 Tabla de rutas como datos en `bases/http/src/kimun/http/routes.cljc`; cada ruta delega en un comando
-de §3 o en una vista de `face/http/views.cljc`. La tabla vigente (2026-12-14):
+de §3 o en una vista de `bases/http/src/kimun/http/views.cljc`. La tabla vigente (2026-12-14):
 
 | método | ruta | qué hace |
 |---|---|---|
-| GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
-| GET | `/doctor` | `doctor` (con `?only=` para una sección): salud del proyecto y de sus declaraciones |
+| GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing :unreadable}` |
+| GET | `/doctor` | `doctor` (con `?only=` para una severidad; un hallazgo por causa, el detalle por caso es `doctor --full` en el CLI): salud del proyecto y de sus declaraciones |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
 | GET | `/detector/status` | foto del detector residente de mutaciones |
 | POST | `/detector/tick` | avanza el detector residente un ciclo (escribe) |
 | GET | `/schema`, `/graph`, `/lint`, `/ast` | vistas de proyección y análisis sobre las declaraciones |
-| POST | `/save` | guarda bloques editados de un documento (escribe; `doc` en la query) |
+| POST | `/save` | guarda documentos con proyección desde sus campos, todos o ninguno (escribe; `expected` es la `version` de `/graph`; una versión vieja es `serve/stale`) |
 | GET | `/fields`, `/extract`, `/render` | campos, payload y Markdown de un documento con proyección |
 | GET | `/plugins` | `plugins list` |
 | GET | `/types/check` | `types check` |
@@ -405,7 +437,8 @@ documentarlo; (b) tope propio configurable (`--max-body`, p.ej. 2 MiB) — http-
 sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`,
 `/api/author/declare`).
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
-| POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
+| POST | `/api/author/save` | guarda `{path, blocks\|content, expected_hash?, base?}` (escribe). Sobre un archivo que existe, `expected_hash` es obligatorio: sin él o con uno viejo, `authoring/conflict` (409) sin escribir; con `base` (el texto leído) un hash viejo se fusiona por líneas. Un archivo nuevo no lo pide. `write-file!` y `save-blocks!` por `eval` o MCP solo comprueban el hash si se les pasa |
+| POST | `/api/author/declare` | agrega una declaración (escribe) |
 | POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
 | GET | `/api/history` | `history list` (`?group=&actor=&path=&since=`) |
 | GET | `/api/history/show` | una actividad (`?id=`) |
@@ -426,7 +459,8 @@ sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`
   `?node=ID`, `neighbors` acepta además `?relation=`, `descendants` lo exige, `cycles` acepta
   `?relation=` y `?limit=`, `parent` exige `?node` y `?relation`, `roots` exige `?relation`, y
   `find` pide `?q=` y `export` acepta `?relation=`. Falta un parámetro es `serve/missing-parameter` (400); un nodo que el
-  grafo no nombra es `graph/missing` (404);
+  grafo no nombra es `graph/missing` (404), y una relación, `graph/unknown-relation` (404) o
+  `graph/ambiguous` (409), como en la CLI;
 - escritura: `POST /save` (`{changes:[…]}` o `{doc,payload}`, ver §3), `/api/author/{declare,document,save,edit}`,
   `/api/eval`, `/db/query`, `/detector/tick`;
 - agregadas: `GET /db/summary`, `/api/catalog`, `/api/types`, `/api/plugins`;

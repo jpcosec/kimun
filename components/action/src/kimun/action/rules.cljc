@@ -17,8 +17,8 @@
    - `:regenerate`
    - `:needs-human`"
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as default-host]))
 
 (def mutation-kinds

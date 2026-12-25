@@ -1,8 +1,8 @@
 (ns kimun.detector.detector
   "Resident incremental mutation detector and closed rule planner/dispatcher
-   (`kimun.detector`, Point 10).
+   (`kimun.detector.interface`, Point 10).
 
-   Keeps one warm `kimun.lib.session.session` open alongside a git-blob
+   Keeps one warm `kimun.session.session` open alongside a git-blob
    watermark (`kimun.watermark.interface/compute`), previous declaration
    sources, Sostén baseline, and idempotency seals so repeated `tick!` calls:
    - short-circuit to `:noop` with zero file/declaration/projection work when
@@ -15,7 +15,7 @@
    - check affected Sostén anchors emitting `:anchor-changed` for `:moved` /
      `:loose` subjects;
    - match closed `(mutation × class) -> action` rules
-     (`kimun.kernel.action.rules`) guarded by canonical SHA-256 idempotency
+     (`kimun.action.rules`) guarded by canonical SHA-256 idempotency
      seals."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
@@ -23,8 +23,9 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.action.interface.rules :as rules]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.err :as err]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
@@ -98,7 +99,7 @@
 (defn- retract-plans-for-deleted
   "Computes SCXML `on-retract` candidate transitions for subjects tied to
    deleted file paths `deleted-paths` against pre-retraction `db`."
-  [db deleted-paths]
+  [db query-fn deleted-paths]
   (let [del-set (into #{} (map clean-rel) deleted-paths)
         mids (scxml/machine-ids db)]
     (if (or (empty? del-set) (empty? mids))
@@ -126,7 +127,7 @@
                                    (for [subj (sort subjects)
                                          mid mids
                                          :let [res (try
-                                                     (scxml/on-retract db mid subj)
+                                                     (scxml/on-retract db mid subj {:query-fn query-fn})
                                                      (catch Exception _ nil))]
                                          :when (and res (:allowed? res))]
                                      {:machine mid
@@ -215,7 +216,8 @@
       (let [subj (or (:subject event) (:path event))
             scxml-res (when (and machine transition subj)
                         (try
-                          (scxml/transition db machine subj transition)
+                          (scxml/transition db machine subj transition
+                                            {:query-fn (session/query-fn session)})
                           (catch Exception _ nil)))]
         (cond-> {:seal (:seal plan)
                  :rule (:rule plan)
@@ -379,13 +381,13 @@
                  (let [deleted (vec (sort (:deleted-files raw-diff)))
                        changed (vec (sort (:changed-files raw-diff)))
                        retract-set (into (set deleted) changed)
-                       retract-plans (retract-plans-for-deleted db-before deleted)
+                       retract-plans (graph-query/with-db db-before
+                         #(retract-plans-for-deleted db-before % deleted))
                        {:keys [db-after reading-errors]}
                        (project-session/apply-incremental-files!
                         root session retract-set changed
                         {:sources sources
                          :tol? tol?
-                         :watermark new-wm
                          :activity-fn (fn [touched delta-db]
                                         (watermark/prov-activity host/host
                                                               {:actor (or (:actor opts) "detector")
@@ -424,12 +426,7 @@
                     :reading-errors reading-errors})
 
                  ;; :rebuild or :full?
-                 (let [rdata (project-session/reading-assert-ops root sources all-files tol?)
-                       post-db-fn (project-session/projection-post-db-fn root sources)
-                       _ (session/reload! session {:sources sources
-                                                   :post-source-ops (:ops rdata)
-                                                   :post-db-fn post-db-fn
-                                                   :tolerant? tol?})
+                 (let [rdata (project-session/reload-from-disk! root session sources {:tol? tol?})
                        snap (session/snapshot session)
                        db-after (:db snap)
                        decl-errs (vec (or (:declaration-errors snap) []))

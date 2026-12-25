@@ -3,7 +3,7 @@
    (the SDK `(search-terms query {:k n :class c})`, K6). `kimun search QUERY… [--k N]
    [--class C]` — the query is every positional joined with spaces. Unlike
    `grep` (file text) this searches terms and their propositions, so an agent
-   asks `(search-terms \"datalevin compact\")` instead of guessing an exact id
+   asks `(search-terms \"database publication\")` instead of guessing an exact id
    for `about`. Read-only; takes the same live session `eval` takes."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
@@ -61,7 +61,8 @@
     (let [query (str/trim (str/join " " (remove nil? (cons sub args))))]
       (when (str/blank? query)
         (args/usage! "search" sub "`kimun search` needs a QUERY" {:args (vec args)}))
-      (let [o (search-options opts)]
-        (env/ok "search" {:data {:query query
-                                 :hits (search/search-project (:sdk opts) cwd query o)
-                                 :options o}})))))
+      (let [o (search-options opts)
+            hits (search/search-project (:sdk opts) cwd query o)]
+        (env/ok "search" {:data {:query query :hits hits :options o}
+                          :warnings (when (empty? hits)
+                                      [(str "search looks at the terms of the graph, not at the text of the documents: try `kimun grep " (pr-str query) "`")])})))))

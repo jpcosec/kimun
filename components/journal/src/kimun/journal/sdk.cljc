@@ -1,6 +1,6 @@
 (ns kimun.journal.sdk
   "SDK functions over the record of writes: the activities and the reload that rebuilds them."
-  (:require [kimun.base.interface.err :as err]
+  (:require [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.journal.interface.journal :as activity]
             [kimun.session.interface.session :as session]))

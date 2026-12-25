@@ -23,8 +23,6 @@
 
 (defn show "Delegates to `kimun.git.core/show`; see the component interface." [& args] (apply impl/show args))
 
-(defn user-name "Delegates to `kimun.git.core/user-name`; see the component interface." [& args] (apply impl/user-name args))
-
 (defn raw "Delegates to `kimun.git.pointer/raw`; see the component interface." [& args] (apply pointer/raw args))
 
 (defn read-pointer "Delegates to `kimun.git.pointer/read-pointer`; see the component interface." [& args] (apply pointer/read-pointer args))

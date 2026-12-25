@@ -23,6 +23,14 @@ jobs:
       - uses: turtlequeue/setup-babashka@v1.7.0
         with:
           babashka-version: ${{ steps.bb.outputs.version }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: libs-${{ runner.os }}-${{ hashFiles('**/deps.edn', 'bb.edn', 'versions.edn') }}
+          restore-keys: libs-${{ runner.os }}-
+      - run: scripts/fetch_libs.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -40,6 +48,7 @@ jobs:
       - name: Python wrapper tests (kimun.cli / kimun.serve contract)
         run: PYTHONPATH=python adapters/semantic/.venv/bin/python -m pytest python/tests -q
       - run: bb lint
+      - run: bb arch
       - run: bb test
       - run: bb test-python
       - run: bb oracle
@@ -72,19 +81,24 @@ jobs:
       - uses: turtlequeue/setup-babashka@v1.7.0
         with:
           babashka-version: ${{ steps.bb.outputs.version }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: libs-${{ runner.os }}-${{ hashFiles('**/deps.edn', 'bb.edn', 'versions.edn') }}
+          restore-keys: libs-${{ runner.os }}-
+      - run: scripts/fetch_libs.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
       - run: bb pod
-      # Before the parallel test processes: two of them downloading it at once collide.
-      - name: Fetch the Datalevin pod
-        run: bb -e "(require 'kimun.datalevin.core) (kimun.datalevin.core/ensure-pod!) nil"
       - run: bb semantic-env
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: formal/lean
-      - run: clojure -M:poly check
+      - run: scripts/check_poly.sh
       - run: scripts/test_jvm.sh
   # The point `poly` compares against: `clojure -M:poly test` runs what changed since this tag.
   stable:

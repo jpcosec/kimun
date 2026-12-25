@@ -4,8 +4,8 @@
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.graph.interface.db :as db]
             [kimun.support.interface.support :as support]))
 
@@ -68,7 +68,7 @@
           matches)))
 
 (defn resolve-reference
-  "Resolves reference `r` (string or `kimun.kernel.base.ref` map) against `db`.
+  "Resolves reference `r` (string or `kimun.kernel.ref` map) against `db`.
    `ctx` supplies `:file?`, `:members`, `:generated-paths`, `:anchor-state`, and
    optional `:load-vocab-db` `(fn [prefixes] read-only-vocab-db)`. Supports
    `ns:nombre` cross-store references (`store-namespace`, `store-link`,

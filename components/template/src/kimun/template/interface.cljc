@@ -1,9 +1,8 @@
 (ns kimun.template.interface
-  "Public interface of the `template` component: delegating wrappers over `kimun.template.marker`, `kimun.template.recipe`, `kimun.template.descriptor`, `kimun.template.compile`, `kimun.template.edit`; callers require only this namespace."
+  "Public interface of the `template` component: delegating wrappers over `kimun.template.marker`, `kimun.template.recipe`, `kimun.template.descriptor`, `kimun.template.edit`; callers require only this namespace."
   (:require [kimun.template.marker :as marker]
             [kimun.template.recipe :as recipe]
             [kimun.template.descriptor :as descriptor]
-            [kimun.template.compile :as compile]
             [kimun.template.edit :as edit]))
 
 (def pattern "Delegates to `kimun.template.marker/pattern`; see the component interface." marker/pattern)
@@ -29,13 +28,5 @@
 (defn finalize "Delegates to `kimun.template.descriptor/finalize`; see the component interface." [& args] (apply descriptor/finalize args))
 
 (defn type-valid? "Delegates to `kimun.template.descriptor/type-valid?`; see the component interface." [& args] (apply descriptor/type-valid? args))
-
-(defn template->spec16 "Delegates to `kimun.template.compile/template->spec16`; see the component interface." [& args] (apply compile/template->spec16 args))
-
-(defn add-field "Delegates to `kimun.template.edit/add-field`; see the component interface." [& args] (apply edit/add-field args))
-
-(defn remove-field "Delegates to `kimun.template.edit/remove-field`; see the component interface." [& args] (apply edit/remove-field args))
-
-(defn set-template "Delegates to `kimun.template.edit/set-template`; see the component interface." [& args] (apply edit/set-template args))
 
 (defn rev-fields "Delegates to `kimun.template.edit/rev-fields`; see the component interface." [& args] (apply edit/rev-fields args))

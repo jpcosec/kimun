@@ -10,7 +10,6 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.service.in-process :as main]
             [kimun.service.sdk :as service-sdk]
-            [kimun.datalevin.interface :as datalevin]
             [kimun.http.core :as h]
             [kimun.mcp.command :as cmd-mcp]
             [kimun.mcp.mcp :as mcp]
@@ -60,7 +59,7 @@
       (let [r1 (run dir "(summary)")
             r2 (run dir "(q [:find ?b :where [?p :prop/r \"project.model/depends-on\"] [?p :prop/a ?a] [?a :term/name \"web\"] [?p :prop/b ?be] [?be :term/name ?b]])")]
         (is (true? (:ok r1)) (pr-str r1))
-        (is (= (if (datalevin/available?) :datalevin :memory) (get-in r1 [:data :backend])))
+        (is (= :database (get-in r1 [:data :backend])))
         (is (= 4 (get-in r1 [:data :value :propositions])))
         (is (true? (:ok r2)) (pr-str r2))
         (is (= #{["api"]} (set (get-in r2 [:data :value]))))))

@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.sparql.core :as sparql]
             [kimun.session.interface.session :as session]

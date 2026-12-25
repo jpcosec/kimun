@@ -2,7 +2,7 @@
 estado: vigente
 posee: reglas de código, docstrings y tests
 fuentes: [scripts/check_code.clj]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # SLDB v2 — Estándares mínimos de código
@@ -26,13 +26,15 @@ ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
 - Un símbolo citado `'kimun.<otro brick>…` en `src` nombra una interface (`kimun.<brick>.interface…`):
   `poly check` no ve ese uso. Los namespaces que inyecta un intérprete (`interpreter-namespaces`) no son
   bricks.
+- Un `kimun.…` citado entre backticks en un docstring o comentario de `src` existe: es un namespace
+  del repo, o un namespace y un var suyo.
 - La sincronización incremental tiene un dueño (`sync-owner`).
-- Ningún brick pasa de `brick-loc-limit` líneas; los que ya pasaban solo pueden achicarse.
+- Ningún brick pasa de `brick-loc-limit` líneas.
 
 Decisiones que siguen valiendo sobre bricks concretos:
 
 - **Acción no evalúa código** (2026-11-30): `kimun.action.hooks` evalúa la condición
-  `:when` de un hook con `kimun.query.datalog`, corre su código por el puerto
+  `:when` de un hook con la función de consulta que recibe (`:query-fn`), corre su código por el puerto
   `kimun.action.executor/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
   devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
   "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci
@@ -51,9 +53,8 @@ Decisiones que siguen valiendo sobre bricks concretos:
   `kimun.clojure.interface/language`) y quien llama pasa `kimun.languages/default`.
   Agregar un lenguaje no los toca.
 - **Un puerto por capacidad** (`Hasher`, `TextNormalizer`, `IdMinter`, `TextSegmenter` y
-  `LazyMaps` en `ports.core`, más los de cada puerto en `ports/*`: git, treesitter, datalevin,
-  seen, exec…); `kimun.host.default` compone la implementación estándar del host
-  Babashka/JVM.
+  `LazyMaps` en `kimun.host.core`); `kimun.host.interface` expone la implementación
+  estándar del host Babashka/JVM.
 
 ## 2. Compartimentación
 
@@ -61,7 +62,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   docstring del `ns`). Si hace falta un "y", son dos namespaces.
 - Tamaño orientativo: ≤ 300 líneas por namespace; ≤ 40 líneas por función.
 - Los bricks puros exponen funciones sobre **valores**: reciben el store/árbol/nodo y devuelven
-  uno nuevo. Las únicas funciones con efectos viven en los bricks de integración (`git`, `tree-sitter`, `datalevin`…) y terminan en `!`.
+  uno nuevo. Las únicas funciones con efectos viven en los bricks de integración (`git`, `tree-sitter`, `database`…) y terminan en `!`.
 - Los errores son `ex-info` con `:type` namespaced (`:canon/invalid-value`,
   `:node/invalid`, `:edge/invalid`, `:tree/invalid`, `:plan/rejected`, `:plan/conflict`,
   `:store/error`, `:store/stale`, `:graph/bad-literal`) y datos suficientes para reproducir el fallo. Nunca
@@ -93,7 +94,7 @@ Decisiones que siguen valiendo sobre bricks concretos:
   `docs/v2/tests/promises.md` lo registra. Un test que compara la función consigo misma
   no cuenta.
 - Tres capas por hito: fixture dorado congelado (`test/fixtures/*.edn`), propiedades
-  test.check con generadores compartidos en `components/base/test/kimun/base/test_util.cljc` y casos
+  test.check con generadores compartidos en `components/kernel/test/kimun/kernel/test_util.cljc` y casos
   negativos (cada `reject`/`fail` del código tiene al menos un test que lo dispara).
 - Los fixtures se generan **una vez** con la implementación, se revisan a mano y se
   congelan; regenerarlos exige una nota en el propio fichero con el motivo (norma de
@@ -107,8 +108,8 @@ Decisiones que siguen valiendo sobre bricks concretos:
   que cubren cada clase, cada relación y los casos borde (referencia rota, campo opcional
   ausente, documento fuera de perfil). Es la misma regla que el principio 1 de
   `sldb/docs/spec/mecanismos/disciplina-de-tests.md`.
-- Un test no deja nada fuera de su directorio temporal: las bases efímeras
-  (Datalevin) se borran al cerrarse (`kimun.datalevin.core/close-conn`).
+- Un test no deja nada fuera de su directorio temporal: las bases usan `:mem`; las de
+  reapertura viven en ese directorio y se borran con él.
 
 ## 6. Aplicación
 

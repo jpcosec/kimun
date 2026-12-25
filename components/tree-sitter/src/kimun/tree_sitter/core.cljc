@@ -21,7 +21,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.contract.interface :as contracts]
             #?(:clj [babashka.pods :as pods])))
 
@@ -432,7 +432,7 @@
 (defn source-lines
   "Lines of `text` as the pod numbers them: internal blank lines kept, the empty
    line the trailing newline would add dropped (the convention of
-   `kimun.lib.markdown.lines/split`)."
+   `kimun.markdown.lines/split`)."
   [text]
   (let [raw (str/split text #"\n" -1)
         raw (if (str/ends-with? text "\n") (vec (butlast raw)) (vec raw))]

@@ -4,7 +4,7 @@
    its sessions, the command groups that need it) comes in the `base` argument."
   (:require [clojure.string :as str]
             [kimun.command.args :as args]
-            [kimun.command.errors :as errors]
+            [kimun.errors.interface.errors :as errors]
             [kimun.envelope.interface :as env]
             [kimun.surface.interface :as surface]))
 
@@ -63,7 +63,7 @@
    "validate" (fn [sub args opts ctx] (((requiring-resolve 'kimun.command.commands.direct/dispatcher) "validate") sub args opts ctx))})
 
 (def group-specs
-  "The option spec of every group, defined in `kimun.surface` so option
+  "The option spec of every group, defined in `kimun.surface.interface` so option
    parsing never requires loading all command namespaces."
   surface/group-specs)
 
@@ -72,7 +72,7 @@
   surface/usage)
 
 (defn version-data
-  "`{:version :kernel :bb :git}` of the running product (`kimun.surface`)."
+  "`{:version :kernel :bb :git}` of the running product (`kimun.surface.interface`)."
   []
   (surface/version-data))
 
@@ -87,11 +87,15 @@
   (let [v (second (drop-while #(not= "--format" %) argv))]
     (if (contains? args/formats v) v "json")))
 
+(def ^:private starting-words
+  "What one types looking for the command that starts a project."
+  #{"init" "start" "setup" "new" "create" "bootstrap" "begin" "iniciar" "empezar"})
+
 (defn- route [{:keys [args opts]} ctx argv groups]
   (let [[group sub] args]
     (cond
       (or (empty? argv) (:help opts) (= "help" group))
-      (env/ok "help" {:data {:usage usage}})
+      (env/ok "help" {:data {:usage (surface/help args)}})
 
       (or (:version opts) (= "version" group))
       (env/ok "version" {:data (version-data)})
@@ -105,7 +109,9 @@
       :else
       (or (lazy-call 'kimun.session-command.interface/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
           (env/failure :eval/not-available
-                       (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
+                       (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups)))
+                            (when (starting-words group)
+                              ". There is no command to create a project: run `kimun help start`"))
                        {:tokens (vec args)}
                        6)))))
 
@@ -132,7 +138,7 @@
 (defn run
   "Runs `argv` with environment map `env` and working directory `cwd`; returns
    `{:envelope e :fmt fmt}` without printing or exiting. Every error becomes a
-   failure envelope through `kimun.command.errors/wrap`. `base` is what the
+   failure envelope through `kimun.errors.interface.errors/wrap`. `base` is what the
    calling base adds: `:sdk`, the symbol of the var with the SDK of its sessions,
    `:service`, what the process that runs the command shares with it (nil: none),
    and `:groups`, its own command groups (same shape as `groups`)."
@@ -142,8 +148,9 @@
     (if (false? (:ok parsed))
       {:envelope parsed :fmt (format-of argv)}
       (let [ctx {:env env :cwd cwd :sdk-var (:sdk base) :service (:service base)}
-            envelope (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))
-                                          ctx argv (merge groups (:groups base))))
+            envelope (env/collecting-notices
+                      (fn [] (errors/wrap #(route (assoc-in parsed [:opts :sdk] (sdk-of (:sdk base)))
+                                                  ctx argv (merge groups (:groups base))))))
             help? (= "help" (:command envelope))]
         {:envelope envelope
          :fmt (if help? "text" (get-in parsed [:opts :format]))

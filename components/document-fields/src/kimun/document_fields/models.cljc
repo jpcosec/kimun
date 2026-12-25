@@ -4,7 +4,7 @@
    whether their documents round-trip."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.journal.interface.journal :as activity]
             [kimun.project-session.interface :as project-session]))
 

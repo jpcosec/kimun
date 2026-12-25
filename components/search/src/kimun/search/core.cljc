@@ -6,7 +6,7 @@
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.proposition.interface :as props]
             [kimun.graph.interface.db :as graph-db]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.embeddings.interface :as embeddings]
             [kimun.session.interface.session :as session]
             [kimun.links.interface.core :as links]
@@ -315,7 +315,7 @@
      :out-of-coverage (mapv #(select-keys % [:id :max-score :top]) (remove :covered? rows))}))
 
 (defn- link-lookup
-  "The `kimun.lib.links.resolver` lookup over the project files `files`: a
+  "The `kimun.links.resolver` lookup over the project files `files`: a
    target (its `#Section` dropped) names the files whose name without
    extension it is (`:store`, the files kimun sees through git), else the
    file at that path next to the linking document or from the root (`:path`)."
@@ -333,7 +333,7 @@
                   {:path p :source :path}))))))
 
 (defn- recover-links
-  "`kimun.lib.links.core/recover-links` of project file `path` over `files`."
+  "`kimun.links.core/recover-links` of project file `path` over `files`."
   [root read-now files path {:keys [depth]}]
   (let [rel (authoring/normalize-rel-path (str path))]
     (authoring/safe-project-path root rel {:must-exist? true})

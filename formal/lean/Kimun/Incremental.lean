@@ -4,11 +4,11 @@
   Two properties the code relies on to avoid rebuilding everything on every file
   change (2026-12-09):
 
-  1. Datalog indexes (`kimun.kernel.query.datalog/apply-delta-to-indexes`): an index
-     is a re-encoding of the set of datoms of a db. Retracting the datoms that are
-     no longer there and adding the new ones gives exactly the datoms of the new
-     db. Bridge: `incremental-indexes-equal-a-full-rebuild`
-     (`components/query/test/kimun/query/datalog_test.cljc`).
+  1. The query view (`kimun.graph-query`, `sync!`): the Datomic database of a view
+     holds the set of datoms of a db. Retracting the datoms that are no longer
+     there and adding the new ones gives exactly the datoms of the new db. Bridge:
+     `a-view-followed-through-random-edits-equals-a-fresh-one`
+     (`components/graph-query/test/kimun/graph_query/incremental_test.cljc`).
 
   2. Projection ingest (`kimun.project-session.core/refresh-projections`): a projected
      document's output depends only on its own text and on the project's
@@ -21,7 +21,7 @@
 
 namespace Kimun.Incremental
 
-/-! ## 1. Index delta -/
+/-! ## 1. Delta of the view -/
 
 section IndexDelta
 
@@ -35,18 +35,18 @@ def retracted (old new : List α) : List α :=
 def added (old new : List α) : List α :=
   new.filter (fun x => decide (x ∉ old))
 
-/-- The incremental index: `old` without the retracted datoms, plus the added ones. -/
+/-- The datoms after the delta: `old` without the retracted datoms, plus the added ones. -/
 def applyDelta (old new : List α) : List α :=
   old.filter (fun x => decide (x ∉ retracted old new)) ++ added old new
 
-/-- The incremental index holds exactly the datoms of the rebuilt one. -/
+/-- They are exactly the datoms of a rebuild. -/
 theorem applyDelta_mem_iff (old new : List α) (d : α) :
     d ∈ applyDelta old new ↔ d ∈ new := by
   unfold applyDelta retracted added
   by_cases h1 : d ∈ old <;> by_cases h2 : d ∈ new <;>
     simp_all [List.mem_append, List.mem_filter]
 
-/-- An unchanged db leaves the index as it was. -/
+/-- An unchanged db leaves them as they were. -/
 theorem applyDelta_same (xs : List α) (d : α) :
     d ∈ applyDelta xs xs ↔ d ∈ xs :=
   applyDelta_mem_iff xs xs d

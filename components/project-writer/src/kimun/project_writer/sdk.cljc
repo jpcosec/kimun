@@ -4,13 +4,15 @@
             [clojure.string :as str]
             [kimun.action.interface.contributions :as contributions]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
-            [kimun.extractor.interface :as extractor]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.project-writer.interface.project-writer :as writer]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.project-writer.declaration :as declaration]
+            [kimun.project-writer.guarded :as guarded]
+            [kimun.project-writer.projections :as projections]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.session.interface.session :as session]
             [kimun.shacl.interface.shacl :as shacl]
@@ -199,7 +201,6 @@
                                (edit-ops/apply-edits content edits {:path (str path)})
                                res (save! "edit-file!" rel-path {:content text} opts)]
                            (assoc res :matchers matchers :replacements replacements :diff diff)))))
-        str-key (fn [k] (if (keyword? k) (name k) (str k)))
         projection-report-fn
           (fn [proj-name]
             (let [db (current-db)
@@ -210,7 +211,7 @@
                                  (err/raise :projection/unknown
                                             (str "no projection named `" pn "`")
                                             {:projection pn}))))
-                  st @(:state @session-box)
+                  st (session/remembered @session-box)
                   cached-rep (:projection-report st)
                   cached-rts (:projection-roundtrips st)
                   computed (when (or (nil? cached-rep) (nil? cached-rts))
@@ -258,43 +259,8 @@
         write-projection-fn
           (fn [rel-path fields opts]
             (ensure-writable! "write-projection!")
-            (let [db (current-db)
-                  norm (authoring/normalize-rel-path rel-path)
-                  proj (if-let [pn (:projection opts)]
-                         (let [pn-str (str pn)]
-                           (or (some #(when (= pn-str (:name %)) %) (db/projections db))
-                               (err/raise :projection/unknown
-                                          (str "no projection named `" pn-str "`")
-                                          {:projection pn-str})))
-                         (or (typed-document/find-projection-for-path db (sdk-files/repo-file-list root) norm)
-                             (err/raise :projection/unknown
-                                        (str "no projection matches path `" norm "`")
-                                        {:path norm})))
-                  _ (when (and (= false (get-in proj [:spec :edit-policy :allow-direct?]))
-                               (not (:force? opts)))
-                      (err/raise :projection/policy-denied
-                                 (str "direct write denied by `:edit-policy` on projection `" (:name proj) "` (pass {:force? true} to override)")
-                                 {:projection (:name proj) :path norm :edit-policy (get-in proj [:spec :edit-policy])}))
-                  _ (when-not (map? fields)
-                      (err/raise :projection/bad-value
-                                 "write-projection! fields must be a map"
-                                 {:path norm :fields (pr-str fields)}))
-                  patch (into {} (map (fn [[k v]] [(str-key k) v])) (or fields {}))
-                  remove-keys (map str-key (or (:remove opts) []))
-                  base-src (cond
-                             (string? (:base opts)) (:base opts)
-                             :else (read-now norm))
-                  base-raw (if (string? base-src)
-                             (->> (extractor/extract-raw (get-in proj [:spec :template]) base-src)
-                                  (remove (fn [[_ v]] (or (nil? v) (= "" v))))
-                                  (into {}))
-                             {})
-                  base-cleaned (reduce dissoc base-raw remove-keys)
-                  merged (reduce-kv (fn [m k v]
-                                      (if (nil? v) (dissoc m k) (assoc m k v)))
-                                    base-cleaned
-                                    patch)
-                  new-text (typed-document/render db (:name proj) merged)
+            (let [{norm :path proj :projection new-text :text}
+                  (projections/compile-projection (current-db) root read-now rel-path fields opts)
                   save-res (writer/guarded-save! @session-box reload-fn root norm
                                           {:content new-text
                                            :expected-hash (:expected-hash opts)
@@ -307,7 +273,7 @@
                                 (.getBytes txt-now "UTF-8"))]
               (assoc save-res
                      :written true
-                     :projection (:name proj)
+                     :projection proj
                      :content-hash (write-seen/content-hash final-bytes))))
         ;; assert! (K5): a session assertion persisted as a declaration. Unlike
         ;; assert-prop (session only, dropped by reload!), assert! writes the
@@ -323,7 +289,7 @@
                                        (str "assert! cannot tell where to declare " (pr-str (:r checked))
                                             ": its relation has no context; give {:context ctx} or {:to \"kimun/….clj\"}")
                                        {:r (:r checked)}))
-                          (or (first (filter #(= (str ctx) (writer/file-context % (read-now %))) (sdk-files/kimun-files root)))
+                          (or (first (filter #(= (str ctx) (declaration/file-context % (read-now %))) (sdk-files/kimun-files root)))
                               (str "kimun/" (-> (str ctx) (str/replace "." "/") (str/replace "-" "_")) ".clj")))))
         assert-impl! (fn [prop-map opts]
                        (ensure-writable! "assert!")
@@ -450,23 +416,23 @@
        (fn
          ([path] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots external-roots})
-            (activity/delete-file! root path {:actor "kimun" :session @session-box :external-roots external-roots :writer/after-activity-fn (writer/after-activity-fn @session-box root)})
+            (activity/delete-file! root path {:session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
             (writer/guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] {:op :delete-file!})))
          ([path opts] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots (or (:external-roots opts) external-roots)})
-            (activity/delete-file! root path (writer/funnel-opts @session-box root {:op :delete-file! :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+            (activity/delete-file! root path (guarded/funnel-opts @session-box root {:op :delete-file! :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
             (writer/guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] (assoc (or opts {}) :op :delete-file!)))))
 
        'revert!
        (fn
          ([target] (ensure-writable! "revert!")
-          (let [res (activity/revert! root target {:actor "kimun" :session @session-box :external-roots external-roots :writer/after-activity-fn (writer/after-activity-fn @session-box root)})
+          (let [res (activity/revert! root target {:session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
                 paths (mapv :path (get-in res [:activity :entries]))]
             (when (seq paths) (writer/invoke-reload! reload-fn paths))
             (activity/rebuild-mirror! root @session-box)
             res))
          ([target opts] (ensure-writable! "revert!")
-          (let [res (activity/revert! root target (writer/funnel-opts @session-box root {:op :revert :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
+          (let [res (activity/revert! root target (guarded/funnel-opts @session-box root {:op :revert :actor (:actor opts) :reason (:reason opts) :group (:group opts) :external-roots (:external-roots opts)}))
                 paths (mapv :path (get-in res [:activity :entries]))]
             (when (seq paths) (writer/invoke-reload! reload-fn paths))
             (activity/rebuild-mirror! root @session-box)

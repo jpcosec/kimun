@@ -11,9 +11,10 @@
             [clojure.set :as set]
             [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
+            [kimun.project-root.interface :as roots]
             [kimun.include.interface :as include]
             [kimun.declaration.interface :as declare]
             [kimun.doc-generator.interface.doc-generator :as generate]
@@ -45,8 +46,8 @@
    (always with `/`), sorted by path; [] when the folder does not exist. What git ignores
    and `kimun.include.edn` does not mark `:generated` is left out."
   [root]
-  (let [dir (fs/path root project-dir)]
-    (if (fs/directory? dir)
+  (let [dir (roots/declarations-dir root)]
+    (if dir
       (->> (fs/glob dir "**.clj")
            (filter fs/regular-file?)
            (map #(str/replace (str (fs/relativize root %)) "\\" "/"))
@@ -54,15 +55,11 @@
       [])))
 
 (defn- project-root
-  "The root of the project the commands of the group work from: the nearest directory, going
-   up from `cwd`, that holds the project folder; else the top of the git work tree `cwd` is in;
-   else `cwd` itself. Returns `{:cwd :root}` as absolute real paths (cwd symlinks resolved)."
+  "`{:cwd :root}` as absolute real paths: `cwd` with its symlinks resolved and the root of
+   its project (`kimun.project-root.interface/project-root`)."
   [cwd]
-  (let [cwd (fs/real-path (fs/absolutize cwd))
-        with-folder (->> (iterate fs/parent cwd) (take-while some?)
-                         (filter #(fs/directory? (fs/path % project-dir))) first)
-        top (when-not with-folder (some-> (git/repo-root cwd) fs/real-path))]
-    {:cwd cwd :root (or with-folder top cwd)}))
+  (let [cwd (fs/real-path (fs/absolutize cwd))]
+    {:cwd cwd :root (fs/path (roots/project-root cwd))}))
 
 (defn- named
   "The path the user gave (`p`, relative to `cwd`, or absolute) as a name relative to `root`
@@ -171,7 +168,9 @@
    :propositions :readings}] :summary {:files :relations :propositions} :readings [{:pattern :at
    :context :matched :propositions :errors}] :read-propositions [p…] :reading-errors [{:path
    :pattern :at :type :message}]}`; the summary has also `:readings :read-propositions
-   :reading-errors` (counts) only when the project declares readers. Plus
+   :reading-errors :documents-read :documents-failed` (counts; the documents are the distinct
+   files the readers reach, failed the ones some reader failed on) only when the project
+   declares readers. Plus
    `:required [path…]` when FILEs under the project folder needed contexts of other project
    files, loaded as dependencies and not listed in `:files`. `:propositions` of a file are the
    ones its declarations write; `:read-propositions` are the ones the readers emit
@@ -183,7 +182,8 @@
   [files opts {:keys [cwd] :as ctx}]
   (let [rt (project-root cwd)
         g (gather rt files ctx {:declared-only (boolean (:declared-only opts))})
-        {:keys [results required readings reading-errors read-propositions]} g
+        {:keys [results required readings reading-errors read-propositions documents]} g
+        failed (count (into #{} (map :path) reading-errors))
         warns (vec (mapcat :warnings results))]
     (cond-> {:data (cond-> {:root (str (:root rt))
                                     :files results
@@ -193,7 +193,9 @@
                                                ;; only a project that declares readers has the keys of reading
                                                (seq readings) (assoc :readings (count readings)
                                                                      :read-propositions (count read-propositions)
-                                                                     :reading-errors (count reading-errors)))
+                                                                     :reading-errors (count reading-errors)
+                                                                     :documents-read (- (count documents) failed)
+                                                                     :documents-failed failed))
                                     :readings readings
                                     :read-propositions read-propositions
                                     :reading-errors reading-errors}
@@ -221,7 +223,7 @@
   "`declare anchors [FILE…] [--since COMMIT]`: read-only and storeless. Evaluates the
    declaration files and, for every `(at …)` used as a term of a proposition, resolves it
    against the files of the project (its root) with
-   `kimun.kernel.anchoring.declared/states`. With a commit (`--since`, or the valid pointer of
+   `kimun.anchoring.declared/states`. With a commit (`--since`, or the valid pointer of
    a store in the root) git says which files changed and only those are opened,
    comparing the text git keeps at the commit with the text now; without one the anchors are
    only resolved. Data `{:root :files [{:file :context :propositions}] :anchors [row…] :summary
@@ -324,6 +326,10 @@
           root (:root rt)
           {:keys [abs rel]} (named rt to)
           exists? (fs/regular-file? abs)
+          _ (when (and (under-project? root abs) (fs/directory? (fs/path root project-dir))
+                       (not (roots/declarations-dir root)))
+              (usage! "add" (str "`" project-dir "/` is a git repository of its own, not a folder of declarations")
+                      {:file rel}))
           _ (when-not (or exists? (and (string? context) (seq context)))
               (usage! "add" (str "`" to "` does not exist: create it with --context NAME") {:file to}))
           _ (when (and exists? (seq requires))
@@ -334,7 +340,7 @@
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
                   (usage! "add" (str "--context " context " does not match the `ns` of " rel " (" actual ")") {:file rel :context context :actual actual}))))
-          by (git/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
+          by (git/resolve-author (or (:by opts) (:actor opts)) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
                         (declare/authored (str/trim form) by (git/now-iso)) "\n")
           eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
@@ -467,7 +473,7 @@
             ps (or paths (:files (repo-files root)))
             rcache (reading-cache/open-cache root sources (cond-> {:env (:env ctx)}
                                                             (:reading-mem-cache ctx) (assoc :mem-cache (:reading-mem-cache ctx))))
-            {:keys [emitted errors readings]}
+            {:keys [emitted errors readings documents]}
             (reading/run rs ps (assoc (timeout-opts ctx)
                                       :read-now (project-reader root)
                                       :exclude (into #{} (map :path) (declare/recipes results))
@@ -476,7 +482,7 @@
         {:results results :required required
          :propositions (reading/combine declared emitted)
          :read-propositions (reading/combine [] emitted)
-         :readings readings :reading-errors errors}))))
+         :readings readings :reading-errors errors :documents documents}))))
 
 (defn terms
   "`declare terms [FILE…]`: data `{:root :terms [{:term :count :ancestors :implicit}] :files
@@ -716,7 +722,7 @@
 (defn- store-dir?
   "True when `<root>/.kimun/` is a store: the directory exists and is empty (a store
    just created) or holds anything besides the files a write leaves there on its own: the activity log kept without git (`activities/`,
-   `activities.lock`, K1) and the write lock. A project without a store keeps
+   `activities.lock`, K1) and the `write.lock` of earlier versions. A project without a store keeps
    no generated manifest (decision kept from before K1)."
   [root]
   (let [d (fs/path root ".kimun")]

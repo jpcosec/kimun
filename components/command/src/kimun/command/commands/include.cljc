@@ -6,7 +6,7 @@
    installs the pre-commit check."
   (:require [clojure.string :as str]
             [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.include.interface :as ops-include]))
 
 (def spec

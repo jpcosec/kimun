@@ -47,16 +47,6 @@
 (deftest cold-warm-dirty-and-decl-invalidation
   (let [root (setup-repo!)]
     (try
-      (testing "storeless project (no .kimun/) does not create .kimun/ on read"
-        (let [sources [{:file "kimun/r.clj" :text base-decl}]
-              rs (declare/readers (declare/read-project host/host sources {}))
-              rc (reading-cache/open-cache root sources)
-              out (reading/run rs ["docs/a.md" "docs/b.md"]
-                               {:read-now #(slurp (str (fs/path root %)))
-                                :cache (:cache-opt rc)})]
-          (is (false? ((:flush! rc))))
-          (is (not (fs/exists? (fs/path root ".kimun"))))))
-
       (testing "with .kimun/ present, cold run persists and warm run skips read-now completely"
         (fs/create-dirs (fs/path root ".kimun"))
         (let [sources [{:file "kimun/r.clj" :text base-decl}]
@@ -211,3 +201,96 @@
               (is (= 0 (count (:errors out)))))))))
       (finally
         (fs/delete-tree root)))))
+
+(def ^:private both ["docs/a.md" "docs/b.md"])
+
+(defn- read-cached
+  "One open, run and flush of the cache of `root` with the declaration `decl`: what was
+   emitted, the files opened and whether it was written."
+  ([root cache-home] (read-cached root cache-home base-decl {}))
+  ([root cache-home decl opts]
+   (let [sources [{:file "kimun/r.clj" :text decl}]
+         rs (declare/readers (declare/read-project host/host sources {}))
+         opened (atom [])
+         rc (reading-cache/open-cache root sources (merge {:env {"XDG_CACHE_HOME" cache-home}} opts))
+         out (reading/run rs both {:read-now (fn [p] (swap! opened conj p) (slurp (str (fs/path root p))))
+                                   :cache (:cache-opt rc)})]
+     {:terms (mapv #(get-in % [:a :term]) (:emitted out))
+      :opened @opened
+      :written? ((:flush! rc))})))
+
+(deftest a-project-without-a-store-reuses-the-cache-of-the-user
+  (let [root (setup-repo!)
+        home (str (ktu/temp-dir "kimun-xdg-"))]
+    (try
+      (let [first-open (read-cached root home)
+            second-open (read-cached root home)]
+        (is (= both (:opened first-open)))
+        (is (true? (:written? first-open)))
+        (is (= [] (:opened second-open)) "nothing is read again")
+        (is (= (:terms first-open) (:terms second-open)))
+        (is (= 1 (count (fs/glob (fs/path home "kimun" "reading-cache") "*/v2.edn.gz"))))
+        (is (not (fs/exists? (fs/path root ".kimun"))) "reading never creates .kimun/"))
+
+      (testing "a changed file is read again, committed or not"
+        (spit (str (fs/path root "docs" "a.md")) "---\nid: doc-a2\n---\n# A\n")
+        (let [dirty (read-cached root home)]
+          (is (= ["docs/a.md"] (:opened dirty)))
+          (is (= ["doc-a2" "doc-b"] (:terms dirty))))
+        (git! root "commit" "-qam" "a2")
+        (let [committed (read-cached root home)]
+          (is (= ["docs/a.md"] (:opened committed)))
+          (is (= ["doc-a2" "doc-b"] (:terms committed)))))
+
+      (testing "another build of kimun reads everything again"
+        (with-redefs [reading-cache/code-identity (constantly {:build "another"})]
+          (is (= both (:opened (read-cached root home))))))
+
+      (testing ":no-disk-write? and KIMUN_NO_READING_CACHE still hold"
+        (let [clean (str (ktu/temp-dir "kimun-xdg-off-"))]
+          (is (false? (:written? (read-cached root clean base-decl {:no-disk-write? true}))))
+          (is (false? (:written? (read-cached root clean base-decl
+                                              {:env {"XDG_CACHE_HOME" clean "KIMUN_NO_READING_CACHE" "1"}}))))
+          (is (empty? (fs/list-dir clean)))))
+
+      (testing "a cache that cannot be written does not fail the reading"
+        (let [not-a-dir (str (ktu/temp-file "kimun-xdg-file-"))
+              out (read-cached root not-a-dir)]
+          (is (false? (:written? out)))
+          (is (= ["doc-a2" "doc-b"] (:terms out)))))
+      (finally (fs/delete-tree root)))))
+
+(deftest a-reader-of-the-other-files-ids-is-never-cached
+  (let [root (setup-repo!)
+        home (str (ktu/temp-dir "kimun-xdg-ids-"))
+        decl "(ns desk.i)
+(relation sees \"A sees B.\")
+(reading (files \"docs/a.md\")
+  (fn [doc] (sees File (symbol (clojure.string/join \"+\" (sort (vals (:ids doc)))))))
+  :ids)"]
+    (try
+      (let [terms #(let [sources [{:file "kimun/i.clj" :text decl}]
+                         rs (declare/readers (declare/read-project host/host sources {}))
+                         rc (reading-cache/open-cache root sources {:env {"XDG_CACHE_HOME" home}})
+                         out (reading/run rs both {:read-now (fn [p] (slurp (str (fs/path root p))))
+                                                   :cache (:cache-opt rc)})]
+                     ((:flush! rc))
+                     (mapv (fn [p] (get-in p [:b :term])) (:emitted out)))]
+        (is (= ["doc-a+doc-b"] (terms)))
+        (spit (str (fs/path root "docs" "b.md")) "---\nid: doc-z\n---\n# B\n")
+        (git! root "commit" "-qam" "b")
+        (is (= ["doc-a+doc-z"] (terms)) "a.md did not change, what it emits did"))
+      (finally (fs/delete-tree root)))))
+
+(deftest a-file-that-changed-after-git-listed-it-is-not-kept-under-the-old-hash
+  (let [root (setup-repo!)
+        home (str (ktu/temp-dir "kimun-xdg-race-"))]
+    (try
+      (let [listed (git/blob-hashes root [])]
+        (spit (str (fs/path root "docs" "a.md")) "---\nid: doc-late\n---\n# A\n")
+        (read-cached root home base-decl {:blob-hashes listed})
+        (git! root "checkout" "--" "docs/a.md")
+        (let [after (read-cached root home)]
+          (is (= ["docs/a.md"] (:opened after)))
+          (is (= ["doc-a" "doc-b"] (:terms after)))))
+      (finally (fs/delete-tree root)))))

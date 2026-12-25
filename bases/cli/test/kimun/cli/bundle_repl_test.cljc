@@ -2,8 +2,8 @@
   "End-to-end integration tests verifying that the compiled standalone Babashka
    bundle (`bb release --local-bb`) executes direct S-expr
    REPL, Datomic Datalog queries, stateful piped REPL, project-governed CLI
-   plugins, universal typing with the bundled Tree-sitter pod, and (when locally
-   present) offline `--with-datalevin` execution outside the repo."
+   plugins, universal typing with the bundled Tree-sitter pod, and keeps the db in
+   the database the service jar carries, outside the repo."
   (:require [kimun.test-util.interface :as ktu]
             [babashka.fs :as fs]
             [babashka.process :as p]
@@ -11,7 +11,6 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
-            [kimun.datalevin.interface :as datalevin]
             [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private root (str (fs/absolutize ".")))
@@ -34,7 +33,7 @@
          r (apply p/shell opts launcher args)]
      {:exit (:exit r) :out (:out r) :err (:err r)})))
 
-(deftest compiled-babashka-bundle-runs-repl-plugins-typing-and-datalevin
+(deftest compiled-babashka-bundle-runs-repl-plugins-typing-and-database
   (fs/with-temp-dir [tmp {:prefix "kimun-bundle-repl-"}]
     (let [tmp-jar (str (fs/path tmp "kimun.jar"))
           tmp-service-jar (str (fs/path tmp "kimun-service.jar"))
@@ -115,24 +114,13 @@
             (is (zero? (:exit chk)) (str (:out chk) "\n" (:err chk)))
             (is (true? (:ok j-chk)))
             (is (= 2 (get-in j-chk [:data :valid]))))))
-      (when (datalevin/available?)
-        (testing "--with-datalevin bundle runs real Datalevin pod completely offline with empty HOME"
-          (let [dtlv-out (str (fs/path tmp "dist-dtlv"))
-                dtlv-ext (str (fs/path tmp "ext-dtlv"))
-                rel2 (apply p/shell {:dir root :out :string :err :string :continue true}
-                            (into ["bb" "scripts/release.clj" "--local-bb" "--platforms" "linux-amd64"
-                                   "--out" dtlv-out "--jar" tmp-jar "--service-jar" tmp-service-jar
-                                   "--with-datalevin"]
-                                  pod-flag))
-                _ (is (zero? (:exit rel2)) (:err rel2))
-                [b2] (:bundles (edn/read-string (:out rel2)))
-                dtlv-dir (fs/file-name (:dir b2))
-                launcher2 (str (fs/path dtlv-ext dtlv-dir "bin" "kimun"))]
-            (fs/create-dirs dtlv-ext)
-            (p/shell {:out :string} "tar" "-xzf" (:archive b2) "-C" dtlv-ext)
-            (let [mf (edn/read-string (slurp (str (fs/path dtlv-ext dtlv-dir "MANIFEST.edn"))))
-                  rb (run-bin launcher2 proj (assoc clean-env "HOME" empty-home) ["(d-backend)"])
-                  jb (json/parse-string (:out rb) true)]
-              (is (= "dtlv" (get-in mf [:datalevin-pod :bin])))
-              (is (zero? (:exit rb)) (str (:out rb) "\n" (:err rb)))
-              (is (= "datalevin" (get-in jb [:data :value]))))))))))
+      (testing "standalone bundle keeps the db in the database its service jar carries"
+        (let [r (run-bin launcher proj (assoc clean-env "HOME" empty-home) ["--engine" "database" "(d-backend)"])
+              j (json/parse-string (:out r) true)]
+          (is (zero? (:exit r)) (str (:out r) "\n" (:err r)))
+          (is (= "database" (get-in j [:data :value])))
+          ;; written after the answer: stopping the service waits for it
+          (is (zero? (:exit (run-bin launcher proj (assoc clean-env "HOME" empty-home) ["resident" "stop"]))))
+          (is (seq (fs/glob (fs/path empty-home ".cache" "kimun" "database") "*"))
+              "a project without .kimun/ keeps it in the user's cache")
+          (is (not (fs/exists? (fs/path proj ".kimun")))))))))

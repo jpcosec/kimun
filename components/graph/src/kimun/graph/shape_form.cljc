@@ -1,6 +1,6 @@
 (ns kimun.graph.shape-form
   "The statements a `(sh/NodeShape S spec-map)` form says, shared by the two
-   evaluators of declarations (`kimun.declare`, `kimun.session`) so that both
+   evaluators of declarations (`kimun.declaration.interface`, `kimun.session.interface.session`) so that both
    read the same propositions. Pure.")
 
 (def shape-list-predicates
@@ -17,16 +17,18 @@
    statement per map."
   [hash-of subj salt [pred v]]
   (let [shape-map? #(and (map? %) (contains? % :kimun/shape-map))
+        ;; the label is a hash of this text: the same whoever evaluates it
+        written (fn [x] (binding [*print-namespace-maps* false] (pr-str x)))
         anon (fn [content] (symbol (str "_" (hash-of (str salt "\n" pred "\n" content)))))
         within (fn [b salt m]
                  (mapcat (fn [i pair] (shape-statements hash-of b (str salt "/" i) pair)) (range) (:kimun/shape-map m)))]
     (cond
       (shape-map? v)
-      (let [b (anon (pr-str v))]
+      (let [b (anon (written v))]
         (cons [pred subj b] (within b salt v)))
 
       (and (vector? v) (some shape-map? v))
-      (let [nodes (map-indexed (fn [i x] (if (shape-map? x) (anon (str i "\n" (pr-str x))) x)) v)
+      (let [nodes (map-indexed (fn [i x] (if (shape-map? x) (anon (str i "\n" (written x))) x)) v)
             inner (map (fn [i b x] (when (shape-map? x) (within b (str salt "/" i) x))) (range) nodes v)]
         (if (or (contains? shape-list-predicates pred) (not-every? shape-map? v))
           (cons [pred subj (vec nodes)] (apply concat inner))

@@ -2,7 +2,7 @@
   "Unit tests for `kimun.kernel.graph.types` and `kimun.kernel.graph.db`."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.graph.db :as db]
             [kimun.graph.hierarchy :as hierarchy]
             [kimun.graph.types :as types]

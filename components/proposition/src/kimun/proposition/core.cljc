@@ -114,31 +114,42 @@
    :proposition p :side :other node}` when it has a `(files pattern)` node whose
    pattern matches `path` (`*` stays inside a segment, `**` crosses them), or
    `{:via :generated :proposition p :side :other node}` when it has a `{:generated {:path
-   path}}` node (a file materialized from the propositions, `diseno-generar.md`). After those,
+   path}}` node (a file materialized from the propositions, `diseno-generar.md`), or
+   `{:via :term :proposition p :side :matched t :other node}` when it names a term (or writes a
+   text) that is `path` itself. After those,
    the rows `{:via :source :proposition p}` of the propositions a reader read FROM that file (its
-   `:sources`, `diseno-leer.md`): they say what the file says, not what is known about it. `:other`
+   `:sources`, `diseno-leer.md`; those not listed above): they say what the file says, not what is known about it. `:other`
    is what is on the opposite side: so \"of which classes is this file?\" is answered
    without anything declared per file. Several patterns reaching the same file give
    several rows."
   [props path]
-  (let [path (clean-path path)]
-    {:path path
-     :results (into (vec (for [p props
+  (let [path (clean-path path)
+        named (vec (for [p props
                          [side node] (sides p)
                          :let [other (if (= side :a) (:b p) (:a p))
                                a (when (map? node) (:anchor node))
                                pat (when (map? node) (:files node))
-                               g (when (map? node) (:generated node))]
+                               g (when (map? node) (:generated node))
+                               t (if (string? node) node (term-of node))]
                          row [(when (and a (= path (clean-path (:path a))))
                                 {:via :anchor :proposition p :side side :locator (:locator a) :other other})
                               (when (and g (= path (clean-path (:path g))))
                                 {:via :generated :proposition p :side side :other other})
                               (when (and (string? pat) (re-matches (include/compile-glob (clean-path pat)) path))
-                                {:via :files :pattern pat :proposition p :side side :other other})]
+                                {:via :files :pattern pat :proposition p :side side :other other})
+                              (when (and t (= path (clean-path t)))
+                                {:via :term :proposition p :side side :matched t :other other})]
                          :when row]
                      row))
+        ;; a proposition that reaches the file as a file is not also told as naming it
+        reached (into #{} (comp (remove #(= :term (:via %))) (map (comp :id :proposition))) named)
+        named (into [] (remove #(and (= :term (:via %)) (reached (:id (:proposition %))))) named)
+        ids (into #{} (map (comp :id :proposition)) named)]
+    {:path path
+     :results (into named
                     (for [p props
-                          :when (some #(= path (clean-path (:path %))) (:sources p))]
+                          :when (and (not (contains? ids (:id p)))
+                                     (some #(= path (clean-path (:path %))) (:sources p)))]
                       {:via :source :proposition p}))}))
 
 (defn members

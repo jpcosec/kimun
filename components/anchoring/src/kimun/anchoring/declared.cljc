@@ -2,8 +2,8 @@
   "The anchors written in declarations, resolved against the files and compared
    with what git keeps (docs/v2/drafts/diseno-evaluar.md §5, cut 2), for whatever
    languages the caller hands in (`:languages`, a vector of
-   `kimun.kernel.trees.language` maps; the default registry is
-   `kimun.lib.languages/default`). Pure: the texts arrive through `read-now` /
+   `kimun.language-contract.interface` maps; the default registry is
+   `kimun.languages.languages/default`). Pure: the texts arrive through `read-now` /
    `read-then` (`(fn [path] text-or-nil)`) and the paths git reports as changed
    arrive as data; nothing is read from disk or stored, and nothing is hashed here
    but a whole file (`canon/digest` of its text); the parts and their hashes are the
@@ -22,7 +22,7 @@
                                    block (`:span`), PATH a vector of titles, each
                                    `\"Title\"` or `[\"Title\" K]` (K and N 1-based,
                                    `[S E]` graphemes of the plain text, end
-                                   excluded; `kimun.lib.markdown.anchors`); in a
+                                   excluded; `kimun.markdown.anchors`); in a
                                    `.clj`/`.cljc` file the single-key selector
                                    `{:defn \"name\"}` (also `:def`, `:ns`,
                                    `:docstring`, `:ns-docstring`) of a top-level
@@ -57,7 +57,7 @@
                                    `declare/bad-locator`.
    An inner locator the accepting language does not read, or one on a path no
    language accepts, is read only by the language of the registry marked
-   `:reads-unaccepted` (`kimun.kernel.trees.language`; only to name its kind, and
+   `:reads-unaccepted` (`kimun.language-contract.interface`; only to name its kind, and
    never the order of the registry; a malformed one is still
    `declare/bad-locator`) and is `:unsupported`, with the `:unsupported` reason of
    the language that could not place it. Without such a language it stays kind
@@ -66,8 +66,8 @@
    A badly formed locator, or a path that is absolute or leaves the project, is
    `:declare/bad-locator` carrying the `:file` and `:line` of the declaration."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.language-contract.interface :as language]))
 
 (defn- bad
@@ -357,17 +357,17 @@
    :kind :declared-at {:file :line} :status :candidates :opened :ref :other-ref …}` plus `:hash`
    (now), `:before`, `:reason` or `:why` when they apply. `:ref` is the canonical reference of
    the anchor and `:other-ref` that of the other endpoint (nil for a literal), both as
-   `kimun.kernel.base.ref/endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them; `:in [id …]` the languages of a recursive anchor's `{:in}` steps. The shape of every locator is validated first (any bad one
+   `kimun.kernel.ref/endpoint-ref`. `:how` and `:by` are those of the proposition, when it has them; `:in [id …]` the languages of a recursive anchor's `{:in}` steps. The shape of every locator is validated first (any bad one
    raises before a file is read).
 
    `opts`: `:read-now` and `:read-then` `(fn [path] text-or-nil)`; `:changed` the set of
    paths git reports as changed, or nil for no comparison; `:languages` the vector of
-   `kimun.kernel.trees.language` maps the paths are read with (required; the default
-   registry is `kimun.lib.languages/default`). Without comparison the status is
+   `kimun.language-contract.interface` maps the paths are read with (required; the default
+   registry is `kimun.languages.languages/default`). Without comparison the status is
    `:resolved`, `:unresolved` (with `:why` when the language says why) or `:file-missing`
    (`:candidates` is then empty but for an ambiguous locator, whose matches are all
    listed). With it, `:anchored :mutated :ambiguous :missing` (the
-   `kimun.kernel.anchoring.marks/mark-states` table when the language has `:states`, else
+   `kimun.anchoring.marks/mark-states` table when the language has `:states`, else
    read from `:find`; candidates listed and none chosen) or `:unknown` with `:reason`
    `:file-not-at-since` / `:unresolved-at-since` / `:ambiguous-at-since` (the locator
    already matched more than one part at the commit, so no single baseline is chosen). A

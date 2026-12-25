@@ -1,0 +1,9 @@
+{
+  "key": "task-el-primer-comando-parte-con-kimun-compilado-y-con-la-cache-de-lectura",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "9cc6750d880aa32c6fba8b27b9e9da66cfa05863c41c714ab984f6d9f8595634",
+  "output_sha256": "e3f46003694aa990d8315a726115821e18e15ba29eceb01a9677199b257427a7",
+  "start": "2026-12-24T23:59:56+00:00",
+  "end": "2026-12-25T00:00:08+00:00"
+}

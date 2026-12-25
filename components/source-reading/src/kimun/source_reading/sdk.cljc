@@ -2,7 +2,7 @@
   "SDK functions that measure the anchors of the propositions: anchors, certainty, consequences and views."
   (:require [clojure.string :as str]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.git.interface :as git]
             [kimun.host.interface :as host]
@@ -86,7 +86,8 @@
 
        'view-data
        (fn [x]
-         (with-certainty (views/view-data (current-db) x {:exists? file-exists?})
+         (with-certainty (views/view-data (current-db) x {:exists? file-exists?
+                                                   :query-fn (session/query-fn @session-box)})
            (support/certainty (second (support-input)))))
 
        'certainty

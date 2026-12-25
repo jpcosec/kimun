@@ -47,10 +47,6 @@
           (replace-one text #"(:bb \")([^\"]+)(\")" (get-in d [:babashka :version]) "release.edn :bb")
           (get-in d [:babashka :sha256])))
 
-(defn- datalevin-port [text d]
-  (replace-one text #"(\(def pod-version\s+\"[^\"]*\"\s+\")([^\"]+)(\"\))" (:datalevin-pod d)
-               "datalevin.cljc pod-version"))
-
 (defn- deps-edn
   "Renders a deps.edn: every `coord {:mvn/version \"…\"}` in it takes its version from
    `:maven`; a coordinate versions.edn does not declare is an error."
@@ -113,8 +109,7 @@
   [d]
   (concat
    [{:file "bb.edn" :render bb-edn}
-    {:file "release.edn" :render release-edn}
-    {:file "components/datalevin/src/kimun/datalevin/core.cljc" :render datalevin-port}]
+    {:file "release.edn" :render release-edn}]
    (for [f (deps-edn-files)] {:file f :render (deps-edn f)})
    (for [dir (keys (:cargo d))]
      {:file (str dir "/Cargo.toml") :render (cargo-toml dir)
@@ -179,10 +174,6 @@
   (some-> (http-get (str "https://api.github.com/repos/" repo "/releases/latest"))
           (json/parse-string true) :tag_name (str/replace #"^v" "")))
 
-(defn- latest-pod-registry [coord]
-  (some->> (http-get (str "https://api.github.com/repos/babashka/pod-registry/contents/manifests/" coord))
-           json/parse-string (map #(get % "name")) newest))
-
 (defn- latest-maven [coord]
   (let [[g a] (str/split (str coord) #"/")]
     (some->> (http-get (str "https://repo1.maven.org/maven2/" (str/replace g "." "/") "/" a "/maven-metadata.xml"))
@@ -216,9 +207,7 @@
   "`[{:name :declared :latest}]` for every entry of versions.edn `d`."
   [d]
   (concat
-   [{:name "babashka" :declared (get-in d [:babashka :version]) :latest (latest-github-release "babashka/babashka")}
-    {:name "datalevin-pod" :declared (:datalevin-pod d) :latest (latest-pod-registry "huahaiy/datalevin")
-     :upstream (latest-github-release "datalevin/datalevin")}]
+   [{:name "babashka" :declared (get-in d [:babashka :version]) :latest (latest-github-release "babashka/babashka")}]
    (for [[coord v] (:maven d)] {:name (str coord) :declared v :latest (latest-maven coord)})
    (for [[_ crates] (:cargo d) [c v] crates] {:name c :declared v :latest (latest-crate c)})
    (for [[_ pkgs] (:pip d) [pkg v] pkgs] {:name pkg :declared v :latest (latest-pypi pkg)})

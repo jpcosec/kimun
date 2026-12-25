@@ -35,11 +35,13 @@
    :action/failed 70               ; a hook threw: nothing the caller can fix
    :authoring/locked-sources-required 7 ; the operation needs a capability it lacks
    :cli/unexpected 70
-   :datalevin/missing-fn 70        ; a port contract was broken by the host
-   :datalevin/unavailable 7        ; the dependency is not there to use
+   :database/closed 70             ; a closed connection was used again
+   :database/conflict 4            ; the store was published by someone else
+   :database/locked 4              ; another process holds the store
    :detector/closed 70             ; a closed handle was used again
    :doctor/failed 3                ; the command passes 3 itself
    :engine/unsupported 7
+   :graph/unknown-relation 1
    :mcp/read-only 3                ; mutating tool rejected in read-only mode
    :pkg/engine-not-synced 7
    :pkg/exists 4
@@ -65,7 +67,7 @@
    "action" 3 "amend" 3 "canon" 3 "datalog" 3 "db" 3 "pkg" 3 "propagate" 3 "reason" 3
    "repl" 3 "sparql" 3 "support" 3 "trees" 3 "vocab" 3 "persist" 3
    "bridge" 3 "catalog" 3 "schema" 3 "specir" 3
-   "rdf" 7 "edit" 3
+   "rdf" 7 "edit" 3 "database" 3
    ;; two writers or two paths claiming one target: conflict, like `store/busy`.
    "write" 4})
 
@@ -80,7 +82,7 @@
    check is `:capability`, which is 7; `:models/*`, `:validate/*`, and the other
    command-group namespaces, e.g. a duplicate document, plus the families a
    user's input can break: `:action/*` `:amend/*` `:canon/*` `:datalog/*`
-   `:db/*` `:pkg/*` `:propagate/*` `:reason/*` `:repl/*` `:sparql/*` `:support/*`
+   `:database/*` `:db/*` `:pkg/*` `:propagate/*` `:reason/*` `:repl/*` `:sparql/*` `:support/*`
    `:trees/*` `:vocab/*`). By name, in any namespace: `*/missing` and `*/empty`
    are 1, `*/ambiguous` 2, `*/conflict` and `*/stale` 4;
    4 conflict/stale, `:store/busy` (another process holds the write lock),
@@ -89,7 +91,7 @@
    and index errors; 6 usage (`:cli/usage`, `:pod/usage`);
    7 a capability the operation
    lacks (`:plan/rejected` with `{:check :capability}`, `:path/forbidden`,
-   `:path/not-a-file`, `:sparql/read-only`, `:datalevin/unavailable`,
+   `:path/not-a-file`, `:sparql/read-only`,
    `:engine/unsupported`, `:pkg/engine-not-synced`,
    `:authoring/locked-sources-required`, `:rdf/*`, `:pod/download-failed`,
    `:pod/unsupported-platform` and the rest of the `pod` family); 70 anything else, including

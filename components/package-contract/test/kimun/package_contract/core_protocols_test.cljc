@@ -7,7 +7,7 @@
             [kimun.package-contract.core :as contracts]
             [kimun.contract.interface :as pc]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.projection.interface.write :as write]))
+            [kimun.versioned-write.interface.write :as write]))
 
 (deftest parser-port-contract-present-and-unavailable
   (testing "real tree-sitter pod parser satisfies ParserPort contract"

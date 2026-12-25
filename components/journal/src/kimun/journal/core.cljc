@@ -12,6 +12,11 @@
    fallback is `.kimun/activities/` (gitignored by project convention). There
    is no `kimun/activities.edn` file.
 
+   A write says what it is going to do before touching any file (a directory
+   under the git dir, or `.kimun/activities/pending/`, with the versions before and after):
+   when the process dies in between, the next write or reading of the log
+   commits the activity of the files that did change, and forgets the rest.
+
    Paths outside the project root are written only under external roots
    declared in `kimun.include.edn` (`:include/external-roots`) or given in
    opts; anything else raises `:write/outside-roots` and writes nothing."
@@ -20,11 +25,11 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.git.interface :as git]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.host.interface :as host]
-            [kimun.projection.interface.write :as write-seen]
-            [kimun.session.interface.engine :as engine]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.watermark.interface :as watermark])
   (:import [java.nio.file Files StandardCopyOption]
@@ -198,6 +203,71 @@
       (catch Throwable _ nil))))
 
 ;; ---------------------------------------------------------------------------
+;; What a write is about to do, kept until its activity is committed
+
+(def ^:private in-flight
+  "The ids of the writes this process is in the middle of."
+  (atom #{}))
+
+(defn- pending-dir [root]
+  (let [r (git/run root ["rev-parse" "--git-dir"])]
+    (if (zero? (:exit r))
+      (let [d (str/trim (str (:out r)))]
+        (fs/path (if (fs/absolute? (fs/path d)) d (fs/path root d)) "kimun-pending"))
+      (fs/path root ".kimun" "activities" "pending"))))
+
+(defn- spit-atomic! [f ^bytes bs]
+  (let [tmp (str f ".tmp")]
+    (fs/write-bytes tmp bs)
+    (fs/move tmp f {:replace-existing true :atomic-move true})))
+
+(defn- blob-file [dir i version]
+  (fs/path dir (str i "-" (name version))))
+
+(defn- begin!
+  "Keeps in `pending/<id>/` what `record` (entries with `:abs` and `:before-bytes`)
+   is about to change. Returns `(fn [abs bytes])`, to call before each file is
+   replaced (`bytes`) or deleted (nil)."
+  [pending record]
+  (let [dir (fs/path pending (:id record))
+        entries (:entries record)
+        index (into {} (map-indexed (fn [i e] [(str (:abs e)) [i e]])) entries)]
+    (fs/create-dirs dir)
+    (doseq [[i e] (map-indexed vector entries)
+            :when (:before-bytes e)]
+      (fs/write-bytes (blob-file dir i :before) (:before-bytes e)))
+    (spit-atomic! (fs/path dir "intent.edn")
+                  (.getBytes (pr-str (assoc record :entries
+                                            (mapv (fn [e] {:path (:path e)
+                                                           :abs (str (:abs e))
+                                                           :before (version-of (:before-bytes e))
+                                                           :created-dirs (vec (:created-dirs e))})
+                                                  entries)))
+                             "UTF-8"))
+    (fn [abs ^bytes bs]
+      (when-let [[i e] (index (str abs))]
+        (cond
+          (nil? bs) (fs/write-bytes (blob-file dir i :deleted) (byte-array 0))
+          ;; putting the old content back is not what the write is for
+          (not= (version-of bs) (version-of (:before-bytes e)))
+          (do (fs/delete-if-exists (blob-file dir i :deleted))
+              (spit-atomic! (blob-file dir i :after) bs)))))))
+
+(defn- forget! [pending id]
+  (fs/delete-tree (fs/path pending id)))
+
+(defn- in-pending
+  "Runs `(f)` as the owner of the write `id`: its lock is held, so no other
+   process takes it for an interrupted one."
+  [pending id f]
+  (swap! in-flight conj id)
+  (try
+    (write-seen/with-write-lock! (fs/path pending (str id ".lock")) {:timeout-ms 0} f)
+    (finally
+      (swap! in-flight disj id)
+      (fs/delete-if-exists (fs/path pending (str id ".lock"))))))
+
+;; ---------------------------------------------------------------------------
 ;; Persistence: git ref `refs/kimun/activities`, fallback `.kimun/activities/`
 
 (defn- fallback-dir [root] (fs/path root ".kimun" "activities"))
@@ -322,11 +392,7 @@
     (commit-activity-git! root record)
     (commit-activity-fallback! root record)))
 
-(defn read-activities
-  "Every activity of `root`'s log, oldest first: from `refs/kimun/activities`
-   in a git repository, from `.kimun/activities/index.edn` otherwise. [] when
-   there is no log yet."
-  [root]
+(defn- logged-activities [root]
   (if (git-mode? root)
     (let [repo (git/repo-root root)
           r (git/run repo ["rev-list" "--reverse" ref-name])]
@@ -346,6 +412,94 @@
                          (try (edn/read-string (slurp (str f))) (catch Exception _ nil)))))
                    (try (edn/read-string (slurp (str idx-file))) (catch Exception _ []))))
         []))))
+
+(defn- temp-files
+  "The half written copies of `abs` left next to it."
+  [abs]
+  (let [parent (fs/parent abs)
+        prefix (str "." (fs/file-name abs) ".tmp-")]
+    (when (fs/directory? parent)
+      (filter #(str/starts-with? (fs/file-name %) prefix) (fs/list-dir parent)))))
+
+(defn- settle!
+  "Commits or forgets the interrupted write kept in `pending/<id>/`: the files that
+   no longer are as before, and were about to be written, make its activity. A
+   revert that stopped halfway is finished first."
+  [root pending id]
+  (let [dir (fs/path pending id)
+        intent (fs/path dir "intent.edn")
+        ;; without it nothing was about to be written yet
+        record (when (fs/regular-file? intent) (edn/read-string (slurp (str intent))))
+        ;; another project of the same repository keeps its own here
+        ours? (or (nil? record) (= (:root record) (str (real-root root))))]
+    (when (and ours? record)
+      (when (not-any? #(= id (:id %)) (logged-activities root))
+        (let [entries (vec (map-indexed
+                            (fn [i e]
+                              (let [after (blob-file dir i :after)]
+                                (assoc e
+                                       :before-bytes (read-bytes-if-exists (blob-file dir i :before))
+                                       :after-bytes (read-bytes-if-exists after)
+                                       :meant? (or (fs/exists? after) (fs/exists? (blob-file dir i :deleted))))))
+                            (:entries record)))
+              untouched? (fn [e] (= (version-of (read-bytes-if-exists (:abs e))) (:before e)))
+              _ (doseq [e entries, tmp (temp-files (:abs e))]
+                  (fs/delete-if-exists tmp))
+              left (filterv untouched? entries)
+              finish? (and (seq (:reverts record))
+                           (< (count left) (count entries))
+                           (every? :meant? left))
+              _ (when finish?
+                  (doseq [{:keys [abs after-bytes]} left]
+                    (if after-bytes
+                      (write-bytes-atomic! abs after-bytes)
+                      (fs/delete-if-exists abs))))
+              done (filterv #(and (:meant? %) (not (untouched? %))) entries)]
+          (doseq [d (sort-by count > (distinct (mapcat :created-dirs entries)))]
+            (when (and (fs/directory? d) (empty? (fs/list-dir d)))
+              (fs/delete d)))
+          (when (seq done)
+            (commit-activity!
+             root
+             (-> record
+                 (dissoc :root)
+                 (cond-> (< (count done) (count entries)) (dissoc :reverts))
+                 (assoc :entries (mapv (fn [e]
+                                         {:path (:path e)
+                                          :before (:before e)
+                                          :after (version-of (:after-bytes e))
+                                          :created-dirs (:created-dirs e)
+                                          :before-bytes (:before-bytes e)
+                                          :after-bytes (:after-bytes e)})
+                                       done))))))))
+    (when ours?
+      (fs/delete-tree dir))))
+
+(defn- recover!
+  "Settles every write of `root` that a dead process left pending."
+  [root]
+  (let [pending (pending-dir root)]
+    (when (fs/directory? pending)
+      (when-let [ids (seq (for [d (fs/list-dir pending)
+                                :when (and (fs/directory? d) (not (contains? @in-flight (fs/file-name d))))]
+                            (fs/file-name d)))]
+        (write-seen/with-write-lock! (write-seen/lock-path root) {}
+          (fn []
+            (doseq [id ids]
+              (try
+                (in-pending pending id #(settle! root pending id))
+                ;; its writer is alive
+                (catch clojure.lang.ExceptionInfo e
+                  (when-not (= :write/lock-timeout (:type (ex-data e)))
+                    (throw e)))))))))))
+
+(defn read-activities
+  "Every activity of `root`'s log, oldest first: from `refs/kimun/activities`
+   in a git repository, from `.kimun/activities/index.edn` otherwise. [] when
+   there is no log yet. The writes a dead process left pending are settled first."
+  [root]
+  (recover! root)
+  (logged-activities root))
 
 (defn blob-bytes
   "The recoverable bytes of entry `idx`'s `version` (`:before`/`:after`) of
@@ -403,14 +557,18 @@
   "Fires `:after-activity` hooks for `act`: the caller's
    `:after-activity-fn`, or the hooks of `:db` run through `:execute`
    (transacted into `:session` when given). Returns the hook answers."
-  [act {:keys [after-activity-fn db execute session]}]
+  [act {:keys [after-activity-fn db execute session query-fn]}]
   (cond
     after-activity-fn (vec (or (after-activity-fn act) []))
     (and db execute)
-    (let [results (mapv (fn [hook]
-                          (hooks/run! db hook {:type :after-activity :subject (:id act)}
-                                      {:execute execute :host host/host}))
-                        (hooks/select db :after-activity))]
+    (let [fire (fn [query-fn]
+                 (mapv (fn [hook]
+                         (hooks/run! db hook {:type :after-activity :subject (:id act)}
+                                     {:execute execute :host host/host :query-fn query-fn}))
+                       (hooks/select db :after-activity)))
+          results (if-let [q (or query-fn (some-> session session/query-fn))]
+                    (fire q)
+                    (graph-query/with-db db fire))]
       (when (and session (seq results))
         (when-let [ops (seq (hooks/session-ops results))]
           (session/transact! session ops)))
@@ -418,11 +576,11 @@
     :else []))
 
 (defn mirror-activity!
-  "Mirrors `act` as a `prov:Activity` in `session`'s engine (when it has one):
+  "Mirrors `act` as a `prov:Activity` in `session` (when it is open):
    the existing `watermark/prov-activity` record plus `:activity-id`/`:op`/
    `:group`/`:reverts`. Returns the prov record or nil."
   [session act]
-  (when-let [eng (and session (:engine @(:state session)))]
+  (when (and session (session/open? session))
     (let [paths (mapv (comp str :path) (:entries act))
           asserted (vec (keep (fn [e] (when (not= :absent (:after e)) (str (:path e)))) (:entries act)))
           used (into {} (keep (fn [e]
@@ -435,19 +593,19 @@
                                       :retract-sources paths
                                       :asserted-ids asserted
                                       :used-hashes used})]
-      (engine/apply-delta! eng {:activity (cond-> prov
+      (session/publish! session {:activity (cond-> prov
                                             true (assoc :activity-id (:id act) :op (:op act) :kind :activity)
                                             (:group act) (assoc :group (:group act))
                                             (seq (:reverts act)) (assoc :reverts (vec (:reverts act))))})
       prov)))
 
 (defn rebuild-mirror!
-  "Rebuilds the prov-activity mirror of `session`'s engine from `root`'s log:
+  "Rebuilds the prov-activity mirror of `session` from `root`'s log:
    every activity not already mirrored (by `:activity-id`) is applied. Called
    on every reload. Returns the number of activities added."
   [root session]
-  (if-let [eng (and session (:engine @(:state session)))]
-    (let [have (into #{} (keep :activity-id) (engine/list-activities eng))
+  (if (and session (session/open? session))
+    (let [have (into #{} (keep :activity-id) (session/activities session))
           missing (remove #(contains? have (str (:id %))) (read-activities root))]
       (doseq [act missing]
         (mirror-activity! session act))
@@ -457,10 +615,104 @@
 ;; ---------------------------------------------------------------------------
 ;; The funnel
 
+(defn- new-record
+  "The record of an activity of `root` with `entries`, from the `opts` of a write."
+  [root op entries opts]
+  (cond-> {:id (str (java.util.UUID/randomUUID))
+           :actor (git/resolve-author (:actor opts) (host/env-map) (str root) "kimun")
+           :op op
+           :at (now-iso)
+           :entries entries}
+    (:reason opts) (assoc :reason (str (:reason opts)))
+    (:group opts) (assoc :group (str (:group opts)))
+    (seq (:reverts opts)) (assoc :reverts (vec (map str (:reverts opts))))))
+
+(defn- write-under-lock!
+  "Snapshots `entries`, performs the write and commits its activity: what
+   `record-write!` does while it holds the write lock. Returns
+   `{:result r :activity record-or-nil}`."
+  [root entries opts]
+  (recover! root)
+  (let [prepared (mapv (fn [e]
+                         (let [r (resolve-entry root e opts)
+                               before-bytes (read-bytes-if-exists (:abs r))]
+                           (when (and (some? (:expected-hash e))
+                                      (not= (str (:expected-hash e))
+                                            (if before-bytes (write-seen/content-hash before-bytes) write-seen/absent)))
+                             (err/raise :authoring/conflict
+                                        (str "file changed on disk since it was read: " (:path r))
+                                        {:path (:path r) :expected (str (:expected-hash e))
+                                         :actual (when before-bytes (write-seen/content-hash before-bytes))}))
+                           (assoc r
+                                  :content (when-not (:delete? e) (:content e))
+                                  :delete? (boolean (:delete? e))
+                                  :before-bytes before-bytes
+                                  :created-dirs (vec (sort (missing-ancestors (if (:external? r)
+                                                                                 (:external-root r)
+                                                                                 (str (real-root root)))
+                                                                               (:abs r)))))))
+                       entries)
+        record (assoc (new-record root (keyword (or (:op opts) :write)) prepared opts)
+                      :root (str (real-root root)))
+        pending (pending-dir root)]
+    (in-pending
+     pending (:id record)
+     (fn []
+       (let [about-to! (begin! pending record)
+             write-fn (:write-fn opts)
+             result (try
+                      (write-seen/watching-changes
+                       about-to!
+                       (fn []
+                         (if write-fn
+                           (write-fn prepared)
+                           (do (doseq [{:keys [abs content delete?]} prepared]
+                                 (about-to! abs (when-not delete? (->bytes content))))
+                               (default-write! prepared)
+                               {:ok true}))))
+                      (catch Throwable t
+                        ;; a conflict is raised before anything is written, and what is
+                        ;; on disk then is what someone else wrote
+                        (when-not (= :authoring/conflict (:type (ex-data t)))
+                          (restore-snapshot! prepared))
+                        (forget! pending (:id record))
+                        (throw t)))
+             _ (when-let [validate (:validate opts)]
+                 (try (validate)
+                      (catch Throwable t
+                        (restore-snapshot! prepared)
+                        (forget! pending (:id record))
+                        (throw t))))
+             with-after (mapv (fn [p]
+                                (assoc p :after-bytes (when-not (:delete? p)
+                                                        (read-bytes-if-exists (:abs p)))))
+                              prepared)
+             changed (vec (filter (fn [p]
+                                    (not= (version-of (:before-bytes p)) (version-of (:after-bytes p))))
+                                  with-after))
+             activity (when (seq changed)
+                        (commit-activity!
+                         root
+                         (-> record
+                             (dissoc :root)
+                             (assoc :entries (mapv (fn [p]
+                                                     {:path (:path p)
+                                                      :before (version-of (:before-bytes p))
+                                                      :after (version-of (:after-bytes p))
+                                                      :created-dirs (vec (:created-dirs p))
+                                                      :before-bytes (:before-bytes p)
+                                                      :after-bytes (:after-bytes p)})
+                                                   changed)))))]
+         (forget! pending (:id record))
+         {:result result :activity activity})))))
+
 (defn record-write!
   "The one funnel for every write: resolves and snapshots `entries`
    (`[{:path :content :delete? :expected-hash}]`, `:content` a string or
-   bytes), performs the write, stores both versions and commits one activity.
+   bytes), performs the write, stores both versions and commits one activity,
+   all of it under the write lock of `root`
+   (`kimun.versioned-write.write/lock-path`, or `:lock-path`; `:timeout-ms`), so no other write of the funnel lands between
+   the snapshot and the write or its undoing.
 
    `opts`: `:op` (e.g. `:write-file!`), `:actor`, `:reason`, `:group`,
    `:reverts`, `:external-roots`, `:session` (prov mirror + hooks),
@@ -483,67 +735,15 @@
    `:write/outside-roots` before anything is written."
   [root entries opts]
   (let [opts (or opts {})
-        prepared (mapv (fn [e]
-                         (let [r (resolve-entry root e opts)
-                               before-bytes (read-bytes-if-exists (:abs r))]
-                           (when (and (some? (:expected-hash e))
-                                      (not= (str (:expected-hash e))
-                                            (when before-bytes (write-seen/content-hash before-bytes))))
-                             (err/raise :authoring/conflict
-                                        (str "file changed on disk since it was read: " (:path r))
-                                        {:path (:path r) :expected (str (:expected-hash e))
-                                         :actual (when before-bytes (write-seen/content-hash before-bytes))}))
-                           (assoc r
-                                  :content (when-not (:delete? e) (:content e))
-                                  :delete? (boolean (:delete? e))
-                                  :before-bytes before-bytes
-                                  :created-dirs (vec (sort (missing-ancestors (if (:external? r)
-                                                                                 (:external-root r)
-                                                                                 (str (real-root root)))
-                                                                               (:abs r)))))))
-                       entries)
-        write-fn (:write-fn opts)]
-    (let [result-box (atom nil)]
-      (try
-        (reset! result-box (if write-fn (write-fn prepared) (do (default-write! prepared) {:ok true})))
-        (when-let [validate (:validate opts)]
-          (validate))
-        (catch Throwable t
-          (restore-snapshot! prepared)
-          (throw t)))
-      (let [with-after (mapv (fn [p]
-                               (let [after-bytes (if (:delete? p)
-                                                   nil
-                                                   (read-bytes-if-exists (:abs p)))]
-                                 (assoc p :after-bytes after-bytes)))
-                             prepared)
-            changed (vec (filter (fn [p]
-                                   (not= (when (:before-bytes p) (write-seen/content-hash (:before-bytes p)))
-                                         (when (:after-bytes p) (write-seen/content-hash (:after-bytes p)))))
-                                 with-after))]
-        (if (empty? changed)
-          (assoc (or @result-box {:ok true}) :activity nil)
-          (let [id (str (java.util.UUID/randomUUID))
-                record (cond-> {:id id
-                                :actor (str (or (:actor opts) "kimun"))
-                                :op (keyword (or (:op opts) :write))
-                                :at (now-iso)
-                                :entries (mapv (fn [p]
-                                                 {:path (:path p)
-                                                  :before (version-of (:before-bytes p))
-                                                  :after (version-of (:after-bytes p))
-                                                  :created-dirs (vec (:created-dirs p))
-                                                  :before-bytes (:before-bytes p)
-                                                  :after-bytes (:after-bytes p)})
-                                               changed)}
-                         (:reason opts) (assoc :reason (str (:reason opts)))
-                         (:group opts) (assoc :group (str (:group opts)))
-                         (seq (:reverts opts)) (assoc :reverts (vec (map str (:reverts opts)))))
-                stored (commit-activity! root record)]
-            (fire-after-activity! stored opts)
-            (when (:session opts)
-              (mirror-activity! (:session opts) stored))
-            (assoc (or @result-box {:ok true}) :activity stored)))))))
+        {:keys [result activity]}
+        (write-seen/with-write-lock! (or (:lock-path opts) (write-seen/lock-path root))
+          {:timeout-ms (:timeout-ms opts)}
+          #(write-under-lock! root entries opts))]
+    (when activity
+      (fire-after-activity! activity opts)
+      (when (:session opts)
+        (mirror-activity! (:session opts) activity)))
+    (assoc (or result {:ok true}) :activity activity)))
 
 (defn delete-file!
   "Deletes `path` under `root` (or under a declared external root) through
@@ -680,59 +880,61 @@
                           (count @conflicts) " file(s); nothing was written")
                      {:conflicts (vec @conflicts)}))
         ;; apply atomically under the save-documents lock
-        (let [lock (fs/path root ".kimun" "write.lock")
-              by-path (reduce (fn [m {:keys [act idx abs path entry]}]
-                                (assoc m path {:abs abs :entry entry :act act :idx idx}))
+        (let [by-path (reduce (fn [m {:keys [abs path entry]}]
+                                (assoc m path {:abs abs :entry entry}))
                               {}
                               ;; `plans` is LIFO; per path the last write wins,
                               ;; which is the oldest activity's :before
-                              @plans)]
-          (write-seen/with-write-lock! lock {:timeout-ms (get opts :timeout-ms 10000)}
-            (fn []
-              (doseq [[_ {:keys [abs entry act idx]}] by-path]
-                (let [bs (blob-bytes root act idx :before)]
-                  (if (nil? bs)
-                    (fs/delete-if-exists abs)
-                    (write-bytes-atomic! abs bs))))
-              (doseq [d (sort-by count > (distinct (mapcat (comp :created-dirs :entry) (vals by-path))))]
-                (try
-                  (when (and (fs/directory? d) (empty? (fs/list-dir d)))
-                    (fs/delete d))
-                  (catch Throwable _ nil)))))
-          (let [ids (mapv :id ordered)
-                ;; the revert's own entries: from the recorded :after state to :before
-                ;; Build the revert record directly from snapshots: before = :after
-                ;; of the originals (per path, the newest), after = :before (oldest).
-                paths-order (distinct (map :path @plans))
-                record-entries
-                (vec (for [path paths-order
-                           :let [es (filterv #(= path (:path %)) @plans)
-                                 newest (first es)
-                                 oldest (last es)
-                                 after-bs (blob-bytes root (:act oldest) (:idx oldest) :before)
-                                 before-bs (blob-bytes root (:act newest) (:idx newest) :after)]]
-                       {:path path
-                        :before (version-of before-bs)
-                        :after (version-of after-bs)
-                        :created-dirs (vec (distinct (mapcat (comp :created-dirs :entry) es)))
-                        :before-bytes before-bs
-                        :after-bytes after-bs}))]
-            (let [record (cond-> {:id (str (java.util.UUID/randomUUID))
-                                  :actor (str (or (:actor opts) "kimun"))
-                                  :op :revert
-                                  :at (now-iso)
-                                  :reverts ids
-                                  :entries record-entries}
-                           (:reason opts) (assoc :reason (str (:reason opts)))
-                           (:group opts) (assoc :group (str (:group opts))))
-                  stored (commit-activity! root record)]
-              (fire-after-activity! stored opts)
-              (when (:session opts)
-                (mirror-activity! (:session opts) stored))
-              {:status :reverted
-               :reverted ids
-               :already-reverted (mapv :id skipped)
-               :activity stored})))))))
+                              @plans)
+              ids (mapv :id ordered)
+              ;; before = the :after of the newest, after = the :before of the oldest
+              record-entries
+              (vec (for [path (distinct (map :path @plans))
+                         :let [es (filterv #(= path (:path %)) @plans)
+                               newest (first es)
+                               oldest (last es)
+                               after-bs (blob-bytes root (:act oldest) (:idx oldest) :before)
+                               before-bs (blob-bytes root (:act newest) (:idx newest) :after)]]
+                     {:path path
+                      :abs (:abs newest)
+                      :before (version-of before-bs)
+                      :after (version-of after-bs)
+                      :created-dirs (vec (distinct (mapcat (comp :created-dirs :entry) es)))
+                      :before-bytes before-bs
+                      :after-bytes after-bs}))
+              record (assoc (new-record root :revert record-entries (assoc opts :reverts ids))
+                            :root (str (real-root root)))
+              pending (pending-dir root)
+              stored
+              (write-seen/with-write-lock! (write-seen/lock-path root) {:timeout-ms (get opts :timeout-ms 10000)}
+                (fn []
+                  (in-pending
+                   pending (:id record)
+                   (fn []
+                     (let [about-to! (begin! pending record)]
+                       (doseq [{:keys [abs after-bytes]} record-entries]
+                         (about-to! abs after-bytes))
+                       (doseq [{:keys [abs after-bytes]} record-entries]
+                         (if after-bytes
+                           (write-bytes-atomic! abs after-bytes)
+                           (fs/delete-if-exists abs)))
+                       (doseq [d (sort-by count > (distinct (mapcat (comp :created-dirs :entry) (vals by-path))))]
+                         (try
+                           (when (and (fs/directory? d) (empty? (fs/list-dir d)))
+                             (fs/delete d))
+                           (catch Throwable _ nil)))
+                       (let [stored (commit-activity! root (-> record
+                                                              (dissoc :root)
+                                                              (update :entries (fn [es] (mapv #(dissoc % :abs) es)))))]
+                         (forget! pending (:id record))
+                         stored))))))]
+          (fire-after-activity! stored opts)
+          (when (:session opts)
+            (mirror-activity! (:session opts) stored))
+          {:status :reverted
+           :reverted ids
+           :already-reverted (mapv :id skipped)
+           :activity stored})))))
 
 (defn mirrored-reload
   "`reload-fn` wrapped to rebuild the activity mirror of the session in

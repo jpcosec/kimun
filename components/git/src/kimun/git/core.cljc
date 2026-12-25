@@ -6,7 +6,7 @@
    project directory handed in."
   (:require [babashka.process :as process]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (defn run
   "Runs `git args` in `dir` with optional `:in` bytes/string and `:env`:

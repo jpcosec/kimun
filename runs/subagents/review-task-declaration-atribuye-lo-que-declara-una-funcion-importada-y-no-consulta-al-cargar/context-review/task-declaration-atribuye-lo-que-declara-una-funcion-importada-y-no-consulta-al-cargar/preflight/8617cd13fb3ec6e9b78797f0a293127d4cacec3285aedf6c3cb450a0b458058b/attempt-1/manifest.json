@@ -1,0 +1,28 @@
+{
+  "key": "task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar",
+  "kind": "preflight",
+  "input_sha256": "8617cd13fb3ec6e9b78797f0a293127d4cacec3285aedf6c3cb450a0b458058b",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T04:59:40+00:00",
+  "finished": "2026-12-25T04:59:52+00:00"
+}

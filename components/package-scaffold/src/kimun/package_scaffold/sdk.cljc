@@ -1,6 +1,6 @@
 (ns kimun.package-scaffold.sdk
   "The package scaffold of the SDK: `pkg-new!`."
-  (:require [kimun.base.interface.err :as err]
+  (:require [kimun.kernel.interface.err :as err]
             [kimun.package-scaffold.interface.package-scaffold :as ops-pkg]))
 
 (def ^:private catalog

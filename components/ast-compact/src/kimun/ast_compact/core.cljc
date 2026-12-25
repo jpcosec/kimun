@@ -6,7 +6,7 @@
   (:require [clojure.string :as str]
             [kimun.host.interface :as hash]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.code.interface.anchors :as code]
             [kimun.markdown.interface.cst-ast :as cst-ast]
             [kimun.markdown.interface.lines :as md-lines]))
@@ -19,7 +19,7 @@
 
 (defn- format-of
   "Classifies `path` as `:markdown`, `:clojure`, the id of a code grammar of
-   `kimun.lib.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
+   `kimun.code.grammars` (`:python`, `:javascript`, `:typescript`, `:tsx`,
    `:sql`), or `:other`."
   [path]
   (let [p (str path)]

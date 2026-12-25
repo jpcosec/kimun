@@ -3,10 +3,10 @@
    them and the `prov:Activity` record of a mutation."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.merkle :as merkle]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.merkle :as merkle]
             [kimun.git.interface :as git]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.tree-sitter.interface :as ts]))
 
 (def schema-version
@@ -54,8 +54,13 @@
                                (remove #(str/starts-with? % "kimun/")))
                          file-paths)
         files-map (reduce (fn [m p]
-                            (if (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
+                            (cond
+                              (let [f (java.io.File. (str root) (str p))] (and (.isFile f) (not (.canRead f))))
+                              (assoc m p "unreadable")
+ (and (contains? clean-blobs p) (not (contains? dirty-paths p)))
                               (assoc m p (get clean-blobs p))
+
+                              :else
                               (if-let [h (write-seen/file-hash (fs/path root p))]
                                 (assoc m p (str "sha256:" h))
                                 m)))
@@ -111,6 +116,69 @@
       {:mode :incremental-files
        :changed-files changed
        :deleted-files deleted})))
+
+;; ---------------------------------------------------------------------------
+;; A watermark kept up to date file by file, saying the content that was read
+
+(defn- git-blob
+  "The git blob hash of `bytes`, in the object format of the hash `like`."
+  [like ^bytes bytes]
+  (let [md (java.security.MessageDigest/getInstance (if (= 64 (count like)) "SHA-256" "SHA-1"))]
+    (.update md (.getBytes (str "blob " (alength bytes) "\u0000") "UTF-8"))
+    (str/join (map #(format "%02x" (bit-and % 0xff)) (.digest md bytes)))))
+
+(defn- mark-of
+  "The entry of a file whose content is `bytes`: `known`, its entry until now, when it
+   says that content, else its SHA-256."
+  [known ^bytes bytes]
+  (let [sha (str "sha256:" (write-seen/content-hash bytes))]
+    (if (and known (not= known sha) (= known (git-blob known bytes)))
+      known
+      sha)))
+
+(defn- re-root
+  "`wm` with a `:merkle-root` that tells its `:files` apart from the ones of `old`."
+  [host old wm]
+  (let [a (:files old)
+        b (:files wm)
+        changes (into (sorted-map)
+                      (comp (distinct) (remove #(= (get a %) (get b %))) (map (fn [p] [p (get b p "absent")])))
+                      (concat (keys a) (keys b)))]
+    (cond-> (dissoc wm :files-tree)
+      (seq changes) (assoc :merkle-root (canon/digest host {:root (:merkle-root old) :changes changes})))))
+
+(defn observe
+  "`wm` with the entries of `paths` as the files under `root` are now: what a sync takes
+   before reading them."
+  [host root wm paths]
+  (re-root host wm
+           (update wm :files
+                   (fn [files]
+                     (reduce (fn [m p]
+                               (let [p (clean-rel p)
+                                     f (java.io.File. (str root) p)]
+                                 (cond
+                                   (str/starts-with? p "kimun/") m
+                                   (not (.isFile f)) (dissoc m p)
+                                   (not (.canRead f)) (assoc m p "unreadable")
+                                   :else (assoc m p (mark-of (get m p) (fs/read-all-bytes (str f)))))))
+                             (or files {})
+                             paths)))))
+
+(defn as-read
+  "`wm` saying, for every path of `read` (`{path text}`), the text that was read, which
+   may no longer be the one on disk."
+  [host wm read]
+  (re-root host wm
+           (update wm :files
+                   (fn [files]
+                     (reduce-kv (fn [m p text]
+                                  (let [p (clean-rel p)]
+                                    (if (or (nil? text) (str/starts-with? p "kimun/"))
+                                      m
+                                      (assoc m p (mark-of (get m p) (.getBytes ^String text "UTF-8"))))))
+                                (or files {})
+                                read)))))
 
 ;; ---------------------------------------------------------------------------
 ;; PROV activity helper

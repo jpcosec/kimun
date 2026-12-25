@@ -6,7 +6,7 @@
    to be written (docs/v2/drafts/diseno-modelo-semantico-del-grafo.md §5.9)."
   (:require [babashka.fs :as fs]
             [clojure.edn :as edn]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.contributor.port :as contributor]))
 
 (defn stub-contributor

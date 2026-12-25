@@ -77,6 +77,37 @@ pod yourself. `kimun pod path` prints which pod the lookup resolves (`KIMUN_POD`
 → checkout dev build → bundle `lib/`) and why. From your own `bb` task the same install is
 `(kimun.tree-sitter.interface/install-pod! {})`.
 
+## A project that already exists
+
+There is no `init`: a kimun project is the `kimun/*.clj` files you write in it. Before writing
+anything you can already ask, from the project directory (git is used when there is one):
+
+```bash
+kimun declare members 'docs/**/*.md'          # which files a pattern reaches
+kimun grep 'TODO' --glob '**/*.md' --limit 5  # search their contents
+```
+
+The first file declares one relation and a reader that emits it from the documents. This one
+records which files each Markdown document names between backticks:
+
+```bash
+mkdir -p kimun
+cat > kimun/project.clj <<'EOF'
+(ns project "What the documents of this project say about its files.")
+(relation mentions "The document A names the file B.")
+(reading (files "**/*.md")
+  (fn [{:keys [path text]}]
+    (doseq [[_ file] (re-seq #"`([\w.-]+(?:/[\w.-]+)+\.\w+)`" text)]
+      (mentions (files path) (files file)))))
+EOF
+kimun declare read --format text                              # :summary says how many documents it read
+kimun declare about --path scripts/build.sh --format text     # which documents name this file
+kimun graph find build --format text                          # the files a word reaches
+```
+
+Change `scripts/build.sh` to a path your documents name. `kimun help start` and
+`kimun declare --help` (any group or command) say the rest.
+
 ## Five-minute tour
 
 Declarations, no store. A minimal project with one commit (needs `bb` ≥ 1.13; `kimun` stands

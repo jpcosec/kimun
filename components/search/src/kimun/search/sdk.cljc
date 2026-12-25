@@ -29,13 +29,13 @@
     :category "search"
     :read-only true
     :doc "Deterministic line-level text or regex search across workspace files."
-    :example "(text-search \"compact-dir!\")"}
+    :example "(text-search \"publish!\")"}
    {:name "corpus-rank"
     :signature "(corpus-rank query) | (corpus-rank query {:limit n :path-prefix p :graph-boost x})"
     :category "search"
     :read-only true
     :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
-    :example "(corpus-rank \"datalevin compact\" {:limit 10})"}
+    :example "(corpus-rank \"database publication\" {:limit 10})"}
    {:name "resolve-symbol"
     :signature "(resolve-symbol \"Task\")"
     :category "search"
@@ -53,7 +53,7 @@
     :category "search"
     :read-only true
     :doc "Ranked lexical search (Okapi BM25, deterministic) over the graph's terms: [{:id :title :score :tags}], :tags are the term's ancestors; :class keeps only terms that are or descend from it."
-    :example "(search-terms \"datalevin store\" {:k 5 :class \"kimun.session/Engine\"})"}])
+    :example "(search-terms \"database store\" {:k 5 :class \"kimun.session/Engine\"})"}])
 
 (defn- fns
   "The functions of the `corpus` group over the session context."

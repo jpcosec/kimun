@@ -140,7 +140,7 @@
 
 (def routes
   "The routing table (a vector of route entries; see the namespace docstring),
-   defined in `kimun.face.http.routes`. To expose a new command, add one
+   defined in `kimun.http.routes`. To expose a new command, add one
    entry there or pass your own vector to `handler`/`start!`."
   routes/routes)
 

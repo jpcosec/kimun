@@ -5,11 +5,12 @@
         kimun/service-link {:local/root "../../components/service-link"}
         kimun/cli          {:local/root "../../bases/cli"}
         kimun/http         {:local/root "../../bases/http"}
+        kimun/code-worker  {:local/root "../../bases/code-worker"}
         kimun/mcp          {:local/root "../../bases/mcp"}
         kimun/action       {:local/root "../../components/action"}
         kimun/anchoring    {:local/root "../../components/anchoring"}
         kimun/ast-compact  {:local/root "../../components/ast-compact"}
-        kimun/base         {:local/root "../../components/base"}
+        kimun/kernel         {:local/root "../../components/kernel"}
         kimun/capabilities {:local/root "../../components/capabilities"}
         kimun/clojure      {:local/root "../../components/clojure"}
         kimun/code         {:local/root "../../components/code"}
@@ -31,6 +32,8 @@
         kimun/doctor       {:local/root "../../components/doctor"}
         kimun/errors       {:local/root "../../components/errors"}
         kimun/graph        {:local/root "../../components/graph"}
+        kimun/graph-query {:local/root "../../components/graph-query"}
+        kimun/graph-store {:local/root "../../components/graph-store"}
         kimun/languages    {:local/root "../../components/languages"}
         kimun/links        {:local/root "../../components/links"}
         kimun/markdown     {:local/root "../../components/markdown"}
@@ -58,14 +61,15 @@
         kimun/package-scaffold {:local/root "../../components/package-scaffold"}
         kimun/ontology-bridge {:local/root "../../components/ontology-bridge"}
         kimun/surface      {:local/root "../../components/surface"}
+        kimun/project-root {:local/root "../../components/project-root"}
         kimun/command      {:local/root "../../components/command"}
         kimun/contract     {:local/root "../../components/contract"}
-        kimun/datalevin    {:local/root "../../components/datalevin"}
+        kimun/database     {:local/root "../../components/database"}
         kimun/git          {:local/root "../../components/git"}
         kimun/host         {:local/root "../../components/host"}
         kimun/tree-sitter  {:local/root "../../components/tree-sitter"}
-        kimun/projection   {:local/root "../../components/projection"}
-        kimun/query        {:local/root "../../components/query"}
+        kimun/versioned-write   {:local/root "../../components/versioned-write"}
+        kimun/datom-mapping        {:local/root "../../components/datom-mapping"}
         kimun/rdf          {:local/root "../../components/rdf"}
         kimun/semantic-engine {:local/root "../../components/semantic-engine"}
         kimun/shacl        {:local/root "../../components/shacl"}

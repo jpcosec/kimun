@@ -7,7 +7,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.walk :as walk]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-fields.core :as models]
             [kimun.project-session.interface :as project-session]))
 

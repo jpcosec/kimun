@@ -166,7 +166,7 @@ y `P14–P15`, conciliados con las decisiones `34–38`. Los números de princip
   ("idioma fijo + plantilla por relación en el vocabulario"); no hay idioma fijo ni plantilla en el
   vocabulario. *(Contrato objetivo.)*
 - **Implicaciones para la escritura (decisiones 33 y 37):** la unidad de escritura es la **acción**
-  (registro de actividades de `ops`); lo persistido son declaraciones, no árboles derivados ni
+  (registro de actividades de `journal`); lo persistido son declaraciones, no árboles derivados ni
   índices; los índices (`Datalog`, vectores, búsqueda) son cachés derivadas, y la compresión de
   almacenamiento (`P14`) nunca altera las huellas sobre la forma canónica. *(Contrato objetivo.)*
 
@@ -530,7 +530,7 @@ coordina la sensorización, persistencia, indexación y consulta:
 | **tree-sitter** | parser de la capa **M** (bloques Markdown y símbolos de código) | Rust (`pods/treesitter`) como pod de Babashka (`KIMUN_POD`); `R2`: pod 3–4 MB, 19 ms carga, 1,2 ms/doc, paridad de bloques `1099/1099` (`S1`/`S2`) | **Implementado** para bloques Markdown (`S1` CST libre ~3 % pendiente); el pod trae Markdown, Markdown en línea y Python; el adaptador Python `treesitter_symbols.py` se retiró el 2026-11-15 (`11 §9.4`); supera `11 §1` |
 | **descompositor** | texto → `(R A B)` detectados (heurística o LLM) | proceso externo bajo protocolo `propositions` (sin auto-confirmación ni categoría `proposed` como verdad) | **Contrato objetivo** (Etapa C) |
 | **Matrix / wittgenstein** | evaluación booleana por `W_i`, detección de conflicto y convergencia entre contextos | Python externo por protocolo; **productor y evaluador, no almacén** (`R1 §5`, `12 §3`) | **Contrato objetivo** (`G1` / Etapa C; manifiesto `T01` fijado en `28` capacidades) |
-| **Datalevin** | consulta Datalog sobre triples con procedencia | pod nativo (`index/graph/` derivado) + respaldo in-process | **Spike `R1` medido**; integración es **Etapa C** (`G2`) |
+| **Datomic Local** | almacén del `db` de la sesión, con historia | librería en el servicio JVM (componente `database`); las consultas las responde `graph-query` sobre una vista en memoria de ese `db` | **Parcial**: se guarda por defecto; la consulta de G es **Etapa C** (`G2`) |
 | **embeddings** | ubicación semántica continua multilingüe sobre nodos/anchors (`P15`, `2026-11-14`) | motor externo pluggable; caché derivada `(id, motor, versión)` | **Contrato objetivo** (`G3`, Etapa C) |
 
 ---
@@ -552,7 +552,7 @@ Reúne las decisiones `21–46` (los números faltantes describían mecanismos r
 | 26 | Evaluación booleana por matrices `W_i`, índices derivados, nunca `p×p` global | **Contrato objetivo** (`G1`, Etapa C) | `14 §8`, `05 §3` | — |
 | 28 | Modelo = símbolo-tipo + selector + proyecciones; template v1 como caso especial | **Especificado (`M1`) / Parcial** (v1 implementado; selector EDN en diseño objetivo) | `16-modelos-como-subgrafos.md`, `14 §9` | `spec16_models_contract_test` |
 | 29 | Tree-sitter como pod es el parser de la capa M, por fases; SLDB-MD perfil cerrado; `blocks.cljc` como oráculo | **Implementado** (fase 1 `blocks` `1099/1099`; fase 2 `cst_ast` en `S1`) | `04-superficie-markdown.md`, `14 §11` | `cst_test`, `segments_test` |
-| 30 | Datalog para consulta de G; Datalevin (pod) candidato con respaldo in-process; índice G derivado | **Spike `R1` cerrado / Contrato objetivo (`G2`)** | `14 §8`, `12 §1` | `runs/research/2026-10-08/R1-report.md` |
+| 30 | Datalog para consulta de G; índice G derivado; se cumple con Datomic Local (JP, 2026-12-24) | **Parcialmente implementado** (almacén; la consulta de G es `G2`) | `14 §8`, `drafts/diseno-database-datomic.md` | `components/database/test` |
 | 31 | Salida de prompt como `proposed` + políticas de promoción (harness) | **EN REVISIÓN (`D-G`)** (no existe categoría `"propuesto"`) | `14 §7`, `drafts/capa-g-dudas.md` | — |
 | 32 | Unidad de anclaje = hoja + grafemas NFC; chunks en code points mapeados al entrar | **Parcialmente implementado** (hojas/grafemas en M; cruce completo es `S2` tras `K1`) | `02-sustrato-computacional.md §4.1`, `14 §7` | `anchor_test`, `cst_ast_test` |
 | 34 | Transversales de primera clase = pack mínimo de autodescripción (clase, procedencia, `W_i`, kimun) | **Contrato objetivo** | `14 §1 P13`, `14 §16` | — |

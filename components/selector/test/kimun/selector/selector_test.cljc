@@ -5,7 +5,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as host]
             [kimun.template.interface :as template]
             [kimun.extractor.interface :as extractor]

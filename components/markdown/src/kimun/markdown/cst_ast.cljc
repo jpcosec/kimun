@@ -3,7 +3,7 @@
    decision 29, and decision 13 of 2026-12-01: tree-sitter wherever it can).
    This is the only reader of Markdown blocks: the pod's **block** CST
    (`parse-block`, no inline) is segmented into profile blocks and the
-   closed-profile rules of `kimun.lib.markdown.profile` are applied *after*
+   closed-profile rules of `kimun.markdown.profile` are applied *after*
    the parse — `_` never emphasis, out-of-profile → `:opaque` byte for byte.
    The content of a quote or a list item is read by the pod too.
 
@@ -18,16 +18,16 @@
    CommonMark (`1)` lists, consecutive link-reference definitions, lazy
    continuation into a list, a `<span>` or `|` line inside a paragraph, list
    items aligned to the first marker's width) the profile's per-line rules
-   (`kimun.lib.markdown.lines`, docs/v2/04 §3.1) set the extent of the block
+   (`kimun.markdown.lines`, docs/v2/04 §3.1) set the extent of the block
    that starts on that line; they never open a fence the pod did not. When
    such a block ends inside a pod node, or past an error the pod recovered
    from, the pod reads the rest of the text again on its own (`segment-lines`).
 
    The canonical render stays a function of the neutral AST
-   (`kimun.lib.markdown.render`), so the round trip is preserved. Without the
+   (`kimun.markdown.render`), so the round trip is preserved. Without the
    pod there is no Markdown reading: `:markdown/parser-unavailable`."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.tree-sitter.interface :as ts]
             [kimun.markdown.lines :as md-lines]
             [kimun.markdown.profile :as profile]))
@@ -82,7 +82,7 @@
           (range) spans)))
 
 (defn- line-kind
-  "The profile kind of line `i` (`kimun.lib.markdown.lines/classify`), with the pod's word on
+  "The profile kind of line `i` (`kimun.markdown.lines/classify`), with the pod's word on
    fences: a line where the pod opens a fenced code block (`fences`, start
    line → end line) is :code whatever it looks like."
   [lines fences i]

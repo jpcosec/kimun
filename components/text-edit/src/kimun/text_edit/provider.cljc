@@ -1,21 +1,21 @@
 (ns kimun.text-edit.provider
   "Default `kimun.contract.interface/WorkspaceIO` implementation backed by
-   `project-files`, `text-edit` and `journal` and `kimun.projection.interface.merge`."
+   `project-files`, `text-edit` and `journal` and `kimun.versioned-write.interface.merge`."
   (:require [babashka.fs :as fs]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.contract.interface :as contracts]
             [kimun.git.interface :as git]
             [kimun.host.interface :as host]
-            [kimun.projection.interface.merge :as merge-lib]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.merge :as merge-lib]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.journal.interface.journal :as activity]
             [kimun.text-edit.edit :as edit]
             [kimun.project-files.interface.project-files :as files]))
 
 (defn git-merge3
   "Three-way text merge delegating to `git merge-file -p` when `git` is
-   available; falls back to `kimun.projection.interface.merge/merge3`.
+   available; falls back to `kimun.versioned-write.interface.merge/merge3`.
    Returns `{:text str-or-nil :conflict? bool :conflicts [...] :engine :git|:clojure}`."
   [base ours theirs]
   (let [base-s (or base "")

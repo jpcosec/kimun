@@ -60,8 +60,9 @@
 
         "stop"
         (envelope/ok "resident stop"
-                     {:data (if (ask socket "stop")
-                              {:stopped true :root root :socket socket}
+                     {:data (if-let [running (ask socket "ping")]
+                              (do (client/stop-and-wait! socket running)
+                                  {:stopped true :root root :socket socket})
                               {:stopped false :running false :root root :socket socket})})
 
         "start"

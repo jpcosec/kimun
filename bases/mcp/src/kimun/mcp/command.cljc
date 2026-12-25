@@ -1,6 +1,6 @@
 (ns kimun.mcp.command
   "The `kimun mcp` group (docs/v2/06, section `mcp`): a Model Context Protocol server
-   over stdio (`kimun.face.mcp`). It reads one JSON-RPC message per line from stdin
+   over stdio (`kimun.mcp.mcp`). It reads one JSON-RPC message per line from stdin
    and writes one line per answer to stdout; nothing else goes to stdout (the command's
    own output and anything a tool prints are sent to stderr). At end of input it returns
    normally, and the envelope is not printed (it is marked `:streamed`)."

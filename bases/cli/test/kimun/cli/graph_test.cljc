@@ -46,9 +46,9 @@
         (is (true? (:ok e)) (pr-str e))
         (is (= ["p/knows"] (mapv :relation (get-in e [:data :edges]))))
         (is (= 2 (get-in e [:data :stats :returned-nodes]))))
-      (testing "the bare name does not match: the context qualifies it"
+      (testing "the bare name is that relation when only one context declares it"
         (let [e (run-cli dir "graph" "data" "--relation" "knows" "--format" "json")]
-          (is (= [] (get-in e [:data :edges]))))))
+          (is (= ["p/knows"] (mapv :relation (get-in e [:data :edges])))))))
     (testing "--kind keeps only the edges that touch that node kind"
       (let [e (run-cli dir "graph" "data" "--kind" "term" "--limit" "1" "--format" "json")]
         (is (true? (:ok e)) (pr-str e))
@@ -224,11 +224,9 @@
         (is (= ["p/knows"] (mapv #(get % "relation") (get-in e [:data :links]))))
         (is (= #{"a" "c"} (set (map #(get % "id") (get-in e [:data :nodes]))))
             "the endpoints of the kept links, and no orphans"))
-      (testing "a relation nothing declares answers no node and no link"
+      (testing "a relation nothing declares is said"
         (let [e (run-cli dir "graph" "export" "--relation" "p/nope" "--format" "json")]
-          (is (true? (:ok e)) (pr-str e))
-          (is (zero? (count (get-in e [:data :nodes]))))
-          (is (zero? (count (get-in e [:data :links])))))))
+          (is (= "graph/unknown-relation" (get-in e [:error :type])) (pr-str e)))))
     (testing "-o writes the node-link under the project root and answers with the counts"
       (let [e (run-cli dir "graph" "export" "-o" "out/graph.json" "--format" "json")
             f (fs/path dir "out" "graph.json")]
@@ -289,3 +287,33 @@
         (let [e (run-cli d "graph" "similar" "x" "--relation" "s/tagged" "--format" "json")]
           (is (true? (:ok e)) (pr-str e))
           (is (= {:node "x" :similar [{:id "y" :shared 1}]} (:data e))))))))
+
+(deftest a-node-or-relation-the-graph-does-not-have-is-said
+  (let [dir (project)
+        err (fn [& argv] (let [e (apply run-cli dir "graph" (concat argv ["--format" "json"]))]
+                           [(get-in e [:error :type]) (:exit e) (get-in e [:error :data])]))]
+    (testing "a node, with the ones that look like it"
+      (doseq [argv [["edges-to" "zz"] ["edges-from" "zz"] ["node" "zz"] ["neighbors" "zz"] ["similar" "zz"]
+                    ["descendants" "zz" "--relation" "p/isa"] ["parent" "zz" "--relation" "p/isa"]
+                    ["path" "a" "zz"]]]
+        (let [[type exit data] (apply err argv)]
+          (is (= ["graph/missing" 1 "zz"] [type exit (:node data)]) (pr-str argv)))))
+    (testing "a relation without its context resolves when only one has that name"
+      (let [e (run-cli dir "graph" "descendants" "a" "--relation" "isa" "--format" "json")]
+        (is (= "p/isa" (get-in e [:data :relation])) (pr-str e))
+        (is (= ["b"] (get-in e [:data :descendants]))))
+      (is (= ["p/knows"] (mapv :relation (get-in (run-cli dir "graph" "data" "--relation" "knows" "--format" "json")
+                                                  [:data :edges])))))
+    (testing "one that nothing declares is said"
+      (doseq [argv [["descendants" "a" "--relation" "nope"] ["roots" "--relation" "nope"]
+                    ["data" "--relation" "nope"] ["neighbors" "a" "--relation" "nope"]]]
+        (is (= "graph/unknown-relation" (first (apply err argv))) (pr-str argv))))
+    (testing "one that two contexts declare lists them"
+      (spit (str (fs/path dir "kimun" "q.clj")) "(ns q)\n(relation knows \"d\")\n(knows x y)\n")
+      (let [[type exit data] (err "roots" "--relation" "knows")]
+        (is (= ["graph/ambiguous" 2] [type exit]))
+        (is (= ["p/knows" "q/knows"] (:candidates data)))))
+    (testing "a node that exists and has no edges still answers none"
+      (let [e (run-cli dir "graph" "edges-from" "c" "--format" "json")]
+        (is (true? (:ok e)) (pr-str e))
+        (is (= 0 (get-in e [:data :count])))))))

@@ -17,7 +17,7 @@
    Raises `:export/unreadable` when the text is not YAML or not a map, and
    `:export/unsupported` on another type."
   (:require [clj-yaml.core :as yaml]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (defn- contains-pairs
   "`[parent \"contains\" child]` for every child of the `contains` list of

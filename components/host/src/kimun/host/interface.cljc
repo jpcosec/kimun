@@ -1,19 +1,14 @@
 (ns kimun.host.interface
   "What the platform gives: hashes, text normalization and segmentation, ids and lazy maps,
    together in the `host` value; who is calling, and how this process starts another."
-  (:require [kimun.host.core :as impl]
+  (:require [kimun.host.cache :as cache]
+            [kimun.host.core :as impl]
             [kimun.host.caller :as caller]
             [kimun.host.default :as default]
             [kimun.host.launch :as launch]
             [kimun.host.hash :as hash]))
 
-(defn algorithm "Delegates to `kimun.host.core/algorithm`; see the component interface." [& args] (apply impl/algorithm args))
-
-(defn digest-str "Delegates to `kimun.host.core/digest-str`; see the component interface." [& args] (apply impl/digest-str args))
-
 (defn graphemes "Delegates to `kimun.host.core/graphemes`; see the component interface." [& args] (apply impl/graphemes args))
-
-(defn hasher "Delegates to `kimun.host.core/hasher`; see the component interface." [& args] (apply impl/hasher args))
 
 (defn nfc "Delegates to `kimun.host.core/nfc`; see the component interface." [& args] (apply impl/nfc args))
 
@@ -30,6 +25,10 @@
 (defn sha256-file "Delegates to `kimun.host.hash/sha256-file`; see the component interface." [& args] (apply hash/sha256-file args))
 
 (defn utf8-bytes "Delegates to `kimun.host.hash/utf8-bytes`; see the component interface." [& args] (apply hash/utf8-bytes args))
+
+(defn project-cache-dir "Delegates to `kimun.host.cache/project-cache-dir`; see the component interface." [root env kind] (cache/project-cache-dir root env kind))
+
+(defn user-project-dir "The directory the `kind` of the project at `root` has outside its tree." [root env kind] (cache/user-project-dir root env kind))
 
 (defn getenv "The variable `k` of the caller, or nil." [k] (caller/getenv k))
 

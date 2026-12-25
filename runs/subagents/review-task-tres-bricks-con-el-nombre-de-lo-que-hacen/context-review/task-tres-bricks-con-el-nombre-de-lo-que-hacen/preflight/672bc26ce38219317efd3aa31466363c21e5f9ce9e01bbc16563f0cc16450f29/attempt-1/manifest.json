@@ -1,0 +1,28 @@
+{
+  "key": "task-tres-bricks-con-el-nombre-de-lo-que-hacen",
+  "kind": "preflight",
+  "input_sha256": "672bc26ce38219317efd3aa31466363c21e5f9ce9e01bbc16563f0cc16450f29",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T09:06:53+00:00",
+  "finished": "2026-12-25T09:07:11+00:00"
+}

@@ -11,6 +11,8 @@
 
 (defn ensure-vocab! "Delegates to `kimun.session.session/ensure-vocab!`; see the component interface." [& args] (apply impl/ensure-vocab! args))
 
+(defn file-db "Delegates to `kimun.session.session/file-db`; see the component interface." [& args] (apply impl/file-db args))
+
 (defn eval! "Delegates to `kimun.session.session/eval!`; see the component interface." [& args] (apply impl/eval! args))
 
 (defn hook-fn "Delegates to `kimun.session.session/hook-fn`; see the component interface." [& args] (apply impl/hook-fn args))
@@ -26,3 +28,21 @@
 (defn with-shape-violations-fn "Delegates to `kimun.session.session/with-shape-violations-fn`; see the component interface." [& args] (apply impl/with-shape-violations-fn args))
 
 (defn box-db "Delegates to `kimun.session.session/box-db`; see the component interface." [& args] (apply impl/box-db args))
+
+(defn query-fn "Delegates to `kimun.session.session/query-fn`; see the component interface." [& args] (apply impl/query-fn args))
+
+(defn publish! "Delegates to `kimun.session.session/publish!`; see the component interface." [& args] (apply impl/publish! args))
+
+(defn activities "Delegates to `kimun.session.session/activities`; see the component interface." [& args] (apply impl/activities args))
+
+(defn backend-kind "Delegates to `kimun.session.session/backend-kind`; see the component interface." [& args] (apply impl/backend-kind args))
+
+(defn store-warnings "Delegates to `kimun.session.session/store-warnings`; see the component interface." [& args] (apply impl/store-warnings args))
+
+(defn open? "Delegates to `kimun.session.session/open?`; see the component interface." [& args] (apply impl/open? args))
+
+(defn sci-context "Delegates to `kimun.session.session/sci-context`; see the component interface." [& args] (apply impl/sci-context args))
+
+(defn remembered "Delegates to `kimun.session.session/remembered`; see the component interface." [& args] (apply impl/remembered args))
+
+(defn remember! "Delegates to `kimun.session.session/remember!`; see the component interface." [& args] (apply impl/remember! args))

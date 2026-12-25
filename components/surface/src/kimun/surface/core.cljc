@@ -13,10 +13,10 @@
   "babashka.cli spec of the global options; each command group adds its own."
   {:store   {:ref "PATH" :desc "Store directory (.kimun or its project dir)"}
    :format  {:ref "FMT" :desc "Output format: json | edn | text | md | yaml | ast" :default "json" :validate formats}
-   :actor   {:ref "NAME" :desc "Actor recorded in transactions (default human/$USER)"}
+   :actor   {:ref "NAME" :desc "Actor recorded in transactions (default $KIMUN_AUTHOR, else git user.name)"}
    :debug   {:desc "Print the stacktrace of an unexpected error to stderr" :coerce :boolean}
    :wait    {:desc "When another process is writing the store, wait for it instead of failing with store/busy" :coerce :boolean}
-   :help    {:desc "Show usage" :coerce :boolean}
+   :help    {:desc "Show usage (of the group or command it follows)" :alias :h :coerce :boolean}
    :version {:desc "Show version" :coerce :boolean}})
 
 (def usage
@@ -29,30 +29,48 @@
              "       kimun --version | --help"
              "       options anywhere: --format json|edn|text [--debug] · -o/--output FILE (write the result instead of printing) · -f/--file FILE (read the input/query from a file)"
              ""
+             "getting started (there is no init: a project is its kimun/*.clj files):"
+             "  start   in an existing project, with nothing written yet: `kimun grep PATTERN` and `kimun declare members 'docs/**/*.md'`;"
+             "          then write kimun/NAME.clj with a (reading …) and run `kimun declare read` (README, «A project that already exists»)"
+             ""
              "kernel & plugins:"
-             "  '(...)' | eval [EXPR | -f FILE | --stdin] [--datalevin|--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]  evaluate Clojure / Datalog / SDK S-expressions over kernel DB"
-             "  repl [--datalevin|--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout"
+             "  eval [EXPR | -f FILE | --stdin] [--memory|--engine ENGINE] [--read-only] [--no-reading] [--tolerant]   evaluate Clojure / Datalog / SDK S-expressions over kernel DB; a bare '(...)' is eval"
+             "  repl [--memory|--engine ENGINE]   stateful interactive Clojure S-expression REPL on stdin/stdout"
              "  plugins [list | show NAME]    list or inspect active baseline and project-governed plugins (`kimun/plugins/*.clj`)"
              "  types list | check [FILE…] | compact [PATH…] [--cluster] [--min-run N]  universal typing & AST compaction"
              "  pkg check [--ring N] | list [--ring N] | new --ring <1|2|3|4> <id> [--dir DIR] [--prefix P] [--iri I] [--quarantine --retire-when C] [--overwrite]   validate pkg.edn manifests, list in ring order, or scaffold per-ring package"
-             "             init --kind clj|ui [--dir DIR] [--no-lean] [--lean] · pkg init --overwrite --quarantine --retire-when CRITERIA   refuse to overwrite, run the Lean proofs, mark generated, or set the retirement condition"
              "  pkg init <name> [--kind clj|ui] [--dir DIR] [--no-lean]   generate a complete governed plugin repository (packages/, kimun.lock.edn, formal/lean, CI, hook, AGENTS.md)"
-             "  doctor [--strict] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error"
-             "  doctor --compact   rebuild the derived store in place (v3 layout) and drop the legacy DBIs"
+             "             pkg init --kind clj|ui [--dir DIR] [--no-lean] [--lean] · pkg init --overwrite --quarantine --retire-when CRITERIA   refuse to overwrite, run the Lean proofs, mark generated, or set the retirement condition"
+             "  doctor [--strict] [--full] [--only expected|repairable|error]   unified project diagnostics classifying findings into expected, repairable, or error, one per cause (--full: one per case)"
              "  vocab compile SOURCE --prefix P [--iri I] [--out F] | check [PREFIX]   compile a Turtle / RDF-XML vocabulary to a deterministic vocab.<P> context, or check sources and round trip"
              "             --author NAME --url URL --rdf-format turtle|xml   who the compiled vocabulary is attributed to, its source URL and its input format"
              "  sparql QUERY | -f|--file FILE [--context C] [--limit N]   read-only SPARQL query (SELECT/ASK/CONSTRUCT/DESCRIBE) over TriG projection"
+             "             sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'   a name an answer shows goes between <>: { ?a <context/relation> <Term> }"
              "  view export --view NAME|EDN --notation ID [--out FILE]   specIR spec YAML of a view (statechart, uml-class, component, activity); FILE stays under the project root"
-             "  graph data [--relation R] [--kind K] [--limit N] | cycles [--relation R] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves) or the relation cycles"
-             "  graph node ID | edges-from NODE | edges-to NODE | neighbors NODE [--relation R] | descendants NODE --relation R   one node with what leaves and reaches it, the propositions of a node, its neighbors, or the transitive closure of a relation"
-             "  graph parent NODE --relation R | roots --relation R   the nodes that reach NODE in one step over R, or the tops of R (nodes that reach another one and that nobody reaches)"
+             "  graph data [--relation R] [--kind K] [--limit N]   the propositions as a node/link graph (the same `/api/graph` serves)"
+             "  graph cycles [--relation R] [--limit N]   the cycles of the relations"
+             "  graph node ID               one node with what leaves and reaches it"
+             "  graph edges-from NODE       the propositions whose subject is NODE"
+             "  graph edges-to NODE         the propositions whose object is NODE"
+             "  graph neighbors NODE [--relation R]   the nodes joined to NODE"
+             "  graph descendants NODE --relation R   the transitive closure of a relation from NODE"
+             "  graph parent NODE --relation R   the nodes that reach NODE in one step over R"
+             "  graph roots --relation R    the tops of R (nodes that reach another one and that nobody reaches)"
              "  graph find TEXT [--kind K] [--limit N]   the nodes whose ID or label holds TEXT, case insensitive, best match first"
              "  search QUERY… [--k N] [--class C] [--ranker bm25|embedding|hybrid]   ranked search over the graph's terms: [{:id :title :score :tags :ranker}]; hybrid (BM25 + embeddings) by default when the optional adapter is active (bb embeddings-env), else bm25; --class keeps terms that are, descend from, or are instances of C"
              "  search --eval FILE [--k N] [--class C]   evaluate the search against a YAML question set: {n hit-at-1 hit-at-k mrr tag-hit-at-k}"
-             "  related A | rel A B | common A B   the anchored evaluator: symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions), then the graph traversals"
-             "  check A [--context C] | next A [--advance [--event E]]   facts about A with their operational value (SHACL, against the shapes of context C) | A's state in its SCXML machine and the events it accepts; --advance takes the transition (revertible with history revert)"
-             "  anchors | anchor add | derive   retired evaluator stubs: they answer cli/usage naming their replacement (declare anchors, declare add, generated)"
-             "  graph path FROM TO [--relation R] [--directed] | order [--relation R] | components [--relation R] | similar ID [--relation R] [--limit N]   shortest path, dependency layers, components/isolated, or nodes sharing targets"
+             "  related A                   what A is joined to; symbols resolve to graph terms (exact name, else declared title/label; ambiguous exit 2, missing exit 1 with suggestions)"
+             "  rel A B                     how A and B are related"
+             "  common A B                  what A and B have in common"
+             "  check A [--context C]       facts about A with their operational value (SHACL, against the shapes of context C)"
+             "  next A [--advance [--event E]]   A's state in its SCXML machine and the events it accepts; --advance takes the transition (revertible with history revert)"
+             "  anchors                     retired: answers cli/usage naming `declare anchors`"
+             "  anchor add                  retired: answers cli/usage naming `declare add`"
+             "  derive                      retired: answers cli/usage naming its replacement (generated)"
+             "  graph path FROM TO [--relation R] [--directed]   shortest path"
+             "  graph order [--relation R]  dependency layers"
+             "  graph components [--relation R]   components and isolated nodes"
+             "  graph similar ID [--relation R] [--limit N]   nodes sharing targets"
              "  graph export [-o FILE] [--relation R]   the whole graph as the portable node-link map (nodes/links: what a graph UI consumes), or write it under the project root"
              "  models list [--counts] | show NAME | check [NAME]   the (def-projection …) models the project declares (--counts adds how many documents each links and reads), the rules of one, or whether the documents they link round-trip"
              "  models add-field NAME TERM --key K --placement frontmatter|title|section [--title T]   make a projection read a field its shape already declares"
@@ -84,7 +102,7 @@
              "  declare remove --to FILE 'FORM'                  take that same top-level form out of the file if the project still evaluates without it; git keeps the history"
              "  declare anchors [FILE…] [--since COMMIT]   resolve the (at …) anchors of declarations against the files; with a commit (or the pointer of a store here) git says what changed; read-only"
              "  declare terms [FILE…]       every term of the declarations with how many propositions name it and its dotted ancestors (implicit ones marked); read-only"
-             "  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it); read-only"
+             "  declare about TERM [FILE…] [--exact] · about --path PATH [FILE…]   the propositions where TERM (or a more specific one) appears; or what is known of a project file (anchors on it, (files …) patterns that reach it, the term that is that path); read-only"
              "             · about --proposition ID   one proposition by canonical ID and the ones that reference it"
              "  declare members 'PATTERN'   the project files (from the project root) (git's, else the directory's) a (files PATTERN) node reaches, expanded now; read-only"
              "  declare generate [--check]  run the recipes of (generated PATH RECIPE) and write each generated document (atomic; never under kimun/, .git/ or .kimun/; if a recipe fails, none); --check writes nothing and exits 3 if any differs"
@@ -105,11 +123,43 @@
              "options:"
              "  --store PATH    store directory (.kimun or its project dir); else $KIMUN_STORE, else walk-up"
              "  --format FMT    json (default) | edn | text | md | yaml | ast"
-             "  --actor NAME    actor recorded in transactions (default human/$USER)"
+             "  --actor NAME    actor recorded in transactions (default $KIMUN_AUTHOR, else git user.name)"
              "  --debug         print the stacktrace of an unexpected error to stderr"
              "  --wait          if another process is writing the store, wait for it (default: fail with store/busy)"
              ""
              "exit codes: 0 ok · 1 missing · 2 ambiguous · 3 rejected · 4 conflict · 5 store · 6 usage · 7 capability · 70 unexpected"]))
+
+(def ^:private entries
+  "The commands of `usage`, each with its continuation lines: `{:group :signature :lines}`."
+  (delay
+    (->> (str/split-lines usage)
+         (take-while #(not= "options:" %))
+         (reduce (fn [out line]
+                   (cond
+                     (re-matches #"  [a-z].*" line)
+                     (let [[_ group signature] (re-find #"^  (\S+)(.*?)(?:\s{3,}|$)" line)]
+                       (conj out {:group group :signature signature :lines [line]}))
+                     (and (seq out) (str/starts-with? line "   "))
+                     (update-in out [(dec (count out)) :lines] conj line)
+                     :else out))
+                 []))))
+
+(defn- about
+  "The part of `usage` about `group`, narrowed to subcommand `sub` when one of its entries
+   names it; nil when `usage` has no such group."
+  [group sub]
+  (when-let [of-group (seq (filter #(= group (:group %)) @entries))]
+    (let [named (when sub
+                  (let [word (re-pattern (str "(?<![\\w-])" (java.util.regex.Pattern/quote sub) "(?![\\w-])"))]
+                    (seq (filter #(re-find word (:signature %)) of-group))))]
+      (str/join "\n" (cons "usage: kimun …" (mapcat :lines (or named of-group)))))))
+
+(defn help
+  "What a command line asking for help is answered, given its positionals: the part of
+   `usage` about its group and subcommand (`help GROUP [SUB]` alike), else the whole of it."
+  [args]
+  (let [[group sub] (if (= "help" (first args)) (rest args) args)]
+    (or (about group sub) usage)))
 
 (defn- resource-text [name]
   (some-> (io/resource name) slurp str/trim))

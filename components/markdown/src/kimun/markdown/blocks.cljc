@@ -13,7 +13,7 @@
    block kind with no counterpart here, there is no segmentation and
    `:markdown/parser-unavailable` raises with the reason."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private heading-re #"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
@@ -125,7 +125,7 @@
 
 (defn- unavailable!
   "Raise `:markdown/parser-unavailable` (the typed error of decision 29, the
-   same one `kimun.lib.markdown.cst-ast` raises) for `reason`, with `data`
+   same one `kimun.markdown.cst-ast` raises) for `reason`, with `data`
    saying what the reader needs to fix. There is no other reader to fall back
    to (decision 11), so every path that cannot segment asks here."
   [reason msg data]

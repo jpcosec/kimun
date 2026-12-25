@@ -60,7 +60,7 @@
 
 (deftest projection-documents-sync-incrementally
   (testing "memory engine" (check-incremental-projection-sync {:memory true}))
-  (testing "datalevin engine" (check-incremental-projection-sync {:datalevin true})))
+  (testing "database engine" (check-incremental-projection-sync {:engine :database})))
 
 (defn- full-ingests
   "Runs `f` counting the full projection re-ingests it triggers."
@@ -80,7 +80,7 @@
         sync! (fn [retract changed]
                 (full-ingests #(project-session/apply-incremental-files! tmp s (set retract) changed
                                                                  {:readers-cache (:readers-cache info)})))
-        reason #(get-in @(:state s) [:last-sync :full-ingest])
+        reason #(get-in (session/remembered s) [:last-sync :full-ingest])
         same-as-fresh? (fn []
                          (let [fresh (:session (project-session/open-project-session tmp {:sdk test-sdk :memory true}))]
                            (and (= (facts fresh) (facts s))
@@ -145,7 +145,7 @@
         (is (= {:files-read 1 :retracted 1 :projection-docs 1} (select-keys work [:files-read :retracted :projection-docs])))
         (is (nil? (:full-ingest work)))
         (is (<= (:touched work) 2) "the edited file, and at most the document that links it")
-        (is (= work (:last-sync @(:state s))) "the work is visible in the session"))
+        (is (= work (:last-sync (session/remembered s))) "the work is visible in the session"))
       (finally
         (session/close! s)
         (fs/delete-tree tmp)))))

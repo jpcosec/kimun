@@ -1,0 +1,28 @@
+{
+  "key": "task-el-proyecto-se-guarda-en-la-base-por-defecto-despues-de-responder",
+  "kind": "preflight",
+  "input_sha256": "0ec10356487778b62c262dcdbc46c3fd53cab75ffb45ee43edc72e3ff170bb55",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T01:18:00+00:00",
+  "finished": "2026-12-25T01:18:14+00:00"
+}

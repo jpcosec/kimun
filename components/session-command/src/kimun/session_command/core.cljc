@@ -5,7 +5,7 @@
             [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.ast-compact.interface :as ast-compact]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.envelope.interface :as envelope]
             [kimun.graph.interface.db :as db]
@@ -17,9 +17,8 @@
 (def spec
   "Shared `babashka.cli` option specifications for `eval`, `repl`, `plugins`,
    and `types` plugin groups."
-  {:datalevin {:desc "Persist/query session through Datalevin LMDB under .kimun/datalevin" :coerce :boolean}
-   :memory {:desc "Force pure in-memory Ring 0 Datalog backend instead of Datalevin pod" :coerce :boolean}
-   :engine {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `datalevin`, `auto`, or named entry in engines.edn)"}
+  {:memory {:desc "Keep the db in memory only; by default it is also stored in the project's database" :coerce :boolean}
+   :engine {:ref "KIND" :desc "Where the session is kept: `memory`, `database` or `auto` (the database)"}
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
    :no-reading {:desc "Skip `(reading ...)` project scan when opening the session" :coerce :boolean}
@@ -34,7 +33,7 @@
 (defn eval-command
   "Evaluates expression `args` (or `-f FILE`, or `--stdin`) against a live
    project session (`kimun eval` and direct `kimun '(...)'`). Respects
-   `--read-only`, `--datalevin`, `--memory`, and `--no-reading`."
+   `--read-only`, `--engine`, `--memory`, and `--no-reading`."
   [args opts {:keys [cwd]}]
   (let [file-arg (or (:file opts) (:f opts))
         code (cond
@@ -53,7 +52,7 @@
     (when (str/blank? code)
       (err/raise :cli/usage "`eval` needs a Clojure S-expression (inline, -f FILE, or --stdin), e.g. `kimun '(summary)'`" {:group "eval"}))
     (project-session/with-project-session cwd opts
-      (fn [{:keys [root session declaration-errors]}]
+      (fn [{:keys [root session declaration-errors] :as info}]
         (let [before (:db (session/snapshot session))
               {:keys [value db]} (session/eval! session code)
               backend (project-session/session-backend session)]
@@ -63,7 +62,8 @@
                               {:backend backend}
                               3)
             (envelope/ok "eval"
-                         {:data (cond-> {:root (str root)
+                         {:warnings (project-session/warnings info)
+                          :data (cond-> {:root (str root)
                                          :backend backend
                                          :value (envelope/safe-data value)
                                          :summary (db/summary db)}
@@ -309,7 +309,7 @@
   "Looks up and executes a project-governed plugin command (`group` / `sub`) in
    `<root>/kimun/` or pinned via `kimun.lock.edn`. First checks lightweight
    metadata (`:no-reading true :memory true`) so unknown commands short-circuit
-   to `nil` without spawning Datalevin or scanning project files."
+   to `nil` without opening the database or scanning project files."
   [group sub args opts {:keys [cwd] :as ctx}]
   (let [root (project-session/project-root cwd)]
     (when (project-session/has-project-sources? root)

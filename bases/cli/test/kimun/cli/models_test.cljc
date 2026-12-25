@@ -10,7 +10,7 @@
 (defn- fixture-project
   "A copy of `test/fixtures/projection` in a temporary directory (it declares NoteDoc)."
   []
-  (let [tmp (fs/create-temp-dir {:prefix "kimun-models-cli-"})]
+  (let [tmp (ktu/temp-dir "kimun-models-cli-")]
     (fs/copy-tree "test/fixtures/projection" tmp {:replace-existing true})
     (str tmp)))
 

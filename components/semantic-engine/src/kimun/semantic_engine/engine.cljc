@@ -6,7 +6,7 @@
    with the long-lived Python process of `adapters/semantic/`.
 
    Formats are keywords: `:turtle`, `:trig`, `:nquads`, `:nt`, `:xml`. Every
-   method raises `:semantic/*` (`kimun.kernel.base.err/raise`):
+   method raises `:semantic/*` (`kimun.kernel.err/raise`):
    `:semantic/unavailable`, `:semantic/timeout`, `:semantic/process-died`, and
    the errors of the engine `:semantic/parse-error`, `:semantic/bad-request`,
    `:semantic/unknown-op` (with `:message` and `:line`).")

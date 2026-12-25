@@ -6,7 +6,7 @@
             [clojure.string :as str]
             [kimun.command.args :as cli-args]
             [kimun.envelope.interface :as env]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.sparql.interface.sparql :as sparql]))
 
 (defn- parse-contexts
@@ -57,7 +57,6 @@
         contexts (parse-contexts (:context opts))
         limit (parse-limit (:limit opts))
         sopts (cond-> {:read-only true :memory true :sdk (:sdk opts)}
-                (:datalevin opts) (assoc :datalevin true :memory false)
                 (:engine opts) (assoc :engine (:engine opts) :memory false)
                 (:no-reading opts) (assoc :no-reading true))]
     (env/ok "sparql" {:data (sparql/query-project cwd sopts q (cond-> {}

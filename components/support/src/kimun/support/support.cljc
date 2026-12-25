@@ -7,7 +7,7 @@
 
    SUPPORTS. The supports of a node X are the anchors (`at:` references) joined to
    X by a proposition, in either direction. The state of a support collapses the
-   status of a row of `kimun.kernel.anchoring.declared/states` (`anchor-status`):
+   status of a row of `kimun.anchoring.declared/states` (`anchor-status`):
    `:resolved` (it stays the same), `:changed` (it changed) or `:missing` (it is
    not found). Detecting compares with the stored fingerprint, which in kimun is
    git's (principle 3): `compared-rows` joins the resolution now with the
@@ -32,11 +32,11 @@
    proposition some other one `:replaces` no longer supports anything
    (`standing`)."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]))
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]))
 
 (defn anchor-status
-  "Collapses a `kimun.kernel.anchoring.declared/states` status into `:resolved`,
+  "Collapses a `kimun.anchoring.declared/states` status into `:resolved`,
    `:changed` (`:mutated`, `:ambiguous`, `:unknown`) or `:missing` (every other
    one: not found, file missing, unresolved, unsupported)."
   [status]
@@ -123,7 +123,7 @@
 
 (defn supports
   "`{node-ref [{:ref anchor-ref :status s} …]}` of the anchor `rows`
-   (`kimun.kernel.anchoring.declared/states`, or `compared-rows`): for every endpoint
+   (`kimun.anchoring.declared/states`, or `compared-rows`): for every endpoint
    with a reference joined to an anchor, the distinct anchors that support it,
    sorted by reference, each with its `anchor-status` and `:pending true` when its
    row is pending."

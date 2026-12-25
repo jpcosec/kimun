@@ -1,0 +1,9 @@
+{
+  "key": "task-session-carga-los-archivos-con-declaration",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "6f3d158406d611daa9720a7831b37dd40e34ac6409a2c77e512b3d26d27ae5e9",
+  "output_sha256": "22eda985b537473ef687ff0a1a27ee6249099dafa276b7a67d1ef6138167cc68",
+  "start": "2026-12-25T05:58:32+00:00",
+  "end": "2026-12-25T05:58:51+00:00"
+}

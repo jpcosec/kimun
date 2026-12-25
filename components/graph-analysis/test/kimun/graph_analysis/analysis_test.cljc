@@ -7,7 +7,7 @@
             [kimun.graph-analysis.analysis :as a]
             [kimun.graph-analysis.io :as gio]
             [kimun.graph-model.interface :as m]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (defn- index-of
   "v1 helper `index_of`: a graph holding exactly these [from rel to] edges."

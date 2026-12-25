@@ -1,11 +1,11 @@
 (ns kimun.name-resolution.gate
   "Shared Ring 1 constants, vocabulary loading, canonical scanning, and SHACL shape
-   key helpers unified across `kimun.declaration.core` and `kimun.lib.session.session`."
+   key helpers unified across `kimun.declaration.core` and `kimun.session.session`."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [sci.core :as sci]))
 

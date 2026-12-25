@@ -1,0 +1,28 @@
+{
+  "key": "task-guardar-revertir-y-consultar-dicen-lo-que-paso",
+  "kind": "preflight",
+  "input_sha256": "9afa25e5c6f6b0725e6b72fe3200d1a0d63f95cfcf4c4d54cfbdc0641e3af8c7",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T09:42:31+00:00",
+  "finished": "2026-12-25T09:42:39+00:00"
+}

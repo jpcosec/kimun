@@ -16,7 +16,7 @@
 
 (def ^:private sample-docs
   [{:path "docs/alpha.md"
-    :text "# Architecture Overview\n\n```md\n# Fake Fenced Heading\n```\n\n## Datalevin Compact Engine\n\nDirect datoms and three KV DBIs.\n"}
+    :text "# Architecture Overview\n\n```md\n# Fake Fenced Heading\n```\n\n## Lmdbstore Compact Engine\n\nDirect datoms and three KV DBIs.\n"}
    {:path "docs/beta.md"
     :text "# Operations\n\n## Backup and Recovery\n\nSteps to recover data.mdb safely.\n"}
    {:path "docs/gamma.md"
@@ -24,10 +24,10 @@
 
 (deftest sections-find-and-repo-text-search-test
   (testing "sections-find ignores fenced headings and scores nested section paths deterministically"
-    (let [res (search/sections-find sample-docs "Datalevin Compact Engine")]
+    (let [res (search/sections-find sample-docs "Lmdbstore Compact Engine")]
       (is (= 1 (count res)))
       (is (= "docs/alpha.md" (:path (first res))))
-      (is (= ["Architecture Overview" "Datalevin Compact Engine"] (:section-path (first res))))
+      (is (= ["Architecture Overview" "Lmdbstore Compact Engine"] (:section-path (first res))))
       (is (empty? (search/sections-find sample-docs "Fake Fenced Heading")))))
 
   (testing "repo-text-search supports literal, case-insensitive, and regex matching"
@@ -40,8 +40,8 @@
       (is (= "docs/alpha.md" (:path (first rx)))))))
 
 (deftest corpus-rank-bm25-and-graph-boost-test
-  (let [plain (search/corpus-rank sample-docs "datalevin datoms")
-        boosted (search/corpus-rank sample-docs "datalevin datoms"
+  (let [plain (search/corpus-rank sample-docs "lmdbstore datoms")
+        boosted (search/corpus-rank sample-docs "lmdbstore datoms"
                                     {:graph-neighbors {"docs/gamma.md" #{"docs/alpha.md"}}
                                      :graph-boost 0.5})]
     (is (= ["docs/alpha.md"] (mapv :path plain)))

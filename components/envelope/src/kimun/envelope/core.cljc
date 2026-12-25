@@ -51,3 +51,21 @@
          (vec x)
          (pr-str x))))
    v))
+
+(def ^:dynamic *notices*
+  "An atom with the warnings gathered while a command runs, nil outside `collecting-notices`."
+  nil)
+
+(defn notice!
+  "Adds warning `s` to the answer of the command that is running."
+  [s]
+  (when *notices* (swap! *notices* conj s)))
+
+(defn collecting-notices
+  "The envelope `(f)` returns, with the warnings `notice!` gathered meanwhile when it is ok."
+  [f]
+  (binding [*notices* (atom [])]
+    (let [envelope (f)]
+      (if (and (:ok envelope) (seq @*notices*))
+        (update envelope :warnings #(vec (distinct (concat % @*notices*))))
+        envelope))))

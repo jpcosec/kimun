@@ -4,7 +4,7 @@
    `write-json`. Also converts an sldb semantic export (contract
    `sldb_kgdb_semantic_export` v1) to a native snapshot and to a graph."
   (:require [cheshire.core :as json]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph-model.interface :as graph-db]))
 
 (defn to-node-link
@@ -171,7 +171,7 @@
   (snapshot->graph (semantic-export->snapshot p)))
 
 (defn project-node-link
-  "Projects a `kimun.lib.views.model` graph or canonical Kernel `db` into the
+  "Projects a `kimun.graph-model.model` graph or canonical Kernel `db` into the
    uniform Ring 3 envelope `{:data :projection :lost :looked :empty-reason}`
    with portable node-link JSON structure as `:data`."
   ([g-or-db] (project-node-link g-or-db {}))
@@ -195,7 +195,7 @@
       :empty-reason empty-r})))
 
 (def projection-descriptor
-  "Ring 3 executable projection descriptor for `kimun.lib.analysis.io` node-link."
+  "Ring 3 executable projection descriptor for `kimun.graph-analysis.io` node-link."
   {:id 'kimun/node-link
    :requires-ontologies []
    :rules "to-node-link / from-node-link portable graph projection"

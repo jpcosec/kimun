@@ -4,7 +4,7 @@
   (:require [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.languages.interface.languages :as languages]
             [kimun.host.interface :as host]
@@ -19,7 +19,7 @@
 (defn session-executor
   "The `kimun.action.executor/Executor` of `session`: runs a hook's `:run`
    function, evaluated by the session's isolated sci when its `def-hook` was
-   read (`kimun.lib.session.session/hook-fn`), on the ctx it is given (binding
+   read (`kimun.session.session/hook-fn`), on the ctx it is given (binding
    `*shape-violations-fn*` when supplied). Raises `:action/no-code` when the
    session holds no code for the hook."
   ([session] (session-executor session nil))
@@ -33,7 +33,7 @@
 
 (defn- anchor-fingerprint
   "`(fn [anchor-node] hash-or-nil)` over `read-now`: the hash anchoring gives
-   now of the part an `(at ...)` node names (`kimun.kernel.anchoring.declared/states`),
+   now of the part an `(at ...)` node names (`kimun.anchoring.declared/states`),
    nil when it does not resolve. The fingerprint of what an `:observe` hook
    observes."
   [read-now]
@@ -66,7 +66,8 @@
                         (let [base-srcs (remove #(= subj (:file %)) (sdk-files/project-sources root))
                               srcs (vec (sort-by :file (conj base-srcs {:file subj :text txt})))
                               s (session/open {:root (str root) :sources srcs})]
-                          (:db (session/snapshot s)))
+                          (try (:db (session/snapshot s))
+                               (finally (session/close! s))))
                         (:db (session/snapshot session)))]
         (:results (shacl/validate-shapes
                    host/host
@@ -77,11 +78,12 @@
                     :grammar-db (grammar/grammar-db)}))))))
 
 (defn hook-opts
-  "The options `kimun.kernel.action.hooks/run!` gets from the SDK over `session`
+  "The options `kimun.action.hooks/run!` gets from the SDK over `session`
    and the project at `root`: its executor (with `shape-violations`), the host
    and the fingerprint of an observed anchor."
   [session root]
   {:execute (session-executor session (hook-shape-violations root session))
+   :query-fn (session/query-fn session)
    :host host/host
    :fingerprint (anchor-fingerprint (sdk-files/project-reader root))})
 
@@ -192,10 +194,14 @@
                     (fn [rel' text]
                       (let [db (:db (session/snapshot session))]
                         (when (seq (hooks/select db :before-write))
-                          (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))))))
+                          (try (swap! sink into (hooks/guard-write! db rel' text (hook-opts session root)))
+                               (catch clojure.lang.ExceptionInfo e
+                                 (throw (ex-info (ex-message e) (assoc (ex-data e) :path rel') e))))))))
             res (activity/record-write!
                  root (mapv #(select-keys % [:path]) entries)
                  (assoc (funnel-opts session root meta)
+                        :timeout-ms timeout-ms
+                        :lock-path lock-path
                         :write-fn (fn [_prepared]
                                     (let [r (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
                                                                                       guard (assoc :guard guard)

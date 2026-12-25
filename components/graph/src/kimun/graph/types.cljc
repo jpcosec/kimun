@@ -2,7 +2,7 @@
   "Pure node kind recognition and governed schema validation for the Ring 0
    kernel database."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (def node-kinds
   "Set of recognized node kind keywords in propositions and type bindings."
@@ -16,7 +16,7 @@
   "Returns the keyword kind of `node`: `:term`, `:anchor`, `:files`,
    `:generated`, `:proposition`, `:literal`, `:collection`, or `:unknown`. A
    literal is an untyped scalar (string, number, keyword, boolean) or a map with
-   `:literal` (`kimun.kernel.graph.literal`). A collection is a vector whose
+   `:literal` (`kimun.graph.literal`). A collection is a vector whose
    elements are recognized non-unknown nodes."
   [node]
   (cond

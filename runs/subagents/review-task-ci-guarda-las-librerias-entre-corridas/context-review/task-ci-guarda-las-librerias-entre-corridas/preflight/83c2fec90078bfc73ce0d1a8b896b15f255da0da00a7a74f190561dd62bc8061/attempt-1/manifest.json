@@ -1,0 +1,28 @@
+{
+  "key": "task-ci-guarda-las-librerias-entre-corridas",
+  "kind": "preflight",
+  "input_sha256": "83c2fec90078bfc73ce0d1a8b896b15f255da0da00a7a74f190561dd62bc8061",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T01:32:24+00:00",
+  "finished": "2026-12-25T01:32:41+00:00"
+}

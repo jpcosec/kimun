@@ -96,8 +96,8 @@
     (is (outside-error? r))
     (is (not (fs/exists? (fs/path outside "new.md"))) "nothing written through the link")))
 
-(deftest vector-2d-save-names-with-separators-are-refused
-  (doseq [id ["../viasave" "a/b" "..\\x" ".."]]
+(deftest vector-2d-save-ids-that-leave-the-project-are-refused
+  (doseq [id ["../viasave" "a/../../b" "..\\x" ".." "/tmp/abs" ".git/x"]]
     (let [{:keys [r same?]} (refused (fn [base _ _]
                                        (req :post (str base "/save")
                                             {:changes [{:id id :action "create" :payload {:title "T"}}]})))]

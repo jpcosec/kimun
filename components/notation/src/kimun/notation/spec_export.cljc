@@ -18,8 +18,8 @@
    key such as `on` or a value such as `yes` stays a string."
   (:require [cheshire.core :as json]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]))
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]))
 
 (def spec-types
   "Notation id -> specIR spec type, for the notations that export."

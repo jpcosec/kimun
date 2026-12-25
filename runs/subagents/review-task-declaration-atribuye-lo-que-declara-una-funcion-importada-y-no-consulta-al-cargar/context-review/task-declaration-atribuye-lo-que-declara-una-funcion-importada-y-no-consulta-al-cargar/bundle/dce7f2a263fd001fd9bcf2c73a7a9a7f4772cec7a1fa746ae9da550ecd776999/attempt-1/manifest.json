@@ -1,0 +1,33 @@
+{
+  "key": "task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar",
+  "kind": "bundle",
+  "input_sha256": "dce7f2a263fd001fd9bcf2c73a7a9a7f4772cec7a1fa746ae9da550ecd776999",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [
+    {
+      "path": "desk/tasks/task-declaration-atribuye-lo-que-declara-una-funcion-importada-y-no-consulta-al-cargar.md",
+      "sha256": "54d2d6685ca95c2b5d54c5b8db5031f14d5fb4934ecd9e5d55096fb78bde4516"
+    }
+  ],
+  "omitted_sources": [],
+  "started": "2026-12-25T05:00:29+00:00",
+  "finished": "2026-12-25T05:00:50+00:00"
+}

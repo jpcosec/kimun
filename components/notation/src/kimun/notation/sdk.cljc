@@ -1,22 +1,23 @@
 (ns kimun.notation.sdk
   "SDK functions that draw a view with a notation and export it."
-  (:require [babashka.fs :as fs]
+  (:require [kimun.project-root.interface :as roots]
+            [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.notation.interface.notation :as notation]
-            [kimun.notation.interface.spec-export :as spec-export]
+            [kimun.notation.notation :as notation-impl]
+            [kimun.notation.spec-export :as spec-export-impl]
             [kimun.notation.interface.spec-read :as spec-read]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]))
 
 (defn- project-notations
   "`{id notation}` of `<root>/kimun/notations/*.edn` (the id is the file
-   name), read with `notation/read-notation`."
+   name), read with `notation-impl/read-notation`."
   [root]
-  (let [dir (fs/path root "kimun" "notations")]
-    (if (fs/directory? dir)
+  (let [dir (some-> (roots/declarations-dir root) (fs/path "notations"))]
+    (if (and dir (fs/directory? dir))
       (into {} (for [f (sort (map str (fs/glob dir "*.edn")))
                      :let [id (str/replace (str (fs/file-name f)) #"\.edn$" "")]]
-                 [id (notation/read-notation id (slurp f) (str "kimun/notations/" id ".edn"))]))
+                 [id (notation-impl/read-notation id (slurp f) (str "kimun/notations/" id ".edn"))]))
       {})))
 
 (def ^:private catalog
@@ -49,37 +50,38 @@
   "The functions of the `notation` group over the session context."
   [{:keys [root session-box]}]
   (let [current-db #(session/box-db session-box)
+        view-opts (fn [] {:default-edges "all" :query-fn (session/query-fn @session-box)})
         exportable
           (fn [x nid]
             ;; [drawn-view export-opts] of view x drawn with notation nid
             (let [x (if (symbol? x) (str x) x)
                   db (current-db)
-                  n (notation/notation (project-notations root) (str nid))
-                  _ (spec-export/spec-type (:id n))
-                  vd (views/view-data db x {:default-edges "all"})
+                  n (notation-impl/notation (project-notations root) (str nid))
+                  _ (spec-export-impl/spec-type (:id n))
+                  vd (views/view-data db x (view-opts))
                   declared (when (:view vd) (get-in db [:views (:view vd)]))]
-              [(notation/resolve-view vd n)
+              [(notation-impl/resolve-view vd n)
                {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))]
       {'notations
-       (fn [] (notation/catalog (project-notations root)))
+       (fn [] (notation-impl/catalog (project-notations root)))
 
        'render-view
        (fn
-         ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
-                (notation/resolve-view vd (notation/notation (project-notations root)
-                                                             (notation/default-id (:spec vd))))))
-         ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
-                    (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
+         ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) (view-opts))]
+                (notation-impl/resolve-view vd (notation-impl/notation (project-notations root)
+                                                             (notation-impl/default-id (:spec vd))))))
+         ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) (view-opts))]
+                    (notation-impl/resolve-view vd (notation-impl/notation (project-notations root) (str nid))))))
 
        'export-spec
        (fn [x nid]
          (let [[r opts] (exportable x nid)]
-           (spec-export/view->yaml r opts)))
+           (spec-export-impl/view->yaml r opts)))
 
        'export-check
        (fn [x nid]
          (let [[r opts] (exportable x nid)]
-           (spec-export/export-check r opts spec-read/read-spec)))}))
+           (spec-export-impl/export-check r opts spec-read/read-spec)))}))
 
 (def group
   "The `notation` functions of the SDK: `{:name :catalog :fns}`."

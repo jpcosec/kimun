@@ -1,5 +1,5 @@
 (ns kimun.views.views
-  "Views as queries over the graph of a `kimun.kernel.graph.db`
+  "Views as queries over the graph of a `kimun.graph.db`
    (docs/v2/drafts/diseno-vistas-y-grafo.md §3.2-3.3). A view spec chooses
    its nodes with exactly one of:
 
@@ -35,10 +35,9 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.graph-model.interface :as m]
-            [kimun.query.interface.datalog :as datalog]
             [kimun.graph.interface.db :as db]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.ref :as ref]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.ref :as ref]
             [kimun.graph.interface.hierarchy :as hierarchy]))
 
 (def default-limit
@@ -224,7 +223,7 @@
 (defn- candidates
   "`{:ordered [id …] :rows rows?}`: the node ids a valid `spec` chooses in
    graph `g` of `db`, in truncation order."
-  [hidx db g spec]
+  [hidx db g spec query-fn]
   (let [nodes (:nodes g)
         rels (vec (:relations spec))
         tys (vec (:types spec))
@@ -244,7 +243,7 @@
         {:ordered (mapv key (sort-by (juxt val key) dist)) :dist dist :seeds seeds})
 
       (contains? spec :query)
-      (let [rows (datalog/datalog-q db (read-query spec))
+      (let [rows (query-fn (read-query spec))
             ids (->> (scalars rows)
                      (filter #(and (string? %) (contains? nodes %)))
                      (filter node-ok?)
@@ -301,7 +300,8 @@
    `\"tree\"`, while drawing a notation asks for `\"all\"` because a diagram
    must not lose relations between nodes at the same distance. `opts` may
    also carry `:exists?`, a function of a project path that tells whether
-   the file is there. It does not annotate certainty: the operation that
+   the file is there. `:query-fn` (`[query & inputs]`, over `db`) answers the
+   Datalog of a `:query` spec. It does not annotate certainty: the operation that
    answers a view (`kimun.source-reading.sdk`, `view-data`) adds `:certainty` to
    the nodes and to `:looked` (principle 7).
 
@@ -310,13 +310,13 @@
    direction and the hidden edges; for a `doc:` focus without nodes, with
    `:exists?`, the `:empty-reason`."
   ([db x] (view-data db x {}))
-  ([db x {:keys [default-edges exists?] :or {default-edges "tree"}}]
+  ([db x {:keys [default-edges exists? query-fn] :or {default-edges "tree"}}]
   (let [view-name (cond (string? x) x
                         (and (map? x) (contains? x :view)) (str (:view x)))
         spec (db/check-view-spec (if view-name (:spec (lookup db view-name)) x))
         hidx (hierarchy/db-index db)
         g (m/db->graph db)
-        {:keys [ordered rows dist seeds]} (candidates hidx db g spec)
+        {:keys [ordered rows dist seeds]} (candidates hidx db g spec query-fn)
         limit (or (:limit spec) default-limit)
         kept-ids (vec (take limit ordered))
         kept (set kept-ids)
@@ -370,7 +370,7 @@
       :empty-reason empty-r})))
 
 (def projection-descriptor
-  "Ring 3 executable projection descriptor for `kimun.lib.views.views`."
+  "Ring 3 executable projection descriptor for `kimun.views.views`."
   {:id 'kimun/views
    :requires-ontologies []
    :rules "view-data selection over canonical Kernel DB"

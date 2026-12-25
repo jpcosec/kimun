@@ -1,0 +1,9 @@
+{
+  "key": "task-las-interfaces-muestran-solo-lo-que-otro-brick-usa",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "a523f437a4f2d52376ef37707fb2ccdff5ce841ecc3e9317e9183b1a0c2471ed",
+  "output_sha256": "2901434efc14afec2a74d9939fd1b8edd158f911d14f417293f7e0c3ab3a02fe",
+  "start": "2026-12-25T05:51:23+00:00",
+  "end": "2026-12-25T05:51:30+00:00"
+}

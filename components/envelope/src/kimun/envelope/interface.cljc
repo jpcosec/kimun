@@ -14,3 +14,7 @@
   "Evaluated Clojure data turned into data that prints in JSON and EDN."
   [& args]
   (apply impl/safe-data args))
+
+(defn notice! "Delegates to `kimun.envelope.core/notice!`; see the component interface." [& args] (apply impl/notice! args))
+
+(defn collecting-notices "Delegates to `kimun.envelope.core/collecting-notices`; see the component interface." [& args] (apply impl/collecting-notices args))

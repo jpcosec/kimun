@@ -6,7 +6,7 @@
             [clojure.tools.reader :as tools-reader]
             [clojure.tools.reader.reader-types :as reader-types]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
             [kimun.graph.interface.db :as db]
@@ -14,7 +14,7 @@
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.project-writer.guarded :as guarded]
-            [kimun.projection.interface.write :as write-seen]
+            [kimun.versioned-write.interface.write :as write-seen]
             [kimun.session.interface.session :as session]
             [kimun.git.interface :as git]
             [kimun.project-files.interface.project-files :as sdk-files]))

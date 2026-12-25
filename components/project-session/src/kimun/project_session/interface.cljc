@@ -13,7 +13,7 @@
   (apply impl/has-project-sources? args))
 
 (defn open-project-session
-  "Opens a live `kimun.lib.session.session` loaded with `base-plugins`, all governed declarations and plugins under `<root>/kimun/`, `(reading ...)` facts (unless `:no-reading` option is set), and the SDK functions `:sdk` builds (`kimun.sdk.interface/compose`; none without it)."
+  "Opens a live `kimun.session.session` loaded with `base-plugins`, all governed declarations and plugins under `<root>/kimun/`, `(reading ...)` facts (unless `:no-reading` option is set), and the SDK functions `:sdk` builds (`kimun.sdk.interface/compose`; none without it)."
   [& args]
   (apply impl/open-project-session args))
 
@@ -32,23 +32,28 @@
   [& args]
   (apply impl/project-sources args))
 
-(defn projection-post-db-fn
-  "Returns a `:post-db-fn` callback for `session/open` and `session/reload!` that ingests linked projection documents when `def-projection` specs exist, reusing git-blob cache when available."
-  [& args]
-  (apply impl/projection-post-db-fn args))
-
-(defn reading-assert-ops
-  "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`."
-  [& args]
-  (apply impl/reading-assert-ops args))
-
 (defn repo-files
   "Lists candidate project files using git tracked+untracked files when inside a repository, otherwise walking the directory tree."
   [& args]
   (apply impl/repo-files args))
 
+(defn warnings
+  "The warnings of the open session `info`, with what its engine could not store up to now."
+  [info]
+  (impl/warnings info))
+
+(defn database-dir
+  "Where the database of the project at `root` is kept."
+  [root]
+  (impl/database-dir root))
+
+(defn branch
+  "The name of the database of `root`: its git branch, `main` without one."
+  [root]
+  (impl/branch root))
+
 (defn session-backend
-  "Returns keyword `:datalevin`, `:memory`, or active engine kind describing the session DB."
+  "Returns keyword `:database`, `:memory`, or active engine kind describing the session DB."
   [& args]
   (apply impl/session-backend args))
 
@@ -66,3 +71,7 @@
   "Like `eval-ro` in a session that may write."
   [& args]
   (apply impl/eval-rw args))
+
+(defn projection-problems "Delegates to `kimun.project-session.core/projection-problems`; see the component interface." [& args] (apply impl/projection-problems args))
+
+(defn reload-from-disk! "Delegates to `kimun.project-session.core/reload-from-disk!`; see the component interface." [& args] (apply impl/reload-from-disk! args))

@@ -9,15 +9,15 @@
    nil when it has none: «sin autor»); `:observed` was emitted by the reader of a
    `(reading ...)` (`:by` is `\"reading <file>:<line>\"`) or by an `:observe` hook;
    `:proposed` is what a party suggests and nobody has accepted yet (a `:propose`
-   hook, `kimun.kernel.action.hooks`); `:calculated` is derived by kimun (e.g. the
+   hook, `kimun.action.hooks`); `:calculated` is derived by kimun (e.g. the
    dotted hierarchy of a name).
    An op without `:how` is `:declared`. The same proposition written again keeps
    its first `:how`/`:by` and adds `(assoc at :how how :by by)` to `:also-at`.
    Relations, types, type bindings, views, projections, plugins, commands and hooks carry
    `:how` and `:by` next to their `:at` too."
   (:require [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.hierarchy :as hierarchy]
             [kimun.graph.literal :as literal]
             [kimun.graph.types :as types]))
@@ -79,7 +79,7 @@
 (defn- normalize-node
   "Normalizes and validates a proposition node under `host`; symbols become
    `{:term (str sym)}`. A typed literal or text with a language must have a valid
-   form (`kimun.kernel.graph.literal/check`), else `:graph/bad-literal`. An IRI
+   form (`kimun.graph.literal/check`), else `:graph/bad-literal`. An IRI
    term `{:term s :iri true}` is validated via `literal/check-iri`. Vectors are
    normalized recursively as `:collection` nodes."
   [host node]
@@ -211,6 +211,16 @@
              -1
              (vec (:propositions db))))
 
+(defn- also-read-from
+  "`p` saying it was also read from `source`: `:sources` lists every file of an
+   `:observed` proposition once two say it."
+  [p source]
+  (let [known (or (not-empty (:sources p)) (some-> (:source p) vector))]
+    (if (and (= :observed (:how p)) (:path source) known
+             (not-any? #(= (:path source) (:path %)) known))
+      (assoc p :sources (conj (vec known) source))
+      p)))
+
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
    one keeps its first `:at`, `:how` and `:by`, and appends the new position (and
@@ -225,12 +235,13 @@
         _ (check-assert-rab! db r-str ctx-str b' at)
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
-      (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
-        (let [entry (cond-> (merge (or at {}) {:how how :by by})
-                      (:replaces op) (assoc :replaces (:replaces op) :rev (inc (max-prop-rev db)))
-                      (:reason op) (assoc :reason (:reason op)))]
-          (update-in db [:propositions idx :also-at] (fnil conj []) entry))
-        db)
+      (let [db (update-in db [:propositions idx] also-read-from (:source op))]
+        (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
+          (let [entry (cond-> (merge (or at {}) {:how how :by by})
+                        (:replaces op) (assoc :replaces (:replaces op) :rev (inc (max-prop-rev db)))
+                        (:reason op) (assoc :reason (:reason op)))]
+            (update-in db [:propositions idx :also-at] (fnil conj []) entry))
+          db))
       (let [idx (count (:propositions db))
             max-rev (when (:replaces op) (max-prop-rev db))
             prop (cond-> (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
@@ -670,18 +681,35 @@
     (get-in p [:at :file])
     (or (get-in p [:source :path]) (get-in p [:at :file]))))
 
+(defn- without-files
+  "The `:observed` proposition `p` once the files of `drop-set` say nothing: nil
+   when no other file says it, else `p` as the remaining ones do."
+  [p drop-set]
+  (let [said (fn [path] (contains? drop-set path))
+        sources (or (not-empty (:sources p)) [{:path (prop-source-file p)}])
+        left (into [] (remove (comp said :path)) sources)]
+    (cond
+      (= (count left) (count sources)) p
+      (empty? left) nil
+      :else (let [also (into [] (remove (comp said :file)) (:also-at p))
+                  moved? (said (get-in p [:at :file]))]
+              (cond-> (assoc p :sources left :source (first left))
+                (seq (:also-at p)) (assoc :also-at (cond-> also (and moved? (seq also)) (subvec 1)))
+                (and moved? (seq also)) (assoc :at (dissoc (first also) :how :by :rev :replaces :reason)))))))
+
 (defn retract-source-files
-  "Returns `db` with every `:observed` proposition originating from a path in
-   `paths` removed and `:prop-index` rebuilt cleanly (leaving `:declared`
-   propositions untouched)."
+  "Returns `db` with what the files of `paths` said taken out of its `:observed`
+   propositions, dropping the ones no other file says, and `:prop-index` rebuilt
+   (leaving `:declared` propositions untouched)."
   [db paths]
   (let [drop-set (set paths)]
     (if (empty? drop-set)
       db
       (let [kept (into []
-                       (remove (fn [p]
-                                 (and (= :observed (:how p))
-                                      (contains? drop-set (prop-source-file p)))))
+                       (keep (fn [p]
+                               (if (= :observed (:how p))
+                                 (without-files p drop-set)
+                                 p)))
                        (:propositions db))
             idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)]
         (assoc db :propositions kept :prop-index idx)))))
@@ -862,31 +890,38 @@
 
 (defn about-path
   "Queries `db` for everything known about file `path`: anchors, generated
-   paths, `:files` globs matched with `(match-glob-fn pattern path)`, and
-   `:sources`."
+   paths, `:files` globs matched with `(match-glob-fn pattern path)`, the term
+   that is the path, and `:sources`; a proposition is not told twice."
   [db path match-glob-fn]
   (let [path (clean-path path)
-        props (:propositions db)]
+        props (:propositions db)
+        named (vec (for [p props
+                         [side node] (sides p)
+                         :let [other (if (= side :a) (:b p) (:a p))
+                               a (when (map? node) (:anchor node))
+                               pat (when (map? node) (:files node))
+                               g (when (map? node) (:generated node))
+                               t (if (string? node) node (term-of node))]
+                         row [(when (and a (= path (clean-path (:path a))))
+                                {:via :anchor :proposition p :side side :locator (:locator a) :other other})
+                              (when (and g (= path (clean-path (:path g))))
+                                {:via :generated :proposition p :side side :other other})
+                              (when (and (string? pat) match-glob-fn (match-glob-fn (clean-path pat) path))
+                                {:via :files :pattern pat :proposition p :side side :other other})
+                              (when (and t (= path (clean-path t)))
+                                {:via :term :proposition p :side side :matched t :other other})]
+                         :when row]
+                     row))
+        ;; a proposition that reaches the file as a file is not also told as naming it
+        reached (into #{} (comp (remove #(= :term (:via %))) (map (comp :id :proposition))) named)
+        named (into [] (remove #(and (= :term (:via %)) (reached (:id (:proposition %))))) named)
+        ids (into #{} (map (comp :id :proposition)) named)]
     {:path path
-     :results
-     (into
-      (vec (for [p props
-                 [side node] (sides p)
-                 :let [other (if (= side :a) (:b p) (:a p))
-                       a (when (map? node) (:anchor node))
-                       pat (when (map? node) (:files node))
-                       g (when (map? node) (:generated node))]
-                 row [(when (and a (= path (clean-path (:path a))))
-                        {:via :anchor :proposition p :side side :locator (:locator a) :other other})
-                      (when (and g (= path (clean-path (:path g))))
-                        {:via :generated :proposition p :side side :other other})
-                      (when (and (string? pat) match-glob-fn (match-glob-fn (clean-path pat) path))
-                        {:via :files :pattern pat :proposition p :side side :other other})]
-                 :when row]
-             row))
-      (for [p props
-            :when (some #(= path (clean-path (:path %))) (:sources p))]
-        {:via :source :proposition p}))}))
+     :results (into named
+                    (for [p props
+                          :when (and (not (contains? ids (:id p)))
+                                     (some #(= path (clean-path (:path %))) (:sources p)))]
+                      {:via :source :proposition p}))}))
 
 (defn- isa-binding
   "The type binding an asserted `isa` proposition makes: `target` is of class `type`.
@@ -959,12 +994,27 @@
     :else
     (= node pat)))
 
+(def ^:private pattern-keys
+  "What a pattern of `q` may ask by."
+  [:r :a :b :context :exact :vocab :requires])
+
+(defn- check-pattern! [pattern]
+  (when-not (or (nil? pattern) (map? pattern))
+    (err/raise :session/invalid-arg
+               (str "a pattern of q is a map or a Datalog [:find …], got " (pr-str pattern))
+               {:pattern pattern}))
+  (when-let [unknown (seq (remove (set pattern-keys) (keys pattern)))]
+    (err/raise :session/invalid-arg
+               (str "q has no key " (str/join ", " unknown) "; its keys are " (str/join ", " pattern-keys))
+               {:unknown (vec unknown)})))
+
 (defn q
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
    wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
    `inputs` are ignored; Datalog queries go through
-   `kimun.kernel.query.datalog/datalog-q`."
+   `kimun.graph-query.interface`."
   [db pattern & _inputs]
+  (check-pattern! pattern)
   (let [{:keys [r a b context exact]} (or pattern {})
         r-pat (when-not (wildcard? r) (name-str r "relation"))
         ctx-pat (when-not (wildcard? context) (name-str context "context"))

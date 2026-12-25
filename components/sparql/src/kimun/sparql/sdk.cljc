@@ -1,7 +1,7 @@
 (ns kimun.sparql.sdk
   "SDK functions over the RDF projection of the session: SPARQL, export and its check."
   (:require [kimun.anchoring.interface.declared :as declared-anchors]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.host.interface :as host]
             [kimun.languages.interface.languages :as languages]
             [kimun.rdf.interface.turtle :as rdf]
@@ -13,7 +13,7 @@
 (defn- anchor-resolution
   "The resolution of the anchors of `db` as the RDF export takes it (option
    `:anchors`, `kimun.rdf.turtle/resolved-anchors`): their states now
-   (`kimun.kernel.anchoring.declared/states` with `languages/default` over
+   (`kimun.anchoring.declared/states` with `languages/default` over
    `read-now`) and the text of their files. A declaration whose locator does
    not read leaves every anchor without selectors (the export lists them in
    `:lost`) instead of failing the export."
@@ -69,7 +69,7 @@
     :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
     :category "semantic"
     :read-only true
-    :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
+    :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
     :example "(sparql \"SELECT ?a ?b WHERE { ?a ?r ?b } LIMIT 5\")"}])
 
 (defn- fns

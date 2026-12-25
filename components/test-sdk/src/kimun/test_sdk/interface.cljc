@@ -2,7 +2,7 @@
   "What a test of a component gives `kimun.command.interface/run` in place of a base:
    every group of SDK functions."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
-            [kimun.base.interface.sdk :as base-sdk]
+            [kimun.kernel.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
             [kimun.doc-generator.interface.sdk :as doc-generator-sdk]
@@ -18,7 +18,6 @@
             [kimun.sdk.interface :as sdk]
             [kimun.search.interface.sdk :as search-sdk]
             [kimun.semantic-engine.interface.sdk :as semantic-engine-sdk]
-            [kimun.session.interface.repl :as repl]
             [kimun.session.interface.sdk :as session-sdk]
             [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.source-reading.interface.sdk :as source-reading-sdk]
@@ -27,7 +26,7 @@
             [kimun.views.interface.sdk :as views-sdk]
             [kimun.vocabulary.interface.sdk :as vocabulary-sdk]))
 
-(def groups
+(def ^:private groups
   "The groups of functions a test offers."
   [base-sdk/group
    project-files-sdk/group
@@ -56,7 +55,7 @@
 (def fns
   "The SDK of the sessions of a test: context -> symbol -> function (`:sdk` of
    `kimun.project-session.interface/open-project-session`)."
-  (sdk/compose groups repl/help-entries))
+  (sdk/compose groups session-sdk/help-entries))
 
 (def base
   "The `base` argument of `kimun.command.interface/run` for a test."

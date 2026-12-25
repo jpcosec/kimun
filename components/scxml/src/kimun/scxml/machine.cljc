@@ -14,7 +14,7 @@
    with SHACL's own terms (`vocab.sh`), as a property shape is. `(sh/targetClass
    M C)` says it applies to every SHACL instance of class `C` (a node typed
    `rdf/type` `C` or a subclass of it, `rdfs/subClassOf` and the calculated
-   dotted rule, `kimun.kernel.graph.hierarchy`), and `(sh/path M r)` names the
+   dotted rule, `kimun.graph.hierarchy`), and `(sh/path M r)` names the
    property `r` of the node that holds its current state. The node's state is
    the object of its single standing `(r node s)` (not replaced by another,
    principle 7), and a transition answers the mutations of the node's
@@ -25,7 +25,7 @@
    The parts of SCXML that are taken, and how:
    - `final` is sldb's `terminal`: a final state takes no transition;
    - `cond` is a Datalog query written as an EDN string, the kimun condition
-     convention of `def-hook` `:when` (`kimun.kernel.action.hooks`): it holds
+     convention of `def-hook` `:when` (`kimun.action.hooks`): it holds
      when it answers something, and with `:in $ ?subject` it receives the
      subject's term name. The only datamodel is `\"datalog\"` (or none). The
      other `cond` is `\"conforms\"` (`conforms-cond`): it holds when the subject
@@ -51,9 +51,8 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.hierarchy :as hierarchy]
-            [kimun.query.interface.datalog :as datalog]
             [kimun.support.interface.support :as support]))
 
 (def scxml-iri
@@ -417,7 +416,7 @@
   "`:holds`, `:false`, `{:nonconforming [shape…]}` or `{:error msg}` of the conds of
    `t` over `db` for `subject`; `shape-results` (nil when the caller has no SHACL
    engine) answers the results `conforms-cond` judges, and is called only for it."
-  [db t subject shape-results]
+  [db t subject shape-results query-fn]
   (if-let [c (first (:conds t))]
     (let [{:keys [query error] ask-shapes :conforms} (read-cond c)]
       (if error
@@ -431,8 +430,8 @@
 
             :else
             (let [res (if (hooks/takes-subject? query)
-                        (datalog/datalog-q db query subject)
-                        (datalog/datalog-q db query))]
+                        (query-fn query subject)
+                        (query-fn query))]
               (if (or (nil? res) (and (coll? res) (empty? res))) :false :holds)))
           (catch #?(:clj Exception :cljs :default) e
             {:error (str "cond failed: " (ex-message e))}))))
@@ -520,10 +519,11 @@
    `:cond-false`, `{:nonconforming [shape…]}`, `{:cond-error msg}` or
    `{:unfilled relation}`).
 
-   `opts` `:shape-results` is a function of no arguments answering the
+   `opts` `:query-fn` (`[query & inputs]`, over `db`) answers the Datalog of a
+   `cond`. `:shape-results` is a function of no arguments answering the
    `:results` of `validate-shapes`; without it (or when it raises) a transition
    guarded by `conforms-cond` is blocked with `:cond-error`: never unjudged."
-  [db machine subject event & [{:keys [shape-results]}]]
+  [db machine subject event & [{:keys [shape-results query-fn]}]]
   (let [m (as-machine db machine)
         base {:machine (:id m) :subject subject :event event}
         cur (current-state db m subject)]
@@ -547,7 +547,7 @@
               (loop [[t & more] cands blocked []]
                 (if (nil? t)
                   (assoc base :allowed? false :reason :blocked :blocked blocked)
-                  (let [c (cond-holds db t subject shape-results)
+                  (let [c (cond-holds db t subject shape-results query-fn)
                         sets (when (= :holds c) (sets-of idx subject t))]
                     (cond
                       (:nonconforming c) (recur more (conj blocked {:transition (:id t) :why c}))

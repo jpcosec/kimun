@@ -7,7 +7,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [kimun.semantic-engine.interface.semantic-engine :as semantic]
             [kimun.rdf.interface.turtle :as turtle]

@@ -46,7 +46,7 @@ listo vive en el drawer (`deskops add task --from-drawer`).
 
 ## Versiones de las dependencias
 
-Las versiones directas de todo (babashka, el pod de Datalevin, Clojure, los crates del pod
+Las versiones directas de todo (babashka, Clojure y sus librerías, los crates del pod
 tree-sitter, el adaptador Python y el prototipo web) se declaran solo en `versions.edn`. Regla de
 JP (2026-12-10): la última estable de todo; lo que se queda atrás lleva su razón en `:held`.
 Para cambiar una versión: editar `versions.edn` y correr `bb versions sync`, que escribe los

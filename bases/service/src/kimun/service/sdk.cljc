@@ -1,7 +1,7 @@
 (ns kimun.service.sdk
   "The groups of SDK functions the service and its clients offer to the sessions they open."
   (:require [kimun.amendment.interface.sdk :as amendment-sdk]
-            [kimun.base.interface.sdk :as base-sdk]
+            [kimun.kernel.interface.sdk :as base-sdk]
             [kimun.contributor.interface.sdk :as contributor-sdk]
             [kimun.declaration-files.interface.sdk :as declaration-files-sdk]
             [kimun.doc-generator.interface.sdk :as doc-generator-sdk]
@@ -17,7 +17,6 @@
             [kimun.sdk.interface :as sdk]
             [kimun.search.interface.sdk :as search-sdk]
             [kimun.semantic-engine.interface.sdk :as semantic-engine-sdk]
-            [kimun.session.interface.repl :as repl]
             [kimun.session.interface.sdk :as session-sdk]
             [kimun.shacl.interface.sdk :as shacl-sdk]
             [kimun.source-reading.interface.sdk :as source-reading-sdk]
@@ -55,4 +54,4 @@
 (def fns
   "The SDK of the sessions of the service and the CLI: context -> symbol -> function (`:sdk` of
    `kimun.project-session.interface/open-project-session`)."
-  (sdk/compose groups repl/help-entries))
+  (sdk/compose groups session-sdk/help-entries))

@@ -18,3 +18,5 @@
 (defn roots "Delegates to `kimun.graph-analysis.traversal/roots`; see the component interface." [& args] (apply impl/roots args))
 
 (defn find-nodes "Delegates to `kimun.graph-analysis.traversal/find-nodes`; see the component interface." [& args] (apply impl/find-nodes args))
+
+(defn resolve-names "Delegates to `kimun.graph-analysis.traversal/resolve-names`; see the component interface." [& args] (apply impl/resolve-names args))

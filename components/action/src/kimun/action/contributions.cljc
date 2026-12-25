@@ -3,7 +3,7 @@
    decisiones-pendientes.md, «Respuestas con los principios del dueño», 9): a
    model (a System One, an LLM) is an author with a version, a `:why` and a
    probability; a policy declared as a `:decide` hook
-   (`kimun.kernel.action.hooks/decide`) decides whether a contribution is
+   (`kimun.action.hooks/decide`) decides whether a contribution is
    accepted alone, waits as a proposal or is discarded; and every decision, of
    the policy or of a person (accept, dismiss, replace), is an event of the
    contribution log, the learning data.
@@ -19,7 +19,7 @@
    same `:id`; it keeps the author of its first `:proposed` event."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.types :as types]))
 
@@ -47,7 +47,7 @@
 
 (defn relation-of
   "The qualified name of the declared relation `r` (a string, symbol or keyword)
-   in `db`: its exact name among `kimun.kernel.graph.db/relations` (vocabularies
+   in `db`: its exact name among `kimun.graph.db/relations` (vocabularies
    loaded included), else the one relation whose bare name it is. Anything else
    is `:action/bad-result` with `:field :r`: a model may only use declared
    relations."

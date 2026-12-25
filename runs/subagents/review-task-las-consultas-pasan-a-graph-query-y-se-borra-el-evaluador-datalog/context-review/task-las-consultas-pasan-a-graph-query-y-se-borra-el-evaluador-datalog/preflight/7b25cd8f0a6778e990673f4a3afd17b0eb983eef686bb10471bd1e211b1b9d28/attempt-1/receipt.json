@@ -1,0 +1,9 @@
+{
+  "key": "task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "7b25cd8f0a6778e990673f4a3afd17b0eb983eef686bb10471bd1e211b1b9d28",
+  "output_sha256": "724454e693f0180caafc1805a4d59e0c0ea3aeea000cad9da892e0c4d0c3970a",
+  "start": "2026-12-25T03:41:30+00:00",
+  "end": "2026-12-25T03:41:46+00:00"
+}

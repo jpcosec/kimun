@@ -4,21 +4,12 @@
   (:require [kimun.document-fields.core :as impl]
             [kimun.document-fields.direct :as direct]
             [kimun.document-fields.linked :as linked]
-            [kimun.document-fields.models :as models]))
-
-(defn assign-files "Delegates to `kimun.document-fields.core/assign-files`; see the component interface." [& args] (apply impl/assign-files args))
+            [kimun.document-fields.models :as models]
+            [kimun.document-fields.overview :as overview]))
 
 (defn descriptor "Delegates to `kimun.document-fields.core/descriptor`; see the component interface." [& args] (apply impl/descriptor args))
 
-(defn digest "Delegates to `kimun.document-fields.core/digest`; see the component interface." [& args] (apply impl/digest args))
-
 (defn extract "Delegates to `kimun.document-fields.core/extract`; see the component interface." [& args] (apply impl/extract args))
-
-(defn extract-raw "Delegates to `kimun.document-fields.core/extract-raw`; see the component interface." [& args] (apply impl/extract-raw args))
-
-(defn headings "Delegates to `kimun.document-fields.core/headings`; see the component interface." [& args] (apply impl/headings args))
-
-(defn linked-projection "Delegates to `kimun.document-fields.core/linked-projection`; see the component interface." [& args] (apply impl/linked-projection args))
 
 (defn normalize-path "Delegates to `kimun.document-fields.core/normalize-path`; see the component interface." [& args] (apply impl/normalize-path args))
 
@@ -26,13 +17,9 @@
 
 (defn render "Delegates to `kimun.document-fields.core/render`; see the component interface." [& args] (apply impl/render args))
 
-(defn rev-fields "Delegates to `kimun.document-fields.core/rev-fields`; see the component interface." [& args] (apply impl/rev-fields args))
-
 (defn session-db "Delegates to `kimun.document-fields.core/session-db`; see the component interface." [& args] (apply impl/session-db args))
 
 (defn validate "Delegates to `kimun.document-fields.core/validate`; see the component interface." [& args] (apply impl/validate args))
-
-(defn validate-descriptor! "Delegates to `kimun.document-fields.core/validate-descriptor!`; see the component interface." [& args] (apply impl/validate-descriptor! args))
 
 (defn existing-file "Delegates to `kimun.document-fields.direct/existing-file`; see the component interface." [& args] (apply direct/existing-file args))
 
@@ -55,3 +42,13 @@
 (defn remove-field! "Delegates to `kimun.document-fields.models/remove-field!`; see the component interface." [& args] (apply models/remove-field! args))
 
 (defn check-models "Delegates to `kimun.document-fields.models/check-models`; see the component interface." [& args] (apply models/check-models args))
+
+(defn declared-models "The declared models as data, and those that do not compile." [& args] (apply overview/declared-models args))
+
+(defn model-template "The template of a model, by name." [& args] (apply overview/model-template args))
+
+(defn documents "The documents the models read, with their fields and version." [& args] (apply overview/documents args))
+
+(defn linked-document "A document with the projection that reads it and its text." [& args] (apply overview/linked-document args))
+
+(defn outline "A document with its model, fields and headings." [& args] (apply overview/outline args))

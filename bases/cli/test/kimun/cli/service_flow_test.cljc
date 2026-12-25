@@ -21,7 +21,9 @@
   "Starts `bin/kimun argv` in the project, with `opts` for `babashka.process`."
   [opts argv]
   (let [{:keys [root rdir]} @project]
-    (apply process/process (merge {:dir root :err :string :extra-env {"KIMUN_RESIDENT_DIR" rdir}} opts)
+    (apply process/process (merge {:dir root :err :string :extra-env {"KIMUN_RESIDENT_DIR" rdir
+                                                        "XDG_CACHE_HOME" (str rdir "/cache")}}
+                                  opts)
            kimun-bin argv)))
 
 (defn- cli
@@ -59,7 +61,7 @@
     (->> (iterator-seq (.iterator (.descendants service)))
          (filter (fn [^java.lang.ProcessHandle h]
                    (try (str/includes? (slurp (str "/proc/" (.pid h) "/cmdline"))
-                                       "kimun.command.code-mode-worker")
+                                       "kimun.code-worker.core")
                         (catch java.io.IOException _ false))))
          vec)
     []))
@@ -104,6 +106,7 @@ done
       (send! {"jsonrpc" "2.0" "id" 1 "method" "initialize" "params" {}})
       (is (deref (future (.readLine r)) 60000 nil) "mcp is up")
       (let [ev (start {:out :string :extra-env {"KIMUN_RESIDENT_DIR" (:rdir @project)
+                                                "XDG_CACHE_HOME" (str (:rdir @project) "/cache")
                                                 "KIMUN_CODE_MODE_TIMEOUT_MS" (str limit-ms)}}
                       ["code" "eval" "(count (sdk/terms))"])]
         ;; the worker takes seconds to load: the turn is taken before it asks
@@ -123,6 +126,7 @@ done
 (deftest an-evaluation-past-its-time-leaves-no-worker-and-the-turn-free
   (let [pid (:pid (status))
         ev (start {:out :string :extra-env {"KIMUN_RESIDENT_DIR" (:rdir @project)
+                                            "XDG_CACHE_HOME" (str (:rdir @project) "/cache")
                                             "KIMUN_CODE_MODE_TIMEOUT_MS" "500"}}
                   ["code" "eval" "(while true)"])]
     (is (eventually #(seq (workers pid))) "the worker was seen running")

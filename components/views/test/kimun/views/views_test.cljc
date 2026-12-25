@@ -5,37 +5,52 @@
    reason of an empty `doc:` focus), and `def-view` declared in a temporary project."
   (:require [babashka.fs :as fs]
             [clojure.set :as set]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
+            [kimun.graph-query.interface :as gq]
             [kimun.graph.interface.db :as db]
-            [kimun.session.interface.repl :as repl]
+            [kimun.session.interface.session :as session]
             [kimun.views.views :as views]
             [kimun.declaration.interface :as declare]))
+
+(def ^:private fixture-forms
+  '[(relation dep.code "Code dependency.")
+    (relation dep.code.require "A requires B.")
+    (relation documents "A documents B.")
+    (assert-prop dep.code.require A B)
+    (assert-prop dep.code B C)
+    (assert-prop documents D A)
+    (type-of (at "src/a.clj") UI.view.dashboard)
+    (assert-prop documents (at "src/a.clj") A)
+    (type-of (at "src/b.clj") Zeta)
+    (type-of (at "src/b.clj") Beta.x)
+    (assert-prop documents UI A)
+    (assert-prop documents UI.view.button UI)])
+
+(defn- load-forms
+  "The db of a session that loads `forms` as the declaration file of context `t`,
+   without the dotted-hierarchy propositions a load adds: the views under test
+   are over what the forms say."
+  [forms]
+  (db/transact (:db (session/snapshot
+                     (session/open {:sources [{:file "kimun/t.clj"
+                                               :text (str/join "\n" (cons "(ns t)" (map pr-str forms)))}]})))
+               host/host
+               [{:op :retract-by :by-prefix "kimun dotted-hierarchy"}]))
 
 (def ^:private fixture
   "A small db: A -dep.code.require-> B -dep.code-> C, D -documents-> A, an
    anchor typed `UI.view.dashboard` that documents A, an anchor with two
    types, and the terms `UI` and `UI.view.button`."
-  (:db (repl/eval-forms host/host (db/empty-db)
-                        '[(def-relation dep.code "Code dependency.")
-                          (def-relation dep.code.require "A requires B.")
-                          (def-relation documents "A documents B.")
-                          (assert-prop dep.code.require A B)
-                          (assert-prop dep.code B C)
-                          (assert-prop documents D A)
-                          (type-of (at "src/a.clj") UI.view.dashboard)
-                          (assert-prop documents (at "src/a.clj") A)
-                          (type-of (at "src/b.clj") Zeta)
-                          (type-of (at "src/b.clj") Beta.x)
-                          (assert-prop documents UI A)
-                          (assert-prop documents UI.view.button UI)]
-                        {:context "t" :at {:file "t.clj" :line 1}})))
+  (load-forms fixture-forms))
 
 (defn- ids [res] (mapv :id (:nodes res)))
 
-(defn- vd [spec] (views/view-data fixture spec))
+(defn- vd [spec]
+  (gq/with-db fixture #(views/view-data fixture spec {:query-fn %})))
 
 (deftest neighbourhood-by-depth-direction-and-limit
   (is (= ["A" "B" "D" "UI" "at:src/a.clj"] (ids (vd {:focus "A" :depth 1}))))
@@ -53,11 +68,11 @@
   (is (= :ref/unknown (:type (ex-data (try (vd {:focus "Nope"}) (catch Exception e e)))))))
 
 (deftest a-doc-focus-is-the-marking-of-that-file
-  (let [d (:db (repl/eval-forms host/host fixture
-                                '[(assert-prop documents (at "src/a.clj" {:defn "f"}) C)
-                                  (assert-prop documents (at "src/a.cljc") B)
-                                  (assert-prop documents E (at "src/a.cljc"))]
-                                {:context "t" :at {:file "t.clj" :line 2}}))
+  (let [d (load-forms
+                (into fixture-forms
+                      '[(assert-prop documents (at "src/a.clj" {:defn "f"}) C)
+                        (assert-prop documents (at "src/a.cljc") B)
+                        (assert-prop documents E (at "src/a.cljc"))]))
         res (views/view-data d {:focus "doc:src/a.clj"})]
     (testing "every anchor whose path is exactly the document, and its neighbours at distance 1"
       (is (= ["A" "C" "UI.view.dashboard" "at:src/a.clj" "at:src/a.clj#[{:defn \"f\"}]"] (ids res)))
@@ -79,7 +94,7 @@
            (:looked (vd {:focus "A"})))))
   (testing "a query and a hierarchy say their mode and limit, nothing about depth"
     (is (= {:mode "query" :limit 200 :truncated false}
-           (:looked (vd {:query "[:find ?e :where [?e :type \"term\"]]"}))))
+           (:looked (vd {:query "[:find ?e :where [?e :term/name \"nobody\"]]"}))))
     (is (= {:mode "hierarchy" :limit 1 :truncated true} (:looked (vd {:hierarchy "UI" :limit 1})))))
   (testing "an empty doc: focus tells «no marking» from «no such file» when it can ask"
     (let [exists? #{"README.md"}
@@ -99,12 +114,12 @@
    (D -> B at 1, C -> UI.view.button and UI.view.dashboard -> UI.view.button
    at 2) and one more edge at consecutive
    distances that is not on the breadth-first tree (D -> C, 1 -> 2)."
-  (:db (repl/eval-forms host/host fixture
-                        '[(assert-prop documents D B)
-                          (assert-prop documents C UI.view.button)
-                          (assert-prop documents UI.view.dashboard UI.view.button)
-                          (assert-prop documents D C)]
-                        {:context "t" :at {:file "t.clj" :line 2}})))
+  (load-forms
+    (into fixture-forms
+          '[(assert-prop documents D B)
+            (assert-prop documents C UI.view.button)
+            (assert-prop documents UI.view.dashboard UI.view.button)
+            (assert-prop documents D C)])))
 
 (deftest focus-keeps-traversal-edges-unless-all
   (let [pairs (fn [res] (set (map (juxt :source :target) (:edges res))))
@@ -252,13 +267,13 @@
         (fs/delete-tree dir)))))
 
 (deftest kernel-repl-def-view-and-views
-  (let [{d :db} (repl/eval-forms host/host fixture
-                                 '[(def-view near-a "Around A." {:focus "A"})
-                                   (def-view ui "The UI terms." {:hierarchy "UI"})]
-                                 {:context "t" :at {:file "t.clj" :line 2}})]
+  (let [d (load-forms
+                 (into fixture-forms
+                       '[(def-view near-a "Around A." {:focus "A"})
+                                   (def-view ui "The UI terms." {:hierarchy "UI"})]))]
     (is (= [["near-a" "Around A." "t"] ["ui" "The UI terms." "t"]]
-           (mapv (juxt :name :doc :context) (:value (repl/eval-form host/host d '(views))))))
+           (mapv (juxt :name :doc :context) (:value (session/eval! (session/open {:hydrated-db d}) '(views))))))
     (is (= ["UI" "UI.view.button" "UI.view.dashboard"] (ids (views/view-data d "ui"))))
     (is (= :view/invalid
-           (:type (ex-data (try (repl/eval-form host/host d '(def-view x "" {:focus "A"}))
+           (:type (ex-data (try (session/eval! (session/open {:hydrated-db d}) '(def-view x "" {:focus "A"}))
                                 (catch Exception e e))))))))

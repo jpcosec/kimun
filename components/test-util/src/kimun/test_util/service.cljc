@@ -19,9 +19,10 @@
        vec))
 
 (defn- ended?
-  "True when no process of a service under `dir` is left within ten seconds."
+  "True when no process of a service under `dir` is left within a minute: on a loaded machine
+   one takes up to nine seconds to close (2026-12-25), and what is checked is that it ends."
   [dir]
-  (let [deadline (+ (System/currentTimeMillis) 10000)]
+  (let [deadline (+ (System/currentTimeMillis) 60000)]
     (loop []
       (cond
         (empty? (processes dir)) true

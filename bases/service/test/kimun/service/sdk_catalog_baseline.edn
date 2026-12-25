@@ -10,7 +10,7 @@
  {:form "(q pattern & inputs)" :doc "Query propositions by {:r :a :b :context :exact} or Datomic [:find ... :where ...]."}
  {:form "(d-q query & inputs)" :doc "Evaluate a Datomic Datalog query against the kernel DB."}
  {:form "(d-pull pattern eid)" :doc "Pull attributes of an entity ID or [:entity/id ...] lookup ref."}
- {:form "(d-schema)" :doc "Return Kimun's canonical Datomic/Datalevin schema map."}
+ {:form "(d-schema)" :doc "Return Kimun's canonical Datomic-style schema map."}
  {:form "(about target [opts])" :doc "Inspect a term or {:proposition id}."}
  {:form "(about-path path)" :doc "Inspect anchors, files patterns, generated paths, and sources for path."}
  {:form "(terms)" :doc "List all terms and implicit dotted ancestors."}
@@ -168,13 +168,13 @@
   :category "search"
   :read-only true
   :doc "Deterministic line-level text or regex search across workspace files."
-  :example "(text-search \"compact-dir!\")"}
+  :example "(text-search \"publish!\")"}
  {:name "corpus-rank"
   :signature "(corpus-rank query) | (corpus-rank query {:limit n :path-prefix p :graph-boost x})"
   :category "search"
   :read-only true
   :doc "Rank project documents by Okapi BM25 combined with neighbor score propagation along Kernel DB graph edges."
-  :example "(corpus-rank \"datalevin compact\" {:limit 10})"}
+  :example "(corpus-rank \"database publication\" {:limit 10})"}
  {:name "operational-value"
   :signature "(operational-value prop-id) | (operational-value prop-id {:context c})"
   :category "query"
@@ -198,7 +198,7 @@
   :category "search"
   :read-only true
   :doc "Ranked lexical search (Okapi BM25, deterministic) over the graph's terms: [{:id :title :score :tags}], :tags are the term's ancestors; :class keeps only terms that are or descend from it."
-  :example "(search-terms \"datalevin store\" {:k 5 :class \"kimun.session/Engine\"})"}
+  :example "(search-terms \"database store\" {:k 5 :class \"kimun.session/Engine\"})"}
  ;; ---- end graph analysis, text links and concept members
  {:name "decompose-doc"
   :signature "(decompose-doc path)"
@@ -355,7 +355,7 @@
   :signature "(sparql query) | (sparql query {:contexts #{...} :limit 1000})"
   :category "semantic"
   :read-only true
-  :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
+  :doc "Run a read-only SPARQL query (SELECT, ASK, CONSTRUCT, DESCRIBE) via pyoxigraph over the deterministic TriG projection of the live session. Returns {:form :vars/:rows/:boolean/:triples :looked {:projected-at :contexts :triples :engine :lost}} (+ :truncated true when SELECT rows exceed :limit, default 1000). A name an answer shows is asked between angle brackets (<ctx/relation>, <Term>); one the graph does not have fails with look-alikes. Rejects updates with sparql/read-only and syntax errors with sparql/query-error."
   :example "(sparql \"SELECT ?a ?b WHERE { ?a ?r ?b } LIMIT 5\")"}
  {:name "vocab-overlaps"
   :signature "(vocab-overlaps) | (vocab-overlaps {:prefixes [...]})"

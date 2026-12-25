@@ -13,7 +13,7 @@
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.literal :as literal]
             [kimun.graph.interface.types :as types]))
 
@@ -95,7 +95,7 @@
   (subs (host/sha256-str s) 0 20))
 
 (defn- canon-string
-  "Canonical printable representation matching `kimun.kernel.base.canon` for
+  "Canonical printable representation matching `kimun.kernel.canon` for
    strings, keywords, booleans, vectors, maps, sets, and nil."
   [v]
   (cond
@@ -444,7 +444,7 @@
             {:names final-names :cyclic cyclic}))))))
 
 (defn- valid-lit?
-  "True when checked literal map `m` passes `kimun.kernel.graph.literal/check`."
+  "True when checked literal map `m` passes `kimun.graph.literal/check`."
   [m]
   (err/rescue (fn [_] false) (literal/check m) true))
 

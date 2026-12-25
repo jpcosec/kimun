@@ -78,7 +78,8 @@
              (map #(select-keys % [:matched :propositions :errors]) (:readings d))))
       (is (= [{:path "tasks/bad.md" :type (keyword "declare" "reading")} {:path "tasks/bad.md" :type (keyword "declare" "reading")}]
              (map #(select-keys % [:path :type]) (:reading-errors d))))
-      (is (= {:files 1 :relations 3 :propositions 1 :readings 2 :read-propositions 9 :reading-errors 2} (:summary d)))
+      (is (= {:files 1 :relations 3 :propositions 1 :readings 2 :read-propositions 9 :reading-errors 2
+              :documents-read 2 :documents-failed 1} (:summary d)))
       (is (= before (listing p)) "nothing written"))))
 
 (deftest declared-only-runs-no-reader
@@ -107,8 +108,8 @@
         rows (get-in e [:data :results])]
     (is (:ok e) (pr-str e))
     (is (= #{:source :anchor} (set (map :via rows))))
-    (is (= #{"isa" "uses" "anchors"} (into #{} (comp (filter #(= :source (:via %))) (map #(last (str/split (get-in % [:proposition :r]) #"/")))) rows)))
-    (is (= 5 (count (filter #(= :source (:via %)) rows))))
+    (is (= #{"isa" "uses"} (into #{} (comp (filter #(= :source (:via %))) (map #(last (str/split (get-in % [:proposition :r]) #"/")))) rows)))
+    (is (= 4 (count (filter #(= :source (:via %)) rows))) "the anchored one is told once, as :anchor")
     (testing "the (at …) a reader emitted is anchored on the file"
       (is (= ["t1"] (map #(get-in % [:proposition :a :term]) (filter #(= :anchor (:via %)) rows)))))
     (is (= [] (get-in (run p "declare" "about" "--path" "tasks/bad.md") [:data :results])))))

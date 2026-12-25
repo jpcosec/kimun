@@ -14,19 +14,15 @@
    root are considered. A metadata wrapper around the whole list (`^:x (defn …)`)
    is still a direct form and is kept as the definition's exact text.
 
-   The hash is `kimun.kernel.base.canon/digest` of the exact source text of the
+   The hash is `kimun.kernel.canon/digest` of the exact source text of the
    definition (the whole direct form, metadata wrapper included); the lines are
-   `[start end)` counted from 0 exactly as `kimun.lib.markdown.anchors`
-   does. A name may occur more than once: `resolve` returns every definition
-   and never chooses one.
-
-   The selector is exactly `{:defn \"name\"}` with a non-blank string and no
-   other key; `selector` returns that name or nil."
+   `[start end)` counted from 0 exactly as `kimun.markdown.anchors`
+   does."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]
             [kimun.host.interface :as hash]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.language-contract.interface :as language]))
 
 (def ^:private defn-forms #{"defn" "defn-" "defmacro"})
@@ -46,13 +42,6 @@
                  (string? v)
                  (not (str/blank? v)))
         {:key k :name v}))))
-
-(defn selector
-  "The definition name of `locator` when it is exactly `{:defn \"name\"}` with
-   a non-blank string, else nil."
-  [locator]
-  (when-let [{:keys [key name]} (element-selector locator)]
-    (when (= :defn key) name)))
 
 (defn- value-child
   "The child in field `value`, or nil."
@@ -302,24 +291,6 @@
                    (select-keys el [:name :form :kind :locator :lines :bytes :hash]))))
          (elements host text cst))))
 
-(defn matching
-  "The definitions of `defs` whose name is the selector's, in source order."
-  [defs selector-map]
-  (if-let [name (selector selector-map)]
-    (filterv #(= name (:name %)) defs)
-    []))
-
-(defn resolve
-  "Resolves `selector-map` against `defs`: `{:status :unresolved}`, or
-   `{:status :resolved :definition d}`, or `{:status :ambiguous :candidates
-   [d …]}` with every definition of that name (none is chosen)."
-  [defs selector-map]
-  (let [found (matching defs selector-map)]
-    (cond
-      (empty? found) {:status :unresolved}
-      (= 1 (count found)) {:status :resolved :definition (first found)}
-      :else {:status :ambiguous :candidates found})))
-
 (defn read-locator
   "The inner `locator` of `(at path & locator)` declared at `at`, when it is a Clojure
    element selector, as `{:kind :definition|:ns|:docstring :locator selector}`; nil when
@@ -348,7 +319,7 @@
 (defn- clojure-path? [path] (boolean (re-find #"(?i)\.(clj|cljc)$" path)))
 
 (def language
-  "Clojure (`.clj`, `.cljc`) as a `kimun.kernel.trees.language` map: the top-level
+  "Clojure (`.clj`, `.cljc`) as a `kimun.language-contract.interface` map: the top-level
    elements of `elements` selected by `{:defn :def :ns :docstring :ns-docstring}`,
    none when the tree-sitter pod is not there; duplicates are ambiguous. The inner
    text of a docstring (`:content`) is its string, read, starting on the line of

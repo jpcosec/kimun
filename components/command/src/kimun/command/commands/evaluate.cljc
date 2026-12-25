@@ -41,9 +41,12 @@
     (cli-args/usage! verb nil (str "`kimun " verb "` takes " what) {:args (vec args)})))
 
 (defn- neighbors-of
-  "The nodes term `t` is joined to (the existing traversal, reused)."
+  "The nodes term `t` is joined to (the existing traversal, reused): none for a
+   term the graph does not have."
   [t opts {:keys [cwd]}]
-  (:neighbors (traversal/neighbors (:sdk opts) cwd t nil)))
+  (try (:neighbors (traversal/neighbors (:sdk opts) cwd t nil))
+       (catch clojure.lang.ExceptionInfo e
+         (if (= :graph/missing (:type (ex-data e))) [] (throw e)))))
 
 (defn related-cmd
   "`kimun related A`: the terms A is joined to, by any relation."

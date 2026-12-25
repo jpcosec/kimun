@@ -5,7 +5,7 @@
    through `kimun.kernel.anchoring.declared`; the outline `reading/doc-of` gives."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.anchoring.interface.declared :as da]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.host.interface :as host]
             [kimun.tree-sitter.interface :as ts]
             [kimun.ast-compact.interface :as ast-compact]

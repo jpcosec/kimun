@@ -361,7 +361,7 @@
   (let [tmp (ktu/temp-dir "kimun-prompt-")
         ;; A fixture copy (git 67e033c2^), not the live desk file: finished desk tasks are
         ;; deleted, and a test must not read whatever the desk happens to hold today.
-        real (slurp "components/typed-document/test/fixtures/task-remates.md")
+        real (slurp "components/typed-document/test/kimun/typed_document/fixtures/task-remates.md")
         prompt "_Name the observable condition that makes the task complete._\n\n"
         doc (fs/path tmp "task.md")
         run (fn [] (:envelope (command/run ["extract" "TaskDoc" "--input" (str doc)]

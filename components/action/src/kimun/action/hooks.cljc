@@ -3,7 +3,7 @@
    Definición): a hook is a declared node with an author that carries
    something executable, what fires it (`:on`), its condition (`:when`) and its
    effect. This module does three things and nothing more: it evaluates the
-   condition with Consulta (`kimun.kernel.query.datalog`), runs the executable
+   condition with Consulta (the caller's `:query-fn`), runs the executable
    part through the port `kimun.action.executor` (received as an argument,
    never evaluated here), and returns the result as facts with their origin.
 
@@ -29,7 +29,7 @@
    someone declares it (`accept-proposal` in `kimun.contributor.sdk`) or dismisses it
    (`dismissal`); `proposals` lists the pending ones of a db. Nothing is deleted.
    The SDK keeps proposals and decisions in the contribution log
-   (`kimun.kernel.action.contributions`), which survives a reload.
+   (`kimun.action.contributions`), which survives a reload.
 
    A contribution policy is a `:decide` hook fired by `:contribution`
    (`decide`): it answers `{:decision :accept|:propose|:discard :reason s}`
@@ -38,13 +38,13 @@
    (`check-policy!`)."
   (:refer-clojure :exclude [run!])
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
+            [kimun.kernel.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph.interface.literal :as literal]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as default-host]
             [kimun.action.executor :as exec]
-            [kimun.query.interface.datalog :as datalog]))
+            [kimun.datom-mapping.interface.datalog :as datalog]))
 
 (defn event-type
   "The trigger keyword of `event`: the keyword itself or the `:type` of an
@@ -82,15 +82,13 @@
   (boolean (some #{'?subject} (query-inputs q))))
 
 (defn- condition-holds?
-  "True when `hook` has no `:when`, or its Datalog query over `db` answers
-   something non-empty; a query that declares `:in $ ?subject` receives
-   `subject` as that input."
-  [db hook subject]
+  "True when `hook` has no `:when`, or its Datalog query answers something
+   non-empty through `query-fn` (`[query & inputs]`, over the db the hook runs on);
+   a query that declares `:in $ ?subject` receives `subject` as that input."
+  [query-fn hook subject]
   (let [q (get-in hook [:spec :when])]
     (or (nil? q)
-        (let [res (if (takes-subject? q)
-                    (datalog/datalog-q db q subject)
-                    (datalog/datalog-q db q))]
+        (let [res (if (takes-subject? q) (query-fn q subject) (query-fn q))]
           (not (or (nil? res) (and (coll? res) (empty? res))))))))
 
 (defn- bad-result
@@ -183,7 +181,7 @@
 (defn- proposed
   "The proposals `{:propositions [[r a b] ...] :why s}` of `result` as maps
    `{:id :r :a :b :context :how :proposed :by :why}` with the origin of `hook`,
-   `:id` being the one `kimun.kernel.graph.db` gives them under `host`."
+   `:id` being the one `kimun.graph.db` gives them under `host`."
   [db hook result host]
   (let [why (:why result)]
     (when-not (and (string? why) (not (str/blank? why)))
@@ -287,7 +285,7 @@
      (exec/execute execute hook ctx))))
 
 (defn run!
-  "Runs `hook` (a descriptor of `kimun.kernel.graph.db/hooks`) for `event`
+  "Runs `hook` (a descriptor of `kimun.graph.db/hooks`) for `event`
    (`{:type :manual|:before-write|:anchor-changed :subject s :text final-text
    :certainty state}`) over `db`, running its code through `:execute`. Raises
    `:action/not-triggered` when the hook's `:on` does not contain the event
@@ -319,7 +317,7 @@
       (err/raise :action/not-triggered
                  (str "hook `" (:name hook) "` is not fired by " (pr-str t) "; its :on is " (pr-str (get-in hook [:spec :on])))
                  {:hook (:name hook) :event t}))
-    (if-not (condition-holds? db hook subject)
+    (if-not (condition-holds? (:query-fn opts) hook subject)
       (assoc base :status :skipped :reason :condition-false)
       (let [ctx (cond-> {:event t
                          :subject subject
@@ -330,7 +328,7 @@
 
 (defn on-support
   "Runs the `:anchor-changed` hooks of `db` over the certainty map `cert`
-   (`kimun.kernel.support.support/certainty`, `{node-ref state}`): once per node
+   (`kimun.support.support/certainty`, `{node-ref state}`): once per node
    whose state is `:moved` or `:loose` (by reference) and hook (by name), with
    the event `{:type :anchor-changed :subject node-ref :certainty state}`.
    Returns the answers of `run!`, each with `:subject` and `:certainty`; empty
@@ -598,7 +596,7 @@
       (let [hook (:hook resolved)
             by (origin hook)
             cond-state (err/rescue-any (fn [e] {:failed (or (ex-message e) (str e))})
-                                       (if (condition-holds? db hook contribution) :holds :empty))]
+                                       (if (condition-holds? (:query-fn opts) hook contribution) :holds :empty))]
         (cond
           (map? cond-state)
           {:decision :propose :decided-by by

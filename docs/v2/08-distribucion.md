@@ -64,11 +64,24 @@ consumidor); la migración se prueba sobre una copia en un directorio temporal, 
 | `bb cli <args>` | ejecuta `kimun.cli.main/-main` (base `cli`, desarrollo; `bin/kimun` es su envoltorio) |
 | `bb pod` | `cargo build --release` del pod tree-sitter en `pods/treesitter/` (capa M, decisión 29); en runtime lo resuelve el lookup de §4 (`KIMUN_POD` → caché de usuario → dev → `lib/` del bundle) |
 | `kimun pod install [--version V]` · `kimun pod path` | instala el pod de la release en la caché de usuario `~/.kimun/pods/<versión>/<plataforma>/` (verificado contra `SHA256SUMS` y `MANIFEST.edn`) o dice qué pod resuelve el lookup y por qué (§4); es la vía de un proyecto que vendoriza kimun |
-| `bb release [--platforms p…] [--out d] [--jar j] [--service-jar j] [--local-bb] [--pin] [--without-pod] [--with-datalevin]` | `scripts/release.clj`: reconstruye los dos jars salvo el que se le pase; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn`. `bb release --build-jars DIR` solo arma los jars |
+| `bb release [--platforms p…] [--out d] [--jar j] [--service-jar j] [--local-bb] [--pin] [--without-pod]` | `scripts/release.clj`: reconstruye los dos jars salvo el que se le pase; descarga el `bb` pinado por plataforma y comprueba su sha256 (o usa el local con `--local-bb`, para tests), monta `dist/`, comprime y firma con `SHA256SUMS`; `--pin` reescribe los sha256 de `release.edn`. `bb release --build-jars DIR` solo arma los jars |
 
 Los jars salen de dos projects de Polylith y estampan `resources/git-sha`. `lib/kimun.jar` es el `bb uberjar` de
 `projects/cli` (el cliente, sin componentes del dominio). `lib/kimun-service.jar` junta en un solo jar los fuentes,
 recursos y librerías de `projects/service` (su `clojure -Spath`) y se corre con `java -jar`.
+
+- **Clases compiladas.** El build compila todo namespace de los `src` de `projects/service` y mete las
+  clases en el jar, con fecha posterior a la de su fuente (si no, Clojure recompila); sin eso, cada
+  servicio compila kimun desde fuente al partir. Un namespace que no compila aborta el build, y una
+  clase que ya trae su librería es la de la librería. La JVM que compila usa un hash de identidad
+  constante para que dos builds den el mismo jar (`scripts/release.clj`, `compile-kimun!`;
+  `release_test`). Un checkout de desarrollo corre desde fuentes.
+- **Caché de lectura.** Lo que emiten los `(reading …)` se guarda en `<raíz>/.kimun/reading-cache/`
+  si el proyecto tiene `.kimun/`; si no, en `$XDG_CACHE_HOME/kimun/reading-cache/<hash de la raíz>/`
+  (`~/.cache` sin la variable): leer nunca crea `.kimun/`. La clave lleva el contenido del archivo,
+  el lector con sus declaraciones y el build de kimun y del pod; los lectores `:ids` no se guardan.
+  `KIMUN_NO_READING_CACHE=1` la apaga. Se puede borrar cuando se quiera
+  (`kimun.source-reading.cache`).
 
 ## 4. Layout de release y launcher
 

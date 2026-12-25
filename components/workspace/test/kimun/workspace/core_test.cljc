@@ -47,7 +47,7 @@
                (let [f (fs/path tmp rel)]
                  (fs/create-dirs (fs/parent f))
                  (spit (str f) text)))
-        st (atom {:eval-cache (atom {}) :reading-mem-cache (atom {}) :sessions {}})
+        st (ws/new-state)
         sess-key (ws/session-key tmp {:memory true})
         request! (fn [] (let [sig (ws/current-signature! tmp st)]
                           (ws/ensure-session! tmp st sess-key sig {:memory true})))
@@ -118,4 +118,62 @@
           (doseq [term ["extracted" "readfact"]]
             (is (= 1 (get-in (declaration-files/about [term] {} {:cwd (str tmp) :env {}}) [:data :summary :results]))
                 term))))
+      (finally (fs/delete-tree tmp)))))
+
+(deftest declare-read-is-kept-and-follows-what-is-added-and-removed
+  (let [tmp (str (fs/real-path (ktu/temp-dir "kimun-declare-")))
+        state (ws/new-state)
+        sess-key (ws/session-key tmp {:memory true})
+        ctx {:cwd tmp :env {}}
+        reads (atom 0)
+        read! (fn [] (ws/cached-declare-read! tmp state {:memory true}
+                                              (fn [warm]
+                                                (swap! reads inc)
+                                                (declaration-files/read-files [] {} (merge ctx warm)))))
+        opts {:to "kimun/notes.clj"}
+        add! (fn [form] (ws/add-declaration! tmp state #(declaration-files/add-form! [form] opts (merge ctx %))))
+        remove! (fn [form] (ws/remove-declaration! tmp state #(declaration-files/remove-form! [form] opts (merge ctx %))))
+        propositions (fn [] (get-in (read!) [:data :summary :propositions]))
+        live (fn [] (count (:propositions (:db (session/snapshot (:session (get-in @state [:sessions sess-key])))))))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (spit (str (fs/path tmp "kimun" "notes.clj"))
+            "(ns notes)\n(relation says \"Says.\" {:kind :datatype})\n(says base \"b\")\n")
+      (ws/ensure-session! tmp state sess-key (ws/current-signature! tmp state) {:memory true})
+      (is (= 1 (propositions) (propositions)))
+      (is (= 1 @reads) "the second read is the one kept")
+      (let [before (live)]
+        (testing "an added proposition shows in the read and reaches the open session"
+          (is (true? (get-in (add! "(says task \"hello\")") [:data :added])))
+          (is (= 2 (propositions)))
+          (is (= (inc before) (live))))
+        (testing "one that adds nothing leaves both alone"
+          (is (false? (get-in (add! "(says task \"hello\")") [:data :added])))
+          (is (= 2 (propositions)))
+          (is (= (inc before) (live))))
+        (testing "a removed one leaves both"
+          (is (true? (get-in (remove! "(says task \"hello\")") [:data :removed])))
+          (is (= 1 (propositions)))
+          (is (= before (live)))))
+      (finally
+        (ws/close-sessions! state)
+        (fs/delete-tree tmp)))))
+
+(deftest readers-not-known-are-not-readers-there-are-none-of
+  (let [tmp (str (ktu/temp-dir "kimun-unknown-"))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (spit (str (fs/path tmp "kimun" "notes.clj"))
+            "(ns notes)\n(relation says \"Says.\" {:kind :datatype})\n(says base \"b\")\n")
+      (project-session/with-project-session tmp {:memory true}
+        (fn [{:keys [session]}]
+          (let [scope (fn [sess-key readers decls]
+                        (ws/file-scope tmp {sess-key {:session session
+                                                      :readers-cache (atom readers)
+                                                      :stat-sig {:decl-stats decls}}}
+                                       :now))]
+            (is (nil? (scope {} nil :now)) "not known: everything counts")
+            (is (= #{} (:paths (scope {} {:readers []} :now))) "none declared: a scope")
+            (is (nil? (scope {:no-reading true} {:readers []} :now)) "a session that reads nothing")
+            (is (nil? (scope {} {:readers []} :before)) "one on other declarations"))))
       (finally (fs/delete-tree tmp)))))

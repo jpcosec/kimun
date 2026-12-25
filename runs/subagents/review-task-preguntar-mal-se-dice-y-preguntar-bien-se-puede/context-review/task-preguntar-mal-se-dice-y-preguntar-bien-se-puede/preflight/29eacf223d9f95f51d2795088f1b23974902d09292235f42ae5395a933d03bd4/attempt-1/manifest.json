@@ -1,0 +1,28 @@
+{
+  "key": "task-preguntar-mal-se-dice-y-preguntar-bien-se-puede",
+  "kind": "preflight",
+  "input_sha256": "29eacf223d9f95f51d2795088f1b23974902d09292235f42ae5395a933d03bd4",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T14:33:45+00:00",
+  "finished": "2026-12-25T14:33:56+00:00"
+}

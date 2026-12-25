@@ -4,7 +4,7 @@
    declared errors with file and line, and the isolation of the sandbox."
   (:require [clojure.test :refer [deftest is testing]]
             [kimun.host.interface :as host]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.declaration.core :as declare]
             [kimun.session.interface.session :as session]))
 
@@ -300,5 +300,5 @@
 
 (deftest the-function-of-a-hook-travels-in-the-metadata
   (let [results (declare/read-project [{:file "h.clj" :text "(ns h)\n(def-hook noted \"N.\" {:on #{:manual} :effect :calculate :scope :calculate :run (fn [x] [:ran x])})"}])]
-    (is (= [:ran 1] ((get (declare/hook-fns results) "noted") 1)))
+    (is (= [:ran 1] ((some #(when (= :def-hook (:op %)) (get-in % [:spec :run])) (mapcat declare/ops results)) 1)))
     (is (not (contains? (get-in (first results) [:hooks "noted" :spec]) :run)))))

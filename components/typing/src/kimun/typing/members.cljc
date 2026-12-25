@@ -2,11 +2,11 @@
   "Everything under a concept, for any term of any dialect (tagging is one more
    relational form: class and inheritance). A concept reaches the concepts
    below it by the dotted rule and `rdfs:subClassOf`
-   (`kimun.kernel.graph.hierarchy`, the only part Ring 0 knows), by SKOS
+   (`kimun.graph.hierarchy`, the only part Ring 0 knows), by SKOS
    `broader`/`narrower`, transitively, and joins the ones `skos:exactMatch`
    names, in either direction; its members are the A of every `isa`/`rdf:type`
    proposition whose B is one of those concepts. Pure, no I/O."
-  (:require [kimun.base.interface.ref :as ref]
+  (:require [kimun.kernel.interface.ref :as ref]
             [kimun.graph.interface.hierarchy :as hierarchy]))
 
 (def isa-relations
@@ -56,7 +56,7 @@
 (defn members-under
   "The members of `concept` or of any concept under it in `db`: the A of each
    `isa`/`rdf:type` proposition whose B is in `concept-closure`, as canonical
-   references (`kimun.kernel.base.ref/endpoint-ref`), distinct and sorted."
+   references (`kimun.kernel.ref/endpoint-ref`), distinct and sorted."
   [db concept]
   (let [concepts (concept-closure db concept)]
     (->> (:propositions db)

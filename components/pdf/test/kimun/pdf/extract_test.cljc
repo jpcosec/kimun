@@ -6,7 +6,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.pdf.extract :as extract]))
 
-(def ^:private fixture "components/pdf/test/fixtures/minimal.pdf")
+(def ^:private fixture "components/pdf/test/kimun/pdf/fixtures/minimal.pdf")
 
 (deftest blocks-carry-page-bbox-kind-and-text
   (if-not (extract/available?)
@@ -42,5 +42,5 @@
 
 (deftest missing-file-is-typed
   (is (= :pdf/not-found
-         (try (extract/blocks "components/pdf/test/fixtures/nope.pdf")
+         (try (extract/blocks "components/pdf/test/kimun/pdf/fixtures/nope.pdf")
               (catch clojure.lang.ExceptionInfo e (:type (ex-data e)))))))

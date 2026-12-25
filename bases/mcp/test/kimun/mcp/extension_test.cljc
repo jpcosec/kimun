@@ -10,7 +10,7 @@
             [kimun.mcp.extension :as extension]
             [kimun.mcp.mcp :as mcp]))
 
-(def ^:private fixture "bases/mcp/test/fixtures/echo_extension.py")
+(def ^:private fixture "bases/mcp/test/kimun/mcp/fixtures/echo_extension.py")
 
 (defn- call [ctx id method params]
   (json/parse-string

@@ -12,25 +12,13 @@
 
 (defn parse-block "Delegates to `kimun.tree-sitter.core/parse-block`; see the component interface." [& args] (apply impl/parse-block args))
 
-(defn install-hint "Delegates to `kimun.tree-sitter.core/install-hint`; see the component interface." [& args] (apply impl/install-hint args))
-
 (defn install-pod! "Delegates to `kimun.tree-sitter.core/install-pod!`; see the component interface." [& args] (apply impl/install-pod! args))
-
-(def known-platforms "Delegates to `kimun.tree-sitter.core/known-platforms`; see the component interface." impl/known-platforms)
-
-(defn kimun-version "Delegates to `kimun.tree-sitter.core/kimun-version`; see the component interface." [& args] (apply impl/kimun-version args))
-
-(defn lookup-pod "Delegates to `kimun.tree-sitter.core/lookup-pod`; see the component interface." [& args] (apply impl/lookup-pod args))
 
 (defn missing-pod-message "Delegates to `kimun.tree-sitter.core/missing-pod-message`; see the component interface." [& args] (apply impl/missing-pod-message args))
 
 (defn parse-lang "Delegates to `kimun.tree-sitter.core/parse-lang`; see the component interface." [& args] (apply impl/parse-lang args))
 
 (def parser-version "Delegates to `kimun.tree-sitter.core/parser-version`; see the component interface." impl/parser-version)
-
-(defn pod-file "Delegates to `kimun.tree-sitter.core/pod-file`; see the component interface." [& args] (apply impl/pod-file args))
-
-(defn pod-platform "Delegates to `kimun.tree-sitter.core/pod-platform`; see the component interface." [& args] (apply impl/pod-platform args))
 
 (defn resolved-pod "Delegates to `kimun.tree-sitter.core/resolved-pod`; see the component interface." [& args] (apply impl/resolved-pod args))
 

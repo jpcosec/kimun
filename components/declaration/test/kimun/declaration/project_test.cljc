@@ -167,3 +167,31 @@
         results (declare/read-project host/host src {:query-fns {'q vector 'd-q vector}})]
     (is (= '[[{:r dep :requires [other.ctx]}] [{:r "x"}] [[:find ?e :in $ % :where (up ?e)] [[(up ?e) [?e :a]]]]]
            ((get (declare/command-handlers results) "p/ask") {:r "x"})))))
+
+(defn- failed-at [sources]
+  (try (declare/read-project host/host sources) nil
+       (catch clojure.lang.ExceptionInfo e (select-keys (ex-data e) [:type :file :line]))))
+
+(deftest what-an-imported-helper-declares-belongs-to-its-caller
+  (let [base {:file "base.clj" :text "(ns base)\n(relation label \"L.\" {:kind :datatype})\n(defn named [x s] (label x s))\n(defn typed-as [x] (def-type Thing {:kind :term}) (type-of x Thing))"}
+        app (fn [body] {:file "app.clj" :text (str "(ns app {:by \"ana\"} (:require [base :as b]))\n" body)})
+        [in-base in-app] (declare/read-project host/host [base (app "(doseq [x ['a 'b]]\n  (b/named x \"n\"))\n(b/typed-as 'a)")])
+        where (juxt :context :by (comp (juxt :file :line) :at))]
+    (testing "at the line of the top-level form that calls it, said by the caller"
+      (is (= [["app" "ana" ["app.clj" 2]] ["app" "ana" ["app.clj" 2]] ["app" "ana" ["app.clj" 4]]]
+             (mapv where (:propositions in-app))))
+      (is (= [["app" "ana" ["app.clj" 4]]] (mapv where (vals (:types in-app))) (mapv where (:type-bindings in-app)))))
+    (testing "and nothing is left in the file that defines it"
+      (is (= [[] nil] [(:propositions in-base) (:types in-base)])))
+    (testing "an invalid one points at the call"
+      (is (= {:type :graph/bad-object-kind :file "app.clj" :line 3}
+             (failed-at [base (app "\n(b/named 'a 'not-a-literal)")]))))))
+
+(deftest a-declaration-does-not-query-while-it-loads
+  (doseq [query ["(q {})" "(d-q [:find ?e :where [?e :a]])" "(d-pull [:a] 1)" "(terms)" "(relations)" "(def names (summary))"]]
+    (testing query
+      (is (= {:type :declare/query-at-load :file "c.clj" :line 2} (failed-at [{:file "c.clj" :text (str "(ns c)\n" query)}])))))
+  (testing "nor through a helper of another file"
+    (is (= {:type :declare/query-at-load :file "app.clj" :line 2}
+           (failed-at [{:file "base.clj" :text "(ns base)\n(defn all [] (terms))"}
+                     {:file "app.clj" :text "(ns app (:require [base :as b]))\n(b/all)"}])))))

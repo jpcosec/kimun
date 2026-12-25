@@ -67,7 +67,8 @@
     (spit (str (fs/path root "kimun" "tasks.clj"))
           "(ns desk.tasks)\n(relation isa \"A is a B.\")\n(reading (files \"docs/*.md\")\n  (fn [doc]\n    (when-let [id (get (:front doc) \"id\")]\n      (isa (symbol id) Task))))\n")
     (spit (str (fs/path root "docs" "t1.md")) "---\nid: task-one\n---\n# One\n")
-    {:root root :rdir rdir :env {"KIMUN_RESIDENT_DIR" (str rdir)}}))
+    {:root root :rdir rdir :env {"KIMUN_RESIDENT_DIR" (str rdir)
+                                   "XDG_CACHE_HOME" (str (fs/path rdir "cache"))}}))
 
 (deftest transparent-resident-lifecycle-and-invalidation
   (let [{:keys [root rdir env]} (setup-project!)]
@@ -132,9 +133,10 @@
 
       (testing "resident stop shuts down the daemon and removes the socket"
         (let [stop (run-cli root env "resident" "stop")
-              _ (Thread/sleep 100)
+              running (ktu/service-processes rdir)
               st (run-cli root env "resident" "status")]
           (is (= 0 (:exit stop)))
+          (is (empty? running) "stop returns once the service ended")
           (is (true? (get-in stop [:json :data :stopped])))
           (is (false? (get-in st [:json :data :running])))))
 
@@ -355,7 +357,22 @@
                       (mapv (fn [_] (future (run-cli root env "declare" "read" "--format" "json"))))
                       (mapv deref))]
         (doseq [r runs]
-          (is (= 0 (:exit r)) (:err r))
+          (is (= 0 (:exit r)) (pr-str r))
           (is (= "" (cli-stderr r)) "none gave up"))
         (is (= 1 (count (ktu/service-processes rdir))) "the ones that lost the lock are gone"))
+      (finally (tear-down! root rdir)))))
+
+(deftest a-killed-service-leaves-a-database-that-opens
+  (let [{:keys [root rdir env]} (setup-project!)
+        eval! #(run-cli root env "eval" "--engine" "database" "(count (q {:r \"desk.tasks/isa\"}))")]
+    (try
+      (let [before (eval!)]
+        (is (= "database" (get-in before [:json :data :backend])) (:err before))
+        (doseq [p (ktu/service-processes rdir)]
+          (.destroyForcibly ^java.lang.ProcessHandle p))
+        (is (gone? rdir))
+        (let [after (eval!)]
+          (is (= "database" (get-in after [:json :data :backend])) (:err after))
+          (is (= 1 (get-in after [:json :data :value])))
+          (is (empty? (get-in after [:json :warnings])))))
       (finally (tear-down! root rdir)))))

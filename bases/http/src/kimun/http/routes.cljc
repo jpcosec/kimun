@@ -1,16 +1,34 @@
 (ns kimun.http.routes
-  "The routing table of the HTTP surface as data (`kimun.face.http.core`):
+  "The routing table of the HTTP surface as data (`kimun.http.core`):
    one entry per route, each a thin handler over a CLI command
    (`views/command-route`) or over a projection/session view in
-   `kimun.face.http.views`."
+   `kimun.http.views`."
   (:require [clojure.string :as str]
             [kimun.document-fields.interface :as ops-models]
-            [babashka.fs :as fs]
             [kimun.command.interface :as command]
             [kimun.http.views :as v :refer [command-route run-command param]]
             [kimun.git.interface :as git]
             [kimun.detector.interface :as detector]
             [kimun.envelope.interface :as env]))
+
+(defn- over-linked-document
+  "`(f db rel projection text)` over the project document `doc` and the
+   projection that reads it, or the failure saying which of the two is missing."
+  [ctx doc f]
+  (let [rel (ops-models/normalize-path doc)]
+    (v/with-session
+     ctx
+     (fn [db root]
+       (let [{:keys [file? projection text]} (ops-models/linked-document db root rel)]
+         (cond
+           (not file?)
+           (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
+
+           (nil? projection)
+           (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
+
+           :else
+           (f db rel projection text)))))))
 
 (defn- fields
   "`GET /fields?doc=[&path=]`: calls `fields get DOC PATH` when `:path` is
@@ -26,26 +44,14 @@
       (run-command ctx ["fields" "get" doc path])
 
       :else
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [raw (ops-models/raw-fields proj (slurp (str abs)))]
-                 (env/ok "fields get"
-                         {:data {:doc rel
-                                 :projection (:name proj)
-                                 :model (:name proj)
-                                 :fields raw}}))))))))))
+      (over-linked-document
+       ctx doc
+       (fn [_db rel proj text]
+         (env/ok "fields get"
+                 {:data {:doc rel
+                         :projection (:name proj)
+                         :model (:name proj)
+                         :fields (ops-models/raw-fields proj text)}}))))))
 
 (defn- extract-route
   "`GET /extract?doc=[&model=]`: extracts payload of project document `doc`
@@ -61,23 +67,11 @@
       (run-command ctx ["extract" model "--input" doc])
 
       :else
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [d (ops-models/descriptor db proj)
-                     payload (ops-models/extract d (slurp (str abs)))]
-                 (env/ok "extract" {:data {:doc rel :model (:name proj) :payload payload}}))))))))))
+      (over-linked-document
+       ctx doc
+       (fn [db rel proj text]
+         (let [payload (ops-models/extract (ops-models/descriptor db proj) text)]
+           (env/ok "extract" {:data {:doc rel :model (:name proj) :payload payload}})))))))
 
 (defn- render-route
   "`GET /render`: with `?model=` returns the projection template (or renders
@@ -94,30 +88,17 @@
       (v/with-session
        ctx
        (fn [db _root]
-         (let [proj (get-in db [:projections model])]
-           (if-not proj
-             (v/fail :cli/unknown-model (str "unknown projection model `" model "`") {:model model} 1)
-             (let [d (ops-models/descriptor db proj)]
-               (env/ok "render" {:data {:model model :template (:template d)}}))))))
+         (if-let [{:keys [template]} (ops-models/model-template db model)]
+           (env/ok "render" {:data {:model model :template template}})
+           (v/fail :cli/unknown-model (str "unknown projection model `" model "`") {:model model} 1))))
 
       (and (string? doc) (seq doc))
-      (let [rel (ops-models/normalize-path doc)]
-        (v/with-session
-         ctx
-         (fn [db root]
-           (let [abs (fs/path root rel)
-                 proj (ops-models/linked-projection db root rel)]
-             (cond
-               (not (fs/regular-file? abs))
-               (v/fail :docs/missing (str "document not found: " rel) {:path rel} 1)
-
-               (nil? proj)
-               (v/fail :docs/missing (str "no projection linked to document `" rel "`") {:path rel} 1)
-
-               :else
-               (let [d (ops-models/descriptor db proj)
-                     payload (ops-models/extract d (slurp (str abs)))]
-                 (env/ok "render" {:data {:doc rel :model (:name proj) :markdown (ops-models/render d payload)}})))))))
+      (over-linked-document
+       ctx doc
+       (fn [db rel proj text]
+         (let [d (ops-models/descriptor db proj)]
+           (env/ok "render" {:data {:doc rel :model (:name proj)
+                                    :markdown (ops-models/render d (ops-models/extract d text))}}))))
 
       :else
       (v/missing-parameter :doc))))
@@ -199,17 +180,25 @@
     (v/missing-parameter :path)))
 
 (defn- author-save
-  "`POST /api/author/save` `{path, blocks|content}`: save edited blocks
-   (`save-blocks!`) or full content (`write-file!`), one SDK call each; both
-   answer `{:path :written :document}`."
+  "`POST /api/author/save` `{path, blocks|content, expected_hash|expected-hash, base?}`:
+   save edited blocks (`save-blocks!`) or full content (`write-file!`), one SDK call
+   each; both answer `{:path :written :document}`. Over an existing file
+   `expected_hash` is required: without it, or with an old one, the answer is
+   `authoring/conflict` and nothing is written (with `base`, the text read, an old
+   one is merged instead). A new file needs none."
   [request ctx]
-  (let [{:keys [path blocks content]} (:json request)]
+  (let [{:keys [path blocks content base]} (:json request)
+        expected (or (get-in request [:json :expected_hash]) (get-in request [:json :expected-hash]))
+        opts (if (and (string? expected) (not (str/blank? expected)))
+               (cond-> {:expected-hash expected}
+                 (string? base) (assoc :base base))
+               {:expected-hash "absent"})
+        write (fn [op body]
+                (run-command ctx ["eval" "--" (str "(" op " " (pr-str path) " " (pr-str body) " " (pr-str opts) ")")]))]
     (cond
       (or (not (string? path)) (str/blank? path)) (v/missing-parameter :path)
-      (string? content)
-      (run-command ctx ["eval" "--" (str "(write-file! " (pr-str path) " " (pr-str content) ")")])
-      (sequential? blocks)
-      (run-command ctx ["eval" "--" (str "(save-blocks! " (pr-str path) " " (pr-str (vec blocks)) ")")])
+      (string? content) (write "write-file!" content)
+      (sequential? blocks) (write "save-blocks!" (vec blocks))
       :else
       (v/fail :serve/bad-body "Expected {path, blocks} or {path, content}" {} 6))))
 
@@ -278,7 +267,7 @@
                                   :message (get-in e [:error :message])}]}}))))
 
 (defn- ensure-detector!
-  "Lazily opens and caches one resident `kimun.detector` in `(:detector-box ctx)`."
+  "Lazily opens and caches one resident `kimun.detector.detector` in `(:detector-box ctx)`."
   [ctx]
   (let [box (:detector-box ctx)]
     (if (instance? clojure.lang.IAtom box)
@@ -330,7 +319,7 @@
 (def routes
   "The routing table: a vector of `{:method :path :write? :paths :handler}`.
    `:paths` lists the parameters (body or query) that name a file of the
-   project; `kimun.face.http.guard/check-inputs` confines them (and, on a
+   project, and `:path-lists` the `[list key]` of the body that do; `kimun.http.guard/check-inputs` confines them (and, on a
    `:write?` route, every document/model name) before the handler runs."
   [{:method :get :path "/health" :handler health}
    {:method :get :path "/stores/sense" :handler (command-route ["stores" "sense"])}
@@ -342,7 +331,7 @@
    {:method :get :path "/graph" :handler v/graph}
    {:method :get :path "/lint" :handler v/lint}
    {:method :get :path "/ast" :handler v/ast}
-   {:method :post :path "/save" :write? true :paths [:doc] :handler v/save}
+   {:method :post :path "/save" :write? true :paths [:doc] :path-lists [[:changes :id]] :handler v/save}
    {:method :get :path "/fields" :paths [:doc] :handler fields}
    {:method :get :path "/extract" :paths [:doc] :handler extract-route}
    {:method :get :path "/render" :paths [:doc :data] :handler render-route}

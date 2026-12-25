@@ -11,7 +11,6 @@
             [kimun.project-writer.interface.sdk :as project-writer-sdk]
             [kimun.journal.interface.sdk :as journal-sdk]
             [kimun.sdk.interface :as sdk-compose]
-            [kimun.session.interface.engine :as engine]
             [kimun.session.interface.session :as session]
             [kimun.test-util.interface :as ktu]
             [kimun.journal.core :as activity]
@@ -199,15 +198,15 @@
               db (:db (session/snapshot session))]
           (is (some #(and (= :calculated (:how %)) (= "act.policy/seen" (:r %))) (:propositions db))
               ":after-activity hook fired and its proposition landed in the session")
-          (is (= 1 (count (engine/list-activities (:engine @(:state session))))))
-          (is (some? (:activity-id (first (engine/list-activities (:engine @(:state session))))))))
+          (is (= 1 (count (session/activities session))))
+          (is (some? (:activity-id (first (session/activities session))))))
         (finally (session/close! session))))
     (testing "a fresh session rebuilds the mirror from the ref on reload"
       (let [{:keys [session]} (project-session/open-project-session root {:sdk test-sdk :memory true})]
         (try
-          (is (= 0 (count (engine/list-activities (:engine @(:state session))))))
+          (is (= 0 (count (session/activities session))))
           (:value (session/eval! session "(reload!)"))
-          (is (= 1 (count (engine/list-activities (:engine @(:state session))))))
+          (is (= 1 (count (session/activities session))))
           (finally (session/close! session)))))))
 
 (deftest interface-surface-exists
@@ -215,3 +214,54 @@
   (is (fn? activity-iface/revert!))
   (is (fn? activity-iface/delete-file!))
   (is (fn? activity-iface/filter-activities)))
+
+(deftest record-write-holds-the-write-lock-until-it-restores
+  (let [root (ktu/temp-dir "kimun-k1-lock-")
+        file (str (fs/path root "a.md"))
+        other (atom nil)]
+    (spit file "base\n")
+    (is (= :test/boom
+           (err-type
+            #(activity/record-write!
+              root [{:path "a.md"}]
+              {:write-fn (fn [_]
+                           (reset! other @(future
+                                            (or (err-type (fn []
+                                                            (activity/record-write! root [{:path "a.md" :content "theirs\n"}]
+                                                                                    {:timeout-ms 100})))
+                                                :written)))
+                           (throw (ex-info "boom" {:type :test/boom})))}))))
+    (is (= :write/lock-timeout @other) "no other writer gets in between the snapshot and the restore")
+    (is (= "base\n" (slurp file)))))
+
+(deftest record-write-leaves-what-another-wrote-when-its-own-write-conflicts
+  (let [root (ktu/temp-dir "kimun-k1-conflict-")
+        file (str (fs/path root "a.md"))]
+    (spit file "base\n")
+    (is (= :authoring/conflict
+           (err-type
+            #(activity/record-write!
+              root [{:path "a.md"}]
+              {:write-fn (fn [_]
+                           (spit file "theirs\n")
+                           (throw (ex-info "changed" {:type :authoring/conflict})))}))))
+    (is (= "theirs\n" (slurp file)))))
+
+(deftest a-write-adds-nothing-to-the-tree-and-excludes-the-same-root-by-another-name
+  (let [root (ktu/temp-dir "kimun-k1-where-")
+        _ (git-in! root "init" "-q")
+        link (str (fs/path (ktu/temp-dir "kimun-k1-link-") "link"))
+        _ (fs/create-sym-link link root)
+        other (atom nil)]
+    (activity/record-write!
+     root [{:path "a.md"}]
+     {:write-fn (fn [_]
+                  (spit (str (fs/path root "a.md")) "a\n")
+                  (reset! other @(future
+                                   (err-type (fn []
+                                               (activity/record-write! link [{:path "b.md" :content "b\n"}]
+                                                                       {:timeout-ms 100})))))
+                  nil)})
+    (is (= :write/lock-timeout @other))
+    (is (= "?? a.md" (porcelain root)))
+    (is (not (fs/exists? (fs/path root ".kimun"))))))

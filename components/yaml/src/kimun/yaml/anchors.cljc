@@ -11,12 +11,12 @@
    string (a mapping key, quotes removed) or a whole number (the 0-based index of
    a sequence item, as JSON Pointer, RFC 6901, counts them). Its text, hash and
    lines are those of the whole entry (`status: draft`, key included; `- x`, dash
-   included); the hash is `kimun.kernel.base.canon/digest` of that text. A path
+   included); the hash is `kimun.kernel.canon/digest` of that text. A path
    that occurs twice (a repeated key, or the same path in two documents of the
    stream) is ambiguous and nothing is chosen."
   (:require [clojure.string :as str]
             [kimun.host.interface :as host]
-            [kimun.base.interface.canon :as canon]
+            [kimun.kernel.interface.canon :as canon]
             [kimun.tree-sitter.interface :as ts]
             [kimun.language-contract.interface :as language]
             [kimun.code.interface.anchors :as code]))
@@ -113,7 +113,7 @@
 (defn- yaml-path? [path] (boolean (re-find #"(?i)\.(yaml|yml)$" (str path))))
 
 (def language
-  "YAML (`.yaml`, `.yml`) as a `kimun.kernel.trees.language` map: the entries of
+  "YAML (`.yaml`, `.yml`) as a `kimun.language-contract.interface` map: the entries of
    `parts` selected by `{:key [K …]}`, none when the pod is not there or cannot
    read the text; a repeated path is ambiguous. It is also the language of
    `{:in :yaml}` (the YAML of a Markdown frontmatter)."

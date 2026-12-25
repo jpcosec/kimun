@@ -1,8 +1,7 @@
 ;; The one place where kimun's direct dependency versions are declared.
 ;;
 ;; Every manifest that repeats a version is derived from this file:
-;;   bb versions sync      writes them into bb.edn, release.edn, deps.edn, the Datalevin
-;;                         port, Cargo.toml, requirements.txt and package.json, then
+;;   bb versions sync      writes them into bb.edn, release.edn, deps.edn, Cargo.toml, requirements.txt and package.json, then
 ;;                         regenerates the locks with each ecosystem's own tool.
 ;;   bb versions check     (run by `bb lint`, offline) fails when a manifest disagrees.
 ;;   bb versions outdated  asks each registry for the latest stable release.
@@ -21,9 +20,6 @@
    :macos-aarch64 "fe4d1bb2cf8a563209328cfc4eb3f992c28cf967c6dab560d873c05a8e1e5497"
    :windows-amd64 "c6e5fe2111f36c85edbf85303a240c0b87294f5db0d732e5e1fc74d8b09a64f7"}}
 
- ;; huahaiy/datalevin from the babashka pod registry (what kimun downloads).
- :datalevin-pod "1.2.11"
-
  :maven
  {org.clojure/clojure "1.12.8"
   org.clojure/test.check "1.1.3"
@@ -35,6 +31,7 @@
   org.babashka/http-client "0.4.27"
   org.babashka/sci "0.15.60"
   cheshire/cheshire "6.2.1"
+  com.datomic/local "1.0.301"
   clj-commons/clj-yaml "1.0.30"
   http-kit/http-kit "2.9.0"
   polylith/clj-poly "0.3.33"}
@@ -98,5 +95,4 @@
  ;; instead of flagging them.
  :held
  {"lexical" "@astryxdesign/richtext 0.7.22 (its latest) peers lexical ^0.52.0"
-  "@lexical/*" "same as lexical"
-  "datalevin-pod" "1.2.12 (2026-12-09) is not in the babashka pod registry yet"}}
+  "@lexical/*" "same as lexical"}}

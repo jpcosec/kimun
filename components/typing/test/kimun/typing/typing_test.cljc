@@ -158,3 +158,15 @@
         res (typing/validate h d {:read-now {"a.md" "---\nid: a\n---\n# A\n"}})]
     (is (true? (:ok? res)) (pr-str (:results res)))
     (is (= 3 (:valid res)))))
+
+(deftest a-class-only-isa-asserts-may-be-declared-by-nobody
+  (let [res (typing/validate h (build-db [{:op :assert :r "isa" :a {:term "alpha"} :b {:term "Widget"}}
+                                          {:op :bind-type :target {:term "beta"} :type "Gadget"}])
+                             {:read-now (constantly nil)})
+        by-type (into {} (map (juxt :type identity)) (:results res))]
+    (is (= {:checked 2 :valid 0 :invalid 1 :undeclared 1}
+           (select-keys res [:checked :valid :invalid :undeclared])))
+    (is (false? (:ok? res)))
+    (is (= {:valid? true :undeclared? true :errors []}
+           (select-keys (by-type "Widget") [:valid? :undeclared? :errors])))
+    (is (= ["undefined type `Gadget`"] (:errors (by-type "Gadget"))))))

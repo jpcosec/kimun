@@ -3,11 +3,6 @@
   (:require [kimun.semantic-engine.engine :as protocol]
             [kimun.semantic-engine.process :as process]))
 
-(defn close
-  "Delegates to `kimun.semantic-engine.engine/close`: stops the semantic engine (the Python adapter process); see the component interface."
-  [& args]
-  (apply protocol/close args))
-
 (defn health
   "Delegates to `kimun.semantic-engine.engine/health`; see the component interface."
   [& args]

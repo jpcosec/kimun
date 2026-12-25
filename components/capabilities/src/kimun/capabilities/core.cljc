@@ -3,8 +3,8 @@
    descriptors, projects JSON Schemas for MCP `tools/list`, and enforces the
    read-only write guard."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.schema :as schema]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.schema :as schema]
             [kimun.contract.interface :as contracts]))
 
 (defn normalize-capability
@@ -25,7 +25,7 @@
 
 (defn provider->mcp-tools
   "Projects every capability of `provider` into MCP `tools/list` tool maps,
-   deriving JSON Schemas via `kimun.base.interface.schema/schema->json-schema`."
+   deriving JSON Schemas via `kimun.kernel.interface.schema/schema->json-schema`."
   [provider]
   (mapv (fn [cap]
           (let [c (normalize-capability cap)

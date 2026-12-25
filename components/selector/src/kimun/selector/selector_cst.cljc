@@ -2,7 +2,7 @@
   "The selector steps that only the tree-sitter CST can serve (docs/v2/16 §3.3):
    C3 `:want :find` (a section by heading and regex, wherever it sits), C4 a
    nested list that keeps its hierarchy, C5 `:want :table` (a structured
-   `pipe_table`). The SLDB-MD block view (`kimun.lib.markdown.blocks`)
+   `pipe_table`). The SLDB-MD block view (`kimun.markdown.blocks`)
    flattens nested lists and has no section tree, so these steps read the
    pod's block CST (`kimun.tree-sitter.core/parse-block`) directly. A step is
    plain EDN (§3.1); the regex is a string (`:regex`), never `#\"…\"`, which is
@@ -12,7 +12,7 @@
    steps never reach this namespace."
   (:require [clojure.string :as str]
             [kimun.tree-sitter.interface :as ts]
-            [kimun.base.interface.err :as err]))
+            [kimun.kernel.interface.err :as err]))
 
 (defn cst-step?
   "True when selector step `s` needs the CST: `:want :find` (C3), `:want :table`

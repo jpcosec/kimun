@@ -188,8 +188,11 @@ class Client:
         return self.data("GET", "/api/author/document", query={"path": path})
 
     def author_save(self, path: str, *, blocks: Optional[Sequence[Mapping[str, Any]]] = None,
-                    content: Optional[str] = None) -> Mapping[str, Any]:
-        """`POST /api/author/save` `{path, blocks|content}`: save edited blocks or full text.
+                    content: Optional[str] = None, expected_hash: Optional[str] = None,
+                    base: Optional[str] = None) -> Mapping[str, Any]:
+        """`POST /api/author/save` `{path, blocks|content, expected_hash?, base?}`: save edited
+        blocks or full text. Over an existing file `expected_hash` (the content hash of the
+        version read) is required; with `base`, the text read, a stale save is merged.
 
         With `blocks` the route calls `save-blocks!`; with `content` it calls `write-file!`.
         Both answer `{path, written, document}`.
@@ -199,6 +202,10 @@ class Client:
             body["content"] = content
         elif blocks is not None:
             body["blocks"] = list(blocks)
+        if expected_hash:
+            body["expected_hash"] = expected_hash
+        if base is not None:
+            body["base"] = base
         return self.data("POST", "/api/author/save", body=body)
 
     def author_declare(self, to: str, form: str, context: Optional[str] = None

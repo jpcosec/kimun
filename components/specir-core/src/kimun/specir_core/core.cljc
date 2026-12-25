@@ -7,8 +7,8 @@
    Strict isolation: depends only on `base` and `graph` (zero imports of
    `declare`, `pkg`, `rdf`, `views`, `typing`, `session`, `ops`, or Python)."
   (:require [clojure.string :as str]
-            [kimun.base.interface.err :as err]
-            [kimun.base.interface.schema :as schema]
+            [kimun.kernel.interface.err :as err]
+            [kimun.kernel.interface.schema :as schema]
             [kimun.graph.interface.db :as db]))
 
 (def context-name

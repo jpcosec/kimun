@@ -3,13 +3,12 @@
    trees over `[mtime len]`, so a change is seen without hashing contents), the
    declaration dependency graph, and the live sessions keyed by backend and flags,
    kept in sync with the files through `kimun.project-session.core/apply-incremental-files!`
-   or a reload when declarations change. State lives in a caller-owned atom
-   (`{:sessions :decl-graph :decl-graph-stats :declare-read-cache :eval-cache
-   :reading-mem-cache}`); the CLI resident is its first face."
+   or a reload when declarations change. Its state is an atom made by `new-state`,
+   whose shape only this component knows; the caller holds it and passes it in."
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
-            [kimun.base.interface.canon :as canon]
-            [kimun.base.interface.merkle :as merkle]
+            [kimun.kernel.interface.canon :as canon]
+            [kimun.kernel.interface.merkle :as merkle]
             [kimun.git.interface :as git]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
@@ -26,6 +25,17 @@
    other files count is decided by the declarations (`file-scope`), not by a list."
   #{".git" ".kimun"})
 
+(defn new-state
+  "The state of the workspace of one root, to pass to the rest of this component: no
+   sessions, no declaration graph, empty caches."
+  []
+  (atom {:eval-cache (atom {})
+         :reading-mem-cache (atom {})
+         :decl-graph nil
+         :decl-graph-stats nil
+         :declare-read-cache nil
+         :sessions {}}))
+
 (defn- combined-regex
   "One `Pattern` matching any of `globs` (each compiled by `include/compile-glob`)."
   [globs]
@@ -33,41 +43,52 @@
                                  globs))))
 
 (defn file-scope
-  "What the declarations of `session` read: the pattern of every reader
-   (`readers-cache`) and of every `{:files pattern}` target, and every anchored path,
-   minus what git ignores under `root` (the readers' candidates are `git ls-files`, so
-   they never see it) and cannot hold anything `kimun.include.edn` marks `:generated`. A superset: a file outside it is read by no declaration, so its
-   changes need no sync. nil when there is no session yet (everything counts).
+  "What the declarations of `sessions` (the live ones, by session key) read: the
+   pattern of every reader (`:readers-cache`) and of every `{:files pattern}` target,
+   and every anchored path, minus what git ignores under `root` (the readers'
+   candidates are `git ls-files`, so they never see it) and cannot hold anything
+   `kimun.include.edn` marks `:generated`. A superset: a file outside it is read by
+   no declaration of no session, so its changes need no sync. Only the sessions on
+   the declarations of `decl-stats` say it: another one is opened again, reading
+   everything, when it is next asked. nil, everything counts, when that is not known:
+   none of them reads (one opened with `:no-reading` says nothing of what readers
+   would read), or one that does has not got its readers.
 
-   `{:paths #{rel} :ignored #{rel} :by-ext {\".md\" true-or-Pattern} :any Pattern}`: when
-   every glob ends in a literal extension, a file is matched only against the globs of
-   its extension (`true` when one of them is `**/*.ext`, which needs no regex); `:any`
-   is the single fallback pattern otherwise. Matching every walked file against all
-   globs cost more than the walk itself (2026-12-10: 57 ms on 4 746 files). The ignored
-   set is read when the scope is computed: a `.gitignore` edit counts from the next
-   session sync."
-  [root session readers-cache]
-  (when session
-    (let [props (:propositions (:db (session/snapshot session)))
-          pats (concat (keep :pattern (:readers (some-> readers-cache deref)))
-                       (keep #(get-in % [:a :files]) props)
-                       (keep #(get-in % [:b :files]) props))
-          paths (into #{} (comp (mapcat (juxt #(get-in % [:a :anchor :path]) #(get-in % [:b :anchor :path])))
-                                (filter string?)
-                                (map include/normalize-path))
-                      props)
-          globs (sort (distinct (map #(str/replace (include/normalize-path %) #"^(\./)+" "")
-                                     (filter string? pats))))
-          ext-of (fn [g] (second (re-find #"(\.[^./*?\[\]{}]+)$" g)))
-          by-ext (when (every? ext-of globs)
-                   (into {} (map (fn [[ext gs]]
-                                   [ext (if (some #(= % (str "**/*" ext)) gs) true (combined-regex gs))]))
-                         (group-by ext-of globs)))]
-      {:paths paths
-       :ignored (let [marked (include/generated-globs root)]
-                  (into #{} (remove #(include/may-hold-generated? marked %)) (git/ignored-paths (str root))))
-       :by-ext by-ext
-       :any (when (and (nil? by-ext) (seq globs)) (combined-regex globs))})))
+   `{:paths #{rel} :ignored #{rel} :by-ext {\".md\" true-or-Pattern} :any Pattern
+   :decl-stats decl-stats}`: when every glob ends in a literal extension, a file is
+   matched only against the globs of its extension (`true` when one of them is
+   `**/*.ext`, which needs no regex); `:any` is the single fallback pattern
+   otherwise. Matching every walked file against all globs cost more than the walk
+   itself (2026-12-10: 57 ms on 4 746 files). The ignored set is read when the scope
+   is computed: a `.gitignore` edit counts from the next session sync."
+  [root sessions decl-stats]
+  (let [current (filter (fn [[_ e]] (= decl-stats (get-in e [:stat-sig :decl-stats]))) sessions)
+        reading (for [[k e] current :when (not (:no-reading k))] e)]
+    (when (and (seq reading)
+               (every? #(some-> (:readers-cache %) deref) reading))
+      (let [props (into [] (mapcat (fn [[_ e]] (:propositions (:db (session/snapshot (:session e)))))) current)
+            pats (concat (for [e reading, r (:readers @(:readers-cache e))
+                               :when (:pattern r)]
+                           (:pattern r))
+                         (keep #(get-in % [:a :files]) props)
+                         (keep #(get-in % [:b :files]) props))
+            paths (into #{} (comp (mapcat (juxt #(get-in % [:a :anchor :path]) #(get-in % [:b :anchor :path])))
+                                  (filter string?)
+                                  (map include/normalize-path))
+                        props)
+            globs (sort (distinct (map #(str/replace (include/normalize-path %) #"^(\./)+" "")
+                                       (filter string? pats))))
+            ext-of (fn [g] (second (re-find #"(\.[^./*?\[\]{}]+)$" g)))
+            by-ext (when (every? ext-of globs)
+                     (into {} (map (fn [[ext gs]]
+                                     [ext (if (some #(= % (str "**/*" ext)) gs) true (combined-regex gs))]))
+                           (group-by ext-of globs)))]
+        {:paths paths
+         :ignored (let [marked (include/generated-globs root)]
+                    (into #{} (remove #(include/may-hold-generated? marked %)) (git/ignored-paths (str root))))
+         :by-ext by-ext
+         :any (when (and (nil? by-ext) (seq globs)) (combined-regex globs))
+         :decl-stats decl-stats}))))
 
 (defn- in-scope?
   "True when `rel` is in `scope` (`file-scope`), or there is no scope."
@@ -80,24 +101,35 @@
                    (or (true? m) (boolean (and m (re-matches m rel)))))
                  (boolean (some-> (:any scope) (re-matches rel))))))))
 
+(defn- stat-of
+  "`[mtime len ctime]` of `f`, read in one call; the ctime moves with a write that keeps
+   the other two (`touch -r`, `cp -p`)."
+  [^File f]
+  (try (let [a (java.nio.file.Files/readAttributes (.toPath f) "unix:lastModifiedTime,size,ctime"
+                                                   ^"[Ljava.nio.file.LinkOption;" (make-array java.nio.file.LinkOption 0))
+             ms (fn [k] (.toMillis ^java.nio.file.attribute.FileTime (.get ^java.util.Map a k)))]
+         [(ms "lastModifiedTime") (if (.canRead f) (.get ^java.util.Map a "size") -1) (ms "ctime")])
+       ;; gone meanwhile, or a file system without these attributes
+       (catch Exception _ [(.lastModified f) (.length f) 0])))
+
 (defn- locked-decl-stats!
   "Records mtime/len stats for `kimun.include.edn` (it says which ignored declarations count),
    `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
   [root acc!]
   (let [include-file (File. (str root) include/include-file)]
     (when (.isFile include-file)
-      (vswap! acc! assoc! include/include-file [(.lastModified include-file) (.length include-file)])))
+      (vswap! acc! assoc! include/include-file (stat-of include-file))))
   (let [lock-file (File. (str root) "kimun.lock.edn")]
     (when (.isFile lock-file)
-      (vswap! acc! assoc! "kimun.lock.edn" [(.lastModified lock-file) (.length lock-file)])
+      (vswap! acc! assoc! "kimun.lock.edn" (stat-of lock-file))
       (doseq [{:keys [abs rel]} (pkg-resolver/locked-clj-entries root)
               :let [f (File. (str abs))]
               :when (.isFile f)]
-        (vswap! acc! assoc! rel [(.lastModified f) (.length f)])))))
+        (vswap! acc! assoc! rel (stat-of f))))))
 
 (defn- decl-dir-stats
   "Fast pure-Java stat walk of `kimun/**/*.clj` plus `kimun.lock.edn` locked
-   entries under `root`, returning `{rel-path [mtime len]}`."
+   entries under `root`, returning `{rel-path [mtime len ctime]}`."
   [root]
   (let [kimun-dir (File. (str root) "kimun")
         acc (volatile! (transient {}))]
@@ -110,16 +142,15 @@
                     (cond
                       (.isDirectory f) (walk-decl f rel)
                       (and (.isFile f) (str/ends-with? nm ".clj"))
-                      (vswap! acc assoc! rel [(.lastModified f) (.length f)])))))]
+                      (vswap! acc assoc! rel (stat-of f))))))]
         (walk-decl kimun-dir "kimun")))
     (locked-decl-stats! root acc)
     (persistent! @acc)))
 
-(defn file-stat
-  "Returns `[mtime len]` for relative path `rel` under `root`."
+(defn- file-stat
+  "Returns `stat-of` relative path `rel` under `root`."
   [root rel]
-  (let [f (File. (str root) (str rel))]
-    [(.lastModified f) (.length f)]))
+  (stat-of (File. (str root) (str rel))))
 
 (defn ensure-decl-graph!
   "Returns an up-to-date declaration dependency graph for `root` from
@@ -157,7 +188,7 @@
         g))))
 
 (defn- tree-over
-  "The Merkle tree of `stats` (`{rel [mtime len]}`). With `prev-stats` and
+  "The Merkle tree of `stats` (`{rel [mtime len ctime]}`). With `prev-stats` and
    `prev-tree` from the previous signature: the same tree when nothing changed, else
    one where every unchanged leaf keeps its hash and only changed leaves are
    digested (the result equals `merkle/build-tree` over `stats`)."
@@ -177,7 +208,7 @@
 
 (defn stat-signature
   "Fast pure-Java filesystem stat walk under `root` returning
-   `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]} :decl-tree
+   `{:decl-stats {rel [mtime len ctime]} :file-stats {rel [mtime len ctime]} :decl-tree
    :file-tree}`, the trees Merkle over the stats. With the previous signature
    `prev`, unchanged trees and leaf hashes are reused: the walk is the cost, not
    hashing every file of the repo again (2026-12-09: 22 721 files took 2.5 s). With
@@ -198,7 +229,7 @@
                                    (contains? (:ignored scope) rel))
                        (walk-dir f rel))
                      (when (.isFile f)
-                       (let [st [(.lastModified f) (.length f)]]
+                       (let [st (stat-of f)]
                          (cond
                            (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
                            (vswap! decl-acc assoc! rel st)
@@ -218,9 +249,15 @@
   "`stat-signature` of `root` built over the last one kept in `state-atom`
    (`:last-stat-sig`), which it replaces, over the files of `:file-scope` (set from
    the declarations each time a session opens or syncs): what the resident computes
-   before and after every request."
+   before and after every request. When the declarations are no longer the ones that
+   scope was taken from, it is dropped and everything counts."
   [root state-atom]
-  (let [sig (stat-signature root (:last-stat-sig @state-atom) (:file-scope @state-atom))]
+  (let [{:keys [last-stat-sig file-scope]} @state-atom
+        scoped (stat-signature root last-stat-sig file-scope)
+        sig (if (and file-scope (not= (:decl-stats file-scope) (:decl-stats scoped)))
+              (do (swap! state-atom dissoc :file-scope)
+                  (stat-signature root scoped nil))
+              scoped)]
     (swap! state-atom assoc :last-stat-sig sig)
     sig))
 
@@ -229,7 +266,7 @@
   [root opts]
   (let [kind (cond
                (:memory opts) :memory
-               (or (:datalevin opts) (fs/directory? (fs/path root ".kimun" "datalevin"))) :datalevin
+               (:engine opts) (name (:engine opts))
                :else :auto)]
     {:kind kind
      :read-only (boolean (:read-only opts))
@@ -263,7 +300,7 @@
       (and same-files? same-decls?)
       entry
 
-      (or no-read? same-decls?)
+      same-decls?
       (if no-read?
         (let [updated (assoc entry :stat-sig stat-sig)]
           (swap! state-atom assoc-in [:sessions sess-key] updated)
@@ -287,19 +324,21 @@
           updated))
 
       :else
-      (do
-        (session/close! session)
-        (let [info (project-session/open-project-session root (assoc opts
+      ;; opened before the old one closes, so both share the database and closing
+      ;; does not wait for what is left to write
+      (let [info (project-session/open-project-session root (assoc opts
                                                                   :eval-cache eval-cache
                                                                   :reading-mem-cache reading-mem-cache))
               fresh {:session (:session info)
                      :declaration-errors (:declaration-errors info)
+                     :warnings (:warnings info)
                      :readers-cache (:readers-cache info)
                      :synced-files (:synced-files info)
                      :stat-sig stat-sig
                      :last-sync {:path :reopen :reason :declarations-changed}}]
-          (swap! state-atom assoc-in [:sessions sess-key] fresh)
-          fresh)))))
+        (session/close! session)
+        (swap! state-atom assoc-in [:sessions sess-key] fresh)
+        fresh))))
 
 (defn sessions-status
   "One row per live session of `state-atom`: its key and how it was last brought up to
@@ -310,40 +349,44 @@
          {:session k :last-sync (:last-sync e)})))
 
 (defn- rescope!
-  "After a session opened or synced (`entry` of `sess-key`): sets `:file-scope` from its
-   declarations and, when that scope changed, limits the signatures kept (`entry`'s
-   and every other session's, `:last-stat-sig` and the `declare read` cache's) to it, so the next request compares like with like instead of
-   seeing every file that left the scope as deleted. Returns the entry kept."
-  [root state-atom sess-key entry]
-  (let [scope (file-scope root (:session entry) (:readers-cache entry))
+  "After sessions opened, synced or reloaded: sets `:file-scope` from all of them and,
+   when it changed, limits the signatures kept (every session's, `:last-stat-sig` and
+   the `declare read` cache's) to it, so the next request compares like with like
+   instead of seeing every file that left the scope as deleted."
+  [root state-atom]
+  (let [{:keys [sessions last-stat-sig] old :file-scope} @state-atom
+        scope (file-scope root sessions (:decl-stats last-stat-sig))
         rescope (fn [sig] (when sig (rescope-signature sig scope)))
-        scope-key (fn [s] (when s [(update-vals (or (:by-ext s) {}) str) (str (:any s)) (:paths s) (:ignored s)]))]
-    (if (= (scope-key scope) (scope-key (:file-scope @state-atom)))
-      entry
-      (let [st' (swap! state-atom
-                       (fn [st]
-                         (-> st
-                             (assoc :file-scope scope)
-                             (update :last-stat-sig rescope)
-                             (assoc-in [:sessions sess-key] entry)
-                             (update :sessions #(into {} (map (fn [[k e]] [k (update e :stat-sig rescope)])) %))
-                             (cond-> (:declare-read-cache st) (update-in [:declare-read-cache :stat-sig] rescope)))))]
-        (get-in st' [:sessions sess-key])))))
+        scope-key (fn [s] (when s [(update-vals (or (:by-ext s) {}) str) (str (:any s)) (:paths s) (:ignored s)]))
+        changed? (not= (scope-key scope) (scope-key old))]
+    (swap! state-atom
+           (fn [st]
+             (cond-> (assoc st :file-scope scope)
+               changed? (-> (update :last-stat-sig rescope)
+                            (update :sessions #(into {} (map (fn [[k e]] [k (update e :stat-sig rescope)])) %)))
+               (and changed? (:declare-read-cache st)) (update-in [:declare-read-cache :stat-sig] rescope))))
+    nil))
 
 (defn ensure-session!
-  "Returns cached `{:session :declaration-errors :readers-cache :synced-files :stat-sig}`
+  "Returns cached `{:session :declaration-errors :warnings :readers-cache :synced-files :stat-sig}`
    entry for `sess-key`, updating incrementally when files changed or opening one via
    `eval-cache` and `reading-mem-cache`."
   [root state-atom sess-key stat-sig opts]
-  (let [{:keys [eval-cache reading-mem-cache sessions]} @state-atom
+  (let [{:keys [eval-cache reading-mem-cache sessions file-scope]} @state-atom
         existing (get sessions sess-key)
         entry (if existing
                 (update-session-for-files! root state-atom sess-key existing stat-sig opts)
-                (let [info (project-session/open-project-session root (assoc opts
-                                                                          :eval-cache eval-cache
-                                                                          :reading-mem-cache reading-mem-cache))
+                ;; what a session not yet open reads is unknown: its signature holds everything
+                (let [stat-sig (if file-scope
+                                 (do (swap! state-atom dissoc :file-scope)
+                                     (current-signature! root state-atom))
+                                 stat-sig)
+                      info (project-session/open-project-session root (assoc opts
+                                                                             :eval-cache eval-cache
+                                                                             :reading-mem-cache reading-mem-cache))
                       fresh {:session (:session info)
                              :declaration-errors (:declaration-errors info)
+                             :warnings (:warnings info)
                              :readers-cache (:readers-cache info)
                              :synced-files (:synced-files info)
                              :stat-sig stat-sig}]
@@ -351,35 +394,38 @@
                   fresh))]
     (if (identical? entry existing)
       entry
-      (rescope! root state-atom sess-key entry))))
+      (do (rescope! root state-atom)
+          (get-in @state-atom [:sessions sess-key])))))
 
 (defn sync-after-command!
   "Reconciles `state-atom` and `entry` after an `eval` or plugin command runs,
    skipping redundant re-reading for non-declaration files already incrementally
    synced into `(:session entry)` by `reload-fn` during execution."
   [root state-atom sess-key entry stat-sig after-sig opts]
-  (when (or (not= (get-in stat-sig [:file-tree :root]) (get-in after-sig [:file-tree :root]))
-            (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root])))
-    (let [decl-changed? (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root]))
-          already-synced (or (some-> (:synced-files entry) deref) #{})
-          old-files (:file-stats stat-sig)
-          new-files (:file-stats after-sig)
-          {:keys [changed-leaves deleted-leaves]} (merkle/diff-trees (:file-tree stat-sig) (:file-tree after-sig))
-          deleted deleted-leaves
-          remaining-changed (into #{} (remove already-synced) changed-leaves)]
-      (swap! state-atom
-             (fn [s]
-               (cond-> (assoc s :declare-read-cache nil)
-                 decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
-      (if (and (not decl-changed?) (empty? deleted) (empty? remaining-changed))
-        (swap! state-atom assoc-in [:sessions sess-key :stat-sig] after-sig)
-        (let [base-file-stats (merge old-files (select-keys new-files already-synced))
-              effective-old (assoc stat-sig
-                                   :file-stats base-file-stats
-                                   :file-tree (merkle/build-tree host/host base-file-stats))]
-          (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts))))))
+  ;; what the session has seen: a session just opened saw more than the request did
+  (let [stat-sig (or (:stat-sig entry) stat-sig)]
+    (when (or (not= (get-in stat-sig [:file-tree :root]) (get-in after-sig [:file-tree :root]))
+              (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root])))
+      (let [decl-changed? (not= (get-in stat-sig [:decl-tree :root]) (get-in after-sig [:decl-tree :root]))
+            already-synced (or (some-> (:synced-files entry) deref) #{})
+            old-files (:file-stats stat-sig)
+            new-files (:file-stats after-sig)
+            {:keys [changed-leaves deleted-leaves]} (merkle/diff-trees (:file-tree stat-sig) (:file-tree after-sig))
+            deleted deleted-leaves
+            remaining-changed (into #{} (remove already-synced) changed-leaves)]
+        (swap! state-atom
+               (fn [s]
+                 (cond-> (assoc s :declare-read-cache nil)
+                   decl-changed? (assoc :decl-graph nil :decl-graph-stats nil))))
+        (if (and (not decl-changed?) (empty? deleted) (empty? remaining-changed))
+          (swap! state-atom assoc-in [:sessions sess-key :stat-sig] after-sig)
+          (let [base-file-stats (merge old-files (select-keys new-files already-synced))
+                effective-old (assoc stat-sig
+                                     :file-stats base-file-stats
+                                     :file-tree (merkle/build-tree host/host base-file-stats))]
+            (update-session-for-files! root state-atom sess-key (assoc entry :stat-sig effective-old) after-sig opts)))))))
 
-(defn patch-declare-read-cache!
+(defn- patch-declare-read-cache!
   "Updates `:declare-read-cache` in place for `rel` when `after-res` added only
    relations/propositions with no warnings and affected only `rel`; otherwise clears it."
   [state-atom rel new-st add-data after-res affected-files]
@@ -414,23 +460,17 @@
           (swap! state-atom assoc :declare-read-cache {:stat-sig new-stat-sig :envelope new-env}))))
     nil))
 
-(defn reload-session!
+(defn- reload-session!
   "Reloads open resident `session` from current disk `root` sources and syncs its `:stat-sig`."
-  [root state-atom sess-key session eval-cache reading-mem-cache]
-  (let [srcs (project-session/project-sources root)
-        tol? (:tolerant sess-key)
-        rdata (when-not (:no-reading sess-key)
-                (project-session/reading-assert-ops root srcs nil tol?
-                                                 {:eval-cache eval-cache
-                                                  :reading-mem-cache reading-mem-cache}))]
-    (session/reload! session {:sources srcs
-                              :post-source-ops (:ops rdata)
-                              :post-db-fn (when-not (:no-reading sess-key)
-                                            (project-session/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
-                              :tolerant? tol?})
-    (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom))))
+  [root state-atom sess-key {:keys [session readers-cache]} eval-cache reading-mem-cache]
+  (project-session/reload-from-disk! root session (project-session/project-sources root)
+                                     {:no-reading (:no-reading sess-key)
+                                      :tol? (:tolerant sess-key)
+                                      :cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}
+                                      :readers-cache readers-cache})
+  (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom)))
 
-(defn sync-sessions-after-add!
+(defn- sync-sessions-after-add!
   "Updates open resident sessions after `declare add` succeeded on `rel-file`,
    using `after-res` and `new-st` directly without scanning or reading other `.clj` files."
   [root state-atom add-data after-res new-st affected-files]
@@ -480,10 +520,80 @@
         (do
           (session/transact! session inc-ops)
           (swap! state-atom assoc-in [:sessions sess-key :stat-sig :decl-stats rel] new-st))
-        (reload-session! root state-atom sess-key session eval-cache reading-mem-cache)))))
+        (reload-session! root state-atom sess-key entry eval-cache reading-mem-cache)))))
+
+(defn cached-declare-read!
+  "The `declare read` envelope of the whole project: the one kept for the current stat
+   signature, else what `(read warm)` answers, which is kept. `warm` is `{:eval-cache
+   :reading-mem-cache :projection-problems}`, to merge into the context of the command:
+   the last one answers from the session of `opts`, which it opens or brings up to date
+   and keeps."
+  [root state-atom opts read]
+  (let [stat-sig (current-signature! root state-atom)
+        cached (:declare-read-cache @state-atom)
+        problems (fn []
+                   (project-session/projection-problems
+                    (:session (ensure-session! root state-atom (session-key root opts) stat-sig opts))))]
+    (if (and cached (= stat-sig (:stat-sig cached)))
+      (:envelope cached)
+      (let [env (read (assoc (select-keys @state-atom [:eval-cache :reading-mem-cache])
+                             :projection-problems problems))
+            ;; opening that session may have narrowed what counts
+            scope (:file-scope @state-atom)]
+        (swap! state-atom assoc :declare-read-cache
+               {:stat-sig (cond-> stat-sig scope (rescope-signature scope)) :envelope env})
+        env))))
+
+(defn- record-change!
+  "Takes what a declaration change left in `env` (the file in its `:data`, the new
+   declaration graph and the re-read file in its metadata) into the graph and the
+   `declare read` cache of `state-atom`. Returns `{:data :after :stat :affected}`, what
+   the open sessions are brought up to date with."
+  [root state-atom env]
+  (let [{:kimun.declare/keys [after graph affected-files]} (meta env)
+        data (:data env)
+        rel (:file data)
+        new-st (file-stat root rel)]
+    (when graph
+      (swap! state-atom (fn [s]
+                          (-> s
+                              (assoc :decl-graph graph)
+                              (assoc-in [:decl-graph-stats rel] new-st)))))
+    (patch-declare-read-cache! state-atom rel new-st data after affected-files)
+    {:data data :after after :stat new-st :affected affected-files}))
+
+(defn add-declaration!
+  "Runs `(add warm)`, the command that adds a declaration, and when it added one brings
+   the graph, the `declare read` cache and the open sessions up to date. `warm` is
+   `{:eval-cache :decl-graph}`, to merge into the context of the command. Returns its
+   envelope."
+  [root state-atom add]
+  (let [graph (ensure-decl-graph! root state-atom)
+        env (add {:eval-cache (:eval-cache @state-atom) :decl-graph graph})]
+    (when (true? (get-in env [:data :added]))
+      (let [{:keys [data after stat affected]} (record-change! root state-atom env)]
+        (sync-sessions-after-add! root state-atom data after stat affected)
+        (current-signature! root state-atom)
+        (rescope! root state-atom)))
+    env))
+
+(defn remove-declaration!
+  "As `add-declaration!`, for the command that removes a declaration: every open session
+   is reloaded."
+  [root state-atom remove-command]
+  (let [graph (ensure-decl-graph! root state-atom)
+        {:keys [eval-cache reading-mem-cache sessions]} @state-atom
+        env (remove-command {:eval-cache eval-cache :decl-graph graph})]
+    (when (true? (get-in env [:data :removed]))
+      (record-change! root state-atom env)
+      (doseq [[sess-key entry] sessions]
+        (reload-session! root state-atom sess-key entry eval-cache reading-mem-cache))
+      (current-signature! root state-atom)
+      (rescope! root state-atom))
+    env))
 
 (defn close-sessions!
-  "Closes every open session held in `state-atom` (Datalevin included)."
+  "Closes every open session held in `state-atom` (databases included)."
   [state-atom]
   (let [sessions (:sessions @state-atom)]
     (swap! state-atom assoc :sessions {})
@@ -503,12 +613,12 @@
      :summary (db/summary db)}))
 
 (defn summary
-  "Counts of the live db of `session` (`kimun.kernel.graph.db/summary`)."
+  "Counts of the live db of `session` (`kimun.graph.interface.db/summary`)."
   [session]
   (db/summary (:db (session/snapshot session))))
 
 (defn sparql
   "Read-only SPARQL `query` over the live db of `session`
-   (`kimun.sparql.core/query`; `opts` `:contexts`, `:limit`)."
+   (`kimun.sparql.interface.sparql/query`; `opts` `:contexts`, `:limit`)."
   [session query opts]
   (sparql/query (:db (session/snapshot session)) query opts))

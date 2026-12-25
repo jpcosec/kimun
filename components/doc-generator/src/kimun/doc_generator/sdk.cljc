@@ -1,6 +1,6 @@
 (ns kimun.doc-generator.sdk
   "SDK functions of the generated files: preview, generate and write back."
-  (:require [kimun.base.interface.err :as err]
+  (:require [kimun.kernel.interface.err :as err]
             [kimun.declaration.interface :as declare]
             [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.host.interface :as host]

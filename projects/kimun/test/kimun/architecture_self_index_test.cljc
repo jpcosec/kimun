@@ -49,13 +49,13 @@
             layers (ev "(graph-order {:relation \"kimun.architecture/requires-ns\"})")]
         (testing "every component/base namespace belongs to a brick"
           (is (= (count files) (count ns->brick)))
-          (is (= "base" (get ns->brick "kimun.base.err")))
+          (is (= "kernel" (get ns->brick "kimun.kernel.err")))
           (is (= "rdf" (get ns->brick "kimun.rdf.turtle")))
           (is (= "cli" (get ns->brick "kimun.cli.main"))))
         (testing "requires-ns is acyclic, with base.err before cli.main"
           (is (vector? layers))
           (is (> (count layers) 5))
-          (let [base-idx (layer-index-of layers "kimun.base.err")
+          (let [base-idx (layer-index-of layers "kimun.kernel.err")
                 cli-idx (layer-index-of layers "kimun.cli.main")]
             (is (some? base-idx))
             (is (some? cli-idx))

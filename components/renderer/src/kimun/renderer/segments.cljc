@@ -416,18 +416,3 @@
    correspond to the template's."
   [template-or-descriptor sections]
   (into {} (owner-pairs (template-of template-or-descriptor) sections)))
-
-(defn- flatten-payload [payload prefix]
-  (if (map? payload)
-    (mapcat (fn [[k v]] (flatten-payload v (if (seq prefix) (str prefix "." k) (str k)))) payload)
-    [[prefix payload]]))
-
-(defn fields-of-section
-  "The rows v1's `sldb sections fields` prints: for every leaf of `payload`
-   (nested maps flattened with `.`), `{:field_path :value :owning_section}`,
-   kept when `section-path` is blank or is the section that owns the field."
-  [template-or-descriptor sections payload section-path]
-  (let [owners (field-owners template-or-descriptor sections)]
-    (vec (for [[path value] (flatten-payload payload "")
-               :when (or (str/blank? section-path) (= section-path (get owners path)))]
-           {:field_path path :value value :owning_section (get owners path)}))))
