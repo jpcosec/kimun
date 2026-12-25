@@ -388,7 +388,6 @@
                         root session retract-set changed
                         {:sources sources
                          :tol? tol?
-                         :watermark new-wm
                          :activity-fn (fn [touched delta-db]
                                         (watermark/prov-activity host/host
                                                               {:actor (or (:actor opts) "detector")
@@ -427,12 +426,7 @@
                     :reading-errors reading-errors})
 
                  ;; :rebuild or :full?
-                 (let [rdata (project-session/reading-assert-ops root sources all-files tol?)
-                       post-db-fn (project-session/projection-post-db-fn root sources)
-                       _ (session/reload! session {:sources sources
-                                                   :post-source-ops (:ops rdata)
-                                                   :post-db-fn post-db-fn
-                                                   :tolerant? tol?})
+                 (let [rdata (project-session/reload-from-disk! root session sources {:tol? tol?})
                        snap (session/snapshot session)
                        db-after (:db snap)
                        decl-errs (vec (or (:declaration-errors snap) []))

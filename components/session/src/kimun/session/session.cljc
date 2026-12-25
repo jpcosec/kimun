@@ -303,16 +303,28 @@
         (when (seq state-extra)
           (swap! target-state merge state-extra))))))
 
+(defn- marked
+  "`delta` with the watermark that goes with its `db`: its own, else the one the session
+   keeps. A db whose files are not known is stored without one, never with another's."
+  [{:keys [db watermark] :as delta} kept]
+  (let [wm (or watermark kept)]
+    (cond
+      (nil? db) delta
+      wm (assoc delta :watermark wm)
+      :else (assoc delta :full-sync? true))))
+
 (defn publish!
   "Publishes what the files say, the one place a session does: `delta` is `{:db
    :retract-sources :activity :watermark :full-sync?}`, without `:db` when only the
-   activity is new (the store builds on what it took before). A session without
-   store only keeps the activity; one that is not open takes nothing."
+   activity is new (the store builds on what it took before). A `db` travels with the
+   watermark of the files it was read from, in the same publication: the one of
+   `delta`, else the session's. A session without store only keeps the activity; one
+   that is not open takes nothing."
   [{:keys [state]} {:keys [db activity] :as delta}]
-  (let [{:keys [open? store]} @state]
+  (let [{:keys [open? store watermark]} @state]
     (cond
       (not open?) nil
-      store (graph-store/enqueue! store db (dissoc delta :db))
+      store (graph-store/enqueue! store db (dissoc (marked delta watermark) :db))
       activity (swap! state update :activities (fnil conj []) activity)))
   nil)
 
@@ -370,7 +382,8 @@
    `:tolerant?` (default false — isolate broken declarations and missing
    `:include-files` into `:declaration-errors`), `:store` (an open one of
    `kimun.graph-store.interface`, which `close!` releases; none: in memory), `:hydrated-db`,
-   `:watermark`, `:eval-cache` (the evaluations of declaration files to share, those
+   `:watermark` (of the files the db is read from; or a function that answers it once
+   they are read), `:eval-cache` (the evaluations of declaration files to share, those
    of the process by default), and `:skip-sync?` (do not publish the db it opens with)."
   ([] (open {}))
   ([{:keys [host root base-plugins sources include-files post-source-ops post-db-fn
@@ -408,25 +421,31 @@
                          :eval-cache eval-cache
                          :tolerant? (boolean tolerant?)}))
      (swap! state assoc :open? true :store store)
-     (when-not skip-sync?
-       (publish! session (cond-> {:db (:db @state) :full-sync? true}
-                           watermark (assoc :watermark watermark))))
+     (let [watermark (if (fn? watermark) (watermark) watermark)]
+       (when watermark
+         (swap! state assoc :watermark watermark))
+       (when-not skip-sync?
+         (publish! session {:db (:db @state) :full-sync? true})))
      session)))
 
 (defn reload!
   "Rebuilds the kernel DB and handlers of live `session` from its stored
    `:base-plugins` plus new `:sources`, `:include-files`, `:post-source-ops`, and
-   `:post-db-fn`, publishing it and keeping interactive session vars intact."
+   `:post-db-fn`, publishing it and keeping interactive session vars intact.
+   `:watermark`, as in `open`, is of the files now read; without it the db is stored
+   without one."
   ([session] (reload! session {}))
   ([{:keys [state host root base-plugins extra-fns eval-cache] :as session} opts]
    (let [tol? (if (contains? opts :tolerant?) (boolean (:tolerant? opts)) (boolean (:tolerant? @state)))
          staging (atom {:db (db/empty-db) :handlers {} :hook-fns {} :declaration-errors [] :tolerant? tol?})]
      (populate-state! staging host root extra-fns
                       (assoc opts :base-plugins base-plugins :tolerant? tol? :live-state state :eval-cache eval-cache))
-     (let [{:keys [db]}
+     (let [watermark (if (fn? (:watermark opts)) ((:watermark opts)) (:watermark opts))
+           {:keys [db]}
            (swap! state (fn [s]
                           (-> s
-                              (dissoc :file-db :session-steps)
+                              (dissoc :file-db :session-steps :watermark)
+                              (cond-> watermark (assoc :watermark watermark))
                               (assoc :db (:db @staging)
                                      :handlers (:handlers @staging)
                                      :hook-fns (:hook-fns @staging)
@@ -469,7 +488,7 @@
    (the work counts of the last incremental one), each only when there is one."
   [{:keys [state]}]
   (select-keys @state [:projection-report :projection-ids :projection-linked
-                       :projection-roundtrips :reading-rows :watermark :last-sync]))
+                       :projection-roundtrips :reading-rows :watermark :problems-file :last-sync]))
 
 (defn remember!
   "Keeps in `session` what an incremental sync learnt: `learnt`, entries of

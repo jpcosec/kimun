@@ -100,14 +100,32 @@
           (map (fn [f] {:file f :text (slurp (str (fs/path root f)))})
                local-rels))))
 
+(def ^:dynamic *read*
+  "An atom `{path text}` with what `project-reader` has read, nil outside `reading-once`."
+  nil)
+
 (defn project-reader
   "Returns `(fn [relative-path] text-or-nil)` safely scoped under `root`."
   [root]
-  (fn [rel]
-    (let [f (fs/path root rel)]
-      (when (fs/regular-file? f)
-        (try (slurp (str f))
-             (catch java.io.IOException _ nil))))))
+  (let [read (fn [rel]
+               (let [f (fs/path root rel)]
+                 (when (fs/regular-file? f)
+                   (try (slurp (str f))
+                        (catch java.io.IOException _ nil)))))]
+    (fn [rel]
+      (if-let [seen *read*]
+        (if (contains? @seen rel)
+          (get @seen rel)
+          (let [text (read rel)]
+            (swap! seen assoc rel text)
+            text))
+        (read rel)))))
+
+(defmacro ^:private reading-once
+  "Runs `body` reading each file once, so that readers, projections and the watermark
+   see the same content."
+  [& body]
+  `(binding [*read* (atom {})] ~@body))
 
 (defn- walk-files
   "Non-hidden/project files relative to `root`, excluding `.git` and `.kimun`."
@@ -201,7 +219,7 @@
 
 (declare projection-post-db-fn database-dir branch)
 
-(defn- problems-file
+(defn- problems-file-of
   "Where the problems of the documents of the database of `root` are kept."
   [root]
   (fs/path (database-dir root) (str "problems-" (str/replace (branch root) #"[^\w.-]" "_") ".edn")))
@@ -217,8 +235,8 @@
    that did not change."
   [root session]
   (when (= :database (session/backend-kind session))
-    (let [{:keys [watermark reading-rows projection-report]} (session/remembered session)
-          file (problems-file root)
+    (let [{:keys [watermark reading-rows projection-report problems-file]} (session/remembered session)
+          file (or problems-file (problems-file-of root))
           tmp (str file ".tmp-" (System/nanoTime))]
       (try (fs/create-dirs (fs/parent file))
            (spit tmp (pr-str {:state (state-of watermark)
@@ -235,7 +253,7 @@
    that keeps the watermark `wm`, nil when unknown: the process may have died between
    writing one and the other."
   [root wm]
-  (try (let [saved (edn/read-string (slurp (str (problems-file root))))]
+  (try (let [saved (edn/read-string (slurp (str (problems-file-of root))))]
          (when (= (:state saved) (state-of wm)) saved))
        (catch Exception _ nil)))
 
@@ -353,6 +371,28 @@
   (when readers-cache
     (reset! readers-cache {:readers (vec (:readers rdata)) :exclude (:exclude rdata)})))
 
+(defn reload-from-disk!
+  "Reloads the live `session` of `root` from `sources` and every document: the db is
+   stored with the watermark of what was read, and the problems with it. `opts`:
+   `:no-reading`, `:tol?`, `:cache-opts`, `:readers-cache`. Returns what
+   `reading-assert-ops` answered, nil with `:no-reading`."
+  [root session sources {:keys [no-reading tol? cache-opts readers-cache]}]
+  (reading-once
+   (let [before (when (and (not no-reading) (= :database (session/backend-kind session)))
+                  (watermark/compute host/host root sources (repo-files root)))
+         rdata (when-not no-reading
+                 (reading-assert-ops root sources nil tol? cache-opts))]
+     (when-not no-reading
+       (remember-readers! readers-cache rdata))
+     (session/reload! session (cond-> {:sources sources
+                                       :post-source-ops (:ops rdata)
+                                       :post-db-fn (when-not no-reading
+                                                     (projection-post-db-fn root sources cache-opts))
+                                       :tolerant? tol?}
+                                before (assoc :watermark #(watermark/as-read host/host before @*read*))))
+     (keep-reading-rows! root session (:reading-errors rdata))
+     rdata)))
+
 (defn apply-incremental-files!
   "The one incremental sync of project files into a live `session`: retracts the
    `:observed` propositions of `retract-set`, re-reads `changed-vec` with the
@@ -361,13 +401,18 @@
    documents and replaces the projection propositions. Declarations are not
    re-evaluated. The engine gets an exact per-file delta: every file whose
    propositions may differ is retracted and its propositions in `db-after` sent.
-   `:activity-fn` `(fn [touched delta-db])` builds the `prov:Activity` of the delta
-   and `:watermark` is stored with it. Returns `{:db-after :delta-db :touched
+   `:activity-fn` `(fn [touched delta-db])` builds the `prov:Activity` of the delta.
+   The watermark the session keeps is brought up to date with the files read, and
+   stored with the delta. Returns `{:db-after :delta-db :touched
    :reading-errors :work}`; `:work` `{:files-read :retracted :projection-docs
    :full-ingest :touched}` is also kept in the session state as `:last-sync`, so
    a fall back to reading everything is visible (`:full-ingest` names why)."
-  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn watermark]}]
-  (let [db0 (session/file-db session)
+  [root session retract-set changed-vec {:keys [sources readers-cache tol? cache-opts activity-fn]}]
+  (reading-once
+  (let [kept-wm (:watermark (session/remembered session))
+        before (when kept-wm
+                 (watermark/observe host/host root kept-wm (concat retract-set changed-vec)))
+        db0 (session/file-db session)
         retract-set (set retract-set)
         db-retracted (db/retract-source-files db0 retract-set)
         cached-rs (when readers-cache @readers-cache)
@@ -385,7 +430,12 @@
         {db-after :db proj-files :files state-extra :state-extra proj-work :work}
         (refresh-projections root (or sources (project-sources root)) db-read (or cache-opts {})
                              (session/remembered session) (set changed-vec) (remove (set changed-vec) retract-set))
-        touched (into retract-set proj-files)
+        ;; what a changed file shares with another now belongs to that other one
+        inherited (let [was (into #{} (comp (filter #(contains? retract-set (db/prop-source-file %))) (map :id))
+                                  (:propositions db0))]
+                    (into #{} (comp (filter #(was (:id %))) (keep db/prop-source-file))
+                          (:propositions db-retracted)))
+        touched (-> retract-set (into proj-files) (into inherited))
         kept (if (= retract-set touched)
                db-retracted
                (db/retract-source-files db0 touched))
@@ -397,9 +447,10 @@
         delta-db (when (seq delta-props)
                    (assoc db-after
                           :propositions delta-props
-                          :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))]
+                          :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) delta-props)))
+        mark (when before (watermark/as-read host/host before @*read*))]
     (session/remember! session
-                       (assoc (cond-> state-extra watermark (assoc :watermark watermark))
+                       (assoc (cond-> state-extra mark (assoc :watermark mark))
                               :reading-rows
                               (into (into [] (remove (comp (into retract-set changed-vec) :path))
                                           (:reading-rows (session/remembered session)))
@@ -410,11 +461,11 @@
                                                     :delta-db delta-db
                                                     :seq-offset (count (:propositions kept))}
                                              activity-fn (assoc :activity (activity-fn touched delta-db))
-                                             watermark (assoc :watermark watermark)))
+                                             mark (assoc :watermark mark)))
      :delta-db delta-db
      :touched touched
      :reading-errors (vec (:reading-errors rdata))
-     :work (do (save-problems! root session) work)}))
+     :work (do (save-problems! root session) work)})))
 
 (defn projection-post-db-fn
   "Returns a `:post-db-fn` callback for `session/open` and `session/reload!`
@@ -514,7 +565,9 @@
                                        :skip-sync? true
                                        :state-extra (cond-> {:engine-mode :noop
                                                              :reading-rows (:reading known)
-                                                             :watermark new-wm}
+                                                             :problems-file (problems-file-of root)
+                                                             ;; the one stored, which says the same files
+                                                             :watermark old-wm}
                                                       (seq (:findings known))
                                                       (assoc :projection-report {:findings (:findings known)}))))]
             (reset! session-box s)
@@ -526,56 +579,44 @@
           (and (= :incremental-files mode) hdb)
           (let [retract-set (into (:deleted-files diff) (:changed-files diff))
                 changed-vec (vec (sort (:changed-files diff)))
-                db-retracted (db/retract-source-files hdb retract-set)
                 cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
-                rdata (reading-assert-ops root sources changed-vec tol? cache-opts)
-                _ (remember-readers! readers-cache rdata)
-                rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                         (reading-cache/open-cache root sources
-                                                   (cond-> {:no-disk-write? true}
-                                                     (:reading-mem-cache opts) (assoc :mem-cache (:reading-mem-cache opts)))))
-                ing (when (and (seq changed-vec) (seq (db/projections db-retracted)))
-                      (typed-document/ingest-project db-retracted changed-vec (project-reader root)
-                                                 (cond-> {:roundtrip? false}
-                                                   (:cache-opt rcache) (assoc :cache (:cache-opt rcache)))))
-                _ (when rcache ((:flush! rcache)))
-                delta-ops (vec (concat (:ops rdata) (:ops ing)))
-                db-after (db/transact db-retracted host/host delta-ops)
-                delta-seed (assoc (db/empty-db) :relations (:relations db-retracted))
-                delta-db (db/transact delta-seed host/host delta-ops)
-                activity (watermark/prov-activity host/host
-                                               {:actor (or (:actor opts) "kimun")
-                                                :retract-sources retract-set
-                                                :asserted-ids (mapv :id (:propositions delta-db))
-                                                :used-hashes (select-keys (:files new-wm) (vec retract-set))})
-                unchanged (fn [rows] (into [] (remove (comp retract-set :path)) rows))
-                findings (into (unchanged (:findings known)) (:findings ing))
-                state-extra (cond-> {:engine-mode :incremental-files
-                                     :reading-rows (into (unchanged (:reading known)) (:reading-errors rdata))
-                                     :changed-files changed-vec
-                                     :deleted-files (vec (sort (:deleted-files diff)))
-                                     :watermark new-wm}
-                              (or ing (seq findings))
-                              (assoc :projection-report (assoc (dissoc ing :ops :docs) :findings findings)))
+                _ (remember-readers! readers-cache
+                                     (reading-assert-ops root sources [] tol? cache-opts))
                 s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
-                                       :hydrated-db db-after
+                                       :hydrated-db hdb
                                        :skip-sync? true
-                                       :state-extra state-extra))]
-            (reset! session-box s)
-            (session/publish! s {:retract-sources retract-set
-                                 :db db-after
-                                 :activity activity
-                                 :watermark new-wm})
-            (save-problems! root s)
+                                       :state-extra (cond-> {:engine-mode :incremental-files
+                                                             :reading-rows (:reading known)
+                                                             :problems-file (problems-file-of root)
+                                                             :changed-files changed-vec
+                                                             :deleted-files (vec (sort (:deleted-files diff)))
+                                                             :watermark old-wm}
+                                                      (seq (:findings known))
+                                                      (assoc :projection-report {:findings (:findings known)}))))
+                _ (reset! session-box s)
+                ;; the same sync a live session does with the files that changed
+                synced (apply-incremental-files!
+                        root s retract-set changed-vec
+                        {:sources sources
+                         :readers-cache readers-cache
+                         :tol? tol?
+                         :cache-opts cache-opts
+                         :activity-fn (fn [touched delta-db]
+                                        (watermark/prov-activity host/host
+                                                                 {:actor (or (:actor opts) "kimun")
+                                                                  :retract-sources touched
+                                                                  :asserted-ids (mapv :id (:propositions delta-db))
+                                                                  :used-hashes (select-keys (:files new-wm) (vec touched))}))})]
             {:root root
-             :reading-errors (vec (or (:reading-errors rdata) []))
+             :reading-errors (:reading-errors synced)
              :declaration-errors (:declaration-errors (session/snapshot s))
              :session s})
 
           :else
-          (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
+          (reading-once
+           (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (reading-assert-ops root sources all-files tol? cache-opts)
                 _ (remember-readers! readers-cache rdata)
                 s (session/open (assoc base-opts
@@ -583,16 +624,16 @@
                                        :sources sources
                                        :post-source-ops (:ops rdata)
                                        :post-db-fn (projection-post-db-fn root sources cache-opts)
-                                       :watermark new-wm
+                                       :watermark #(watermark/as-read host/host new-wm @*read*)
                                        :state-extra {:engine-mode :rebuild
                                                      :reading-rows (vec (:reading-errors rdata))
-                                                     :watermark new-wm}))]
+                                                     :problems-file (problems-file-of root)}))]
             (reset! session-box s)
             (save-problems! root s)
             {:root root
              :reading-errors (vec (or (:reading-errors rdata) []))
              :declaration-errors (:declaration-errors (session/snapshot s))
-             :session s})))
+             :session s}))))
       (catch Throwable t
         ;; once a session has the store, closing it releases it
         (try (if-let [s @session-box]
@@ -625,17 +666,12 @@
          synced-files (or (:synced-files-atom opts) (atom #{}))
          full-reload! (fn []
                         (when-let [s @session-box]
-                          (let [srcs (project-sources root)
-                                rdata (when-not (:no-reading opts)
-                                        (reading-assert-ops root srcs nil tol? cache-opts))]
-                            (when-not (:no-reading opts)
-                              (remember-readers! readers-cache rdata))
+                          (let [srcs (project-sources root)]
                             (reset! synced-files #{})
-                            (session/reload! s {:sources srcs
-                                                :post-source-ops (:ops rdata)
-                                                :post-db-fn (projection-post-db-fn root srcs cache-opts)
-                                                :tolerant? tol?})
-                            (keep-reading-rows! root s (:reading-errors rdata)))))
+                            (reload-from-disk! root s srcs {:no-reading (:no-reading opts)
+                                                            :tol? tol?
+                                                            :cache-opts cache-opts
+                                                            :readers-cache readers-cache}))))
          reload-fn (fn
                      ([] (full-reload!))
                      ([changed-paths]

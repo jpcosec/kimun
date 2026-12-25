@@ -453,21 +453,12 @@
 (defn- reload-session!
   "Reloads open resident `session` from current disk `root` sources and syncs its `:stat-sig`."
   [root state-atom sess-key {:keys [session readers-cache]} eval-cache reading-mem-cache]
-  (let [srcs (project-session/project-sources root)
-        tol? (:tolerant sess-key)
-        rdata (when-not (:no-reading sess-key)
-                (project-session/reading-assert-ops root srcs nil tol?
-                                                 {:eval-cache eval-cache
-                                                  :reading-mem-cache reading-mem-cache}))]
-    (when-not (:no-reading sess-key)
-      (project-session/remember-readers! readers-cache rdata))
-    (session/reload! session {:sources srcs
-                              :post-source-ops (:ops rdata)
-                              :post-db-fn (when-not (:no-reading sess-key)
-                                            (project-session/projection-post-db-fn root srcs {:reading-mem-cache reading-mem-cache}))
-                              :tolerant? tol?})
-    (project-session/keep-reading-rows! root session (:reading-errors rdata))
-    (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom))))
+  (project-session/reload-from-disk! root session (project-session/project-sources root)
+                                     {:no-reading (:no-reading sess-key)
+                                      :tol? (:tolerant sess-key)
+                                      :cache-opts {:eval-cache eval-cache :reading-mem-cache reading-mem-cache}
+                                      :readers-cache readers-cache})
+  (swap! state-atom assoc-in [:sessions sess-key :stat-sig] (current-signature! root state-atom)))
 
 (defn- sync-sessions-after-add!
   "Updates open resident sessions after `declare add` succeeded on `rel-file`,

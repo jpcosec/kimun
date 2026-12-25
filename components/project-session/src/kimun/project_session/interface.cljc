@@ -32,25 +32,10 @@
   [& args]
   (apply impl/project-sources args))
 
-(defn projection-post-db-fn
-  "Returns a `:post-db-fn` callback for `session/open` and `session/reload!` that ingests linked projection documents when `def-projection` specs exist, reusing git-blob cache when available."
-  [& args]
-  (apply impl/projection-post-db-fn args))
-
-(defn reading-assert-ops
-  "Computes `:assert` transaction ops emitted by `(reading ...)` readers under `root`."
-  [& args]
-  (apply impl/reading-assert-ops args))
-
 (defn repo-files
   "Lists candidate project files using git tracked+untracked files when inside a repository, otherwise walking the directory tree."
   [& args]
   (apply impl/repo-files args))
-
-(defn remember-readers!
-  "Keeps in `readers-cache` the compiled readers of `rdata`, none when it has none; a nil cache means they are not known."
-  [& args]
-  (apply impl/remember-readers! args))
 
 (defn warnings
   "The warnings of the open session `info`, with what its engine could not store up to now."
@@ -87,6 +72,6 @@
   [& args]
   (apply impl/eval-rw args))
 
-(defn keep-reading-rows! "Delegates to `kimun.project-session.core/keep-reading-rows!`; see the component interface." [& args] (apply impl/keep-reading-rows! args))
-
 (defn projection-problems "Delegates to `kimun.project-session.core/projection-problems`; see the component interface." [& args] (apply impl/projection-problems args))
+
+(defn reload-from-disk! "Delegates to `kimun.project-session.core/reload-from-disk!`; see the component interface." [& args] (apply impl/reload-from-disk! args))

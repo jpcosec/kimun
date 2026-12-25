@@ -21,3 +21,14 @@
    :retract-sources :asserted-ids :used-hashes}`."
   [host activity]
   (core/prov-activity host activity))
+
+(defn observe
+  "`wm` with the entries of `paths` as the files under `root` are now: what a sync takes
+   before reading them."
+  [host root wm paths]
+  (core/observe host root wm paths))
+
+(defn as-read
+  "`wm` saying, for every path of `read` (`{path text}`), the text that was read."
+  [host wm read]
+  (core/as-read host wm read))

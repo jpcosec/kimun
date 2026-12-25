@@ -211,6 +211,16 @@
              -1
              (vec (:propositions db))))
 
+(defn- also-read-from
+  "`p` saying it was also read from `source`: `:sources` lists every file of an
+   `:observed` proposition once two say it."
+  [p source]
+  (let [known (or (not-empty (:sources p)) (some-> (:source p) vector))]
+    (if (and (= :observed (:how p)) (:path source) known
+             (not-any? #(= (:path source) (:path %)) known))
+      (assoc p :sources (conj (vec known) source))
+      p)))
+
 (defn- apply-assert
   "Asserts a proposition into `db`, deduplicating by canonical `:id`: a repeated
    one keeps its first `:at`, `:how` and `:by`, and appends the new position (and
@@ -225,12 +235,13 @@
         _ (check-assert-rab! db r-str ctx-str b' at)
         id (canon/digest host {:r r-str :a a' :b b' :context ctx-str})]
     (if-let [idx (get-in db [:prop-index id])]
-      (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
-        (let [entry (cond-> (merge (or at {}) {:how how :by by})
-                      (:replaces op) (assoc :replaces (:replaces op) :rev (inc (max-prop-rev db)))
-                      (:reason op) (assoc :reason (:reason op)))]
-          (update-in db [:propositions idx :also-at] (fnil conj []) entry))
-        db)
+      (let [db (update-in db [:propositions idx] also-read-from (:source op))]
+        (if (or (some? at) (some? (:replaces op)) (some? (:reason op)))
+          (let [entry (cond-> (merge (or at {}) {:how how :by by})
+                        (:replaces op) (assoc :replaces (:replaces op) :rev (inc (max-prop-rev db)))
+                        (:reason op) (assoc :reason (:reason op)))]
+            (update-in db [:propositions idx :also-at] (fnil conj []) entry))
+          db))
       (let [idx (count (:propositions db))
             max-rev (when (:replaces op) (max-prop-rev db))
             prop (cond-> (merge {:r r-str :a a' :b b' :context ctx-str :at at :id id :how how :by by}
@@ -670,18 +681,35 @@
     (get-in p [:at :file])
     (or (get-in p [:source :path]) (get-in p [:at :file]))))
 
+(defn- without-files
+  "The `:observed` proposition `p` once the files of `drop-set` say nothing: nil
+   when no other file says it, else `p` as the remaining ones do."
+  [p drop-set]
+  (let [said (fn [path] (contains? drop-set path))
+        sources (or (not-empty (:sources p)) [{:path (prop-source-file p)}])
+        left (into [] (remove (comp said :path)) sources)]
+    (cond
+      (= (count left) (count sources)) p
+      (empty? left) nil
+      :else (let [also (into [] (remove (comp said :file)) (:also-at p))
+                  moved? (said (get-in p [:at :file]))]
+              (cond-> (assoc p :sources left :source (first left))
+                (seq (:also-at p)) (assoc :also-at (cond-> also (and moved? (seq also)) (subvec 1)))
+                (and moved? (seq also)) (assoc :at (dissoc (first also) :how :by :rev :replaces :reason)))))))
+
 (defn retract-source-files
-  "Returns `db` with every `:observed` proposition originating from a path in
-   `paths` removed and `:prop-index` rebuilt cleanly (leaving `:declared`
-   propositions untouched)."
+  "Returns `db` with what the files of `paths` said taken out of its `:observed`
+   propositions, dropping the ones no other file says, and `:prop-index` rebuilt
+   (leaving `:declared` propositions untouched)."
   [db paths]
   (let [drop-set (set paths)]
     (if (empty? drop-set)
       db
       (let [kept (into []
-                       (remove (fn [p]
-                                 (and (= :observed (:how p))
-                                      (contains? drop-set (prop-source-file p)))))
+                       (keep (fn [p]
+                               (if (= :observed (:how p))
+                                 (without-files p drop-set)
+                                 p)))
                        (:propositions db))
             idx (into {} (map-indexed (fn [i p] [(:id p) i])) kept)]
         (assoc db :propositions kept :prop-index idx)))))
