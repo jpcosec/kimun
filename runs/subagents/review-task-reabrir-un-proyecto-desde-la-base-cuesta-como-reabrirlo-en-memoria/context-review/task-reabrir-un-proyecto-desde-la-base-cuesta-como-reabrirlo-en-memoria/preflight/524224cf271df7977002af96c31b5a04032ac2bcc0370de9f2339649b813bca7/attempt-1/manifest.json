@@ -1,0 +1,28 @@
+{
+  "key": "task-reabrir-un-proyecto-desde-la-base-cuesta-como-reabrirlo-en-memoria",
+  "kind": "preflight",
+  "input_sha256": "524224cf271df7977002af96c31b5a04032ac2bcc0370de9f2339649b813bca7",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T00:42:15+00:00",
+  "finished": "2026-12-25T00:42:34+00:00"
+}

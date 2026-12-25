@@ -1,0 +1,9 @@
+{
+  "key": "task-reabrir-un-proyecto-desde-la-base-cuesta-como-reabrirlo-en-memoria",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "524224cf271df7977002af96c31b5a04032ac2bcc0370de9f2339649b813bca7",
+  "output_sha256": "08906ab7a44aee172e88949786dcf0eb857298e998c3d56ba58e64db57b49976",
+  "start": "2026-12-25T00:42:15+00:00",
+  "end": "2026-12-25T00:42:34+00:00"
+}
