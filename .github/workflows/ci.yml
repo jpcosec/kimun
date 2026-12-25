@@ -23,6 +23,14 @@ jobs:
       - uses: turtlequeue/setup-babashka@v1.7.0
         with:
           babashka-version: ${{ steps.bb.outputs.version }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: libs-${{ runner.os }}-${{ hashFiles('**/deps.edn', 'bb.edn', 'versions.edn') }}
+          restore-keys: libs-${{ runner.os }}-
+      - run: scripts/fetch_libs.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -72,6 +80,14 @@ jobs:
       - uses: turtlequeue/setup-babashka@v1.7.0
         with:
           babashka-version: ${{ steps.bb.outputs.version }}
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: libs-${{ runner.os }}-${{ hashFiles('**/deps.edn', 'bb.edn', 'versions.edn') }}
+          restore-keys: libs-${{ runner.os }}-
+      - run: scripts/fetch_libs.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

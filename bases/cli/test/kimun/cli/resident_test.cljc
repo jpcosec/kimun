@@ -356,7 +356,7 @@
                       (mapv (fn [_] (future (run-cli root env "declare" "read" "--format" "json"))))
                       (mapv deref))]
         (doseq [r runs]
-          (is (= 0 (:exit r)) (:err r))
+          (is (= 0 (:exit r)) (pr-str r))
           (is (= "" (cli-stderr r)) "none gave up"))
         (is (= 1 (count (ktu/service-processes rdir))) "the ones that lost the lock are gone"))
       (finally (tear-down! root rdir)))))
