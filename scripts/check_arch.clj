@@ -33,7 +33,10 @@
 
 (def interface-exceptions
   "Interface definitions that stay without a use outside their brick, each with its reason."
-  {"kimun.capabilities.interface/what-if" "único enlace a `ontology-bridge`, aún sin conectar: sin él `poly check` da el brick por sobrante"})
+  {"kimun.capabilities.interface/what-if" "único enlace a `ontology-bridge`, aún sin conectar: sin él `poly check` da el brick por sobrante"
+   "kimun.scxml.interface/machine" "lo usa legos (otro repo): lee una máquina para decir qué eventos acepta un estado"
+   "kimun.scxml.interface/check-machine" "lo usa legos (otro repo): comprueba la estructura de su máquina de turnos"
+   "kimun.semantic-engine.interface.semantic-engine/close" "lo usa legos (otro repo): detiene el motor que abrió al terminar un turno"})
 
 (def ^:private sources-glob
   "Where code that can name an interface lives, as `[dir glob]` under the repo root."
