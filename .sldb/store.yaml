@@ -267,13 +267,10 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-las-interfaces-muestran-solo-lo-que-otro-brick-usa.md
   - desk/tasks/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias.md
   - desk/tasks/task-workspace-y-session-son-duenos-de-su-estado.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-las-interfaces-muestran-solo-lo-que-otro-brick-usa/preflight-1.md
-    name: review-task-las-interfaces-muestran-solo-lo-que-otro-brick-usa-preflight-1
   - path: desk/reviews/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias/preflight-1.md
     name: review-task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias-preflight-1
   - path: desk/reviews/task-workspace-y-session-son-duenos-de-su-estado/preflight-1.md
