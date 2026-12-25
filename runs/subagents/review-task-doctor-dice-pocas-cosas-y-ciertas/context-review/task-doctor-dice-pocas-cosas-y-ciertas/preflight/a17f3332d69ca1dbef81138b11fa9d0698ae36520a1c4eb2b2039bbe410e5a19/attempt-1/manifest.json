@@ -1,0 +1,28 @@
+{
+  "key": "task-doctor-dice-pocas-cosas-y-ciertas",
+  "kind": "preflight",
+  "input_sha256": "a17f3332d69ca1dbef81138b11fa9d0698ae36520a1c4eb2b2039bbe410e5a19",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T09:45:48+00:00",
+  "finished": "2026-12-25T09:46:05+00:00"
+}
