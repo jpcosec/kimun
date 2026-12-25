@@ -1,0 +1,28 @@
+{
+  "key": "task-las-consultas-datalog-tienen-un-brick-sobre-database",
+  "kind": "preflight",
+  "input_sha256": "8ab55dddef12cf15166d321184d67a94b2fe88f5f4e6fb10a1a171406284f4f8",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T03:09:38+00:00",
+  "finished": "2026-12-25T03:09:55+00:00"
+}

@@ -1,0 +1,28 @@
+{
+  "key": "task-se-borra-el-evaluador-de-formas-de-session-repl",
+  "kind": "preflight",
+  "input_sha256": "e83fe9b017691c6eef2ebd8770f9ddb9590ba0edb59afcfc69c06f062a437c8b",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T03:09:19+00:00",
+  "finished": "2026-12-25T03:09:25+00:00"
+}
