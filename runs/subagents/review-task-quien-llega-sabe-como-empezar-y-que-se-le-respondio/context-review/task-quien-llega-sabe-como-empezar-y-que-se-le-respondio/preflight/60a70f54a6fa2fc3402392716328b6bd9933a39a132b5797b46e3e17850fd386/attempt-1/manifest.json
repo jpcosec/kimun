@@ -1,0 +1,28 @@
+{
+  "key": "task-quien-llega-sabe-como-empezar-y-que-se-le-respondio",
+  "kind": "preflight",
+  "input_sha256": "60a70f54a6fa2fc3402392716328b6bd9933a39a132b5797b46e3e17850fd386",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T10:47:38+00:00",
+  "finished": "2026-12-25T10:47:49+00:00"
+}

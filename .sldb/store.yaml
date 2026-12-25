@@ -271,6 +271,7 @@ include:
   - desk/tasks/task-guardar-revertir-y-consultar-dicen-lo-que-paso.md
   - desk/tasks/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro.md
   - desk/tasks/task-doctor-dice-pocas-cosas-y-ciertas.md
+  - desk/tasks/task-quien-llega-sabe-como-empezar-y-que-se-le-respondio.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-eval-ve-los-documentos-que-cambiaron/preflight-1.md
@@ -281,6 +282,8 @@ include:
     name: review-task-doctor-dice-pocas-cosas-y-ciertas-preflight-1
   - path: desk/reviews/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro/preflight-1.md
     name: review-task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro-preflight-1
+  - path: desk/reviews/task-quien-llega-sabe-como-empezar-y-que-se-le-respondio/preflight-1.md
+    name: review-task-quien-llega-sabe-como-empezar-y-que-se-le-respondio-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
