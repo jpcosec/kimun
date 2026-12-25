@@ -269,6 +269,7 @@ include:
   paths:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-las-interfaces-muestran-solo-lo-que-otro-brick-usa.md
+  - desk/tasks/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
@@ -283,6 +284,8 @@ include:
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-preflight-4
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/bundle-1.md
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-bundle-1
+  - path: desk/reviews/task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias/preflight-1.md
+    name: review-task-guardar-desde-la-web-no-pisa-cambios-ni-queda-a-medias-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
