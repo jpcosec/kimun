@@ -269,6 +269,7 @@ include:
   paths:
   - desk/tasks/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica.md
   - desk/tasks/task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog.md
+  - desk/tasks/task-la-sesion-habla-con-graph-store-y-se-borra-enginestore.md
 - model: ReviewDoc
   paths:
   - path: desk/reviews/task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica/preflight-1.md
@@ -277,6 +278,8 @@ include:
     name: review-task-un-solo-evaluador-de-declaraciones-declaration-evalua-y-session-aplica-preflight-2
   - path: desk/reviews/task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog/preflight-1.md
     name: review-task-las-consultas-pasan-a-graph-query-y-se-borra-el-evaluador-datalog-preflight-1
+  - path: desk/reviews/task-la-sesion-habla-con-graph-store-y-se-borra-enginestore/preflight-1.md
+    name: review-task-la-sesion-habla-con-graph-store-y-se-borra-enginestore-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:

@@ -1,0 +1,28 @@
+{
+  "key": "task-la-sesion-habla-con-graph-store-y-se-borra-enginestore",
+  "kind": "preflight",
+  "input_sha256": "b89494efac0af27c2dfa11df79b3137341fae30680ec315407a62df5476db79e",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T04:37:51+00:00",
+  "finished": "2026-12-25T04:38:08+00:00"
+}
