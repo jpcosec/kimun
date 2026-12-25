@@ -316,6 +316,40 @@
       (finally
         (fs/delete-tree dir)))))
 
+(deftest assert-all-writes-several-propositions-in-one-activity-per-file
+  ;; one write (and one reload) per declaration file, whatever the number of propositions
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+      (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+      (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+      (is (true? (:ok (run-eval "(declare-add! \"kimun/model.clj\" \"(relation explica \\\"A explica B.\\\")\")"))))
+      (let [res (run-eval (str "(assert-all! [{:r 'explica :a 'guia.intro :b 'demo.core}"
+                               "              {:r 'explica :a 'guia.uso :b 'demo.core :reason \"second\"}"
+                               "              {:r 'demo.model/explica :a 'guia.otra :b 'demo.core :context \"notas.aparte\"}]"
+                               "             {:by \"alice\" :reason \"reviewed\" :group \"batch-test\"})"))
+            v (get-in res [:data :value])
+            model (slurp (str (fs/path dir "kimun" "model.clj")))]
+        (is (true? (:ok res)) (pr-str (:error res)))
+        (is (= 3 (count (:ids v))) (pr-str v))
+        (is (= #{"kimun/model.clj" "kimun/notas/aparte.clj"} (set (:files v))))
+        (is (= 2 (count (:activities v))) "one activity per file, not per proposition")
+        (is (re-find #":reason \"reviewed\"\} \(explica guia\.intro demo\.core\)" model))
+        (is (re-find #":reason \"second\"\} \(explica guia\.uso demo\.core\)" model))
+        (is (str/includes? (slurp (str (fs/path dir "kimun" "notas" "aparte.clj"))) "guia.otra"))
+        (let [id (first (:ids v))
+              res2 (run-eval (str "(assert-all! [{:r 'explica :a 'guia.intro :b 'demo.cli :replaces \"" id "\"}] {:by \"alice\" :group \"batch-test\"})"))]
+          (is (true? (:ok res2)) (pr-str (:error res2)))
+          (is (str/includes? (slurp (str (fs/path dir "kimun" "model.clj"))) (str ":replaces \"" id "\"")))))
+      (testing "a form that does not evaluate writes nothing"
+        (let [before (slurp (str (fs/path dir "kimun" "model.clj")))
+              bad (run-eval "(assert-all! [{:r 'explica :a 'guia.x :b 'demo.core} {:r 'no-existe :a 'guia.y :b 'demo.core}] {:by \"alice\"})")]
+          (is (false? (:ok bad)))
+          (is (= before (slurp (str (fs/path dir "kimun" "model.clj")))))))
+      (finally
+        (fs/delete-tree dir)))))
+
 (deftest assert-persists-across-reload-and-retract-removes-it
   ;; K5: assert! persists a session assertion as a declaration through the
   ;; K1 funnel (survives reload!, revertable); assert-prop stays scratch.

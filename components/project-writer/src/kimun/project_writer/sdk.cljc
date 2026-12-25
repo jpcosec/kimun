@@ -90,6 +90,12 @@
     :read-only false
     :doc "Persist a proposition asserted in the session: validate {:r :a :b} (a declared relation; symbols are terms) and declare (r a b) in the declaration file of the proposition's context (kimun/<context path>.clj, created with (ns ctx \"…\") when missing; :context or :to override), signed ^{:by author :at now :reason …} through the K1 activity funnel (op :assert!). It survives reload! like any declaration; assert-prop, by contrast, is session-only scratch and reload! drops it. :by/:actor, :reason and :group pass to the activity; the answer is the declare-add! answer (:file :form :added :content-hash :activity) plus :persisted true, :id and :proposition."
     :example "(assert! {:r 'explica :a 'guia.intro :b 'demo.core} {:by \"jp\" :reason \"reviewed\"})"}
+   {:name "assert-all!"
+    :signature "(assert-all! [{:r r :a a :b b :context ctx :reason why :replaces id} ...] {:by author :actor author :reason why :group g})"
+    :category "authoring"
+    :read-only false
+    :doc "Persist several propositions as assert! does, with one write (one activity, one reload) per declaration file instead of one per proposition. Each proposition may carry its own :context (or :to), :reason and :replaces; the options give the author, the group and the default reason. Nothing is written to a file whose forms do not all evaluate. Answers {:persisted true :ids [...] :files [...] :activities [...] :propositions [...]}: the propositions that were new, as the graph has them."
+    :example "(assert-all! [{:r 'explica :a 'guia.intro :b 'demo.core} {:r 'explica :a 'guia.uso :b 'demo.cli}] {:by \"jp\" :reason \"reviewed\"})"}
    {:name "delete-file!"
     :signature "(delete-file! path) | (delete-file! path {:actor a :reason r :group g})"
     :category "authoring"
@@ -309,20 +315,22 @@
         ;; through writer/add-declaration! (the K1 activity funnel), so it survives
         ;; reload!, is versioned by git and can be reverted with revert!.
         ;; retract! removes that form again (ops.declare/remove-form!).
+        target-of (fn [db checked opts]
+                    (or (:to opts)
+                        (let [ctx (or (:context opts) (get-in db [:relations (:r checked) :context]))]
+                          (when-not (and ctx (seq (str ctx)) (not (str/starts-with? (str ctx) "vocab.")))
+                            (err/raise :persist/no-context
+                                       (str "assert! cannot tell where to declare " (pr-str (:r checked))
+                                            ": its relation has no context; give {:context ctx} or {:to \"kimun/….clj\"}")
+                                       {:r (:r checked)}))
+                          (or (first (filter #(= (str ctx) (writer/file-context % (read-now %))) (sdk-files/kimun-files root)))
+                              (str "kimun/" (-> (str ctx) (str/replace "." "/") (str/replace "-" "_")) ".clj")))))
         assert-impl! (fn [prop-map opts]
                        (ensure-writable! "assert!")
                        (let [db (current-db)
                              checked (contributions/check-proposition db prop-map)
                              by (author-of (or (:by opts) (:actor opts)))
-                             to (or (:to opts)
-                                    (let [ctx (or (:context opts) (get-in db [:relations (:r checked) :context]))]
-                                      (when-not (and ctx (seq (str ctx)) (not (str/starts-with? (str ctx) "vocab.")))
-                                        (err/raise :persist/no-context
-                                                   (str "assert! cannot tell where to declare " (pr-str (:r checked))
-                                                        ": its relation has no context; give {:context ctx} or {:to \"kimun/….clj\"}")
-                                                   {:r (:r checked)}))
-                                      (or (first (filter #(= (str ctx) (writer/file-context % (read-now %))) (sdk-files/kimun-files root)))
-                                          (str "kimun/" (-> (str ctx) (str/replace "." "/") (str/replace "-" "_")) ".clj"))))
+                             to (target-of db checked opts)
                              tctx (target-context to)
                              rctx (get-in db [:relations (:r checked) :context])
                              p (assoc checked :context tctx)
@@ -337,7 +345,38 @@
                                                      (:context opts) (assoc :context (str (:context opts)))
                                                      (:expected-hash opts) (assoc :expected-hash (:expected-hash opts))))]
                          (assoc res :persisted true :id id
-                                :proposition (first (filter #(= id (:id %)) (:propositions (current-db)))))))]
+                                :proposition (first (filter #(= id (:id %)) (:propositions (current-db)))))))
+        ;; assert-all!: the same as assert!, for several propositions, with one write (one
+        ;; activity, one reload) per declaration file instead of one per proposition. Each
+        ;; proposition may carry its own :context, :to, :reason and :replaces; `opts` gives the rest.
+        assert-all-impl! (fn [prop-maps opts]
+                           (ensure-writable! "assert-all!")
+                           (let [db (current-db)
+                                 by (author-of (or (:by opts) (:actor opts)))
+                                 placed (vec (for [m prop-maps]
+                                               (let [o (merge opts (select-keys m [:context :to :reason :replaces]))
+                                                     checked (contributions/check-proposition db (select-keys m [:r :a :b]))
+                                                     to (target-of db checked o)
+                                                     tctx (target-context to)
+                                                     p (assoc checked :context tctx)]
+                                                 {:to to :tctx tctx :p p
+                                                  :rctx (get-in db [:relations (:r checked) :context])
+                                                  :context (:context o) :reason (:reason o) :replaces (:replaces o)})))
+                                 writes (vec (for [[to ps] (group-by :to placed)]
+                                               (let [tctx (:tctx (first ps))
+                                                     needs (vec (distinct (for [{:keys [rctx]} ps :when (and rctx (not= rctx tctx))] rctx)))]
+                                                 (writer/add-declaration! root @session-box reload-fn to
+                                                                          (mapv (fn [{:keys [p reason replaces]}]
+                                                                                  {:form (hooks/proposal-form p) :reason reason :replaces replaces})
+                                                                                ps)
+                                                                          (cond-> {:by by :group (:group opts) :reason (:reason opts) :op :assert!
+                                                                                   :ns-docstring (str "Propositions asserted from a session with assert! in context " tctx ".")}
+                                                                            (seq needs) (assoc :require-context needs)
+                                                                            (:context (first ps)) (assoc :context (str (:context (first ps)))))))))
+                                 added (vec (mapcat :propositions writes))]
+                             {:persisted true :ids (mapv :id added)
+                              :files (mapv :file writes) :activities (vec (keep :activity writes))
+                              :propositions added}))]
       {'write-file!
        (fn
          ([rel-path content] (write-file! rel-path content nil))
@@ -393,6 +432,11 @@
          ([prop opts] (assert-impl! prop (or opts {})))
          ([r a b] (assert-impl! {:r r :a a :b b} {}))
          ([r a b opts] (assert-impl! {:r r :a a :b b} (or opts {}))))
+
+       'assert-all!
+       (fn
+         ([props] (assert-all-impl! props {}))
+         ([props opts] (assert-all-impl! props (or opts {}))))
 
        'reanchor!
        (fn [opts]

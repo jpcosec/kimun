@@ -144,7 +144,8 @@
    made to require it when it does not (`with-require`), so a relation of another
    context can be used there. The answer's `:content-hash` is the hash of `to-file`
    after the call (nil if it still does not exist), so a second write can chain
-   on it."
+   on it. `form` may also be a vector of `{:form :reason :replaces :probability}`: those forms
+   are appended in that one write (one activity), and `:require-context` may then be a collection."
   [root session reload-fn to-file form {:keys [context expected-hash by actor reason group replaces probability require-context op ns-docstring]}]
   (let [{:keys [abs rel]} (authoring/safe-project-path root to-file {:must-exist? false})
         stale? (boolean (and (some? expected-hash)
@@ -153,14 +154,22 @@
             (err/raise :declare/bad-target
                        "declaration target must be a *.clj file under kimun/"
                        {:to rel}))
-        bare (str/trim (if (string? form) form (pr-str form)))
-        _ (when (str/blank? bare)
-            (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
         by (or by actor)
-        form-str (authored bare by (not-empty (into {} (filter (comp some? val)) {:reason reason :replaces replaces :probability probability})))
-        n (declare/count-forms form-str "FORM")
-        _ (when-not (= 1 n)
-            (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
+        ;; several forms in one write (`assert-all!`): a vector of `{:form :reason :replaces :probability}`
+        entries (if (and (vector? form) (seq form) (every? map? form))
+                  form
+                  [{:form form :reason reason :replaces replaces :probability probability}])
+        form-str (str/join "\n"
+                           (for [e entries]
+                             (let [f (:form e)
+                                   bare (str/trim (if (string? f) f (pr-str f)))
+                                   _ (when (str/blank? bare)
+                                       (err/raise :cli/usage "declaration form must not be blank" {:to rel}))
+                                   one (authored bare by (not-empty (into {} (filter (comp some? val)) (select-keys e [:reason :replaces :probability]))))
+                                   n (declare/count-forms one "FORM")]
+                               (when-not (= 1 n)
+                                 (err/raise :cli/usage (str "declaration expects 1 form, got " n) {:forms n}))
+                               one)))
         exists? (fs/regular-file? abs)
         ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
                      (when-not exists? (default-decl-context rel)))
@@ -169,7 +178,8 @@
                             (if (and (string? ns-docstring) (not (str/blank? ns-docstring)))
                               (str "(ns " ctx-name " " (pr-str ns-docstring) ")\n")
                               (str "(ns " ctx-name ")\n")))
-                  require-context (with-require rel require-context))
+                  require-context (as-> text (reduce #(with-require %1 rel %2) text
+                                                      (if (coll? require-context) require-context [require-context]))))
         appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n") form-str "\n")
         graph-res (declare/validate-file-in-graph host/host graph rel appended {:eval-cache declare/eval-cache*})
         before (:before graph-res)
