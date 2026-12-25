@@ -47,6 +47,11 @@
   [& args]
   (apply impl/repo-files args))
 
+(defn remember-readers!
+  "Keeps in `readers-cache` the compiled readers of `rdata`, none when it has none; a nil cache means they are not known."
+  [& args]
+  (apply impl/remember-readers! args))
+
 (defn warnings
   "The warnings of the open session `info`, with what its engine could not store up to now."
   [info]

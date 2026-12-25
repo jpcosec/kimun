@@ -158,3 +158,22 @@
       (finally
         (ws/close-sessions! state)
         (fs/delete-tree tmp)))))
+
+(deftest readers-not-known-are-not-readers-there-are-none-of
+  (let [tmp (str (ktu/temp-dir "kimun-unknown-"))]
+    (try
+      (fs/create-dirs (fs/path tmp "kimun"))
+      (spit (str (fs/path tmp "kimun" "notes.clj"))
+            "(ns notes)\n(relation says \"Says.\" {:kind :datatype})\n(says base \"b\")\n")
+      (project-session/with-project-session tmp {:memory true}
+        (fn [{:keys [session]}]
+          (let [scope (fn [sess-key readers decls]
+                        (ws/file-scope tmp {sess-key {:session session
+                                                      :readers-cache (atom readers)
+                                                      :stat-sig {:decl-stats decls}}}
+                                       :now))]
+            (is (nil? (scope {} nil :now)) "not known: everything counts")
+            (is (= #{} (:paths (scope {} {:readers []} :now))) "none declared: a scope")
+            (is (nil? (scope {:no-reading true} {:readers []} :now)) "a session that reads nothing")
+            (is (nil? (scope {} {:readers []} :before)) "one on other declarations"))))
+      (finally (fs/delete-tree tmp)))))

@@ -284,6 +284,14 @@
                            (-> (:projection-report state)
                                (update :findings #(vec (concat (remove (comp reread :path) %) findings))))}}))))))
 
+(defn remember-readers!
+  "Keeps in `readers-cache` the compiled readers of `rdata` (`reading-assert-ops`),
+   none when it has none: a nil cache means they are not known, never that the
+   project declares no reader."
+  [readers-cache rdata]
+  (when readers-cache
+    (reset! readers-cache {:readers (vec (:readers rdata)) :exclude (:exclude rdata)})))
+
 (defn apply-incremental-files!
   "The one incremental sync of project files into a live `session`: retracts the
    `:observed` propositions of `retract-set`, re-reads `changed-vec` with the
@@ -307,8 +315,7 @@
                   (incremental-reading-ops root (:readers cached-rs) (:exclude cached-rs) changed-vec)
                   (let [srcs (or sources (project-sources root))
                         res (reading-assert-ops root srcs changed-vec tol? (or cache-opts {}))]
-                    (when (and readers-cache res)
-                      (reset! readers-cache {:readers (:readers res) :exclude (:exclude res)}))
+                    (remember-readers! readers-cache res)
                     res)))
         delta-ops (vec (:ops rdata))
         db-read (if (seq delta-ops)
@@ -415,8 +422,9 @@
   "Opens a session over the open store `store`, comparing the current
    git-blob watermark against the stored watermark to short-circuit on `:noop`,
    update only changed/deleted files on `:incremental-files`, or perform a full
-   `:rebuild`."
-  [root sources store opts session-box base-opts]
+   `:rebuild`. The three leave the declared readers in `readers-cache`; getting them
+   reads no document."
+  [root sources store opts session-box base-opts readers-cache]
     (try
       (let [all-files (repo-files root)
             new-wm (watermark/compute host/host root sources all-files)
@@ -427,7 +435,10 @@
             hdb (when (not= :rebuild mode) (graph-store/latest-db store))]
         (cond
           (and (= :noop mode) hdb)
-          (let [s (session/open (assoc base-opts
+          (let [_ (remember-readers! readers-cache
+                                     (reading-assert-ops root sources [] tol?
+                                                         (select-keys opts [:eval-cache :reading-mem-cache])))
+                s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
                                        :hydrated-db hdb
@@ -445,8 +456,8 @@
                 changed-vec (vec (sort (:changed-files diff)))
                 db-retracted (db/retract-source-files hdb retract-set)
                 cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
-                rdata (when (seq changed-vec)
-                        (reading-assert-ops root sources changed-vec tol? cache-opts))
+                rdata (reading-assert-ops root sources changed-vec tol? cache-opts)
+                _ (remember-readers! readers-cache rdata)
                 rcache (when (and (seq changed-vec) (seq (db/projections db-retracted)))
                          (reading-cache/open-cache root sources
                                                    (cond-> {:no-disk-write? true}
@@ -489,6 +500,7 @@
           :else
           (let [cache-opts (assoc (select-keys opts [:eval-cache :reading-mem-cache]) :no-disk-write? true)
                 rdata (reading-assert-ops root sources all-files tol? cache-opts)
+                _ (remember-readers! readers-cache rdata)
                 s (session/open (assoc base-opts
                                        :store store
                                        :sources sources
@@ -537,8 +549,8 @@
                           (let [srcs (project-sources root)
                                 rdata (when-not (:no-reading opts)
                                         (reading-assert-ops root srcs nil tol? cache-opts))]
-                            (when rdata
-                              (reset! readers-cache {:readers (:readers rdata) :exclude (:exclude rdata)}))
+                            (when-not (:no-reading opts)
+                              (remember-readers! readers-cache rdata))
                             (reset! synced-files #{})
                             (session/reload! s {:sources srcs
                                                 :post-source-ops (:ops rdata)
@@ -582,11 +594,11 @@
                                      (open-store root dir))
            info
            (if store
-             (open-stored-session! root sources store opts session-box base-opts)
+             (open-stored-session! root sources store opts session-box base-opts readers-cache)
              (let [reading-data (when-not (:no-reading opts)
                                   (reading-assert-ops root sources nil tol? cache-opts))
-                   _ (when reading-data
-                       (reset! readers-cache {:readers (:readers reading-data) :exclude (:exclude reading-data)}))
+                   _ (when-not (:no-reading opts)
+                       (remember-readers! readers-cache reading-data))
                    session (session/open (assoc base-opts
                                                 :sources sources
                                                 :post-source-ops (:ops reading-data)
