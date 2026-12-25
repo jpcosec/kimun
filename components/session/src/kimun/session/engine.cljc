@@ -142,9 +142,9 @@
 (defn- load-state
   "What the database of `conn` holds, with the publication it was read at."
   [conn]
-  (let [v (database/db conn)
-        rows (update-vals stored/queries #(database/q % v))]
-    (assoc (stored/read-state rows) :t (:t v) :complete? (database/complete? v))))
+  (let [v (database/db conn)]
+    (assoc (stored/read-state (database/entities v stored/attributes))
+           :t (:t v) :complete? (database/complete? v))))
 
 (defn- usable
   "The stored value of `state`, or nil when nothing was written to its end."

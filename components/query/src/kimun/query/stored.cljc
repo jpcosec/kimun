@@ -14,13 +14,15 @@
 
 (def ^:private piece 4000)
 
-(def queries
-  "What to read from the database to rebuild a state: `:props`, `:anchorings`
-   and `:blobs`, each a query over the database value."
-  {:props '[:find (pull ?p [* {:prop/a [*]} {:prop/b [*]}]) :where [?p :prop/r _]]
-   :anchorings '[:find (pull ?a [* {:anchoring/prop [:prop/id]}]) :where [?a :anchoring/id _]]
-   :blobs '[:find ?id ?part ?text
-            :where [?b :blob/id ?id] [?b :blob/part ?part] [?b :blob/text ?text]]})
+(def attributes
+  "The attributes whose datoms rebuild a state (`read-state`)."
+  [:entity/id :entity/kind :term/name :anchor/path :anchor/locator-edn :files/pattern
+   :generated/path :literal/lexical :literal/datatype :literal/lang
+   :prop/id :prop/r :prop/a :prop/b :prop/context :prop/source-file :prop/seq
+   :prop/extra-edn :proposition/how :proposition/by
+   :anchoring/id :anchoring/prop :anchoring/seq :anchoring/file :anchoring/line
+   :anchoring/how :anchoring/by :anchoring/reason :anchoring/replaces :anchoring/extra-edn
+   :blob/id :blob/part :blob/text])
 
 (def empty-state
   "The state of a database nothing was published to."
@@ -305,13 +307,19 @@
      :state {:value value :seqs (:seqs props) :parts (:parts others)}}))
 
 (defn read-state
-  "The state stored, from the rows of `queries`; `empty-state` when there is none."
-  [{:keys [props anchorings blobs]}]
-  (if (and (empty? props) (empty? blobs))
+  "The state stored, from `entities`, `{eid {attr value}}` of the datoms of
+   `attributes` with a ref as its eid; `empty-state` when there is none."
+  [entities]
+  (let [all (vals entities)
+        ms (->> all
+                (filter :prop/r)
+                (map #(assoc % :prop/a (get entities (:prop/a %)) :prop/b (get entities (:prop/b %))))
+                (sort-by (juxt :prop/seq :prop/id)))
+        by-prop (group-by #(:prop/id (get entities (:anchoring/prop %))) (filter :anchoring/id all))
+        blobs (for [b all :when (:blob/id b)] [(:blob/id b) (:blob/part b) (:blob/text b)])]
+   (if (and (empty? ms) (empty? blobs))
     empty-state
-    (let [by-prop (group-by (comp :prop/id :anchoring/prop) (map first anchorings))
-          ms (sort-by (juxt :prop/seq :prop/id) (map first props))
-          ps (mapv #(rebuild-prop % (get by-prop (:prop/id %))) ms)
+    (let [ps (mapv #(rebuild-prop % (get by-prop (:prop/id %))) ms)
           texts (for [[id rows] (group-by #(subs (first %) 0 (.lastIndexOf ^String (first %) "#")) blobs)]
                   [(edn/read-string (apply str (map #(nth % 2) (sort-by second rows))))
                    (count rows)
@@ -327,4 +335,4 @@
                      :propositions ps
                      :prop-index (into {} (map-indexed (fn [i p] [(:id p) i])) ps))
        :seqs (into {} (map (juxt :prop/id :prop/seq)) ms)
-       :parts (into {} (map (fn [[[k _] n _]] [k n])) texts)})))
+       :parts (into {} (map (fn [[[k _] n _]] [k n])) texts)}))))

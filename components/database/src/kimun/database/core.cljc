@@ -241,6 +241,24 @@
   [db pattern eid]
   (shielded #((api 'pull) (:value db) pattern eid)))
 
+(defn entities
+  "`{eid {attr value}}` of every datom of the database value `db` whose attribute is
+   in `attrs`, all of cardinality one; a ref is the eid it points to. It reads the
+   indexes, much cheaper than pulling every entity."
+  [db attrs]
+  (shielded
+   (fn []
+     (let [datoms (api 'datoms)
+           acc (java.util.HashMap.)]
+       (doseq [attr attrs]
+         (reduce (fn [_ d]
+                   (let [e (nth d 0)]
+                     (.put acc e (assoc (or (.get acc e) {}) attr (nth d 2))))
+                   nil)
+                 nil
+                 (datoms (:value db) {:index :aevt :components [attr] :limit -1})))
+       (into {} acc)))))
+
 (defn with-ops
   "The current database value with `ops` applied to it, writing nothing."
   [{:keys [conn]} ops]

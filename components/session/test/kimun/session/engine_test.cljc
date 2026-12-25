@@ -279,3 +279,28 @@
       (fn [s]
         (is (= #{"api" "SvcOne" "SvcThree"} (mentioned s)))
         (is (some #{"a1"} (map :id (engine/list-activities (:engine @(:state s))))))))))
+
+(deftest hydrating-from-disk-gives-the-published-db
+  (let [dir (ktu/temp-dir "kimun-hydrate-db-")
+        kdb0 (db/transact (db/empty-db) host/host
+                          [{:op :def-relation :relation "rel" :context "eng" :doc "Rel"}
+                           {:op :def-relation :relation "says" :context "eng" :doc "Says" :kind :datatype}
+                           {:op :assert :r "eng/rel" :a 'web :b {:anchor {:path "src/a.clj" :locator [:fn "f"]}}
+                            :context "eng" :how :declared :by "jp" :at {:file "kimun/m.clj" :line 3}}
+                           {:op :assert :r "eng/says" :a {:files "docs/*.md"} :b "text" :context "eng" :how :observed
+                            :source {:path "docs/a.md"} :at {:file "docs/a.md" :line 1}}
+                           {:op :assert :r "eng/says" :a {:generated {:path "out.md"}} :b {:literal "hola" :lang "es"}
+                            :context "eng"}])
+        p0 (first (:propositions kdb0))
+        kdb (db/transact kdb0 host/host
+                         [{:op :assert :r "eng/rel" :a 'web :b {:anchor {:path "src/a.clj" :locator [:fn "f"]}}
+                           :context "eng" :at {:file "kimun/n.clj" :line 9} :reason "again"}
+                          {:op :assert :r "eng/rel" :a {:proposition (:id p0)} :b [(symbol "x") (symbol "y")]
+                           :replaces "old-1" :why "promoted" :context "eng"}])
+        with-engine (fn [f]
+                      (let [eng (engine/make-database-engine {:dir (str dir)})]
+                        (try (f eng) (finally (engine/close-engine! eng)))))]
+    (try
+      (with-engine #(engine/apply-delta! % {:db-after kdb :full-sync? true :watermark {:files {} :head "h"}}))
+      (with-engine #(is (= kdb (engine/hydrate-db %))))
+      (finally (fs/delete-tree dir)))))

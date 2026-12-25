@@ -125,19 +125,50 @@
           (sorted-map)
           (mapcat entries-of entries)))
 
+(def ^:private open-database
+  "Writes, reads and reopens a database on disk, then prints the namespaces that loaded."
+  "(require '[kimun.database.interface :as database])
+   (let [before (loaded-libs)
+         dir (str (java.nio.file.Files/createTempDirectory
+                    \"kimun-aot-db-\" (make-array java.nio.file.attribute.FileAttribute 0)))
+         open (fn [] (database/open {:storage-dir dir}))
+         conn (open)]
+     (database/publish! conn {:ops [{:meta/key \"k\" :meta/value \"v\"}]})
+     (database/close! conn)
+     (let [again (open)]
+       (database/entities (database/db again) [:meta/key])
+       (database/complete? (database/db again))
+       (database/close! again))
+     (run! (fn [f] (.delete f)) (reverse (file-seq (java.io.File. dir))))
+     (println)
+     (run! println (remove before (loaded-libs))))
+   (shutdown-agents)")
+
+(defn- database-namespaces
+  "The namespaces of Datomic that opening a database loads at run time, which no `require`
+   of kimun names: found by opening one with the classpath `cp`."
+  [cp]
+  (let [r (shell {:out :string :err :string :continue true}
+                 "java" "-cp" (str/join java.io.File/pathSeparator cp) "clojure.main" "-e" open-database)
+        found (sort (filter #(str/starts-with? % "datomic.") (str/split-lines (:out r))))]
+    (when-not (and (zero? (:exit r)) (seq found))
+      (fail 2 "cannot open a database to know what to compile:\n" (:err r)))
+    found))
+
 (defn- compile-kimun!
   "A new directory with the compiled classes of every namespace under the `src` entries of
-   the classpath `cp`, and of the libraries they load from source. Fails the build when one
-   does not compile."
+   the classpath `cp`, of what Datomic loads to open a database, and of the libraries they
+   load from source. Fails the build when one does not compile."
   [cp]
   (let [out (str (fs/create-temp-dir {:prefix "kimun-aot-"}))
-        nses (sort (for [dir cp
-                         :when (= "src" (str (fs/file-name dir)))
-                         f (fs/glob dir "**.{clj,cljc}")]
-                     (-> (str (fs/relativize dir f))
-                         (str/replace #"\.cljc?$" "")
-                         (str/replace #"[/\\]" ".")
-                         (str/replace "_" "-"))))
+        nses (concat (sort (for [dir cp
+                                 :when (= "src" (str (fs/file-name dir)))
+                                 f (fs/glob dir "**.{clj,cljc}")]
+                             (-> (str (fs/relativize dir f))
+                                 (str/replace #"\.cljc?$" "")
+                                 (str/replace #"[/\\]" ".")
+                                 (str/replace "_" "-"))))
+                     (database-namespaces cp))
         r (shell {:out :string :err :string :continue true}
                  ;; the compiler orders what a closure captures by identity hash, which
                  ;; changes between JVMs: a constant one keeps two builds byte-identical
@@ -154,7 +185,8 @@
 
 (defn- write-service-jar!
   "Writes the jar of `projects/service` to `dest`: its sources, resources and libraries,
-   and the compiled classes of its namespaces (a library's own classes win over them),
+   and the compiled classes of its namespaces and of what Datomic loads to open a database
+   (a library's own classes win over them),
    run with `java -jar <dest> -m kimun.service.core`."
   [dest]
   (fs/create-dirs (fs/parent (fs/absolutize dest)))

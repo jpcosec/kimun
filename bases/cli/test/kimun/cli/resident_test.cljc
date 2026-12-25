@@ -360,3 +360,18 @@
           (is (= "" (cli-stderr r)) "none gave up"))
         (is (= 1 (count (ktu/service-processes rdir))) "the ones that lost the lock are gone"))
       (finally (tear-down! root rdir)))))
+
+(deftest a-killed-service-leaves-a-database-that-opens
+  (let [{:keys [root rdir env]} (setup-project!)
+        eval! #(run-cli root env "eval" "--engine" "database" "(count (q {:r \"desk.tasks/isa\"}))")]
+    (try
+      (let [before (eval!)]
+        (is (= "database" (get-in before [:json :data :backend])) (:err before))
+        (doseq [p (ktu/service-processes rdir)]
+          (.destroyForcibly ^java.lang.ProcessHandle p))
+        (is (gone? rdir))
+        (let [after (eval!)]
+          (is (= "database" (get-in after [:json :data :backend])) (:err after))
+          (is (= 1 (get-in after [:json :data :value])))
+          (is (empty? (get-in after [:json :warnings])))))
+      (finally (tear-down! root rdir)))))

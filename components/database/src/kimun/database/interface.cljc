@@ -37,6 +37,11 @@
   [db pattern eid]
   (impl/pull db pattern eid))
 
+(defn entities
+  "`{eid {attr value}}` of the datoms of `attrs` in `db`; a ref is an eid."
+  [db attrs]
+  (impl/entities db attrs))
+
 (defn complete?
   "True when `db` holds a publication written to its end."
   [db]

@@ -56,21 +56,30 @@ y al final los vectores e índices de `graph.db`. Líneas: `wc -l`, al 2026-12-2
 Datomic Local no corre en Babashka. El servidor es JVM y es el **único dueño del almacén**; ya
 existe `kimun.cli.resident` (proceso por proyecto, con socket) y ahí va. El cliente puede seguir
 en `bb` mientras no cargue `database`. `bb lint` sigue; `bb test` deja de poder cargar lo que
-dependa de `database` en el corte 2, y manda `scripts/test_jvm.sh`.
+dependa de `database`, y manda `scripts/test_jvm.sh`.
 
 ## Orden de cortes
 
+Hechos: el residente en la JVM, `database` en lugar de Datalevin y la lectura barata (`datoms`,
+Datomic compilado en el jar). Siguen, en este orden (2026-12-24):
+
 | # | Corte | Al terminar se borra |
 |---|---|---|
-| 1 | El residente corre en la JVM y es el único que ejecuta lo que toca el grafo | el camino que ejecuta ese trabajo en `bb`, y la gate `bb test` |
-| 2 | `database` (`open`, `publish!`, `db`) y apertura tibia de proyecto sobre él | componente `datalevin`, pod, `--datalevin`, `--compact`, la mitad Datalevin de `engine.cljc` |
-| 3 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
-| 4 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
-| 5+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
+| 1 | La base en disco es la opción por defecto y se publica después de responder | la memoria como defecto |
+| 2 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
+| 3 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
+| 4+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
 
-Hasta el corte 5 hay dos representaciones (mapa que valida y base que responde). Datomic es el
-grafo recién al final: `rg -c ':propositions' components/*/src bases/*/src` da 227 menciones en 43
-archivos, y `session.cljc` lee `(:db …)` 64 veces.
+- **Publicar tras responder solo sirve mientras exista el evaluador**, que contesta desde el mapa.
+  Desde el corte 2, el primer `d-q` sobre una base vacía espera la publicación, una vez por
+  almacén y rama.
+- El corte 1 necesita un único escritor en cola: `publish` en `engine.cljc` lee, modifica y escribe
+  sin candado, y una publicación en varias transacciones deja ver una base a medias.
+- El corte 2 necesita completar el esquema: vistas, relaciones, tipos y hooks, que hoy se consultan
+  con `d-q`, se guardan como EDN en trozos.
+
+Hasta el último corte hay dos representaciones (mapa que valida y base que responde). Datomic es el
+grafo recién al final: `rg -c ':propositions' components/*/src bases/*/src` da sus lectores.
 
 ## Medidas
 
@@ -163,35 +172,30 @@ de muchas publicaciones, y el arranque del residente completo en la JVM.
 ## Decisiones de JP
 
 1. Una base por rama (recomendado) o una base con la rama como atributo.
-2. ¿`bb` deja de ejecutar kimun desde el corte 1? Afecta el bundle de `bb release`.
-3. ¿Se guarda en la base la historia de lo `:observed` desde el principio, o empieza en el corte 2?
+2. ¿`bb` deja de ejecutar kimun desde que el residente corre en la JVM? Afecta el bundle de `bb release`.
+3. ¿Se guarda en la base la historia de lo `:observed` desde el principio, o empieza con `database`?
 4. ¿Los worktrees comparten almacén (vía residente) o cada uno tiene el suyo (recomendado)?
 
-## Medidas del corte 2 (2026-12-24)
+## Reabrir desde la base (2026-12-24)
 
-Este repo (commit `a9f37327`), `bin/kimun eval` contando relaciones con `d-q`, contra el servicio,
-en una máquina compartida y con el candado tomado. «Reapertura» es la mediana de tres con el
-servicio recién reiniciado; las demás filas son una corrida (dos cuando hay dos cifras).
-`main` sin opciones ya usa el pod (`:datalevin` efímero).
+Con el paquete de `bb release` sobre una copia de este repo (11.593 proposiciones), en máquina
+compartida y con el candado: `bin/kimun eval` contando relaciones con `d-q`, con el servicio
+detenido antes de cada corrida. Segundos de reloj; mediana de tres en las dos primeras filas.
 
-| | main | main `--datalevin` | `--engine database` | `--memory` |
-|---|---|---|---|---|
-| primera apertura, s | 19,9 / 18,5 | 19,9 / 18,3 | 31,2 / 24,9 | 19,8 / 16,7 |
-| reapertura, s | 17,9 | 17,5 | 21,2 | 22,6 |
-| segunda consulta, s | 1,1 / 1,0 | 1,5 / 1,1 | 0,28 / 0,19 | 0,26 / 0,19 |
-| tras editar un archivo, s | 1,3 | 2,3 | 1,4 | 0,5 |
-| RSS del servicio, MB | 795–908 | 906–931 | 1019–1052 | 869–948 |
-| `.kimun` en disco, MB | — | 8,4–9,7 | 13–19 | — |
+| | s |
+|---|---|
+| `--engine memory`, con caché de lectura | 6,5 |
+| `--engine database`, reabrir | 6,7 |
+| `--engine database`, primera vez (publica) | 13,4 |
+| reabrir tras `resident stop` o SIGTERM | 5,6–6,1 |
+| reabrir tras `kill -9` de un proceso que acababa de publicar | 9,8 |
 
-**Reabrir desde disco no es más rápido que hoy, así que la opción por defecto es la memoria**
-(`default-engine` en `project-session`); la base se pide con `--engine database`.
-
-Hidratar 11595 proposiciones y 11569 anclajes, en una JVM ya arrancada: cargar el cliente de
-Datomic 2,4 s, conectar 0,5 s, consultar 4,9–5,2 s (`pull` de proposiciones 3,5–3,8 s, de anclajes
-1,3–1,4 s) y reconstruir el mapa 0,1 s. El costo está en los `pull`.
+Leer la base entera (JVM nueva, disco): `pull` por entidad 5,0–5,1 s, `datoms` 0,6 s. Cargar el
+cliente de Datomic: 3,2 s desde fuentes, 0,8 s compilado. Reabrir no es más rápido que la memoria,
+así que la opción por defecto no cambia en este corte (`default-engine` en `project-session`).
 
 Desvíos del esquema propuesto: se guarda `:prop/seq` (sin orden no sale el mismo `db`); lo que los
 atributos no dicen va en `:prop/extra-edn` y `:anchoring/extra-edn` como diferencia; el resto del
 `db`, la huella y las actividades van como EDN en trozos (`:blob/*`); no hay `:term/ancestor` ni
-`:entity/types`, que el corte 3 decidirá; una publicación de más de 4000 elementos se escribe en
+`:entity/types`, que decidirá el corte de `d-q`; una publicación de más de 4000 elementos se escribe en
 varias transacciones marcadas `publishing` hasta la última.
