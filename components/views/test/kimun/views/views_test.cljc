@@ -17,9 +17,9 @@
             [kimun.declaration.interface :as declare]))
 
 (def ^:private fixture-forms
-  '[(def-relation dep.code "Code dependency.")
-    (def-relation dep.code.require "A requires B.")
-    (def-relation documents "A documents B.")
+  '[(relation dep.code "Code dependency.")
+    (relation dep.code.require "A requires B.")
+    (relation documents "A documents B.")
     (assert-prop dep.code.require A B)
     (assert-prop dep.code B C)
     (assert-prop documents D A)

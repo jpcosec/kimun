@@ -572,6 +572,7 @@
                            :reload-fn reload-fn
                            :cache-opts cache-opts}))
          base-opts {:host host/host
+                    :eval-cache (:eval-cache opts)
                     :root (str root)
                     :base-plugins base-plugins
                     :extra-fns extra-fns

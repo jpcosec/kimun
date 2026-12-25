@@ -1,115 +1,33 @@
 ---
 estado: borrador
-posee: qué repiten `declaration` y `session` al evaluar declaraciones, y quién lee `(:db @state)` en `session`
+posee: qué falta para que `declaration` sea el único evaluador de declaraciones, y quién lee `(:db @state)` en `session`
 fuentes: [components/declaration, components/session, components/graph, components/project-session, docs/v2/drafts/diseno-database-datomic.md]
-al: 2026-12-24
+al: 2026-12-25
 ---
 
 # Un solo evaluador de declaraciones, y los lectores de `(:db @state)`
 
-Análisis de solo lectura sobre `d90a9b24`; no cambia código y no es autoridad. Prepara los cortes 4 y 5
+No es autoridad. La tabla de lectores se hizo sobre `d90a9b24` y sus líneas son de ese commit. Prepara los cortes 4 y 5
 de `diseno-database-datomic.md`. Marcas: **[L]** leído en el código, **[C]** comprobado corriendo un
 script temporal en la JVM, **[S]** supuesto. Rutas cortas: `decl` =
 `components/declaration/src/kimun/declaration/core.cljc`, `sess` =
 `components/session/src/kimun/session/session.cljc`, `graph` = `components/graph/src/kimun/graph/db.cljc`.
 
-## Respuesta corta
+## Un solo evaluador
 
-- **Sí, es el mismo lenguaje implementado dos veces**, y al abrir un proyecto cada archivo se evalúa
-  con las dos: primero `declaration` (para obtener los `reading` y las recetas) y después `session`
-  (para llenar la base) [L: `project_session/core.cljc`, `reading-assert-ops` y `open-project-session`].
-- **Sobre este repo dan lo mismo**: 7 archivos, 461 proposiciones, 0 de diferencia en id, posición,
-  `:how`, `:by`, notas y `:also-at`. En las definiciones difiere el `:by` de las dos proyecciones
-  (tabla de abajo) [C].
-- **Puede quedar en un solo lugar**: `declaration` evalúa y `session` aplica el resultado. No hay ciclo:
-  `declaration` no llega a `session` por ninguna dependencia [C, sobre los `require` de `src`].
-- **Lo que obliga a pensar es una cosa:** qué ve una declaración que consulta la base mientras se carga.
-  Hoy cada lado responde distinto, y el mismo archivo da proposiciones distintas [C].
-- Hay un **tercer evaluador**, `session/repl.cljc`: en producción solo se usa su `help-entries`;
-  `eval-form` y `eval-forms` los llaman solo tests (`views`, `notation` y el suyo) [L].
+`kimun.declaration` evalúa los archivos y `session` aplica el resultado: `load-sources!` y `ensure-vocab!`
+leen con `declaration/read-sources`, dicen sus `ops` con `graph/transact` y guardan las funciones de
+comandos y hooks. Un archivo sin funciones propias sale del caché de evaluación, así que abrir un proyecto
+no lo evalúa otra vez. `kimun.project-session.applied-test` comprueba que lo leído llega entero a la base.
 
-## Qué es igual
+Con `--no-reading` un archivo que usa `def-relation` se rechaza, como ya pasaba en la apertura normal: en un
+archivo se escribe `relation`.
 
-| Pieza | `decl` | `sess` |
-|---|---|---|
-| nombre a string | `ext-name` 471 | `name-str` 89 |
-| argumento a nodo | `node-of` 133 | `node-of` 105 |
-| opciones de resolución | `resolve-opts` 264 | `session-resolve-opts` 124 |
-| `plugin/comando` | `split-cmd-name` 675 | `split-cmd` 149 |
-| autor y nota de la forma | `form-by` 155, `form-note` 164 | `form-by` 220, `form-note` 206 |
-| macros `expand-*` | 274-296, 504-837 | dentro de `session-impl-fns`, 399-623 |
-| registrar cada forma | `define!`, `emit!`, `def-*!`, `node-shape!` | `*-fn` de `session-impl-fns`, 264-500 |
-| fuente de los macros | `vocab-macros-src` 789 | `vocab-macros-src` 774 |
-| cabecera `ns` | `ns-info` 998, `scan` 1055 | `parse-ns-header` 1062 |
-| relaciones de un `vocab.*` | `scan-vocab-relations` 1364 | `scan-vocab-rel-forms` 1122 |
-| cierre y orden de fuentes | `resolve-all-entries` 1381, `order-user` 1422 | `resolve-vocab-closure` 1151, `resolve-source-entries` 1180, `topo-order` 1204 |
-| preludios de imports y `canon` | `prelude` 1084, `canon-prelude` 1130 | `imported-rel-prelude` 1227, `canon-rel-prelude` 1142 |
-| evaluar un archivo | `evaluate-file` 1140 | cuerpo de `eval-entries-into!` 1336 |
+Falta la sesión interactiva: `eval!` todavía tiene sus propios macros (`session-impl-fns`,
+`vocab-macros-src`). Usará los de `declaration` con otro destino: cada forma da una op que se aplica al
+momento, y sus nombres no llevan contexto.
 
-El armado del scope, los alias implícitos, los prefijos ambiguos y el `isa` incorporado siguen los mismos
-pasos en `evaluate-file` y `eval-entries-into!` [L]. Lo compartido de verdad ya vive en `name-resolution`
-(`gate`, `resolve`) y en `graph` (`types`, `shape-form`, `literal`).
-
-Además `declaration` repite validaciones que `graph` hace al transactar: R/A/B (`check-rab!` 195 contra
-`check-assert-rab!` en `graph` 177), relación redefinida, y specs de tipo, plugin y comando [L].
-
-## Qué difiere de verdad
-
-| Caso | `declaration` | `session` | |
-|---|---|---|---|
-| consulta durante la carga (`q`, `d-q`, `about`, `relations`) | error `:declare/query-at-load` | la base en curso | [C]: con `d-q` o `about` en un `when`, `session` agrega una proposición |
-| línea de lo que declara una función auxiliar de otro archivo | la de la llamada | la de la definición, con el archivo del uso | [C] |
-| `^{:reason ""}` | error | la acepta | [C] |
-| `(generated "../x" …)` | error | la acepta | [C] |
-| `(ns user)` y otros nombres reservados | error | lo acepta | [C] |
-| segundo `ns` en un archivo | `declare/no-context` | falla con otro error | [C] |
-| errores | `:declare/*` con archivo y línea | `:session/*`, `:db/*`, `:action/*`, a menudo sin línea | [C] |
-| tiempo máximo por archivo | `run-limited` | no tiene | [L] |
-| `reading`, recetas de `generated` | las registra | las ignora | [L] |
-| consultas dentro de un handler, después de cargar | las de `:query-fns`; sin ellas, respuestas vacías | la base viva (`eval-active?`) | [L] |
-| archivos rotos con `:tolerant?` | `read-project-tolerant` | revierte el estado del archivo | [L] |
-
-En un proyecto abierto lo que `declaration` rechaza no llega a `session`, porque va primero. Con
-`--no-reading`, `eval` y las aperturas directas de `session/open` esa barrera no está [L].
-
-`:probability` se acepta en `sess` 206, pero `graph` no la guarda (`proposition-notes`, 155): el valor se
-pierde sin aviso [C].
-
-El test `kimun.project-session.parity-test` fija la tabla. Ningún test nombra
-`:session/arity`, `:session/invalid-arg`, `:session/bad-node`, `:session/source-error` ni
-`:session/syntax` [C: `rg` sobre `*_test.cljc`]: pasar a los errores `:declare/*` no rompe tests conocidos.
-
-## Propuesta: `declaration` evalúa, `session` aplica
-
-1. **`evaluate-file` devuelve también lo que hoy pierde**: las `:run` de los hooks (como ya hace con
-   `command-handlers`, en metadata) y la `:reason` de las repetidas; y sus definiciones heredan `:how` y `:by` del `ns`. Lo que emite una
-   función auxiliar importada va al archivo que la llama, con la línea de la llamada.
-2. **Las funciones de consulta se pasan a `make-ctx`** en vez de los valores fijos de `decl` 845-884.
-   `session` pasa las suyas; con eso los handlers y hooks siguen viendo la base viva.
-3. **`results->ops`**: los resultados de `read-project` se convierten en las ops que `graph/transact` ya
-   recibe. `session/load-sources!` queda en leer, convertir, transactar y guardar funciones.
-4. **La sesión interactiva (`eval!`) usa los mismos macros** con otro destino: cada forma produce una op y
-   se aplica al momento. Sus nombres no llevan contexto (`qualify-rel?` falso): es un parámetro, no otra copia.
-
-Se borra en `sess`: `session-impl-fns` salvo consultas y `d-transact!`, de `parse-ns-header` a
-`imported-rel-prelude` (1062-1235) y el cuerpo de evaluación de `eval-entries-into!`; y
-`session/repl.cljc` salvo `help-entries`, pasando sus tests a `session/open`. Son del orden de 900 líneas
-[S: por rangos, sin haberlo hecho]. Abrir un proyecto deja de evaluar cada archivo dos veces: la segunda
-pasada costó 0,2-0,6 s de 0,9-2,4 s en este repo [C, dos corridas en un proceso].
-
-**Sirve al corte 4**: si toda escritura de declaraciones sale como ops de un solo lugar, `publish!`
-reemplaza un `transact` y no las 12 llamadas a `transact-one!` [C].
-
-### Orden, un commit cada uno
-
-1. Test de paridad: el mismo texto por las dos vías, con los casos de la tabla. Fija el punto de partida.
-2. `evaluate-file` conserva `:run` y `:reason`; las consultas entran por parámetro.
-3. `load-sources!` y `ensure-vocab!` pasan a `read-project` + ops. Ojo con el caché de vocabularios
-   (`load-or-build-vocab-snapshot!`, 1316) y con `:tolerant?`: es el paso de más riesgo.
-4. `eval!` usa los macros de `declaration`.
-5. Se borra el evaluador de `repl.cljc`.
-
-### Decidido por el dueño, 2026-12-25
+## Decidido por el dueño, 2026-12-25
 
 - **Una declaración no consulta la base mientras se carga:** `q` y las demás dan error durante la carga y
   funcionan dentro de handlers, hooks, recetas y lecturas. El resultado no depende del orden de los archivos.

@@ -427,7 +427,7 @@
                               "  {:iri \"urn:kimun:pkg:" raw-name ":onto:\" :how :declared :by \"" raw-name "\"}\n"
                               "  (:require [vocab.rdf :as rdf]\n"
                               "            [vocab.rdfs :as rdfs]))\n\n"
-                              "(def-relation item-state \"Lifecycle state of domain item A.\" {:kind :property})\n\n"
+                              "(relation item-state \"Lifecycle state of domain item A.\" {:kind :property})\n\n"
                               "(rdf/type Item rdfs/Class)\n")
                 readers-src (str "(ns " clj-pkg ".readers\n"
                                  "  \"Ring 3 readers and projections for " raw-name ".\"\n"

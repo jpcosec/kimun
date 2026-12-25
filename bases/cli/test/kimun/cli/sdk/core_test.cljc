@@ -702,7 +702,7 @@
       (finally
         (fs/delete-tree dir)))))
 
-(deftest vocab-merkle-snapshot-cache-parity
+(deftest opening-the-same-sources-twice-says-the-same
   (let [src [{:file "kimun/model.clj"
               :text "(ns demo.vmodel (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs]))\n(rdf/type MyThing rdfs/Class)\n"}]
         cold (session/open {:sources src})

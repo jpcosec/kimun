@@ -52,20 +52,35 @@
         (is (= #{"a"} (names s))))
       (finally (session/close! s)))))
 
-(def ^:private asking
-  "A file that queries while it loads, and says what it saw."
-  {:file "kimun/asks.clj"
-   :text (str "(ns asks (:require [t]))\n"
-              "(when (empty? (d-q " heads "))\n"
-              "  (throw (ex-info \"saw nothing\" {})))\n")})
+(deftest a-declaration-does-not-query-while-loading
+  (doseq [query [(str "(d-q " heads ")") "(q {})" "(terms)"]]
+    (testing query
+      (let [before (gq/open-databases)
+            asking {:file "kimun/asks.clj" :text (str "(ns asks (:require [t]))\n" query "\n")}
+            refused {:type :declare/query-at-load :file "kimun/asks.clj" :line 2}
+            failure (fn [f] (try (f) nil (catch Exception e (select-keys (ex-data e) [:type :file :line]))))]
+        (is (= refused (failure #(session/open {:sources [source asking]}))))
+        (is (= refused (failure #(declare/read-project host/host [source asking]))))
+        (is (= before (gq/open-databases)))))))
 
-(deftest a-declaration-that-queries-while-loading
-  (testing "in a session it sees what is loaded so far, over a view that ends with the load"
-    (let [before (gq/open-databases)
-          s (session/open {:sources [source asking]})]
-      (is (empty? (:declaration-errors (session/snapshot s))))
-      (is (= before (gq/open-databases)))
-      (session/close! s)))
-  (testing "read without a session (`declare read`) it sees nothing"
-    (is (= :threw (try (declare/read-project host/host [source asking]) :read
-                       (catch Exception _ :threw))))))
+(def ^:private acting
+  "A file whose command queries and declares when it runs, and whose helper is used by another."
+  {:file "kimun/acts.clj"
+   :text (str "(ns acts {:by \"ana\"} (:require [t]))\n"
+              "(def-plugin p {})\n"
+              "(def-command p heads {} (fn [_ _ _] (d-q " heads ")))\n"
+              "(def-command p say {} (fn [[x] _ _] (t/r x b)))\n")})
+
+(deftest what-a-handler-declares-is-said-in-its-own-session
+  (let [sessions [(session/open {:sources [source acting]}) (session/open {:sources [source acting]})]
+        [one other] sessions
+        heads-of (fn [s] (set (session/dispatch! s "p" "heads" [] {} {})))]
+    (try
+      (session/dispatch! one "p" "say" ['c] {} {})
+      (is (= [#{"a" "c"} #{"a"}] (mapv heads-of sessions)) "each queries its own, whatever they share")
+      (is (= {:context "acts" :how :declared :by "ana" :at nil}
+             (select-keys (peek (:propositions (:db (session/snapshot one)))) [:context :how :by :at])))
+      (is (= 1 (count (:propositions (session/file-db one)))) "and the files do not say it")
+      (session/reload! one {:sources [source acting]})
+      (is (= #{"a"} (heads-of one)))
+      (finally (run! session/close! sessions)))))

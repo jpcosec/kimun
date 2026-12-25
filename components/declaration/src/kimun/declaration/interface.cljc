@@ -29,6 +29,10 @@
 
 (defn hook-fns "Delegates to `kimun.declaration.core/hook-fns`; see the component interface." [& args] (apply impl/hook-fns args))
 
+(defn ops "Delegates to `kimun.declaration.core/ops`; see the component interface." [& args] (apply impl/ops args))
+
+(defn read-sources "Delegates to `kimun.declaration.core/read-sources`; see the component interface." [& args] (apply impl/read-sources args))
+
 (defn strip-matching-form "Delegates to `kimun.declaration.core/strip-matching-form`; see the component interface." [& args] (apply impl/strip-matching-form args))
 
 (defn validate-file-in-graph "Delegates to `kimun.declaration.core/validate-file-in-graph`; see the component interface." [& args] (apply impl/validate-file-in-graph args))

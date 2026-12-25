@@ -27,10 +27,10 @@
    them, plus `Machine.Idle -dep.code.require-> Lib`, `Machine -documents-> Lib`, `UI.view.button` and
    `UI.panel` (the group `UI.view` is not a term)."
   (load-forms
-        '[(def-relation transitions_to "A state goes to another.")
-          (def-relation dep.code "Code dependency.")
-          (def-relation dep.code.require "A requires B.")
-          (def-relation documents "A documents B.")
+        '[(relation transitions_to "A state goes to another.")
+          (relation dep.code "Code dependency.")
+          (relation dep.code.require "A requires B.")
+          (relation documents "A documents B.")
           (assert-prop transitions_to Machine.Idle Machine.Running)
           (assert-prop transitions_to Machine.Running Machine.Idle)
           (assert-prop dep.code.require Machine.Idle Lib)

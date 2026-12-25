@@ -4,6 +4,8 @@
   (:require [babashka.fs :as fs]
             [clojure.test :refer [deftest is testing]]
             [clojure.test :as t]
+            [kimun.declaration.interface :as declaration]
+            [kimun.host.interface :as host]
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.package-scaffold.scaffold :as scaffold]
             [kimun.package-scaffold.interface.package-scaffold :as ops-pkg]
@@ -54,3 +56,10 @@
             (is (var? (ns-resolve test-ns-sym (symbol (str "ring-" ring "-contract-test")))))))
         (let [chk2 (resolver/check-project (str root))]
           (is (true? (:ok chk2))))))))
+
+(deftest a-new-plugin-repo-has-declarations-that-read
+  (let [files (:files (scaffold/scaffold-plugin-repo {:name "demo"}))
+        sources (for [[file text] files :when (re-find #"/(onto|readers|cli)\.clj$" file)] {:file file :text text})
+        results (declaration/read-project host/host sources)]
+    (is (= #{"demo.onto" "demo.readers" "demo.cli"} (into #{} (map :context) results)))
+    (is (= #{"item-state"} (into #{} (mapcat (comp keys :relations)) results)))))

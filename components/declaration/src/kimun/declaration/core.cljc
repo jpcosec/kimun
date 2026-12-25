@@ -220,6 +220,29 @@
             (:form-line @cur) {:name (str nm)}))
     (apply f args)))
 
+(defn- entry-op
+  "The kernel op `kind` that says the definition `entry` again. `f` is the function that travels
+   apart from its data: the `:handler` of a command or the `:run` of a hook."
+  [kind entry f]
+  (cond-> (assoc (dissoc entry :file) :op kind)
+    (and f (= :def-command kind)) (assoc :handler f)
+    (= :def-hook kind) (assoc-in [:spec :run] f)))
+
+(defn- tell!
+  "Hands `op` to whoever takes what the functions of a file declare once it is loaded (the
+   `:after-load` of the evaluation), and says whether someone did. A handler has no position of
+   its own, so the op goes without `:at`."
+  [st op]
+  (when-let [f (and (nil? *evaluating*) (nil? *sink*) (:after-load @st))]
+    (f (assoc op :at nil))
+    true))
+
+(defn- defined!
+  "Returns `entry`, what the definition `kind` left in `st`, after telling it (`tell!`)."
+  [st kind entry f]
+  (tell! st (entry-op kind entry f))
+  entry)
+
 (defn- check-rab!
   "Enforces R/A/B on relation `r-str` and normalized object `b'` using known
    relation `:kind` entries on `st`."
@@ -265,16 +288,18 @@
         id (try (canon/digest host {:r (str r) :a a' :b b' :context (str context)})
                 (catch clojure.lang.ExceptionInfo e
                   (fail :declare/bad-node (str "`" r "`: cannot be hashed: " (ex-message e)) line {:relation r})))
-        at {:file file :line line}]
-    (if-let [i (get-in @tgt [:index id])]
-      (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
-                 (merge (assoc at :how how :by by) (when-not *sink* note)))
-          (nth (:props @tgt) i))
-      (let [p (with-meta (cond-> {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by}
-                           (and note (not *sink*)) (merge note))
-                {::proposition true})]
-        (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
-        p)))))
+        at {:file file :line line}
+        p (with-meta (cond-> {:r (str r) :a a' :b b' :context (str context) :at at :id id :how how :by by}
+                       (and note (not *sink*)) (merge note))
+            {::proposition true})]
+    (if (tell! st (assoc (dissoc p :id) :op :assert))
+      p
+      (if-let [i (get-in @tgt [:index id])]
+        (do (swap! tgt update-in [:props i :also-at] (fnil conj [])
+                   (merge (assoc at :how how :by by) (when-not *sink* note)))
+            (nth (:props @tgt) i))
+        (do (swap! tgt (fn [s] (-> s (update :props conj p) (assoc-in [:index id] (count (:props s))))))
+            p))))))
 
 (defn- emit!
   "Builds, registers and returns the proposition `(r a b)` (values already
@@ -299,7 +324,7 @@
   [s resolve-scope?]
   {:context-sym (:context s)
    :referred-helpers (:referred-helpers s)
-   :reserved-syms gate/vocabulary-symbols
+   :reserved-syms (:reserved-syms s)
    :aliases (or (:shape-aliases s) (:aliases s))
    :scope (st-scope s)
    :resolve-scope? resolve-scope?})
@@ -353,7 +378,8 @@
       (swap! st (fn [s]
                   (-> s
                       (assoc-in [:relations (str r)]
-                                {:doc doc :kind kind :how (or (:ns-how s) :declared) :by (or by (:ns-by s))})
+                                (with-meta {:doc doc :kind kind :how (or (:ns-how s) :declared) :by (or by (:ns-by s))}
+                                  {:at {:file (:file s) :line line}}))
                       (cond-> (:scope s)
                         (update-in [:scope :local] (fnil conj #{}) (str r)))))))
     nil))
@@ -560,7 +586,7 @@
                :at {:file file :line line}
                :context (str (:context @st))
                :how (or (:ns-how @st) :declared) :by (or by (:ns-by @st))}]
-    (when-not *sink*
+    (when-not (or *sink* (tell! st (entry-op :bind-type entry nil)))
       (swap! st update :type-bindings (fnil conj []) entry))
     (emit-nodes! st "isa" line target-node {:term type-str} by)))
 
@@ -968,15 +994,15 @@
                                                'generated              (fn [st' path recipe line recipe-name] (let [[st' line] (home st' line)] (generate! st' path recipe line recipe-name)))
                                                'generated-set          (fn [st' pattern path-fn recipe line recipe-name] (let [[st' line] (home st' line)] (generated-set! st' pattern path-fn recipe line recipe-name)))
                                                'reading                (fn [st' conjunto f line ids?] (let [[st' line] (home st' line)] (reading! st' conjunto f line ids?)))
-                                               'def-type               (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-type! st' nm spec line by)))
+                                               'def-type               (fn [st' nm spec line by] (let [[st' line] (home st' line)] (defined! st' :def-type (def-type! st' nm spec line by) nil)))
                                                'type-of                (fn [st' target type-nm line by] (let [[st' line] (home st' line)] (type-of! st' target type-nm line by)))
-                                               'def-plugin             (fn [st' nm spec line by] (let [[st' line] (home st' line)] (def-plugin! st' nm spec line by)))
-                                               'def-command            (fn [st' line args by] (let [[st' line] (home st' line)] (def-command! st' line args by)))
-                                               'def-view               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-view! st' nm doc spec line by)))
-                                               'def-projection         (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-projection! st' nm doc spec line by)))
-                                               'def-hook               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (def-hook! st' nm doc spec line by)))
-                                               'store-namespace        (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-namespace! st' p opts line by)))
-                                               'store-link             (fn [st' p opts line by] (let [[st' line] (home st' line)] (store-link! st' p opts line by)))
+                                               'def-plugin             (fn [st' nm spec line by] (let [[st' line] (home st' line)] (defined! st' :def-plugin (def-plugin! st' nm spec line by) nil)))
+                                               'def-command            (fn [st' line args by] (let [[st' line] (home st' line)] (let [e (def-command! st' line args by)] (defined! st' :def-command e (get-in @st' [:command-handlers (str (:plugin e) "/" (:name e))])))))
+                                               'def-view               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-view (def-view! st' nm doc spec line by) nil)))
+                                               'def-projection         (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-projection (def-projection! st' nm doc spec line by) nil)))
+                                               'def-hook               (fn [st' nm doc spec line by] (let [[st' line] (home st' line)] (defined! st' :def-hook (def-hook! st' nm doc spec line by) (:run spec))))
+                                               'store-namespace        (fn [st' p opts line by] (let [[st' line] (home st' line)] (defined! st' :def-store-namespace (store-namespace! st' p opts line by) nil)))
+                                               'store-link             (fn [st' p opts line by] (let [[st' line] (home st' line)] (defined! st' :def-store-link (store-link! st' p opts line by) nil)))
                                                'ro-q                   (after-load 'q (get query-fns 'q (fn [& _] (:props @st))))
                                                'ro-dq                  (after-load 'd-q (get query-fns 'd-q (fn [& _] #{})))
                                                'ro-dpull               (after-load 'd-pull (get query-fns 'd-pull (fn [_ _] nil)))
@@ -1236,7 +1262,7 @@
    helpers by context symbol."
   ([host text file info imports timeout-ms]
    (evaluate-file host text file info imports timeout-ms {}))
-  ([host text file info imports timeout-ms {:keys [canon-kinds query-fns]}]
+  ([host text file info imports timeout-ms {:keys [canon-kinds query-fns after-load]}]
    (let [extra-ns (or (::helpers (meta imports)) {})
          canon-info (if (gate/vocab-context? (:context info))
                       {:shadowed [] :active-canon #{} :uses-canon? false}
@@ -1299,7 +1325,8 @@
                          (into {} (for [{c :context rk :rel-kinds} imports
                                         [r-name k] rk]
                                     [(str c "/" r-name) k])))
-         st (atom {:file file :host host :context (:context info) :form-line 1 :relations {} :props [] :index {}
+         st (atom {:reserved-syms (into gate/vocabulary-symbols (keys query-fns)) :after-load after-load
+                   :file file :host host :context (:context info) :form-line 1 :relations {} :props [] :index {}
                    :generated [] :generated-sets [] :readings [] :types {} :type-bindings [] :plugins {} :views {} :projections {} :hooks {}
                    :commands {} :command-handlers {} :hook-fns {} :referred referred :referred-helpers referred-helpers
                    :aliases aliases :shape-aliases shape-aliases :imported-kinds imported-kinds
@@ -1382,6 +1409,7 @@
           ::helpers helpers
           ::command-handlers command-handlers
           ::hook-fns hook-fns
+          ::said (assoc (select-keys info [:iri]) :how (or (:ns-how info) :declared) :by (:ns-by info))
           :command-handlers command-handlers})))))
 
 (defn- check-generated-conflicts!
@@ -1428,6 +1456,43 @@
    of evaluated file `results`."
   [results]
   (into {} (map #(or (::command-handlers (meta %)) (:command-handlers (meta %))) results)))
+
+(defn- proposition-ops
+  "The ops that say the proposition `p` once for each place that says it. The places in
+   `bound`, `[target type at]`, bind a type (`type-of`) and assert it at once."
+  [p bound]
+  (for [{:keys [how by] :as place} (cons (merge (:at p) (select-keys p [:how :by :reason :replaces])) (:also-at p))
+        :let [at (select-keys place [:file :line])
+              said {:context (:context p) :at at :how how :by by}
+              type (get-in p [:b :term])]]
+    (if (and (= "isa" (:r p)) (contains? bound [(:a p) type at]))
+      (merge said {:op :bind-type :target (:a p) :type type})
+      (merge said (select-keys place [:reason :replaces]) {:op :assert :r (:r p) :a (:a p) :b (:b p)}))))
+
+(defn ops
+  "The kernel ops (`kimun.graph.db/transact`) that say what the file result `result` declares:
+   its context and relations first, then the types, the propositions in the order written and
+   the rest. A `:def-command` carries its `:handler` and a `:def-hook` its `:run`, functions
+   the graph does not keep."
+  [{:keys [context file relations propositions types type-bindings plugins commands views projections hooks
+           store-namespace store-links] :as result}]
+  (let [{::keys [said command-handlers hook-fns]} (meta result)
+        bound (into #{} (map (juxt :target :type :at)) type-bindings)
+        entries (fn [kind m] (map #(entry-op kind % nil) (vals m)))]
+    (vec (concat
+          (when (some? (:iri said))
+            [(assoc said :op :def-context :context context :at {:file file :line 1})])
+          (for [[nm rel] relations]
+            (assoc rel :op :def-relation :relation nm :context context :at (:at (meta rel))))
+          (entries :def-type types)
+          (mapcat #(proposition-ops % bound) propositions)
+          (entries :def-plugin plugins)
+          (for [[k e] commands] (entry-op :def-command e (get command-handlers k)))
+          (entries :def-view views)
+          (entries :def-projection projections)
+          (for [[k e] hooks] (entry-op :def-hook e (get hook-fns k)))
+          (when store-namespace [(entry-op :def-store-namespace store-namespace nil)])
+          (entries :def-store-link store-links)))))
 
 (defn hook-fns
   "Merged map of hook name -> its `:run` function, from the metadata of file `results`."
@@ -1568,15 +1633,10 @@
                           (cond-> {:context context :names names :terms terms :rel-kinds rel-kinds :refer refer}
                             default-prefix (assoc :default-prefix default-prefix))))
                       (:requires info))
+        ;; every required context has its namespace, also one that exports nothing
         helpers-by-ctx (into {}
-                             (keep (fn [{:keys [context]}]
-                                     (let [dep (get acc context)
-                                           hs (::helpers (meta dep))]
-                                       (when (or (seq hs)
-                                                 (seq (:types dep))
-                                                 (seq (:plugins dep))
-                                                 (seq (:commands dep)))
-                                         [context (or hs {})]))))
+                             (map (fn [{:keys [context]}]
+                                    [context (or (::helpers (meta (get acc context))) {})]))
                              (:requires info))]
     (with-meta imports {::helpers helpers-by-ctx})))
 
@@ -1624,33 +1684,82 @@
             nbrs (remove seen (get adj cur))]
         (recur (into seen nbrs) (into q' nbrs))))))
 
+(defn- keeps-functions?
+  "Whether `result` keeps functions of its file that may query once loaded. Nothing queries
+   while loading, so one that keeps none is the same whatever queries it was read with."
+  [result]
+  (let [{::keys [command-handlers hook-fns helpers]} (meta result)]
+    (boolean (some seq [command-handlers hook-fns helpers]))))
+
+(defn- eval-cache-of
+  "The cache atom the option `:eval-cache` names: true is `eval-cache*`, false or nil none."
+  [eval-cache]
+  (if (true? eval-cache) eval-cache* (or eval-cache nil)))
+
+(defn- evaluate-entry
+  "Evaluates one scanned entry after those it requires. `acc` is `{:results-by-ctx :dep-keys}`,
+   returned with its result; `env` is `{:host :by-ctx :vocab-sigs :canon-kinds :timeout-ms
+   :cache-atom :query-fns :after-load}`. A result that keeps functions is neither taken from
+   the cache nor left in it when the caller gives its own queries: a handler calls those it
+   was evaluated with, and another project must not receive them."
+  [{:keys [host by-ctx vocab-sigs canon-kinds timeout-ms cache-atom query-fns after-load]}
+   {:keys [results-by-ctx dep-keys] :as acc} {:keys [file text info]}]
+  (let [ctx (:context info)
+        req-keys (into {} (for [{rc :context} (:requires info)] [rc (get dep-keys rc)]))
+        text-dig (canon/digest host text)
+        ckey (when cache-atom
+               [file text-dig req-keys (when-not (gate/vocab-context? ctx) canon-kinds) timeout-ms])
+        shared? (fn [result] (or (empty? query-fns) (not (keeps-functions? result))))
+        cached (when ckey (eval-cache-get cache-atom ckey))
+        res (if (and cached (shared? cached))
+              cached
+              (let [imports (build-imports results-by-ctx by-ctx vocab-sigs file info)
+                    evaluated (assoc (evaluate-file host text file info imports timeout-ms
+                                                    {:canon-kinds canon-kinds :query-fns query-fns :after-load after-load})
+                                     :file file)]
+                (when (and ckey (shared? evaluated))
+                  (eval-cache-put! cache-atom ckey evaluated))
+                evaluated))]
+    (-> acc
+        (assoc-in [:results-by-ctx ctx] res)
+        (assoc-in [:dep-keys ctx] (or ckey [file text-dig req-keys])))))
+
 (defn- evaluate-seq
-  "Evaluates `eval-seq` in topological order using `eval-cache` (when supplied or
-   using `eval-cache*` for `host-default/host`), returning `{:results-by-ctx :dep-keys}`."
-  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom query-fns]
-  (reduce
-   (fn [{:keys [results-by-ctx dep-keys]} {:keys [file text info]}]
-     (let [ctx (:context info)
-           vocab? (gate/vocab-context? ctx)
-           req-keys (into {}
-                          (for [{rc :context} (:requires info)]
-                            [rc (get dep-keys rc)]))
-           text-dig (canon/digest host text)
-           ckey (when cache-atom
-                  [file text-dig req-keys (when-not vocab? canon-kinds) timeout-ms])
-           cached (when ckey (eval-cache-get cache-atom ckey))
-           res (or cached
-                   (let [imports (build-imports results-by-ctx by-ctx vocab-sigs file info)
-                         evaluated (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds :query-fns query-fns})
-                                          :file file)]
-                     (when ckey
-                       (eval-cache-put! cache-atom ckey evaluated))
-                     evaluated))
-           entry-dig (or ckey [file text-dig req-keys])]
-       {:results-by-ctx (assoc results-by-ctx ctx res)
-        :dep-keys (assoc dep-keys ctx entry-dig)}))
-   {:results-by-ctx {} :dep-keys {}}
-   eval-seq))
+  "Evaluates `eval-seq`, in topological order, with `evaluate-entry`, returning
+   `{:results-by-ctx :dep-keys}`."
+  [host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom]
+  (reduce (partial evaluate-entry {:host host :by-ctx by-ctx :vocab-sigs vocab-sigs :canon-kinds canon-kinds
+                                   :timeout-ms timeout-ms :cache-atom cache-atom})
+          {:results-by-ctx {} :dep-keys {}}
+          eval-seq))
+
+(defn- evaluate-strict
+  "Evaluates `files` as one project, raising the first declared error (`read-project`). Returns
+   `{:out :evaluated}`: the results in input order, and those of every file evaluated, the
+   `vocab.*` ones first and each after those it requires."
+  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms default-timeout-ms}}]
+  (let [scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
+        {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
+        vocab-sigs (into {} (map (fn [{:keys [text info]}]
+                                   [(:context info) (scan-vocab-relations text)]))
+                         vocab)
+        eval-seq (concat vocab (order-user by-ctx user))
+        canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
+        env {:host host :by-ctx by-ctx :vocab-sigs vocab-sigs :canon-kinds canon-kinds :timeout-ms timeout-ms
+             :cache-atom (eval-cache-of eval-cache) :query-fns query-fns :after-load after-load}
+        {:keys [results-by-ctx]} (reduce (partial evaluate-entry env) {:results-by-ctx {} :dep-keys {}} eval-seq)
+        result-of #(get results-by-ctx (get-in % [:info :context]))
+        out (mapv result-of scanned)
+        sns (keep :store-namespace out)]
+    (when (> (count sns) 1)
+      (let [first-sn (first sns)
+            second-sn (second sns)]
+        (fail :declare/duplicate-namespace
+              (str (:file (:at second-sn)) ":" (:line (:at second-sn))
+                   ": duplicate `store-namespace` `" (:prefix second-sn) "` (already declared `" (:prefix first-sn) "` at " (:file (:at first-sn)) ")")
+              (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
+    (check-generated-conflicts! out)
+    {:out out :evaluated (mapv result-of eval-seq)}))
 
 (defn read-project
   "Evaluates a set of declaration files `[{:file name :text text} …]` as one
@@ -1667,37 +1776,12 @@
    (an own relation named like one imported with `:refer`), `declare/reserved-context`,
    `declare/timeout`. `host` defaults to the standard host; `opts` accepts
    `{:timeout-ms n :eval-cache atom-or-false}`, `:timeout-ms` being the limit for
-   EACH file (default `default-timeout-ms`), and `:query-fns`, `{symbol fn}`, the
-   queries the files see (`make-ctx`). With `:query-fns` nothing is cached: a
-   handler keeps the functions it was evaluated with, and another project must
-   not receive them."
+   EACH file (default `default-timeout-ms`). With
+   `:query-fns`, `{symbol fn}`, the files see those queries (`make-ctx`), and only a result
+   without functions of its own is shared through the cache (`evaluate-entry`)."
   ([files] (read-project host-default/host files {}))
   ([host files] (read-project host files {}))
-  ([host files {:keys [timeout-ms eval-cache query-fns] :or {timeout-ms default-timeout-ms}}]
-   (let [cache-atom (cond
-                      (seq query-fns) nil
-                      (true? eval-cache) eval-cache*
-                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
-                      :else nil)
-         scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
-         {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
-         vocab-sigs (into {} (map (fn [{:keys [text info]}]
-                                    [(:context info) (scan-vocab-relations text)]))
-                          vocab)
-         eval-seq (concat vocab (order-user by-ctx user))
-         canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom query-fns)]
-     (let [out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
-           sns (keep :store-namespace out)]
-       (when (> (count sns) 1)
-         (let [first-sn (first sns)
-               second-sn (second sns)]
-           (fail :declare/duplicate-namespace
-                 (str (:file (:at second-sn)) ":" (:line (:at second-sn))
-                      ": duplicate `store-namespace` `" (:prefix second-sn) "` (already declared `" (:prefix first-sn) "` at " (:file (:at first-sn)) ")")
-                 (:line (:at second-sn)) {:existing first-sn :duplicate second-sn})))
-       (check-generated-conflicts! out)
-       out))))
+  ([host files opts] (:out (evaluate-strict host files opts))))
 
 (defn read-project-affected
   "Evaluates only the contexts of `files` affected by `changed-files` (the
@@ -1710,10 +1794,7 @@
   ([files changed-files] (read-project-affected host-default/host files changed-files {}))
   ([host files changed-files] (read-project-affected host files changed-files {}))
   ([host files changed-files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
-   (let [cache-atom (cond
-                      (true? eval-cache) eval-cache*
-                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
-                      :else nil)
+   (let [cache-atom (eval-cache-of eval-cache)
          changed-set (set changed-files)
          scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
          {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
@@ -1736,12 +1817,12 @@
          needed (transitive-closure req-adj (into target-ctxs downstream))
          all-seq (concat vocab ordered-user)
          affected-seq (filterv #(contains? needed (get-in % [:info :context])) all-seq)
-         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom nil)
+         {:keys [results-by-ctx]} (evaluate-seq host by-ctx vocab-sigs affected-seq canon-kinds timeout-ms cache-atom)
          scanned-by-file (into {} (map (fn [e] [(:file e) e])) scanned)
          target-results (mapv #(get results-by-ctx (get-in (get scanned-by-file %) [:info :context])) changed-files)
          needs-global-check? (some #(or (:store-namespace %) (seq (:generated %))) target-results)]
      (when needs-global-check?
-       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom nil))
+       (let [full-by-ctx (:results-by-ctx (evaluate-seq host by-ctx vocab-sigs all-seq canon-kinds timeout-ms cache-atom))
              out (mapv #(get full-by-ctx (get-in % [:info :context])) scanned)
              sns (keep :store-namespace out)]
          (when (> (count sns) 1)
@@ -1800,10 +1881,7 @@
   ([files] (build-decl-graph host-default/host files {}))
   ([host files] (build-decl-graph host files {}))
   ([host files {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
-   (let [cache-atom (cond
-                      (true? eval-cache) eval-cache*
-                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
-                      :else nil)
+   (let [cache-atom (eval-cache-of eval-cache)
          scanned (mapv (fn [{:keys [file text]}] {:file file :text text :info (scan text file)}) files)
          {:keys [by-ctx vocab user]} (resolve-all-entries scanned)
          vocab-sigs (into {} (map (fn [{:keys [text info]}]
@@ -1812,7 +1890,7 @@
          ordered-user (order-user by-ctx user)
          eval-seq (concat vocab ordered-user)
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         {:keys [results-by-ctx dep-keys]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom nil)
+         {:keys [results-by-ctx dep-keys]} (evaluate-seq host by-ctx vocab-sigs eval-seq canon-kinds timeout-ms cache-atom)
          out (mapv #(get results-by-ctx (get-in % [:info :context])) scanned)
          sns (keep :store-namespace out)]
      (when (> (count sns) 1)
@@ -1871,10 +1949,7 @@
   ([graph rel new-text] (validate-file-in-graph host-default/host graph rel new-text {}))
   ([host graph rel new-text] (validate-file-in-graph host graph rel new-text {}))
   ([host graph rel new-text {:keys [timeout-ms eval-cache] :or {timeout-ms default-timeout-ms}}]
-   (let [cache-atom (cond
-                      (true? eval-cache) eval-cache*
-                      (some? eval-cache) (when-not (false? eval-cache) eval-cache)
-                      :else nil)
+   (let [cache-atom (eval-cache-of eval-cache)
          new-info (scan new-text rel)
          new-ctx (:context new-info)
          old-entry (get-in graph [:files rel])
@@ -2049,14 +2124,10 @@
           :affected-files affected
           :graph updated-graph})))))
 
-(defn read-project-tolerant
-  "Evaluates `files` (`[{:file :text} ...]`) in dependency order like
-   `read-project`, isolating broken files (syntax, header, unknown/cyclic
-   require, evaluation error) and their transitive `:require` dependents without
-   aborting healthy siblings. Returns `{:results [...] :errors [...] :broken-files #{...}}`."
-  ([files] (read-project-tolerant host-default/host files {}))
-  ([host files] (read-project-tolerant host files {}))
-  ([host files {:keys [timeout-ms] :or {timeout-ms default-timeout-ms}}]
+(defn- evaluate-tolerant
+  "Evaluates `files` isolating what fails (`read-project-tolerant`). Returns `{:results
+   :errors :broken-files :evaluated}`, `:evaluated` as in `evaluate-strict`."
+  [host files {:keys [timeout-ms eval-cache query-fns after-load] :or {timeout-ms default-timeout-ms}}]
    (let [{:keys [by-ctx vocab ordered-user errors broken-files]}
          (gate/plan-tolerant-sources files scan)
          vocab-sigs (into {} (map (fn [{:keys [text info]}]
@@ -2065,20 +2136,20 @@
                                           (catch Throwable _ {}))]))
                           vocab)
          canon-kinds (into {} (map (fn [[k v]] [k (or (:kind v) :property)])) (get vocab-sigs 'vocab.canon {}))
-         vocab-step (reduce (fn [{:keys [acc failed errs]} {:keys [file text info]}]
+         evaluate (partial evaluate-entry {:host host :by-ctx by-ctx :vocab-sigs vocab-sigs :canon-kinds canon-kinds
+                                           :timeout-ms timeout-ms :cache-atom (eval-cache-of eval-cache)
+                                           :query-fns query-fns :after-load after-load})
+         vocab-step (reduce (fn [{:keys [acc failed errs]} {:keys [file info] :as entry}]
                               (let [c (:context info)]
                                 (try
-                                  (let [imports (build-imports acc by-ctx vocab-sigs file info)
-                                        res (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
-                                                   :file file)]
-                                    {:acc (assoc acc c res) :failed failed :errs errs})
+                                  {:acc (evaluate acc entry) :failed failed :errs errs}
                                   (catch Throwable t
                                     {:acc acc
                                      :failed (conj failed c)
                                      :errs (conj errs (gate/ex->decl-error file t))}))))
-                            {:acc {} :failed #{} :errs (vec errors)}
+                            {:acc {:results-by-ctx {} :dep-keys {}} :failed #{} :errs (vec errors)}
                             vocab)
-         user-step (reduce (fn [{:keys [acc failed errs broken]} {:keys [file text info]}]
+         user-step (reduce (fn [{:keys [acc failed errs broken]} {:keys [file info] :as entry}]
                              (let [c (:context info)
                                    blocked (first (filter #(contains? failed (:context %)) (:requires info)))]
                                (if blocked
@@ -2094,10 +2165,7 @@
                                                       :data {:file file :context (str dep-c)}})
                                     :broken (conj broken file)})
                                  (try
-                                   (let [imports (build-imports acc by-ctx vocab-sigs file info)
-                                         res (assoc (evaluate-file host text file info imports timeout-ms {:canon-kinds canon-kinds})
-                                                    :file file)]
-                                     {:acc (assoc acc c res) :failed failed :errs errs :broken broken})
+                                   {:acc (evaluate acc entry) :failed failed :errs errs :broken broken}
                                    (catch Throwable t
                                      {:acc acc
                                       :failed (conj failed c)
@@ -2108,11 +2176,34 @@
                             :errs (:errs vocab-step)
                             :broken (set broken-files)}
                            ordered-user)
-         by-file (into {} (keep (fn [[_ v]] (when (:file v) [(:file v) v]))) (:acc user-step))
+         done (get-in user-step [:acc :results-by-ctx])
+         by-file (into {} (map (juxt :file identity)) (vals done))
          ordered-results (vec (keep #(get by-file (:file %)) files))]
      {:results ordered-results
       :errors (:errs user-step)
-      :broken-files (:broken user-step)})))
+      :broken-files (:broken user-step)
+      :evaluated (into [] (keep #(get done (get-in % [:info :context]))) (concat vocab ordered-user))}))
+
+(defn read-project-tolerant
+  "Evaluates `files` (`[{:file :text} ...]`) in dependency order like
+   `read-project`, isolating broken files (syntax, header, unknown/cyclic
+   require, evaluation error) and their transitive `:require` dependents without
+   aborting healthy siblings. Returns `{:results [...] :errors [...] :broken-files #{...}}`."
+  ([files] (read-project-tolerant host-default/host files {}))
+  ([host files] (read-project-tolerant host files {}))
+  ([host files opts] (dissoc (evaluate-tolerant host files opts) :evaluated)))
+
+(defn read-sources
+  "Evaluates `files` for whoever applies what they declare (`ops`): `{:results :errors}`, the
+   result of every file evaluated, the `vocab.*` ones they need first and each after those it
+   requires. Raises like `read-project`, or with `:tolerant? true` isolates what fails in
+   `:errors`. `opts` are those of `read-project` plus `:after-load`, a function that takes each
+   op a handler or a hook of these files declares when it runs."
+  [host files {:keys [tolerant?] :as opts}]
+  (if tolerant?
+    (let [{:keys [evaluated errors]} (evaluate-tolerant host files opts)]
+      {:results evaluated :errors errors})
+    {:results (:evaluated (evaluate-strict host files opts)) :errors []}))
 
 (defn header-of
   "`{:context \"c\" :requires [\"other\" …]}` of the declaration file `text` (named `file`): its

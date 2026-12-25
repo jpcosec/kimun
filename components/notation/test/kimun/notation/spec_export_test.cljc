@@ -30,12 +30,12 @@
    `App` with `App.Api -calls-> App.Store`, classes `Shape.*` whose
    inheritance closes a cycle, and an activity `Flow.*` with a decision."
   (load-forms
-        '[(def-relation transitions_to "A state goes to another.")
-          (def-relation documents "A documents B.")
-          (def-relation calls "A calls B.")
-          (def-relation inheritance "A inherits from B.")
-          (def-relation next "A goes to B.")
-          (def-relation branch "A branches to B.")
+        '[(relation transitions_to "A state goes to another.")
+          (relation documents "A documents B.")
+          (relation calls "A calls B.")
+          (relation inheritance "A inherits from B.")
+          (relation next "A goes to B.")
+          (relation branch "A branches to B.")
           (assert-prop transitions_to Machine.Idle Machine.Running)
           (assert-prop transitions_to Machine.Running Machine.Idle)
           (assert-prop documents Machine Machine.Idle)
@@ -152,8 +152,8 @@
                    [:projection :lost]))))
   (testing "a class diagram has no containment: the nest links are listed as lost"
     (let [d (load-forms
-                  '[(def-relation inheritance "A inherits from B.")
-                    (def-relation documents "A documents B.")
+                  '[(relation inheritance "A inherits from B.")
+                    (relation documents "A documents B.")
                     (assert-prop inheritance Shape.Circle Shape.Base)
                     (assert-prop documents Shape Shape.Circle)])
           r (n/resolve-view (views/view-data d {:hierarchy "Shape"}) (n/notation {} "uml-class"))]
