@@ -26,7 +26,7 @@
       (seq bad) nil
 
       (or (empty? argv) (:help opts) (= "help" group))
-      {:envelope (envelope/ok "help" {:data {:usage surface/usage}}) :fmt "text"}
+      {:envelope (envelope/ok "help" {:data {:usage (surface/help args)}}) :fmt "text"}
 
       ;; in `pod`, `--version V` names a release
       (or (and (:version opts) (not= "pod" group)) (= "version" group))

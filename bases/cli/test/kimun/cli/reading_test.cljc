@@ -78,7 +78,8 @@
              (map #(select-keys % [:matched :propositions :errors]) (:readings d))))
       (is (= [{:path "tasks/bad.md" :type (keyword "declare" "reading")} {:path "tasks/bad.md" :type (keyword "declare" "reading")}]
              (map #(select-keys % [:path :type]) (:reading-errors d))))
-      (is (= {:files 1 :relations 3 :propositions 1 :readings 2 :read-propositions 9 :reading-errors 2} (:summary d)))
+      (is (= {:files 1 :relations 3 :propositions 1 :readings 2 :read-propositions 9 :reading-errors 2
+              :documents-read 2 :documents-failed 1} (:summary d)))
       (is (= before (listing p)) "nothing written"))))
 
 (deftest declared-only-runs-no-reader

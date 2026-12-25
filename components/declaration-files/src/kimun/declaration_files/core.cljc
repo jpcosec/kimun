@@ -171,7 +171,9 @@
    :propositions :readings}] :summary {:files :relations :propositions} :readings [{:pattern :at
    :context :matched :propositions :errors}] :read-propositions [p…] :reading-errors [{:path
    :pattern :at :type :message}]}`; the summary has also `:readings :read-propositions
-   :reading-errors` (counts) only when the project declares readers. Plus
+   :reading-errors :documents-read :documents-failed` (counts; the documents are the distinct
+   files the readers reach, failed the ones some reader failed on) only when the project
+   declares readers. Plus
    `:required [path…]` when FILEs under the project folder needed contexts of other project
    files, loaded as dependencies and not listed in `:files`. `:propositions` of a file are the
    ones its declarations write; `:read-propositions` are the ones the readers emit
@@ -183,7 +185,8 @@
   [files opts {:keys [cwd] :as ctx}]
   (let [rt (project-root cwd)
         g (gather rt files ctx {:declared-only (boolean (:declared-only opts))})
-        {:keys [results required readings reading-errors read-propositions]} g
+        {:keys [results required readings reading-errors read-propositions documents]} g
+        failed (count (into #{} (map :path) reading-errors))
         warns (vec (mapcat :warnings results))]
     (cond-> {:data (cond-> {:root (str (:root rt))
                                     :files results
@@ -193,7 +196,9 @@
                                                ;; only a project that declares readers has the keys of reading
                                                (seq readings) (assoc :readings (count readings)
                                                                      :read-propositions (count read-propositions)
-                                                                     :reading-errors (count reading-errors)))
+                                                                     :reading-errors (count reading-errors)
+                                                                     :documents-read (- (count documents) failed)
+                                                                     :documents-failed failed))
                                     :readings readings
                                     :read-propositions read-propositions
                                     :reading-errors reading-errors}
@@ -334,7 +339,7 @@
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
                   (usage! "add" (str "--context " context " does not match the `ns` of " rel " (" actual ")") {:file rel :context context :actual actual}))))
-          by (git/resolve-author (:by opts) env root (str "kimun-" (or (:entry opts) "cli")))
+          by (git/resolve-author (or (:by opts) (:actor opts)) env root (str "kimun-" (or (:entry opts) "cli")))
           appended (str current (if (or (str/blank? current) (str/ends-with? current "\n")) "" "\n")
                         (declare/authored (str/trim form) by (git/now-iso)) "\n")
           eval-opts (assoc (timeout-opts ctx) :eval-cache (or (:eval-cache ctx) declare/eval-cache*))
@@ -467,7 +472,7 @@
             ps (or paths (:files (repo-files root)))
             rcache (reading-cache/open-cache root sources (cond-> {:env (:env ctx)}
                                                             (:reading-mem-cache ctx) (assoc :mem-cache (:reading-mem-cache ctx))))
-            {:keys [emitted errors readings]}
+            {:keys [emitted errors readings documents]}
             (reading/run rs ps (assoc (timeout-opts ctx)
                                       :read-now (project-reader root)
                                       :exclude (into #{} (map :path) (declare/recipes results))
@@ -476,7 +481,7 @@
         {:results results :required required
          :propositions (reading/combine declared emitted)
          :read-propositions (reading/combine [] emitted)
-         :readings readings :reading-errors errors}))))
+         :readings readings :reading-errors errors :documents documents}))))
 
 (defn terms
   "`declare terms [FILE…]`: data `{:root :terms [{:term :count :ancestors :implicit}] :files

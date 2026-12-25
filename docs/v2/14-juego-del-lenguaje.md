@@ -166,7 +166,7 @@ y `P14–P15`, conciliados con las decisiones `34–38`. Los números de princip
   ("idioma fijo + plantilla por relación en el vocabulario"); no hay idioma fijo ni plantilla en el
   vocabulario. *(Contrato objetivo.)*
 - **Implicaciones para la escritura (decisiones 33 y 37):** la unidad de escritura es la **acción**
-  (registro de actividades de `ops`); lo persistido son declaraciones, no árboles derivados ni
+  (registro de actividades de `journal`); lo persistido son declaraciones, no árboles derivados ni
   índices; los índices (`Datalog`, vectores, búsqueda) son cachés derivadas, y la compresión de
   almacenamiento (`P14`) nunca altera las huellas sobre la forma canónica. *(Contrato objetivo.)*
 

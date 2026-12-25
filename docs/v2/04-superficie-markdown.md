@@ -293,13 +293,13 @@ desde 2026-12-04); html no.
 
 **Lo que existe (2026-12-04).** Bajar se declara de dos maneras, y ninguna baja sola:
 
-1. **Por caso: anclas recursivas** (`kernel/anchoring/declared.cljc`, la composición
+1. **Por caso: anclas recursivas** (`components/anchoring/src/kimun/anchoring/declared.cljc`, la composición
    `refinedBy` de Web Annotation). Un localizador sigue más allá de una parte con un
    paso `{:in <lenguaje>}` y un localizador de ese lenguaje, que se resuelve sobre el
    **contenido** de la parte que eligieron los pasos anteriores; se encadena sin límite
    de profundidad. El lenguaje lo declara quien ancla, no se deduce de la info string.
    El contenido lo da cada lenguaje (`:content` del contrato,
-   `kernel/trees/language.cljc`): el cuerpo de un bloque de código con cerca, el YAML
+   `components/language-contract/src/kimun/language_contract/core.cljc`): el cuerpo de un bloque de código con cerca, el YAML
    entre los `---` del frontmatter, el blob de cualquier otro bloque opaco (una tabla,
    html), el texto de un docstring de Clojure o de Python/JS/TS/SQL. Las líneas que
    devuelve son líneas del ARCHIVO, el hash es el de la parte más interna, `:kind` es
@@ -321,7 +321,7 @@ desde 2026-12-04); html no.
      bloque de código, y una función dentro de ese Markdown:
      `(at "docs/a.md" ["Intro"] {:type :code :n 1} {:in :python} {:docstring "f"} {:in :markdown} ["Uso"] {:type :code :n 1} {:in :python} {:symbol "g"})`.
 2. **Por modelo: el índice como grafo.** El `doc` que ve un lector
-   (`lib/declare/reading.cljc`) trae `:front` (el frontmatter) y `:tables` (cada tabla
+   (`components/languages/src/kimun/languages/doc.cljc`) trae `:front` (el frontmatter) y `:tables` (cada tabla
    de pipes del cuerpo con su ruta de secciones, su línea, la cabecera y las filas como
    vectores de celdas); con `(reading (files PATRÓN) LECTOR :ids)` trae además `:ids`,
    `{ruta id}` de los documentos del proyecto que declaran `id`, para que un campo que
@@ -365,7 +365,7 @@ La traza promesa → test de esta superficie está en `docs/v2/tests/promises.md
 | frontmatter inicial opaco y byte a byte; tabla opaca | `frontmatter_test/frontmatter-is-one-opaque-block`, `frontmatter_test/tables-are-opaque-with-exact-bytes` |
 | informe §9: coverage 1.0 sin opacos; paths y grafemas de cada región | `plan_test/coverage` |
 
-`gen-ast` (en `test/kimun/kernel/generators.cljc`) genera solo ASTs canónicos (§4.1):
+`gen-ast` (en `components/markdown/test/kimun/markdown/roundtrip_test.cljc`) genera solo ASTs canónicos (§4.1):
 headings 1–6 con texto vacío o no, párrafos con marcas anidadas/disjuntas y texto que
 contiene cada carácter escapable y palabras con `_` interno, code con backticks al
 inicio de línea, listas anidadas hasta 3 niveles con `:start` variados, quotes con

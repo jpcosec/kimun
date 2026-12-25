@@ -16,12 +16,6 @@
    through the `extra` argument of `parse` (`kimun.command.core/group-specs`)."
   surface/global-specs)
 
-(defn default-actor
-  "`human/<USER>` from the environment map `env`, or `human/unknown`."
-  [env]
-  (let [user (get env "USER")]
-    (if (and (string? user) (seq user)) (str "human/" user) "human/unknown")))
-
 (defn usage!
   "Raises `:cli/usage` with `message`; the data carries the command `group`
    (and the `sub`command when given) plus `data`."
@@ -88,7 +82,8 @@
    options raise the babashka.cli ex-info (`:type :org.babashka/cli`); a
    value-taking option without a value raises `:cli/usage`. Options may come
    after positional arguments, also after `--opt value POSITIONAL` (see
-   `parse-all`); a token that starts with `:` is a value, never an option. `:actor` defaults from `env` (`default-actor`), `:format` to
+   `parse-all`); a token that starts with `:` is a value, never an option. `:actor` is only there when given (who writes is
+   decided by whoever writes, `kimun.git.author/resolve-author`), `:format` defaults to
    \"json\"."
   ([argv] (parse argv {} {}))
   ([argv env] (parse argv env {}))
@@ -112,6 +107,4 @@
                             opts))]
      (doseq [k (value-options full)] (require-string! opts k))
      {:args (mapv restore (vec args))
-      ;; :actor-given? tells a filter (history list) an explicit --actor from the default
-      :opts (merge {:format "json" :actor (default-actor env)} opts
-                   (when (contains? opts :actor) {:actor-given? true}))})))
+      :opts (merge {:format "json"} opts)})))

@@ -87,11 +87,15 @@
   (let [v (second (drop-while #(not= "--format" %) argv))]
     (if (contains? args/formats v) v "json")))
 
+(def ^:private starting-words
+  "What one types looking for the command that starts a project."
+  #{"init" "start" "setup" "new" "create" "bootstrap" "begin" "iniciar" "empezar"})
+
 (defn- route [{:keys [args opts]} ctx argv groups]
   (let [[group sub] args]
     (cond
       (or (empty? argv) (:help opts) (= "help" group))
-      (env/ok "help" {:data {:usage usage}})
+      (env/ok "help" {:data {:usage (surface/help args)}})
 
       (or (:version opts) (= "version" group))
       (env/ok "version" {:data (version-data)})
@@ -105,7 +109,9 @@
       :else
       (or (lazy-call 'kimun.session-command.interface/dispatch-governed group sub (vec (drop 2 args)) opts ctx)
           (env/failure :eval/not-available
-                       (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups))))
+                       (str "the evaluator surface (kimun " (str/join " " args) ") is not a known group or governed plugin; known groups: " (str/join ", " (sort (keys groups)))
+                            (when (starting-words group)
+                              ". There is no command to create a project: run `kimun help start`"))
                        {:tokens (vec args)}
                        6)))))
 

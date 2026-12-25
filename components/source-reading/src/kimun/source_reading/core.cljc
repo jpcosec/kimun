@@ -200,12 +200,14 @@
                      base-reading (assoc (select-keys r [:pattern :at :context]) :matched (count matched)
                                          :propositions (reduce + (map #(count (:emitted %)) per))
                                          :errors (count (filter :error per)))]
-                 {:reading (cond-> base-reading
+                 {:matched matched
+                  :reading (cond-> base-reading
                              cache (assoc :cache-hits hits :cache-misses misses))
                   :emitted (vec (mapcat :emitted per))
                   :errors (vec (keep :error per))})))]
     {:emitted (vec (mapcat :emitted results))
      :errors (vec (mapcat :errors results))
+     :documents (into #{} (mapcat :matched) results)
      :readings (mapv :reading results)}))
 
 (defn combine

@@ -514,7 +514,7 @@
                  (commit-activity!
                   root
                   (cond-> {:id (str (java.util.UUID/randomUUID))
-                           :actor (str (or (:actor opts) "kimun"))
+                           :actor (git/resolve-author (:actor opts) (host/env-map) (str root) "kimun")
                            :op (keyword (or (:op opts) :write))
                            :at (now-iso)
                            :entries (mapv (fn [p]
@@ -741,7 +741,7 @@
                         :before-bytes before-bs
                         :after-bytes after-bs}))]
             (let [record (cond-> {:id (str (java.util.UUID/randomUUID))
-                                  :actor (str (or (:actor opts) "kimun"))
+                                  :actor (git/resolve-author (:actor opts) (host/env-map) (str root) "kimun")
                                   :op :revert
                                   :at (now-iso)
                                   :reverts ids

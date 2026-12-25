@@ -21,9 +21,7 @@
 (defn- filters-of [opts]
   (cond-> {}
     (:group opts) (assoc :group (str (:group opts)))
-    ;; only an explicit --actor filters: the parser always fills :actor with the
-    ;; default human/<USER>, which hid every activity written by another actor
-    (and (:actor opts) (:actor-given? opts)) (assoc :actor (str (:actor opts)))
+    (:actor opts) (assoc :actor (str (:actor opts)))
     (:path opts) (assoc :path (str (:path opts)))
     (:since opts) (assoc :since (str (:since opts)))))
 
@@ -63,7 +61,7 @@
         root (str (project-session/project-root (or cwd ".")))
         target (if group {:group (str group)} (str id))
         res (try
-              (activity/revert! root target {:actor (str (or (:actor opts) "kimun-cli"))
+              (activity/revert! root target {:actor (:actor opts)
                                              :reason (some-> (:reason opts) str)})
               (catch clojure.lang.ExceptionInfo e
                 (if (= :write/conflict (:type (ex-data e)))

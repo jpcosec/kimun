@@ -372,7 +372,7 @@
        (fn
          ([path] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots external-roots})
-            (activity/delete-file! root path {:actor "kimun" :session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
+            (activity/delete-file! root path {:session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
             (writer/guarded-save-many! @session-box reload-fn root [{:path path :delete? true}] {:op :delete-file!})))
          ([path opts] (ensure-writable! "delete-file!")
           (if (activity/outside-project? root path {:external-roots (or (:external-roots opts) external-roots)})
@@ -382,7 +382,7 @@
        'revert!
        (fn
          ([target] (ensure-writable! "revert!")
-          (let [res (activity/revert! root target {:actor "kimun" :session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
+          (let [res (activity/revert! root target {:session @session-box :external-roots external-roots :guarded/after-activity-fn (guarded/after-activity-fn @session-box root)})
                 paths (mapv :path (get-in res [:activity :entries]))]
             (when (seq paths) (writer/invoke-reload! reload-fn paths))
             (activity/rebuild-mirror! root @session-box)

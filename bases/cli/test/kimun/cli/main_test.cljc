@@ -30,7 +30,7 @@
     (is (= envelope (:envelope (run "version"))) "the bare token is an alias of --version")))
 
 (deftest the-client-answers-help-and-version-as-the-commands-do
-  (doseq [argv [[] ["--help"] ["help"] ["declare" "--help"] ["--help" "--format" "json"]
+  (doseq [argv [[] ["--help"] ["help"] ["declare" "--help"] ["help" "graph" "edges-to"] ["--help" "--format" "json"]
                 ["--version"] ["version"] ["version" "--format" "edn"] ["--format" "text" "--version"]
                 ["graph" "data" "--limit" "2" "--version"]]]
     (is (= (select-keys (main/run argv env cwd) [:envelope :fmt])

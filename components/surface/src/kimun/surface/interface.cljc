@@ -19,6 +19,11 @@
   "Usage text shown by `kimun`, `kimun help` and `--help`."
   impl/usage)
 
+(defn help
+  "What a command line asking for help is answered, given its positionals."
+  [args]
+  (impl/help args))
+
 (defn version-data
   "`{:version :kernel :bb :git}` of the running product."
   []
