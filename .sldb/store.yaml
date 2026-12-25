@@ -267,14 +267,11 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-eval-ve-los-documentos-que-cambiaron.md
   - desk/tasks/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro.md
   - desk/tasks/task-doctor-dice-pocas-cosas-y-ciertas.md
   - desk/tasks/task-quien-llega-sabe-como-empezar-y-que-se-le-respondio.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-eval-ve-los-documentos-que-cambiaron/preflight-1.md
-    name: review-task-eval-ve-los-documentos-que-cambiaron-preflight-1
   - path: desk/reviews/task-doctor-dice-pocas-cosas-y-ciertas/preflight-1.md
     name: review-task-doctor-dice-pocas-cosas-y-ciertas-preflight-1
   - path: desk/reviews/task-un-dato-malo-no-bota-las-consultas-ni-un-proyecto-usa-otro/preflight-1.md
