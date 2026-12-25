@@ -20,7 +20,7 @@
 ;; back to the passwd user.home and finds a pod a developer cached there
 ;; (`kimun pod install`), so a --without-pod bundle stops being pod-less.
 (def clean-env {"PATH" "/usr/bin:/bin"
-                "HOME" (str (fs/create-temp-dir {:prefix "kimun-bundle-home-"}))})
+                "HOME" (str (ktu/temp-dir "kimun-bundle-home-"))})
 
 (def dev-pod
   "The development build of the tree-sitter pod (`bb pod`) — what a local linux-amd64

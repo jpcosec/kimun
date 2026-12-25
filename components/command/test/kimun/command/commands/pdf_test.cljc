@@ -9,6 +9,7 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
+            [kimun.test-util.interface :as ktu]
             [kimun.pdf.interface.extract :as pdfx]))
 
 (def ^:private fixture "components/pdf/test/fixtures/minimal.pdf")
@@ -19,7 +20,7 @@
     (is (zero? exit) (str "git " (str/join " " args) ": " err))))
 
 (defn- project []
-  (let [dir (fs/create-temp-dir {:prefix "kimun-pdf-cli-"})]
+  (let [dir (ktu/temp-dir "kimun-pdf-cli-")]
     (git! dir "init" "-q")
     (git! dir "config" "user.email" "t@example.test")
     (git! dir "config" "user.name" "t")
