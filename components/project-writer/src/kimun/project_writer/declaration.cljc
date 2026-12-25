@@ -10,6 +10,7 @@
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.declaration.interface :as declare]
             [kimun.graph.interface.db :as db]
+            [kimun.graph.interface.hierarchy :as hierarchy]
             [kimun.pkg.interface.resolver :as pkg-resolver]
             [kimun.host.interface :as host]
             [kimun.project-writer.guarded :as guarded]
@@ -197,7 +198,10 @@
                         (= #{rel} (:affected-files graph-res))
                         (let [db (:db (session/snapshot session))]
                           (and (empty? (hooks/select db :before-write))
-                               (not-any? #(= :calculated (:how %)) (:propositions db))))
+                               ;; the dotted hierarchy is the one calculation that is brought up to date
+                               ;; right here (below); any other calculated fact asks for the full reload
+                               (every? #(= hierarchy/calculated-by (:by %))
+                                       (filter #(= :calculated (:how %)) (:propositions db)))))
                         (empty? (:readings after))
                         (empty? (:projections after))
                         (empty? (:hooks after))
@@ -241,6 +245,8 @@
           (let [saved (guarded/guarded-save! session nil root rel {:content appended :declarations-checked true}
                                      {:op (or op :declare-add!) :actor by :reason reason :group group})]
             (session/transact! session (into rel-ops prop-ops))
+            (when-let [h-ops (seq (hierarchy/calculated-ops (:db (session/snapshot session))))]
+              (session/transact! session (vec h-ops)))
             saved))
         (guarded/guarded-save! session reload-fn root rel {:content appended :declarations-checked true}
                        {:op (or op :declare-add!) :actor by :reason reason :group group})))

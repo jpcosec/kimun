@@ -350,6 +350,33 @@
       (finally
         (fs/delete-tree dir)))))
 
+(deftest a-declaration-added-to-a-file-leaves-the-session-as-a-reload-would
+  ;; the write that only appends to a leaf file does not reload the session: it has to hold the same
+  ;; propositions a reload gives (the calculated hierarchy of dotted names included)
+  (let [dir (setup-sample-project)
+        run-eval (fn [expr] (:envelope (main/run ["eval" "--" expr] {} (str dir))))]
+    (try
+      (process/shell {:out :string :err :string :dir (str dir)} "git init -q")
+      (process/shell {:out :string :err :string :dir (str dir)} "git add -A")
+      (process/shell {:out :string :err :string :dir (str dir)} "git -c user.email=a@b.c -c user.name=T commit -qm init")
+      (is (true? (:ok (run-eval "(declare-add! \"kimun/model.clj\" \"(relation explica \\\"A explica B.\\\")\")"))))
+      (is (true? (:ok (run-eval "(assert! {:r 'demo.model/explica :a 'hoja.cero :b 'demo.core} {:by \"alice\" :to \"kimun/hojas.clj\"})"))))
+      (let [env (run-eval (str "(do (assert! {:r 'demo.model/explica :a 'hoja.uno :b 'demo.core} {:by \"alice\" :to \"kimun/hojas.clj\"})"
+                               "    (assert-all! [{:r 'demo.model/explica :a 'hoja.dos :b 'demo.core :to \"kimun/hojas.clj\"}"
+                               "                  {:r 'demo.model/explica :a 'hoja.tres :b 'hoja.dos :to \"kimun/hojas.clj\"}] {:by \"alice\"})"
+                               "    (let [key (juxt :r :a :b :context :how)"
+                               "          live (set (map key (q {})))"
+                               "          _ (reload!)"
+                               "          fresh (set (map key (q {})))]"
+                               "      {:same (= live fresh) :only-live (vec (remove fresh live)) :only-fresh (vec (remove live fresh))"
+                               "       :added (count (filter #(= \"demo.model/explica\" (first %)) live))}))"))
+            v (get-in env [:data :value])]
+        (is (true? (:ok env)) (pr-str (:error env)))
+        (is (true? (:same v)) (pr-str (dissoc v :same)))
+        (is (= 4 (:added v)) (pr-str v)))
+      (finally
+        (fs/delete-tree dir)))))
+
 (deftest assert-persists-across-reload-and-retract-removes-it
   ;; K5: assert! persists a session assertion as a declaration through the
   ;; K1 funnel (survives reload!, revertable); assert-prop stays scratch.
