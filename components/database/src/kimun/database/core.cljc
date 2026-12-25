@@ -97,14 +97,16 @@
                  (take-while some? (iterate ex-cause t)))))
 
 (defn- connect!
-  "Creates the database when missing, connects, and installs the schema."
-  [client db]
+  "Creates the database when missing, connects, and installs the schema: `own`,
+   or else that of the graph."
+  [client db own]
   ((api 'create-database) client {:db-name db})
   (let [conn ((api 'connect) client {:db-name db})
         version (when (seq (q* '[:find ?a :where [?a :db/ident :schema/key]] [(now conn)]))
                   (ffirst (q* '[:find ?v :where [?s :schema/key "version"] [?s :schema/version ?v]]
                               [(now conn)])))]
     (cond
+      own (do (transact* conn own) conn)
       (nil? version) (do (transact* conn schema)
                          (transact* conn [{:schema/key "version" :schema/version schema-version}]))
       (not= version schema-version) (throw (ex-info (str "schema version " version) {})))
@@ -139,9 +141,9 @@
   "Connects to the store of `k`. The database is derived from the project files: one
    that cannot be opened is moved to `<dir>.unreadable-<ms>`, said on stderr, and
    created again. A store held by another process raises `:database/locked`."
-  [client [storage system db :as k]]
+  [client [storage system db :as k] own]
   (try
-    (connect! client db)
+    (connect! client db own)
     (catch Exception e
       (cond
         (locked? e)
@@ -160,7 +162,7 @@
           (binding [*out* *err*]
             (println (str "kimun: the database at " dir " could not be opened (" (ex-message e)
                           "); moved to " aside " and rebuilt")))
-          (connect! client db))))))
+          (connect! client db own))))))
 
 (defn exists?
   "True when there is a store on disk for `project` and `branch` under `storage-dir`,
@@ -170,8 +172,9 @@
        (.isDirectory (java.io.File. (str storage-dir "/" project "/" (db-name branch))))))
 
 (defn open
-  "Opens the database of `project` and `branch` under `storage-dir` (a path, or `:mem`)."
-  [{:keys [storage-dir project branch] :or {project "kimun" branch "main"}}]
+  "Opens the database of `project` and `branch` under `storage-dir` (a path, or
+   `:mem`); `schema` replaces that of the graph."
+  [{:keys [storage-dir project branch] own :schema :or {project "kimun" branch "main"}}]
   (let [storage (if (= :mem storage-dir)
                   :mem
                   (.getCanonicalPath (java.io.File. (str storage-dir))))
@@ -184,7 +187,7 @@
                                                      :system (str project)
                                                      :storage-dir storage})]
                           {:client client
-                           :conn (with-open-lock k #(open-or-set-aside! client k))
+                           :conn (with-open-lock k #(open-or-set-aside! client k own))
                            :monitor (Object.)
                            :refs 0}))]
           (swap! stores assoc k (update entry :refs inc))
@@ -240,7 +243,7 @@
   "Runs the Datalog `query` over the database value `db` and `inputs`."
   [query db & inputs]
   (let [[query shape] (find-shape query)
-        value #(if (and (map? %) (contains? % :value)) (:value %) %)]
+        value #(if (and (map? %) (contains? % :conn) (contains? % :value)) (:value %) %)]
     (shielded #(shape (q* query (into [(value db)] (map value inputs)))))))
 
 (defn pull
@@ -335,6 +338,11 @@
          (for [[a] (q* '[:find ?a :in $ [?id ...] :where [?p :prop/id ?id] [?a :anchoring/prop ?p]]
                        [value ids])]
            [:db/retractEntity a]))))))
+
+(defn transact!
+  "Writes `tx` in one transaction, without the marks of a publication."
+  [conn tx]
+  (shielded #(do (transact* (live conn) tx) nil)))
 
 (defn publish!
   "Writes one publication on `conn`: retracts what was observed in `:retract-files`,

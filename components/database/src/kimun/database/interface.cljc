@@ -2,13 +2,17 @@
   "The graph database: Datomic Local, one per project and branch."
   (:require [kimun.database.core :as impl]))
 
+(def max-string
+  "Longest string the database accepts."
+  impl/max-string)
+
 (defn exists?
   "True when the store of `config` (as `open` takes it) is on disk; loads no Datomic."
   [config]
   (impl/exists? config))
 
 (defn open
-  "Opens the database of `{:storage-dir dir-or-:mem :project p :branch b}`; raises `:database/locked` when another process holds it."
+  "Opens the database of `{:storage-dir dir-or-:mem :project p :branch b :schema s}`, `:schema` replacing that of the graph; raises `:database/locked` when another process holds it."
   [config]
   (impl/open config))
 
@@ -16,6 +20,11 @@
   "Closes `conn`."
   [conn]
   (impl/close! conn))
+
+(defn transact!
+  "Writes `tx` in one transaction: for a database of its own `:schema`."
+  [conn tx]
+  (impl/transact! conn tx))
 
 (defn publish!
   "One publication on `conn`: `{:basis t :head commit :files-root r :rules r :retract-files [f] :ops [op]}`; returns `{:t t}`."

@@ -215,3 +215,35 @@ mediana de tres.
 `resident stop` justo después de la primera respuesta espera lo pendiente: 1,8 s (una corrida). La
 base de este repo ocupa 19 MB. Un servicio que arranca mientras otro termina de escribir espera su
 candado.
+
+## Consultas sobre Datomic: `graph-query` (2026-12-25)
+
+El brick `graph-query` responde `d-q` y `d-pull` sobre una vista propia en Datomic `:mem`. Aún no
+está conectado: sesión, hooks, views, scxml y package-contract siguen con el evaluador. La
+interface está en `kimun.graph-query.interface`; quien abre una vista la cierra.
+
+- **Vista.** Los datoms de `kimun.query.datalog` sin los atributos `*/edn` ni `*-edn`. Una
+  referencia se guarda como el id que kimun contesta, así que los ids salen como strings; en la
+  posición de entidad la traducción une con `:kimun.graph-query/eid`.
+- **Lista permitida.** `translate` solo acepta las formas que conoce y `check!` vuelve a recorrer
+  lo que recibe Datomic, que llama cualquier función del classpath que una consulta nombre.
+- **Jerarquía.** `subclass*` y `types/matches-term?` llaman a `kimun.graph.hierarchy` del db de la
+  vista, no a reglas sobre `:term/ancestor`: los ancestros de un nombre que no es término (una
+  relación) no están en la base.
+- **Diferencias con el evaluador.** Escritas una por una en
+  `components/graph-query/test/kimun/graph_query/parity_test.cljc`.
+- **Puesta al día.** Si solo se añadieron proposiciones al final (y ninguna toca la jerarquía) se
+  calculan sus datoms; si no, los de todo el db, y se escribe la diferencia.
+
+Medido sobre este repo (11.566 proposiciones, una corrida, 2026-12-25, máquina compartida):
+
+| Qué | Tiempo |
+|---|---|
+| cargar Datomic (una vez por proceso) | 2,0 s |
+| primera consulta: construye la vista | 2,2 s |
+| consulta siguiente | 26-40 ms |
+| consulta tras un `transact!` | 37-41 ms |
+| consulta tras declarar una relación (diferencia completa) | 0,7 s |
+| evaluador de hoy, una consulta (índices incluidos) | 0,8 s |
+
+La vista ocupa ~55 MB de heap y cerrarla los libera; abrir y cerrar repetido no crece.
