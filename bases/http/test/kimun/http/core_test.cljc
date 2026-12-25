@@ -76,7 +76,7 @@
                     (let [r (req :get (str base "/health"))]
                       (is (= 200 (:status r)))
                       (is (true? (get-in r [:json :ok])))
-                      (is (= {:verdict "ok" :status "ok" :moved [] :loose [] :missing []}
+                      (is (= {:verdict "ok" :status "ok" :moved [] :loose [] :missing [] :unreadable 0}
                              (get-in r [:json :data])))))))
 
 (deftest retired-and-unknown-routes-are-404
@@ -211,10 +211,10 @@
           expr #(second (drop-while (partial not= "--") (get-in (call h/routes cfg %) [:json :data :argv])))
           post (fn [uri body] {:request-method :post :uri uri :headers {"content-type" "application/json"}
                                :body (json/generate-string body)})]
-      (is (= "(write-file! \"notes/a.md\" \"# A\\n\")"
+      (is (= "(write-file! \"notes/a.md\" \"# A\\n\" {:expected-hash \"absent\"})"
              (expr (post "/api/author/save" {:path "notes/a.md" :content "# A\n"}))))
-      (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}])"
-             (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}]}))))
+      (is (= "(save-blocks! \"notes/a.md\" [{:content \"# A\"}] {:expected-hash \"abc\"})"
+             (expr (post "/api/author/save" {:path "notes/a.md" :blocks [{:content "# A"}] :expected_hash "abc"}))))
       (let [e (expr (post "/api/author/edit" {:path "notes/a.md" :edits [{:old "A" :new "B"}] :expected_hash "abc" :actor "alice"}))]
         (is (str/starts-with? e "(edit-file! \"notes/a.md\" ["))
         (is (str/includes? e "\"A\""))

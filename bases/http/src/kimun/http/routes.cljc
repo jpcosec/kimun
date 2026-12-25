@@ -180,17 +180,25 @@
     (v/missing-parameter :path)))
 
 (defn- author-save
-  "`POST /api/author/save` `{path, blocks|content}`: save edited blocks
-   (`save-blocks!`) or full content (`write-file!`), one SDK call each; both
-   answer `{:path :written :document}`."
+  "`POST /api/author/save` `{path, blocks|content, expected_hash|expected-hash, base?}`:
+   save edited blocks (`save-blocks!`) or full content (`write-file!`), one SDK call
+   each; both answer `{:path :written :document}`. Over an existing file
+   `expected_hash` is required: without it, or with an old one, the answer is
+   `authoring/conflict` and nothing is written (with `base`, the text read, an old
+   one is merged instead). A new file needs none."
   [request ctx]
-  (let [{:keys [path blocks content]} (:json request)]
+  (let [{:keys [path blocks content base]} (:json request)
+        expected (or (get-in request [:json :expected_hash]) (get-in request [:json :expected-hash]))
+        opts (if (and (string? expected) (not (str/blank? expected)))
+               (cond-> {:expected-hash expected}
+                 (string? base) (assoc :base base))
+               {:expected-hash "absent"})
+        write (fn [op body]
+                (run-command ctx ["eval" "--" (str "(" op " " (pr-str path) " " (pr-str body) " " (pr-str opts) ")")]))]
     (cond
       (or (not (string? path)) (str/blank? path)) (v/missing-parameter :path)
-      (string? content)
-      (run-command ctx ["eval" "--" (str "(write-file! " (pr-str path) " " (pr-str content) ")")])
-      (sequential? blocks)
-      (run-command ctx ["eval" "--" (str "(save-blocks! " (pr-str path) " " (pr-str (vec blocks)) ")")])
+      (string? content) (write "write-file!" content)
+      (sequential? blocks) (write "save-blocks!" (vec blocks))
       :else
       (v/fail :serve/bad-body "Expected {path, blocks} or {path, content}" {} 6))))
 

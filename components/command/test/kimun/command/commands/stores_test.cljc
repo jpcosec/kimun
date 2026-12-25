@@ -4,6 +4,7 @@
   (:require [clojure.test :refer [deftest is]]
             [kimun.command.commands.stores :as stores-cmd]
             [kimun.project-session.interface :as project-session]
+            [kimun.session.interface.session :as session]
             [kimun.seen.interface :as ops-stores]))
 
 (defn- err-type [thunk]
@@ -49,31 +50,35 @@
         (is (= {:since "HEAD~1" :files []} (:data e))))
       (is (= :cli/usage (err-type #(stores-cmd/dispatch "changed" [] {:since 42} {:cwd "/p" :env {}})))))))
 
-(defn- health-eval
-  "An `project-session/eval-ro` stub returning `[certainty anchors]`."
-  [cert ancs]
-  (fn [_ & _] [cert ancs]))
+(defn- with-health
+  "Runs `(f)` with a project whose session answers `cert` and `ancs`, with the documents
+   of `rows` unread."
+  [cert ancs rows f]
+  (with-redefs [project-session/project-root identity
+                project-session/with-project-session (fn [_ _ g] (g {:session :s}))
+                project-session/projection-problems (fn [_] [{:path "field.md" :field "priority"}])
+                session/remembered (fn [_] {:reading-rows rows})
+                session/eval! (fn [_ form] {:value (if (= '(certainty) form) cert ancs)})]
+    (f)))
 
-(deftest health-verdict-from-certainty-and-anchors
-  (with-redefs [project-session/project-root identity
-                project-session/eval-ro (health-eval {:a :moved :b :loose :c :ok}
-                                                 [{:ref "x" :status :stale}
-                                                  {:ref "a" :status :moved}])]
-    (let [e (stores-cmd/dispatch "health" [] {} {:cwd "/p"})]
-      (is (true? (:ok e)))
-      (is (= "stores health" (:command e)))
-      (is (= {:verdict "needs-human" :status "needs-human"
-              :moved [:a] :loose [:b] :missing ["a" "x"]} (:data e)))))
-  (with-redefs [project-session/project-root identity
-                project-session/eval-ro (health-eval {:b :loose :c :ok}
-                                                 [{:ref "c" :status :resolved}])]
-    (let [e (stores-cmd/health [] {} {:cwd "/p"})]
-      (is (= "degraded" (get-in e [:data :verdict])))
-      (is (= [:b] (get-in e [:data :loose])))))
-  (with-redefs [project-session/project-root identity
-                project-session/eval-ro (health-eval {:c :ok} [{:ref "c" :status :resolved}])]
-    (let [e (stores-cmd/health [] {} {:cwd "/p"})]
-      (is (= "ok" (get-in e [:data :verdict]))))))
+(deftest health-verdict-from-certainty-anchors-and-unread-documents
+  (with-health {:a :moved :b :loose :c :ok} [{:ref "x" :status :stale} {:ref "a" :status :moved}] []
+    (fn []
+      (let [e (stores-cmd/dispatch "health" [] {} {:cwd "/p"})]
+        (is (true? (:ok e)))
+        (is (= "stores health" (:command e)))
+        (is (= {:verdict "needs-human" :status "needs-human"
+                :moved [:a] :loose [:b] :missing ["a" "x"] :unreadable 0} (:data e))))))
+  (with-health {:b :loose :c :ok} [{:ref "c" :status :resolved}] []
+    #(let [e (stores-cmd/health [] {} {:cwd "/p"})]
+       (is (= "degraded" (get-in e [:data :verdict])))
+       (is (= [:b] (get-in e [:data :loose])))))
+  (with-health {:c :ok} [{:ref "c" :status :resolved}] []
+    #(is (= "ok" (get-in (stores-cmd/health [] {} {:cwd "/p"}) [:data :verdict]))))
+  (with-health {:c :ok} [] [{:path "a.md"} {:path "a.md"} {:path "b.md"}]
+    #(let [data (:data (stores-cmd/health [] {} {:cwd "/p"}))]
+       (is (= "degraded" (:verdict data)))
+       (is (= 2 (:unreadable data))))))
 
 (deftest ingest-is-an-unknown-subcommand
   (is (= "cli/usage" (get-in (stores-cmd/dispatch "ingest" [] {} {:cwd "/p"}) [:error :type]))))

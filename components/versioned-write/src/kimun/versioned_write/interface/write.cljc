@@ -15,3 +15,7 @@
 (defn check-expected-hash! "Delegates to `kimun.versioned-write.write/check-expected-hash!`; see the component interface." [& args] (apply impl/check-expected-hash! args))
 
 (defn lock-path "Delegates to `kimun.versioned-write.write/lock-path`; see the component interface." [& args] (apply impl/lock-path args))
+
+(def absent "See `kimun.versioned-write.write/absent`." impl/absent)
+
+(defn watching-changes "Delegates to `kimun.versioned-write.write/watching-changes`; see the component interface." [& args] (apply impl/watching-changes args))

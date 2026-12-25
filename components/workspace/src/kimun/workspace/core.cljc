@@ -101,24 +101,35 @@
                    (or (true? m) (boolean (and m (re-matches m rel)))))
                  (boolean (some-> (:any scope) (re-matches rel))))))))
 
+(defn- stat-of
+  "`[mtime len ctime]` of `f`, read in one call; the ctime moves with a write that keeps
+   the other two (`touch -r`, `cp -p`)."
+  [^File f]
+  (try (let [a (java.nio.file.Files/readAttributes (.toPath f) "unix:lastModifiedTime,size,ctime"
+                                                   ^"[Ljava.nio.file.LinkOption;" (make-array java.nio.file.LinkOption 0))
+             ms (fn [k] (.toMillis ^java.nio.file.attribute.FileTime (.get ^java.util.Map a k)))]
+         [(ms "lastModifiedTime") (if (.canRead f) (.get ^java.util.Map a "size") -1) (ms "ctime")])
+       ;; gone meanwhile, or a file system without these attributes
+       (catch Exception _ [(.lastModified f) (.length f) 0])))
+
 (defn- locked-decl-stats!
   "Records mtime/len stats for `kimun.include.edn` (it says which ignored declarations count),
    `kimun.lock.edn` and resolved locked `.clj` entries into transient `acc!`."
   [root acc!]
   (let [include-file (File. (str root) include/include-file)]
     (when (.isFile include-file)
-      (vswap! acc! assoc! include/include-file [(.lastModified include-file) (.length include-file)])))
+      (vswap! acc! assoc! include/include-file (stat-of include-file))))
   (let [lock-file (File. (str root) "kimun.lock.edn")]
     (when (.isFile lock-file)
-      (vswap! acc! assoc! "kimun.lock.edn" [(.lastModified lock-file) (.length lock-file)])
+      (vswap! acc! assoc! "kimun.lock.edn" (stat-of lock-file))
       (doseq [{:keys [abs rel]} (pkg-resolver/locked-clj-entries root)
               :let [f (File. (str abs))]
               :when (.isFile f)]
-        (vswap! acc! assoc! rel [(.lastModified f) (.length f)])))))
+        (vswap! acc! assoc! rel (stat-of f))))))
 
 (defn- decl-dir-stats
   "Fast pure-Java stat walk of `kimun/**/*.clj` plus `kimun.lock.edn` locked
-   entries under `root`, returning `{rel-path [mtime len]}`."
+   entries under `root`, returning `{rel-path [mtime len ctime]}`."
   [root]
   (let [kimun-dir (File. (str root) "kimun")
         acc (volatile! (transient {}))]
@@ -131,16 +142,15 @@
                     (cond
                       (.isDirectory f) (walk-decl f rel)
                       (and (.isFile f) (str/ends-with? nm ".clj"))
-                      (vswap! acc assoc! rel [(.lastModified f) (.length f)])))))]
+                      (vswap! acc assoc! rel (stat-of f))))))]
         (walk-decl kimun-dir "kimun")))
     (locked-decl-stats! root acc)
     (persistent! @acc)))
 
 (defn- file-stat
-  "Returns `[mtime len]` for relative path `rel` under `root`."
+  "Returns `stat-of` relative path `rel` under `root`."
   [root rel]
-  (let [f (File. (str root) (str rel))]
-    [(.lastModified f) (.length f)]))
+  (stat-of (File. (str root) (str rel))))
 
 (defn ensure-decl-graph!
   "Returns an up-to-date declaration dependency graph for `root` from
@@ -178,7 +188,7 @@
         g))))
 
 (defn- tree-over
-  "The Merkle tree of `stats` (`{rel [mtime len]}`). With `prev-stats` and
+  "The Merkle tree of `stats` (`{rel [mtime len ctime]}`). With `prev-stats` and
    `prev-tree` from the previous signature: the same tree when nothing changed, else
    one where every unchanged leaf keeps its hash and only changed leaves are
    digested (the result equals `merkle/build-tree` over `stats`)."
@@ -198,7 +208,7 @@
 
 (defn stat-signature
   "Fast pure-Java filesystem stat walk under `root` returning
-   `{:decl-stats {rel [mtime len]} :file-stats {rel [mtime len]} :decl-tree
+   `{:decl-stats {rel [mtime len ctime]} :file-stats {rel [mtime len ctime]} :decl-tree
    :file-tree}`, the trees Merkle over the stats. With the previous signature
    `prev`, unchanged trees and leaf hashes are reused: the walk is the cost, not
    hashing every file of the repo again (2026-12-09: 22 721 files took 2.5 s). With
@@ -219,7 +229,7 @@
                                    (contains? (:ignored scope) rel))
                        (walk-dir f rel))
                      (when (.isFile f)
-                       (let [st [(.lastModified f) (if (.canRead f) (.length f) -1)]]
+                       (let [st (stat-of f)]
                          (cond
                            (and (str/starts-with? rel "kimun/") (str/ends-with? rel ".clj"))
                            (vswap! decl-acc assoc! rel st)

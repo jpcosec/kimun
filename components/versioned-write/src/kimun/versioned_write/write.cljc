@@ -15,6 +15,21 @@
   (:import [java.nio.channels FileChannel]
            [java.nio.file Files StandardOpenOption]))
 
+(def absent
+  "The `:expected-hash` of a write that only creates: there must be no file there."
+  "absent")
+
+(def ^:private ^:dynamic *before-change*
+  "Called with `(abs bytes)` before a file is replaced, `(abs nil)` before it is deleted."
+  (fn [_ _] nil))
+
+(defn watching-changes
+  "Runs `(thunk)` calling `(watch abs bytes)` before every file this component
+   replaces, and `(watch abs nil)` before every one it deletes."
+  [watch thunk]
+  (binding [*before-change* watch]
+    (thunk)))
+
 (def ^:private default-lock-timeout-ms
   "Default timeout (ms) waiting for the write lock. Whoever holds it may be reloading the
    session after its write, which takes seconds in a big project."
@@ -91,6 +106,7 @@
 (defn- write-bytes-atomic!
   "Atomically writes exact byte array `bs` to `abs-path` creating parent directories."
   [abs-path ^bytes bs]
+  (*before-change* abs-path bs)
   (fs/create-dirs (fs/parent abs-path))
   (let [tmp (fs/path (fs/parent abs-path) (str "." (fs/file-name abs-path) ".tmp-" (System/nanoTime)))]
     (try
@@ -110,13 +126,16 @@
 (defn check-expected-hash!
   "Raises `:authoring/conflict` with `{:path :expected :actual}` when
    `expected-hash` is given and differs from the current hash of `abs-path`
-   (nil when the file does not exist). Without `expected-hash` it does nothing."
+   (nil when the file does not exist, which `absent` expects). Without
+   `expected-hash` it does nothing."
   [abs-path rel expected-hash]
   (when (some? expected-hash)
     (let [actual (file-hash abs-path)]
-      (when-not (= (str expected-hash) actual)
+      (when-not (= (str expected-hash) (or actual absent))
         (err/raise :authoring/conflict
-                   (str "file changed on disk since it was read: " rel)
+                   (if (= absent (str expected-hash))
+                     (str "the file exists: to write over it, send the expected hash of the version read: " rel)
+                     (str "file changed on disk since it was read: " rel))
                    {:path rel :expected (str expected-hash) :actual actual})))))
 
 (defn over-seen-version
@@ -132,7 +151,7 @@
   (let [raw (when (and (some? expected-hash) (fs/regular-file? abs)) (fs/read-all-bytes abs))
         actual (when raw (content-hash raw))]
     (cond
-      (or (nil? expected-hash) (= (str expected-hash) actual))
+      (or (nil? expected-hash) (= (str expected-hash) (or actual absent)))
       {:text text :merged? false}
 
       (or (not (string? base)) (nil? raw))
@@ -225,7 +244,8 @@
                  (try
                    (doseq [{:keys [abs deleted? final-bytes] :as item} prepared]
                      (if deleted?
-                       (fs/delete-if-exists abs)
+                       (do (*before-change* abs nil)
+                           (fs/delete-if-exists abs))
                        (write-bytes-atomic! abs final-bytes))
                      (swap! applied conj item))
                    (let [files (mapv (fn [{:keys [rel deleted? merged? bytes line-count before-hash after-hash]}]

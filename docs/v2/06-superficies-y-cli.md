@@ -127,7 +127,7 @@ Lookup determinista del pod, el mismo en todo lector (`kimun.tree-sitter.interfa
 
 | subcomando | opciones | `:data` y notas |
 |---|---|---|
-| `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose`, si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
+| `stores health` | `[--full]` | `{:verdict :status :moved :loose :missing :unreadable}`: `needs-human` si hay anclas `:missing`, `degraded` si alguna `:moved`/`:loose` o algún documento no se pudo leer (`:unreadable` dice cuántos), si no `ok`; lee `(certainty)` y `(anchors)` del proyecto, sin store ni escrituras |
 | `stores sense` | `[--once] [--full]` | `{:mode :once :observed-at :certainty :consequences}` y, dentro de un repo git, `:changed` (`{:since :head :dirty :files}` + `:pointer` si hay); solo lectura: `(certainty)` y `(consequences)` del proyecto y git/anclas desde el puntero (`seen.edn`) o HEAD; no abre store ni escribe |
 | `stores changed` | `[--since COMMIT]` | solo lectura: git entre COMMIT (o el puntero) y el árbol (`:since :head :dirty :files [{:path :anchors}]`, +`:pointer`); sin `--since` ni puntero es `cli/usage`; no mueve el puntero, fuera de git `git/not-a-repository` |
 | `stores seen` | `[--set COMMIT]` | el puntero «miré hasta este commit» en `.kimun/seen.edn` (`{:commit sha}`, escritura atómica): sin `--set` solo lee `{:head :behind}`; con `--set` (COMMIT; `HEAD` vale) lo mueve y responde `{:commit :head :behind}`; ilegible o sha desconocido: `git/bad-pointer` |
@@ -240,6 +240,11 @@ lectura para `get`.
 | `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
 | `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde ok con `:status :already-reverted` y `:reverted []`. `:data` es `{:root :status :reverted :already-reverted :activity}`, igual en CLI, MCP y HTTP. La reversión es en sí una actividad con `:reverts` |
 | `edit FILE` | `--edits EDN` \| `-f FILE` (uno de los dos), `--expected-hash H` (obligatorio), `[--actor A] [--reason R] [--group G]` | aplica reemplazos exactos `[{:old s :new s :replace-all? bool}]` a un archivo existente sobre una sola foto del contenido, vía el SDK `edit-file!` (K3): cada `:old` debe aparecer exactamente una vez (salvo `:replace-all?` en la edición), sin solapes; si el exacto falla van los respaldos —líneas recortadas, espacios normalizados, indentación flexible, comillas tipográficas a ASCII—, cada uno aún único y rechazado si abarca más del doble de líneas que `:old`; `:data` trae `:matchers` (el respaldo que usó cada edición), `:replacements`, `:diff` y `:activity` (queda registrado y `history revert` lo deshace). Sin hash o hash viejo ⇒ no escribe nada (`cli/usage` / `authoring/conflict`, exit 4); errores de edición tipados `edit/missing` (1), `edit/ambiguous` (2), `edit/overlap`, `edit/span-too-large`, `edit/invalid` (3), siempre nombrando el índice |
+
+Toda escritura anota qué va a cambiar antes de tocar el primer archivo (en `<git-dir>/kimun-pending/`,
+o `.kimun/activities/pending/` sin git). Si el proceso muere a medias, la siguiente escritura o lectura del
+registro deja la actividad de los archivos que sí cambiaron, que `history revert` deshace, y borra
+las copias a medio escribir; una reversión interrumpida se termina.
 
 
 ### declare
@@ -382,7 +387,7 @@ de §3 o en una vista de `bases/http/src/kimun/http/views.cljc`. La tabla vigent
 
 | método | ruta | qué hace |
 |---|---|---|
-| GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing}` |
+| GET | `/health` | `stores health`, siempre 200 con `{:status :verdict :moved :loose :missing :unreadable}` |
 | GET | `/doctor` | `doctor` (con `?only=` para una severidad; un hallazgo por causa, el detalle por caso es `doctor --full` en el CLI): salud del proyecto y de sus declaraciones |
 | GET | `/stores/sense` | envelope de `stores sense`, sin transformar |
 | GET | `/stores/health` | envelope de `stores health`, sin transformar |
@@ -420,7 +425,8 @@ documentarlo; (b) tope propio configurable (`--max-body`, p.ej. 2 MiB) — http-
 sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`,
 `/api/author/declare`).
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
-| POST | `/api/author/save`, `/api/author/declare` | guarda bloques y agrega una declaración (escriben) |
+| POST | `/api/author/save` | guarda `{path, blocks\|content, expected_hash?, base?}` (escribe). Sobre un archivo que existe, `expected_hash` es obligatorio: sin él o con uno viejo, `authoring/conflict` (409) sin escribir; con `base` (el texto leído) un hash viejo se fusiona por líneas. Un archivo nuevo no lo pide. `write-file!` y `save-blocks!` por `eval` o MCP solo comprueban el hash si se les pasa |
+| POST | `/api/author/declare` | agrega una declaración (escribe) |
 | POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
 | GET | `/api/history` | `history list` (`?group=&actor=&path=&since=`) |
 | GET | `/api/history/show` | una actividad (`?id=`) |

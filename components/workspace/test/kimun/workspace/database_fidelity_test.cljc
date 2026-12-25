@@ -249,3 +249,27 @@
         (close! @state)
         (fs/delete-tree (project-session/database-dir root))
         (fs/delete-tree root)))))
+
+(deftest an-edit-that-keeps-size-and-date-is-seen
+  (let [root (str (fs/real-path (ktu/temp-dir "kimun-touch-")))
+        state (atom (ws/new-state))
+        note (str (fs/path root "notes" "a.md"))
+        write! #(spit note (str "---\nid: a\npriority: " % "\n---\n"))
+        titles (fn [] (into [] (comp (filter #(= "seen/titled" (:r %))) (map (comp str :b)))
+                            (:propositions (:db (session/snapshot (:session (sync! root @state)))))))]
+    (try
+      (fs/create-dirs (fs/path root "kimun"))
+      (fs/create-dirs (fs/path root "notes"))
+      (spit (str (fs/path root "kimun" "seen.clj")) reading)
+      (write! 1)
+      (is (= ["1"] (titles)))
+      (let [date (fs/last-modified-time note)]
+        (Thread/sleep 20)
+        (write! 2)
+        (fs/set-last-modified-time note date)
+        (is (= date (fs/last-modified-time note))))
+      (is (= ["2"] (titles)))
+      (finally
+        (close! @state)
+        (fs/delete-tree (project-session/database-dir root))
+        (fs/delete-tree root)))))
