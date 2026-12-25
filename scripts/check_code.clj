@@ -158,7 +158,7 @@
 
 (def sync-bricks
   "Bricks that define or build on `incremental-sync-primitives`."
-  #{"graph" "session"})
+  #{"graph" "graph-store" "session"})
 
 (defn- brick-of
   "The brick a namespace belongs to: the second segment of `kimun.<brick>.…`, or nil."

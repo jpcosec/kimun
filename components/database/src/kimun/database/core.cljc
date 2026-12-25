@@ -162,6 +162,13 @@
                           "); moved to " aside " and rebuilt")))
           (connect! client db))))))
 
+(defn exists?
+  "True when there is a store on disk for `project` and `branch` under `storage-dir`,
+   found without loading Datomic."
+  [{:keys [storage-dir project branch] :or {project "kimun" branch "main"}}]
+  (and (not= :mem storage-dir)
+       (.isDirectory (java.io.File. (str storage-dir "/" project "/" (db-name branch))))))
+
 (defn open
   "Opens the database of `project` and `branch` under `storage-dir` (a path, or `:mem`)."
   [{:keys [storage-dir project branch] :or {project "kimun" branch "main"}}]

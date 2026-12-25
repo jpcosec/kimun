@@ -208,9 +208,9 @@
             eng (open)]
         (is (= db0 (engine/hydrate-db eng)))
         (engine/apply-delta! eng {:db-after db1})
+        (engine/close-engine! eng)
         (is (= (set (map :id (:propositions db1))) (ids (database/db conn))))
         (is (= (set (map :id (:propositions db0))) (ids (database/db conn t0))) "the publication before")
-        (engine/close-engine! eng)
         (database/close! conn))
       (let [eng (open)]
         (is (= db1 (engine/hydrate-db eng)))

@@ -75,15 +75,24 @@ Códigos de salida (`kimun.command.errors`): 0 ok, 1 `missing`/`empty`, 2 `ambig
 
 ## 2. Estado en disco
 
-kimun no tiene store. `stores seen` mantiene solo el puntero `.kimun/seen.edn` y
+La verdad son los archivos. `stores seen` mantiene el puntero `.kimun/seen.edn` y
 `kimun.include.edn` declara qué versiona el repo (`13`).
+
+Lo que se deriva de un proyecto se guarda además en su **base** (`database`, brick `graph-store`),
+una por rama de git, sin pedirlo: en `.kimun/database` si el proyecto tiene `.kimun/`, y si no en
+el directorio de caché del usuario (`$XDG_CACHE_HOME` o `~/.cache`, `kimun/database/`); nunca se
+crea `.kimun/`. Se escribe **después de responder**: un solo escritor por base, que escribe lo
+último; lo transactado en la sesión no se guarda. Cerrar la sesión o `resident stop` esperan lo
+pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fallo al escribir no
+falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Con la base
+tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
 
 ## 3. Grupos de la CLI
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)
 
 Esta es la superficie del núcleo actual (2026-12-14), sin store; trabaja sobre las
-declaraciones de `kimun/` y una sesión en memoria (por defecto) o, con `--engine database`, en `.kimun/database`.
+declaraciones de `kimun/` y una sesión en memoria, guardada además en la base (§2); `--memory` la deja solo en memoria.
 
 | comando | opciones | `:data` y notas |
 |---|---|---|

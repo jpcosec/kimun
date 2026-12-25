@@ -659,7 +659,7 @@
                "      (when-let [t (get f \"title\")]\n"
                "        (has-title (symbol (get f \"id\")) t)))))\n"))
     (try
-      (let [opened (project-session/open-project-session dir {:sdk test-sdk :engine-kind :memory})
+      (let [opened (project-session/open-project-session dir {:sdk test-sdk :memory true})
             sess (:session opened)]
         (try
           (testing "non-declaration writes update the live session incrementally and match a fresh open"

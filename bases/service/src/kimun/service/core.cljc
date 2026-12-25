@@ -14,6 +14,7 @@
             [kimun.command.interface :as command]
             [kimun.envelope.interface :as envelope]
             [kimun.errors.interface.errors :as errors]
+            [kimun.graph-store.interface :as graph-store]
             [kimun.host.interface :as host]
             [kimun.http.serve :as http-serve]
             [kimun.mcp.command :as mcp-command]
@@ -80,7 +81,7 @@
 
 (defn- eval-session-envelope
   "Evaluates `code` against live `session` and builds the exact `eval` envelope."
-  [root {:keys [session declaration-errors warnings]} opts code]
+  [root {:keys [session declaration-errors] :as entry} opts code]
   (let [{:keys [value mutated? backend summary]} (ws/eval-in-session session code)]
     (if (and (:read-only opts) mutated?)
       (envelope/failure :eval/read-only
@@ -88,7 +89,7 @@
                    {:backend backend}
                    3)
       (envelope/ok "eval"
-              {:warnings warnings
+              {:warnings (project-session/warnings entry)
                :data (cond-> {:root (str root)
                               :backend backend
                               :value (envelope/safe-data value)
@@ -458,10 +459,16 @@
     (fs/create-dirs (fs/parent sock-file))
     (let [lock-ch (FileChannel/open (Paths/get (str lock-file) (into-array String []))
                                     (into-array StandardOpenOption [StandardOpenOption/CREATE StandardOpenOption/WRITE]))
-          flock (.tryLock lock-ch)]
+          ;; a service that is ending keeps the lock while it writes what is left: the
+          ;; next one waits for it instead of giving up
+          ending (str lock-file ".ending")
+          ending! #(try (spit ending "") (catch Throwable _ nil))
+          flock (or (.tryLock lock-ch)
+                    (when (fs/exists? ending) (.lock lock-ch)))]
       (if-not flock
         (do (.close lock-ch) 4)
-        (let [clocks (atom {})
+        (let [_ (fs/delete-if-exists ending)
+              clocks (atom {})
               state-atom (atom {:eval-cache (atom {})
                                 :reading-mem-cache (atom {})
                                 :decl-graph nil
@@ -481,17 +488,21 @@
               ;; another service may have bound the same socket
               cleanup! (fn []
                          (when (compare-and-set! cleaned false true)
+                           (ending!)
                            (try (.close server) (catch Throwable _ nil))
                            (ws/close-sessions! state-atom)
+                           (graph-store/close-stores!)
                            (try (fs/delete-if-exists sock-file) (catch Throwable _ nil))
                            (when meta-file
                              (try (fs/delete-if-exists meta-file) (catch Throwable _ nil)))
+                           (try (fs/delete-if-exists ending) (catch Throwable _ nil))
                            (try (.release flock) (catch Throwable _ nil))
                            (try (.close lock-ch) (catch Throwable _ nil))))
               ;; new connections are accepted while draining: a worker of `code eval` still asks
               stop! (fn []
                       (when (compare-and-set! stopping false true)
                         (drain! state-atom)
+                        (ending!)
                         (try (.close server) (catch Throwable _ nil))))
               conn-server {:root root :state-atom state-atom :clocks clocks :build build
                            :idle-ms idle-ms :stop! stop!}]
@@ -504,6 +515,7 @@
                                              :started-at (str (java.time.Instant/now))
                                              :idle-ms idle-ms})))
             (.addShutdownHook (Runtime/getRuntime) (Thread. ^Runnable cleanup!))
+            (graph-store/keep-stores-open!)
             (doto (Thread. ^Runnable
                            (fn []
                              (loop []

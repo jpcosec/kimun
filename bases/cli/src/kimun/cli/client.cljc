@@ -135,7 +135,7 @@
       (when (true? (:ok resp)) resp))
     (catch Throwable _ nil)))
 
-(defn- stop-and-wait!
+(defn stop-and-wait!
   "Stops the service that answered `ping-map` at `socket`, after the request it is
    running, and waits for its process to end."
   [socket ping-map]

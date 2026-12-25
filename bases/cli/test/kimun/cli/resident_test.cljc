@@ -133,9 +133,10 @@
 
       (testing "resident stop shuts down the daemon and removes the socket"
         (let [stop (run-cli root env "resident" "stop")
-              _ (Thread/sleep 100)
+              running (ktu/service-processes rdir)
               st (run-cli root env "resident" "status")]
           (is (= 0 (:exit stop)))
+          (is (empty? running) "stop returns once the service ended")
           (is (true? (get-in stop [:json :data :stopped])))
           (is (false? (get-in st [:json :data :running])))))
 

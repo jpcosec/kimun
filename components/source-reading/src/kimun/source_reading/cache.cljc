@@ -47,25 +47,10 @@
    :parser ts/parser-version
    :pod (when (ts/available?) (ts/version))})
 
-(defn- cache-home
-  "The user's cache directory: `$XDG_CACHE_HOME` when absolute, else `~/.cache`."
-  [env]
-  (let [of #(not-empty (or (get env %) (host/getenv %)))
-        xdg (of "XDG_CACHE_HOME")]
-    (if (and xdg (fs/absolute? xdg))
-      (fs/path xdg)
-      (fs/path (or (of "HOME") (System/getProperty "user.home")) ".cache"))))
-
 (defn- default-cache-file
-  "Where the readings of the project at `root` are kept: `<root>/.kimun/reading-cache/` when
-   the project has a `.kimun/`, else a directory of its own under `<cache-home>/kimun/`."
+  "Where the readings of the project at `root` are kept (`host/project-cache-dir`)."
   [root env]
-  (let [store (fs/path root ".kimun")
-        dir (if (fs/directory? store)
-              (fs/path store "reading-cache")
-              (fs/path (cache-home env) "kimun" "reading-cache"
-                       (subs (host/sha256-str (str (fs/canonicalize root))) 0 16)))]
-    (fs/path dir (str cache-version ".edn.gz"))))
+  (fs/path (default-host/project-cache-dir root env "reading-cache") (str cache-version ".edn.gz")))
 
 (defn- clean-path
   "Normalizes relative file path `p` by removing leading `./`."

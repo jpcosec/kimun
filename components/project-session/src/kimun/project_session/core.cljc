@@ -373,14 +373,15 @@
                         :projection-linked (:linked ing)}})))))
 
 (def ^:private default-engine
-  "Where a session keeps its db when nothing says. In memory while reopening from
-   disk is not faster (docs/v2/drafts/diseno-database-datomic.md, medidas)."
-  :memory)
+  "Where a session keeps its db when nothing says."
+  :database)
 
-(defn- database-dir [root]
-  (str (fs/path root ".kimun" "database")))
+(defn database-dir
+  "Where the database of the project at `root` is kept (`host/project-cache-dir`)."
+  [root]
+  (host/project-cache-dir root {} "database"))
 
-(defn- branch
+(defn branch
   "The name of the database: the git branch of `root`, `main` without one."
   [root]
   (let [{:keys [exit out]} (git/run root ["symbolic-ref" "--short" "-q" "HEAD"])]
@@ -535,9 +536,10 @@
    declarations and plugins under `<root>/kimun/`, `(reading ...)` facts
    (unless `:no-reading` option is set), and the SDK functions `:sdk` builds: the
    function `kimun.sdk.interface/compose` answers for the groups the caller offers
-   (none without it). Keeps the db in memory; `--engine database` keeps it in
-   `.kimun/database`, one per git branch, and reopens it reading only what changed,
-   or in memory when another process holds it (said in `:warnings`)."
+   (none without it). Keeps the db also in the project's database (`database-dir`),
+   one per git branch, written after the call answers, and reopens it reading only
+   what changed. Works in memory with `:memory`, with `:no-reading`, and when
+   another process holds the database (said in `:warnings`)."
   ([cwd] (open-project-session cwd {}))
   ([cwd opts]
    (let [root (project-root cwd)
@@ -615,8 +617,7 @@
                 :reading-errors (vec (or (:reading-errors reading-data) []))
                 :declaration-errors (:declaration-errors (session/snapshot session))
                 :session session}))
-           warnings (vec (concat (when warning [warning])
-                                 (when engine (engine/engine-warnings engine))))]
+           warnings (if warning [warning] [])]
        (assoc info
               :warnings warnings
               :readers-cache readers-cache
@@ -637,6 +638,13 @@
   [root]
   (boolean (or (seq (project-files root))
                (seq (pkg-resolver/locked-clj-entries root)))))
+
+(defn warnings
+  "The warnings of the open session `info`, with what its engine could not store up
+   to now."
+  [{:keys [session] :as info}]
+  (vec (distinct (concat (:warnings info)
+                         (some-> (:engine @(:state session)) engine/engine-warnings)))))
 
 (defn session-backend
   "Returns keyword `:database`, `:memory`, or active engine kind describing

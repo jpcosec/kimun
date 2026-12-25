@@ -22,6 +22,7 @@
             [kimun.pkg.interface.resolver :as resolver]
             [kimun.shacl.interface.shacl :as shacl]
             [kimun.scxml.interface :as scxml]
+            [kimun.graph-store.interface :as graph-store]
             [kimun.session.interface.session :as session]
             [kimun.typing.interface.typing :as typing]
             [kimun.project-session.interface :as project-session]
@@ -382,6 +383,19 @@
       :detail ".kimun/datalevin is no longer used and can be deleted; the database is rebuilt from the files"}]
     []))
 
+(defn- check-database
+  "Says why what kimun derived from the project did not get into its database."
+  [root]
+  (let [dir (project-session/database-dir root)]
+    (if-let [e (graph-store/publish-error dir (project-session/branch root))]
+      [{:severity :repairable
+        :category :store
+        :code "store/not-written"
+        :doc dir
+        :detail (str "not stored in the database: " e)
+        :repair "the next command writes it again; delete the directory to rebuild it from the files"}]
+      [])))
+
 (defn diagnose
   "Runs unified diagnostics across project directory `cwd` without mutating disk:
    - `:declarations` (broken `.clj` declaration files & readers)
@@ -431,6 +445,7 @@
                                        (check-packages root)
                                        (check-include root)
                                        (check-old-store root)
+                                       (check-database root)
                                        (check-models db read-now proj-report)
                                        (check-links read-now repo-paths)
                                        (check-generated root read-now repo-paths)))

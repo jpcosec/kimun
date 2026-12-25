@@ -2,6 +2,11 @@
   "The graph database: Datomic Local, one per project and branch."
   (:require [kimun.database.core :as impl]))
 
+(defn exists?
+  "True when the store of `config` (as `open` takes it) is on disk; loads no Datomic."
+  [config]
+  (impl/exists? config))
+
 (defn open
   "Opens the database of `{:storage-dir dir-or-:mem :project p :branch b}`; raises `:database/locked` when another process holds it."
   [config]

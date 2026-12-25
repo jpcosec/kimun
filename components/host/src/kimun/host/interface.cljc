@@ -1,7 +1,8 @@
 (ns kimun.host.interface
   "What the platform gives: hashes, text normalization and segmentation, ids and lazy maps,
    together in the `host` value; who is calling, and how this process starts another."
-  (:require [kimun.host.core :as impl]
+  (:require [kimun.host.cache :as cache]
+            [kimun.host.core :as impl]
             [kimun.host.caller :as caller]
             [kimun.host.default :as default]
             [kimun.host.launch :as launch]
@@ -30,6 +31,8 @@
 (defn sha256-file "Delegates to `kimun.host.hash/sha256-file`; see the component interface." [& args] (apply hash/sha256-file args))
 
 (defn utf8-bytes "Delegates to `kimun.host.hash/utf8-bytes`; see the component interface." [& args] (apply hash/utf8-bytes args))
+
+(defn project-cache-dir "Delegates to `kimun.host.cache/project-cache-dir`; see the component interface." [root env kind] (cache/project-cache-dir root env kind))
 
 (defn getenv "The variable `k` of the caller, or nil." [k] (caller/getenv k))
 

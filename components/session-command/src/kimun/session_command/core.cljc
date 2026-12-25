@@ -17,7 +17,7 @@
 (def spec
   "Shared `babashka.cli` option specifications for `eval`, `repl`, `plugins`,
    and `types` plugin groups."
-  {:memory {:desc "Keep the db in memory (the default; `--engine database` stores it in `.kimun/database`)" :coerce :boolean}
+  {:memory {:desc "Keep the db in memory only; by default it is also stored in the project's database" :coerce :boolean}
    :engine {:ref "KIND|NAME" :desc "Ring 2 storage engine (`memory`, `database`, `auto`, or named entry in engines.edn)"}
    :cluster {:desc "Group inferred AST structures across files (`types compact`)" :coerce :boolean}
    :read-only {:desc "Reject expressions that mutate the DB (`eval --read-only`)" :coerce :boolean}
@@ -52,7 +52,7 @@
     (when (str/blank? code)
       (err/raise :cli/usage "`eval` needs a Clojure S-expression (inline, -f FILE, or --stdin), e.g. `kimun '(summary)'`" {:group "eval"}))
     (project-session/with-project-session cwd opts
-      (fn [{:keys [root session declaration-errors warnings]}]
+      (fn [{:keys [root session declaration-errors] :as info}]
         (let [before (:db (session/snapshot session))
               {:keys [value db]} (session/eval! session code)
               backend (project-session/session-backend session)]
@@ -62,7 +62,7 @@
                               {:backend backend}
                               3)
             (envelope/ok "eval"
-                         {:warnings warnings
+                         {:warnings (project-session/warnings info)
                           :data (cond-> {:root (str root)
                                          :backend backend
                                          :value (envelope/safe-data value)

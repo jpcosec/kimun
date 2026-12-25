@@ -1,4 +1,4 @@
-(ns kimun.query.stored
+(ns kimun.graph-store.stored
   "A kernel `db` map as the entities of `kimun.database`, and back without loss.
 
    A state is `{:value m :seqs {prop-id n} :parts {entry-key n}}`: what is stored,
@@ -10,7 +10,7 @@
             [kimun.base.interface.canon :as canon]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as host]
-            [kimun.query.datalog :as datalog]))
+            [kimun.query.interface.datalog :as datalog]))
 
 (def ^:private piece 4000)
 

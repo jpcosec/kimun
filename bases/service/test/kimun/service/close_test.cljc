@@ -6,7 +6,9 @@
             [kimun.database.interface :as database]
             [kimun.service.core :as service]
             [kimun.service-link.interface :as link]
-            [kimun.test-util.interface :as ktu]))
+            [kimun.test-util.interface :as ktu])
+  (:import [java.nio.channels FileChannel]
+           [java.nio.file OpenOption StandardOpenOption]))
 
 (defn- ask
   "The answer of the service at `socket` to the request `req`, waiting for it to listen."
@@ -52,3 +54,47 @@
     (is (= 1 (closed-by 60000 #(ask % {:op "stop"})))))
   (testing "when idle"
     (is (= 1 (closed-by 2000 (fn [_]))))))
+
+(defn- service-process
+  "A service of `root` in a JVM of its own."
+  [root socket lock]
+  (-> (ProcessBuilder. ^java.util.List
+                       [(str (fs/path (System/getProperty "java.home") "bin" "java"))
+                        "-cp" (System/getProperty "java.class.path") "clojure.main" "-m" "kimun.service.core"
+                        "--root" (str root) "--socket" (str socket) "--lock" (str lock) "--build" "test"])
+      (.inheritIO)
+      (.start)))
+
+(defn- ends-within? [^Process p seconds]
+  (.waitFor p seconds java.util.concurrent.TimeUnit/SECONDS))
+
+(deftest the-next-service-waits-for-one-that-is-still-writing
+  (let [root (ktu/temp-dir "kimun-next-")
+        rdir (ktu/temp-dir "kn-")
+        socket (fs/path rdir "s")
+        lock (fs/path rdir "l")
+        ending (fs/path rdir "l.ending")]
+    (try
+      (with-open [ch (FileChannel/open (.toPath (fs/file lock))
+                                       (into-array OpenOption [StandardOpenOption/CREATE
+                                                               StandardOpenOption/WRITE]))]
+        (let [held (.lock ch)]
+          (testing "one that runs keeps the next one out"
+            (let [p (service-process root socket lock)]
+              (is (ends-within? p 60))
+              (is (= 4 (.exitValue p)))))
+          (testing "one that is ending is waited for"
+            (spit (str ending) "")
+            (let [p (service-process root socket lock)]
+              (try
+                (is (not (ends-within? p 15)) "waiting for the lock")
+                (.release held)
+                (is (:ok (ask socket {:op "ping"})))
+                (is (not (fs/exists? ending)))
+                (ask socket {:op "stop"})
+                (is (ends-within? p 30))
+                (is (not (fs/exists? ending)))
+                (finally (.destroyForcibly p)))))))
+      (finally
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))

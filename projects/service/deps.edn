@@ -30,6 +30,7 @@
         kimun/doctor       {:local/root "../../components/doctor"}
         kimun/errors       {:local/root "../../components/errors"}
         kimun/graph        {:local/root "../../components/graph"}
+        kimun/graph-store {:local/root "../../components/graph-store"}
         kimun/languages    {:local/root "../../components/languages"}
         kimun/links        {:local/root "../../components/links"}
         kimun/markdown     {:local/root "../../components/markdown"}

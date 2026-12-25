@@ -49,7 +49,7 @@
    :lean        {:desc "Execute Lean 4 builds (`lake build`) required by :governance" :coerce :boolean}
    :limit       {:ref "N" :desc "Maximum number of results (`sparql`, `graph data`) or paths (`graph cycles`)"}
    :lock        {:ref "PATH" :desc "Lock file path for resident single-instance guard"}
-   :memory      {:desc "Keep the db in memory (the default; `--engine database` stores it in `.kimun/database`)" :coerce :boolean}
+   :memory      {:desc "Keep the db in memory only; by default it is also stored in the project's database" :coerce :boolean}
    :min-run     {:ref "N" :desc "Minimum consecutive block run length collapsed by `types compact` (default 3)"}
    :mode        {:ref "MODE" :desc "validate: render-validity (default) | strict-roundtrip"}
    :model       {:alias :m :ref "MODEL" :desc "Path to MODEL.edn or declared def-projection name"}

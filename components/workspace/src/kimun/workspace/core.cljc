@@ -287,9 +287,9 @@
           updated))
 
       :else
-      (do
-        (session/close! session)
-        (let [info (project-session/open-project-session root (assoc opts
+      ;; opened before the old one closes, so both share the database and closing
+      ;; does not wait for what is left to write
+      (let [info (project-session/open-project-session root (assoc opts
                                                                   :eval-cache eval-cache
                                                                   :reading-mem-cache reading-mem-cache))
               fresh {:session (:session info)
@@ -299,8 +299,9 @@
                      :synced-files (:synced-files info)
                      :stat-sig stat-sig
                      :last-sync {:path :reopen :reason :declarations-changed}}]
-          (swap! state-atom assoc-in [:sessions sess-key] fresh)
-          fresh)))))
+        (session/close! session)
+        (swap! state-atom assoc-in [:sessions sess-key] fresh)
+        fresh))))
 
 (defn sessions-status
   "One row per live session of `state-atom`: its key and how it was last brought up to

@@ -47,6 +47,21 @@
   [& args]
   (apply impl/repo-files args))
 
+(defn warnings
+  "The warnings of the open session `info`, with what its engine could not store up to now."
+  [info]
+  (impl/warnings info))
+
+(defn database-dir
+  "Where the database of the project at `root` is kept."
+  [root]
+  (impl/database-dir root))
+
+(defn branch
+  "The name of the database of `root`: its git branch, `main` without one."
+  [root]
+  (impl/branch root))
+
 (defn session-backend
   "Returns keyword `:database`, `:memory`, or active engine kind describing the session DB."
   [& args]

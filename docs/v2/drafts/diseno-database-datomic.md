@@ -60,12 +60,12 @@ dependa de `database`, y manda `scripts/test_jvm.sh`.
 
 ## Orden de cortes
 
-Hechos: el residente en la JVM, `database` en lugar de Datalevin y la lectura barata (`datoms`,
-Datomic compilado en el jar). Siguen, en este orden (2026-12-24):
+Hechos: el residente en la JVM, `database` en lugar de Datalevin, la lectura barata (`datoms`,
+Datomic compilado en el jar) y la base en disco por defecto, publicada después de responder (brick
+`graph-store`). Siguen, en este orden (2026-12-24):
 
 | # | Corte | Al terminar se borra |
 |---|---|---|
-| 1 | La base en disco es la opción por defecto y se publica después de responder | la memoria como defecto |
 | 2 | `d-q` y `d-pull` leen `database` (tests con `:mem`) | evaluador de `query.datalog`, motor en memoria, protocolo `EngineStore` |
 | 3 | Las escrituras de sesión emiten `publish!` | `engine.cljc`, `engine_mappings.cljc`, almacenamiento compacto |
 | 4+ | Un lector de `(:db @state)` por tarea pasa a consultar | al final, `:propositions` e índices de `graph.db` |
@@ -73,8 +73,6 @@ Datomic compilado en el jar). Siguen, en este orden (2026-12-24):
 - **Publicar tras responder solo sirve mientras exista el evaluador**, que contesta desde el mapa.
   Desde el corte 2, el primer `d-q` sobre una base vacía espera la publicación, una vez por
   almacén y rama.
-- El corte 1 necesita un único escritor en cola: `publish` en `engine.cljc` lee, modifica y escribe
-  sin candado, y una publicación en varias transacciones deja ver una base a medias.
 - El corte 2 necesita completar el esquema: vistas, relaciones, tipos y hooks, que hoy se consultan
   con `d-q`, se guardan como EDN en trozos.
 
@@ -199,3 +197,21 @@ atributos no dicen va en `:prop/extra-edn` y `:anchoring/extra-edn` como diferen
 `db`, la huella y las actividades van como EDN en trozos (`:blob/*`); no hay `:term/ancestor` ni
 `:entity/types`, que decidirá el corte de `d-q`; una publicación de más de 4000 elementos se escribe en
 varias transacciones marcadas `publishing` hasta la última.
+
+## Base por defecto (2026-12-24)
+
+Con el paquete de `bb release` sobre una copia de este repo (11.593 proposiciones), contra `main`
+(`c7267743`, en memoria), máquina compartida y con el candado: `bin/kimun eval` contando las
+proposiciones con `d-q`, con caché vacía y el servicio detenido antes. Reloj y RSS del servicio;
+mediana de tres.
+
+| | `main` | base por defecto |
+|---|---|---|
+| primera vez de todas | 10,8 s | 11,5 s |
+| reapertura | 6,1 s | 5,5 s |
+| RSS 20 s después de la primera respuesta | 763 MB | 918 MB |
+| RSS 10 s después de reabrir | 691 MB | 697 MB |
+
+`resident stop` justo después de la primera respuesta espera lo pendiente: 1,8 s (una corrida). La
+base de este repo ocupa 19 MB. Un servicio que arranca mientras otro termina de escribir espera su
+candado.

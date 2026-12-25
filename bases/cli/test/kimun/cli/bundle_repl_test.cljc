@@ -119,4 +119,8 @@
               j (json/parse-string (:out r) true)]
           (is (zero? (:exit r)) (str (:out r) "\n" (:err r)))
           (is (= "database" (get-in j [:data :value])))
-          (is (fs/directory? (fs/path proj ".kimun" "database"))))))))
+          ;; written after the answer: stopping the service waits for it
+          (is (zero? (:exit (run-bin launcher proj (assoc clean-env "HOME" empty-home) ["resident" "stop"]))))
+          (is (seq (fs/glob (fs/path empty-home ".cache" "kimun" "database") "*"))
+              "a project without .kimun/ keeps it in the user's cache")
+          (is (not (fs/exists? (fs/path proj ".kimun")))))))))
