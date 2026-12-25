@@ -56,3 +56,14 @@
   "Every invalid change of state in `db`."
   [db]
   (impl/check-changes db))
+
+;; Used from outside the workspace (legos reads a machine to show which events a state accepts).
+(defn machine
+  "The state machine `id` of `db` as data, or nil when `id` is not a machine."
+  [db id]
+  (impl/machine db id))
+
+(defn check-machine
+  "The structural findings of machine `m` (a `machine` map)."
+  [m]
+  (impl/check-machine m))
