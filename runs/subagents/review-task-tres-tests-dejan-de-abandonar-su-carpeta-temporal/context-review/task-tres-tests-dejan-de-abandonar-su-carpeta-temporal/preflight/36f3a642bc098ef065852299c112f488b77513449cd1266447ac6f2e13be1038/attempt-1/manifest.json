@@ -1,0 +1,28 @@
+{
+  "key": "task-tres-tests-dejan-de-abandonar-su-carpeta-temporal",
+  "kind": "preflight",
+  "input_sha256": "36f3a642bc098ef065852299c112f488b77513449cd1266447ac6f2e13be1038",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T01:21:13+00:00",
+  "finished": "2026-12-25T01:21:19+00:00"
+}

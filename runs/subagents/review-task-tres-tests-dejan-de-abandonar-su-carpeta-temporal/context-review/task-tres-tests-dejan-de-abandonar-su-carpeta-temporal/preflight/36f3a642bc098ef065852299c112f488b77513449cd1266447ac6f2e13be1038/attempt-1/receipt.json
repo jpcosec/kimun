@@ -1,0 +1,9 @@
+{
+  "key": "task-tres-tests-dejan-de-abandonar-su-carpeta-temporal",
+  "technical_ok": true,
+  "returncode": 0,
+  "input_sha256": "36f3a642bc098ef065852299c112f488b77513449cd1266447ac6f2e13be1038",
+  "output_sha256": "2941eeadc3274040c438c05ad83edd6c499933dfb89d6115979966502c29b9b8",
+  "start": "2026-12-25T01:21:13+00:00",
+  "end": "2026-12-25T01:21:19+00:00"
+}
