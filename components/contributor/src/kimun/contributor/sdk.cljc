@@ -334,16 +334,18 @@
        'scxml-transition
        (fn
          ([machine-id node event]
-          (scxml/transition (current-db) machine-id node event {}))
+          (scxml/transition (current-db) machine-id node event {:query-fn (session/query-fn @session-box)}))
          ([machine-id node event opts]
-          (scxml/transition (current-db) machine-id node event (or opts {}))))
+          (scxml/transition (current-db) machine-id node event
+                        (merge {:query-fn (session/query-fn @session-box)} opts))))
 
        'scxml-on-retract
        (fn
          ([machine-id node]
-          (scxml/on-retract (current-db) machine-id node {}))
+          (scxml/on-retract (current-db) machine-id node {:query-fn (session/query-fn @session-box)}))
          ([machine-id node opts]
-          (scxml/on-retract (current-db) machine-id node (or opts {}))))
+          (scxml/on-retract (current-db) machine-id node
+                        (merge {:query-fn (session/query-fn @session-box)} opts))))
 
        'scxml-undo
        (fn

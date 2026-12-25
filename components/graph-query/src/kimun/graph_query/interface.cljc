@@ -23,12 +23,22 @@
   [view pattern eid-or-ref]
   (impl/pull view pattern eid-or-ref))
 
-(defn omitted
-  "`#{[id attr]}` of the values that do not fit in the view."
-  [view]
-  (impl/omitted view))
-
 (defn close!
   "Closes `view` and frees its memory."
   [view]
   (impl/close! view))
+
+(defn with-db
+  "Calls `f` with the function `[query & inputs]` that answers over `db`, through a
+   view that closes when `f` returns."
+  [db f]
+  (let [view (impl/open)]
+    (try
+      (impl/refresh! view db)
+      (f (fn [query & inputs] (impl/q view query inputs)))
+      (finally (impl/close! view)))))
+
+(defn open-databases
+  "How many views of this process hold a database."
+  []
+  (impl/open-databases))

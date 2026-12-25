@@ -13,7 +13,13 @@
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.action.executor :as exec]
-            [kimun.query.interface.datalog :as datalog]))
+            [kimun.graph-query.interface :as gq]))
+
+(defn- answering-over
+  "The `:query-fn` of the Datalog over `d`."
+  [d]
+  (fn [query & inputs]
+    (gq/with-db d #(apply % query inputs))))
 
 (defn- hook-op
   "A `:def-hook` op named `n` with `spec` merged over a manual calculate hook."
@@ -42,7 +48,7 @@
             :spec {:on #{:manual} :effect :calculate :scope :calculate
                    :when '[:find ?p :where [?p :prop/r "demo/explica"]]}}
            (dissoc h :at)))
-    (is (= #{["h"]} (datalog/datalog-q d '[:find ?n :where [?e :hook/name ?n]]))
+    (is (= #{["h"]} (gq/with-db d (fn [query] (query '[:find ?n :where [?e :hook/name ?n]]))))
         "Lmdbstore gets :hook/name")
     (testing "an invalid spec or a blank doc is action/invalid-hook"
       (doseq [bad [{:on #{:after}} {:on #{}} {:effect :notify} {:scope :write-outside}
@@ -67,7 +73,7 @@
                      (hook-op "no" {:when '[:find ?p :where [?p :prop/r "nada"]]}))
         calls (atom [])
         run (fn [n] (hooks/run! d (get-in d [:hooks n]) {:type :manual :subject "s"}
-                                {:execute (answering calls {:propositions []})}))]
+                                {:execute (answering calls {:propositions []}) :query-fn (answering-over d)}))]
     (is (= :calculated (:status (run "always"))) "no :when: it always runs")
     (is (= :calculated (:status (run "yes"))))
     (is (= {:status :skipped :reason :condition-false :hook "no" :effect :calculate
@@ -170,7 +176,7 @@
                                               :where [[?t :term/name ?subject] [?p :prop/b ?t]]}})
                      (hook-op "sin-in" {:when '[:find ?p :where [?p :prop/r "demo/explica"]]}))
         run (fn [n subject] (:status (hooks/run! d (get-in d [:hooks n]) {:type :manual :subject subject}
-                                                 {:execute (fn [_ _] {})})))]
+                                                 {:execute (fn [_ _] {}) :query-fn (answering-over d)})))]
     (is (hooks/takes-subject? '[:find ?p :in $ ?subject :where [?p :prop/r ?subject]]))
     (is (not (hooks/takes-subject? '[:find ?p :where [?p :prop/r "x"]])))
     (is (= :calculated (run "sujeto" "a")) "a is the :a of (explica a b)")

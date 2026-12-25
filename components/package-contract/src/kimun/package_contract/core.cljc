@@ -8,6 +8,7 @@
   (:refer-clojure :exclude [reset!])
   (:require [clojure.string :as str]
             [kimun.base.interface.err :as err]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.graph.interface.db :as db]
             [kimun.contract.interface :as port-contracts]
             [kimun.host.interface :as host]
@@ -32,21 +33,19 @@
     "Clears all derived state so a subsequent `sync!` must reconstruct from canonical `db`."))
 
 (defn make-datalog-engine
-  "Creates an in-memory Ring 2 `DerivedEngine` backed by `kimun.kernel.query.datalog`
-   (ephemeral datom/tx projection rebuilt purely from canonical `db`)."
+  "Creates a Ring 2 `DerivedEngine` answering Datalog over canonical `db`
+   (`kimun.graph-query`). The contract has no close, so a view lives one query."
   []
-  (let [state (atom {:db nil :tx-data nil :datoms nil})]
+  (let [state (atom {:db nil :tx-data nil})]
     (reify DerivedEngine
       (sync! [this db]
-        (let [tx (datalog/db->tx-data db)
-              ds (datalog/db->datoms db)]
-          (clojure.core/reset! state {:db db :tx-data tx :datoms ds})
-          this))
+        (clojure.core/reset! state {:db db :tx-data (datalog/db->tx-data db)})
+        this)
       (query [_ q-spec]
         (let [{:keys [db]} @state]
           (when-not db
             (err/raise :pkg/engine-not-synced "Datalog derived engine must be synced before query" {}))
-          (datalog/datalog-q db q-spec)))
+          (graph-query/with-db db (fn [query] (query q-spec)))))
       (verify [_ db]
         (let [{cached-db :db cached-tx :tx-data} @state
               fresh-tx (datalog/db->tx-data db)]
@@ -54,7 +53,7 @@
            :cached-entities (count (or cached-tx []))
            :fresh-entities (count fresh-tx)}))
       (reset! [this]
-        (clojure.core/reset! state {:db nil :tx-data nil :datoms nil})
+        (clojure.core/reset! state {:db nil :tx-data nil})
         this))))
 
 (defn make-rdf-engine

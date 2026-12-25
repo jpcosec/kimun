@@ -66,7 +66,8 @@
                         (let [base-srcs (remove #(= subj (:file %)) (sdk-files/project-sources root))
                               srcs (vec (sort-by :file (conj base-srcs {:file subj :text txt})))
                               s (session/open {:root (str root) :sources srcs})]
-                          (:db (session/snapshot s)))
+                          (try (:db (session/snapshot s))
+                               (finally (session/close! s))))
                         (:db (session/snapshot session)))]
         (:results (shacl/validate-shapes
                    host/host
@@ -82,6 +83,7 @@
    and the fingerprint of an observed anchor."
   [session root]
   {:execute (session-executor session (hook-shape-violations root session))
+   :query-fn (session/query-fn session)
    :host host/host
    :fingerprint (anchor-fingerprint (sdk-files/project-reader root))})
 

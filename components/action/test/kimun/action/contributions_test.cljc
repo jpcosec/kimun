@@ -7,9 +7,16 @@
             [clojure.test :refer [deftest is testing]]
             [kimun.action.contributions :as contributions]
             [kimun.action.hooks :as hooks]
+            [kimun.graph-query.interface :as gq]
             [kimun.graph.interface.db :as db]
             [kimun.contributor.interface.contributor :as contributor]
             [kimun.host.interface :as host]))
+
+(defn- answering-over
+  "The `:query-fn` of the Datalog over `d`."
+  [d]
+  (fn [query & inputs]
+    (gq/with-db d #(apply % query inputs))))
 
 (defn- policy-op
   "A `:def-hook` op of a contribution policy named `n` with `spec` merged."
@@ -74,11 +81,11 @@
             empty-d (sample-db (policy-op "p" {:when '[:find ?p :where [?p :prop/r "nada/nada"]]}))
             bad-d (sample-db (policy-op "p" {:when '[:find ?p :where (bogus ?p)]}))
             ok-d (sample-db (policy-op "p" {:when '[:find ?p :where [?p :prop/r "demo/explica"]]}))]
-        (is (= :propose (:decision (hooks/decide empty-d c {:execute exec}))))
-        (is (= :propose (:decision (hooks/decide bad-d c {:execute exec}))))
-        (is (str/includes? (:reason (hooks/decide bad-d c {:execute exec})) "failed"))
+        (is (= :propose (:decision (hooks/decide empty-d c {:execute exec :query-fn (answering-over empty-d)}))))
+        (is (= :propose (:decision (hooks/decide bad-d c {:execute exec :query-fn (answering-over bad-d)}))))
+        (is (str/includes? (:reason (hooks/decide bad-d c {:execute exec :query-fn (answering-over bad-d)})) "failed"))
         (is (= 0 @ran))
-        (is (= :accept (:decision (hooks/decide ok-d c {:execute exec}))))))
+        (is (= :accept (:decision (hooks/decide ok-d c {:execute exec :query-fn (answering-over ok-d)}))))))
     (testing "any other answer is action/bad-result"
       (doseq [bad [nil {} {:decision :maybe :reason "x"} {:decision :accept} {:decision :accept :reason " "}
                    {:decision :accept :reason "x" :extra 1} [:accept]]]

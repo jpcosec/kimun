@@ -1,9 +1,11 @@
 (ns kimun.service.close-test
-  "A service that ends closes the databases of its sessions."
+  "A service that ends closes the databases of its sessions, and one that reopens
+   them keeps no query view of the ones it replaced."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.test :refer [deftest is testing]]
             [kimun.database.interface :as database]
+            [kimun.graph-query.interface :as gq]
             [kimun.service.core :as service]
             [kimun.service-link.interface :as link]
             [kimun.test-util.interface :as ktu])
@@ -54,6 +56,44 @@
     (is (= 1 (closed-by 60000 #(ask % {:op "stop"})))))
   (testing "when idle"
     (is (= 1 (closed-by 2000 (fn [_]))))))
+
+(defn- used-heap []
+  (System/gc)
+  (- (.totalMemory (Runtime/getRuntime)) (.freeMemory (Runtime/getRuntime))))
+
+(deftest reopening-a-session-keeps-no-view-of-the-former-one
+  (let [root (ktu/temp-dir "kimun-views-")
+        rdir (ktu/temp-dir "kv-")
+        socket (str (fs/path rdir "s"))
+        before (gq/open-databases)
+        declare! (fn [n]
+                   (spit (str (fs/path root "kimun" "m.clj"))
+                         (str "(ns eng.m)\n(relation isa \"A is a B.\")\n"
+                              (apply str (for [i (range n)] (str "(isa a" i " B)\n"))))))
+        answered (fn []
+                   (let [ran (ask socket {:op "run" :cwd (str root) :env {}
+                                          :argv ["eval" "(count (d-q '[:find ?p :where [?p :prop/r _]]))"]})]
+                     (is (= 0 (:exit ran)) (:output ran))
+                     (get-in (json/parse-string (:output ran) true) [:data :value])))]
+    (try
+      (fs/create-dirs (fs/path root "kimun"))
+      (declare! 1)
+      (let [running (future (service/serve-loop {:root (str root) :socket-path socket
+                                                 :lock-path (str (fs/path rdir "l"))
+                                                 :idle-ms 60000 :build "test"}))]
+        (is (= 1 (answered)))
+        (is (= (inc before) (gq/open-databases)))
+        (let [reopened (fn [n] (declare! n) (is (= n (answered))) (is (= (inc before) (gq/open-databases))))
+              _ (run! reopened (range 2 5))
+              early (used-heap)]
+          (run! reopened (range 5 15))
+          (is (< (- (used-heap) early) (* 60 1024 1024)) "the heap does not grow with every reopening"))
+        (ask socket {:op "stop"})
+        (is (= 0 (deref running 30000 :still-running)))
+        (is (= before (gq/open-databases))))
+      (finally
+        (fs/delete-tree root)
+        (fs/delete-tree rdir)))))
 
 (defn- service-process
   "A service of `root` in a JVM of its own."

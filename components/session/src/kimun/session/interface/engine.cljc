@@ -22,6 +22,4 @@
 
 (defn read-watermark "Delegates to `kimun.session.engine/read-watermark`; see the component interface." [& args] (apply impl/read-watermark args))
 
-(defn query-engine "Delegates to `kimun.session.engine/query-engine` (EngineStore protocol method); see the component interface. Used by the multiprocess session fixture." [& args] (apply impl/query-engine args))
-
 (defn engine-warnings "Delegates to `kimun.session.engine/engine-warnings`; see the component interface." [& args] (apply impl/engine-warnings args))

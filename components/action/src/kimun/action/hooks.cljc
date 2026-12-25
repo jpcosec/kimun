@@ -3,7 +3,7 @@
    Definición): a hook is a declared node with an author that carries
    something executable, what fires it (`:on`), its condition (`:when`) and its
    effect. This module does three things and nothing more: it evaluates the
-   condition with Consulta (`kimun.kernel.query.datalog`), runs the executable
+   condition with Consulta (the caller's `:query-fn`), runs the executable
    part through the port `kimun.action.executor` (received as an argument,
    never evaluated here), and returns the result as facts with their origin.
 
@@ -82,15 +82,13 @@
   (boolean (some #{'?subject} (query-inputs q))))
 
 (defn- condition-holds?
-  "True when `hook` has no `:when`, or its Datalog query over `db` answers
-   something non-empty; a query that declares `:in $ ?subject` receives
-   `subject` as that input."
-  [db hook subject]
+  "True when `hook` has no `:when`, or its Datalog query answers something
+   non-empty through `query-fn` (`[query & inputs]`, over the db the hook runs on);
+   a query that declares `:in $ ?subject` receives `subject` as that input."
+  [query-fn hook subject]
   (let [q (get-in hook [:spec :when])]
     (or (nil? q)
-        (let [res (if (takes-subject? q)
-                    (datalog/datalog-q db q subject)
-                    (datalog/datalog-q db q))]
+        (let [res (if (takes-subject? q) (query-fn q subject) (query-fn q))]
           (not (or (nil? res) (and (coll? res) (empty? res))))))))
 
 (defn- bad-result
@@ -319,7 +317,7 @@
       (err/raise :action/not-triggered
                  (str "hook `" (:name hook) "` is not fired by " (pr-str t) "; its :on is " (pr-str (get-in hook [:spec :on])))
                  {:hook (:name hook) :event t}))
-    (if-not (condition-holds? db hook subject)
+    (if-not (condition-holds? (:query-fn opts) hook subject)
       (assoc base :status :skipped :reason :condition-false)
       (let [ctx (cond-> {:event t
                          :subject subject
@@ -598,7 +596,7 @@
       (let [hook (:hook resolved)
             by (origin hook)
             cond-state (err/rescue-any (fn [e] {:failed (or (ex-message e) (str e))})
-                                       (if (condition-holds? db hook contribution) :holds :empty))]
+                                       (if (condition-holds? (:query-fn opts) hook contribution) :holds :empty))]
         (cond
           (map? cond-state)
           {:decision :propose :decided-by by

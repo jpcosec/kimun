@@ -10,6 +10,7 @@
             [kimun.command.interface :as command]
             [kimun.test-sdk.interface :as test-sdk]
             [kimun.host.interface :as host]
+            [kimun.graph-query.interface :as gq]
             [kimun.graph.interface.db :as db]
             [kimun.session.interface.session :as session]
             [kimun.views.views :as views]
@@ -48,7 +49,8 @@
 
 (defn- ids [res] (mapv :id (:nodes res)))
 
-(defn- vd [spec] (views/view-data fixture spec))
+(defn- vd [spec]
+  (gq/with-db fixture #(views/view-data fixture spec {:query-fn %})))
 
 (deftest neighbourhood-by-depth-direction-and-limit
   (is (= ["A" "B" "D" "UI" "at:src/a.clj"] (ids (vd {:focus "A" :depth 1}))))

@@ -15,6 +15,7 @@
             [clojure.string :as str]
             [kimun.base.interface.canon :as canon]
             [kimun.host.interface :as host-default]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.query.interface.datalog :as datalog]
             [kimun.action.interface.hooks :as hooks]
             [kimun.graph.interface.db :as db]
@@ -153,6 +154,21 @@
   (if-let [idx (str/index-of s "/")]
     [(subs s 0 idx) (subs s (inc idx))]
     [(str default-plugin) s]))
+
+(defn- view-of
+  "The view the Datalog of `state` answers over, brought up to its db. A state has
+   none until something queries it. A state being loaded (`:loading?`) answers over
+   what is loaded so far: whether a declaration may query is decided here."
+  [state]
+  (let [{:keys [view db]} (swap! state #(if (:view %) % (assoc % :view (graph-query/open))))]
+    (graph-query/refresh! view db)
+    view))
+
+(defn- state-query
+  "The function `[query & inputs]` that answers Datalog over the db of `state`."
+  [state]
+  (fn [query & inputs]
+    (apply graph-query/q (view-of state) query inputs)))
 
 (defn- sync-engine!
   "Synchronizes kernel `db` into attached `EngineStore` `eng` (without clearing
@@ -637,29 +653,18 @@
         (fn
           ([] (db/q (:db @(get-state)) nil))
           ([pattern & inputs]
-           (let [{:keys [db engine]} @(get-state)]
-             (if (and (vector? pattern) (some #{:find} pattern))
-               (if engine
-                 (engine/query-engine engine pattern inputs)
-                 (apply datalog/datalog-q db pattern inputs))
+           (if (and (vector? pattern) (some #{:find} pattern))
+             (apply (state-query (get-state)) pattern inputs)
+             (let [db (:db @(get-state))]
                (db/q db (resolve/resolve-query-pattern db @active-scope pattern))))))
         d-q-fn
         (fn [query & inputs]
-          (let [{:keys [db engine]} @(get-state)]
-            (if engine
-              (engine/query-engine engine query inputs)
-              (apply datalog/datalog-q db query inputs))))
+          (apply (state-query (get-state)) query inputs))
         d-pull-fn
         (fn [pattern eid]
-          (let [{:keys [db engine]} @(get-state)]
-            (if engine
-              (engine/pull-engine engine pattern eid)
-              (datalog/db-pull db pattern eid))))
+          (graph-query/pull (view-of (get-state)) pattern eid))
         d-schema-fn
-        (fn []
-          (if-let [eng (:engine @(get-state))]
-            (engine/engine-schema eng)
-            datalog/kimun-schema))
+        (fn [] datalog/kimun-schema)
         d-backend-fn
         (fn []
           (if-let [eng (:engine @(get-state))]
@@ -735,7 +740,9 @@
   [state extra-m]
   (let [get-state (if (fn? state) state (constantly state))
         validate-shapes (get extra-m 'validate-shapes)
-        scxml-opts (when validate-shapes {:shape-results (fn [] (:results (validate-shapes)))})]
+        scxml-opts (fn []
+                     (cond-> {:query-fn (state-query (get-state))}
+                       validate-shapes (assoc :shape-results (fn [] (:results (validate-shapes))))))]
     {'at         (fn [path & locator]
                    (when-not (string? path)
                      (err/raise :session/invalid-arg "`at` needs a string path" {:path path}))
@@ -750,7 +757,7 @@
                    ;; arrives evaluated as {:files pattern}
                    ([files-node _path-fn _recipe] {:generated {:path-pattern (str (:files files-node))}}))
      'reading    (fn [_conjunto _reader] nil)
-     'd-schema   (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-schema eng) datalog/kimun-schema))
+     'd-schema   (fn [] datalog/kimun-schema)
      'd-backend  (fn [] (if-let [eng (:engine @(get-state))] (engine/engine-kind eng) :memory))
      'd-transact! (fn [tx]
                     (throw (ex-info "d-transact! must be invoked through session impl" {:tx tx})))
@@ -773,9 +780,9 @@
      'scxml-machines (fn [] (scxml/machines (:db @(get-state))))
      'scxml-current-state (fn [machine subject] (scxml/current-state (:db @(get-state)) machine subject))
      'scxml-transition (fn
-                         ([machine subject event] (scxml/transition (:db @(get-state)) machine subject event scxml-opts))
-                         ([machine subject event opts] (scxml/transition (:db @(get-state)) machine subject event (merge scxml-opts opts))))
-     'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @(get-state)) machine subject scxml-opts))
+                         ([machine subject event] (scxml/transition (:db @(get-state)) machine subject event (scxml-opts)))
+                         ([machine subject event opts] (scxml/transition (:db @(get-state)) machine subject event (merge (scxml-opts) opts))))
+     'scxml-on-retract (fn [machine subject] (scxml/on-retract (:db @(get-state)) machine subject (scxml-opts)))
      'scxml-undo (fn [machine subject] (scxml/undo (:db @(get-state)) machine subject))
      'scxml-check-change (fn
                            ([] (scxml/check-changes (:db @(get-state))))
@@ -995,12 +1002,22 @@
        (sync-engine! engine db {:full-sync? true})
        (db/summary db)))))
 
+(defn query-fn
+  "The function `[query & inputs]` that answers Datalog over the db `session` sees,
+   for what evaluates queries outside its `sci` context (hooks, views, machines)."
+  [{:keys [state]}]
+  (state-query state))
+
 (defn close!
-  "Closes any attached `EngineStore` connection/handles on `session`."
-  [session]
-  (when-let [eng (:engine @(:state session))]
+  "Closes the query view and any attached `EngineStore` of `session`; a query after
+   this raises."
+  [{:keys [state]}]
+  (let [view (or (:view @state) (graph-query/open))]
+    (graph-query/close! view)
+    (swap! state assoc :view view))
+  (when-let [eng (:engine @state)]
     (engine/close-engine! eng)
-    (swap! (:state session) assoc :engine nil))
+    (swap! state assoc :engine nil))
   nil)
 
 (defn snapshot
@@ -1340,6 +1357,8 @@
   ([staging host extra-fns vocab ordered]
    (eval-entries-into! staging host extra-fns vocab ordered {}))
   ([staging host extra-fns vocab ordered {:keys [tolerant? live-state skip-vocab-cache?]}]
+   ;; what is loaded answers its own queries, over a view that ends with the load
+   (swap! staging #(-> % (dissoc :view) (assoc :loading? true)))
    (let [db0 (:db @staging)
          vocab-fast? (and (not skip-vocab-cache?)
                           (not tolerant?)
@@ -1592,7 +1611,9 @@
                  (reset! active-shape-aliases nil)))))))
      @eval-errs
        (finally
-         (reset! eval-active? false))))))
+         (reset! eval-active? false)
+         (some-> (:view @staging) graph-query/close!)
+         (swap! staging dissoc :view :loading?))))))
 
 (defn- commit-loaded!
   "Commits what `staging` evaluated into the live `state`, as said in this session

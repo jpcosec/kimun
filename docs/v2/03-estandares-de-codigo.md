@@ -32,7 +32,7 @@ ni anillos entre bricks. `bb lint` (`scripts/check_code.clj`) agrega:
 Decisiones que siguen valiendo sobre bricks concretos:
 
 - **Acción no evalúa código** (2026-11-30): `kimun.action.hooks` evalúa la condición
-  `:when` de un hook con `kimun.query.datalog`, corre su código por el puerto
+  `:when` de un hook con la función de consulta que recibe (`:query-fn`), corre su código por el puerto
   `kimun.action.executor/Executor` que recibe como argumento (`run!` con `{:execute …}`) y
   devuelve lo que produce con su origen (`:how :calculated`, `:observed` o `:proposed`, `:by
   "hook <nombre> (declared by <autor>)"`). La implementación que corre el `:run` en el sci

@@ -22,6 +22,7 @@
             [kimun.action.interface.hooks :as hooks]
             [kimun.base.interface.err :as err]
             [kimun.git.interface :as git]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.host.interface :as host]
             [kimun.projection.interface.write :as write-seen]
             [kimun.session.interface.engine :as engine]
@@ -403,14 +404,18 @@
   "Fires `:after-activity` hooks for `act`: the caller's
    `:after-activity-fn`, or the hooks of `:db` run through `:execute`
    (transacted into `:session` when given). Returns the hook answers."
-  [act {:keys [after-activity-fn db execute session]}]
+  [act {:keys [after-activity-fn db execute session query-fn]}]
   (cond
     after-activity-fn (vec (or (after-activity-fn act) []))
     (and db execute)
-    (let [results (mapv (fn [hook]
-                          (hooks/run! db hook {:type :after-activity :subject (:id act)}
-                                      {:execute execute :host host/host}))
-                        (hooks/select db :after-activity))]
+    (let [fire (fn [query-fn]
+                 (mapv (fn [hook]
+                         (hooks/run! db hook {:type :after-activity :subject (:id act)}
+                                     {:execute execute :host host/host :query-fn query-fn}))
+                       (hooks/select db :after-activity)))
+          results (if-let [q (or query-fn (some-> session session/query-fn))]
+                    (fire q)
+                    (graph-query/with-db db fire))]
       (when (and session (seq results))
         (when-let [ops (seq (hooks/session-ops results))]
           (session/transact! session ops)))

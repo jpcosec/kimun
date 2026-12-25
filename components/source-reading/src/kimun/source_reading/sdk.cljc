@@ -86,7 +86,8 @@
 
        'view-data
        (fn [x]
-         (with-certainty (views/view-data (current-db) x {:exists? file-exists?})
+         (with-certainty (views/view-data (current-db) x {:exists? file-exists?
+                                                   :query-fn (session/query-fn @session-box)})
            (support/certainty (second (support-input)))))
 
        'certainty

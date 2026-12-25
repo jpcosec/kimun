@@ -218,10 +218,14 @@ candado.
 
 ## Consultas sobre Datomic: `graph-query` (2026-12-25)
 
-El brick `graph-query` responde `d-q` y `d-pull` sobre una vista propia en Datomic `:mem`. Aún no
-está conectado: sesión, hooks, views, scxml y package-contract siguen con el evaluador. La
-interface está en `kimun.graph-query.interface`; quien abre una vista la cierra.
+El brick `graph-query` es lo único que responde Datalog: `d-q` y `d-pull` de la sesión, las
+condiciones de hooks y máquinas, las vistas y el motor derivado de `package-contract`, cada uno
+sobre una vista propia en Datomic `:mem`. La interface está en `kimun.graph-query.interface`; quien
+abre una vista la cierra.
 
+- **Quién abre y cierra.** La sesión crea la suya con la primera consulta, la sigue con el `db` que
+  ve y la cierra en `session/close!`; una carga de declaraciones que consulta usa otra, que termina
+  con la carga. Hooks, vistas y máquinas reciben la función de consulta (`:query-fn`).
 - **Vista.** Los datoms de `kimun.query.datalog` sin los atributos `*/edn` ni `*-edn`. Una
   referencia se guarda como el id que kimun contesta, así que los ids salen como strings; en la
   posición de entidad la traducción une con `:kimun.graph-query/eid`.
@@ -230,20 +234,18 @@ interface está en `kimun.graph-query.interface`; quien abre una vista la cierra
 - **Jerarquía.** `subclass*` y `types/matches-term?` llaman a `kimun.graph.hierarchy` del db de la
   vista, no a reglas sobre `:term/ancestor`: los ancestros de un nombre que no es término (una
   relación) no están en la base.
-- **Diferencias con el evaluador.** Escritas una por una en
+- **Diferencias con el evaluador que reemplazó.** Escritas una por una en
   `components/graph-query/test/kimun/graph_query/parity_test.cljc`.
 - **Puesta al día.** Si solo se añadieron proposiciones al final (y ninguna toca la jerarquía) se
   calculan sus datoms; si no, los de todo el db, y se escribe la diferencia.
 
-Medido sobre este repo (11.566 proposiciones, una corrida, 2026-12-25, máquina compartida):
+Medido sobre este repo (11.606 proposiciones, con el paquete, mediana de tres, 2026-12-25, máquina
+compartida), antes y después de conectarlo:
 
-| Qué | Tiempo |
-|---|---|
-| cargar Datomic (una vez por proceso) | 2,0 s |
-| primera consulta: construye la vista | 2,2 s |
-| consulta siguiente | 26-40 ms |
-| consulta tras un `transact!` | 37-41 ms |
-| consulta tras declarar una relación (diferencia completa) | 0,7 s |
-| evaluador de hoy, una consulta (índices incluidos) | 0,8 s |
-
-La vista ocupa ~55 MB de heap y cerrarla los libera; abrir y cerrar repetido no crece.
+| Qué | Con el evaluador | Con `graph-query` |
+|---|---|---|
+| reabrir sin consultar | 4,5 s | 4,5 s |
+| primera consulta en la sesión abierta (carga Datomic y construye la vista) | 1,2 s | 2,3 s |
+| consulta siguiente | 0,12 s | 0,13 s |
+| `eval` suelto que abre y consulta | 5,6 s | 6,8 s |
+| memoria residente del servicio tras consultar | 717 MB | 737 MB |

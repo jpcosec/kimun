@@ -145,7 +145,7 @@
       (binding [*err* err]
         (is (= #{["uses"] ["says"]} (gq/q view '[:find ?r :where [?p :prop/r ?r]]))))
       (is (re-find #"do not fit in the query view" (str err)))
-      (is (some (fn [[_ a]] (= :entity/label a)) (gq/omitted view)))
+      (is (re-find #":entity/label" (str err)))
       (finally (gq/close! view)))))
 
 (deftest a-closed-view-answers-nothing

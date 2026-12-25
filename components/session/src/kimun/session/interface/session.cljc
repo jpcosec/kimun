@@ -28,3 +28,5 @@
 (defn with-shape-violations-fn "Delegates to `kimun.session.session/with-shape-violations-fn`; see the component interface." [& args] (apply impl/with-shape-violations-fn args))
 
 (defn box-db "Delegates to `kimun.session.session/box-db`; see the component interface." [& args] (apply impl/box-db args))
+
+(defn query-fn "Delegates to `kimun.session.session/query-fn`; see the component interface." [& args] (apply impl/query-fn args))

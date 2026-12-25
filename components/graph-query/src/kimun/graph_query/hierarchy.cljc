@@ -48,3 +48,8 @@
   "The aggregate `avg`, exact as `kimun.query.datalog` answers it."
   [values]
   (/ (reduce + 0 values) (count values)))
+
+(defn registered
+  "How many tokens are registered."
+  []
+  (count @views))

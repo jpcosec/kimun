@@ -25,6 +25,7 @@
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.base.interface.canon :as canon]
             [kimun.base.interface.err :as err]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.graph.interface.db :as db]
             [kimun.host.interface :as host]
             [kimun.git.interface :as git]
@@ -98,7 +99,7 @@
 (defn- retract-plans-for-deleted
   "Computes SCXML `on-retract` candidate transitions for subjects tied to
    deleted file paths `deleted-paths` against pre-retraction `db`."
-  [db deleted-paths]
+  [db query-fn deleted-paths]
   (let [del-set (into #{} (map clean-rel) deleted-paths)
         mids (scxml/machine-ids db)]
     (if (or (empty? del-set) (empty? mids))
@@ -126,7 +127,7 @@
                                    (for [subj (sort subjects)
                                          mid mids
                                          :let [res (try
-                                                     (scxml/on-retract db mid subj)
+                                                     (scxml/on-retract db mid subj {:query-fn query-fn})
                                                      (catch Exception _ nil))]
                                          :when (and res (:allowed? res))]
                                      {:machine mid
@@ -215,7 +216,8 @@
       (let [subj (or (:subject event) (:path event))
             scxml-res (when (and machine transition subj)
                         (try
-                          (scxml/transition db machine subj transition)
+                          (scxml/transition db machine subj transition
+                                            {:query-fn (session/query-fn session)})
                           (catch Exception _ nil)))]
         (cond-> {:seal (:seal plan)
                  :rule (:rule plan)
@@ -379,7 +381,8 @@
                  (let [deleted (vec (sort (:deleted-files raw-diff)))
                        changed (vec (sort (:changed-files raw-diff)))
                        retract-set (into (set deleted) changed)
-                       retract-plans (retract-plans-for-deleted db-before deleted)
+                       retract-plans (graph-query/with-db db-before
+                         #(retract-plans-for-deleted db-before % deleted))
                        {:keys [db-after reading-errors]}
                        (project-session/apply-incremental-files!
                         root session retract-set changed

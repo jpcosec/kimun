@@ -159,11 +159,6 @@
         (hierarchy/register! token db)
         (swap! state assoc :applied db :data (:data new) :omitted (:omitted new))))))
 
-(defn omitted
-  "`#{[id attr]}` the view left out: values that do not fit in the database."
-  [{:keys [state]}]
-  (:omitted @state))
-
 (defn- shape [mode rows]
   (case mode
     :rel (into #{} (map vec) rows)
@@ -217,6 +212,11 @@
                     :let [vs (get found a)]
                     :when vs]
                 [a (if (= :db.cardinality/many (second (attributes a))) (vec (sort vs)) (first vs))]))))))
+
+(defn open-databases
+  "How many views hold a database: each registers its hierarchy with it."
+  []
+  (hierarchy/registered))
 
 (defn close!
   "Closes `view` and frees its database."

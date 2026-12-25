@@ -963,7 +963,7 @@
   "Queries `db` by a pattern map `{:r :a :b :context :exact}` (with `nil` or `:_`
    wildcards and `rdfs:subClassOf` hierarchy matching unless `:exact true`). Extra
    `inputs` are ignored; Datalog queries go through
-   `kimun.kernel.query.datalog/datalog-q`."
+   `kimun.graph-query`."
   [db pattern & _inputs]
   (let [{:keys [r a b context exact]} (or pattern {})
         r-pat (when-not (wildcard? r) (name-str r "relation"))

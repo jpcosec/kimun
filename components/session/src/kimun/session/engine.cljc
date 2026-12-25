@@ -9,6 +9,7 @@
             [kimun.base.interface.err :as err]
             [kimun.graph.interface.db :as db]
             [kimun.graph-store.interface :as graph-store]
+            [kimun.graph-query.interface :as graph-query]
             [kimun.query.interface.datalog :as datalog]
             [kimun.package-contract.interface :as contracts]))
 
@@ -31,12 +32,6 @@
     "Atomically applies `{:retract-sources :db-after :delta-db :activity :watermark
      :full-sync? :session-only?}`. With `:session-only?` queries answer with
      `:db-after` and nothing is stored.")
-  (query-engine [this q-spec inputs]
-    "Evaluates Datalog query `q-spec` with `inputs` against the engine.")
-  (pull-engine [this pattern eid]
-    "Extracts entity map matching `pattern` for `eid`.")
-  (engine-schema [this]
-    "Returns active schema map for introspection.")
   (transact-raw! [this items]
     "Applies engine-native transaction items when requested (`d-transact!` raw mode).")
   (list-activities [this]
@@ -47,12 +42,18 @@
 ;; ---------------------------------------------------------------------------
 ;; In-memory engine
 
+(defn- answer
+  "`q-spec` over `db`, for the Ring 2 contract, which has no close: the view lives
+   one query."
+  [db q-spec]
+  (graph-query/with-db db (fn [query] (query q-spec))))
+
 (defn make-memory-engine
-  "Creates an in-memory `EngineStore` + `contracts/DerivedEngine` backed by pure
-   Ring 0 `kimun.kernel.query.datalog`."
+  "Creates an in-memory `EngineStore` + `contracts/DerivedEngine`: the db, its
+   watermark and its activities."
   ([] (make-memory-engine host/host))
   ([host]
-   (let [state (atom {:db nil :idx nil :tx-data nil :watermark nil :activities []})]
+   (let [state (atom {:db nil :watermark nil :activities []})]
      (reify
        EngineStore
        (engine-kind [_] :memory)
@@ -61,49 +62,19 @@
        (close-engine! [_] nil)
        (read-watermark [_] (:watermark @state))
        (hydrate-db [_] (:db @state))
-       (apply-delta! [_ {:keys [retract-sources db-after delta-db activity watermark full-sync?]}]
-         (let [old-state @state
-               old-db (:db old-state)
-               old-idx (:idx old-state)
+       (apply-delta! [_ {:keys [retract-sources db-after activity watermark]}]
+         (let [old-db (:db @state)
                base-db (or db-after
                            (when old-db
                              (if (seq retract-sources)
                                (db/retract-source-files old-db retract-sources)
                                old-db))
-                           (db/empty-db))
-               idx-d (cond
-                       (and (not full-sync?)
-                            old-idx
-                            (realized? old-idx)
-                            old-db
-                            (identical? old-db base-db))
-                       old-idx
-
-                       (and (not full-sync?)
-                            old-idx
-                            (realized? old-idx)
-                            old-db
-                            (or (seq retract-sources) delta-db (not (identical? old-db base-db))))
-                       (let [new-idx (datalog/apply-delta-to-indexes @old-idx old-db base-db retract-sources delta-db)]
-                         (doto (delay new-idx) deref))
-
-                       :else
-                       (delay (datalog/db-indexes base-db)))
-               tx-d (delay (datalog/db->tx-data host base-db))]
+                           (db/empty-db))]
            (swap! state (fn [s]
-                          (cond-> (assoc s :db base-db :idx idx-d :tx-data tx-d)
+                          (cond-> (assoc s :db base-db)
                             (some? watermark) (assoc :watermark watermark)
                             activity (update :activities conj activity))))
            {:ok true :propositions (count (:propositions base-db))}))
-       (query-engine [_ q-spec inputs]
-         (if-let [idx-d (:idx @state)]
-           (apply datalog/q-with-indexes @idx-d q-spec inputs)
-           (apply datalog/datalog-q (db/empty-db) q-spec inputs)))
-       (pull-engine [_ pattern eid]
-         (if-let [idx-d (:idx @state)]
-           (datalog/pull-with-indexes @idx-d pattern eid)
-           (datalog/db-pull (db/empty-db) pattern eid)))
-       (engine-schema [_] datalog/kimun-schema)
        (transact-raw! [_ items]
          (err/raise :session/invalid-arg
                     "in-memory `d-transact!` expects kernel op maps `{:op ...}`"
@@ -113,23 +84,21 @@
 
        contracts/DerivedEngine
        (sync! [this db]
-         (let [idx-d (delay (datalog/db-indexes db))
-               tx-d (delay (datalog/db->tx-data host db))]
-           (clojure.core/reset! state (assoc @state :db db :idx idx-d :tx-data tx-d))
-           this))
+         (swap! state assoc :db db)
+         this)
        (query [_ q-spec]
-         (let [{:keys [db idx]} @state]
+         (let [db (:db @state)]
            (when-not db
              (err/raise :pkg/engine-not-synced "Memory engine must be synced before query" {}))
-           (datalog/q-with-indexes @idx q-spec)))
+           (answer db q-spec)))
        (verify [_ db]
-         (let [{cached-tx :tx-data} @state
-               fresh-tx (datalog/db->tx-data host db)]
-           {:ok (boolean (and cached-tx (= @cached-tx fresh-tx)))
-            :cached-entities (if cached-tx (count @cached-tx) 0)
-            :fresh-entities (count fresh-tx)}))
+         (let [cached (some->> (:db @state) (datalog/db->tx-data host))
+               fresh (datalog/db->tx-data host db)]
+           {:ok (boolean (and cached (= cached fresh)))
+            :cached-entities (count cached)
+            :fresh-entities (count fresh)}))
        (reset! [this]
-         (clojure.core/reset! state {:db nil :idx nil :tx-data nil :watermark nil :activities []})
+         (clojure.core/reset! state {:db nil :watermark nil :activities []})
          this)))))
 
 
@@ -169,9 +138,6 @@
             ;; have what only the session says
             (graph-store/enqueue! store (:db-after delta) delta))
           result))
-      (query-engine [_ q-spec inputs] (query-engine mem q-spec inputs))
-      (pull-engine [_ pattern eid] (pull-engine mem pattern eid))
-      (engine-schema [_] datalog/kimun-schema)
       (transact-raw! [_ items] (transact-raw! mem items))
       (list-activities [_] (graph-store/activities store))
       (engine-warnings [_]
@@ -184,7 +150,7 @@
         (apply-delta! this {:db-after db :full-sync? true})
         this)
       (query [this q-spec]
-        (query-engine this q-spec []))
+        (answer (or (hydrate-db this) (db/empty-db)) q-spec))
       (verify [_ db]
         (let [fresh (datalog/db->tx-data h db)
               stored (datalog/db->tx-data h (graph-store/stored-db store))]

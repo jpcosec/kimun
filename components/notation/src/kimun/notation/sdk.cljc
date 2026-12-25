@@ -49,6 +49,7 @@
   "The functions of the `notation` group over the session context."
   [{:keys [root session-box]}]
   (let [current-db #(session/box-db session-box)
+        view-opts (fn [] {:default-edges "all" :query-fn (session/query-fn @session-box)})
         exportable
           (fn [x nid]
             ;; [drawn-view export-opts] of view x drawn with notation nid
@@ -56,7 +57,7 @@
                   db (current-db)
                   n (notation/notation (project-notations root) (str nid))
                   _ (spec-export/spec-type (:id n))
-                  vd (views/view-data db x {:default-edges "all"})
+                  vd (views/view-data db x (view-opts))
                   declared (when (:view vd) (get-in db [:views (:view vd)]))]
               [(notation/resolve-view vd n)
                {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))]
@@ -65,10 +66,10 @@
 
        'render-view
        (fn
-         ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
+         ([x] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) (view-opts))]
                 (notation/resolve-view vd (notation/notation (project-notations root)
                                                              (notation/default-id (:spec vd))))))
-         ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) {:default-edges "all"})]
+         ([x nid] (let [vd (views/view-data (current-db) (if (symbol? x) (str x) x) (view-opts))]
                     (notation/resolve-view vd (notation/notation (project-notations root) (str nid))))))
 
        'export-spec
