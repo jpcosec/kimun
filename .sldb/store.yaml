@@ -267,12 +267,9 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-ninguna-escritura-pisa-otra-ni-queda-sin-registro.md
   - desk/tasks/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede.md
 - model: ReviewDoc
   paths:
-  - path: desk/reviews/task-ninguna-escritura-pisa-otra-ni-queda-sin-registro/preflight-1.md
-    name: review-task-ninguna-escritura-pisa-otra-ni-queda-sin-registro-preflight-1
   - path: desk/reviews/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede/preflight-1.md
     name: review-task-preguntar-mal-se-dice-y-preguntar-bien-se-puede-preflight-1
 graph_backend: networkx
