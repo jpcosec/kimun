@@ -331,13 +331,13 @@
   :signature "(export-spec spec-or-name notation)"
   :category "views"
   :read-only true
-  :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Fails with notation/unknown, export/unsupported (a notation without a spec type) or export/empty."
+  :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Relations of the view that the spec does not keep are told in the :warnings of the envelope (export-check lists them). Fails with notation/unknown, export/unsupported (a notation without a spec type), export/empty or export/all-relations-lost (the view shows relations of the graph and the spec keeps none; data :lost)."
   :example "(export-spec {:focus \"Machine\" :depth 2} \"statechart\")"}
  {:name "export-check"
   :signature "(export-check spec-or-name notation)"
   :category "views"
   :read-only true
-  :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] of the view not in the spec]}}}. Nodes match by their spec id, relations by relation_type from source to target. Fails as export-spec."
+  :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :loss :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] drawn but not read back from the spec] :skipped [[source relation target] the notation does not draw]}}}. :loss is nil when no relation was left out, else {:total? :message}, also told in the :warnings of the envelope. Nodes match by their spec id, relations by relation_type from source to target. Fails with notation/unknown, export/unsupported or export/empty; a total loss does not fail it."
   :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}
  {:name "export-rdf"
   :signature "(export-rdf) | (export-rdf {:format :turtle|:trig :contexts [ctx ...]})"

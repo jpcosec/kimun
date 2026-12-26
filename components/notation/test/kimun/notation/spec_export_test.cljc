@@ -136,18 +136,18 @@
     (sldb-validates! "activity" (se/view->yaml r))))
 
 (deftest export-check-reads-the-yaml-back-and-lists-what-it-lost
-  (testing "a small statechart comes back whole: states, substates and transitions"
+  (testing "a small statechart comes back with its states, substates and transitions"
     (let [{:keys [yaml projection]} (se/export-check (drawn {:hierarchy "Machine"} "statechart") {} spec-read/read-spec)]
       (is (str/includes? yaml "\"type\": \"state\""))
       (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
-              :lost {:nodes [] :edges []}}
-             projection))))
+              :lost {:nodes [] :edges [] :skipped [["Machine" "t/documents" "Machine.Idle"]]}}
+             projection) "`documents` is not a relation a statechart draws")))
   (testing "the repeated branch keys of an activity (`branch 2`) still name the relation"
-    (is (= {:nodes [] :edges []}
+    (is (= {:nodes [] :edges [] :skipped []}
            (get-in (se/export-check (drawn {:hierarchy "Flow"} "activity") {} spec-read/read-spec)
                    [:projection :lost]))))
   (testing "an inheritance turned association keeps its name as the label, and comes back"
-    (is (= {:nodes [] :edges []}
+    (is (= {:nodes [] :edges [] :skipped []}
            (get-in (se/export-check (drawn {:hierarchy "Shape"} "uml-class") {} spec-read/read-spec)
                    [:projection :lost]))))
   (testing "a class diagram has no containment: the nest links are listed as lost"
@@ -157,11 +157,74 @@
                     (assert-prop inheritance Shape.Circle Shape.Base)
                     (assert-prop documents Shape Shape.Circle)])
           r (n/resolve-view (views/view-data d {:hierarchy "Shape"}) (n/notation {} "uml-class"))]
-      (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]}
+      (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]
+              :skipped [["Shape" "t/documents" "Shape.Circle"]]}
              (get-in (se/export-check r {} spec-read/read-spec) [:projection :lost])))
       (testing "and a node the spec does not name is lost too"
         (is (= ["Shape"] (:nodes (se/lost r (update (spec-read/read-spec (se/view->yaml r)) :nodes disj "Shape"))))))))
   (is (= :export/unreadable (:type (err-of #(spec-read/read-spec "- just\n- a list\n"))))))
+
+(deftest export-check-lists-the-relations-the-notation-did-not-draw
+  (let [d (load-forms
+           '[(relation submit "Sends it.")
+             (relation approve "Accepts it.")
+             (submit Draft Sent)
+             (approve Sent Done)])
+        checked (se/export-check (n/resolve-view (views/view-data d {:hierarchy "Draft"} {:default-edges "all"})
+                                                 (n/notation {} "statechart"))
+                                 {} spec-read/read-spec)]
+    (testing "a view without relations of the graph loses nothing"
+      (is (nil? (:loss checked)))
+      (is (= {:nodes [] :edges [] :skipped []} (:lost checked)))
+      (is (= checked (se/refuse-total-loss! checked))))))
+
+(deftest a-relation-the-notation-does-not-draw-is-a-loss
+  (let [dir (fs/create-temp-dir {:prefix "kimun-spec-export-"})
+        run (fn [& argv] (:envelope (command/run (vec argv) {} (str dir) test-sdk/base)))
+        machine "{:hierarchy \"Order\"}"
+        dropped [["Order.Draft" "demo.order/approve" "Order.Done"] ["Order.Draft" "demo.order/submit" "Order.Sent"]]]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "order.clj"))
+            (str "(ns demo.order)\n"
+                 "(relation submit \"Sends it.\")\n"
+                 "(relation approve \"Accepts it.\")\n"
+                 "(relation transitions_to \"A state goes to another.\")\n"
+                 "(submit Order.Draft Order.Sent)\n"
+                 "(approve Order.Draft Order.Done)\n"
+                 "(transitions_to Door.Open Door.Closed)\n"
+                 "(submit Door.Closed Door.Open)\n"
+                 "(submit Lamp.Off Lamp.On)\n"
+                 "(approve Lamp.On Lamp.Off)\n"))
+      (testing "export-check names the relations that never reached the spec, and does not fail"
+        (let [env (run "eval" "--read-only" "--memory" "--" (str "(export-check " machine " \"statechart\")"))
+              v (get-in env [:data :value])]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= dropped (sort (:skipped (:lost (:projection v))))))
+          (is (true? (:total? (:loss v))))
+          (is (some #(str/includes? % "keeps none of the relations") (:warnings env)))))
+      (testing "view export fails, though the containment of the names is in the spec, and writes nothing"
+        (let [env (run "view" "export" "--view" machine "--notation" "statechart" "--out" "order.yml" "--memory")]
+          (is (= "export/all-relations-lost" (get-in env [:error :type])))
+          (is (= 3 (:exit env)))
+          (is (= dropped (sort (get-in env [:error :data :lost :skipped]))))
+          (is (not (fs/exists? (fs/path dir "order.yml"))))))
+      (testing "export-spec refuses it too"
+        (is (= "export/all-relations-lost"
+               (get-in (run "eval" "--read-only" "--memory" "--" (str "(export-spec " machine " \"statechart\")"))
+                       [:error :type]))))
+      (testing "losing only some is a warning, and the spec is one sldb accepts"
+        (let [env (run "view" "export" "--view" "{:hierarchy \"Door\"}" "--notation" "statechart" "--memory")]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= [["Door.Closed" "demo.order/submit" "Door.Open"]] (get-in env [:data :projection :lost :skipped])))
+          (is (some #(str/includes? % "`demo.order/submit`") (:warnings env)))))
+      (testing "without losses there is no warning, and sldb accepts the spec"
+        (let [env (run "view" "export" "--view" "{:hierarchy \"Lamp\"}" "--notation" "component" "--memory")]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= [] (:warnings env)))
+          (sldb-validates! "lamp" (get-in env [:data :yaml]))))
+      (finally
+        (fs/delete-tree dir)))))
 
 (deftest unsupported-notation
   (is (= {:type :export/unsupported :notation "mindmap"}
@@ -187,7 +250,7 @@
         (is (= "out/door.yml" (get-in env [:data :out])))
         (testing "the CLI checks the way back, as the SDK `export-check` does"
           (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
-                  :lost {:nodes [] :edges []}}
+                  :lost {:nodes [] :edges [] :skipped []}}
                  (get-in env [:data :projection]))))
         (let [m (yaml/parse-string (slurp (str out)) :keywords false)]
           (is (= ["door" "The door." "state"] [(m "id") (m "title") (m "type")]))
@@ -201,14 +264,15 @@
           (is (= (get-in env [:data :yaml]) (get-in sdk [:data :value])))
           (is (= :roundtrip (get-in env [:data :projection :check])))))
       (testing "what did not come back is listed in the CLI envelope"
-        (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]}
+        (is (= {:nodes [] :edges [["Shape" "contains" "Shape.Base"] ["Shape" "contains" "Shape.Circle"]]
+                :skipped [["Shape" "demo.states/documents" "Shape.Circle"]]}
                (get-in (run "view" "export" "--view" "{:hierarchy \"Shape\"}" "--notation" "uml-class" "--memory")
                        [:data :projection :lost]))))
       (testing "export-check in the SDK gives the YAML and what came back"
         (let [v (get-in (run "eval" "--read-only" "--memory" "--" "(export-check \"door\" \"statechart\")") [:data :value])]
           (is (str/starts-with? (:yaml v) "\"id\": \"door\"\n"))
           (is (= {:rules "specIR state desde la notación statechart" :conserves :part :check :roundtrip
-                  :lost {:nodes [] :edges []}}
+                  :lost {:nodes [] :edges [] :skipped []}}
                  (:projection v)))))
       (is (= "path/forbidden"
              (get-in (run "view" "export" "--view" "door" "--notation" "statechart" "--out" "../x.yml" "--memory")

@@ -6,6 +6,7 @@
             [clojure.string :as str]
             [kimun.ast-compact.interface :as ast-compact]
             [kimun.kernel.interface.err :as err]
+            [kimun.notation.interface.spec-export :as spec-export]
             [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.envelope.interface :as envelope]
             [kimun.graph.interface.db :as db]
@@ -243,8 +244,9 @@
    the specIR spec YAML of the view drawn with the notation, checked by
    reading it back (SDK `export-check`), written to FILE confined under the
    project root, or returned as `:yaml` without `--out`. Either way the data
-   carries `:projection` (rules, what it conserves and `:lost`, what did not
-   come back)."
+   carries `:projection` (rules, what it conserves and `:lost`, what the spec
+   did not keep); losing some relations is a warning, losing all of them
+   raises `:export/all-relations-lost` and writes nothing."
   [sub _args opts {:keys [cwd]}]
   (if (not= "export" sub)
     (envelope/failure :cli/usage
@@ -259,7 +261,8 @@
       (project-session/with-project-session cwd (assoc opts :read-only true)
         (fn [{:keys [root session]}]
           (let [target (when (some? out) (authoring/safe-project-path root (str out) {:must-exist? false}))
-                {:keys [yaml projection]} (:value (session/eval! session (pr-str (list 'export-check (list 'quote x) (str nid)))))
+                {:keys [yaml projection]} (spec-export/refuse-total-loss!
+                                           (:value (session/eval! session (pr-str (list 'export-check (list 'quote x) (str nid))))))
                 data {:root (str root) :notation (str nid) :bytes (count (.getBytes ^String yaml "UTF-8"))
                       :projection projection}]
             (if target

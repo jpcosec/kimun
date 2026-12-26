@@ -107,7 +107,7 @@
             stat-sig (ws/current-signature! root state-atom)
             entry (ws/ensure-session! root state-atom sess-key stat-sig opts)
             _ (when-let [sf (:synced-files entry)] (reset! sf #{}))
-            env (eval-session-envelope root entry opts code)
+            env (envelope/collecting-notices #(eval-session-envelope root entry opts code))
             after-sig (ws/current-signature! root state-atom)]
         (ws/sync-after-command! root state-atom sess-key entry stat-sig after-sig opts)
         {:envelope env :fmt (or (:format opts) "json") :debug (boolean (:debug opts))}))))

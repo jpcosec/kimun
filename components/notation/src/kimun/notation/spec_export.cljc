@@ -317,6 +317,10 @@
            (= (str rt " ") (subs s 0 (inc (count rt))))
            (boolean (re-matches #"[0-9]+" (subs s (inc (count rt))))))))
 
+(def nothing-lost
+  "The `:lost` of a spec that left nothing out."
+  {:nodes [] :edges [] :skipped []})
+
 (defn lost
   "What drawn view `r` has that the spec read back as `back` (`{:nodes
    #{spec-id} :edges #{[from relation to]}}`, as
@@ -336,23 +340,64 @@
                        :when (not (some (fn [[_ s _]] (branch-of? rt (str s))) pairs))]
                    [(:source l) (str (:relation l)) (:target l)]))}))
 
+(defn- loss
+  "What to say about the relations drawn view `r` has and its spec does not
+   (`gone`, as `lost` answers, read back as `back`): nil when there are none,
+   else `{:total? :message}`. `:total?` is true when the view shows relations
+   of the graph (the lines the notation skipped and the links of an edge) and
+   the spec keeps none of them; containment calculated from dotted names is not
+   one of them, so losing only that is never total."
+  [r gone back]
+  (let [missing (concat (:edges gone) (:skipped gone))]
+    (when (seq missing)
+      (let [of-graph (filterv :doc (:links r))
+            n (+ (count of-graph) (count (:skipped r)))
+            total? (and (pos? n)
+                        (= n (+ (count (:edges (lost (assoc r :links of-graph) back)))
+                                (count (:skipped gone)))))]
+        {:total? total?
+         :message (str "the spec of notation `" (:notation r) "` "
+                       (if total?
+                         "keeps none of the relations of the view"
+                         (str "lost " (count missing) " of the "
+                              (+ (count (:links r)) (count (:skipped r))) " relations of the view"))
+                       ": " (str/join ", " (map #(str "`" % "`") (sort (distinct (map second missing)))))
+                       (when (seq (:skipped gone))
+                         (str " (" (count (:skipped gone)) " the notation does not draw)"))
+                       "; `export-check` lists them in `:lost`")}))))
+
+(defn refuse-total-loss!
+  "Raises `:export/all-relations-lost` (data `{:lost …}`) when the
+   `export-check` answer `checked` says the spec kept none of the relations
+   of its view; else returns `checked`."
+  [{:keys [loss lost] :as checked}]
+  (if (:total? loss)
+    (err/raise :export/all-relations-lost (:message loss) {:lost lost})
+    checked))
+
 (defn export-check
   "Exports drawn view `r` (`view->yaml` with `opts`), reads the YAML back
    with `read-spec` (`kimun.notation.spec-read/read-spec`, injected: this
    ring does not read YAML) and answers `{:yaml :projection {:rules
-   :conserves :check :roundtrip :lost {:nodes :edges}}}` plus the uniform
-   Ring 3 keys `:data`, `:lost`, `:looked`, and `:empty-reason`.
+   :conserves :check :roundtrip :lost}}` plus the uniform
+   Ring 3 keys `:data`, `:lost`, `:looked`, and `:empty-reason`, and `:loss`
+   (see `loss`). `:lost` is `{:nodes :edges :skipped}`: what did not come back
+   from the spec (`lost`) and, in `:skipped`, the `[source relation target]`
+   the notation did not draw, so they never reached it. Only this function
+   decides what was lost; it does not raise on it (`refuse-total-loss!`).
    `:conserves` is always `:part`: the spec keeps nodes and relations, not
    styles, markers nor notes, even when `:lost` is empty."
   [r opts read-spec]
   (let [yaml (view->yaml r opts)
         back (read-spec yaml)
-        gone (lost r back)
+        gone (assoc (lost r back)
+                    :skipped (mapv (juxt :source :relation :target) (:skipped r)))
         ncount (count (:nodes r))
         lcount (count (:links r))]
     {:yaml yaml
      :data yaml
      :lost gone
+     :loss (loss r gone back)
      :looked {:notation (:notation r) :nodes ncount :links lcount}
      :empty-reason (when (zero? ncount) "sin-nodos")
      :projection {:rules (str "specIR " (spec-type (:notation r)) " desde la notación " (:notation r))
@@ -373,8 +418,8 @@
                     :rules (str "specIR " (spec-type nid) " desde la notación " nid)
                     :conserves :part
                     :check :roundtrip
-                    :lost {:nodes [] :edges []}}
-       :lost {:nodes [] :edges []}
+                    :lost nothing-lost}
+       :lost nothing-lost
        :looked {:notation nid :nodes 0 :links lcount}
        :empty-reason "sin-nodos"}
       (let [{:keys [yaml projection lost looked empty-reason]} (export-check r opts read-spec)]

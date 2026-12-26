@@ -143,6 +143,18 @@
       (finally
         (tear-down! root rdir)))))
 
+(deftest eval-through-the-resident-keeps-the-warnings-of-the-command
+  (let [{:keys [root rdir env]} (setup-project!)]
+    (try
+      (spit (str (fs/path root "kimun" "door.clj"))
+            (str "(ns door)\n"
+                 "(relation shuts \"A shuts into B.\")\n"
+                 "(shuts Door.Open Door.Closed)\n"))
+      (let [r (run-cli root env "eval" "--memory" "(export-check {:hierarchy \"Door\"} \"statechart\")")]
+        (is (= 0 (:exit r)) (:err r))
+        (is (some #(str/includes? % "door/shuts") (get-in r [:json :warnings])) (:out r)))
+      (finally (tear-down! root rdir)))))
+
 (deftest resident-idle-shutdown-and-flock-non-leakage
   (let [{:keys [root rdir env]} (setup-project!)
         idle-env (assoc env "KIMUN_RESIDENT_IDLE_MS" "3000")

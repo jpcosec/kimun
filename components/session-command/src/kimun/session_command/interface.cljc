@@ -43,6 +43,6 @@
   (apply impl/types-dispatch args))
 
 (defn view-dispatch
-  "Dispatches `kimun view export --view NAME|EDN --notation ID [--out FILE]`: the specIR spec YAML of the view drawn with the notation, checked by reading it back (SDK `export-check`), written to FILE confined under the project root, or returned as `:yaml` without `--out`."
+  "Dispatches `kimun view export --view NAME|EDN --notation ID [--out FILE]`: the specIR spec YAML of the view drawn with the notation, checked by reading it back (SDK `export-check`), written to FILE confined under the project root, or returned as `:yaml` without `--out`. Lost relations are a warning; losing all of them fails."
   [& args]
   (apply impl/view-dispatch args))
