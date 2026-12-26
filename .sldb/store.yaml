@@ -269,6 +269,9 @@ include:
   paths:
   - desk/tasks/task-las-excepciones-de-bb-arch-no-crecen-y-un-paquete-que-cambia-sube-su-version.md
   - desk/tasks/task-con-la-maquina-ocupada-el-cliente-espera-a-que-el-servicio-arranque.md
+  - desk/tasks/task-un-spec-exportado-conserva-la-etiqueta-el-tipo-y-el-evento-de-lo-que-se-dibujo.md
+  - desk/tasks/task-spec-diff-compara-un-spec-de-specir-con-la-vista-actual-en-las-dos-direcciones.md
+  - desk/tasks/task-import-spec-convierte-un-spec-escrito-a-mano-en-declaraciones-con-su-origen-sin-escribirlas.md
 graph_backend: networkx
 policy: {}
 project_graph:
