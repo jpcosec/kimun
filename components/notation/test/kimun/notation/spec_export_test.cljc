@@ -164,6 +164,13 @@
         (is (= ["Shape"] (:nodes (se/lost r (update (spec-read/read-spec (se/view->yaml r)) :nodes disj "Shape"))))))))
   (is (= :export/unreadable (:type (err-of #(spec-read/read-spec "- just\n- a list\n"))))))
 
+(deftest a-relation-drawn-as-a-nest-is-kept-as-containment
+  (let [r (drawn {:hierarchy "App"} "component")
+        ;; a project notation may nest by its own relation, as `hasPart`
+        renamed (update r :links (partial mapv #(cond-> % (= "nest" (:draw %)) (assoc :relation "t/hasPart" :relation_type "hasPart"))))]
+    (is (some #(= "hasPart" (:relation_type %)) (:links renamed)))
+    (is (= [] (:edges (se/lost renamed (spec-read/read-spec (se/view->yaml renamed))))))))
+
 (deftest export-check-lists-the-relations-the-notation-did-not-draw
   (let [d (load-forms
            '[(relation submit "Sends it.")
