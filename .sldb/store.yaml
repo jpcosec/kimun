@@ -265,13 +265,6 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
-- model: TaskCodeDoc
-  paths:
-  - desk/tasks/task-editar-un-campo-cambia-solo-ese-campo.md
-- model: ReviewDoc
-  paths:
-  - path: desk/reviews/task-editar-un-campo-cambia-solo-ese-campo/preflight-1.md
-    name: review-task-editar-un-campo-cambia-solo-ese-campo-preflight-1
 graph_backend: networkx
 policy: {}
 project_graph:
