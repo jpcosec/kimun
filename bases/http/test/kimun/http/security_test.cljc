@@ -6,11 +6,13 @@
    runs/subagents/2026-11-15-S1-serve-security/vectors.md, not fixed here."
   (:require [babashka.fs :as fs]
             [babashka.http-client :as http]
+            [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [kimun.service.in-process :as main]
             [kimun.http.core :as h]
-            [kimun.http.support :refer [req with-server]]))
+            [kimun.http.support :refer [req with-server]]
+            [kimun.project-session.interface :as project-session]))
 
 (def ^:private token "s3cret-token-9f2")
 
@@ -85,3 +87,26 @@
         (is (thrown? Exception (authed :get (str "http://" ip ":" (:port server) "/nope") nil))
             (str ip " must not reach the server")))
       (finally (h/stop! server)))))
+
+(defn- git-links
+  "A git work tree whose `leak.md` and `gitdir` link to the secret of `.git`."
+  [proj]
+  (process/shell {:dir proj :out :string} "git" "init" "-q")
+  (spit (str (fs/path proj ".git" "config")) "\n# url https://tok3n@example.invalid/repo\n" :append true)
+  (fs/create-sym-link (fs/path proj "leak.md") ".git/config")
+  (fs/create-sym-link (fs/path proj "gitdir") ".git"))
+
+(deftest no-route-reads-git-through-a-link
+  (with-server {} git-links
+    (fn [base proj]
+      (doseq [path ["leak.md" "gitdir/config"]
+              url ["/api/author/document?path=" "/ast?doc=" "/fields?doc=" "/extract?doc=" "/render?doc="]]
+        (let [r (req :get (str base url path))]
+          (is (not (str/includes? (:body r) "tok3n")) (str url path))
+          (is (= "serve/path-outside-project" (str/replace (str (get-in r [:json :error :type])) #"^:" "")) (str url path))))
+      (doseq [url ["/api/grep?pattern=example" "/api/grep?pattern=example&glob=gitdir/**" "/api/search?q=example" "/graph" "/lint" "/api/graph"]]
+        (is (not (str/includes? (:body (req :get (str base url))) "tok3n")) url))
+      (testing "the files the readers get"
+        (is (not-any? #{"leak.md" "gitdir/config"} (project-session/repo-files proj)))
+        (is (nil? ((project-session/project-reader proj) "leak.md")))
+        (is (nil? ((project-session/project-reader proj) "gitdir/config")))))))

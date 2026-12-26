@@ -5,6 +5,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.journal.interface.journal :as activity]
             [kimun.project-session.interface :as project-session]))
 
@@ -138,7 +139,7 @@
       (some #(= term (str (:path %))) (:rules (rules-of sdk cwd model))) {:status :already-read}
       :else
       (let [file (str (get-in found [:at :file]))
-            text (slurp (str (fs/path cwd file)))
+            text (authoring/read-text (fs/path cwd file) file)
             fm (fields-map text (get-in found [:at :line]))]
         (if-not fm
           {:status :no-fields-map}
@@ -194,7 +195,7 @@
       (not (some #(= term (str (:path %))) (:rules (rules-of sdk cwd model)))) {:status :not-read}
       :else
       (let [file (str (get-in found [:at :file]))
-            text (slurp (str (fs/path cwd file)))
+            text (authoring/read-text (fs/path cwd file) file)
             fm (fields-map text (get-in found [:at :line]))
             range (when fm (entry-range text fm term))]
         (if-not range

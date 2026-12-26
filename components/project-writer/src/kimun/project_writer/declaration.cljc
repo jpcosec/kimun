@@ -175,7 +175,7 @@
         ctx-name (or (when (and (string? context) (not (str/blank? context))) context)
                      (when-not exists? (default-decl-context rel)))
         {:keys [graph stats]} (sdk-decl-graph! root)
-        current (cond-> (if exists? (slurp (str abs))
+        current (cond-> (if exists? (authoring/read-text abs rel)
                             (if (and (string? ns-docstring) (not (str/blank? ns-docstring)))
                               (str "(ns " ctx-name " " (pr-str ns-docstring) ")\n")
                               (str "(ns " ctx-name ")\n")))

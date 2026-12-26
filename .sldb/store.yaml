@@ -267,11 +267,8 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede.md
-- model: ReviewDoc
-  paths:
-  - path: desk/reviews/task-preguntar-mal-se-dice-y-preguntar-bien-se-puede/preflight-1.md
-    name: review-task-preguntar-mal-se-dice-y-preguntar-bien-se-puede-preflight-1
+  - desk/tasks/task-un-comando-repetido-sobre-un-proyecto-sin-cambios-no-rehace-la-sesion.md
+  - desk/tasks/task-doctor-extract-validate-y-save-cuentan-y-protegen-lo-que-hay.md
 graph_backend: networkx
 policy: {}
 project_graph:

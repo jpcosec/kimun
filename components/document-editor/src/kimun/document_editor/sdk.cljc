@@ -1,6 +1,6 @@
 (ns kimun.document-editor.sdk
   "The block recomposition of the SDK: `recompose-doc`."
-  (:require [kimun.document-editor.interface.document-editor :as authoring]))
+  (:require [kimun.document-editor.core :as authoring]))
 
 (def ^:private catalog
   [{:name "recompose-doc"

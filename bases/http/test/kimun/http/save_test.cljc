@@ -68,10 +68,10 @@
   (with-server setup
     (fn [base proj]
       (let [seen (get (versions base) "a.md")
-            render typed-document/render
-            r (with-redefs [typed-document/render (fn [& args]
-                                                    (spit (str proj "/a.md") "# Theirs\n")
-                                                    (apply render args))]
+            patch typed-document/patch-document
+            r (with-redefs [typed-document/patch-document (fn [& args]
+                                                            (spit (str proj "/a.md") "# Theirs\n")
+                                                            (apply patch args))]
                 (save! base {:changes [(change "a.md" "Mine" seen)]}))]
         (is (= "# Theirs\n" (slurp (str proj "/a.md"))))
         (is (= "serve/stale" (get-in r [:json :error :type])) (:body r))
@@ -159,3 +159,16 @@
           (is (= "reverted" (get-in r [:json :data :status])) (:body r))
           (is (= "# One" (str/trim (slurp (str proj "/a.md"))))))
         (is (= "already-reverted" (get-in (revert newer) [:json :data :status])))))))
+
+(deftest a-document-that-is-not-utf-8-is-not-saved
+  (with-server setup
+    (fn [base proj]
+      (let [path (str proj "/a.md")
+            _ (fs/write-bytes path (.getBytes "# A\n\ncaña\n" "ISO-8859-1"))
+            before (seq (fs/read-all-bytes path))]
+        (doseq [r [(save! base {:changes [(change "a.md" "A2")]})
+                   (req :post (str base "/api/author/save")
+                        {:path "a.md" :content "x" :expected_hash (get (versions base) "a.md" "0")})]]
+          (is (false? (get-in r [:json :ok])) (:body r))
+          (is (= before (seq (fs/read-all-bytes path)))))
+        (is (str/includes? (:body (save! base {:changes [(change "a.md" "A2")]})) "author/not-utf8"))))))

@@ -52,16 +52,6 @@
   [p]
   (.normalize (fs/absolutize (str p))))
 
-(defn- canonical-abs
-  "Absolute path of `p` with its existing parent real-pathed (symlink-safe
-   for a not-yet-created file), as a string."
-  [p]
-  (let [ap (abs-normalized p)
-        parent (fs/parent ap)]
-    (if (and parent (fs/exists? parent))
-      (str (fs/path (fs/real-path parent) (fs/file-name ap)))
-      (str ap))))
-
 (defn include-external-roots
   "The `:include/external-roots` of `<root>/kimun.include.edn`, or [] when the
    file is absent/unreadable or declares none."
@@ -76,60 +66,81 @@
 (defn- external-root-abs
   "Canonical absolute string of external root `r` (relative to `root`)."
   [root r]
-  (canonical-abs (if (fs/absolute? (fs/path (str r)))
-                   (str r)
-                   (str (fs/path (real-root root) (str r))))))
+  (str (write-seen/real-target
+        (abs-normalized (if (fs/absolute? (fs/path (str r)))
+                          (str r)
+                          (str (fs/path (real-root root) (str r))))))))
 
 (defn- under?
   "True when canonical absolute string `abs` is `root` itself or under it."
   [abs root]
   (or (= abs root) (str/starts-with? abs (str root "/"))))
 
+(defn- relative-under
+  "`abs` relative to the directory `root` (empty for itself), or nil outside it."
+  [abs root]
+  (when (under? abs root)
+    (if (= abs root) "" (subs abs (inc (count root))))))
+
+(defn- protected?
+  "True when the relative path `rel` goes through `.git` or `.kimun`."
+  [rel]
+  (boolean (some #{".git" ".kimun"} (str/split (str/lower-case (str rel)) #"/"))))
+
 (defn resolve-entry
-  "Resolves entry `{:path p}` against `root` and `opts`
-   (`:external-roots`, `:allow-protected?`): `{:abs :path :external?}` where
-   `:path` is the project-relative path inside the root or the absolute path
-   outside it. Raises `:write/outside-roots` (writing nothing) for any other
-   outside path, and `:path/forbidden` for an inside path through `.git`/
-   `.kimun` unless `:allow-protected?`."
-  [root entry {:keys [external-roots allow-protected?] :as opts}]
+  "Resolves entry `{:path p :delete? d}` against `root` and `opts`
+   (`:external-roots`, `:allow-protected?`): `{:abs :path :external?}` of what
+   the write changes, where `:path` is the project-relative path inside the root
+   or the absolute path outside it. A write through symbolic links changes their
+   target, so that is what is returned and checked; a delete removes the link
+   named. Reads no file. Raises `:write/outside-roots` for any other outside
+   path, and `:path/forbidden` for a path or link target through `.git`/
+   `.kimun` (unless `:allow-protected?`) or a link leaving the project for a
+   place not declared as external root."
+  [root entry {:keys [external-roots allow-protected?]}]
   (let [p (str (:path entry))
         _ (when (or (str/blank? p) (str/includes? p "\u0000"))
             (err/raise :write/outside-roots "empty or invalid write path" {:path p}))
         rroot (real-root root)
-        cand (if (fs/absolute? (fs/path p))
-               (canonical-abs p)
-               (canonical-abs (str (fs/path rroot p))))
-        croot (str rroot)]
-    (if (under? cand croot)
-      (let [rel (if (= cand croot)
-                  ""
-                  (subs cand (inc (count croot))))]
-        (when (or (str/blank? rel)
-                  (and (not allow-protected?)
-                       (some #{".."} (str/split rel #"/"))
-                       (> (count (str/split rel #"/")) 0)
-                       false)
-                  (and (not allow-protected?)
-                       (some #{".git" ".kimun"} (str/split rel #"/"))))
-          (err/raise :path/forbidden "path targets a protected directory" {:path rel}))
-        {:abs (fs/path cand) :path rel :external? false})
+        croot (str rroot)
+        written (abs-normalized (if (fs/absolute? (fs/path p)) p (str (fs/path rroot p))))
+        named (write-seen/entry-path written)
+        target (if (:delete? entry) named (write-seen/real-target named))
+        cand (str target)
+        linked? (not= cand (str named))
+        named-rel (relative-under (str named) croot)
+        rel (relative-under cand croot)
+        forbid (fn [why path] (err/raise :path/forbidden why {:path path}))]
+    (when (and (not allow-protected?)
+               (or (protected? named-rel) (protected? rel)))
+      (forbid "path targets a protected directory" (or named-rel rel)))
+    (when (and linked? (fs/directory? target))
+      (err/raise :path/not-a-file (str p " is a link to a directory, not a file") {:path p}))
+    (if rel
+      (do (when (str/blank? rel)
+            (forbid "path targets a protected directory" rel))
+          {:abs target :path rel :external? false})
       (let [roots (vec (concat (map #(external-root-abs root %) (or external-roots []))
                                (map #(external-root-abs root %) (include-external-roots root))))
             hit (first (filter #(under? cand %) roots))]
         (when-not hit
+          ;; named inside the project: a link, in any segment, takes it out
+          (when-let [inside (relative-under (str written) croot)]
+            (forbid "symlink target leaves project root" inside))
           (err/raise :write/outside-roots
                      (str "path `" p "` is outside the project and not under a declared external root")
                      {:path p
                       :external-roots roots}))
-        {:abs (fs/path cand) :path cand :external? true :external-root hit}))))
+        (when (and linked? (not allow-protected?) (protected? (relative-under cand hit)))
+          (forbid "symlink targets a protected dir" p))
+        {:abs target :path cand :external? true :external-root hit}))))
 
 (defn outside-project?
   "True when `path` resolves outside `root` (without raising): the routing
    test of the SDK writers."
   [root path opts]
   (try
-    (:external? (resolve-entry root {:path path} opts))
+    (:external? (resolve-entry root {:path path :delete? (:delete? opts)} opts))
     (catch clojure.lang.ExceptionInfo e
       (if (= :write/outside-roots (:type (ex-data e))) true (throw e)))))
 
@@ -143,12 +154,34 @@
   (when (fs/regular-file? abs)
     (fs/read-all-bytes abs)))
 
+(defn- read-state
+  "What is at `abs`: `{:bytes b}` of a regular file, `{:bytes b :link? true}` of a
+   symbolic link (`b` is the path it holds, not what is there), or nil."
+  [abs]
+  (if (fs/sym-link? abs)
+    {:bytes (->bytes (str (fs/read-link abs))) :link? true}
+    (when-let [bs (read-bytes-if-exists abs)]
+      {:bytes bs})))
+
 (defn- version-of
-  "The `:before`/`:after` value of `bytes` (nil = `:absent`)."
-  [bs]
-  (if (nil? bs)
-    :absent
-    {:sha256 (write-seen/content-hash bs) :git-blob nil}))
+  "The `:before`/`:after` value of `bytes` (nil = `:absent`), of a link when `link?`."
+  ([bs] (version-of bs false))
+  ([bs link?]
+   (if (nil? bs)
+     :absent
+     (cond-> {:sha256 (write-seen/content-hash bs) :git-blob nil}
+       link? (assoc :link true)))))
+
+(defn- disk-version [abs]
+  (let [{:keys [bytes link?]} (read-state abs)]
+    (version-of bytes link?)))
+
+(defn- same-version? [a b]
+  (cond
+    (and (= :absent a) (= :absent b)) true
+    (and (map? a) (map? b)) (and (= (:sha256 a) (:sha256 b))
+                                 (= (boolean (:link a)) (boolean (:link b))))
+    :else false))
 
 (defn- missing-ancestors
   "Ancestor directories of `abs` (from `boundary`, exclusive) that do not
@@ -178,6 +211,15 @@
       (finally
         (fs/delete-if-exists tmp)))))
 
+(defn- put!
+  "Leaves at `abs` the content `bs`, a link to it when `link?`, or nothing when nil."
+  [abs ^bytes bs link?]
+  (cond
+    (nil? bs) (fs/delete-if-exists abs)
+    link? (do (fs/delete-if-exists abs)
+              (fs/create-sym-link abs (String. bs "UTF-8")))
+    :else (write-bytes-atomic! abs bs)))
+
 (defn- default-write!
   "Writes/deletes every prepared entry on disk (the funnel's own write)."
   [prepared]
@@ -187,14 +229,14 @@
       (write-bytes-atomic! abs (->bytes content)))))
 
 (defn- restore-snapshot!
-  "Puts every prepared entry back to its `:before-bytes` (or deletes it) and
-   removes directories the write created that are now empty."
+  "Puts the prepared entries the write changed back to what they were (content,
+   link or nothing), leaving the others alone, and removes directories the write
+   created that are now empty."
   [prepared]
-  (doseq [{:keys [abs before-bytes]} prepared]
+  (doseq [{:keys [abs before-bytes before-link?]} prepared]
     (try
-      (if before-bytes
-        (write-bytes-atomic! abs before-bytes)
-        (fs/delete-if-exists abs))
+      (when-not (same-version? (version-of before-bytes before-link?) (disk-version abs))
+        (put! abs before-bytes before-link?))
       (catch Throwable _ nil)))
   (doseq [d (sort-by count > (distinct (mapcat :created-dirs prepared)))]
     (try
@@ -240,7 +282,8 @@
                   (.getBytes (pr-str (assoc record :entries
                                             (mapv (fn [e] {:path (:path e)
                                                            :abs (str (:abs e))
-                                                           :before (version-of (:before-bytes e))
+                                                           :before (version-of (:before-bytes e) (:before-link? e))
+                                                           :after-link? (boolean (:link (:after e)))
                                                            :created-dirs (vec (:created-dirs e))})
                                                   entries)))
                              "UTF-8"))
@@ -442,7 +485,7 @@
                                        :after-bytes (read-bytes-if-exists after)
                                        :meant? (or (fs/exists? after) (fs/exists? (blob-file dir i :deleted))))))
                             (:entries record)))
-              untouched? (fn [e] (= (version-of (read-bytes-if-exists (:abs e))) (:before e)))
+              untouched? (fn [e] (same-version? (disk-version (:abs e)) (:before e)))
               _ (doseq [e entries, tmp (temp-files (:abs e))]
                   (fs/delete-if-exists tmp))
               left (filterv untouched? entries)
@@ -450,10 +493,8 @@
                            (< (count left) (count entries))
                            (every? :meant? left))
               _ (when finish?
-                  (doseq [{:keys [abs after-bytes]} left]
-                    (if after-bytes
-                      (write-bytes-atomic! abs after-bytes)
-                      (fs/delete-if-exists abs))))
+                  (doseq [{:keys [abs after-bytes after-link?]} left]
+                    (put! abs after-bytes after-link?)))
               done (filterv #(and (:meant? %) (not (untouched? %))) entries)]
           (doseq [d (sort-by count > (distinct (mapcat :created-dirs entries)))]
             (when (and (fs/directory? d) (empty? (fs/list-dir d)))
@@ -467,7 +508,7 @@
                  (assoc :entries (mapv (fn [e]
                                          {:path (:path e)
                                           :before (:before e)
-                                          :after (version-of (:after-bytes e))
+                                          :after (version-of (:after-bytes e) (:after-link? e))
                                           :created-dirs (:created-dirs e)
                                           :before-bytes (:before-bytes e)
                                           :after-bytes (:after-bytes e)})
@@ -635,23 +676,30 @@
   (recover! root)
   (let [prepared (mapv (fn [e]
                          (let [r (resolve-entry root e opts)
-                               before-bytes (read-bytes-if-exists (:abs r))]
-                           (when (and (some? (:expected-hash e))
-                                      (not= (str (:expected-hash e))
-                                            (if before-bytes (write-seen/content-hash before-bytes) write-seen/absent)))
-                             (err/raise :authoring/conflict
-                                        (str "file changed on disk since it was read: " (:path r))
-                                        {:path (:path r) :expected (str (:expected-hash e))
-                                         :actual (when before-bytes (write-seen/content-hash before-bytes))}))
+                               {before-bytes :bytes before-link? :link?} (read-state (:abs r))]
+                           (when (some? (:expected-hash e))
+                             (let [actual (write-seen/file-hash (:abs r))]
+                               (when-not (= (str (:expected-hash e)) (or actual write-seen/absent))
+                                 (err/raise :authoring/conflict
+                                            (str "file changed on disk since it was read: " (:path r))
+                                            {:path (:path r) :expected (str (:expected-hash e))
+                                             :actual actual}))))
                            (assoc r
                                   :content (when-not (:delete? e) (:content e))
                                   :delete? (boolean (:delete? e))
                                   :before-bytes before-bytes
+                                  :before-link? before-link?
                                   :created-dirs (vec (sort (missing-ancestors (if (:external? r)
                                                                                  (:external-root r)
                                                                                  (str (real-root root)))
                                                                                (:abs r)))))))
                        entries)
+        _ (when-let [twice (seq (for [[abs es] (group-by (comp str :abs) prepared)
+                                      :when (next es)]
+                                  abs))]
+            (err/raise :write/duplicate-path
+                       (str "one write names the same file twice: " (str/join ", " twice))
+                       {:paths (vec twice)}))
         record (assoc (new-record root (keyword (or (:op opts) :write)) prepared opts)
                       :root (str (real-root root)))
         pending (pending-dir root)]
@@ -684,11 +732,13 @@
                         (forget! pending (:id record))
                         (throw t))))
              with-after (mapv (fn [p]
-                                (assoc p :after-bytes (when-not (:delete? p)
-                                                        (read-bytes-if-exists (:abs p)))))
+                                (let [{:keys [bytes link?]} (when-not (:delete? p)
+                                                              (read-state (:abs p)))]
+                                  (assoc p :after-bytes bytes :after-link? link?)))
                               prepared)
-             changed (vec (filter (fn [p]
-                                    (not= (version-of (:before-bytes p)) (version-of (:after-bytes p))))
+             changed (vec (remove (fn [p]
+                                    (same-version? (version-of (:before-bytes p) (:before-link? p))
+                                                   (version-of (:after-bytes p) (:after-link? p))))
                                   with-after))
              activity (when (seq changed)
                         (commit-activity!
@@ -697,8 +747,8 @@
                              (dissoc :root)
                              (assoc :entries (mapv (fn [p]
                                                      {:path (:path p)
-                                                      :before (version-of (:before-bytes p))
-                                                      :after (version-of (:after-bytes p))
+                                                      :before (version-of (:before-bytes p) (:before-link? p))
+                                                      :after (version-of (:after-bytes p) (:after-link? p))
                                                       :created-dirs (vec (:created-dirs p))
                                                       :before-bytes (:before-bytes p)
                                                       :after-bytes (:after-bytes p)})
@@ -754,17 +804,6 @@
 
 ;; ---------------------------------------------------------------------------
 ;; Revert
-
-(defn- disk-version [abs]
-  (if-let [bs (read-bytes-if-exists abs)]
-    {:sha256 (write-seen/content-hash bs)}
-    :absent))
-
-(defn- same-version? [a b]
-  (cond
-    (and (= :absent a) (= :absent b)) true
-    (and (map? a) (map? b)) (= (:sha256 a) (:sha256 b))
-    :else false))
 
 (defn- lines-of [^bytes bs]
   (if bs
@@ -856,7 +895,9 @@
             plans (atom [])]
         (doseq [act ordered]
           (doseq [[idx e] (map-indexed vector (:entries act))]
-            (let [r (resolve-entry root {:path (:path e)} opts)
+            (let [r (resolve-entry root {:path (:path e)
+                                         :delete? (some :link [(:before e) (:after e)])}
+                                   opts)
                   abs (:abs r)
                   store-path (:path r)
                   cur (if (contains? @sim store-path)
@@ -865,7 +906,7 @@
                   expected (:after e)]
               (when-not (same-version? expected cur)
                 (let [exp-bytes (blob-bytes root act idx :after)
-                      act-bytes (read-bytes-if-exists abs)]
+                      act-bytes (:bytes (read-state abs))]
                   (swap! conflicts conj
                          {:path store-path
                           :activity (:id act)
@@ -897,8 +938,8 @@
                                before-bs (blob-bytes root (:act newest) (:idx newest) :after)]]
                      {:path path
                       :abs (:abs newest)
-                      :before (version-of before-bs)
-                      :after (version-of after-bs)
+                      :before (version-of before-bs (:link (:after (:entry newest))))
+                      :after (version-of after-bs (:link (:before (:entry oldest))))
                       :created-dirs (vec (distinct (mapcat (comp :created-dirs :entry) es)))
                       :before-bytes before-bs
                       :after-bytes after-bs}))
@@ -914,10 +955,8 @@
                      (let [about-to! (begin! pending record)]
                        (doseq [{:keys [abs after-bytes]} record-entries]
                          (about-to! abs after-bytes))
-                       (doseq [{:keys [abs after-bytes]} record-entries]
-                         (if after-bytes
-                           (write-bytes-atomic! abs after-bytes)
-                           (fs/delete-if-exists abs)))
+                       (doseq [{:keys [abs after-bytes after]} record-entries]
+                         (put! abs after-bytes (:link after)))
                        (doseq [d (sort-by count > (distinct (mapcat (comp :created-dirs :entry) (vals by-path))))]
                          (try
                            (when (and (fs/directory? d) (empty? (fs/list-dir d)))

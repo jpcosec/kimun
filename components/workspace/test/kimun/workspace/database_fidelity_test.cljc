@@ -7,8 +7,10 @@
             [babashka.process :as process]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [kimun.graph-model.interface :as graph-model]
             [kimun.project-session.interface :as project-session]
             [kimun.session.interface.session :as session]
+            [kimun.sparql.interface.sparql :as sparql]
             [kimun.test-util.interface :as ktu]
             [kimun.watermark.interface :as watermark]
             [kimun.workspace.interface :as ws]))
@@ -27,6 +29,24 @@
 
 (defn- pick [^java.util.Random r coll] (nth coll (.nextInt r (count coll))))
 
+(def ^:private long-text
+  "More characters than the database takes in one value."
+  (apply str (repeat 5000 "ñ")))
+
+;; the reader says of each note what the projection says of it, in the same context
+(def ^:private also-reading
+  (str "\n(reading (files \"notes/note-*.md\")\n"
+       "  (fn [doc]\n"
+       "    (doseq [t (get (:front doc) \"tags\")] (tags (at (:path doc)) (str t)))))\n"))
+
+(defn- project!
+  "The projection fixture at `root`, with the reader above and no notes."
+  [root]
+  (fs/copy-tree "test/fixtures/projection" root)
+  (run! fs/delete (fs/glob root "notes/*.md"))
+  (spit (str (fs/path root "kimun" "note.clj")) also-reading :append true)
+  (spit (str (fs/path root "kimun" "seen.clj")) reading))
+
 (defn- note-text [^java.util.Random r id]
   (case (.nextInt r 10)
     0 "---\nid: [broken\n---\n# X\n"
@@ -36,7 +56,7 @@
          "\npriority: " (.nextInt r 3)
          (when (.nextBoolean r) (str "\ndepends_on:\n- " (pick r ids)))
          (when (pos? (.nextInt r 3)) (str "\ntags:\n- " (pick r ["x" "x" "y"])))
-         "\n---\n\n# " id "\n\n## Body\n\nText " (.nextInt r 5) ".\n")))
+         "\n---\n\n# " id "\n\n## Body\n\nText " (.nextInt r 5) (when (zero? (.nextInt r 3)) long-text) ".\n")))
 
 (defn- git! [root & args]
   (apply process/shell {:dir root :out :string :err :string :continue true}
@@ -102,9 +122,7 @@
                      :only-fresh (into {} (for [k (keys a)] [k (remove (k a) (k b))]))})))
         reopen! (fn [] (close! @state) (reset! state (ws/new-state)) (check (sync! root @state)))]
     (try
-      (fs/copy-tree "test/fixtures/projection" root)
-      (run! fs/delete (fs/glob root "notes/*.md"))
-      (spit (str (fs/path root "kimun" "seen.clj")) reading)
+      (project! root)
       (doseq [id ids] (spit (note id) (note-text r id)))
       (git! root "init" "-q" "-b" "main")
       (git! root "add" "-A")
@@ -164,6 +182,51 @@
   (doseq [seed (range 1 (inc (setting "KIMUN_FIDELITY_SEEDS" 1)))]
     (testing (str "seed " seed)
       (is (nil? (run-sequence seed (setting "KIMUN_FIDELITY_STEPS" 14)))))))
+
+(defn- counts
+  "How many propositions each relation has for `q`, the graph and SPARQL."
+  [session]
+  (let [db (:db (session/snapshot session))
+        asked (frequencies (map second (:value (session/eval! session '(q '[:find ?p ?r :where [?p :prop/r ?r]])))))
+        drawn (frequencies (map :type (:edges (graph-model/db->graph db {:calculated? true}))))
+        rows (:rows (sparql/query db "SELECT ?p (COUNT(*) AS ?n) WHERE { GRAPH ?g { ?s ?p ?o } } GROUP BY ?p"))
+        sparqled (into {} (map (juxt :p :n)) rows)
+        ;; the RDF export types things and describes relations on its own
+        own #{"vocab.rdf/type" "vocab.rdfs/comment" "vocab.rdfs/label"}]
+    {:q (apply dissoc asked own)
+     :graph (apply dissoc drawn own)
+     :sparql (apply dissoc (select-keys sparqled (keys asked)) own)}))
+
+(deftest a-reader-and-a-projection-say-it-once-and-every-face-counts-it
+  (let [root (str (fs/real-path (ktu/temp-dir "kimun-faces-")))
+        state (atom (ws/new-state))
+        note (str (fs/path root "notes" "note-a.md"))
+        check (fn [from]
+                (let [{:keys [session]} (sync! root @state)
+                      ps (:propositions (:db (session/snapshot session)))
+                      tagged (filter #(= "note.model/tags" (:r %)) ps)
+                      body (filter #(= "note.model/body" (:r %)) ps)]
+                  (testing from
+                    (is (= 1 (count tagged)))
+                    (is (= 1 (count (:also-at (first tagged)))) "both ways it was said are kept")
+                    (is (= [(str "Text " long-text ".")] (map :b body)))
+                    (let [{:keys [q graph sparql]} (counts session)]
+                      (is (= 1 (get q "note.model/tags")))
+                      (is (= q graph))
+                      (is (= q sparql))))))]
+    (try
+      (project! root)
+      (spit note (str "---\nid: note-a\nstatus: draft\ntags:\n- x\n---\n\n# A\n\n## Body\n\nText " long-text ".\n"))
+      (git! root "init" "-q")
+      (check "from the files")
+      (close! @state)
+      (reset! state (ws/new-state))
+      (check "from the database")
+      (is (empty? (session/store-warnings (:session (sync! root @state)))))
+      (finally
+        (close! @state)
+        (fs/delete-tree (project-session/database-dir root))
+        (fs/delete-tree root)))))
 
 (deftest what-was-edited-live-and-reverted-while-down-is-not-answered
   (let [root (str (fs/real-path (ktu/temp-dir "kimun-revert-")))

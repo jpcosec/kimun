@@ -109,7 +109,7 @@
   [root]
   (let [read (fn [rel]
                (let [f (fs/path root rel)]
-                 (when (fs/regular-file? f)
+                 (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
                    (try (slurp (str f))
                         (catch java.io.IOException _ nil)))))]
     (fn [rel]
@@ -141,9 +141,10 @@
   "Lists candidate project files using git tracked+untracked files and the ignored ones
    marked `:generated` when inside a repository, otherwise walking the directory tree."
   [root]
-  (if-let [l (git/list-files root [".kimun"])]
-    (vec (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root))))
-    (walk-files root)))
+  (vec (remove #(authoring/link-into-protected? root %)
+               (if-let [l (git/list-files root [".kimun"])]
+                 (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))
+                 (walk-files root)))))
 
 (defn- ops-from-emitted
   "Converts emitted `(reading ...)` propositions into `:assert` transaction ops."

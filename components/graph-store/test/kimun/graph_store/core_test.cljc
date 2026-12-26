@@ -182,6 +182,24 @@
                       (is (= "h" (:head (graph-store/latest-watermark store)))
                           "a publication without a watermark keeps the one before")))))))
 
+(deftest a-text-the-database-cannot-hold-is-read-back-the-same
+  (with-dir
+    (fn [dir]
+      (let [long-text (str (apply str (repeat 3999 \a)) "😀" (apply str (repeat 6000 \ñ)))
+            marked (str database/long-mark "not a stand-in")
+            db0 (db/transact (graph) host/host
+                             (vec (for [[a b] [['x long-text]
+                                               ['y long-text]
+                                               ['x marked]
+                                               [(symbol long-text) "name"]
+                                               ['z [(symbol long-text) long-text]]]]
+                                    {:op :assert :r "rel" :a a :b b
+                                     :at {:file "d.md" :line 1} :why long-text})))]
+        (reread dir #(graph-store/enqueue! % db0 {:full-sync? true}))
+        (reread dir (fn [store]
+                      (is (nil? (graph-store/store-error store)))
+                      (is (= db0 (graph-store/latest-db store)))))))))
+
 (deftest a-publication-without-db-builds-on-the-stored-one
   (with-dir
     (fn [dir]

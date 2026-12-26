@@ -101,18 +101,20 @@
                   project-session/with-project-session (session nil)
                   ws/eval-in-session (fn [_ form]
                                        (reset! seen form)
-                                       {:value {:projection "Note" :content-hash "abcd"}})]
-      (testing "a YAML structure becomes plain string-keyed data"
+                                       {:value {:projection "Note" :written true :content-hash "abcd"
+                                                :values {"tags" "stored"}}})]
+      (testing "the VALUE token goes to write-projection! as typed; the answer is what was stored"
         (let [e (fields-cmd/dispatch "set" ["docs/x.md" "tags" "{a: 1}"] {} {:cwd root})]
           (is (true? (:ok e)) (pr-str e))
           (is (= "fields set" (:command e)))
           (is (= {:doc "docs/x.md" :projection "Note" :model "Note" :field "tags" :path "tags"
-                  :value {"a" 1} :written true :content-hash "abcd"}
+                  :value "stored" :written true :content-hash "abcd"}
                  (:data e)))
           (is (= "docs/x.md" (second @seen)))
-          (is (= {"tags" {"a" 1}} (nth @seen 2)))))
+          (is (= {} (nth @seen 2)))
+          (is (= {:raw {"tags" "{a: 1}"}} (nth @seen 3)))))
       (testing "the v1 aliases create/update are the same command"
         (is (true? (:ok (fields-cmd/dispatch "update" ["docs/x.md" "title" "T"] {} {:cwd root})))))
-      (testing "missing VALUE and unreadable VALUE are usage"
+      (testing "a missing VALUE is usage"
         (is (= :cli/usage
                (err-type #(fields-cmd/dispatch "set" ["docs/x.md" "title"] {} {:cwd root}))))))))

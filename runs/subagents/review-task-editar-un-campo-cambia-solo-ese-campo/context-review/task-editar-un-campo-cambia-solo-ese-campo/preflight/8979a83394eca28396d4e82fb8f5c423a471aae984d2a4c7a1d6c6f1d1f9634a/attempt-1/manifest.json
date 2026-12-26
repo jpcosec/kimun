@@ -1,0 +1,28 @@
+{
+  "key": "task-editar-un-campo-cambia-solo-ese-campo",
+  "kind": "preflight",
+  "input_sha256": "8979a83394eca28396d4e82fb8f5c423a471aae984d2a4c7a1d6c6f1d1f9634a",
+  "argv": [
+    "claude",
+    "--print",
+    "--model",
+    "haiku",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--system-prompt",
+    "<system prompt>"
+  ],
+  "binary": "claude",
+  "model": "haiku",
+  "input_delivery": "stdin",
+  "isolation_flags": [],
+  "profile": "runtime-claude-haiku-reviewer",
+  "selection_reason": "default context reviewer",
+  "sources": [],
+  "omitted_sources": [],
+  "started": "2026-12-25T16:55:24+00:00",
+  "finished": "2026-12-25T16:55:36+00:00"
+}

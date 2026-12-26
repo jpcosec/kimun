@@ -14,7 +14,9 @@
             [kimun.tree-sitter.interface :as ts]))
 
 (def ^:private root (str (fs/absolutize ".")))
-(def ^:private clean-env {"PATH" "/usr/bin:/bin"})
+;; no bb on PATH; the java of this machine, wherever it is installed
+(def ^:private clean-env {"PATH" "/usr/bin:/bin"
+                          "JAVA_HOME" (ktu/java-home)})
 
 (def ^:private service-dir
   "The `KIMUN_RESIDENT_DIR` of the running test: what a bundle launches is stopped after it."

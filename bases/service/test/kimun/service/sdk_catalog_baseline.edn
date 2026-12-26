@@ -487,7 +487,7 @@
   :signature "(write-projection! path fields) | (write-projection! path fields {:expected-hash h :base text :projection name})"
   :category "models"
   :read-only false
-  :doc "Validate, merge with existing document fields, render deterministically, check :before-write hooks and optimistic lock/3-way merge, write `path`, and reload the live session."
+  :doc "Set fields of the document at `path`: an existing one is edited only in the lines of those fields (the same value writes nothing, a span that cannot be located raises projection/field-unlocated), a new one is rendered. Validates the given values, checks :before-write hooks and optimistic lock/3-way merge, writes and reloads the live session."
   :example "(write-projection! \"notes/a.md\" {:status \"active\"})"}
  {:name "pkg-new!"
   :signature "(pkg-new! {:ring <1|2|3|4> :id pkg/name})"

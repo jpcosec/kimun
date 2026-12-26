@@ -29,12 +29,13 @@
          {:projection (:name proj) :value (get raw field)})))))
 
 (defn write-field!
-  "Writes `value` to field `field` of document `rel` with the SDK `(write-projection! ...)`;
-   returns what it answers."
-  [sdk cwd rel field value]
+  "Writes the VALUE token `raw` to field `field` of document `rel` with the SDK
+   `(write-projection! ...)`; returns what it answers, the stored value under
+   `(:values res)`."
+  [sdk cwd rel field raw]
   (let [root (project-session/project-root (or cwd "."))]
     (project-session/with-project-session
      (str root)
      {:memory true :sdk sdk}
      (fn [{:keys [session]}]
-       (:value (ws/eval-in-session session (list 'write-projection! rel {field value})))))))
+       (:value (ws/eval-in-session session (list 'write-projection! rel {} {:raw {field raw}})))))))

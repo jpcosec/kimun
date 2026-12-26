@@ -31,6 +31,11 @@
   ([] (temp-dir "kimun-"))
   ([prefix] (str (fs/create-temp-dir {:dir (root) :prefix prefix}))))
 
+(defn java-home
+  "The home of the `java` on PATH, its links followed."
+  []
+  (str (fs/parent (fs/parent (fs/canonicalize (fs/which "java"))))))
+
 (defn temp-file
   "A fresh file inside this run's temp root: `prefix` and optional `suffix`."
   ([prefix] (str (fs/create-temp-file {:dir (root) :prefix prefix})))

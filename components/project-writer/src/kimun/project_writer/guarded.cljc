@@ -1,7 +1,8 @@
 (ns kimun.project-writer.guarded
   "Writing project files under their hooks: every save runs the `:before-write` hooks of
    the session as its guard, goes through the activity funnel and fires `:after-activity`."
-  (:require [clojure.string :as str]
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.kernel.interface.err :as err]
@@ -126,14 +127,22 @@
     (:external-roots meta) (assoc :external-roots (:external-roots meta))))
 
 (defn- content-of-entry
-  "The text an external-roots funnel entry writes: its `:content`, or its
-   `:blocks` recomposed (`authoring/recompose-document`)."
-  [entry]
+  "The text an external-roots funnel entry of the project at `root` writes: its
+   `:content`, or its `:blocks` recomposed (`authoring/blocks-text`)."
+  [root entry]
   (cond
     (string? (:content entry)) (:content entry)
     (bytes? (:content entry)) (:content entry)
-    (sequential? (:blocks entry)) (authoring/recompose-document (authoring/classify-kind (str (:path entry))) (:blocks entry))
+    (sequential? (:blocks entry)) (let [rel (str (:path entry))]
+                                    (authoring/blocks-text (fs/path root rel) rel (authoring/classify-kind rel) (:blocks entry)))
     :else (err/raise :author/invalid-body "save requires string :content or sequential :blocks" {:path (str (:path entry))})))
+
+(defn- check-external!
+  "Raises as `authoring/read-text` when the external file `path` cannot be edited."
+  [root path external-roots]
+  (let [{:keys [abs]} (activity/resolve-entry root {:path path} {:external-roots external-roots})]
+    (when (fs/regular-file? abs)
+      (authoring/read-text abs path))))
 
 (defn guarded-save!
   "`kimun.document-editor.core/save-document!` of `body` to `rel` with the
@@ -147,7 +156,8 @@
   ([session reload-fn root rel body] (guarded-save! session reload-fn root rel body {}))
   ([session reload-fn root rel body meta]
    (if (activity/outside-project? root rel {:external-roots (:external-roots meta)})
-     (let [content (content-of-entry (assoc body :path rel))
+     (let [_ (check-external! root rel (:external-roots meta))
+           content (content-of-entry root (assoc body :path rel))
            res (activity/record-write! root [{:path rel :content content :expected-hash (:expected-hash body)}]
                                          (funnel-opts session root meta))]
        {:path (get-in res [:activity :entries 0 :path] (str rel))
@@ -164,10 +174,11 @@
            res (activity/record-write!
                 root [{:path rel}]
                 (assoc (funnel-opts session root meta)
-                       :write-fn (fn [_prepared]
+                       :write-fn (fn [prepared]
                                    (let [r (authoring/save-document! root rel (cond-> (assoc body :locked-sources (delay (sdk-files/locked-sources root)))
                                                                                session (assoc :guard guard)))]
-                                     (invoke-reload! reload-fn [(:path r)])
+                                     ;; a file written through a link has its own name too
+                                     (invoke-reload! reload-fn (vec (distinct (cons (:path r) (map :path prepared)))))
                                      (when-let [ops (seq (hooks/session-ops @sink))]
                                        (session/transact! session ops))
                                      r))))]
@@ -180,12 +191,13 @@
    through the funnel (which also mirrors it as `prov:Activity`)."
   [session reload-fn root entries {:keys [actor reason group op timeout-ms lock-path external-roots]}]
   (let [meta {:op (or op :save-many!) :actor actor :reason reason :group group :external-roots external-roots}]
-    (if (some #(activity/outside-project? root (:path %) {:external-roots external-roots}) entries)
+    (if (some #(activity/outside-project? root (:path %) {:external-roots external-roots :delete? (:delete? %)})
+              entries)
       (let [res (activity/record-write!
                  root (mapv (fn [e]
                               (cond-> {:path (:path e) :expected-hash (:expected-hash e)}
                                 (:delete? e) (assoc :delete? true)
-                                (not (:delete? e)) (assoc :content (content-of-entry e))))
+                                (not (:delete? e)) (assoc :content (content-of-entry root e))))
                             entries)
                  (funnel-opts session root meta))]
         (assoc res :ok true :files (mapv (fn [e] {:path (str (:path e))}) entries)))
@@ -198,16 +210,17 @@
                                (catch clojure.lang.ExceptionInfo e
                                  (throw (ex-info (ex-message e) (assoc (ex-data e) :path rel') e))))))))
             res (activity/record-write!
-                 root (mapv #(select-keys % [:path]) entries)
+                 root (mapv #(select-keys % [:path :delete?]) entries)
                  (assoc (funnel-opts session root meta)
                         :timeout-ms timeout-ms
                         :lock-path lock-path
-                        :write-fn (fn [_prepared]
+                        :write-fn (fn [prepared]
                                     (let [r (authoring/save-documents! root entries (cond-> {:locked-sources (delay (sdk-files/locked-sources root))}
                                                                                       guard (assoc :guard guard)
                                                                                       timeout-ms (assoc :timeout-ms timeout-ms)
                                                                                       lock-path (assoc :lock-path lock-path)))]
-                                      (invoke-reload! reload-fn (mapv :path (:files r)))
+                                      ;; a file written through a link has its own name too
+                                      (invoke-reload! reload-fn (vec (distinct (map :path (concat (:files r) prepared)))))
                                       (when (and session (seq @sink))
                                         (when-let [ops (seq (hooks/session-ops @sink))]
                                           (session/transact! session ops)))

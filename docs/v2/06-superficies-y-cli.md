@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-25
+al: 2026-12-26
 ---
 
 # kimun — Superficies y CLI
@@ -87,6 +87,18 @@ crea `.kimun/`. Se escribe **después de responder**: un solo escritor por base,
 pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fallo al escribir no
 falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Con la base
 tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
+
+Un texto que el motor no admite en un valor (más de `database/max-string` caracteres) se guarda como
+una marca con su sha256 y, aparte, entero en trozos (`graph-store`); al leer vuelve idéntico, y la
+vista de consulta compara con la misma marca, así que igualdad y unión no cambian. Una base guardada
+antes de esto se lee tal cual; la que no llegó a escribirse se rehace desde los archivos.
+
+Lo que dicen un lector y una proyección con los mismos nodos, relación y contexto es **una**
+proposición con sus dos fuentes. El documento como término (`(rel id …)`) y como ancla
+(`(rel (at ruta) …)`, lo que emite la proyección) son dos nodos distintos, y cada uno cuenta lo suyo.
+`q`, `graph data` y `sparql` cuentan las mismas proposiciones por relación; `sparql` suma además las
+triplas que la exportación RDF genera por su cuenta (`rdf:type`, `rdfs:comment`, `rdfs:label` de
+los autores, listas).
 
 ## 3. Grupos de la CLI
 
@@ -199,7 +211,7 @@ kimun sparql 'SELECT ?b WHERE { <Api> <demo/uses> ?b }'          # con los nombr
 
 ### graph
 
-> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`,
+> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]` (con las proposiciones calculadas, como `q` y `sparql`; los análisis no las recorren),
 > `graph cycles [--relation R] [--limit N]`, y las consultas por nodo `graph node ID`,
 > `graph edges-from NODE`, `graph edges-to NODE`, `graph neighbors NODE [--relation R]` y
 > `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo) y
@@ -247,7 +259,7 @@ lectura para `get`.
 | subcomando | opciones | notas |
 |---|---|---|
 | `fields get DOC CAMPO` | — | lee el campo con su proyección; data `{:doc :projection :model :field :path :value}` (alias `show`); un documento sin proyección o un campo ausente son `docs/missing` / `fields/missing` |
-| `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)` (JSON o YAML si el texto lo es); `create` y `update` son alias del mismo comando |
+| `fields set DOC CAMPO VALOR` | — | escribe el valor a través de `(write-projection!)`. Cómo se lee VALOR lo decide el tipo del campo: en un campo de texto (uno solo, sin `sh:in` ni `sh:class`, `xsd:string` o sin tipo) es literal (`null`, `~`, `#` o saltos de línea incluidos), salvo que entero sea un string JSON entre comillas dobles (`""` lo vacía); en los demás es JSON o YAML, y un comentario YAML se rechaza. Un VALOR que empieza con guion va después de `--`. El texto se guarda tal cual, o falla con `projection/field-unlocated` sin escribir (espacios al borde, un título de varias líneas, un encabezado que cortaría la sección); `:value` es lo que quedó guardado. Un documento CRLF conserva sus fines de línea. `create` y `update` son alias del mismo comando. Sobre un documento que existe edita solo el tramo del campo (clave del frontmatter, `# título` o sección `## T`): el resto queda byte por byte igual. El mismo valor no escribe (`:written false`); si el tramo no se ubica sin duda (clave repetida, comentario en sus líneas, sección con más que el valor) falla con `projection/field-unlocated` sin escribir. Solo un documento nuevo se renderiza desde la plantilla. La edición por tramos vale igual para las escrituras de campos de la web y del SDK, que reciben el valor ya tipado. Por cualquier cara, editar un archivo cuyos bytes no son UTF-8 válido falla con `author/not-utf8` sin escribir |
 | `history list` | `[--group G] [--actor A] [--path P] [--since ISO]` | las actividades de procedencia que registra cada escritura (`refs/kimun/activities`, o `.kimun/activities/` sin git; nunca en el árbol de trabajo), de la más antigua a la más nueva: `{:root :count :activities [{:id :actor :op :at :reason? :group? :reverts? :entries [{:path :before :after :created-dirs}]}]}` con `:before`/`:after` `{:sha256 :git-blob}` o `:absent` |
 | `history show ID` | `ID` | una actividad por id (`write/not-found`, exit 1, si no existe) |
 | `history revert` | `ID \| --group G [--actor A] [--reason R]` | revierte LIFO validando primero cada `:after` contra el disco: si algo cambió, `write/conflict` (exit 4) con un diff unificado por archivo y no escribe nada; si ya estaba revertida, responde ok con `:status :already-reverted` y `:reverted []`. `:data` es `{:root :status :reverted :already-reverted :activity}`, igual en CLI, MCP y HTTP. La reversión es en sí una actividad con `:reverts` |
@@ -280,7 +292,7 @@ las copias a medio escribir; una reversión interrumpida se termina.
 `serve [start] [--port N] [--host H] [--token T] [--cors] [--max-body BYTES]`. Bloquea hasta interrupción; def. `127.0.0.1:8787` y cuerpo hasta 2 MiB (SERVE-4, dueño 2026-12-16); `--max-body BYTES` lo cambia y un cuerpo mayor es 413. `--token` (o `$KIMUN_SERVE_TOKEN`) exige `Authorization: Bearer TOKEN` (comparación en tiempo constante). Contrato de seguridad (evidencia `runs/subagents/2026-11-16-serve-seguro/`):
 
 - **Arranque.** Un `--host` que no sea loopback (`127.0.0.0/8`, `::1`, `localhost`) sin token no arranca (`cli/usage`); `--token ""` o variable vacía es `cli/usage`, no «sin auth»; `--cors` sin token es `cli/usage`. No hay `--insecure`.
-- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`, salvo en `/save`, donde `doc` y `changes[].id` son rutas relativas y se confinan como un `path`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths` (y `:path-lists` para los que vienen en una lista del cuerpo).
+- **Rutas confinadas al proyecto** (solo HTTP; la CLI no cambia). La raíz es el cwd del servidor. Un parámetro que nombra un archivo (`path` de `/docs`, `/docs/create`, `/docs/track`) se rechaza si es absoluto, trae `..`, nombra `.git` o `.kimun`, o —tras seguir enlaces simbólicos, también los rotos— sale de la raíz; en las rutas que escriben, `name`, `id`, `doc` y `model` (a cualquier profundidad del cuerpo) no admiten `/`, `\` ni `.`/`..`, salvo en `/save`, donde `doc` y `changes[].id` son rutas relativas y se confinan como un `path`. Rechazo: 400 `serve/path-outside-project`, sin leer ni escribir nada. Ningún enlace entrega `.git` ni `.kimun`: tampoco los lectores que recorren el proyecto (`grep`, búsqueda, proyecciones) siguen un enlace que termina ahí. Un solo punto de validación (`kimun.surface.http.guard`), declarado por ruta con `:paths` (y `:path-lists` para los que vienen en una lista del cuerpo).
 - **Sin token (solo loopback):** `Host` debe ser un nombre/IP loopback con el puerto del servidor (si no, 403 `serve/host-not-allowed`); un `Origin` que no sea el propio se rechaza en toda ruta salvo `/health` (403 `serve/origin-not-allowed`); todo `POST` con cuerpo exige `Content-Type: application/json` (415 `serve/unsupported-media-type`).
 - **Con token:** no se mira `Host` (puede haber nombre público o proxy); `Origin` ajeno se rechaza salvo con `--cors`, que es lo único que lo relaja; el `Content-Type` JSON se exige igual.
 - Orden: `OPTIONS` (404 sin `--cors`), `Host`, `Origin`, 401, 405/404, 415, 400 (cuerpo o ruta fuera del proyecto).
@@ -375,6 +387,17 @@ respuesta es `resident/interrupted` y no se repite. Sin servicio el comando fall
 (salida 70: no arrancó, con el porqué y el final de su salida de error). El contrato está en
 `kimun.service-link`.
 
+### Escribir por un enlace simbólico
+
+Vale para todo lo que pasa por el embudo de actividades (`kimun.journal.core`), desde cualquier superficie:
+
+- Una escritura a través de enlaces (el propio archivo, una carpeta o una cadena) cambia el **destino**; el enlace sigue siendo enlace, también al revertir. La actividad registra la ruta del destino.
+- Lo prohibido se rechaza antes de leer o guardar nada: `path/forbidden` si el destino está en `.git` o `.kimun`, si un enlace del proyecto sale hacia un lugar que no es raíz externa declarada, o si los enlaces hacen un ciclo. Deshacer una escritura rechazada solo toca lo que ella cambió.
+- Borrar un enlace borra el enlace, no el destino; la actividad guarda a dónde apuntaba y revertir lo recrea.
+- Una escritura que nombra dos veces el mismo archivo (por su nombre y por un enlace) es `write/duplicate-path`.
+
+Que las escrituras del SDK además exijan su propia regla de rutas (un enlace colgante, por ejemplo, se rechaza) es cosa de cada función. Pruebas: `components/journal/test/kimun/journal/link_write_test.cljc`.
+
 ### Recorrido observable de una mutación
 
 `bash scripts/tour_mutation.sh` demuestra con la CLI, en un proyecto temporal,
@@ -437,7 +460,7 @@ documentarlo; (b) tope propio configurable (`--max-body`, p.ej. 2 MiB) — http-
 sin tocar el handler; (c) tope menor solo en las rutas que evalúan (`/api/eval`,
 `/api/author/declare`).
 | GET | `/api/author/document` | bloques, localizadores y AST de un documento de autoría |
-| POST | `/api/author/save` | guarda `{path, blocks\|content, expected_hash?, base?}` (escribe). Sobre un archivo que existe, `expected_hash` es obligatorio: sin él o con uno viejo, `authoring/conflict` (409) sin escribir; con `base` (el texto leído) un hash viejo se fusiona por líneas. Un archivo nuevo no lo pide. `write-file!` y `save-blocks!` por `eval` o MCP solo comprueban el hash si se les pasa |
+| POST | `/api/author/save` | guarda `{path, blocks\|content, expected_hash?, base?}` (escribe). Sobre un archivo que existe, `expected_hash` es obligatorio: sin él o con uno viejo, `authoring/conflict` (409) sin escribir; con `base` (el texto leído) un hash viejo se fusiona por líneas. Un archivo nuevo no lo pide. Unos `blocks` sin contenido sobre un archivo con contenido se rechazan (`author/empty-blocks`) sin escribir. `write-file!` y `save-blocks!` por `eval` o MCP solo comprueban el hash si se les pasa |
 | POST | `/api/author/declare` | agrega una declaración (escribe) |
 | POST | `/api/author/edit` | aplica reemplazos exactos (`edit-file!`) por `{path, edits, expected_hash}` (escribe; hash obligatorio, sin escribir si no calza) |
 | GET | `/api/history` | `history list` (`?group=&actor=&path=&since=`) |

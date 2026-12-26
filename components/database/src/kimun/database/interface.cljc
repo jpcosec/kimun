@@ -2,9 +2,14 @@
   "The graph database: Datomic Local, one per project and branch."
   (:require [kimun.database.core :as impl]))
 
-(def max-string
-  "Longest string the database accepts."
-  impl/max-string)
+(def long-mark
+  "How every `stand-in` starts."
+  impl/long-mark)
+
+(defn stand-in
+  "`v`, or for a string the database cannot hold, a short one only that string has."
+  [v]
+  (impl/stand-in v))
 
 (defn exists?
   "True when the store of `config` (as `open` takes it) is on disk; loads no Datomic."

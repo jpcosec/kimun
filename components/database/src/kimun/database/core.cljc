@@ -3,11 +3,25 @@
    store. Takes and returns plain data; Datomic is loaded on first use, so requiring
    this namespace costs nothing to whoever never opens a database."
   (:require [clojure.string :as str]
+            [kimun.host.interface :as host]
             [kimun.kernel.interface.err :as err]))
 
 (def max-string
   "Longest string Datomic Local accepts."
   4096)
+
+(def long-mark
+  "How every stand-in starts."
+  "\u0000kimun:long:")
+
+(defn stand-in
+  "What the database holds for `v`: `v` itself, or, for a string it cannot hold, a
+   short one that only that string has, so equality and joins still work. A string
+   that starts as one gets its own, so a stand-in is never taken for a text."
+  [v]
+  (if (and (string? v) (or (< max-string (count v)) (str/starts-with? v long-mark)))
+    (str long-mark (host/sha256-hex (host/utf8-bytes v)))
+    v))
 
 (def ^:private max-tx-items
   "Items per transaction: well under Datomic's 10^5 datoms."

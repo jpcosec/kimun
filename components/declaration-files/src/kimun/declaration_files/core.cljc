@@ -17,6 +17,7 @@
             [kimun.project-root.interface :as roots]
             [kimun.include.interface :as include]
             [kimun.declaration.interface :as declare]
+            [kimun.document-editor.interface.document-editor :as authoring]
             [kimun.doc-generator.interface.doc-generator :as generate]
             [kimun.proposition.interface :as props]
             [kimun.source-reading.interface.reading :as reading]
@@ -205,7 +206,9 @@
 (defn- project-reader
   "`(fn [relative-path] text-or-nil)` over the project directory `root`."
   [root]
-  (fn [rel] (let [f (fs/path root rel)] (when (fs/regular-file? f) (slurp (str f))))))
+  (fn [rel] (let [f (fs/path root rel)]
+              (when (and (fs/regular-file? f) (not (authoring/link-into-protected? root rel)))
+                (slurp (str f))))))
 
 (defn- comparison
   "`{:since sha :pointer sha-or-nil}` for `anchors`, or nil when there is nothing to compare
@@ -335,7 +338,7 @@
           _ (when (and exists? (seq requires))
               (usage! "add" (str "--require is for a new file, and `" rel "` exists: edit its `ns`") {:file rel :require requires}))
           graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
-          current (if exists? (slurp (str abs)) (declare/new-file-text context requires))
+          current (if exists? (authoring/read-text abs rel) (declare/new-file-text context requires))
           _ (when (and exists? (string? context) (seq context))
               (let [actual (:context (declare/header-of current rel))]
                 (when (not= context actual)
@@ -391,7 +394,7 @@
           {:keys [abs rel]} (named rt to)]
       (when-not (fs/regular-file? abs)
         (err/raise :declare/missing (str "declaration file not found: " to) {:file to}))
-      (let [current (slurp (str abs))
+      (let [current (authoring/read-text abs rel)
             graph (when (and (:decl-graph ctx) (under-project? root abs)) (:decl-graph ctx))
             candidate (declare/strip-matching-form current (str/trim form) rel)]
         (if-not candidate
@@ -449,9 +452,10 @@
   "`{:files [path…] :from :git|:walk}`: git's list (tracked, not ignored untracked
    and ignored but marked `:generated`, those that exist) when `root` is in a repository, the directory walk otherwise."
   [root]
-  (if-let [l (git/list-files root [".kimun"])]
-    {:files (vec (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))) :from :git}
-    {:files (walk-files root) :from :walk}))
+  (let [open (fn [files] (vec (remove #(authoring/link-into-protected? root %) files)))]
+    (if-let [l (git/list-files root [".kimun"])]
+      {:files (open (filter #(fs/regular-file? (fs/path root %)) (into l (include/generated-files root)))) :from :git}
+      {:files (open (walk-files root)) :from :walk})))
 
 (defn- gather
   "Everything the commands that ask need, from ONE place: the declaration set (`read-set`)

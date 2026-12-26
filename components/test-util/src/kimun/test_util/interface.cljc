@@ -14,6 +14,11 @@
   ([prefix] (core/temp-file prefix))
   ([prefix suffix] (core/temp-file prefix suffix)))
 
+(defn java-home
+  "The home of the `java` on PATH, for a test that starts a process with a PATH of its own."
+  []
+  (core/java-home))
+
 (defn service-processes
   "The live processes of services whose arguments name resident directory `dir`."
   [dir]

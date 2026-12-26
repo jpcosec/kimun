@@ -5,8 +5,11 @@
    the order of its propositions and how many pieces each other entry takes. A
    proposition and its anchorings are queryable entities; what their attributes do
    not say is kept apart, as the difference with what they rebuild. Every other
-   entry of `m` is stored as EDN cut in pieces."
+   entry of `m` is stored as EDN cut in pieces. A string the database cannot hold
+   is stored as its stand-in, and its text in pieces under that name."
   (:require [clojure.edn :as edn]
+            [clojure.string :as str]
+            [kimun.database.interface :as database]
             [kimun.kernel.interface.canon :as canon]
             [kimun.graph.interface.types :as types]
             [kimun.host.interface :as host]
@@ -127,7 +130,7 @@
                             :anchoring/reason (:reason e)
                             :anchoring/replaces (:replaces e)}
                            {:anchoring/file string?
-                            :anchoring/line integer?
+                            :anchoring/line int?
                             :anchoring/how keyword?
                             :anchoring/by string?
                             :anchoring/reason string?
@@ -296,6 +299,46 @@
      (distinct (concat (keys before) (keys after))))))
 
 ;; ---------------------------------------------------------------------------
+;; Strings the database cannot hold
+
+;; Their pieces are named by their content, so they are never rewritten; like the
+;; nodes, they stay when nothing names them any more.
+(defn- fitted
+  "`ops` with their stand-in in place of the strings that do not fit, and the ops
+   that keep those texts."
+  [ops]
+  (let [texts (java.util.HashMap.)
+        fit (fn fit [v]
+              (cond
+                (string? v) (let [s (database/stand-in v)]
+                              (when-not (identical? s v) (.put texts s v))
+                              s)
+                (vector? v) (mapv fit v)
+                :else v))
+        ops (mapv (fn [op] (if (map? op) (update-vals op fit) (fit op))) ops)]
+    (into ops
+          (for [[id text] texts
+                [i t] (map-indexed vector (pieces text))]
+            {:blob/id (str id "#" i) :blob/part i :blob/text t}))))
+
+(defn- joined
+  "The text of the `[id part text]` rows of one blob."
+  [rows]
+  (str/join (map #(nth % 2) (sort-by second rows))))
+
+(defn- unfitted
+  "`entities` with every stand-in replaced by its text, and the other blob rows."
+  [entities]
+  (let [rows (for [b (vals entities) :when (:blob/id b)] [(:blob/id b) (:blob/part b) (:blob/text b)])
+        by-id (group-by #(subs (first %) 0 (.lastIndexOf ^String (first %) "#")) rows)
+        long? #(str/starts-with? % database/long-mark)
+        texts (into {} (for [[id rows] by-id :when (long? id)] [id (joined rows)]))]
+    {:entities (if (empty? texts)
+                 entities
+                 (update-vals entities (fn [m] (update-vals m #(get texts % %)))))
+     :blobs (into {} (remove (comp long? key)) by-id)}))
+
+;; ---------------------------------------------------------------------------
 ;; Both ways
 
 (defn publication
@@ -303,27 +346,25 @@
   [state value]
   (let [props (prop-ops state (:propositions value))
         others (entry-ops state value)]
-    {:ops (into (vec (:ops others)) (:ops props))
+    {:ops (fitted (into (vec (:ops others)) (:ops props)))
      :state {:value value :seqs (:seqs props) :parts (:parts others)}}))
 
 (defn read-state
   "The state stored, from `entities`, `{eid {attr value}}` of the datoms of
    `attributes` with a ref as its eid; `empty-state` when there is none."
   [entities]
-  (let [all (vals entities)
+  (let [{:keys [entities blobs]} (unfitted entities)
+        all (vals entities)
         ms (->> all
                 (filter :prop/r)
                 (map #(assoc % :prop/a (get entities (:prop/a %)) :prop/b (get entities (:prop/b %))))
                 (sort-by (juxt :prop/seq :prop/id)))
-        by-prop (group-by #(:prop/id (get entities (:anchoring/prop %))) (filter :anchoring/id all))
-        blobs (for [b all :when (:blob/id b)] [(:blob/id b) (:blob/part b) (:blob/text b)])]
+        by-prop (group-by #(:prop/id (get entities (:anchoring/prop %))) (filter :anchoring/id all))]
    (if (and (empty? ms) (empty? blobs))
     empty-state
     (let [ps (mapv #(rebuild-prop % (get by-prop (:prop/id %))) ms)
-          texts (for [[id rows] (group-by #(subs (first %) 0 (.lastIndexOf ^String (first %) "#")) blobs)]
-                  [(edn/read-string (apply str (map #(nth % 2) (sort-by second rows))))
-                   (count rows)
-                   id])
+          texts (for [[id rows] blobs]
+                  [(edn/read-string (joined rows)) (count rows) id])
           ordered (sort-by (fn [[[[tag]] _ _]] (if (= :key tag) 0 1)) texts)
           value (reduce (fn [acc [[[tag k k2] v] _ _]]
                           (if (= :key tag)
