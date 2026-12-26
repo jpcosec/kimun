@@ -323,11 +323,14 @@
                            (ensure-writable! "assert-all!")
                            (let [db (current-db)
                                  by (author-of (or (:by opts) (:actor opts)))
+                                 ;; finding the file of a context reads the declaration files: once per context
+                                 target-of (memoize (fn [r o] (target-of db {:r r} o)))
+                                 context-of (memoize target-context)
                                  placed (vec (for [m prop-maps]
                                                (let [o (merge opts (select-keys m [:context :to :reason :replaces]))
                                                      checked (contributions/check-proposition db (select-keys m [:r :a :b]))
-                                                     to (target-of db checked o)
-                                                     tctx (target-context to)
+                                                     to (target-of (:r checked) (select-keys o [:to :context]))
+                                                     tctx (context-of to)
                                                      p (assoc checked :context tctx)]
                                                  {:to to :tctx tctx :p p
                                                   :rctx (get-in db [:relations (:r checked) :context])
