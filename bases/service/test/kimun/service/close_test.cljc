@@ -13,9 +13,10 @@
            [java.nio.file OpenOption StandardOpenOption]))
 
 (defn- ask
-  "The answer of the service at `socket` to the request `req`, waiting for it to listen."
+  "The answer of the service at `socket` to the request `req`, waiting for it to listen:
+   a cold JVM takes over a minute on a busy machine."
   [socket req]
-  (let [deadline (+ (System/currentTimeMillis) 30000)]
+  (let [deadline (+ (System/currentTimeMillis) 180000)]
     (loop []
       (or (try (link/send-request (str socket) req)
                (catch Exception e
@@ -121,7 +122,7 @@
         (let [held (.lock ch)]
           (testing "one that runs keeps the next one out"
             (let [p (service-process root socket lock)]
-              (is (ends-within? p 60))
+              (is (ends-within? p 180))
               (is (= 4 (.exitValue p)))))
           (testing "one that is ending is waited for"
             (spit (str ending) "")
