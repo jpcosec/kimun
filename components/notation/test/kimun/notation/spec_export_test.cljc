@@ -15,6 +15,8 @@
             [kimun.session.interface.session :as session]
             [kimun.notation.notation :as n]
             [kimun.notation.spec-export :as se]
+            [kimun.host.interface :as host]
+            [kimun.scxml.interface :as scxml]
             [kimun.views.interface.views :as views]
             [kimun.notation.spec-read :as spec-read]))
 
@@ -93,11 +95,11 @@
             "states" [{"id" "Machine" "label" "Machine" "contains" ["Machine_Idle" "Machine_Running"]}
                       {"id" "Machine_Idle" "label" "Machine.Idle"}
                       {"id" "Machine_Running" "label" "Machine.Running"}]
-            "transitions" [{"from" "Machine_Running" "to" "Machine_Idle" "on" "transitions_to"}
-                           {"from" "Machine_Idle" "to" "Machine_Running" "on" "transitions_to"}]}
+            "transitions" [{"from" "Machine_Running" "to" "Machine_Idle" "event" "transitions_to"}
+                           {"from" "Machine_Idle" "to" "Machine_Running" "event" "transitions_to"}]}
            (get m "data")))
-    (testing "the YAML reads back as the same map, with `on` a string key and version a string"
-      (is (str/includes? text "\"on\": \"transitions_to\""))
+    (testing "the YAML reads back as the same map, with `event` a string key and version a string"
+      (is (str/includes? text "\"event\": \"transitions_to\""))
       (is (= m (yaml/parse-string text :keywords false))))
     (sldb-validates! "state" text)))
 
@@ -233,6 +235,75 @@
       (finally
         (fs/delete-tree dir)))))
 
+(deftest a-statechart-focused-on-a-state-machine-exports-the-machine
+  (let [dir (fs/create-temp-dir {:prefix "kimun-spec-export-"})
+        run (fn [& argv] (:envelope (command/run (vec argv) {} (str dir) test-sdk/base)))]
+    (try
+      (fs/create-dirs (fs/path dir "kimun"))
+      (spit (str (fs/path dir "kimun" "door.clj"))
+            (str "(ns demo.door (:require [vocab.rdf :as rdf] [vocab.rdfs :as rdfs] [vocab.sh :as sh] [vocab.scxml :as scxml]))\n"
+                 (str/join "\n"
+                           (map pr-str
+                                '[(relation phase "Where door A stands." {:kind :object})
+                                  (relation opened_by "Who opened A.")
+                                  (rdf/type Door rdfs/Class)
+                                  (rdf/type Life scxml/scxml)
+                                  (sh/targetClass Life Door)
+                                  (sh/path Life demo.door/phase)
+                                  (scxml/initial Life Shut)
+                                  (scxml/state Life Shut)
+                                  (scxml/state Life Ajar)
+                                  (scxml/final Life Gone)
+                                  (scxml/transition Shut t-open)
+                                  (scxml/event t-open "open")
+                                  (scxml/cond t-open "conforms")
+                                  (scxml/target t-open Ajar)
+                                  (scxml/assign t-open a-opener)
+                                  (scxml/location a-opener demo.door/opened_by)
+                                  (scxml/expr a-opener "someone")
+                                  (scxml/transition Ajar t-knock)
+                                  (scxml/event t-knock "knock")
+                                  (scxml/transition Ajar t-remove)
+                                  (scxml/target t-remove Gone)])) "\n"))
+      (testing "states, initial, finals and transitions with event and cond; the rest is named in :lost"
+        (let [env (run "view" "export" "--view" "{:focus \"Life\"}" "--notation" "statechart" "--memory")
+              spec (yaml/parse-string (get-in env [:data :yaml]) :keywords false)
+              lost (get-in env [:data :projection :lost])]
+          (is (true? (:ok env)) (pr-str (:error env)))
+          (is (= {"entity" "Door"
+                  "initial" "Shut"
+                  "states" [{"id" "Shut" "label" "Shut"}
+                            {"id" "Ajar" "label" "Ajar"}
+                            {"id" "Gone" "label" "Gone" "final" true}]
+                  "transitions" [{"from" "Shut" "to" "Ajar" "event" "open" "cond" "conforms"}
+                                 {"from" "Ajar" "to" "Ajar" "event" "knock"}
+                                 {"from" "Ajar" "to" "Gone"}]}
+                 (get spec "data")))
+          (is (= ["vocab.sh/targetClass" "vocab.sh/path" "vocab.scxml/assign" "vocab.scxml/type"] (map :what (:machine lost))))
+          (is (= [[] [] []] ((juxt :nodes :edges :skipped) lost)))
+          (is (some #(str/includes? % "`vocab.scxml/assign`") (:warnings env)))
+          (sldb-validates! "machine" (get-in env [:data :yaml]))))
+      (finally
+        (fs/delete-tree dir)))))
+
+(deftest work-flow-lifecycle-exports-whole
+  (let [file "kimun/packages/work/flow/src/work/flow.clj"
+        db (:db (session/snapshot (session/open {:host host/host :sources [{:file file :text (slurp file)}]})))
+        {:keys [yaml lost]} (se/export-check (se/machine-view (scxml/machine db "work.flow/TaskLifecycle") nil)
+                                             {} spec-read/read-spec)
+        data (get (yaml/parse-string yaml :keywords false) "data")]
+    (is (= [5 7] [(count (get data "states")) (count (get data "transitions"))]))
+    (is (every? #(get % "event") (get data "transitions")))
+    (is (= [[] [] []] ((juxt :nodes :edges :skipped) lost)))
+    (sldb-validates! "task-lifecycle" yaml)))
+
+(deftest a-view-cut-at-its-limit-is-a-loss
+  (let [r (drawn {:hierarchy "App" :limit 2} "component")
+        {:keys [lost loss]} (se/export-check r {} spec-read/read-spec)]
+    (is (= {:limit 2} (:truncated lost)))
+    (is (false? (:total? loss)))
+    (is (str/includes? (:message loss) "cut at its limit of 2 nodes"))))
+
 (deftest unsupported-notation
   (is (= {:type :export/unsupported :notation "mindmap"}
          (select-keys (err-of #(se/view->spec (drawn {:hierarchy "App"} "mindmap"))) [:type :notation]))))
@@ -262,7 +333,7 @@
         (let [m (yaml/parse-string (slurp (str out)) :keywords false)]
           (is (= ["door" "The door." "state"] [(m "id") (m "title") (m "type")]))
           (is (= [["Door_Open" "Door_Closed" "transitions_to"]]
-                 (map (juxt #(% "from") #(% "to") #(% "on")) (get-in m ["data" "transitions"])))))
+                 (map (juxt #(% "from") #(% "to") #(% "event")) (get-in m ["data" "transitions"])))))
         (sldb-validates! "door" (slurp (str out))))
       (testing "an EDN spec, without --out, answers the YAML; the SDK gives the same string"
         (let [env (run "view" "export" "--view" "{:focus \"Door.Open\"}" "--notation" "component" "--memory")

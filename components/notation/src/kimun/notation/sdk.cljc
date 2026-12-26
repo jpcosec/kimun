@@ -7,6 +7,7 @@
             [kimun.notation.notation :as notation-impl]
             [kimun.notation.spec-export :as spec-export-impl]
             [kimun.notation.interface.spec-read :as spec-read]
+            [kimun.scxml.interface :as scxml]
             [kimun.session.interface.session :as session]
             [kimun.views.interface.views :as views]))
 
@@ -38,13 +39,13 @@
     :signature "(export-spec spec-or-name notation)"
     :category "views"
     :read-only true
-    :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. Relations of the view that the spec does not keep are told in the :warnings of the envelope (export-check lists them). Fails with notation/unknown, export/unsupported (a notation without a spec type), export/empty or export/all-relations-lost (the view shows relations of the graph and the spec keeps none; data :lost)."
+    :doc "The specIR spec YAML (a string) of a view drawn with a notation: statechart -> state, uml-class -> class, component -> component, activity -> activity. id is the declared view name sanitized to [a-z0-9-] (else kimun-view), title its doc (else the focus label, else the id), version \"1\"; validate it with `sldb notations validate FILE`. A statechart view focused on a state machine (vocab.scxml/scxml) exports the machine, whatever else the view says: its states, initial, finals and transitions with event and cond. A view cut at its node limit, what a state spec cannot carry and relations of the view that the spec does not keep are told in the :warnings of the envelope (export-check lists them). Fails with notation/unknown, export/unsupported (a notation without a spec type), export/empty or export/all-relations-lost (the view shows relations of the graph and the spec keeps none; data :lost)."
     :example "(export-spec {:focus \"Machine\" :depth 2} \"statechart\")"}
    {:name "export-check"
     :signature "(export-check spec-or-name notation)"
     :category "views"
     :read-only true
-    :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :loss :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] drawn but not read back from the spec] :skipped [[source relation target] the notation does not draw]}}}. :loss is nil when no relation was left out, else {:total? :message}, also told in the :warnings of the envelope. Nodes match by their spec id, relations by relation_type from source to target. Fails with notation/unknown, export/unsupported or export/empty; a total loss does not fail it."
+    :doc "Export a view drawn with a notation (as export-spec) and check it by reading the YAML back: {:yaml :loss :projection {:rules :conserves :check :roundtrip :lost {:nodes [view ids not in the spec] :edges [[source relation target] drawn but not read back from the spec] :skipped [[source relation target] the notation does not draw] :truncated {:limit n}, only when the view was cut :machine [{:what relation :values [...] :transition t}], only for a state machine: what a state spec cannot carry, such as assign and the class it governs}}}. :loss is nil when nothing was left out, else {:total? :message}, also told in the :warnings of the envelope. Nodes match by their spec id, relations by relation_type from source to target. Fails with notation/unknown, export/unsupported or export/empty; a total loss does not fail it."
     :example "(export-check {:focus \"Machine\" :depth 2} \"statechart\")"}])
 
 (defn- fns
@@ -54,14 +55,20 @@
         view-opts (fn [] {:default-edges "all" :query-fn (session/query-fn @session-box)})
         exportable
           (fn [x nid]
-            ;; [drawn-view export-opts] of view x drawn with notation nid
+            ;; [drawn-view export-opts] of view x drawn with notation nid; a
+            ;; statechart focused on a state machine is the machine itself
             (let [x (if (symbol? x) (str x) x)
                   db (current-db)
                   n (notation-impl/notation (project-notations root) (str nid))
                   _ (spec-export-impl/spec-type (:id n))
                   vd (views/view-data db x (view-opts))
-                  declared (when (:view vd) (get-in db [:views (:view vd)]))]
-              [(notation-impl/resolve-view vd n)
+                  declared (when (:view vd) (get-in db [:views (:view vd)]))
+                  [focus & others] (:focus-nodes vd)
+                  machine (when (and (= "statechart" (:id n)) focus (not others))
+                            (scxml/machine db focus))]
+              [(if machine
+                 (spec-export-impl/machine-view machine (:view vd))
+                 (notation-impl/resolve-view vd n))
                {:view (:view vd) :doc (:doc declared) :focus (:focus (:spec vd))}]))]
       (letfn [(checked [x nid]
                 (let [[r opts] (exportable x nid)

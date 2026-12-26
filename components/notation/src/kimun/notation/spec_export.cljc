@@ -7,7 +7,9 @@
    The input is the output of `kimun.notation.notation/resolve-view` (the
    contract's §11). Four notations map to a spec type: `statechart` ->
    `state`, `uml-class` -> `class`, `component` -> `component` and
-   `activity` -> `activity`; any other is `:export/unsupported`. The shapes
+   `activity` -> `activity`; any other is `:export/unsupported`. A state
+   machine (`vocab.scxml`) is exported from its data, not from a drawn view:
+   `machine-view` gives it the shape the writer and the way back take. The shapes
    follow sldb's `models/notation/diagram_specs`: `{id title type version
    data}` with `version` the string \"1\". The id of a node in the spec is its
    ref with every non-alphanumeric character turned into `_` (a leading `_`
@@ -79,7 +81,7 @@
         ["id" "title" "type" "version" "data"
          "entity" "initial" "start" "end" "direction"
          "states" "classes" "nodes" "steps" "transitions" "relations" "edges"
-         "label" "kind" "from" "to" "on" "relation" "next" "branches" "contains"]))
+         "label" "kind" "from" "to" "event" "cond" "final" "relation" "next" "branches" "contains"]))
 
 (defn- ordered-entries [m]
   (sort-by (fn [[k _]] [(get key-order (str k) Long/MAX_VALUE) (str k)]) m))
@@ -186,7 +188,86 @@
                      (cond-> {"id" sid "label" (label-of n)}
                        (seq (kids sid)) (assoc "contains" (kids sid)))))
      "transitions" (vec (for [l lines]
-                          {"from" (ids (:source l)) "to" (ids (:target l)) "on" (str (:relation_type l))}))}))
+                          {"from" (ids (:source l)) "to" (ids (:target l)) "event" (str (:relation_type l))}))}))
+
+;; ---------------------------------------------------------------------------
+;; State machines
+
+(defn- term-label [id]
+  (ref/label (ref/parse id)))
+
+(defn- not-carried
+  "What machine `m` says and a `state` spec has no place for, as `[{:what
+   relation :values […]}]` (`:transition` when it belongs to one): the binding
+   to its nodes, the datamodel, every `assign`, a transition without target
+   (written as a self-loop: the spec takes `internal` only out of a composite
+   state) and whatever exceeds the one initial of the machine and the one target
+   and cond of a transition."
+  [m]
+  (let [item (fn [what values & [extra]]
+               (when (seq values) (merge {:what what :values (vec values)} extra)))]
+    (vec (remove nil?
+                 (concat
+                  [(item "vocab.sh/targetClass" (:target-class m))
+                   (item "vocab.sh/path" (:path m))
+                   (item "vocab.scxml/datamodel" (:datamodel m))
+                   (item "vocab.scxml/initial" (rest (:initial m)))]
+                  (for [t (:transitions m)
+                        x [(item "vocab.scxml/assign" (map :id (:assign t))
+                                 {:transition (:id t)
+                                  :locations (vec (distinct (mapcat :location (:assign t))))})
+                           (item "vocab.scxml/target" (rest (:targets t)) {:transition (:id t)})
+                           (item "vocab.scxml/type" (when (empty? (:targets t)) ["internal"]) {:transition (:id t)})
+                           (item "vocab.scxml/cond" (rest (:conds t)) {:transition (:id t)})]]
+                    x))))))
+
+(defn machine-view
+  "State machine `m` (as `kimun.scxml.interface/machine` answers) in the shape
+   `view->spec` and `export-check` take, for notation `statechart`: its states
+   and finals as `:nodes`, its transitions as `:links` (`:relation_type` the
+   event descriptors, as SCXML writes them). `view` is the declared view name,
+   or nil. Raises `:export/unsupported` for a machine without an initial
+   state."
+  [m view]
+  (when-not (seq (:initial m))
+    (err/raise :export/unsupported
+               (str "machine " (:id m) " declares no initial state, which a state spec needs")
+               {:machine (:id m)}))
+  (let [finals (set (:finals m))]
+    {:notation "statechart"
+     :spec view
+     :machine {:title (term-label (:id m))
+               :entity (some-> (first (:target-class m)) term-label)
+               :initial (first (:initial m))
+               :not-carried (not-carried m)}
+     :nodes (vec (for [s (distinct (concat (:states m) (:finals m)))]
+                   (cond-> {:id s :label (term-label s)}
+                     (finals s) (assoc :final? true))))
+     :links (vec (for [t (:transitions m)
+                       :let [target (first (:targets t))]]
+                   (cond-> {:source (:source t)
+                            :target (or target (:source t))
+                            :relation "vocab.scxml/transition"
+                            :relation_type (str/join " " (:event t))
+                            :doc (:id t)}
+                     (seq (:conds t)) (assoc :cond (first (:conds t))))))
+     :skipped []}))
+
+(defn- machine-data
+  "The `data` of the `state` spec of `r`, a `machine-view`."
+  [{:keys [machine nodes] :as r} ids title]
+  {"entity" (or (:entity machine) title)
+   "initial" (or (ids (:initial machine))
+                 (err/raise :export/unsupported
+                            (str "the initial " (:initial machine) " is not a state of the machine")
+                            {:initial (:initial machine)}))
+   "states" (vec (for [n nodes]
+                   (cond-> {"id" (ids (:id n)) "label" (:label n)}
+                     (:final? n) (assoc "final" true))))
+   "transitions" (vec (for [l (lines-of r ids)]
+                        (cond-> {"from" (ids (:source l)) "to" (ids (:target l))}
+                          (seq (:relation_type l)) (assoc "event" (:relation_type l))
+                          (:cond l) (assoc "cond" (:cond l)))))})
 
 (defn- component-data [r ids]
   (let [nid (:notation r)
@@ -288,6 +369,7 @@
          id (spec-id view)
          focus-node (first (filter #(= focus (:id %)) (:nodes r)))
          title (or (not-empty (str/trim (str doc)))
+                   (:title (:machine r))
                    (when focus-node (label-of focus-node))
                    id)]
      {"id" id
@@ -295,7 +377,9 @@
       "type" type
       "version" spec-version
       "data" (case type
-               "state" (state-data r ids title focus)
+               "state" (if (:machine r)
+                         (machine-data r ids title)
+                         (state-data r ids title focus))
                "component" (component-data r ids)
                "class" (class-data r ids)
                "activity" (activity-data r ids focus))})))
@@ -328,22 +412,29 @@
    …] :edges [[source relation target] …]}` in view order. Nodes match by the
    spec id `node-ids` gives them; a link (nest links included, as
    `contains` whatever their relation) matches a pair with the spec ids of its two ends and its
-   `:relation_type`, source to target."
+   `:relation_type`, source to target. A `:final?` node must come back final
+   and a link with a `:cond` must come back with it."
   [r back]
   (let [ids (node-ids (map :id (:nodes r)))
         spec-nodes (set (:nodes back))
         by-ends (group-by (fn [[from _ to]] [from to]) (:edges back))]
-    {:nodes (vec (for [n (:nodes r) :when (not (contains? spec-nodes (ids (:id n))))] (:id n)))
+    {:nodes (vec (for [n (:nodes r)
+                       :let [sid (ids (:id n))]
+                       :when (or (not (contains? spec-nodes sid))
+                                 (and (:final? n) (not (contains? (:finals back) sid))))]
+                   (:id n)))
      :edges (vec (for [l (:links r)
                        :let [rt (str (:relation_type l))
                              pairs (get by-ends [(ids (:source l)) (ids (:target l))])]
                        ;; whatever its relation, a nest link reaches the spec as `contains`
-                       :when (not (some (fn [[_ s _]] (or (branch-of? rt (str s))
-                                                          (and (= "nest" (:draw l)) (= "contains" (str s)))))
-                                        pairs))]
+                       :when (not (and (some (fn [[_ s _]] (or (branch-of? rt (str s))
+                                                               (and (= "nest" (:draw l)) (= "contains" (str s)))))
+                                             pairs)
+                                       (or (not (:cond l))
+                                           (contains? (:conds back) [(ids (:source l)) rt (ids (:target l)) (:cond l)]))))]
                    [(:source l) (str (:relation l)) (:target l)]))}))
 
-(defn- loss
+(defn- relation-loss
   "What to say about the relations drawn view `r` has and its spec does not
    (`gone`, as `lost` answers, read back as `back`): nil when there are none,
    else `{:total? :message}`. `:total?` is true when the view shows relations
@@ -369,6 +460,25 @@
                          (str " (" (count (:skipped gone)) " the notation does not draw)"))
                        "; `export-check` lists them in `:lost`")}))))
 
+(defn- loss
+  "Everything to warn about the spec of `r` (`gone` its `:lost`): the view was
+   cut at its limit, a machine says things a state spec cannot, and the
+   relations of `relation-loss`. nil when there is nothing, else `{:total?
+   :message}`."
+  [r gone back]
+  (let [relations (relation-loss r gone back)
+        parts (remove nil?
+                      [(when-let [{:keys [limit]} (:truncated gone)]
+                         (str "the view was cut at its limit of " limit
+                              " nodes: the spec does not carry the rest (raise `:limit` in the view)"))
+                       (when (seq (:machine gone))
+                         (str "a state spec cannot carry: "
+                              (str/join ", " (map #(str "`" % "`") (sort (distinct (map :what (:machine gone))))))))
+                       (:message relations)])]
+    (when (seq parts)
+      {:total? (boolean (:total? relations))
+       :message (str/join "; " parts)})))
+
 (defn refuse-total-loss!
   "Raises `:export/all-relations-lost` (data `{:lost …}`) when the
    `export-check` answer `checked` says the spec kept none of the relations
@@ -386,15 +496,19 @@
    Ring 3 keys `:data`, `:lost`, `:looked`, and `:empty-reason`, and `:loss`
    (see `loss`). `:lost` is `{:nodes :edges :skipped}`: what did not come back
    from the spec (`lost`) and, in `:skipped`, the `[source relation target]`
-   the notation did not draw, so they never reached it. Only this function
+   the notation did not draw, so they never reached it; `:truncated {:limit n}`
+   when the view was cut at its node limit, and, for a `machine-view`,
+   `:machine`, what the machine says that a state spec cannot (`not-carried`). Only this function
    decides what was lost; it does not raise on it (`refuse-total-loss!`).
    `:conserves` is always `:part`: the spec keeps nodes and relations, not
    styles, markers nor notes, even when `:lost` is empty."
   [r opts read-spec]
   (let [yaml (view->yaml r opts)
         back (read-spec yaml)
-        gone (assoc (lost r back)
-                    :skipped (mapv (juxt :source :relation :target) (:skipped r)))
+        gone (cond-> (assoc (lost r back)
+                            :skipped (mapv (juxt :source :relation :target) (:skipped r)))
+               (get-in r [:looked :truncated]) (assoc :truncated {:limit (get-in r [:looked :limit])})
+               (:machine r) (assoc :machine (get-in r [:machine :not-carried])))
         ncount (count (:nodes r))
         lcount (count (:links r))]
     {:yaml yaml

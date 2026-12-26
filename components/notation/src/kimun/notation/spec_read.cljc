@@ -4,8 +4,10 @@
    nodes and which `[from relation to]` pairs the spec says, by the spec ids.
    Four spec types are read, the four kimun exports:
 
-   - `state`: the `id` of each of `states`; each transition is `[from on
-     to]` and each `contains` of a state is `[state \"contains\" child]`;
+   - `state`: the `id` of each of `states`; each transition is `[from event
+     to]` and each `contains` of a state is `[state \"contains\" child]`. It
+     also answers `:finals`, the ids of the final states, and `:conds`, the
+     `[from event to cond]` of the transitions with a cond;
    - `component`: the keys of `nodes`; each edge is `[from relation to]` and
      each `contains` of a node is `[node \"contains\" child]`;
    - `class`: the keys of `classes`; each relation is `[from label to]`, or
@@ -30,8 +32,11 @@
 (defn- read-state [data]
   (let [states (get data "states")]
     {:nodes (set (map #(str (get % "id")) states))
+     :finals (set (for [s states :when (get s "final")] (str (get s "id"))))
+     :conds (set (for [t (get data "transitions") :when (get t "cond")]
+                   [(str (get t "from")) (str (get t "event")) (str (get t "to")) (str (get t "cond"))]))
      :edges (set (concat (for [t (get data "transitions")]
-                           [(str (get t "from")) (str (get t "on")) (str (get t "to"))])
+                           [(str (get t "from")) (str (get t "event")) (str (get t "to"))])
                          (contains-pairs (map (juxt #(get % "id") identity) states))))}))
 
 (defn- read-component [data]
