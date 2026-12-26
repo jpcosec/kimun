@@ -4,6 +4,7 @@
    attributes, a reference as the id string it points to."
   (:require [clojure.set :as set]
             [clojure.string :as str]
+            [clojure.walk :as walk]
             [kimun.kernel.interface.err :as err]
             [kimun.database.interface :as database]
             [kimun.graph-query.hierarchy :as hierarchy]
@@ -43,19 +44,25 @@
   "True when the value of `type` fits in the database."
   [type v]
   (case type
-    :db.type/string (and (string? v) (<= (count v) database/max-string))
+    :db.type/string (string? v)
     :db.type/keyword (keyword? v)
     :db.type/long (int? v)))
+
+(defn- note-long
+  "`acc` knowing the text behind the stand-in of `v`, when it has one."
+  [acc v]
+  (let [s (database/stand-in v)]
+    (cond-> acc (not (identical? s v)) (assoc-in [:longs s] v))))
 
 (defn- add-datom [acc [id a v]]
   (if-let [type (types a)]
     (if (held? type v)
-      (update-in acc [:data id a] (fnil conj #{}) v)
+      (-> acc (note-long id) (note-long v) (update-in [:data id a] (fnil conj #{}) v))
       (update acc :omitted conj [id a]))
     acc))
 
 (defn- collect [datoms]
-  (reduce add-datom {:data {} :omitted #{}} datoms))
+  (reduce add-datom {:data {} :omitted #{} :longs {}} datoms))
 
 (defn- appended
   "The propositions `db` adds at the end of `old`, when that is all that changed and
@@ -90,6 +97,7 @@
                      [id a (if (and (#{:prop/a :prop/b} a) (vector? v)) (second v) v)]))]
         {:data (merge seen (:data added))
          :omitted (into (:omitted collected) (:omitted added))
+         :longs (merge (:longs collected) (:longs added))
          :changed (keys (:data added))}))))
 
 (defn- ops
@@ -99,18 +107,20 @@
         :let [was (get old id)
               now (get new id)]
         :when (not= was now)
+        :let [fit database/stand-in
+              ref [translate/eid (fit id)]]
         op (if-not now
-             [[:db/retractEntity [translate/eid id]]]
+             [[:db/retractEntity ref]]
              (concat
               (for [[a vs] was
                     :let [many? (= :db.cardinality/many (second (attributes a)))]
                     v vs
                     ;; a new value of a single attribute replaces the old one
                     :when (if many? (not (contains? (get now a) v)) (not (contains? now a)))]
-                [:db/retract [translate/eid id] a v])
-              [(into {translate/eid id}
+                [:db/retract ref a (fit v)])
+              [(into {translate/eid (fit id)}
                      (for [[a vs] now]
-                       [a (if (= :db.cardinality/many (second (attributes a))) (vec vs) (first vs))]))]))]
+                       [a (if (= :db.cardinality/many (second (attributes a))) (mapv fit vs) (fit (first vs)))]))]))]
     op))
 
 ;; ---------------------------------------------------------------------------
@@ -120,7 +130,7 @@
   "A view with nothing in it; no database exists until the first query."
   []
   {:token (str (random-uuid))
-   :state (atom {:db nil :applied nil :conn nil :data {} :omitted #{} :closed? false})})
+   :state (atom {:db nil :applied nil :conn nil :data {} :omitted #{} :longs {} :closed? false})})
 
 (defn refresh!
   "Makes the next query of `view` answer over `db`."
@@ -136,7 +146,7 @@
 (defn- sync!
   "Brings the database of `view` up to its db; returns the state."
   [{:keys [token state]}]
-  (let [{:keys [db applied conn data omitted closed?] :as s} @state]
+  (let [{:keys [db applied conn data omitted longs closed?] :as s} @state]
     (when closed?
       (err/raise :database/closed "the query view is closed" {}))
     (if (and conn (identical? db applied))
@@ -144,7 +154,7 @@
       (let [conn (or conn (database/open {:storage-dir :mem :project "graph-query"
                                           :branch token :schema schema}))
             new (or (some->> (when applied (appended applied db))
-                             (with-appended {:data data :omitted omitted} db))
+                             (with-appended {:data data :omitted omitted :longs longs} db))
                     (collect (datalog/db->datoms db)))
             changed (or (:changed new)
                         (into (set (keys data)) (keys (:data new))))]
@@ -156,12 +166,12 @@
           (catch Throwable t
             ;; half written: the next query builds the view again
             (database/close! conn)
-            (swap! state assoc :conn nil :applied nil :data {} :omitted #{})
+            (swap! state assoc :conn nil :applied nil :data {} :omitted #{} :longs {})
             (throw t)))
         (when (seq (set/difference (:omitted new) omitted))
           (say-omitted! (:omitted new)))
         (hierarchy/register! token db)
-        (swap! state assoc :applied db :data (:data new) :omitted (:omitted new))))))
+        (swap! state assoc :applied db :data (:data new) :omitted (:omitted new) :longs (:longs new))))))
 
 (defn- shape [mode rows]
   (case mode
@@ -171,9 +181,12 @@
     :scalar (ffirst rows)))
 
 (defn- run
-  "`database/q`, what it raises told as a `:datalog/*` error."
-  [query conn args]
-  (try (apply database/q query (database/db conn) args)
+  "`database/q`, what it raises told as a `:datalog/*` error. A string that does not
+   fit goes in as its stand-in and comes out as its `longs` text."
+  [query conn args longs]
+  (try (let [fit #(walk/prewalk database/stand-in %)
+             rows (apply database/q (fit query) (database/db conn) (fit args))]
+         (if (empty? longs) rows (walk/postwalk #(if (string? %) (get longs % %) %) rows)))
        (catch Exception e
          (if (some-> (ex-data e) :type namespace (= "datalog"))
            (throw e)
@@ -187,11 +200,11 @@
       (if (contains? translated :empty)
         (:empty translated)
         (let [{:keys [conn]} (sync! view)]
-          (shape (:mode translated) (run (:query translated) conn (:args translated))))))))
+          (shape (:mode translated) (run (:query translated) conn (:args translated) (:longs @state))))))))
 
 (defn- resolve-id
   "The id `eid-or-ref` names: itself, or the first entity a lookup ref finds."
-  [conn eid-or-ref]
+  [conn longs eid-or-ref]
   (if-not (and (vector? eid-or-ref) (= 2 (count eid-or-ref)))
     eid-or-ref
     (let [[a v] eid-or-ref
@@ -199,7 +212,7 @@
       (when (and type (held? type v))
         (first (sort (map first (run {:find '[?id] :in '[$ ?v]
                                       :where [['?e a '?v] ['?e translate/eid '?id]]}
-                                     conn [v]))))))))
+                                     conn [v] longs))))))))
 
 (defn pull
   "The map of the attributes `pattern` (`[*]` or keywords) of the entity
@@ -211,7 +224,7 @@
   (run! #(translate/check-attribute! known %) pattern)
   (locking state
     (let [{:keys [conn data]} (sync! view)]
-      (when-let [found (get data (resolve-id conn eid-or-ref))]
+      (when-let [found (get data (resolve-id conn (:longs @state) eid-or-ref))]
         (into {}
               (for [a (if (some #{'*} pattern) (sort (keys found)) pattern)
                     :let [vs (get found a)]
@@ -230,5 +243,5 @@
     (when-let [conn (:conn @state)]
       (database/close! conn))
     (hierarchy/forget! token)
-    (reset! state {:db nil :applied nil :conn nil :data {} :omitted #{} :closed? true}))
+    (reset! state {:db nil :applied nil :conn nil :data {} :omitted #{} :longs {} :closed? true}))
   nil)

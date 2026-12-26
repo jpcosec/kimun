@@ -88,6 +88,18 @@ pendiente, con plazo; lo cortado se rehace desde los archivos al reabrir. Un fal
 falla el comando: sale en `:warnings` del siguiente y en `doctor` (`store/not-written`). Con la base
 tomada por otro proceso, con `--no-reading` o con `--memory`, la sesión trabaja solo en memoria.
 
+Un texto que el motor no admite en un valor (más de `database/max-string` caracteres) se guarda como
+una marca con su sha256 y, aparte, entero en trozos (`graph-store`); al leer vuelve idéntico, y la
+vista de consulta compara con la misma marca, así que igualdad y unión no cambian. Una base guardada
+antes de esto se lee tal cual; la que no llegó a escribirse se rehace desde los archivos.
+
+Lo que dicen un lector y una proyección con los mismos nodos, relación y contexto es **una**
+proposición con sus dos fuentes. El documento como término (`(rel id …)`) y como ancla
+(`(rel (at ruta) …)`, lo que emite la proyección) son dos nodos distintos, y cada uno cuenta lo suyo.
+`q`, `graph data` y `sparql` cuentan las mismas proposiciones por relación; `sparql` suma además las
+triplas que la exportación RDF genera por su cuenta (`rdf:type`, `rdfs:comment`, `rdfs:label` de
+los autores, listas).
+
 ## 3. Grupos de la CLI
 
 ### kernel y plugins (`eval`, `repl`, `plugins`, `types`, `pkg`, `sparql`, `view`, `code`)
@@ -199,7 +211,7 @@ kimun sparql 'SELECT ?b WHERE { <Api> <demo/uses> ?b }'          # con los nombr
 
 ### graph
 
-> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]`,
+> **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]` (con las proposiciones calculadas, como `q` y `sparql`; los análisis no las recorren),
 > `graph cycles [--relation R] [--limit N]`, y las consultas por nodo `graph node ID`,
 > `graph edges-from NODE`, `graph edges-to NODE`, `graph neighbors NODE [--relation R]` y
 > `graph descendants NODE --relation R` (cierre transitivo de una relación, sin repetir un ciclo) y

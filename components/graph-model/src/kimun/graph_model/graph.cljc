@@ -100,11 +100,13 @@
      (canonical (m/graph nodes edges)))))
 
 (defn db->graph
-  "Projects a `kimun.graph.db` database value (its non-calculated
-   `:propositions` and `:type-bindings`, plus its `rdfs:subClassOf` hierarchy)
-   onto a canonical `kimun.graph-model.model` graph."
-  [db]
-  (let [visible (remove #(= hierarchy/calculated-by (:by %)) (:propositions db))]
-    (propositions->graph visible
-                         {:type-bindings (db/type-bindings db)
-                          :hierarchy (hierarchy/db-index db)})))
+  "Projects a `kimun.graph.db` database value (its `:propositions` and
+   `:type-bindings`, plus its `rdfs:subClassOf` hierarchy) onto a canonical
+   `kimun.graph-model.model` graph. The calculated propositions are left out, as
+   the analyses walk what was said, unless `:calculated?`."
+  ([db] (db->graph db {}))
+  ([db {:keys [calculated?]}]
+   (propositions->graph (cond->> (:propositions db)
+                          (not calculated?) (remove #(= hierarchy/calculated-by (:by %))))
+                        {:type-bindings (db/type-bindings db)
+                         :hierarchy (hierarchy/db-index db)})))

@@ -136,16 +136,28 @@
         (is (nil? (:entity/types (gq/pull view '[*] "term:a")))))
       (finally (gq/close! view)))))
 
-(deftest a-value-that-does-not-fit-is-left-out
+(deftest a-long-text-is-held-and-compared-whole
   (let [view (gq/open)
         long-text (apply str (repeat 5000 \x))
-        err (java.io.StringWriter.)]
+        term (str "t" long-text)]
     (try
-      (gq/refresh! view (transact sample {:op :assert :r "says" :a 'a :b long-text}))
-      (binding [*err* err]
-        (is (= #{["uses"] ["says"]} (gq/q view '[:find ?r :where [?p :prop/r ?r]]))))
-      (is (re-find #"do not fit in the query view" (str err)))
-      (is (re-find #":entity/label" (str err)))
+      (gq/refresh! view (transact sample
+                                  {:op :assert :r "says" :a 'a :b long-text}
+                                  {:op :assert :r "says" :a 'b :b long-text}
+                                  {:op :assert :r "uses" :a (symbol term) :b 'b}))
+      ;; a plain string is its own label; :literal/lexical belongs to typed literals
+      (is (= #{[long-text]} (gq/q view '[:find ?v :where [?p :prop/r "says"] [?p :prop/b ?l]
+                                         [?l :entity/label ?v]])))
+      (testing "equal as a constant, as an input and in a join"
+        (is (= #{["a"] ["b"]}
+               (gq/q view (assoc '{:find [?n] :where [[?l :entity/label ?v] [?p :prop/b ?l]
+                                                     [?p :prop/a ?a] [?a :term/name ?n]]}
+                                 :in '[$ ?v]) long-text)))
+        (is (= 1 (count (gq/q view [:find '?l :where ['?l :entity/label long-text]])))))
+      (testing "a long name"
+        (is (= #{["b"]} (gq/q view '[:find ?n :in $ ?t :where [?a :term/name ?t] [?p :prop/a ?a]
+                                     [?p :prop/b ?o] [?o :term/name ?n]] term)))
+        (is (= term (:term/name (gq/pull view '[*] (str "term:" term))))))
       (finally (gq/close! view)))))
 
 (deftest a-closed-view-answers-nothing

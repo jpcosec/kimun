@@ -22,10 +22,11 @@
 
 (defn graph-from-db
   "Projects `kimun.graph.db` into `{:nodes :edges :stats}` via `graph-db/db->graph`,
+   every proposition included, the calculated ones too, as `q` and `sparql` do,
    applying optional filters `{:relation str :kind str :limit n}`."
   ([db] (graph-from-db db {}))
   ([db {:keys [relation kind limit] :or {limit 300}}]
-   (let [g (graph-db/db->graph db)
+   (let [g (graph-db/db->graph db {:calculated? true})
          all-nodes (:nodes g)
          all-edges (:edges g)
          rel-names (vec (sort (distinct (map :type all-edges))))
