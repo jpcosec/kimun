@@ -218,6 +218,26 @@ kimun sparql 'SELECT ?a ?r ?b WHERE { ?a ?r ?b } LIMIT 5'        # corre en cual
 kimun sparql 'SELECT ?b WHERE { <Api> <demo/uses> ?b }'          # con los nombres de una respuesta
 ```
 
+**Consultas de un paquete.** Un paquete de Anillo 1 entrega sus consultas como vistas declaradas
+(`def-view` con `:query`) en su fuente; con el paquete cargado, `(view-data "nombre")` responde las filas
+en `:rows`. Así lo hace `wiki/core` (`kimun/packages/wiki/core/`, qué es cada cosa en el docstring de su
+`ns`):
+
+```sh
+kimun eval --read-only '(:rows (view-data "wiki-unsupported"))'
+kimun eval --read-only '(filter (fn [[c _]] (= c "term:b/starter")) (:rows (view-data "wiki-uses-of")))'
+```
+
+Los nombres de vista son globales en el proyecto, por eso llevan el prefijo del paquete. `wiki-anchors`
+lista todas las anclas de la wiki; las vencidas, como `[cosa ancla estado]`, las da:
+
+```clojure
+(vec (for [x (distinct (map first (:rows (view-data "wiki-anchors"))))
+           s (:supports (certainty x))
+           :when (not= :resolved (:status s))]
+       [x (:ref s) (:status s)]))
+```
+
 ### graph
 
 > **Vivo (2026-12-13):** el grupo `graph` de hoy es `graph data [--relation R] [--kind K] [--limit N]` (con las proposiciones calculadas, como `q` y `sparql`; los análisis no las recorren),
