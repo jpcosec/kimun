@@ -271,6 +271,7 @@ include:
   - desk/tasks/task-el-paquete-wiki-core-dice-que-es-una-wiki-bien-formada.md
   - desk/tasks/task-volver-a-un-valor-anterior-con-replaces-se-conserva-al-releer-los-archivos.md
   - desk/tasks/task-datalog-fuera-de-la-jvm-dice-que-necesita-el-servicio.md
+  - desk/tasks/task-una-maquina-de-estados-scxml-se-exporta-a-un-spec-de-specir.md
 graph_backend: networkx
 policy: {}
 project_graph:
