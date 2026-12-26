@@ -330,7 +330,7 @@
    {:method :get :path "/schema" :handler v/schema}
    {:method :get :path "/graph" :handler v/graph}
    {:method :get :path "/lint" :handler v/lint}
-   {:method :get :path "/ast" :handler v/ast}
+   {:method :get :path "/ast" :paths [:doc] :handler v/ast}
    {:method :post :path "/save" :write? true :paths [:doc] :path-lists [[:changes :id]] :handler v/save}
    {:method :get :path "/fields" :paths [:doc] :handler fields}
    {:method :get :path "/extract" :paths [:doc] :handler extract-route}

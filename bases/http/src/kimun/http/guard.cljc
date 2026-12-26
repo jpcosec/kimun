@@ -55,7 +55,7 @@
   "Nil when `p` names a place inside `root` (an existing directory): relative,
    no `..`, no `.git`/`.kimun` segment, and — after following every symlink of
    the existing part of the path, a dangling one included — still under the
-   real path of `root`. Otherwise the reason (a string)."
+   real path of `root`, outside `.git`/`.kimun`. Otherwise the reason (a string)."
   [root p]
   (let [segs (segments p)]
     (cond
@@ -76,6 +76,8 @@
                 (let [real (try (fs/real-path nxt) (catch Exception _ nil))]
                   (cond (nil? real) "dangling symlink"
                         (not (inside? real)) "symlink leaves the project"
+                        (some #(contains? protected-segments (str/lower-case (str %)))
+                              (fs/components (fs/relativize real-root real))) "protected directory"
                         :else (recur real more)))
                 nil))))))))
 

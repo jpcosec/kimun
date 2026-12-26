@@ -5,7 +5,6 @@
             [clojure.string :as str]
             [kimun.kernel.interface.err :as err]
             [kimun.document-editor.interface.document-editor :as authoring]
-            [kimun.extractor.interface :as extractor]
             [kimun.graph.interface.db :as db]
             [kimun.project-files.interface.project-files :as sdk-files]
             [kimun.project-writer.guarded :as guarded]
@@ -18,9 +17,9 @@
 
 (defn compile-projection
   "The text `(write-projection! rel-path fields opts)` writes, without writing:
-   `{:path :projection :text}`, `fields` (less `(:remove opts)`) over those read
-   from `(:base opts)` or from the file, rendered by the projection of the path
-   or `(:projection opts)`."
+   `{:path :projection :text}`: `(:base opts)` or the file with `fields` (and
+   `(:remove opts)`) edited in place; a document that does not exist is rendered
+   from `fields`. The projection is that of the path or `(:projection opts)`."
   [db root read-now rel-path fields opts]
   (let [norm (authoring/normalize-rel-path rel-path)
         proj (if-let [pn (:projection opts)]
@@ -29,7 +28,7 @@
                      (err/raise :projection/unknown
                                 (str "no projection named `" pn-str "`")
                                 {:projection pn-str})))
-               (or (typed-document/find-projection-for-path db (sdk-files/repo-file-list root) norm)
+               (or (typed-document/find-projection-for-path db norm)
                    (err/raise :projection/unknown
                               (str "no projection matches path `" norm "`")
                               {:path norm})))
@@ -44,19 +43,15 @@
                        {:path norm :fields (pr-str fields)}))
         patch (into {} (map (fn [[k v]] [(str-key k) v])) fields)
         remove-keys (map str-key (or (:remove opts) []))
-        base-src (if (string? (:base opts)) (:base opts) (read-now norm))
-        base-raw (if (string? base-src)
-                   (->> (extractor/extract-raw (get-in proj [:spec :template]) base-src)
-                        (remove (fn [[_ v]] (or (nil? v) (= "" v))))
-                        (into {}))
-                   {})
-        merged (reduce-kv (fn [m k v]
-                            (if (nil? v) (dissoc m k) (assoc m k v)))
-                          (reduce dissoc base-raw remove-keys)
-                          patch)]
+        base-src (if (string? (:base opts)) (:base opts) (read-now norm))]
     {:path norm
      :projection (:name proj)
-     :text (typed-document/render db (:name proj) merged)}))
+     ;; an existing document is edited by the spans of the fields; a new one is rendered
+     :text (if (and (string? base-src) (not (str/blank? base-src)))
+             (typed-document/patch-document db (:name proj) base-src patch
+                                            {:remove remove-keys :raw (:raw opts)})
+             (typed-document/render db (:name proj)
+                                    (reduce-kv (fn [m k v] (if (nil? v) m (assoc m k v))) {} patch)))}))
 
 (defn- naming
   "`(f)`, with the document `id` in the message and the data of what it raises."
@@ -70,6 +65,12 @@
                              (assoc (ex-data e) :id id)
                              e)
                     e))))))
+
+(defn unchanged
+  "The result of a write that leaves the document as it is."
+  [path projection text]
+  {:path path :projection projection :written false :merged false
+   :content-hash (write-seen/content-hash (.getBytes ^String text "UTF-8"))})
 
 (defn save-projections!
   "Writes the documents of `entries` (`[{:path :fields :expected-hash}]`) as one
@@ -91,19 +92,23 @@
            compiled (mapv (fn [{:keys [path fields] :as entry}]
                             (naming path #(merge entry (compile-projection db root read-now path fields {}))))
                           entries)
-           res (naming nil #(guarded/guarded-save-many!
-                             session reload-fn root
-                             (mapv (fn [{:keys [path text expected-hash]}]
-                                     {:path path :content text :expected-hash expected-hash})
-                                   compiled)
-                             {:op :write-projection!}))]
-       (mapv (fn [{:keys [projection]} {:keys [merged?] :as file}]
-               (-> file
-                   (select-keys [:path :kind :bytes :line-count])
-                   (assoc :merged merged?
-                          :written true
-                          :projection projection
-                          :content-hash (:after-hash file)
-                          :activity (:activity res))))
-             compiled
-             (:files res))))))
+           changed (filterv #(not= (:text %) (read-now (:path %))) compiled)
+           res (when (seq changed)
+                 (naming nil #(guarded/guarded-save-many!
+                               session reload-fn root
+                               (mapv (fn [{:keys [path text expected-hash]}]
+                                       {:path path :content text :expected-hash expected-hash})
+                                     changed)
+                               {:op :write-projection!})))
+           saved (zipmap (map :path changed) (:files res))]
+       (mapv (fn [{:keys [path projection text]}]
+               (if-let [{:keys [merged?] :as file} (get saved path)]
+                 (-> file
+                     (select-keys [:path :kind :bytes :line-count])
+                     (assoc :merged merged?
+                            :written true
+                            :projection projection
+                            :content-hash (:after-hash file)
+                            :activity (:activity res)))
+                 (unchanged path projection text)))
+             compiled)))))

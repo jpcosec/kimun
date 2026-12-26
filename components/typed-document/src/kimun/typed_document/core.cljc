@@ -14,6 +14,7 @@
             [kimun.template.interface :as template]
             [kimun.extractor.interface :as extractor]
             [kimun.renderer.interface :as renderer]
+            [kimun.typed-document.patch :as patch]
             [kimun.host.interface :as host]
             [kimun.languages.interface.doc :as doc]))
 
@@ -186,27 +187,27 @@
    `sh:NodeShape` (with the shapes of its superclasses, `projection-shape-fields`): every field in `:fields` must have a `sh:property` in the shape,
    and every required `sh:property` (`minCount >= 1`) must have a place in `:fields`;
    otherwise raises `:projection/field-mismatch`."
-  [db proj]
-  (let [pname (:name proj)
-        sname (get-in proj [:spec :shape])
-        pfields (get-in proj [:spec :fields])
-        sfields (projection-shape-fields db proj)]
-    (when (nil? sfields)
-      (err/raise :projection/field-mismatch
-                 (str "projection `" pname "` references missing shape `" sname "`")
-                 {:projection pname :shape sname :reason :missing-shape}))
-    (let [sby (into {} (map (fn [f] [(:path f) f])) sfields)]
-      (doseq [p (sort (keys pfields))]
-        (when-not (contains? sby p)
-          (err/raise :projection/field-mismatch
-                     (str "projection `" pname "` declares field `" p "` not found in shape `" sname "`")
-                     {:projection pname :shape sname :path p :reason :missing-in-shape})))
-      (doseq [{:keys [path required?]} sfields]
-        (when (and required? (not (contains? pfields path)))
-          (err/raise :projection/field-mismatch
-                     (str "shape `" sname "` requires `" path "` (sh:minCount >= 1) but projection `" pname "` omits it from :fields")
-                     {:projection pname :shape sname :path path :reason :missing-in-projection}))))
-    proj))
+  ([db proj] (validate-projection! db proj (projection-shape-fields db proj)))
+  ([db proj sfields]
+   (let [pname (:name proj)
+         sname (get-in proj [:spec :shape])
+         pfields (get-in proj [:spec :fields])]
+     (when (nil? sfields)
+       (err/raise :projection/field-mismatch
+                  (str "projection `" pname "` references missing shape `" sname "`")
+                  {:projection pname :shape sname :reason :missing-shape}))
+     (let [sby (into {} (map (fn [f] [(:path f) f])) sfields)]
+       (doseq [p (sort (keys pfields))]
+         (when-not (contains? sby p)
+           (err/raise :projection/field-mismatch
+                      (str "projection `" pname "` declares field `" p "` not found in shape `" sname "`")
+                      {:projection pname :shape sname :path p :reason :missing-in-shape})))
+       (doseq [{:keys [path required?]} sfields]
+         (when (and required? (not (contains? pfields path)))
+           (err/raise :projection/field-mismatch
+                      (str "shape `" sname "` requires `" path "` (sh:minCount >= 1) but projection `" pname "` omits it from :fields")
+                      {:projection pname :shape sname :path path :reason :missing-in-projection}))))
+     proj)))
 
 (defn validate-projections!
   "Validates all declared projections in `db` against their `sh:NodeShape`s."
@@ -215,12 +216,11 @@
     (validate-projection! db proj))
   db)
 
-(defn- field-specs
-  "Joined ordered list of projection field entries merging shape constraints
-   with projection `:fields` layout (`:key`, `:placement`, `:title`)."
-  [db proj]
-  (let [sfields (projection-shape-fields db proj)
-        pfields (get-in proj [:spec :fields])]
+(defn- join-specs
+  "Joined ordered list of projection field entries merging the shape constraints
+   `sfields` with projection `:fields` layout (`:key`, `:placement`, `:title`)."
+  [proj sfields]
+  (let [pfields (get-in proj [:spec :fields])]
     (vec
      (for [sf sfields
            :let [pf (get pfields (:path sf))]
@@ -229,6 +229,11 @@
               :key (or (:key pf) (:name sf))
               :placement (:placement pf)
               :title (:title pf))))))
+
+(defn- field-specs
+  "The `join-specs` of the shape fields of `proj` in `db`."
+  [db proj]
+  (join-specs proj (projection-shape-fields db proj)))
 
 (defn- shape-type->descriptor-type
   "Maps a SHACL property shape entry to a `kimun.template.descriptor` `:type`."
@@ -451,6 +456,33 @@
         specs (field-specs db proj)]
     (coerce-with-specs pname specs fields-map)))
 
+(defn patch-document
+  "`text`, a document of projection `proj-name`, with `fields` set (nil removes,
+   as do the keys of `:remove`) editing only their spans (`kimun.typed-document.patch`).
+   Only the given fields are validated against the shape. `:raw` holds the VALUE
+   tokens as typed, by field."
+  [db proj-name text fields {:keys [remove raw]}]
+  (let [pname (str proj-name)
+        proj (or (get-in db [:projections pname])
+                 (err/raise :projection/unknown (str "unknown projection `" pname "`") {:projection pname}))
+        sfields (projection-shape-fields db proj)
+        _ (validate-projection! db proj sfields)
+        specs (join-specs proj sfields)
+        by-any (into {} (for [f specs, k [(:path f) (:name f) (:key f)]] [(str k) f]))
+        str-key (fn [k] (if (keyword? k) (subs (str k) 1) (str k)))
+        key-of (fn [k]
+                 (:key (or (get by-any (str-key k))
+                           (err/raise :projection/unknown-field
+                                      (str "projection `" pname "` has no field `" (str-key k) "`")
+                                      {:projection pname :field (str-key k) :allowed (mapv :key specs)}))))
+        changes (into (array-map) (concat (map (fn [k] [(key-of k) nil]) remove)
+                                          (map (fn [[k v]] [(key-of k) v]) fields)))]
+    (patch/patch (get-in proj [:spec :template])
+                 (into {} (map (juxt :key identity)) specs)
+                 (fn [spec v] (get (coerce-with-specs pname [spec] {(:key spec) v}) (:key spec)))
+                 text changes
+                 (into {} (map (fn [[k v]] [(key-of k) v])) raw))))
+
 (defn- render-with-specs
   "Renders validated `fields-map` using `proj` and precomputed `specs`."
   [proj specs fields-map]
@@ -565,10 +597,11 @@
 
 (defn find-projection-for-path
   "Finds the most specific declared projection in `db` whose linked files include `rel-path`, or nil."
-  [db repo-paths rel-path]
+  [db rel-path]
   (let [norm (-> (str rel-path) (str/replace "\\" "/") (str/replace #"^(\./)+" ""))
         projs (db/projections db)
-        assigned (assign-projection-files db (distinct (conj (vec repo-paths) norm)) projs)]
+        ;; precedence is decided path by path: the other files of the project are not needed
+        assigned (assign-projection-files db [norm] projs)]
     (some (fn [proj]
             (when (some #{norm} (get assigned (:name proj)))
               proj))

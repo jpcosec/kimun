@@ -21,3 +21,5 @@
 (defn validate-projections! "Delegates to `kimun.typed-document.core/validate-projections!`; see the component interface." [& args] (apply impl/validate-projections! args))
 
 (defn project-document "Delegates to `kimun.typed-document.core/project-document`; see the component interface." [& args] (apply impl/project-document args))
+
+(defn patch-document "Delegates to `kimun.typed-document.core/patch-document`; see the component interface." [& args] (apply impl/patch-document args))

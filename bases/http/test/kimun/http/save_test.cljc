@@ -68,10 +68,10 @@
   (with-server setup
     (fn [base proj]
       (let [seen (get (versions base) "a.md")
-            render typed-document/render
-            r (with-redefs [typed-document/render (fn [& args]
-                                                    (spit (str proj "/a.md") "# Theirs\n")
-                                                    (apply render args))]
+            patch typed-document/patch-document
+            r (with-redefs [typed-document/patch-document (fn [& args]
+                                                            (spit (str proj "/a.md") "# Theirs\n")
+                                                            (apply patch args))]
                 (save! base {:changes [(change "a.md" "Mine" seen)]}))]
         (is (= "# Theirs\n" (slurp (str proj "/a.md"))))
         (is (= "serve/stale" (get-in r [:json :error :type])) (:body r))

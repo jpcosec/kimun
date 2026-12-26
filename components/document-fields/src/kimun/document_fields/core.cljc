@@ -24,10 +24,10 @@
   (:db (session/snapshot session)))
 
 (defn linked-projection
-  "The `def-projection` of `db` that reads the project file `rel` under `root`
+  "The `def-projection` of `db` that reads the project file `rel`
    (the most specific class wins), or nil."
-  [db root rel]
-  (typed-document/find-projection-for-path db (project-session/repo-files root) rel))
+  [db _root rel]
+  (typed-document/find-projection-for-path db rel))
 
 (defn assign-files
   "`{projection-name [rel…]}`: the project files under `root` each of `projs` reads."

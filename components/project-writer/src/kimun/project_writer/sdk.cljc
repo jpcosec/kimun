@@ -126,7 +126,7 @@
     :signature "(write-projection! path fields) | (write-projection! path fields {:expected-hash h :base text :projection name})"
     :category "models"
     :read-only false
-    :doc "Validate, merge with existing document fields, render deterministically, check :before-write hooks and optimistic lock/3-way merge, write `path`, and reload the live session."
+    :doc "Set fields of the document at `path`: an existing one is edited only in the lines of those fields (the same value writes nothing, a span that cannot be located raises projection/field-unlocated), a new one is rendered. Validates the given values, checks :before-write hooks and optimistic lock/3-way merge, writes and reloads the live session."
     :example "(write-projection! \"notes/a.md\" {:status \"active\"})"}
    {:name "author-structural-edit!"
     :signature "(author-structural-edit! rel-path op opts)"
@@ -254,8 +254,11 @@
           (fn [rel-path fields opts]
             (ensure-writable! "write-projection!")
             (let [{norm :path proj :projection new-text :text}
-                  (projections/compile-projection (current-db) root read-now rel-path fields opts)
-                  save-res (writer/guarded-save! @session-box reload-fn root norm
+                  (projections/compile-projection (current-db) root read-now rel-path fields opts)]
+              (if (= new-text (read-now norm))
+                (do (write-seen/check-expected-hash! (fs/path root norm) norm (:expected-hash opts))
+                    (projections/unchanged norm proj new-text))
+                (let [save-res (writer/guarded-save! @session-box reload-fn root norm
                                           {:content new-text
                                            :expected-hash (:expected-hash opts)
                                            :base (:base opts)}
@@ -268,7 +271,7 @@
               (assoc save-res
                      :written true
                      :projection proj
-                     :content-hash (write-seen/content-hash final-bytes))))
+                     :content-hash (write-seen/content-hash final-bytes))))))
         ;; assert! (K5): a session assertion persisted as a declaration. Unlike
         ;; assert-prop (session only, dropped by reload!), assert! writes the
         ;; (r a b) form into the declaration file of the proposition's context

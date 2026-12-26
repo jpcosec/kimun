@@ -12,7 +12,9 @@
 
 (defn normalize-rel-path "Delegates to `kimun.document-editor.core/normalize-rel-path`; see the component interface." [& args] (apply impl/normalize-rel-path args))
 
-(defn recompose-document "Delegates to `kimun.document-editor.core/recompose-document`; see the component interface." [& args] (apply impl/recompose-document args))
+(defn blocks-text "Delegates to `kimun.document-editor.core/blocks-text`; see the component interface." [& args] (apply impl/blocks-text args))
+
+(defn link-into-protected? "Delegates to `kimun.document-editor.core/link-into-protected?`; see the component interface." [& args] (apply impl/link-into-protected? args))
 
 (defn safe-project-path "Delegates to `kimun.document-editor.core/safe-project-path`; see the component interface." [& args] (apply impl/safe-project-path args))
 

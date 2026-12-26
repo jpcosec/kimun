@@ -39,10 +39,25 @@
       (str/replace "\\" "/")
       (str/replace #"^(\./)+" "")))
 
+(defn link-into-protected?
+  "True when `rel`, under `root`, is a link whose real path lies in a `.git` or
+   `.kimun` directory that `rel` does not name. For the readers that list and
+   read project files without `safe-project-path`."
+  [root rel]
+  (let [protected? (fn [p] (boolean (some #(contains? protected-dirs (str/lower-case (str %))) p)))
+        f (fs/path root rel)]
+    (and (not (protected? (str/split (str rel) #"/+")))
+         (fs/exists? f)
+         (let [real-root (fs/real-path (fs/absolutize root))
+               real (fs/real-path f)]
+           (protected? (fs/components (if (fs/starts-with? real real-root)
+                                        (fs/relativize real-root real)
+                                        real)))))))
+
 (defn safe-project-path
   "Confines `raw-path` inside canonical `root`. Rejects empty paths, `.`/`./`,
-   absolute paths, Windows prefixes, `..` traversal, `.git`/`.kimun` segments,
-   and symlinks escaping `root`. When `:must-exist?` is true, requires an
+   absolute paths, Windows prefixes, `..` traversal, `.git`/`.kimun` segments
+   (also as the target of a symlink), and symlinks escaping `root`. When `:must-exist?` is true, requires an
    existing regular file. Returns `{:abs fs-path :rel norm-rel :kind str}`."
   ([root raw-path] (safe-project-path root raw-path {:must-exist? true}))
   ([root raw-path {:keys [must-exist?] :or {must-exist? true}}]
@@ -77,6 +92,9 @@
                (let [real (try (fs/real-path nxt) (catch Exception _ nil))]
                  (when-not (and real (inside? real))
                    (err/raise :path/forbidden "symlink target leaves project root" {:path rel}))
+                 (when (some #(contains? protected-dirs (str/lower-case (str %)))
+                             (fs/components (fs/relativize real-root real)))
+                   (err/raise :path/forbidden "symlink targets a protected dir" {:path rel}))
                  (recur real more))))))
        (when (and must-exist? (fs/directory? candidate))
          (err/raise :path/forbidden "directory is not a readable file" {:path rel}))
@@ -392,6 +410,17 @@
       ""
       (str (str/join "\n\n" parts) "\n"))))
 
+(defn blocks-text
+  "The text of `blocks` for the file `abs`: an empty one never replaces a file
+   with content (`:author/empty-blocks`)."
+  [abs rel kind blocks]
+  (let [text (recompose-document kind blocks)]
+    (when (and (= "" text) (fs/regular-file? abs) (not (str/blank? (slurp (str abs)))))
+      (err/raise :author/empty-blocks
+                 (str "no block with content: saving would empty " rel "; nothing was written")
+                 {:path rel}))
+    text))
+
 (defn- reindex-blocks
   "Reassigns sequential 0-based `:index` across ordered `blocks`."
   [blocks]
@@ -558,7 +587,7 @@
                       own-text (when-not delete?
                                  (cond
                                    (string? content) content
-                                   (sequential? blocks) (recompose-document kind blocks)
+                                   (sequential? blocks) (blocks-text abs rel kind blocks)
                                    :else (err/raise :author/invalid-body
                                                     "save-documents! requires string :content or sequential :blocks"
                                                     {:path rel})))]
@@ -625,7 +654,7 @@
   (let [{:keys [abs rel kind]} (safe-project-path root rel-path {:must-exist? false})
         own-text (cond
                    (string? content) content
-                   (sequential? blocks) (recompose-document kind blocks)
+                   (sequential? blocks) (blocks-text abs rel kind blocks)
                    :else (err/raise :author/invalid-body
                                     "save-document! requires string :content or sequential :blocks"
                                     {:path rel}))

@@ -71,7 +71,7 @@
   (let [[rel field] (doc-field-target args "set")
         raw-val (or (get args 2) (usage! "set" "needs a VALUE after DOC and FIELD"))
         val (parse-value raw-val "set")
-        res (ops-models/write-field! (:sdk opts) cwd rel field val)]
+        res (ops-models/write-field! (:sdk opts) cwd rel field val raw-val)]
     (env/ok "fields set"
             {:data {:doc rel
                     :projection (:projection res)
@@ -79,7 +79,7 @@
                     :field field
                     :path field
                     :value val
-                    :written true
+                    :written (:written res)
                     :content-hash (:content-hash res)}})))
 
 (def spec

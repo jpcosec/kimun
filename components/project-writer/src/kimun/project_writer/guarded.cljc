@@ -1,7 +1,8 @@
 (ns kimun.project-writer.guarded
   "Writing project files under their hooks: every save runs the `:before-write` hooks of
    the session as its guard, goes through the activity funnel and fires `:after-activity`."
-  (:require [clojure.string :as str]
+  (:require [babashka.fs :as fs]
+            [clojure.string :as str]
             [kimun.action.interface.hooks :as hooks]
             [kimun.anchoring.interface.declared :as declared-anchors]
             [kimun.kernel.interface.err :as err]
@@ -126,13 +127,14 @@
     (:external-roots meta) (assoc :external-roots (:external-roots meta))))
 
 (defn- content-of-entry
-  "The text an external-roots funnel entry writes: its `:content`, or its
-   `:blocks` recomposed (`authoring/recompose-document`)."
-  [entry]
+  "The text an external-roots funnel entry of the project at `root` writes: its
+   `:content`, or its `:blocks` recomposed (`authoring/blocks-text`)."
+  [root entry]
   (cond
     (string? (:content entry)) (:content entry)
     (bytes? (:content entry)) (:content entry)
-    (sequential? (:blocks entry)) (authoring/recompose-document (authoring/classify-kind (str (:path entry))) (:blocks entry))
+    (sequential? (:blocks entry)) (let [rel (str (:path entry))]
+                                    (authoring/blocks-text (fs/path root rel) rel (authoring/classify-kind rel) (:blocks entry)))
     :else (err/raise :author/invalid-body "save requires string :content or sequential :blocks" {:path (str (:path entry))})))
 
 (defn guarded-save!
@@ -147,7 +149,7 @@
   ([session reload-fn root rel body] (guarded-save! session reload-fn root rel body {}))
   ([session reload-fn root rel body meta]
    (if (activity/outside-project? root rel {:external-roots (:external-roots meta)})
-     (let [content (content-of-entry (assoc body :path rel))
+     (let [content (content-of-entry root (assoc body :path rel))
            res (activity/record-write! root [{:path rel :content content :expected-hash (:expected-hash body)}]
                                          (funnel-opts session root meta))]
        {:path (get-in res [:activity :entries 0 :path] (str rel))
@@ -185,7 +187,7 @@
                  root (mapv (fn [e]
                               (cond-> {:path (:path e) :expected-hash (:expected-hash e)}
                                 (:delete? e) (assoc :delete? true)
-                                (not (:delete? e)) (assoc :content (content-of-entry e))))
+                                (not (:delete? e)) (assoc :content (content-of-entry root e))))
                             entries)
                  (funnel-opts session root meta))]
         (assoc res :ok true :files (mapv (fn [e] {:path (str (:path e))}) entries)))
