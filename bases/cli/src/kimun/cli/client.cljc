@@ -142,8 +142,10 @@
         (Thread/sleep 20)))))
 
 (def ^:private ready-timeout-ms
-  "How long a new service has to answer: a cold JVM loads in seconds."
-  60000)
+  "How long a new service that is still running has to answer: a cold JVM loads in seconds,
+   and in a minute or more on a busy machine. One that ended is told at once, so this only
+   cuts one that hangs."
+  180000)
 
 (defn- drop-loser!
   "Ends `proc`, the service this client started, when the one that answered `ping-map` is
