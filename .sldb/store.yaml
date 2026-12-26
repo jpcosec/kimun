@@ -267,7 +267,6 @@ include:
   - desk/tasks/Board.md
 - model: TaskCodeDoc
   paths:
-  - desk/tasks/task-un-comando-repetido-sobre-un-proyecto-sin-cambios-no-rehace-la-sesion.md
   - desk/tasks/task-doctor-extract-validate-y-save-cuentan-y-protegen-lo-que-hay.md
   - desk/tasks/task-export-check-dice-las-relaciones-que-la-notacion-no-dibujo.md
   - desk/tasks/task-el-paquete-wiki-core-dice-que-es-una-wiki-bien-formada.md
