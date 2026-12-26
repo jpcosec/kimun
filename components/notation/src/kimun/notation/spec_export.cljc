@@ -327,7 +327,7 @@
    `kimun.notation.spec-read/read-spec` answers) does not: `{:nodes [view-id
    …] :edges [[source relation target] …]}` in view order. Nodes match by the
    spec id `node-ids` gives them; a link (nest links included, as
-   `contains`) matches a pair with the spec ids of its two ends and its
+   `contains` whatever their relation) matches a pair with the spec ids of its two ends and its
    `:relation_type`, source to target."
   [r back]
   (let [ids (node-ids (map :id (:nodes r)))
@@ -337,7 +337,10 @@
      :edges (vec (for [l (:links r)
                        :let [rt (str (:relation_type l))
                              pairs (get by-ends [(ids (:source l)) (ids (:target l))])]
-                       :when (not (some (fn [[_ s _]] (branch-of? rt (str s))) pairs))]
+                       ;; whatever its relation, a nest link reaches the spec as `contains`
+                       :when (not (some (fn [[_ s _]] (or (branch-of? rt (str s))
+                                                          (and (= "nest" (:draw l)) (= "contains" (str s)))))
+                                        pairs))]
                    [(:source l) (str (:relation l)) (:target l)]))}))
 
 (defn- loss
