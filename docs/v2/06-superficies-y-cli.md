@@ -2,7 +2,7 @@
 estado: vigente
 posee: inventario de la CLI, envelope, códigos de salida y rutas de serve
 fuentes: [bases/cli/src/kimun/cli/**, test/fixtures/cli/]
-al: 2026-12-25
+al: 2026-12-26
 ---
 
 # kimun — Superficies y CLI
@@ -386,6 +386,17 @@ respuesta es `resident/interrupted` y no se repite. Sin servicio el comando fall
 (salida 7: no hay Java o es anterior al mínimo, `kimun.service-link/min-java`) o `resident/unavailable`
 (salida 70: no arrancó, con el porqué y el final de su salida de error). El contrato está en
 `kimun.service-link`.
+
+### Escribir por un enlace simbólico
+
+Vale para todo lo que pasa por el embudo de actividades (`kimun.journal.core`), desde cualquier superficie:
+
+- Una escritura a través de enlaces (el propio archivo, una carpeta o una cadena) cambia el **destino**; el enlace sigue siendo enlace, también al revertir. La actividad registra la ruta del destino.
+- Lo prohibido se rechaza antes de leer o guardar nada: `path/forbidden` si el destino está en `.git` o `.kimun`, si un enlace del proyecto sale hacia un lugar que no es raíz externa declarada, o si los enlaces hacen un ciclo. Deshacer una escritura rechazada solo toca lo que ella cambió.
+- Borrar un enlace borra el enlace, no el destino; la actividad guarda a dónde apuntaba y revertir lo recrea.
+- Una escritura que nombra dos veces el mismo archivo (por su nombre y por un enlace) es `write/duplicate-path`.
+
+Que las escrituras del SDK además exijan su propia regla de rutas (un enlace colgante, por ejemplo, se rechaza) es cosa de cada función. Pruebas: `components/journal/test/kimun/journal/link_write_test.cljc`.
 
 ### Recorrido observable de una mutación
 

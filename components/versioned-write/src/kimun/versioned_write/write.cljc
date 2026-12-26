@@ -103,23 +103,63 @@
   (when (fs/regular-file? abs-path)
     (content-hash (fs/read-all-bytes abs-path))))
 
+(def ^:private max-link-hops
+  "Links followed for one path before it is taken for a loop (the kernel's limit)."
+  40)
+
+(defn real-target
+  "The `fs/Path` a write to `path` reaches: every symbolic link followed, in any
+   segment and also a dangling one; the missing tail is kept as written. Raises
+   `:path/forbidden` on a loop."
+  [path]
+  (let [p (fs/absolutize path)]
+    (loop [cur (.getRoot p), todo (seq (fs/components p)), hops 0]
+      (if-not todo
+        cur
+        (let [seg (str (first todo))
+              more (next todo)]
+          (case seg
+            "." (recur cur more hops)
+            ".." (recur (or (fs/parent cur) cur) more hops)
+            (let [nxt (fs/path cur seg)]
+              (if-not (fs/sym-link? nxt)
+                (recur nxt more hops)
+                (let [to (fs/read-link nxt)]
+                  (when (>= hops max-link-hops)
+                    (err/raise :path/forbidden "too many symbolic links" {:path (str path)}))
+                  (recur (if (fs/absolute? to) (.getRoot to) cur)
+                         (seq (concat (fs/components to) more))
+                         (inc hops)))))))))))
+
+(defn entry-path
+  "The `fs/Path` of the directory entry `path` names: `real-target` of its folder
+   and its own name, so a link there is the link itself, what a delete removes."
+  [path]
+  (let [p (fs/absolutize path)]
+    (if-let [parent (fs/parent p)]
+      (fs/path (real-target parent) (fs/file-name p))
+      p)))
+
 (defn- write-bytes-atomic!
-  "Atomically writes exact byte array `bs` to `abs-path` creating parent directories."
+  "Atomically writes exact byte array `bs` to `abs-path` creating parent directories.
+   Through a link it writes the link's target, and the link stays one."
   [abs-path ^bytes bs]
-  (*before-change* abs-path bs)
-  (fs/create-dirs (fs/parent abs-path))
-  (let [tmp (fs/path (fs/parent abs-path) (str "." (fs/file-name abs-path) ".tmp-" (System/nanoTime)))]
-    (try
-      (Files/write (.toPath (fs/file tmp)) bs (into-array StandardOpenOption []))
+  (let [abs-path (real-target abs-path)]
+    (*before-change* (str abs-path) bs)
+    (fs/create-dirs (fs/parent abs-path))
+    (let [tmp (fs/path (fs/parent abs-path) (str "." (fs/file-name abs-path) ".tmp-" (System/nanoTime)))]
       (try
-        (fs/move tmp abs-path {:replace-existing true :atomic-move true})
-        (catch Exception _
-          (fs/move tmp abs-path {:replace-existing true})))
-      (finally
-        (fs/delete-if-exists tmp)))))
+        (Files/write (.toPath (fs/file tmp)) bs (into-array StandardOpenOption []))
+        (try
+          (fs/move tmp abs-path {:replace-existing true :atomic-move true})
+          (catch Exception _
+            (fs/move tmp abs-path {:replace-existing true})))
+        (finally
+          (fs/delete-if-exists tmp))))))
 
 (defn write-atomic!
-  "Atomically writes UTF-8 `text` to `abs-path` creating parent directories."
+  "Atomically writes UTF-8 `text` to `abs-path` creating parent directories
+   (through a link, to its target)."
   [abs-path text]
   (write-bytes-atomic! abs-path (.getBytes (str text) "UTF-8")))
 
@@ -207,7 +247,8 @@
                            (let [existed? (boolean (fs/regular-file? abs))
                                  orig-bytes (when existed? (fs/read-all-bytes abs))
                                  orig-hash (when orig-bytes (content-hash orig-bytes))
-                                 snap {:abs abs :rel rel :existed? existed? :bytes orig-bytes :hash orig-hash}]
+                                 snap {:abs abs :rel rel :existed? existed? :bytes orig-bytes :hash orig-hash
+                                       :link (when (fs/sym-link? abs) (fs/read-link abs))}]
                              (if delete?
                                (do
                                  (check-expected-hash! abs rel expected-hash)
@@ -244,7 +285,7 @@
                  (try
                    (doseq [{:keys [abs deleted? final-bytes] :as item} prepared]
                      (if deleted?
-                       (do (*before-change* abs nil)
+                       (do (*before-change* (str (entry-path abs)) nil)
                            (fs/delete-if-exists abs))
                        (write-bytes-atomic! abs final-bytes))
                      (swap! applied conj item))
@@ -264,10 +305,11 @@
                        (after-commit result))
                      result)
                    (catch Throwable t
-                     (doseq [{:keys [abs snap]} (reverse @applied)]
+                     (doseq [{:keys [abs deleted? snap]} (reverse @applied)]
                        (try
-                         (if (:existed? snap)
-                           (write-bytes-atomic! abs (:bytes snap))
-                           (fs/delete-if-exists abs))
+                         (cond
+                           (and deleted? (:link snap)) (fs/create-sym-link abs (:link snap))
+                           (:existed? snap) (write-bytes-atomic! abs (:bytes snap))
+                           :else (fs/delete-if-exists (if deleted? abs (real-target abs))))
                          (catch Throwable _ nil)))
                      (throw t))))))))))))
