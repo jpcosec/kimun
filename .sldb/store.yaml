@@ -265,6 +265,10 @@ include:
 - model: BoardDoc
   paths:
   - desk/tasks/Board.md
+- model: TaskCodeDoc
+  paths:
+  - desk/tasks/task-un-comando-repetido-sobre-un-proyecto-sin-cambios-no-rehace-la-sesion.md
+  - desk/tasks/task-doctor-extract-validate-y-save-cuentan-y-protegen-lo-que-hay.md
 graph_backend: networkx
 policy: {}
 project_graph:
